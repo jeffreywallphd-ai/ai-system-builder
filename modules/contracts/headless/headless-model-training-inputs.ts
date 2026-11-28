@@ -5,6 +5,7 @@ import {isWorkspaceId, type WorkspaceId} from "../workspace";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "./headless-protocol";
 import {isHeadlessModelRecordId, isHeadlessModelTimestamp, readHeadlessModelRecord, type HeadlessRecordedModelSummary} from "./headless-model-metadata";
 import {readHeadlessDatasetVersionBatch, type HeadlessDatasetVersionSummary} from "./headless-dataset-metadata";
+import {readHeadlessTrainingResourcePolicy, type HeadlessTrainingResourcePolicy} from "./headless-training-resource-policy";
 
 /** Metadata selection only. Neither a training request nor file/quality proof. */
 export interface HeadlessModelTrainingInputsRequest {
@@ -22,6 +23,7 @@ export interface HeadlessModelTrainingInputsValue {
     readonly trainingCompatibility: "not-checked"; readonly resourceAdmission: "not-checked"; readonly licenseRights: "not-checked";
     readonly qualityReport: "recorded-not-rechecked"};
   readonly trainingApproval: "required";
+  readonly resourcePolicy?: HeadlessTrainingResourcePolicy;
 }
 export type HeadlessModelTrainingInputsResult =
   {readonly ok: true; readonly operation: "models.preview-training-inputs"; readonly value: HeadlessModelTrainingInputsValue} |
@@ -55,7 +57,9 @@ export function readHeadlessModelTrainingInputsRequest(value: unknown, host: Hea
 }
 export function readHeadlessModelTrainingInputsValue(value: unknown, target: HeadlessModelTrainingInputsRequest["input"]): HeadlessModelTrainingInputsValue | undefined {
   try {
-    const row = exact(copyBoundedPassiveData(value), ["workspaceId", "model", "dataset", "verification", "trainingApproval"]);
+    const row = readStrictPassiveRecord(copyBoundedPassiveData(value), ["workspaceId", "model", "dataset", "verification", "trainingApproval", "resourcePolicy"]);
+    const resourcePolicy = row.resourcePolicy === undefined ? undefined : readHeadlessTrainingResourcePolicy(row.resourcePolicy);
+    if (Object.keys(row).length !== (resourcePolicy ? 6 : 5) || "resourcePolicy" in row && !resourcePolicy) return;
     const data = exact(row.dataset, ["datasetId", "version"]);
     const model = readHeadlessModelRecord({workspaceId: row.workspaceId, model: row.model,
       runtimeReadiness: "not-checked", supplyVerification: "not-checked"},
@@ -69,7 +73,8 @@ export function readHeadlessModelTrainingInputsValue(value: unknown, target: Hea
         verification.qualityReport !== "recorded-not-rechecked") return;
     return {workspaceId: target.workspaceId, model: model.model, dataset: {datasetId: batch.datasetId, version: batch.versions[0]},
       verification: {inputBytes: "not-checked", runtimeReadiness: "not-checked", trainingCompatibility: "not-checked", resourceAdmission: "not-checked",
-        licenseRights: "not-checked", qualityReport: "recorded-not-rechecked"}, trainingApproval: "required"};
+        licenseRights: "not-checked", qualityReport: "recorded-not-rechecked"}, trainingApproval: "required",
+      ...(resourcePolicy ? {resourcePolicy} : {})};
   } catch {return;}
 }
 export function readHeadlessModelTrainingInputsResult(value: unknown, target: HeadlessModelTrainingInputsRequest["input"]): HeadlessModelTrainingInputsResult {

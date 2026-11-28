@@ -6,6 +6,7 @@ import {MODEL_TASK_TAGS, type ModelTaskTag} from "../../domain/model";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "./headless-protocol";
 import {readHeadlessModelTrainingInputsRequest, type HeadlessModelTrainingInputsRequest} from "./headless-model-training-inputs";
 import {isWorkspaceId, type WorkspaceId} from "../workspace";
+import {readHeadlessTrainingResourcePolicy, type HeadlessTrainingResourcePolicy} from "./headless-training-resource-policy";
 
 /** Syntax and explicit settings only. Compatibility/resource/file checks and
  * exact training approval remain the responsibility of the execution owner. */
@@ -20,7 +21,7 @@ export interface HeadlessModelTrainingPlanRequest {
   readonly version: typeof HEADLESS_CONTRACT_VERSION;
   readonly operation: "models.train";
   readonly input: HeadlessModelTrainingInputsRequest["input"] & {readonly idempotencyKey: string; readonly name: string;
-    readonly training: HeadlessModelTrainingSettings};
+    readonly training: HeadlessModelTrainingSettings; readonly resourcePolicy?: HeadlessTrainingResourcePolicy};
 }
 /** Exact create-only Save intent. Data is not approval, current file proof or
  * registry authority. Original task/candidate and fresh permission must be
@@ -135,7 +136,7 @@ export function readHeadlessModelTrainingPlanRequest(value: unknown, host: Headl
   try {
     const outer = readStrictPassiveRecord(copyBoundedPassiveData(value), ["version", "operation", "input"]);
     if (outer.version !== HEADLESS_CONTRACT_VERSION || outer.operation !== "models.train") return invalid;
-    const row = readStrictPassiveRecord(outer.input, ["hostIncarnationId", "workspaceId", "model", "dataset", "idempotencyKey", "name", "training"]);
+    const row = readStrictPassiveRecord(outer.input, ["hostIncarnationId", "workspaceId", "model", "dataset", "idempotencyKey", "name", "training", "resourcePolicy"]);
     if (!isHeadlessHostIncarnationId(row.idempotencyKey)) return invalid;
     const selected = readHeadlessModelTrainingInputsRequest({version: outer.version, operation: "models.preview-training-inputs",
       input: {hostIncarnationId: row.hostIncarnationId, workspaceId: row.workspaceId, model: row.model, dataset: row.dataset}}, host);
@@ -143,8 +144,11 @@ export function readHeadlessModelTrainingPlanRequest(value: unknown, host: Headl
     const name = label(row.name, 120, /^[^\\/:*?"<>|\u0000-\u001f\u007f]+$/);
     if (name === "." || name === ".." || /\b(?:token|secret|password|api[_-]?key|authorization)\s*[:=]/i.test(name)) return invalid;
     const training = readHeadlessModelTrainingSettings(row.training); if (!training) return invalid;
+    const resourcePolicy = row.resourcePolicy === undefined ? undefined : readHeadlessTrainingResourcePolicy(row.resourcePolicy);
+    if ("resourcePolicy" in row && !resourcePolicy) return invalid;
     return {ok: true, request: {version: HEADLESS_CONTRACT_VERSION, operation: "models.train", input: {
-      ...selected.request.input, idempotencyKey: row.idempotencyKey, name, training}} satisfies HeadlessModelTrainingPlanRequest} as const;
+      ...selected.request.input, idempotencyKey: row.idempotencyKey, name, training,
+      ...(resourcePolicy ? {resourcePolicy} : {})}} satisfies HeadlessModelTrainingPlanRequest} as const;
   } catch {return invalid;}
 }
 

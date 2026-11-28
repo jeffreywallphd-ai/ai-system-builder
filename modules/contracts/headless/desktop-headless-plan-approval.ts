@@ -127,7 +127,7 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         input: {...readStrictPassiveRecord(input, ["idempotencyKey", "name", "taskId", "candidateDigest"]),
           hostIncarnationId, workspaceId}}, hostIncarnationId) : undefined;
       const training = modelTraining ? readHeadlessModelTrainingPlanRequest({version: HEADLESS_CONTRACT_VERSION, operation,
-        input: {...readStrictPassiveRecord(input, ["idempotencyKey", "name", "model", "dataset", "training"]),
+        input: {...readStrictPassiveRecord(input, ["idempotencyKey", "name", "model", "dataset", "training", "resourcePolicy"]),
           hostIncarnationId, workspaceId}}, hostIncarnationId) : undefined;
       const savedModel = modelSaving ? readHeadlessModelReferenceSavePlanRequest({version: HEADLESS_CONTRACT_VERSION, operation,
         input: {...readStrictPassiveRecord(input, ["idempotencyKey", "name", "taskId", "sourceManifest"]), hostIncarnationId, workspaceId}}, hostIncarnationId) : undefined;
@@ -176,7 +176,7 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
           externalProviderCalls !== (providerFile || modelDownload ? "required" : 0))
         throw new Error("Invalid approval effects.");
       const fields = readStrictPassiveRecord(input, trainedModelSaving ? ["idempotencyKey", "name", "taskId", "candidateDigest"] :
-        modelTraining ? ["idempotencyKey", "name", "model", "dataset", "training"] :
+        modelTraining ? ["idempotencyKey", "name", "model", "dataset", "training", "resourcePolicy"] :
         modelSaving ? ["idempotencyKey", "name", "taskId", "sourceManifest"] :
         modelDownload ? ["idempotencyKey", "name", "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode"] :
         contextQuery ? ["idempotencyKey", "reference", "queryDigest", "modelRecordId", "modelUpdatedAt", "maximumResults", "embeddingDevice"] :

@@ -7,6 +7,7 @@ import {isDesktopHeadlessClientId, readHeadlessModelTrainingInputsRequest, readH
 import type {ReadHeadlessModelMetadataUseCase} from "./headless-model-metadata.use-case";
 import type {ReadHeadlessDatasetMetadataUseCase} from "../dataset-version/headless-dataset-metadata.use-case";
 import {copyHeadlessModelWorkflowData} from "./headless-model-download-preview.use-case";
+import {readHeadlessTrainingResourcePolicy, type HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
 
 const forbidden = {ok: false, code: "headless.forbidden"} as const;
 const unavailable = {ok: false, code: "headless.unavailable"} as const;
@@ -29,14 +30,36 @@ function result(value: unknown, operation: string) {
 /** Private read-only input review. Compose ONLY existing minimized authorized
  * metadata owners; no runtime, provider, artifact-byte, task or write port. */
 export class PreviewHeadlessModelTrainingInputsUseCase {
+  private readonly resourcePolicy?: HeadlessTrainingResourcePolicy;
+  private readonly resourcePolicyValid: boolean;
   constructor(private readonly dependencies: {readonly organizationId: OrganizationId;
     readonly models: Pick<ReadHeadlessModelMetadataUseCase, "execute">;
-    readonly datasets: Pick<ReadHeadlessDatasetMetadataUseCase, "execute">}) {}
+    readonly datasets: Pick<ReadHeadlessDatasetMetadataUseCase, "execute">;
+    readonly resourcePolicy?: HeadlessTrainingResourcePolicy}) {
+    let policy: HeadlessTrainingResourcePolicy | undefined, valid = true;
+    try {
+      if (!dependencies || types.isProxy(dependencies)) throw Error();
+      const field = Object.getOwnPropertyDescriptor(dependencies, "resourcePolicy");
+      if (field && !("value" in field)) throw Error();
+      let at = Object.getPrototypeOf(dependencies), depth = 0;
+      while (at && at !== Object.prototype && depth++ < 8) {
+        if (types.isProxy(at) || Object.getOwnPropertyDescriptor(at, "resourcePolicy")) throw Error();
+        at = Object.getPrototypeOf(at);
+      }
+      if (at && at !== Object.prototype) throw Error();
+      if (field?.value !== undefined) {
+        if (types.isProxy(field.value)) throw Error();
+        policy = readHeadlessTrainingResourcePolicy(field.value); if (!policy) throw Error();
+      }
+    } catch {valid = false;}
+    this.resourcePolicy = policy; this.resourcePolicyValid = valid;
+  }
 
   async execute(raw: unknown, authority: {readonly hostIncarnationId: HeadlessHostIncarnationId; readonly context: ApplicationRequestContext;
     readonly clientId: string; readonly isCurrent: () => boolean; readonly stillAllowed: () => Promise<boolean>}): Promise<HeadlessModelTrainingInputsResult> {
     let current = () => false;
     try {
+      if (!this.resourcePolicyValid) return unavailable;
       if (types.isProxy(authority)) return forbidden;
       const captured = readStrictPassiveRecord(authority, authorityFields);
       if (types.isProxy(captured.context)) return forbidden;
@@ -103,7 +126,7 @@ export class PreviewHeadlessModelTrainingInputsUseCase {
       const value = readHeadlessModelTrainingInputsValue({workspaceId: input.workspaceId, model: latestModel.model,
         dataset: {datasetId: data.datasetId, version: data.versions[0]}, verification: {inputBytes: "not-checked", runtimeReadiness: "not-checked",
           trainingCompatibility: "not-checked", resourceAdmission: "not-checked", licenseRights: "not-checked", qualityReport: "recorded-not-rechecked"},
-        trainingApproval: "required"}, input);
+        trainingApproval: "required", ...(this.resourcePolicy ? {resourcePolicy: this.resourcePolicy} : {})}, input);
       if (!await allowed() || !current()) return forbidden;
       return value && current() ? {ok: true, operation: request.operation, value: freeze(value)} as const : current() ? unavailable : forbidden;
     } catch {return current() ? unavailable : forbidden;}

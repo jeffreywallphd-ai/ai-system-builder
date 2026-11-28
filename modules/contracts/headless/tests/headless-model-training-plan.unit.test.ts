@@ -136,3 +136,14 @@ test("active, hidden, cyclic, oversized and sparse settings deny without running
   for (const targetModules of [Array(2), Array(33).fill("q_proj"), ["q".repeat(2050)]])
     assert.equal(readHeadlessModelTrainingSettings({...f.training, advancedParameters: {lora: {targetModules}}}), undefined);
 });
+
+test("training intent captures exact resource policy data and refuses malformed limits", () => {
+  const f = fixture(), resourcePolicy = {schema: "headless-training-resource-policy-v1", memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 690,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const parsed = readHeadlessModelTrainingPlanRequest({...f.request, input: {...f.request.input, resourcePolicy}}, f.host);
+  assert.ok(parsed.ok); assert.deepEqual(parsed.request.input.resourcePolicy, resourcePolicy);
+  resourcePolicy.maximumDurationSeconds = 120; assert.equal(parsed.request.input.resourcePolicy?.maximumDurationSeconds, 690);
+  for (const value of [undefined, null, {...resourcePolicy, memoryBytes: 1}, {...resourcePolicy, unlimited: true}])
+    assert.equal(readHeadlessModelTrainingPlanRequest({...f.request, input: {...f.request.input, resourcePolicy: value}}, f.host).ok, false);
+});

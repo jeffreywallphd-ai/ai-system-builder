@@ -1,7 +1,7 @@
 // @ts-expect-error jsdom is a runtime test dependency without local declarations.
 import { JSDOM } from "jsdom";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -204,6 +204,73 @@ for (const variant of ["local", "provider", "dataset", "result", "context", "rag
     for (const [name, descriptor] of Object.entries(original)) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
       else Reflect.deleteProperty(globalThis, name);
+    }
+    dom.window.close();
+  }
+});
+
+
+test("exact resource limits remain visible in both training approval channels and modes", async () => {
+  const host = randomUUID(); assert.ok(isHeadlessHostIncarnationId(host));
+  const workspaceId = createWorkspaceId("workspace.training-resources-ui");
+  const resourcePolicy = {schema: "headless-training-resource-policy-v1", memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 690,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const caps = {allowLocalFileSave: false, allowModelTraining: true};
+  const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId: host, workspaceId, steps: [
+    {operation: "models.train", idempotencyKey: randomUUID(), name: "Resource-limited trial",
+      model: {modelRecordId: "model.synthetic", updatedAt: "2026-11-21T00:00:00.000Z"},
+      dataset: {datasetId: "dataset.synthetic", versionId: "version.synthetic", versionDigest: "sha256:" + "b".repeat(64)},
+      training: {trainingTask: "llm-instruction", method: "lora", commonParameters: {maxSteps: 8, seed: 0}}, resourcePolicy}]}, host, caps);
+  assert.ok(parsed.ok); assert.equal(parsed.preview.version, "aisb-build-plan-preview-v15");
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
+  const selection = {workspaceId, fingerprint, registeredClientId: randomUUID()}, viewId = randomUUID(), expiresAt = Date.now() + 60000;
+  const state = {fingerprint, revision: 1, stepCount: 1, approvedSteps: 0, expiresAt, status: "pending" as const};
+  const packet = {selection, viewId, preview: parsed.preview, state};
+  const view = readDesktopPlanApprovalView(packet, selection, caps); assert.ok(view);
+  assert.deepEqual(readManagedBrowserPlanApprovalValue({operation: "open", selection,
+    document: {hostIncarnationId: host, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()}}, packet, caps), view);
+  const dom = new JSDOM("<body><div id='app'></div></body>", {pretendToBeVisual: true});
+  const globals = {window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true};
+  const originals = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  Object.assign(globalThis, globals);
+  try {
+    for (const surface of ["popup", "chat"] as const) for (const mode of ["each-change", "whole-plan"] as const) {
+      const decisions: DesktopPlanApprovalDecision[] = [];
+      const client: HeadlessPlanApprovalClient = {
+        async list() {return [{...selection, expiresAt}];}, async open() {return view;}, async dismiss() {},
+        async decide(decision) {decisions.push(decision); return {...state, revision: 2, mode, approvedSteps: 1, status: "approved"};},
+      };
+      const root = createRoot(dom.window.document.getElementById("app")!);
+      const button = (text: string, prefix = false) => {
+        const found = [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")].find(b =>
+          prefix ? b.textContent?.trim().startsWith(text) : b.textContent?.trim() === text);
+        assert.ok(found, "Missing expected action: " + text); return found;
+      };
+      try {
+        await act(async () => root.render(<HeadlessPlanApprovalDialog workspaceId={workspaceId} workspaceName="Training workspace" client={client} surface={surface} />));
+        await act(async () => button(surface === "popup" ? "Review plan requests" : "Open plan approval chat").click());
+        await act(async () => button("Review request " + fingerprint.slice(0, 8), true).click());
+        const limits = dom.window.document.querySelector('[aria-label="Training resource limits"]')?.textContent ?? "";
+        for (const [label, mib] of [["Maximum RAM", 4096], ["Maximum model copy", 2048], ["Maximum result files", 1024], ["Free disk space to keep", 512]] as const)
+          assert.ok(limits.includes(label + ": " + mib.toLocaleString() + " MiB."));
+        assert.match(limits, /Maximum runtime: 11 minutes 30 seconds/);
+        assert.match(limits, /does not reserve this RAM at startup/);
+        assert.match(limits, /open Settings, then Runtime/); assert.match(limits, /Restart the app and request a new plan/);
+        assert.match(dom.window.document.body.textContent ?? "", /Runtime and resource checks are still required/);
+        assert.deepEqual(decisions, [], "Inspecting limits cannot grant authority.");
+        if (mode === "whole-plan") await act(async () => {
+          const radio = [...dom.window.document.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+            .find(r => r.parentElement?.textContent?.includes("Approve all listed changes")); assert.ok(radio); radio.click();
+        });
+        await act(async () => button(mode === "whole-plan" ? "Approve all changes" : "Approve change 1").click());
+        assert.deepEqual(decisions, [{selection, viewId, expectedRevision: 1,
+          decision: mode === "whole-plan" ? {kind: "approve", mode} : {kind: "approve", mode, step: 1}}]);
+      } finally {await act(async () => root.unmount());}
+    }
+  } finally {
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key);
     }
     dom.window.close();
   }

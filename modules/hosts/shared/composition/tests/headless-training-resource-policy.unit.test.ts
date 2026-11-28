@@ -7,6 +7,7 @@ import {createLocalApplicationSettingsAdapter, createInMemorySecretsAdapter} fro
 import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
 import {UpdateSettingUseCase, ReadSettingsUseCase, ClearSettingUseCase} from "../../../../application/use-cases/settings";
 import {HEADLESS_TRAINING_RESOURCE_SETTING_KEYS} from "../../../../contracts/settings";
+import {readHeadlessTrainingResourcePolicy} from "../../../../contracts/headless";
 
 const MiB = 1024 ** 2, GiB = 1024 ** 3;
 const resources = () => ({totalMemoryBytes: 16 * GiB, availableDiskBytes: 10 * GiB});
@@ -40,6 +41,7 @@ test("automatic limits use bounded observed RAM and disk shares without reservin
   assert.equal(value.policy.maximumModelBytes, 2304 * MiB); assert.equal(value.policy.maximumResultBytes, 2304 * MiB);
   assert.equal(value.policy.maximumDurationSeconds, 3600); assert.match(value.policy.policyDigest, /^sha256:[a-f0-9]{64}$/);
   assert.ok(Object.isFrozen(value) && Object.isFrozen(value.policy));
+  assert.deepEqual(readHeadlessTrainingResourcePolicy(value.policy), value.policy);
   input.resources.totalMemoryBytes = 4 * GiB; input.settings.push(setting(keys.memoryMiB, 1024));
   assert.equal(value.policy.memoryBytes, 8 * GiB);
 });

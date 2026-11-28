@@ -454,3 +454,9 @@ check current permission, actual disk headroom and original worker admission.
 A limit is not an upfront memory reservation, capacity proof or global physical
 quota. Preference changes apply on the next app start; do not replace an active
 task's original policy. This component does not yet connect public training.
+
+The pure training-limit resolver returns the shared Headless resource-policy
+contract. A policy-bearing proposal must match the host's independently retained
+policy in every field. The shared consent view displays RAM, model-copy, result,
+free-disk reserve and runtime limits. Contract/application/UI support alone does
+not connect public training or qualify actual capacity, worker cleanup or a host.

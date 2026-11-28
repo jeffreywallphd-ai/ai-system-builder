@@ -100,10 +100,11 @@ const MODEL_DOWNLOAD_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v11";
 const MODEL_REFERENCE_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v12";
 const MODEL_TRAINING_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v13";
 const MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v14";
+const MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v15";
 const proposalFields = ["operation", "idempotencyKey", "name", "templateId", "systemId",
   "baseRecordRevision", "baseRevisionId", "description", "taskId", "fileId", "taskRevision", "sources", "recipe", "split", "qualityPreset",
   "reportFingerprint", "outputBaseName", "settings", "rebuildOf", "reference", "queryDigest", "modelRecordId", "modelUpdatedAt", "maximumResults", "embeddingDevice",
-  "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode", "model", "dataset", "training", "candidateDigest"];
+  "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode", "model", "dataset", "training", "candidateDigest", "resourcePolicy"];
 
 /** A decoded request carries data only. The running host supplies and checks identity. */
 export function parseHeadlessSystemManagementRequest(value: unknown, host: HeadlessHostIncarnationId):
@@ -271,7 +272,8 @@ type MixedPreview = PlanPreview<typeof LOCAL_FILE_PLAN_PREVIEW_VERSION, SystemSt
   PlanPreview<typeof MODEL_DOWNLOAD_PLAN_PREVIEW_VERSION, ReturnType<typeof projectAnyBuildPlanStep>> |
   PlanPreview<typeof MODEL_REFERENCE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectFullBuildPlanStep>> |
   PlanPreview<typeof MODEL_TRAINING_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingOrExistingPlanStep>> |
-  PlanPreview<typeof MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingSaveOrExistingPlanStep>>;
+  PlanPreview<typeof MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingSaveOrExistingPlanStep>> |
+  PlanPreview<typeof MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingSaveOrExistingPlanStep>>;
 type PlanSuccess<Request, Preview> = { readonly ok: true; readonly scope: PlanScope; readonly requests: readonly Request[];
   readonly preview: Preview };
 type PlanFailure = typeof invalid | { readonly ok: false; readonly code: "headless.host-changed" };
@@ -372,6 +374,8 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
       proposed.push(request);
     }
     const previewScope = { ...scope, approval: "required" as const };
+    if (proposed.some(request => request.operation === "models.train" && request.input.resourcePolicy)) return {ok: true, scope, requests: proposed,
+      preview: {version: MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectTrainingSaveOrExistingPlanStep)}};
     if (proposed.some(request => request.operation === "models.save-training")) return {ok: true, scope, requests: proposed,
       preview: {version: MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectTrainingSaveOrExistingPlanStep)}};
     const trainingRequests = proposed.filter((request): request is PreTrainingSaveBuildPlanRequest => request.operation !== "models.save-training");

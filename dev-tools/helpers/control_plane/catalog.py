@@ -1022,7 +1022,73 @@ TRAINING_RESOURCE_SETTINGS_SCOPE = TRAINING_RESOURCE_SETTINGS_REQUIRED[:10] + TR
     "modules/hosts/README.md", "modules/ui/shared/settings/README.md", "docs/adr/ADR-0049-bounded-local-training-storage.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md")
 
+TRAINING_RESOURCE_APPROVAL_SCOPE = (
+    'modules/contracts/headless/headless-training-resource-policy.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/headless/headless-model-training-inputs.ts',
+    'modules/contracts/headless/headless-model-training-plan.ts',
+    'modules/contracts/headless/headless-system-management.ts',
+    'modules/contracts/headless/desktop-headless-plan-approval.ts',
+    'modules/application/use-cases/model/headless-model-training-inputs.use-case.ts',
+    'modules/application/use-cases/model/headless-model-training-plan.use-case.ts',
+    'modules/hosts/shared/composition/resolveHeadlessTrainingResourcePolicy.ts',
+    'modules/hosts/shared/composition/tests/headless-training-resource-policy.unit.test.ts',
+    'modules/contracts/headless/tests/headless-training-resource-policy.unit.test.ts',
+    'modules/contracts/headless/tests/headless-model-training-inputs.unit.test.ts',
+    'modules/contracts/headless/tests/headless-model-training-plan.unit.test.ts',
+    'modules/contracts/headless/tests/headless-model-training-build-plan.unit.test.ts',
+    'modules/application/use-cases/model/tests/headless-model-training-inputs.unit.test.ts',
+    'modules/application/use-cases/model/tests/headless-model-training-plan.unit.test.ts',
+    'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+    'modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_training_resource_approval.py',
+    'modules/contracts/README.md',
+    'modules/application/README.md',
+    'modules/ui/shared/headless/README.md',
+    'modules/hosts/README.md',
+    'docs/adr/ADR-0049-bounded-local-training-storage.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+)
+TRAINING_RESOURCE_APPROVAL_CODE = (
+    'modules/contracts/headless/headless-training-resource-policy.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/headless/headless-model-training-inputs.ts',
+    'modules/contracts/headless/headless-model-training-plan.ts',
+    'modules/contracts/headless/headless-system-management.ts',
+    'modules/contracts/headless/desktop-headless-plan-approval.ts',
+    'modules/application/use-cases/model/headless-model-training-inputs.use-case.ts',
+    'modules/application/use-cases/model/headless-model-training-plan.use-case.ts',
+    'modules/hosts/shared/composition/resolveHeadlessTrainingResourcePolicy.ts',
+    'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+)
+TRAINING_RESOURCE_APPROVAL_TESTS = (
+    'modules/hosts/shared/composition/tests/headless-training-resource-policy.unit.test.ts',
+    'modules/contracts/headless/tests/headless-training-resource-policy.unit.test.ts',
+    'modules/contracts/headless/tests/headless-model-training-inputs.unit.test.ts',
+    'modules/contracts/headless/tests/headless-model-training-plan.unit.test.ts',
+    'modules/contracts/headless/tests/headless-model-training-build-plan.unit.test.ts',
+    'modules/application/use-cases/model/tests/headless-model-training-inputs.unit.test.ts',
+    'modules/application/use-cases/model/tests/headless-model-training-plan.unit.test.ts',
+    'modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx',
+    'modules/ui/shared/headless/tests/HeadlessModelTrainingApproval.interaction.ui.test.tsx',
+)
+TRAINING_RESOURCE_APPROVAL_REQUIRED = TRAINING_RESOURCE_APPROVAL_CODE + TRAINING_RESOURCE_APPROVAL_TESTS
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-training-resource-approval-unit": {
+        "sources": TRAINING_RESOURCE_APPROVAL_SCOPE + TRAINING_RESOURCE_APPROVAL_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--")
+            + TRAINING_RESOURCE_APPROVAL_TESTS,
+    },
+    "headless-training-resource-approval-types": {
+        "companion_to": "headless-training-resource-approval-unit",
+        "sources": TRAINING_RESOURCE_APPROVAL_SCOPE + TRAINING_RESOURCE_APPROVAL_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM", "--jsx", "react-jsx")
+            + TRAINING_RESOURCE_APPROVAL_REQUIRED,
+    },
     "headless-training-resource-settings-unit": {
         "automatic_sources": TRAINING_RESOURCE_SETTINGS_REQUIRED[:1] + TRAINING_RESOURCE_SETTINGS_REQUIRED[3:4]
             + TRAINING_RESOURCE_SETTINGS_REQUIRED[6:9],
@@ -5306,6 +5372,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and all(_automatic_files_available(root, {"automatic_required_files": training_review_support[index:index+16]})
                 for index in range(0, len(training_review_support), 16))):
         required.add("headless-training-host-review-unit")
+    resource_approval_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_RESOURCE_APPROVAL_REQUIRED[index:index+16]})
+        for index in range(0, len(TRAINING_RESOURCE_APPROVAL_REQUIRED), 16))
+    if (set(paths).intersection(set(TRAINING_RESOURCE_APPROVAL_CODE) - {"modules/contracts/headless/index.ts"})
+            and resource_approval_available):
+        required.add("headless-training-resource-approval-unit")
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if check.get("companion_to") in required and set(paths).intersection(check["sources"]))
     local_copy_support = (BOUNDED_LOCAL_MODEL_COPY_SCOPE + ("dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_support_registry.py")
@@ -5955,6 +6026,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_training_resource_settings.", "-k", "test_control_plane_focused."]
+    resource_approval_support = TRAINING_RESOURCE_APPROVAL_REQUIRED + TRAINING_RESOURCE_APPROVAL_SCOPE + (
+        "dev-tools/helpers/tests/test_control_plane_focused.py",)
+    if (set(paths) == set(TRAINING_RESOURCE_APPROVAL_SCOPE) and "focused-tests" not in explicit_required
+            and all(_automatic_files_available(root, {"automatic_required_files": resource_approval_support[index:index+16]})
+                for index in range(0, len(resource_approval_support), 16))):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_training_resource_approval.", "-k", "test_control_plane_training_resource_settings.",
+                "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

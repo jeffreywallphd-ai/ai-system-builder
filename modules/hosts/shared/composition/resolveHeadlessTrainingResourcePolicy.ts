@@ -4,17 +4,10 @@ import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {HEADLESS_TRAINING_RESOURCE_SETTINGS as keys, HEADLESS_TRAINING_RESOURCE_SETTING_KEYS,
   isHeadlessTrainingResourceSettingKey, isHeadlessTrainingResourceSettingValue,
   type ApplicationSettingValue} from "../../../contracts/settings";
+import type {HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
+export type {HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
 
 const MiB = 1024 ** 2, GiB = 1024 ** 3;
-export interface HeadlessTrainingResourcePolicy {
-  readonly schema: "headless-training-resource-policy-v1";
-  readonly memoryBytes: number;
-  readonly maximumModelBytes: number;
-  readonly maximumResultBytes: number;
-  readonly maximumDurationSeconds: number;
-  readonly minimumFreeDiskBytes: number;
-  readonly policyDigest: string;
-}
 export type HeadlessTrainingResourcePolicyResolution =
   {readonly kind: "ready"; readonly policy: HeadlessTrainingResourcePolicy} |
   {readonly kind: "unavailable"; readonly reason: "invalid-settings" | "invalid-observations"} |

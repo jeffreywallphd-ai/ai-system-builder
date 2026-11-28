@@ -228,3 +228,23 @@ test("unconfigured trained Save proposal cannot reach generic storage or source 
     () => true, async () => {validations++; return true;}), false);
   assert.equal(authorizations, 0); assert.equal(validations, 0);
 });
+
+test("resource-bearing training gets version15 and exact Desktop/Managed approval round trips", () => {
+  const f = fixture(), resourcePolicy = {schema: "headless-training-resource-policy-v1", memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 690,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const proposed = {...f.proposal, steps: [{...f.step, resourcePolicy}]};
+  const parsed = parseHeadlessBuildPlanProposal(proposed, f.host, f.caps); assert.ok(parsed.ok);
+  assert.equal(parsed.preview.version, "aisb-build-plan-preview-v15");
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
+  const selection = {...f.selection, fingerprint};
+  const packet = {...f.packet, selection, preview: parsed.preview, state: {...f.packet.state, fingerprint}};
+  const desktop = readDesktopPlanApprovalView(packet, selection, f.caps); assert.ok(desktop);
+  assert.deepEqual(readManagedBrowserPlanApprovalValue({...f.managed, selection}, packet, f.caps), desktop);
+  assert.equal(readDesktopPlanApprovalView({...packet, preview: {...packet.preview, version: "aisb-build-plan-preview-v13"}}, selection, f.caps), undefined);
+  const changed = parseHeadlessBuildPlanProposal({...proposed, steps: [{...f.step, resourcePolicy: {...resourcePolicy, memoryBytes: 2 * 1024 ** 3}}]}, f.host, f.caps);
+  assert.ok(changed.ok); assert.notEqual(createHash("sha256").update(JSON.stringify(changed.preview)).digest("hex"), fingerprint);
+  // The browser codec validates structure/correlation; the owning host binds the
+  // fingerprint to its original proposal. It does not hash untrusted UI replies.
+  assert.equal(readDesktopPlanApprovalView({...packet, state: {...packet.state, fingerprint: "b".repeat(64)}}, selection, f.caps), undefined);
+});

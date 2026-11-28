@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {types} from "node:util";
+import {types, isDeepStrictEqual} from "node:util";
 import {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";
 import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
 import {isDesktopHeadlessClientId, readHeadlessModelTrainingPlanRequest, readHeadlessModelTrainingInputsResult,
@@ -78,6 +78,7 @@ export class PrepareHeadlessModelTrainingPlanUseCase {
       let allowed: unknown;
       try {allowed = await stillAllowed.call(authority);} catch {return forbidden;}
       if (allowed !== true || !current()) return forbidden;
+      if (!isDeepStrictEqual(request.input.resourcePolicy, result.value.resourcePolicy)) return {ok: false, code: "headless.stale"} as const;
       const proposal = freeze({request, inputs: canonicalHeadlessModelTrainingInputs(result.value)});
       const proposalDigest = "sha256:" + createHash("sha256").update(JSON.stringify(proposal)).digest("hex");
       if (!current()) return forbidden;

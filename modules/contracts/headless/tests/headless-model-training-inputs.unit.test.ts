@@ -65,3 +65,14 @@ test("result envelope is finite, correlated and refuses private error or reply f
     {ok: false, code: "private-error"}, {...result, operation: "models.train"}])
     assert.deepEqual(readHeadlessModelTrainingInputsResult(value, f.input), {ok: false, code: "headless.unavailable"});
 });
+
+test("training metadata can carry exact resource limits without claiming admission", () => {
+  const f = fixture(), resourcePolicy = {schema: "headless-training-resource-policy-v1", memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 690,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const value = readHeadlessModelTrainingInputsValue({...f.value, resourcePolicy}, f.input); assert.ok(value);
+  assert.deepEqual(value.resourcePolicy, resourcePolicy); assert.equal(value.verification.resourceAdmission, "not-checked");
+  resourcePolicy.memoryBytes = 1024 ** 3; assert.equal(value.resourcePolicy?.memoryBytes, 4 * 1024 ** 3);
+  for (const supplied of [undefined, null, {...resourcePolicy, approved: true}, {...resourcePolicy, memoryBytes: 0}])
+    assert.equal(readHeadlessModelTrainingInputsValue({...f.value, resourcePolicy: supplied}, f.input), undefined);
+});

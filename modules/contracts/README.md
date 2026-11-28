@@ -295,3 +295,14 @@ resources. Budgets accept whole values through1,048,576MiB and duration through
 existing settings mutation authorization. Existing settings retain their order
 and value behavior. These preferences grant no training or runtime permission;
 public training approval and host enforcement must bind the active exact policy.
+
+## Exact training resource consent
+
+The Headless family exports the passive `HeadlessTrainingResourcePolicy` decoder.
+Its bounded numeric limits and digest are descriptive data, not approval or proof
+of available resources. Optional policy-bearing training metadata and requests
+retain all original input and permission checks. Resource-bearing build plans use
+preview version 15; policy-absent previews 1–14 keep their existing fingerprints.
+Both approval codecs preserve the exact policy. The owning host binds the selected
+fingerprint to its original proposal; the browser codec validates structure and
+correlation and does not independently authenticate a proposal hash.

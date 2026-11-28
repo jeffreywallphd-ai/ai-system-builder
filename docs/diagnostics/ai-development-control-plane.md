@@ -3900,3 +3900,15 @@ focused check. These tests use synthetic settings/resource observations and the
 original in-memory structured settings owner. No resource probe, model, worker,
 provider call or model-quality test runs. Public active-policy approval binding
 and actual host execution/cleanup remain pending.
+
+## Focused training resource-consent checks
+
+`headless-training-resource-approval-unit` runs the complete affected passive
+codecs, real Core/SQLite metadata/compiler tests, host-policy round trip and shared
+popup/chat approval tests. Its strict type companion covers the same closure.
+The finite support closure is checked in batches of at most 16 files; all batches
+are mandatory. The exact source/catalog change selects resource-consent routing,
+existing resource-settings routing and focused-executor regressions. Unknown,
+incomplete, unavailable-support and explicit generic scopes retain conservative
+coverage. No model load, output scoring, worker, Native trial or full suite runs.
+These software checks do not qualify public activation or a roadmap task/parent.

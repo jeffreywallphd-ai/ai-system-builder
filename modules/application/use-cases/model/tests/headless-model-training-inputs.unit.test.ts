@@ -202,3 +202,25 @@ test("original lifetime retirement at each policy Promise handoff prevents the n
     assert.deepEqual(entries, retireAt === 1 ? [] : retireAt === 2 ? ["model"] : ["model", "dataset"]);
   });
 });
+
+for (const storage of ["Core", "SQLite"] as const) test(storage + ": trusted resource limits are captured before metadata waits", async t => {
+  const f = await fixture(t, storage), policy = {schema: "headless-training-resource-policy-v1" as const, memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 690,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const owner = new PreviewHeadlessModelTrainingInputsUseCase({organizationId: f.authority.context.organizationId,
+    models: f.models, datasets: f.datasets, resourcePolicy: policy});
+  f.state.onModel = async () => {policy.memoryBytes = 1024 ** 3;};
+  const result = await owner.execute(f.request, f.authority); assert.ok(result.ok);
+  assert.equal(result.value.resourcePolicy?.memoryBytes, 4 * 1024 ** 3);
+  assert.equal(result.value.verification.resourceAdmission, "not-checked");
+  assert.ok(Object.isFrozen(result.value.resourcePolicy));
+});
+
+test("active resource configuration is refused without getters or metadata reads", async t => {
+  const f = await fixture(t, "Core"); let getters = 0;
+  const dependencies = {organizationId: f.authority.context.organizationId, models: f.models, datasets: f.datasets,
+    get resourcePolicy() {getters++; return undefined;}};
+  const owner = new PreviewHeadlessModelTrainingInputsUseCase(dependencies);
+  assert.deepEqual(await owner.execute(f.request, f.authority), {ok: false, code: "headless.unavailable"});
+  assert.equal(getters, 0); assert.equal(f.state.models, 0); assert.equal(f.state.datasets, 0);
+});

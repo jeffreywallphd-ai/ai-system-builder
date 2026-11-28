@@ -162,3 +162,26 @@ test("training proposal hash keeps all optional metadata and array order while i
   const changed = await f.owner.execute(f.request, f.authority); assert.ok(changed.ok);
   assert.notEqual(changed.prepared.proposalDigest, original.prepared.proposalDigest, "Every optional fact remains digest-bound.");
 });
+
+test("training policy binding compares every trusted limit rather than the digest alone", async t => {
+  const f = await fixture(t), policy = {schema: "headless-training-resource-policy-v1" as const, memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 690,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const read = f.inputs.execute.bind(f.inputs);
+  let withdraw = false;
+  const owner = new PrepareHeadlessModelTrainingPlanUseCase({organizationId: f.authority.context.organizationId,
+    inputs: {async execute(...args) {const result = await read(...args);
+      if (withdraw) f.state.allowed = false;
+      return result.ok ? {...result, value: {...result.value, resourcePolicy: policy}} : result;}}});
+  const request = {...f.request, input: {...f.request.input, resourcePolicy: {...policy}}};
+  const result = await owner.execute(request, f.authority); assert.ok(result.ok);
+  assert.deepEqual(result.prepared.request.input.resourcePolicy, policy);
+  assert.deepEqual(result.prepared.inputs.resourcePolicy, policy);
+  assert.ok(Object.isFrozen(result.prepared.inputs.resourcePolicy));
+  const changed = {...request, input: {...request.input, resourcePolicy: {...policy, memoryBytes: 2 * 1024 ** 3}}};
+  assert.deepEqual(await owner.execute(changed, f.authority), {ok: false, code: "headless.stale"});
+  assert.deepEqual(await owner.execute(f.request, f.authority), {ok: false, code: "headless.stale"});
+  assert.deepEqual(await f.owner.execute(request, f.authority), {ok: false, code: "headless.stale"});
+  withdraw = true;
+  assert.deepEqual(await owner.execute(changed, f.authority), {ok: false, code: "headless.forbidden"});
+});

@@ -99,3 +99,15 @@ proposal, approval and execution, refuse mismatches and keep original custody
 after cancellation or settings changes. Settings metadata and pure policy tests
 supply no public activation, actual runtime, hardware, cleanup or parent pass.
 That binding and actual Desktop/Managed qualification remain pending.
+
+### Exact consent representation
+
+Carry the trusted active limits as an optional closed Headless resource policy.
+Training plans that include it use preview version 15 so earlier preview versions
+and fingerprints remain unchanged. Capture trusted metadata policy before waits
+and compare every numeric field and the digest before preparing a proposal.
+A digest is descriptive, not approval or resource proof. Popup and chat use the
+same consent renderer and show all limits, including free-disk reserve, with
+Settings → Runtime and app-restart instructions. Public host composition must
+still bind its independently retained policy and enforce real resource admission;
+these DTO and UI changes do not enable public execution.

@@ -256,3 +256,15 @@ the effect. A check inside an awaited helper leaves a microtask gap. Exact
 checkpoint resolvers receive both operations in a frozen typed fence and must
 follow the same rule. The final dispatch also synchronously checks that the
 original task lifecycle is still accepting work.
+
+## Headless training limit consent
+
+The training input-review owner optionally captures a trusted, passive resource
+policy at construction, before metadata waits. Active or malformed configuration
+returns a fixed unavailable result without metadata reads. The plan compiler
+compares every limit and the digest with that trusted metadata policy after the
+original permission/currentness fences. Missing or different policy is stale;
+a matching digest alone cannot substitute for matching limits. Policy-absent
+private callers retain their original behavior. These owners perform no resource
+reservation, runtime call or file write. Public hosts must supply their original
+active policy and enforce it independently before execution.

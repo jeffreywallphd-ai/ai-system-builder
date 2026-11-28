@@ -4240,3 +4240,19 @@ task's policy. Actual resource admission, current authorization, native ownershi
 retained IO and cleanup remain separate obligations. These settings choose no
 model, grant no task/Save permission, change no old guard and qualify no worker.
 ADR49's trusted-local limits and pending protected-service scope remain unchanged.
+
+## Training resource consent integrity
+
+Protect the original host's resource limits and the user's exact training consent
+across untrusted agent requests and popup/chat replies. The closed passive policy
+decoder refuses active, hidden, unknown, malformed, nonfinite or excessive data.
+The metadata owner captures a detached trusted policy before asynchronous reads;
+the compiler compares all fields rather than trusting a supplied digest. Original
+workspace, actor, lifetime and permission fences retain precedence on withdrawal.
+Version 15 distinguishes resource-bearing plans without changing old fingerprints.
+The shared approval renderer lists every limit; viewing never grants permission.
+Browser codecs validate closed structure and correlation, while the owning host
+must authenticate its original proposal/fingerprint and independently active policy.
+No runtime, storage or model effect is enabled here. Actual admission, policy
+wiring, current-files Save and host/worker cleanup remain pending technical work;
+ADR49's trusted-local assumption and deferred protected-service boundary remain.

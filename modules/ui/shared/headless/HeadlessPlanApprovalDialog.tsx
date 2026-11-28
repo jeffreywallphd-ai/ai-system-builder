@@ -293,6 +293,17 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
           <div>Dataset: {step.input.dataset.datasetId}. Saved version: {step.input.dataset.versionId}.</div>
           <div style={{overflowWrap: "anywhere"}}>Dataset version digest: <code>{step.input.dataset.versionDigest}</code></div>
           <TrainingSettings training={step.input.training} />
+          {step.input.resourcePolicy ? <div role="group" aria-label="Training resource limits">
+            <strong>Training resource limits</strong>
+            <div>Maximum RAM: {(step.input.resourcePolicy.memoryBytes / 1024 ** 2).toLocaleString()} MiB.</div>
+            <div>Maximum model copy: {(step.input.resourcePolicy.maximumModelBytes / 1024 ** 2).toLocaleString()} MiB.</div>
+            <div>Maximum result files: {(step.input.resourcePolicy.maximumResultBytes / 1024 ** 2).toLocaleString()} MiB.</div>
+              <div>Free disk space to keep: {(step.input.resourcePolicy.minimumFreeDiskBytes / 1024 ** 2).toLocaleString()} MiB.</div>
+            <div>Maximum runtime: {Math.floor(step.input.resourcePolicy.maximumDurationSeconds / 60).toLocaleString()} minutes{step.input.resourcePolicy.maximumDurationSeconds % 60
+              ? ` ${step.input.resourcePolicy.maximumDurationSeconds % 60} seconds` : ""}.</div>
+            <div>These limits are ceilings. The app does not reserve this RAM at startup.</div>
+            <div>To change the limits, open Settings, then Runtime. Restart the app and request a new plan.</div>
+          </div> : null}
           <div>Runtime and resource checks are still required. Review the trained result before a separate Save request.</div>
         </> : step.operation === "models.save-download" ? <>
           <strong>Save reviewed model: {step.input.name}</strong>
