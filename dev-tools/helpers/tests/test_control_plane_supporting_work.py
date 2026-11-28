@@ -9,7 +9,7 @@ from pathlib import Path
 from control_plane.common import digest
 from control_plane.projection import project
 from control_plane.supporting_work import (CONSOLIDATION, RETIREMENT, criterion_definitions, enrich,
-    load_support_registry, MAX_LINK_PART_BYTES)
+    load_support_registry, MAX_LINK_PART_BYTES, MAX_SUPPORT_LINKS)
 
 ENGINE_PATH = 'skills/manage-implementation-roadmaps/scripts/roadmap.py'
 ENGINE_SOURCE = Path(__file__).resolve().parents[3] / ENGINE_PATH
@@ -412,11 +412,32 @@ class MultipartSupportRegistryTests(unittest.TestCase):
         self.parts(1); self.path.write_bytes(b' '*MAX_LINK_PART_BYTES+json.dumps(self.document).encode())
         with self.assertRaises(ValueError):load_support_registry(self.root)
 
-    def test_part_and_global_row_limits_are_inclusive_and_do_not_raise_the_legacy_limit(self):
-        self.parts(1000);self.assertEqual(self.run_projection(),[])
-        self.roadmaps=copy.deepcopy(self.original);self.parts(1001);self.assert_rejected_without_prefix_decoration()
+    def test_approved_multipart_capacity_preserves_every_row_and_legacy_limits(self):
+        self.assertEqual(MAX_SUPPORT_LINKS,1600)
+        for count in (1000,1001,1599,1600):
+            with self.subTest(count=count):
+                self.roadmaps=copy.deepcopy(self.original);rows=self.parts(count)
+                self.assertEqual(self.run_projection(),[])
+                self.assertEqual(load_support_registry(self.root)['links'],rows)
+                criterion=self.roadmaps[0]['increments'][0]['criteria'][0]
+                self.assertEqual([row['work_id'] for row in criterion['supporting_work']],
+                                 [row['work_id'] for row in rows])
+                self.assertEqual(criterion['outcome'],'pending')
+                self.assertEqual(self.roadmaps[0]['status'],'executing')
+        self.roadmaps=copy.deepcopy(self.original);self.parts(1601);self.assert_rejected_without_prefix_decoration()
         self.roadmaps=copy.deepcopy(self.original);self.parts(16,1);self.assertEqual(self.run_projection(),[])
         self.roadmaps=copy.deepcopy(self.original);self.parts(17,1);self.assert_rejected_without_prefix_decoration()
+
+    def test_invalid_tail_at1600_never_publishes_a_prefix(self):
+        for mode in ('duplicate','unknown-target','invalid-digest'):
+            with self.subTest(mode=mode):
+                self.roadmaps=copy.deepcopy(self.original);rows=self.parts(1600)
+                ref=self.document['link_files'][-1];target=self.root/ref['path'];part=json.loads(target.read_text())
+                if mode=='duplicate':part['links'][-1]=rows[0]
+                if mode=='unknown-target':part['links'][-1]['criterion_id']='foreign'
+                if mode=='invalid-digest':part['links'][-1]['receipt_digest']='untrusted'
+                target.write_text(json.dumps(part),encoding='utf8');ref['content_digest']=digest(part)
+                self.assert_rejected_without_prefix_decoration()
 
     def test_duplicate_json_keys_nonfinite_and_invalid_objects_are_rejected_before_decoration(self):
         for payload in (b'{"schema_version":"x","schema_version":"y"}',b'{"links":NaN}',b'[]'):

@@ -719,10 +719,12 @@ records outside the bounded execution list. Measured, pending and unavailable
 counts stay separate; summed durations can overlap. Individual chunk timing is
 not recorded because the records contain no execution-to-chunk link.
 
-The support registry accepts up to 1,000 links within its existing 1 MiB document
-limit. All previous links remain versioned. Complete configuration validation
-precedes publication: an oversized file, a 1,001st link, a duplicate, an unknown
-target or a malformed final row rejects the configuration without displaying a
+The legacy v1 support registry accepts up to 1,000 links within its existing
+1 MiB document limit. The approved multipart v2 limit is 1,600 links across at
+most 16 files, each at most 100 rows and 128 KiB. All previous links remain
+versioned. Complete configuration validation precedes publication: an oversized
+file, an excess row or part, a duplicate, an unknown target or a malformed final
+row rejects the configuration without displaying a
 partial accepted prefix. Existing field and smaller-list bounds stay unchanged.
 Each displayed link retains its checked historical receipt and review lineage;
 it does not qualify the current candidate or complete its parent criterion.
@@ -1441,7 +1443,8 @@ The map supports legacy `roadmap-supporting-work-v1` within its unchanged1MiB
 physical-file limit. Version2 keeps root metadata within128KiB and references up
 to16 ordered, fixed `docs/operations/roadmap-supporting-work/links-NNNN.json`
 files. Each part has at most100 links and128KiB of raw JSON; the complete registry
-still admits at most1000 links. Accepted v2 files total at most2MiB plus128KiB for
+admits at most1600 links, as approved by the user. Legacy v1 remains limited to
+1000 rows. Accepted v2 files total at most2MiB plus128KiB for
 the root. Pack by both bytes and row count, allowing checkout newline growth.
 `content_digest` uses the control plane's canonical JSON digest of the same
 strictly parsed complete part, not a raw-file hash. Equivalent whitespace and

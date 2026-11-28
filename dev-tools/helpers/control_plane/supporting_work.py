@@ -15,10 +15,12 @@ REFERENCE = 'docs/operations/roadmap-supporting-work.json'
 CONSOLIDATION = 'docs/security/security-roadmap-consolidation.json'
 RETIREMENT = 'docs/operations/retired-run-test-roadmap.json'
 ROADMAP_ENGINE = 'skills/manage-implementation-roadmaps/scripts/roadmap.py'
-MAX_SUPPORT_LINKS = 1000  # Unchanged logical row limit across either format.
+LEGACY_MAX_SUPPORT_LINKS = 1000
 MAX_LINK_PARTS = 16
 MAX_LINK_PART_BYTES = 128 * 1024
 MAX_LINK_PART_ROWS = 100
+# User-approved multipart capacity. Physical file/part bounds stay unchanged.
+MAX_SUPPORT_LINKS = MAX_LINK_PARTS * MAX_LINK_PART_ROWS
 
 
 def _read_registry_root(root: Path) -> dict:
@@ -54,6 +56,7 @@ def load_support_registry(root: Path) -> dict:
     metadata = {'schema_version','agent_only_roadmaps','criterion_labels','successors'}
     if document.get('schema_version') == 'roadmap-supporting-work-v1':
         fields(document, metadata | {'links'}, metadata | {'links'})
+        _list(document['links'], LEGACY_MAX_SUPPORT_LINKS)
         return document
     fields(document, metadata | {'link_files'}, metadata | {'link_files'})
     if document['schema_version'] != 'roadmap-supporting-work-v2':

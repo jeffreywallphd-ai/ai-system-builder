@@ -3246,6 +3246,42 @@
           "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6aa1e9e33a2d7a1dc66da7da50452a285f0d4696b5c10e9f97f03aca1978d719",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training can use separate limits without changing ordinary startup.",
+          "Tests used controlled worker responses.",
+          "Tests checked the original process owner and refused invalid settings."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "853e5bbeddd30e3b25ea1361b99c6dcdbbc9f6d3d0a9e533e7b4b1e63eaad5d5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Approved training can use its own temporary folder.",
+          "Global temporary-folder settings stay unchanged.",
+          "Tests checked copied data, refused invalid folders and preserved earlier files."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2f6044a70f18540b22368990bfe8e819144bbb9c121806dda059b84594171b00",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training uses the existing runtime and task-owned local storage.",
+          "Tests checked synthetic files, original permissions and cleanup.",
+          "These tests loaded no model."
+        ]
+      }
     }
   ]
 }

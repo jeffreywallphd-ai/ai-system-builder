@@ -204,6 +204,57 @@
         "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment.",
         "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-selective-runtime-limits",
+      "work_criteria": [
+        "ordinary-and-bounded-startup-separated",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "5335b59e8601d01fc65bf3e19d5e1394b59929929287c56f077ff629467827a5",
+      "review_digest": "1b0e65ef9b8eaf240ef62d1861af250cbcdb5916a2133703326f90335cbad448",
+      "scope": "Training can use separate runtime limits without changing ordinary startup. Controlled tests checked the original worker owner and invalid configuration refusal.",
+      "limitations": [
+        "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment.",
+        "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-scoped-temporary-storage",
+      "work_criteria": [
+        "private-staging-root-composed",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "4b9ab5df9947cba2424e0093f49e79e3b4429060bf12f5571044f0d7a0235b46",
+      "review_digest": "35cc3da6ec85f8e392f9e26b08b8b13bb761cca78cac564c91a684f77ae00018",
+      "scope": "Approved training can use its own temporary folder without changing global settings. Tests checked copied data, refused invalid folders and preserved earlier files.",
+      "limitations": [
+        "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment.",
+        "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-local-storage-composition",
+      "work_criteria": [
+        "original-runtime-storage-composed",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "0e4ffa38f50c518425d326d791c0afede43df1ead2aa544beb1e325f406626a1",
+      "review_digest": "582709262ca391cacc1bda9ef934a02f22947d182c887c6adc9ed32e99f4c712",
+      "scope": "Training uses the original runtime with task-owned Model copies and result storage. Tests checked synthetic files, original permissions and cleanup without loading a model.",
+      "limitations": [
+        "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment.",
+        "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
+      ]
     }
   ]
 }
