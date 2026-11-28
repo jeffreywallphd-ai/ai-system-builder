@@ -361,7 +361,7 @@ test("training bridge keeps the original callback receivers", async t => {
   options.canUse = async function(this: RunOptions) {assert.equal(this, options); return true;};
   options.isHostCurrent = function(this: RunOptions) {assert.equal(this, options); return true;};
   options.stillBusinessAllowed = async function(this: RunOptions) {assert.equal(this, options); return true;};
-  options.getReaders = async function(this: RunOptions) {assert.equal(this, options); return readers();};
+  options.getReaders = async function(this: RunOptions, scope) {assert.equal(this, options); return readers(scope);};
   options.resolveStart = async function(this: RunOptions) {assert.equal(this, options); return start();};
   options.retainTask = function(this: RunOptions, value) {assert.equal(this, options); return retain(value);};
   assert.ok((await runPreparedHeadlessModelTraining(options)).result.ok); assert.equal(f.state.starts, 1);
@@ -373,6 +373,44 @@ test("training bridge preserves the existing unsplit prepared Dataset training p
   assert.deepEqual(f.definition!.inputs.map(row => [row.artifactId, row.role]), [["input-0", "train"]]);
   assert.equal(f.state.starts, 1);
 });
+
+for (const engine of ["Core", "SQLite"] as const) {
+  test(engine + " training reader composition receives only immutable original scope after an awaited caller check", async t => {
+    const f = await fixture(t, engine), held = f.gate();
+    const options: {-readonly [K in keyof RunOptions]: RunOptions[K]} = {...await f.makeOptions()};
+    const expected = {...f.scope}, aliasedScope = {...options.prepared.scope};
+    options.prepared = {...options.prepared, scope: aliasedScope};
+    const originalReaders = options.getReaders, originalCanUse = options.canUse;
+    let first = true, factories = 0;
+    options.canUse = async () => {if (first) {first = false; await held.wait();} return originalCanUse();};
+    options.getReaders = async function(this: RunOptions, scope) {
+      assert.equal(this, options); factories++;
+      assert.notEqual(scope, aliasedScope); assert.deepEqual(scope, expected); assert.ok(Object.isFrozen(scope));
+      assert.deepEqual(Object.keys(scope).sort(), ["organizationId", "principalId", "registeredClientId", "workspaceId"]);
+      assert.equal(Reflect.set(scope, "organizationId", createOrganizationId("org.foreign")), false);
+      assert.deepEqual(scope, expected); return originalReaders(scope);
+    };
+    const running = f.track(runPreparedHeadlessModelTraining(options));
+    try {
+      await held.started;
+      aliasedScope.organizationId = createOrganizationId("org.foreign");
+      aliasedScope.principalId = "principal.foreign";
+      aliasedScope.registeredClientId = randomUUID();
+    } finally {held.release();}
+    assert.ok((await running).result.ok); assert.equal(factories, 1); assert.equal(f.state.starts, 1);
+  });
+
+  test(engine + " permission withdrawal during scoped reader composition prevents input reads and start", async t => {
+    const f = await fixture(t, engine), held = f.gate();
+    const options = await f.makeOptions(), originalReaders = options.getReaders;
+    const running = f.track(runPreparedHeadlessModelTraining({...options, async getReaders(scope) {
+      assert.deepEqual(scope, f.scope); await held.wait(); return originalReaders(scope);
+    }}));
+    try {await held.started; f.state.allowed = false;} finally {held.release();}
+    assert.deepEqual((await running).result, {ok: false, code: "headless.forbidden"});
+    assert.equal(f.state.modelReads, 0); assert.equal(f.state.datasetReads, 0); assert.equal(f.state.starts, 0);
+  });
+}
 
 test("accepted training business control survives caller expiry while the original post-ACK power hook waits", async t => {
   const f = await fixture(t), held = f.gate(); f.state.onPowerStart = held.wait;
@@ -812,7 +850,7 @@ test("book captures original callback receivers before policy and resolver waits
   const readers = options.getReaders, resolver = options.resolveStart, held = f.gate();
   let first = true;
   options.canUse = async function(this: OriginalTrainingRunOptions) {assert.equal(this, options); if (first) {first = false; await held.wait();} return true;};
-  options.getReaders = async function(this: OriginalTrainingRunOptions) {assert.equal(this, options); return readers();};
+  options.getReaders = async function(this: OriginalTrainingRunOptions, scope) {assert.equal(this, options); return readers(scope);};
   options.resolveStart = async function(this: OriginalTrainingRunOptions) {assert.equal(this, options); return resolver();};
   const running = f.track(book.runPrepared(options));
   try {

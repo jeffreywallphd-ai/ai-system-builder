@@ -4166,6 +4166,14 @@ physical global quota or final paired-host qualification.
 
 ## Original saved training input composition
 
+The execution bridge passes its detached frozen original operation scope to the
+captured trusted reader factory. Preserve original organization, actor, workspace
+and registered-client identity across caller and composition waits. A later
+ambient request or mutable prepared-input alias cannot retarget that selector.
+Invalid caller context fails before factory resolution; permission loss during
+resolution prevents private byte reads and start. Scope selects an owner but
+grants no new authority. Accepted replay does not resolve readers again.
+
 The shared reader factory requires an explicit organization partition; it refuses
 ambient organization getters, changed partitions and active or missing trusted
 methods. It captures the original Workspace read, authorization and artifact

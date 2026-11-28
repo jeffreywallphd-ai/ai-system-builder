@@ -147,7 +147,9 @@ export async function runPreparedHeadlessModelTraining(options: {
   readonly prepared: Prepared; readonly request: HeadlessPlanStepRequest; readonly context: ApplicationRequestContext;
   readonly canUse: () => Promise<boolean>; readonly isHostCurrent: () => boolean;
   readonly stillBusinessAllowed: () => Promise<boolean>;
-  readonly getReaders: () => Promise<Readers | undefined>;
+  /** Trusted composition receives the detached original scope, never an
+   * ambient request or authority to start a runtime. */
+  readonly getReaders: (scope: Readonly<Prepared["scope"]>) => Promise<Readers | undefined>;
   readonly resolveStart: () => Promise<StartHeadlessModelTraining | undefined>;
   /** Synchronous custody only, before awaited acceptance. No IO or fresh lookup.
    * False/throw/Promise leaves issuance unconfirmed, never a second start. */
@@ -188,7 +190,7 @@ export async function runPreparedHeadlessModelTraining(options: {
       if (!await business() || !await admit()) return forbidden;
       const start = await resolveStart();
       if (typeof start !== "function" || types.isProxy(start) || !await admit() || !await business()) return forbidden;
-      const readers = await getReaders();
+      const readers = await getReaders(scope);
       if (!readers) return forbidden;
       const selectedReaders = record(readers, ["model", "dataset"]);
       const model = captureHeadlessModelReviewReader<ReadHeadlessModelTrainingModelUseCase["execute"]>(selectedReaders.model);

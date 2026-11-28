@@ -214,7 +214,8 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
     }) as ArtifactObjectStoragePort["retrieveArtifact"]};
   const readers = composeHeadlessModelTrainingReaders({documents, rootDirectory: directory, workspaces, authorization, artifacts: artifactReader});
   artifactReader.retrieveArtifact = async () => {assert.fail("A replacement artifact method must not retarget original training readers.");};
-  const getModelTrainingReaders: OriginalTrainingRunOptions["getReaders"] = async () => {
+  const getModelTrainingReaders: OriginalTrainingRunOptions["getReaders"] = async originalScope => {
+    assert.deepEqual(originalScope, scope); assert.ok(Object.isFrozen(originalScope));
     assert.equal(transactionDepth, 0); execution.readerFactories++; return readers;
   };
   const getModelTrainingStart: OriginalTrainingRunOptions["resolveStart"] = async () => {

@@ -236,6 +236,10 @@ TRAINING_START_CONTROLLER_TEST = "dev-tools/helpers/tests/test_control_plane_hea
 TRAINING_READERS_SCOPE = (TRAINING_READERS_OWNER, TRAINING_READERS_TEST, TRAINING_HOST_REVIEW_TEST,
     TRAINING_START_CONTROLLER_TEST, "dev-tools/helpers/control_plane/catalog.py", "modules/hosts/README.md",
     "docs/security/headless-system-builder-threat-model.md")
+TRAINING_READER_SCOPE_BINDING = ("modules/hosts/shared/composition/headlessModelTrainingExecution.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts", TRAINING_HOST_REVIEW_TEST,
+    TRAINING_START_CONTROLLER_TEST, "dev-tools/helpers/control_plane/catalog.py", "modules/hosts/README.md",
+    "docs/security/headless-system-builder-threat-model.md")
 TRAINING_START_SCOPE = (TRAINING_START_OWNER, TRAINING_START_TEST, TRAINING_START_CONTROLLER_TEST,
     "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts",
     "dev-tools/helpers/control_plane/catalog.py", "docs/diagnostics/ai-development-control-plane.md",
@@ -5575,7 +5579,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 *[part for name in ("test_control_plane_headless_training_host_approval.", "test_control_plane_headless_training_execution.",
                     "test_control_plane_headless_training_owner.", "test_control_plane_focused.") for part in ("-k", name)]]
-    if (set(TRAINING_READERS_SCOPE) == set(paths) and "focused-tests" not in explicit_required
+    if (any(set(scope) == set(paths) for scope in (TRAINING_READERS_SCOPE, TRAINING_READER_SCOPE_BINDING))
+            and "focused-tests" not in explicit_required
             and all(_automatic_files_available(root, {"automatic_required_files": (training_review_support + (TRAINING_START_CONTROLLER_TEST,))[index:index+16]})
                 for index in range(0, len(training_review_support) + 1, 16))):
         controller = next((check for check in selected if check["id"] == "control-plane"), None)

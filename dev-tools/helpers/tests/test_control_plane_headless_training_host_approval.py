@@ -118,6 +118,18 @@ class TrainingHostApprovalRoutingTests(unittest.TestCase):
                                 (catalog.TRAINING_READERS_SCOPE[1:], ("architecture",))):
             self.assertNotIn("-k", self.select(paths, required=required)["control-plane"]["argv"])
 
+    def test_original_scope_binding_executes_both_host_and_bridge_coverage_with_conservative_fallback(self):
+        rows = self.select(catalog.TRAINING_READER_SCOPE_BINDING)
+        for name in (*self.profiles, "headless-training-execution-unit", "headless-training-execution-types"):
+            self.assertIn(name, rows)
+        self.assertIn("test_control_plane_headless_training_trial.", rows["control-plane"]["argv"])
+        for name in ("focused-tests", "headless-training-bounded-feature", "completion-all"):
+            self.assertNotIn(name, rows)
+        for paths, required in (([*catalog.TRAINING_READER_SCOPE_BINDING, "modules/hosts/unknown.ts"], ("architecture",)),
+                                (catalog.TRAINING_READER_SCOPE_BINDING, ("focused-tests",)),
+                                (catalog.TRAINING_READER_SCOPE_BINDING[1:], ("architecture",))):
+            self.assertNotIn("-k", self.select(paths, required=required)["control-plane"]["argv"])
+
     def test_real_training_requires_explicit_selection_and_fixture_edits_only_run_controlled_tests(self):
         for path in (catalog.TRAINING_BOUNDED_FEATURE, catalog.TRAINING_SHARED_FIXTURE):
             rows = self.select([path])

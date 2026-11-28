@@ -1,4 +1,8 @@
 Shared training input composition requires an explicit organization partition.
+The trusted factory receives the detached, frozen scope from the original
+approved step. It must select its partition from that scope, not a later ambient
+request. This selector grants no permission; original checks still fence the
+factory await, input reads and start. Replay never resolves readers again.
 It uses discovery-disabled recorded Model metadata and the captured original
 workspace policy and artifact reader. Creating readers does not read bytes,
 start a runtime or grant execution. Prepared private paths and Dataset content
