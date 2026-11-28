@@ -1326,7 +1326,70 @@ TRAINING_PUBLIC_MANAGED_REQUIRED = (
     'dev-tools/helpers/tests/test_control_plane_focused.py',
 )
 
+
+MESSAGE_KEY_SCOPE = (
+    'modules/application/ports/security/headless-message-fingerprint.port.ts',
+    'modules/application/ports/security/index.ts',
+    'modules/contracts/settings/headless-message-key.ts',
+    'modules/contracts/settings/index.ts',
+    'modules/adapters/security/credentials/createFilesystemHeadlessMessageKeyStore.ts',
+    'modules/adapters/security/credentials/windowsCurrentUserSecretProtection.ts',
+    'modules/adapters/security/credentials/tests/headless-message-key-store.unit.test.ts',
+    'modules/adapters/security/credentials/README.md',
+    'modules/hosts/server/composition/composeManagedMessageKeySettings.ts',
+    'modules/hosts/server/composition/tests/managed-message-key-settings.unit.test.ts',
+    'modules/hosts/server/composition/README.md',
+    'modules/application/services/security/authorize-application-setting-mutation.service.ts',
+    'modules/application/services/security/tests/authorize-application-setting-mutation.service.unit.test.ts',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_message_keys.py',
+    'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+)
+MESSAGE_KEY_CODE = (
+    'modules/application/ports/security/headless-message-fingerprint.port.ts',
+    'modules/application/ports/security/index.ts',
+    'modules/contracts/settings/headless-message-key.ts',
+    'modules/contracts/settings/index.ts',
+    'modules/adapters/security/credentials/createFilesystemHeadlessMessageKeyStore.ts',
+    'modules/adapters/security/credentials/windowsCurrentUserSecretProtection.ts',
+    'modules/hosts/server/composition/composeManagedMessageKeySettings.ts',
+    'modules/application/services/security/authorize-application-setting-mutation.service.ts',
+)
+MESSAGE_KEY_TESTS = (
+    'modules/adapters/security/credentials/tests/headless-message-key-store.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-message-key-settings.unit.test.ts',
+    'modules/application/services/security/tests/authorize-application-setting-mutation.service.unit.test.ts',
+)
+MESSAGE_KEY_REQUIRED = (
+    'modules/application/ports/security/headless-message-fingerprint.port.ts',
+    'modules/application/ports/security/index.ts',
+    'modules/contracts/settings/headless-message-key.ts',
+    'modules/contracts/settings/index.ts',
+    'modules/adapters/security/credentials/createFilesystemHeadlessMessageKeyStore.ts',
+    'modules/adapters/security/credentials/windowsCurrentUserSecretProtection.ts',
+    'modules/hosts/server/composition/composeManagedMessageKeySettings.ts',
+    'modules/application/services/security/authorize-application-setting-mutation.service.ts',
+    'modules/adapters/security/credentials/tests/headless-message-key-store.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-message-key-settings.unit.test.ts',
+    'modules/application/services/security/tests/authorize-application-setting-mutation.service.unit.test.ts',
+    'dev-tools/helpers/tests/test_control_plane_message_keys.py',
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-managed-message-key-unit": {
+        "automatic_sources": MESSAGE_KEY_CODE + MESSAGE_KEY_TESTS,
+        "automatic_required_files": MESSAGE_KEY_REQUIRED,
+        "sources": MESSAGE_KEY_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + MESSAGE_KEY_TESTS,
+    },
+    "headless-managed-message-key-types": {
+        "companion_to": "headless-managed-message-key-unit",
+        "sources": MESSAGE_KEY_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM") + MESSAGE_KEY_CODE + MESSAGE_KEY_TESTS,
+    },
     "headless-training-public-managed-unit": {
         "sources": TRAINING_PUBLIC_MANAGED_SCOPE + TRAINING_PUBLIC_MANAGED_REQUIRED,
         "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + TRAINING_PUBLIC_MANAGED_NODE_TESTS,
@@ -6359,6 +6422,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_training_public_managed.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(MESSAGE_KEY_SCOPE)
+            and {"modules/adapters/security/credentials/createFilesystemHeadlessMessageKeyStore.ts",
+                 "modules/hosts/server/composition/composeManagedMessageKeySettings.ts",
+                 "dev-tools/helpers/tests/test_control_plane_message_keys.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": MESSAGE_KEY_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_message_keys.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

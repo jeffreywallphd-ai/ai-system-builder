@@ -1,0 +1,50 @@
+# Private credential adapters
+
+> AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
+
+Provider credentials retain their existing organization-scoped adapter and policy.
+Do not reuse a provider token as a chat message replay key.
+
+## Managed message replay keys
+
+`createFilesystemHeadlessMessageKeyStore` implements the opaque application
+fingerprint port. Its deployment-owned root is separate from ordinary settings.
+The first use creates a random 256-bit default for that organization. A complete,
+flushed temporary record is linked exclusively into place, so concurrent first
+uses cannot overwrite each other's default. Replacement uses a flushed file and
+atomic rename. A malformed existing record is refused, never silently recreated.
+Only the exact newly created temporary file is removed. Historical turn records
+are outside this adapter and are never read, rewritten or removed by it.
+
+Windows records use built-in DPAPI with `CurrentUser` and organization/purpose
+binding. The fixed PowerShell helper accepts bounded bytes through pipes, hides
+its window and has a 10-second timeout and 8-KiB output limit. It does not use
+secret command arguments, shell interpolation, provider credentials or plaintext
+fallback. An unavailable Windows profile/protection mechanism refuses the key.
+DPAPI permits other trusted processes of the same account to decrypt; it is not
+the proposed separate protected storage service.
+
+POSIX records use an owner-only directory and file (0700/0600). Existing insecure
+permissions, another owner, symlinks, nonregular files, oversized records and
+organization/protection substitution are refused. The deployment must protect
+the root's parent path and the host account. Same-account processes, deployment
+administrators and that root are trusted. POSIX storage does not claim encrypted
+files or hostile same-account isolation. Windows `chmod` is not an owner ACL.
+
+Settings receives only configured/masked status. The internal lease exposes
+fingerprinting and a current-record check, never a raw key getter. Replacement
+or clearing retires existing leases. Every publication has a fresh generation,
+even if a custom key is unchanged; fingerprint stability is separate from lease
+validity. A failed current-record check retires that lease permanently. Clearing writes a disabled record, so a
+later read cannot quietly generate another default. Setting a new key can make
+earlier message retries conflict; it never grants permission to dispatch again.
+The conversation owner must still enforce the original durable reservation,
+approval, current identity, session, workspace and task-lifetime boundaries.
+
+Focused tests use synthetic values and fresh owned directories. Windows account
+protection and local publication are tested on Windows; the POSIX permission
+branch needs its supported-platform run. These adapter tests do not qualify
+Managed conversation execution, deployment backups or the parent roadmap.
+
+Primary references: [Microsoft DPAPI](https://learn.microsoft.com/en-us/dotnet/standard/security/how-to-use-data-protection)
+and [Node.js 24 filesystem behavior](https://nodejs.org/docs/latest-v24.x/api/fs.html).

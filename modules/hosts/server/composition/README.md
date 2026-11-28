@@ -1,5 +1,21 @@
 # Server host composition
 
+## Private message replay key settings
+
+`composeManagedMessageKeySettings` is the narrow Settings bridge for the internal
+chat replay key. Managed composition must add its separate secret definition;
+Desktop/default definitions remain unchanged. The bridge captures original
+organization/request and secret methods, rechecks context around waits, and
+requires current owner/admin `settings:write` authority for replacement or clear.
+Ordinary provider secrets retain their original adapter. No raw replay key is
+readable through Settings. A clear persists disabled status, and reads cannot
+undo it. The user-selected generated default is supplied by the opaque durable
+key adapter, separate from normal settings JSON and provider API credentials.
+
+This bridge and its focused tests are preparatory support. The production Root,
+approved conversation owner and authenticated API/MCP connection still need their
+own wiring and qualification. A configured key grants no execution permission.
+
 ## Installed-only startup authority
 
 The shared lifecycle wrapper forwards the exact original startup admission to

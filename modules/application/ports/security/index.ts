@@ -8,3 +8,4 @@ export * from "./provider-credential-store.port";
 export * from "./pairing-code-store.port";
 export * from "./tls-certificate-provider.port";
 export * from "./tls-certificate-store.port";
+export * from "./headless-message-fingerprint.port";

@@ -2,6 +2,7 @@ import type { ApplicationSettingKey } from "../../../contracts/settings";
 import {
   RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY,
   SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY,
+  HEADLESS_MESSAGE_KEY_SETTING,
 } from "../../../contracts/settings";
 import {
   createSecurityApplicationError,
@@ -14,6 +15,7 @@ import type { AuthorizeOperationService } from "./authorize-operation.service";
 const ADMINISTRATOR_ONLY_SETTINGS = new Set<ApplicationSettingKey>([
   RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY,
   SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY,
+  HEADLESS_MESSAGE_KEY_SETTING,
 ]);
 
 export class AuthorizeApplicationSettingMutationService

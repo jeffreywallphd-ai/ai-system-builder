@@ -69,6 +69,20 @@ function fixture(initialRole: OrganizationRole) {
 }
 
 describe("AuthorizeApplicationSettingMutationService", () => {
+  it("requires an owner or administrator to replace or clear the message replay key", async () => {
+    const test = fixture("operator");
+    for (const operation of ["update", "clear"] as const) {
+      await assert.rejects(() => test.service.authorizeSettingMutation({ key: "runtime.headless.messageReplayKey", operation }));
+    }
+    for (const role of ["admin", "owner"] as const) {
+      test.setRole(role);
+      for (const operation of ["update", "clear"] as const) {
+        await test.service.authorizeSettingMutation({ key: "runtime.headless.messageReplayKey", operation });
+      }
+    }
+    assert.deepEqual(test.events.map(event => event.outcome), ["denied", "denied", "allowed", "allowed", "allowed", "allowed"]);
+    assert.ok(test.events.every(event => event.resource?.id === "runtime.headless.messageReplayKey"));
+  });
   it("denies ordinary members and permits operators for non-administrator settings", async () => {
     const test = fixture("member");
     await assert.rejects(() => test.service.authorizeSettingMutation({

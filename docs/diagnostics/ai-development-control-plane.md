@@ -1,5 +1,15 @@
 
 
+## Focused Managed message-key verification
+
+The finite `headless-managed-message-key-unit` and strict type companion cover
+the opaque durable key adapter, actual masked Settings owners and current
+administrator mutation policy. Only the complete declared source closure uses
+its focused controller routing tests. Unknown paths, unavailable support and
+explicit generic test requests keep their conservative fallback. These checks
+use fresh owned synthetic storage and built-in account protection, start no model
+or provider call, and grant no conversation dispatch or parent qualification.
+
 ## Desktop training workflow verification
 
 The finite Desktop public-training profiles exercise actual Root composition,

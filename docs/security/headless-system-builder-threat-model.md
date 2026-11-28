@@ -1,5 +1,37 @@
 # Headless System Builder threat model
 
+## Managed message replay key impact
+
+Disposition: `security-relevant`. Protected assets are the private keyed-message
+fingerprint, durable original-turn reservations and organization authority.
+The server generates an independent random default per organization; only a
+currently authorized owner/admin can replace or disable it through masked
+Settings. Provider tokens, access-token refreshes and development secrets are
+not key sources. Raw keys have no Settings/headless getter and are never logged.
+
+The versioned record binds purpose and organization. Windows account protection
+uses fixed bounded DPAPI code over pipes, without secret command arguments or a
+plaintext fallback. POSIX uses owner-only directory/files and rejects wrong
+owners or insecure permissions. Both refuse symlinks, malformed/oversized or
+foreign records. Complete exclusive publication handles competing initializers;
+replacement is atomic. Cleanup removes only a positively owned fresh temporary
+file. A disabled record prevents read-time default regeneration. Current-record
+leases retire permanently on replacement, clearing or failed reads. Each saved
+record has a fresh generation independent of fingerprint key bytes, including
+same-value replacement and A-to-B-to-A replacement. Existing message history
+is never removed or adopted. The conversation owner must still enforce exact
+durable reservation, current identity/session/approval and original task custody.
+
+Residual boundary: the host account and deployment-owned parent path are trusted;
+DPAPI does not isolate another process of the same account. POSIX owner-only
+storage is not encryption at rest. Host crashes can leave an owned temporary
+record; this adapter does not discover/delete historical files. Missing key
+protection or uncertain publication refuses admission. Synthetic focused tests
+cover local restart/concurrent default, rotation/clear, masking, organization and
+record substitution, bounds and mutation refusal. Other supported-platform
+branches, production transport/Root and real host execution remain pending.
+Rollback leaves keys/history intact and keeps unwired conversation admission off.
+
 ## Desktop approved-training integration impact
 
 Security impact: **security-relevant**. Protected assets are saved Model/Dataset

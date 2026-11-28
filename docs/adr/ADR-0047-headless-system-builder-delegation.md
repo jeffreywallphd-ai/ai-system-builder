@@ -1,5 +1,26 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Managed message replay key decision
+
+The user selected an application-generated persistent random default, with a
+custom replacement in Settings. This key is independent of provider credentials,
+OIDC access tokens, LAN credentials and process-local development secrets. It
+never enters ordinary settings JSON or headless/chat payloads. The narrow
+application fingerprint port exposes only a keyed digest and current-record
+lease, not the key. Owner/admin settings mutation policy governs replacement
+and clearing; ordinary provider settings retain their existing authorization.
+
+The adapter uses Windows CurrentUser DPAPI or POSIX owner-only storage under the
+trusted deployment root/account boundary. It creates the default by exclusive
+publication of a complete flushed record. Malformed or unprotectable existing
+records refuse. Clearing persists disabled state. Replacement invalidates old
+leases and cannot delete reservations or authorize a second message dispatch.
+Same-account host processes remain trusted; this is not the separate protected
+storage service. See the credential adapter README for supported-platform and
+durability limits. Production conversation ownership, authenticated transport
+wiring and actual host qualification remain separate obligations; preparatory
+key/Settings checks do not qualify those features.
+
 ## Desktop Model training integration
 
 Desktop plan-review now connects the approved bounded-local training workflow.
