@@ -9,6 +9,7 @@ import {
   GLOBAL_MODEL_DEFAULT_SETTING_KEY,
   type ModelDefaultConfig,
 } from "./model-defaults";
+import {HEADLESS_TRAINING_RESOURCE_SETTINGS} from "./training-resource-settings";
 
 const GLOBAL_MODEL_DEFAULT: ModelDefaultConfig = {
   provider: "transformers",
@@ -121,6 +122,14 @@ export const INITIAL_APPLICATION_SETTING_DEFINITIONS: ApplicationSettingDefiniti
     defaultValue: "auto",
     scope: "application",
   },
+  ...Object.entries(HEADLESS_TRAINING_RESOURCE_SETTINGS).map(([kind, key]): ApplicationSettingDefinition => ({
+    key, category: "runtime", scope: "application", valueKind: "number", defaultValue: 0,
+    label: ({memoryMiB: "Automation training RAM limit (MiB)", modelCopyMiB: "Automation training model-copy limit (MiB)",
+      resultMiB: "Automation training result limit (MiB)", durationMinutes: "Automation training time limit (minutes)"} as Record<string, string>)[kind],
+    description: "Limits for local training approved through an AI assistant.",
+    instructions: "Set 0 for a conservative automatic limit. Use a whole number. Restart the app after changing training limits. " +
+      (kind === "durationMinutes" ? "Maximum: 1,440 minutes." : "1,024 MiB is 1 GiB. A limit is a ceiling; the app does not reserve that amount at startup."),
+  })),
 ];
 
 export function normalizeApplicationSettingKey(key: string): ApplicationSettingKey {

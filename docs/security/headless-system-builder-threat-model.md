@@ -4220,3 +4220,23 @@ root matches the runtime profile without global environment changes. This
 assembly starts no task and chooses no production resource policy. ADR49's
 trusted-user/dependency assumption remains; no hostile-process fence, physical
 shared quota, historical tree cleanup or strict Native fallback follows.
+
+## Adjustable training resource settings
+
+Training resource preferences are non-secret application metadata under the
+existing settings mutation authority. Accept only known keys and bounded whole
+numbers; zero requests conservative automatic limits, never a guard bypass. The
+pure resolver refuses duplicate/unknown entries, active/proxy/sparse input,
+nonfinite observations and malformed saved values without permissive fallback.
+RAM defaults use at most half observed effective memory, capped at8GiB; disk
+defaults retain bounded free-space headroom and duration defaults to60minutes.
+RAM overrides cannot exceed observed system memory. A failed disk observation
+supplies no capacity; low disk returns a finite additional-byte requirement.
+
+Freeze detached resolved limits and their content digest. The host must use real
+resource observations, retain its active policy and bind/display exact limits
+before approval and every effect. Edited preferences cannot replace an accepted
+task's policy. Actual resource admission, current authorization, native ownership,
+retained IO and cleanup remain separate obligations. These settings choose no
+model, grant no task/Save permission, change no old guard and qualify no worker.
+ADR49's trusted-local limits and pending protected-service scope remain unchanged.

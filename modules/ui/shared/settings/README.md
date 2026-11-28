@@ -18,3 +18,11 @@ Hosts own loading, mutation permission, readback and notification outcomes.
 Thin client omits folder selection; folder text addresses the server's setting.
 Model-default fields edit the existing object contract and do not resolve,
 download, train or load models. No new backend capability follows from reuse.
+
+Automation training preferences reuse the existing numeric field, Save and Clear
+callbacks. Four declared settings provide RAM, Model-copy, result and duration
+limits; zero is automatic. The instructions distinguish a ceiling from an
+upfront reservation and tell users to restart after changing training limits.
+Field tests exercise all four real definitions, numeric saves, help and Clear.
+Host approval/enforcement of the active policy remains separate wiring work;
+settings controls themselves grant no training permission or worker capability.

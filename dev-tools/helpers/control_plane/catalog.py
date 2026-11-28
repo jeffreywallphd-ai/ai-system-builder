@@ -1007,7 +1007,42 @@ LOCAL_TRAINING_CONFIGURATION_SCOPE = LOCAL_TRAINING_CONFIGURATION_REQUIRED[:3] +
     "modules/hosts/README.md", "modules/adapters/storage/filesystem/artifact-store/README.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md")
 
+TRAINING_RESOURCE_SETTINGS_REQUIRED = (
+    "modules/contracts/settings/training-resource-settings.ts", "modules/contracts/settings/index.ts",
+    "modules/contracts/settings/settings-registry.ts", "modules/contracts/settings/tests/training-resource-settings.unit.test.ts",
+    "modules/application/use-cases/settings/validate-setting-update.ts", "modules/application/use-cases/settings/validate-setting-update.unit.test.ts",
+    "modules/hosts/shared/composition/resolveHeadlessTrainingResourcePolicy.ts",
+    "modules/hosts/shared/composition/tests/headless-training-resource-policy.unit.test.ts",
+    "modules/ui/shared/settings/tests/SettingField.unit.test.tsx",
+    "modules/contracts/settings/settings-contracts.unit.test.ts", "modules/contracts/settings/tests/application-settings-guards.unit.test.ts",
+    "modules/contracts/settings/tests/settings-family-invariants.unit.test.ts")
+TRAINING_RESOURCE_SETTINGS_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_training_resource_settings.py"
+TRAINING_RESOURCE_SETTINGS_SCOPE = TRAINING_RESOURCE_SETTINGS_REQUIRED[:10] + TRAINING_RESOURCE_SETTINGS_REQUIRED[11:] + (
+    "dev-tools/helpers/control_plane/catalog.py", TRAINING_RESOURCE_SETTINGS_CONTROLLER, "modules/contracts/README.md",
+    "modules/hosts/README.md", "modules/ui/shared/settings/README.md", "docs/adr/ADR-0049-bounded-local-training-storage.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md")
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-training-resource-settings-unit": {
+        "automatic_sources": TRAINING_RESOURCE_SETTINGS_REQUIRED[:1] + TRAINING_RESOURCE_SETTINGS_REQUIRED[3:4]
+            + TRAINING_RESOURCE_SETTINGS_REQUIRED[6:9],
+        "automatic_required_files": TRAINING_RESOURCE_SETTINGS_REQUIRED,
+        "sources": TRAINING_RESOURCE_SETTINGS_REQUIRED + TRAINING_RESOURCE_SETTINGS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--")
+            + tuple(TRAINING_RESOURCE_SETTINGS_REQUIRED[index] for index in (3, 5, 7, 9, 10, 11)),
+    },
+    "headless-training-resource-settings-types": {
+        "companion_to": "headless-training-resource-settings-unit",
+        "sources": TRAINING_RESOURCE_SETTINGS_REQUIRED + TRAINING_RESOURCE_SETTINGS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + TRAINING_RESOURCE_SETTINGS_REQUIRED[:8] + TRAINING_RESOURCE_SETTINGS_REQUIRED[9:10] + TRAINING_RESOURCE_SETTINGS_REQUIRED[11:],
+    },
+    "headless-training-resource-settings-ui": {
+        "companion_to": "headless-training-resource-settings-unit",
+        "sources": TRAINING_RESOURCE_SETTINGS_REQUIRED + TRAINING_RESOURCE_SETTINGS_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", TRAINING_RESOURCE_SETTINGS_REQUIRED[8]),
+    },
     "headless-training-local-configuration-unit": {
         "automatic_sources": LOCAL_TRAINING_CONFIGURATION_REQUIRED[:2],
         "automatic_required_files": LOCAL_TRAINING_CONFIGURATION_REQUIRED,
@@ -5910,6 +5945,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 *[part for name in ("test_control_plane_training_local_configuration.",
                     "test_control_plane_headless_training_runtime.", "test_control_plane_focused.") for part in ("-k", name)]]
+    resource_settings_support = (TRAINING_RESOURCE_SETTINGS_REQUIRED + TRAINING_RESOURCE_SETTINGS_SCOPE
+        + ("dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/run_vitest_checks.mjs"))
+    if (set(paths) == set(TRAINING_RESOURCE_SETTINGS_SCOPE) and "focused-tests" not in explicit_required
+            and all(_automatic_files_available(root, {"automatic_required_files": resource_settings_support[index:index+16]})
+                for index in range(0, len(resource_settings_support), 16))):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_training_resource_settings.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

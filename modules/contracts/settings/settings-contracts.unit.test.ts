@@ -152,6 +152,10 @@ describe("settings contracts", () => {
       "runtime.python.defaultDevice",
       "runtime.python.defaultTorchDtype",
       "runtime.torch.cudaWheelIndexUrl",
+      "runtime.training.durationMinutes",
+      "runtime.training.memoryMiB",
+      "runtime.training.modelCopyMiB",
+      "runtime.training.resultMiB",
     ]);
 
     const modelDefinitions = listApplicationSettingDefinitionsByCategory("models");

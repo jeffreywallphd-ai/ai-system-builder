@@ -435,3 +435,22 @@ The App receives the same explicit staging root. Construction creates no files,
 changes no global temporary settings and starts no worker. This selects no
 production resource defaults and enables no public host capability. Original
 admission, permission, process retirement and cleanup duties remain mandatory.
+
+### Training resource policy resolution
+
+`resolveHeadlessTrainingResourcePolicy` is a pure host helper. It captures only
+the four known numeric settings and finite supplied RAM/free-disk observations.
+Automatic RAM is half the observed effective memory, rounded down toMiB and
+capped at8GiB. Each automatic Model/result budget is one quarter of free disk
+after a10percent reserve bounded between512MiB and2GiB, rounded down toMiB
+and capped at8GiB. Automatic duration is60minutes. Explicit settings remain
+finite ceilings; RAM cannot exceed observed system memory. Zero never removes
+a limit. Low disk returns the additional bytes needed; malformed data cannot
+fall back to defaults. The frozen policy digest describes exact limits only.
+
+The owning host must obtain real constrained resource observations, retain its
+active snapshot, show and bind its exact limits before approval, and separately
+check current permission, actual disk headroom and original worker admission.
+A limit is not an upfront memory reservation, capacity proof or global physical
+quota. Preference changes apply on the next app start; do not replace an active
+task's original policy. This component does not yet connect public training.

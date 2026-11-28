@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   findApplicationSettingDefinition,
   RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY,
+  HEADLESS_TRAINING_RESOURCE_SETTING_KEYS,
 } from "../../../contracts/settings";
 import { validateSettingUpdate } from "./validate-setting-update";
 
@@ -12,6 +13,15 @@ const cudaDefinition = findApplicationSettingDefinition(
 )!;
 
 describe("validateSettingUpdate", () => {
+  it("validates every training limit while retaining ordinary numeric setting behavior", () => {
+    for (const key of HEADLESS_TRAINING_RESOURCE_SETTING_KEYS) {
+      const definition = findApplicationSettingDefinition(key)!;
+      for (const value of [0, 1, 1440]) assert.doesNotThrow(() => validateSettingUpdate(definition, value));
+      for (const value of [-1, 0.5, Infinity, NaN, "1", 1_048_577])
+        assert.throws(() => validateSettingUpdate(definition, value));
+    }
+    assert.doesNotThrow(() => validateSettingUpdate({key: "other.number", category: "runtime", label: "Other", valueKind: "number"}, 0.5));
+  });
   it("accepts supported HTTPS PyTorch wheel channels", () => {
     assert.doesNotThrow(() => validateSettingUpdate(
       cudaDefinition,

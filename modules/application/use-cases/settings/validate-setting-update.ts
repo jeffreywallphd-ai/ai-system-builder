@@ -1,5 +1,8 @@
 import {
   RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY,
+  isHeadlessTrainingResourceSettingKey,
+  isHeadlessTrainingResourceSettingValue,
+  HEADLESS_TRAINING_RESOURCE_SETTINGS,
   type ApplicationSettingDefinition,
   type ApplicationSettingPrimitiveValue,
 } from "../../../contracts/settings";
@@ -36,6 +39,10 @@ export function validateSettingUpdate(
 
   if (definition.key === RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY) {
     validateTrustedTorchWheelIndex(value as string);
+  }
+  if (isHeadlessTrainingResourceSettingKey(definition.key) && !isHeadlessTrainingResourceSettingValue(definition.key, value)) {
+    const maximum = definition.key === HEADLESS_TRAINING_RESOURCE_SETTINGS.durationMinutes ? "1,440" : "1,048,576";
+    throw new Error(`Enter a whole number from 0 through ${maximum} for this training limit. Use 0 for automatic limits.`);
   }
 }
 

@@ -3,6 +3,7 @@ import {createRoot,type Root} from "react-dom/client";
 import {afterEach,expect,it,vi} from "vitest";
 import {SettingField} from "../SettingField";
 import type {ApplicationSettingDefinition,ApplicationSettingValue} from "../../../../contracts/settings";
+import {findApplicationSettingDefinition,HEADLESS_TRAINING_RESOURCE_SETTING_KEYS} from "../../../../contracts/settings";
 
 let root:Root|undefined,container:HTMLDivElement|undefined;
 afterEach(async()=>{if(root)await act(async()=>root!.unmount());container?.remove();root=undefined;container=undefined;});
@@ -21,6 +22,18 @@ const definitions:ApplicationSettingDefinition[]=[
   {key:"models.default",category:"models",label:"Default model",valueKind:"object"},
   {key:"runtime.limit",category:"runtime",label:"Limit",valueKind:"number"},
 ];
+it.each(HEADLESS_TRAINING_RESOURCE_SETTING_KEYS)("edits and clears the declared training limit %s with automatic/restart guidance",async key=>{
+  const definition=findApplicationSettingDefinition(key)!;
+  const {onSave,onClear}=await render(definition,{key,configured:true,value:0});
+  const input=container!.querySelector<HTMLInputElement>('input[type="number"]')!;
+  expect(input.value).toBe("0");expect(container!.textContent).toContain("conservative automatic limit");
+  expect(container!.textContent).toContain("Restart the app");
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,"15");input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));});
+  const save=container!.querySelector<HTMLButtonElement>(`[data-testid="setting-${key}-save"]`)!;
+  await act(async()=>save.click());expect(onSave).toHaveBeenCalledWith(15);
+  const clear=[...container!.querySelectorAll("button")].find(button=>button.textContent?.trim()==="Clear")!;
+  await act(async()=>clear.click());expect(onClear).toHaveBeenCalledTimes(1);
+});
 it.each(definitions)("binds $valueKind field labels to controls and keeps interactive help outside labels",async definition=>{
   const value=definition.valueKind==="object"?{provider:"transformers",modelId:"synthetic/model",inferenceMode:"chat"}:
     definition.valueKind==="boolean"?true:definition.valueKind==="secret"?undefined:definition.valueKind==="number"?42:"cpu";

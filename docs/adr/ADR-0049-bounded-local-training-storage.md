@@ -81,3 +81,21 @@ separate final qualification requirements.
 - ADR-0047: Headless System Builder delegation
 - Headless Skills UI Takeover implementation roadmap
 - Reusable Protected Storage Service implementation roadmap and transfer map
+
+## Approved adjustable training limits
+
+On2026-11-28 the user selected adjustable application settings with conservative
+defaults based on the computer's resources. The approval screen must show the
+active limits. Use the existing authorized settings system; do not require an
+administrator configuration as the only path. Numeric zero requests a finite
+automatic policy, never unlimited memory, disk or runtime. The shared pure host
+resolver defines bounded RAM/disk defaults and a60minute automatic duration.
+This decision does not lower any existing model memory guard or repeat quality
+qualification. Limits are ceilings, not quantities reserved before model load.
+
+Keep one original active policy for the app lifetime and apply edited preferences
+after restart. Host assembly must show and bind exact active limits through
+proposal, approval and execution, refuse mismatches and keep original custody
+after cancellation or settings changes. Settings metadata and pure policy tests
+supply no public activation, actual runtime, hardware, cleanup or parent pass.
+That binding and actual Desktop/Managed qualification remain pending.

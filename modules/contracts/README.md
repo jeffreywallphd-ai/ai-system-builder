@@ -284,3 +284,14 @@ rendered two-channel/two-mode tests. These are software workflow checks; they do
 not run model-quality tests, model loads, Native retries or full-software suites.
 
 The Model family exports `ModelTrainingExecutionHistory` and its closed `readModelTrainingExecutionHistory` decoder. The versioned report contains only original run identity, canonical UTC timestamps, monotonic elapsed time and finite reported device, precision, CPU-count and software-version facts. Explicit null facts remain unrecorded. The caller owns task/workspace/source binding and fresh authorization. The record is descriptive, not model quality, runtime readiness, resource admission, retention, Save or host qualification.
+
+## Automation training resource preferences
+
+The Settings family exports four non-secret application keys in
+`HEADLESS_TRAINING_RESOURCE_SETTINGS`: RAM, Model-copy and result limits in MiB,
+and duration in minutes. Zero selects a finite automatic policy, not unlimited
+resources. Budgets accept whole values through1,048,576MiB and duration through
+1,440minutes. The application update use case validates these ranges under its
+existing settings mutation authorization. Existing settings retain their order
+and value behavior. These preferences grant no training or runtime permission;
+public training approval and host enforcement must bind the active exact policy.

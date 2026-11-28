@@ -3887,3 +3887,16 @@ shared barrel alone or explicitly generic checks retain conservative fallback.
 No model, real worker, resource-default selection or public host activation is
 performed. Original runtime session regressions remain separate focused evidence;
 these component checks do not qualify Task76, the parent or actual host cleanup.
+
+## Adjustable training settings feature checks
+
+`headless-training-resource-settings-unit` runs complete settings contract,
+application validation and host policy tests. Its companion checks strict types
+and the actual shared numeric controls with Vitest. The exact complete source
+scope runs the related routing and focused-executor modules; missing support,
+unknown/mixed changes, a shared barrel alone or explicit generic checks retain
+conservative fallback. Existing settings UI qualification remains a separate
+focused check. These tests use synthetic settings/resource observations and the
+original in-memory structured settings owner. No resource probe, model, worker,
+provider call or model-quality test runs. Public active-policy approval binding
+and actual host execution/cleanup remain pending.
