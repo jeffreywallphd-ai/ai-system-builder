@@ -1,5 +1,16 @@
 # Python runtime adapter
 
+## Training-only worker limits
+
+Trusted hosts can supply `boundedLocalWorkerResourceProfile` without changing
+ordinary startup, dependency preparation or existing-worker attachment. Only an
+original installed-only bounded-local training admission selects those limits
+on the same supervisor. The original owned-ready and Job retirement proofs still
+apply. An active ordinary worker cannot adopt training mode. The existing
+`nativeWorkerResourceProfile` retains its strict behavior; the two configurations
+cannot be combined. Bounded-only configuration grants no strict Native/source
+capability, and no default limits or public host activation are inferred.
+
 ## Original completed output delivery
 
 The private original receiver retains a frozen task/workspace/publication-bound

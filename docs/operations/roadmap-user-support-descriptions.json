@@ -3196,6 +3196,56 @@
           "Earlier failed records remain unchanged."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "dfb84f34d2eb8d3b444a0d6c24be731e51f68c25948ff2679d7bc9764e99a802",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The desktop and server startup guards now keep the original training startup permissions. Existing startup checks remain in place."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ec6462f3fb768251aee7d2676323993ea53854b6390866341b2ee6a286a5b0b7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saved training inputs use the original workspace permissions. Tests checked both application hosts with controlled local test storage."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "182647319109c7316d107ebaf5281743fd204c494889aac3eca5afd3ee80051b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training keeps the approved user, workspace and client when it prepares saved inputs. Tests confirm that a later request cannot replace them."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b15b00ec0a9f547aac72497236227608b2be1a4344d7bdae464138ed49fd3717",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c248a45f0d078736508ab134885a37b6148c2423862de4c0d37342aa1a28b70f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
+        ]
+      }
     }
   ]
 }

@@ -205,13 +205,19 @@ export function createPythonRuntimeAdapterFoundation(
   // Capture all effective controls before reading the new optional observer.
   // In particular its getter must not mutate an aliased args/capability list.
   const supervisorDescriptors = Object.getOwnPropertyDescriptors(options.supervisor);
+  // Refuse the new active field before object spread can evaluate its getter.
+  const boundedWorkerProperty = supervisorDescriptors.boundedLocalWorkerResourceProfile;
+  if (boundedWorkerProperty && !("value" in boundedWorkerProperty)) throw new Error("Local training composition is unavailable.");
   delete supervisorDescriptors.onStartupEvent;
   const supervisorInputs = { ...Object.defineProperties({}, supervisorDescriptors) } as CreatePythonRuntimePortOptions["supervisor"];
   if (supervisorInputs.args) supervisorInputs.args = [...supervisorInputs.args];
   if (supervisorInputs.requiredCapabilities) supervisorInputs.requiredCapabilities = [...supervisorInputs.requiredCapabilities];
   if (supervisorInputs.nativeWorkerResourceProfile !== undefined)
     supervisorInputs.nativeWorkerResourceProfile = captureOriginalWorkerResourceProfile(supervisorInputs.nativeWorkerResourceProfile);
+  if (supervisorInputs.boundedLocalWorkerResourceProfile !== undefined)
+    supervisorInputs.boundedLocalWorkerResourceProfile = captureOriginalWorkerResourceProfile(supervisorInputs.boundedLocalWorkerResourceProfile);
   const hasNativeTrainingConfiguration = supervisorInputs.nativeWorkerResourceProfile !== undefined;
+  const hasBoundedTrainingConfiguration = hasNativeTrainingConfiguration || supervisorInputs.boundedLocalWorkerResourceProfile !== undefined;
   const spawnWorker = supervisorInputs.spawnImplementation ?? spawn;
   const verifyEnvironment = supervisorInputs.verifyRuntimeEnvironment;
   const prepareEnvironment = supervisorInputs.prepareRuntimeEnvironment;
@@ -589,7 +595,8 @@ export function createPythonRuntimeAdapterFoundation(
         exitConfiguration = Object.freeze({retirementProtocol: "original-exit-ready-v1",
           createOutputStorage: (original: OriginalTrainingCapture) => Reflect.apply(factory, rawExitConfiguration, [original])});
       }
-      if (rawProfile === undefined || !hasNativeTrainingConfiguration) return Object.freeze({createSession: () => undefined});
+      if (rawProfile === undefined || !(localConfiguration ? hasBoundedTrainingConfiguration : hasNativeTrainingConfiguration))
+        return Object.freeze({createSession: () => undefined});
       if (sourceReservation !== undefined && (typeof sourceReservation !== "function" || types.isProxy(sourceReservation) || rawObservation === undefined))
         throw new Error("Original Model source reservation is unavailable.");
       const asyncSourceReservation = sourceReservation !== undefined && types.isAsyncFunction(sourceReservation);

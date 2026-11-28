@@ -1115,6 +1115,7 @@ test("foundation refuses training while an original direct model download is in 
 
 /** Actual fresh Model bytes; original controller/HTTP remain explicitly inert. */
 async function boundedLocalFoundation(t: TestContext, options: {prepare?: "ready" | "unavailable" | "lost";
+  boundedOnlyWorker?: boolean;
   storage?: OriginalBoundedLocalTrainingConfiguration["createModelCopy"]; selectionAfterCopy?: () => Promise<void>;
   observeMs?: number; autoRetire?: boolean; output?: boolean; corruptOutput?: boolean;
   outputFactory?: OriginalBoundedLocalTrainingConfiguration["createOutputStorage"];
@@ -1185,8 +1186,10 @@ async function boundedLocalFoundation(t: TestContext, options: {prepare?: "ready
       return Response.json({binding: localBinding, acknowledged: true});
     }
     throw Error("Unexpected synthetic endpoint");
-  }) as typeof fetch}, supervisor: {...controller.configuration, verifyRuntimeEnvironment: async () => true,
-    startupTimeoutMs: 200, healthCheckIntervalMs: 1}});
+  }) as typeof fetch}, supervisor: {...controller.configuration,
+    ...(options.boundedOnlyWorker ? {nativeWorkerResourceProfile: undefined,
+      boundedLocalWorkerResourceProfile: controller.configuration.nativeWorkerResourceProfile} : {}),
+    verifyRuntimeEnvironment: async () => true, startupTimeoutMs: 200, healthCheckIntervalMs: 1}});
   foundation.bindHostAdmission(() => {});
   const configuration: OriginalBoundedLocalTrainingConfiguration = {startupProfile,
     observation: {allowedRootDirectories: [root], maximumTotalBytes: 4096, maximumDurationMs: options.observeMs ?? 5000, bufferBytes: 65536},
@@ -1254,6 +1257,30 @@ async function completedLocalCandidate(t: TestContext, options: Parameters<typeo
   await waitForLocalOutput(() => f.outputAcknowledged === f.outputFrames.length); await new Promise(resolve => setTimeout(resolve, 5));
   f.succeed(); assert.equal((await f.session.read()).status, "succeeded"); assert.equal(await f.session.settle(), true); return f;
 }
+
+test("Foundation refuses a bounded profile accessor before spread, observer or runtime effects", () => {
+  let getters = 0, observers = 0, effects = 0;
+  const args = ["main.py"], env = {SAFE: "original"};
+  const supervisor = {command: "original", args, env,
+    get boundedLocalWorkerResourceProfile() {getters++; args.push("mutated"); env.SAFE = "mutated"; return {} as never;},
+    get onStartupEvent() {observers++; return () => {};},
+    spawnImplementation: (() => {effects++; assert.fail("No runtime effect.");}) as never};
+  assert.throws(() => createPythonRuntimeAdapterFoundation({supervisor,
+    client: {baseUrl: "http://127.0.0.1:43111", fetchImplementation: (async () => {effects++; assert.fail("No HTTP.");}) as typeof fetch}}),
+    /Local training composition is unavailable/);
+  assert.equal(getters, 0); assert.equal(observers, 0); assert.equal(effects, 0);
+  assert.deepEqual(args, ["main.py"]); assert.equal(env.SAFE, "original");
+});
+
+test("bounded-only Foundation keeps original local delivery and retirement without enabling strict Native training", async t => {
+  const f = await completedLocalCandidate(t, {boundedOnlyWorker: true});
+  assert.equal(f.controller.starts, 1); assert.equal(f.outputAcknowledged, f.outputFrames.length);
+  const proof = await f.session.verifyRetainedFiles!(candidateReadControl()); assert.ok(proof);
+  const reads = f.reads, starts = f.controller.starts;
+  const strict = f.foundation.createApprovedTrainingPort(profile);
+  assert.equal(strict.createSession(f.selected, f.control, f.reader), undefined);
+  assert.equal(f.reads, reads); assert.equal(f.controller.starts, starts);
+});
 
 test("local candidate verification requires completed original delivery and actual worker retirement", async t => {
   const f = await boundedLocalFoundation(t, {output: true, verification: true, autoRetire: false});

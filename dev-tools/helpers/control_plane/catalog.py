@@ -966,7 +966,40 @@ TRAINING_SAVE_OWNER_SCOPE = TRAINING_SAVE_OWNER_REQUIRED + (
     "modules/application/README.md",
 )
 
+SELECTIVE_STARTUP_TESTS = (
+    "modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts",
+    "modules/adapters/runtime/python/tests/createPythonRuntimeAdapterFoundation.unit.test.ts",
+    "modules/adapters/runtime/python/tests/ownedPythonRuntimeStartup.unit.test.ts",
+    "modules/adapters/runtime/python/tests/runtime-start-shutdown-races.unit.test.ts",
+)
+SELECTIVE_STARTUP_REQUIRED = (
+    "modules/adapters/runtime/python/supervisor/createPythonRuntimeSupervisor.ts",
+    "modules/adapters/runtime/python/createPythonRuntimePort.ts",
+    *SELECTIVE_STARTUP_TESTS,
+    "modules/adapters/runtime/python/tests/approved-training-runtime-session.unit.test.ts",
+)
+# Strictly check the changed source/test closure. Unchanged compatibility files
+# retain their full behavioral runs without silently starting a legacy TS migration.
+SELECTIVE_STARTUP_TYPES = SELECTIVE_STARTUP_REQUIRED[:3] + SELECTIVE_STARTUP_REQUIRED[-1:]
+SELECTIVE_STARTUP_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_training_selective_startup.py"
+SELECTIVE_STARTUP_SCOPE = SELECTIVE_STARTUP_REQUIRED[:3] + (SELECTIVE_STARTUP_REQUIRED[-1], SELECTIVE_STARTUP_CONTROLLER,
+    "dev-tools/helpers/control_plane/catalog.py", "modules/adapters/runtime/python/README.md",
+    "docs/architecture/runtime-model.md", "docs/security/headless-system-builder-threat-model.md",
+    "docs/operations/roadmap-supporting-work/links-0011.json", "docs/operations/roadmap-user-support-descriptions.json")
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-training-selective-startup-unit": {
+        # Only the complete fixed component scope opts in automatically below.
+        "automatic_required_files": SELECTIVE_STARTUP_REQUIRED,
+        "sources": SELECTIVE_STARTUP_SCOPE + SELECTIVE_STARTUP_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + SELECTIVE_STARTUP_TESTS,
+    },
+    "headless-training-selective-startup-types": {
+        "companion_to": "headless-training-selective-startup-unit",
+        "sources": SELECTIVE_STARTUP_SCOPE + SELECTIVE_STARTUP_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM") + SELECTIVE_STARTUP_TYPES,
+    },
     "headless-installed-startup-admission-unit": {'automatic_sources': ('modules/hosts/shared/composition/guardInstalledPythonRuntimeStartup.ts',
                        'modules/hosts/shared/composition/tests/installed-python-startup-admission.unit.test.ts'),
  'automatic_required_files': ('modules/hosts/shared/composition/guardInstalledPythonRuntimeStartup.ts',
@@ -5176,6 +5209,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
+    selective_support = (SELECTIVE_STARTUP_REQUIRED
+        + PUBLISHED_FORM_CHECKS["headless-training-runtime-unit"]["automatic_required_files"]
+        + (SELECTIVE_STARTUP_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_headless_training_runtime.py",
+            "dev-tools/helpers/tests/test_control_plane_support_registry.py", "dev-tools/helpers/tests/test_control_plane_supporting_work.py",
+            "dev-tools/helpers/tests/test_control_plane_focused.py"))
+    selective_startup = (set(paths) == set(SELECTIVE_STARTUP_SCOPE) and "focused-tests" not in explicit_required
+        and all(_automatic_files_available(root, {"automatic_required_files": selective_support[index:index+16]})
+            for index in range(0, len(selective_support), 16)))
+    if selective_startup:
+        required.add("headless-training-selective-startup-unit")
     training_review = PUBLISHED_FORM_CHECKS["headless-training-host-review-unit"]
     training_review_support = training_review["automatic_required_files"]
     # The fixed closure now spans 17 files. Keep the per-call 16-file safety
@@ -5795,6 +5838,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_installed_startup_admission.",
                 "-k", "test_control_plane_headless_model_source_application.", "-k", "test_control_plane_focused."]
+    if selective_startup:
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                *[part for name in ("test_control_plane_training_selective_startup.", "test_control_plane_headless_training_runtime.",
+                    "test_control_plane_support_registry.", "test_control_plane_supporting_work.",
+                    "test_control_plane_focused.") for part in ("-k", name)]]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

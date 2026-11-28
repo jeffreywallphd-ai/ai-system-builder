@@ -2,6 +2,16 @@
 
 ## Original installed-only startup admission
 
+The optional bounded-local worker limits are captured as trusted boot data before
+observer or admission callbacks. They apply only to original installed training
+admission and require the original owned-ready and Job proof even when ordinary
+startup does not require one. Strict Native and bounded-only configurations
+cannot be combined. Bounded-only configuration cannot grant strict Native/source
+mode, adopt an active worker or choose a fallback owner after unknown retirement.
+Ordinary startup keeps its existing installer and attachment policy. Inert
+supervisor and synthetic local-byte session tests are component evidence; actual
+product Root, resource and host cleanup qualification remain pending.
+
 Preserve the originating request's exact admission when both hosts wrap the
 original installed-only supervisor method. Dropping it can omit the original
 permission checks and required private training configuration. Capture the bound

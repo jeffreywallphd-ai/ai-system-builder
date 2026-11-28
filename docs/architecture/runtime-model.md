@@ -4248,3 +4248,19 @@ runtime, public generation or physical storage-isolation claim follows.
 The private checkpoint resolver retains one active invocation and refuses
 additional work after unconfirmed original IO/staging retirement. Copy and
 verification-read closure are both required before removing owned staging.
+## Training-only original worker resource selection
+
+The optional trusted `boundedLocalWorkerResourceProfile` configures the existing
+supervisor for bounded-local training without imposing Native installed-only
+policy on ordinary launches. Only original bounded-local admission selects the
+captured limits. The same original worker/Job implementation, nonce-bound ready
+proof and retirement owner remain in use. An existing ordinary or attached
+worker cannot adopt a training profile. Unknown retirement cannot fall back to
+another process owner.
+
+Strict `nativeWorkerResourceProfile` behavior and defaults remain unchanged.
+The two fields cannot be configured together. A bounded-only configuration can
+compose the local training port but cannot enable the strict Native port or
+original Model-source mode. Task JSON and inherited environment packets select
+neither limits nor this capability. This adds no production default limits,
+public host activation or actual host/resource qualification.

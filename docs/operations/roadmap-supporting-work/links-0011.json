@@ -153,6 +153,57 @@
         "Accepted public download, cancellation and separate Save journeys still need their controlled feature evidence. Actual provider and paired-app model workflows remain final qualification work.",
         "No accuracy, training, native storage or external-provider pass is supplied. Prior failed records remain intact."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-installed-startup-admission",
+      "work_criteria": [
+        "original-admission-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "071c8396ad12350a46605673c0f16549fbc32bf8dc444d490ff942471dd87004",
+      "review_digest": "5eac51cabf704294e5578dca74c380e48d9498e37c08abd302ff1f9b46c0885d",
+      "scope": "The desktop and server startup guards now keep the original training startup permissions. Existing startup checks remain in place.",
+      "limitations": [
+        "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment.",
+        "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-original-training-input-readers",
+      "work_criteria": [
+        "original-input-readers-composed",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "412a18bf3d31168562bd536dd1952c85c40d18f170a3e1b1c4695f8ea9d2411d",
+      "review_digest": "6b4c424dc06dde21df9474d3f18e1504dfe44a0df0e989f653bcc25d9643b18a",
+      "scope": "Saved training inputs use the original workspace permissions. Tests checked both application hosts with controlled local test storage.",
+      "limitations": [
+        "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment.",
+        "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-original-reader-scope",
+      "work_criteria": [
+        "original-reader-scope-bound",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b85b9675a41a16116c3224de558b5eb9364325d8242d862d09ceddb614a136a3",
+      "review_digest": "c0ff539c2ecc603cc9b62aea8ec81c9c649190ff3da2ccb34266de0c6d7e28fa",
+      "scope": "Training keeps the approved user, workspace and client when it prepares saved inputs. Tests confirm that a later request cannot replace them.",
+      "limitations": [
+        "Actual training through Desktop and Managed connections still needs resource, cleanup and host qualification. These component results do not complete the task, criterion or increment.",
+        "No model accuracy tests were run for these changes. Accepted model-quality tests remain closed."
+      ]
     }
   ]
 }

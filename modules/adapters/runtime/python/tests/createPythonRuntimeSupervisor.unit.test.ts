@@ -857,6 +857,78 @@ function localStartupHarness() {
   return {h, options, create: () => createPythonRuntimeSupervisor(options)};
 }
 
+function boundedOnlyStartupOptions(f: ReturnType<typeof localStartupHarness>) {
+  const {nativeWorkerResourceProfile, ...ordinary} = f.options;
+  return {...ordinary, boundedLocalWorkerResourceProfile: {...nativeWorkerResourceProfile}};
+}
+
+it("bounded-only configuration preserves ordinary installation and existing-runtime attachment", async () => {
+  let installs = 0, verifies = 0, spawned = 0;
+  const child = createMockChildProcess();
+  const supervisor = createPythonRuntimeSupervisor({command: "inert", boundedLocalWorkerResourceProfile: inertResourceProfile,
+    async prepareRuntimeEnvironment() {installs++;}, async verifyRuntimeEnvironment() {verifies++; return false;},
+    runtimeClient: {async getHealthStatus() {
+      if (!spawned) throw Error("Not started"); return {healthy: true, status: {runtimeId: "inert", status: "ready" as const}};
+    }}, spawnImplementation: (() => {spawned++; return child;}) as never, startupTimeoutMs: 100, healthCheckIntervalMs: 1});
+  try {await supervisor.start(); assert.equal(installs, 1); assert.equal(verifies, 0); assert.equal(spawned, 1);}
+  finally {await supervisor.stop();}
+  const attached = createPythonRuntimeSupervisor({command: "inert", boundedLocalWorkerResourceProfile: inertResourceProfile,
+    prepareRuntimeEnvironment() {assert.fail("A healthy ordinary attachment needs no installation.");},
+    runtimeClient: {async getHealthStatus() {return {healthy: true, status: {runtimeId: "existing", status: "ready" as const}};}},
+    spawnImplementation: (() => {assert.fail("No additional worker.");}) as never});
+  await attached.start(); assert.equal(attached.getStatus(), "ready");
+  await assert.rejects(attached.stop(), /Externally attached Python worker termination cannot be confirmed/);
+});
+
+it("bounded-only startup requires original owned Job proof and freezes the configured limits", async () => {
+  const f = localStartupHarness(), options = boundedOnlyStartupOptions(f), expected = {...options.boundedLocalWorkerResourceProfile};
+  const supervisor = createPythonRuntimeSupervisor(options);
+  try {
+    await supervisor.startWithoutInstalling!({boundedLocalTraining: localStartupProfile(), assertCurrent() {}, async assertAllowed() {
+      options.boundedLocalWorkerResourceProfile.processMemoryBytes = 1;
+    }});
+    assert.equal(f.h.starts, 1); assert.equal(f.h.resumes, 1);
+    assert.deepEqual(f.h.boot.profile, expected);
+    assert.equal(f.h.boot.environment.PYTHON_RUNTIME_STARTUP_PROOF, JSON.parse(f.h.boot.environment[localBootKey]).nonce);
+    const owner = supervisor.captureOriginalWorkerRetirement!(); owner.assertCurrent();
+    assert.equal(await owner.retireOriginal(), true); assert.equal(f.h.stops, 1);
+  } finally {await supervisor.stop(); f.h.close();}
+});
+
+it("bounded-only configuration cannot accept healthy HTTP before the original owned-ready frame", async () => {
+  const f = localStartupHarness(); f.h.ownedReady = false;
+  const supervisor = createPythonRuntimeSupervisor({...boundedOnlyStartupOptions(f), startupTimeoutMs: 15});
+  try {
+    await assert.rejects(supervisor.startWithoutInstalling!({boundedLocalTraining: localStartupProfile(), assertCurrent() {}, async assertAllowed() {}}));
+    assert.notEqual(supervisor.getStatus(), "ready");
+    assert.throws(() => supervisor.captureOriginalWorkerRetirement!());
+  } finally {await supervisor.stop(); f.h.close();}
+});
+
+it("bounded-only configuration refuses active ordinary worker adoption without replacing its owner", async () => {
+  const f = localStartupHarness(); let starts = 0;
+  const child = createMockChildProcess();
+  const supervisor = createPythonRuntimeSupervisor({...boundedOnlyStartupOptions(f),
+    runtimeClient: {async getHealthStatus() {if (!starts) throw Error("Not started");
+      return {healthy: true, status: {runtimeId: "ordinary", status: "ready" as const}};}},
+    spawnImplementation: (() => {starts++; return child;}) as never});
+  try {
+    await supervisor.start();
+    await assert.rejects(supervisor.startWithoutInstalling!({boundedLocalTraining: localStartupProfile(), assertCurrent() {}, async assertAllowed() {}}));
+    assert.equal(starts, 1); assert.equal(f.h.starts, 0); assert.equal(f.h.stops, 0);
+  } finally {await supervisor.stop(); f.h.close();}
+});
+
+it("bounded-only configuration rejects ambiguous, active and malformed profiles before startup", () => {
+  const f = localStartupHarness(); let getters = 0;
+  assert.throws(() => createPythonRuntimeSupervisor({...f.options, boundedLocalWorkerResourceProfile: inertResourceProfile}));
+  assert.throws(() => createPythonRuntimeSupervisor({...boundedOnlyStartupOptions(f),
+    get boundedLocalWorkerResourceProfile() {getters++; return inertResourceProfile;}}));
+  assert.throws(() => createPythonRuntimeSupervisor({...boundedOnlyStartupOptions(f),
+    boundedLocalWorkerResourceProfile: {...inertResourceProfile, maximumDurationMs: 0}}));
+  assert.equal(getters, 0); assert.equal(f.h.starts, 0); f.h.close();
+});
+
 it("captures the local startup profile and sends a current nonce-bound packet under original process guards", async () => {
   const f = localStartupHarness(), supplied = {...localStartupProfile()};
   const admission = {boundedLocalTraining: supplied, assertCurrent() {}, async assertAllowed() {

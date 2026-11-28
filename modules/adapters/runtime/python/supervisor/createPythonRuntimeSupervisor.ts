@@ -169,6 +169,9 @@ export interface CreatePythonRuntimeSupervisorOptions {
   requireOwnedStartupProof?: boolean;
   /** Trusted boot-only configuration; no production limits are inferred. */
   nativeWorkerResourceProfile?: WindowsOriginalWorkerResourceProfile;
+  /** Optional trusted limits for bounded-local training ONLY. Ordinary startup
+   * keeps its existing policy; this cannot enable strict Native/source mode. */
+  boundedLocalWorkerResourceProfile?: WindowsOriginalWorkerResourceProfile;
   /** Adapter platform dependency; production uses the actual Node platform. */
   nativePlatform?: () => {platform: NodeJS.Platform; arch: string};
   /** Trusted owning-host lifetime, never request metadata or a readiness flag. */
@@ -194,7 +197,13 @@ export function createPythonRuntimeSupervisor(
   const startupAdmissions = new WeakMap<InstalledPythonRuntimeStartupAdmission, NonNullable<ReturnType<typeof captureStartupAdmission>>>();
   const startupTimeoutMs = options.startupTimeoutMs ?? 5_000;
   const nativeSelection = options.nativeWorkerResourceProfile;
-  const nativeProfile = nativeSelection === undefined ? undefined : captureOriginalWorkerResourceProfile(nativeSelection);
+  const strictNativeProfile = nativeSelection === undefined ? undefined : captureOriginalWorkerResourceProfile(nativeSelection);
+  const localProperty = Object.getOwnPropertyDescriptor(options, "boundedLocalWorkerResourceProfile");
+  if (localProperty && !("value" in localProperty) || !localProperty && "boundedLocalWorkerResourceProfile" in options)
+    throw localUnavailable();
+  const localSelection = localProperty?.value;
+  const boundedLocalWorkerProfile = localSelection === undefined ? undefined : captureOriginalWorkerResourceProfile(localSelection);
+  if (strictNativeProfile && boundedLocalWorkerProfile) throw localUnavailable();
   const nativePlatform = options.nativePlatform ?? (() => ({platform: process.platform, arch: process.arch}));
   const hostAdmission = options.assertHostCurrent;
   const assertHostCurrent = () => {
@@ -202,7 +211,7 @@ export function createPythonRuntimeSupervisor(
     if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
     if (result !== undefined) throw new Error("Python host admission is unavailable.");
   };
-  const requireOwnedStartupProof = options.requireOwnedStartupProof === true || nativeProfile !== undefined;
+  const requireOwnedStartupProof = options.requireOwnedStartupProof === true || strictNativeProfile !== undefined;
   const healthCheckIntervalMs = options.healthCheckIntervalMs ?? 100;
   const spawnImplementation = options.spawnImplementation ?? spawn;
   const requiredCapabilities = [...(options.requiredCapabilities ?? [])];
@@ -517,7 +526,8 @@ export function createPythonRuntimeSupervisor(
     );
   };
 
-  const startHealthPolling = async (assertCurrent: () => void, assertOriginal: () => void, isBound: () => boolean) => {
+  const startHealthPolling = async (assertCurrent: () => void, assertOriginal: () => void, isBound: () => boolean,
+    requireLaunchProof = requireOwnedStartupProof) => {
     const assertOwned = () => {
       assertCurrent();
       assertOriginal();
@@ -526,7 +536,7 @@ export function createPythonRuntimeSupervisor(
     const startedAt = Date.now();
     while (Date.now() - startedAt < startupTimeoutMs) {
       assertOwned();
-      if (requireOwnedStartupProof && !isBound()) {
+      if (requireLaunchProof && !isBound()) {
         await delay(healthCheckIntervalMs);
         continue;
       }
@@ -587,7 +597,7 @@ export function createPythonRuntimeSupervisor(
   };
 
   const start = async (policy: "ordinary" | "installed-only", admission?: InstalledPythonRuntimeStartupAdmission) => {
-      const installedOnly = policy === "installed-only" || nativeProfile !== undefined;
+      const installedOnly = policy === "installed-only" || strictNativeProfile !== undefined;
       if (installedOnly && !verifyRuntimeEnvironment)
         throw new Error("Installed Python runtime verification is unavailable.");
       if (stopFlight) throw new Error("Python runtime is stopping; retry after confirmed termination.");
@@ -604,12 +614,14 @@ export function createPythonRuntimeSupervisor(
         originalAdmission = captureStartupAdmission(admission)!;
         startupAdmissions.set(admission, originalAdmission);
       }
-      if (originalAdmission?.originalModelSource && !nativeProfile)
+      if (originalAdmission?.originalModelSource && !strictNativeProfile)
         throw new Error("Original Model source requires the configured native worker owner.");
       const localTraining = originalAdmission?.boundedLocalTraining;
+      const nativeProfile = localTraining ? boundedLocalWorkerProfile ?? strictNativeProfile : strictNativeProfile;
       if (localTraining && (!nativeProfile || policy !== "installed-only"
           || localTraining.maximumDurationSeconds * 1000 > nativeProfile.maximumDurationMs))
         throw localUnavailable();
+      const requireLaunchProof = requireOwnedStartupProof || nativeProfile !== undefined;
       const generation = lifecycleGeneration;
       let operationToken: object | undefined;
       let handedOff = false;
@@ -680,7 +692,7 @@ export function createPythonRuntimeSupervisor(
 
       status = "starting"; ownsStartupAttempt = true;
       observeStartup("health", operationToken);
-      if (!requireOwnedStartupProof && await tryAttachToExistingRuntime(assertCurrent)) {
+      if (!requireLaunchProof && await tryAttachToExistingRuntime(assertCurrent)) {
         assertCurrent();
         observeStartup("ready", operationToken);
         return;
@@ -740,7 +752,7 @@ export function createPythonRuntimeSupervisor(
       }
 
       assertCurrent();
-      const ownedNonce = requireOwnedStartupProof ? randomBytes(32).toString("hex") : undefined;
+      const ownedNonce = requireLaunchProof ? randomBytes(32).toString("hex") : undefined;
       const ownedProof = ownedNonce ? createOwnedPythonRuntimeProof(ownedNonce, {
         host: runtimeEnvironment.PYTHON_RUNTIME_HOST ?? "", port: runtimeEnvironment.PYTHON_RUNTIME_PORT ?? "",
       }) : undefined;
@@ -802,7 +814,7 @@ export function createPythonRuntimeSupervisor(
         await startHealthPolling(assertCurrent, () => {
           if (managedWorker !== owner) throw new Error("Original managed Python worker is unavailable.");
           owner.assertCurrent();
-        }, () => boundReadyManaged === owner);
+        }, () => boundReadyManaged === owner, true);
         await allowed(); observeStartup("ready", operationToken); return;
       }
       await allowed();
@@ -896,7 +908,7 @@ export function createPythonRuntimeSupervisor(
     captureOriginalTrainingWorkerRetirement: captureManagedRetirement,
 
     captureOriginalWorkerRetirement() {
-      if (nativeProfile) return captureManagedRetirement();
+      if (strictNativeProfile || managedWorker) return captureManagedRetirement();
       const owner = childProcess, close = owner && workerCloses.get(owner);
       const unavailable = () => new Error("Original training worker ownership is unavailable.");
       if (!requireOwnedStartupProof || !owner || !close || close.closed || status !== "ready" ||
