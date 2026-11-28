@@ -5,10 +5,12 @@ import type {ApprovedLocalModelTrainingPort, GeneratedModelStoragePort} from "..
 import type {OriginalTrainingRunOptions} from "./headlessModelTrainingTasks";
 import {captureHeadlessTrainingMethod} from "./headlessTrainingPlanInputs";
 
-type Dependencies = Omit<ConstructorParameters<typeof TrainModelUseCase>[0], "approvedLocalTraining" | "generatedModelStorage">;
+type Dependencies = Omit<ConstructorParameters<typeof TrainModelUseCase>[0], "approvedLocalTraining" | "generatedModelStorage" | "approvedLocalStagingRoot">;
 export interface HeadlessTrainingStartConfiguration {
   readonly approvedLocalTraining: ApprovedLocalModelTrainingPort;
   readonly generatedModelStorage?: GeneratedModelStoragePort;
+  /** Optional private App staging location, supplied by the original runtime configuration. */
+  readonly stagingRoot?: string;
 }
 
 /** Trusted in-process composition only. Configuration receives no task data.
@@ -33,7 +35,7 @@ export function composeHeadlessModelTrainingStart(options: {
     initialize = async () => {
       const configuration = await getConfiguration();
       if (!configuration || types.isProxy(configuration)) return;
-      const selected = readStrictPassiveRecord(configuration, ["approvedLocalTraining", "generatedModelStorage"]);
+      const selected = readStrictPassiveRecord(configuration, ["approvedLocalTraining", "generatedModelStorage", "stagingRoot"]);
       const createSession = captureHeadlessTrainingMethod<ApprovedLocalModelTrainingPort["createSession"]>(selected.approvedLocalTraining, "createSession");
       if (!createSession) return;
       let generatedModelStorage: GeneratedModelStoragePort | undefined;
@@ -53,6 +55,7 @@ export function composeHeadlessModelTrainingStart(options: {
         generatedModelStorage = Object.freeze({storeGeneratedModel, ...(createReviewedSession ? {createReviewedSession} : {})});
       }
       const owner = new TrainModelUseCase({...dependencies, approvedLocalTraining: Object.freeze({createSession}),
+        ...(selected.stagingRoot !== undefined ? {approvedLocalStagingRoot: selected.stagingRoot as string} : {}),
         ...(generatedModelStorage ? {generatedModelStorage} : {})});
       return captureHeadlessTrainingMethod<NonNullable<Start>>(owner, "startApprovedLocal");
     };

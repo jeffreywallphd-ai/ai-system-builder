@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {resolve} from "node:path";
 import {TrainModelUseCase} from "../../../../application/use-cases/model/train-model.use-case";
 import {OwnedTaskReconcilerService} from "../../../../application/services/runtime/owned-task-reconciler.service";
 import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../composeHeadlessModelTrainingStart";
@@ -31,6 +32,9 @@ for (const [name, value] of [
   ["proxy", new Proxy({}, {get() {assert.fail("Proxy must not run.");}})],
   ["port accessor", {approvedLocalTraining: {get createSession() {throw Error("Accessor must not run.");}}}],
   ["storage accessor", {...configured(), generatedModelStorage: {storeGeneratedModel() {}, get createReviewedSession() {throw Error("Accessor must not run.");}}}],
+  ["staging accessor", {...configured(), get stagingRoot() {return assert.fail("Staging accessor must not run.");}}],
+  ["relative staging root", {...configured(), stagingRoot: "relative"}],
+  ["invalid staging root", {...configured(), stagingRoot: null}],
 ] as const) test("deferred training rejects " + name + " once without ordinary fallback", async () => {
   let calls = 0; const resolve = composeHeadlessModelTrainingStart({dependencies: dependencies(),
     async getConfiguration() {calls++; return value as HeadlessTrainingStartConfiguration;}});
@@ -46,4 +50,12 @@ test("configuration accessor and unknown options are refused without executing h
   let hooks = 0; const options = {dependencies: dependencies(), get getConfiguration() {hooks++; throw Error("Must not execute.");}};
   assert.equal(await composeHeadlessModelTrainingStart(options as never)(), undefined); assert.equal(hooks, 0);
   assert.equal(await composeHeadlessModelTrainingStart({dependencies: dependencies(), getConfiguration: async () => configured(), unknown: true} as never)(), undefined);
+});
+
+test("explicit private staging configuration resolves lazily without directory IO or environment changes", async () => {
+  const before = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
+  const configuration = {...configured(), stagingRoot: resolve("synthetic-nonexistent-private-staging")};
+  const start = await composeHeadlessModelTrainingStart({dependencies: dependencies(), async getConfiguration() {return configuration;}})();
+  assert.equal(typeof start, "function");
+  assert.deepEqual({TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR}, before);
 });

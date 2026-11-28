@@ -4176,6 +4176,17 @@ physical global quota or final paired-host qualification.
 
 ## Original saved training input composition
 
+Private App staging may use an explicit root supplied by the captured original
+runtime configuration. Constructor data must be passive, normalized, absolute,
+local and below a filesystem root. Under current original admission the owner
+checks an existing nonsymlink directory before creating a session, and retains
+its device/inode for checks before fresh input/output stages. Missing, file,
+aliased or changed roots are refused without ambient fallback or parent creation.
+Process temporary settings are untouched. Original stage identities, session
+retirement and uncertain-effect retention still govern cleanup. These local
+checks do not establish a hostile-process parent fence or protected global quota;
+that separate service work remains deferred.
+
 The execution bridge passes its detached frozen original operation scope to the
 captured trusted reader factory. Preserve original organization, actor, workspace
 and registered-client identity across caller and composition waits. A later

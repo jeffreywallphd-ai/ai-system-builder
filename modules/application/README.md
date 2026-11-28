@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Private approved training can capture an explicit local staging root at
+construction. It checks the existing canonical directory under current original
+authority before session preparation and before creating owned stages. Invalid
+configuration never falls back to the ambient temporary directory. Fresh input
+and output copies keep their existing identity, settlement and cleanup guards.
+Ordinary training and unconfigured private callers retain their temporary policy;
+the use case never changes process TEMP/TMP. This is trusted local staging, not a
+protected-service or hostile same-account filesystem fence.
+
 Image generation captures original workspace/organization before authority,
 Model and readiness awaits. Runtime dispatch and owned reconciliation use these
 primitive facts and the original minted request ID. Changed caller context or

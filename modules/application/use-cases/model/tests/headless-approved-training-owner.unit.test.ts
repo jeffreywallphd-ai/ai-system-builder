@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash, randomUUID} from "node:crypto";
-import {lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile} from "node:fs/promises";
+import {lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import test, {type TestContext} from "node:test";
@@ -19,10 +19,11 @@ const text = (value: string) => new TextEncoder().encode(value);
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const mutableVerification = (value: TrainingResultVerifiedFiles) => ({...value, files: value.files.map(file => ({...file}))});
 const exists = async (path: string | undefined) => Boolean(path && await lstat(path).catch(() => undefined));
-async function fixture(t: TestContext, options: {port?: false; reconciler?: false; verification?: boolean; storage?: GeneratedModelStoragePort} = {}) {
+async function fixture(t: TestContext, options: {port?: false; reconciler?: false; verification?: boolean; storage?: GeneratedModelStoragePort;
+  stagingMode?: "scoped" | "missing" | "file" | "junction"; preserveEnvironment?: boolean} = {}) {
   const boundary = await realpath(tmpdir()), root = await realpath(await mkdtemp(join(boundary, "approved-training-test-")));
   const identity = await lstat(root, {bigint: true}); const old = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
-  process.env.TEMP = root; process.env.TMP = root; process.env.TMPDIR = root;
+  if (!options.preserveEnvironment) {process.env.TEMP = root; process.env.TMP = root; process.env.TMPDIR = root;}
   const releases: (() => void)[] = [], pending = new Set<Promise<unknown>>();
   const track = <T,>(promise: Promise<T>) => {pending.add(promise); void promise.then(() => pending.delete(promise), () => pending.delete(promise)); return promise;};
   // No actual worker/model/native resources exist in this controlled fixture.
@@ -39,6 +40,12 @@ async function fixture(t: TestContext, options: {port?: false; reconciler?: fals
     for (const key of ["TEMP", "TMP", "TMPDIR"] as const) {if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key];}
   });
   const model = join(root, "model"); await mkdir(model);
+  const stagingRoot = join(root, "private-staging");
+  if (options.stagingMode === "scoped") await mkdir(stagingRoot);
+  if (options.stagingMode === "file") await writeFile(stagingRoot, "Synthetic non-directory.");
+  if (options.stagingMode === "junction") {
+    const target = join(root, "staging-target"); await mkdir(target); await symlink(target, stagingRoot, "junction");
+  }
   const workspaceId = createWorkspaceId("workspace.private-training"), requestId = randomUUID();
   const input = text('{"instruction":"Synthetic input","output":"Synthetic answer"}\n'), recipe = text('{"synthetic":true}');
   const request: ModelTrainingRequest = {workspaceId, trainingTask: "llm-instruction", baseModel: {modelRecordId: "model.synthetic", localPath: model},
@@ -84,7 +91,8 @@ async function fixture(t: TestContext, options: {port?: false; reconciler?: fals
       await state.onVerify?.(control); return (verified ?? verification()) as TrainingResultVerifiedFiles;
     }} : {})};
   const port: ApprovedLocalModelTrainingPort = {createSession(value, control, source) {state.creates++; definition = value; nativeControl = control; modelSource = source; return session;}};
-  const owner = new TrainModelUseCase({...(options.port === false ? {} : {approvedLocalTraining: port}),
+  const dependencies: ConstructorParameters<typeof TrainModelUseCase>[0] = {...(options.port === false ? {} : {approvedLocalTraining: port}),
+    ...(options.stagingMode ? {approvedLocalStagingRoot: stagingRoot} : {}),
     ...(options.storage ? {generatedModelStorage: options.storage} : {}),
     ...(options.reconciler === false ? {} : {taskReconciler: reconciler}),
     runtimeTaskRegistry: {async startTask() {assert.fail("No ordinary runtime start.");}, async startTaskWithoutInstalling() {assert.fail("No generic installed-only fallback.");},
@@ -96,12 +104,13 @@ async function fixture(t: TestContext, options: {port?: false; reconciler?: fals
     storageBindings: {async readArtifactStorageBindings() {assert.fail("No mutable binding resolution.");}},
     storage: {async retrieveArtifact() {assert.fail("Only captured private bytes.");}},
     runtimeCapabilityGuard: {async requireCapabilityReady() {assert.fail("No ordinary readiness/installer guard.");}},
-    taskPowerLifecycle: {async startTask() {}, async completeTask() {}}});
+    taskPowerLifecycle: {async startTask() {}, async completeTask() {}}};
+  const owner = new TrainModelUseCase(dependencies);
   const readControl: ApprovedLocalTrainingControl = {isCurrent: () => state.reader, stillAllowed: async () => state.readAllowed};
   let result: Extract<ApprovedLocalTrainingStart, {kind: "accepted"}> | undefined;
   const start = () => track(owner.startApprovedLocal(request, admission));
   const accepted = async () => {const value = await start(); assert.ok(value.kind === "accepted"); result = value; return value;};
-  return {root, owner, request, admission, state, session, port, reconciler, input, recipe, workspaceId, requestId, readControl, start, accepted,
+  return {root, stagingRoot, dependencies, owner, request, admission, state, session, port, reconciler, input, recipe, workspaceId, requestId, readControl, start, accepted,
     get definition() {return definition;}, get staged() {return staged;}, get nativeControl() {return nativeControl;},
     get modelSource() {return modelSource;},
     get startAdmission() {return startAdmission;},
@@ -313,6 +322,62 @@ test("Approved local training owner stages exact copied data and a private outpu
   assert.equal(await f.owner.startApprovedLocal(f.request, f.admission).then(value => value.kind), "unavailable");
   assert.equal(f.state.starts, 1); assert.equal(f.state.issues, 1);
   const running = await f.read(); assert.equal(running.status, "running"); assert.equal(running.runId, f.requestId);
+});
+
+test("explicit private staging captures its root and leaves process temporary settings unchanged", async t => {
+  const before = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
+  const f = await fixture(t, {stagingMode: "scoped", preserveEnvironment: true});
+  f.dependencies.approvedLocalStagingRoot = join(f.root, "replacement-must-not-be-read");
+  try {
+    await f.accepted();
+    assert.equal(dirname(dirname(f.staged!.payload.datasets[0].path!)), f.stagingRoot);
+    assert.equal(dirname(f.staged!.outputDirectory), f.stagingRoot);
+    assert.deepEqual(new Uint8Array(await readFile(f.staged!.payload.datasets[0].path!)), f.input);
+    assert.deepEqual(new Uint8Array(await readFile(f.staged!.recipe.path)), f.recipe);
+    assert.deepEqual({TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR}, before);
+  } finally {await f.stop();}
+  assert.deepEqual(await readdir(f.stagingRoot), []);
+});
+
+for (const stagingMode of ["missing", "file", "junction"] as const) {
+  test("private staging refuses " + stagingMode + " without session effects or ambient fallback", async t => {
+    const f = await fixture(t, {stagingMode, preserveEnvironment: true});
+    try {
+      assert.deepEqual(await f.start(), {kind: "unavailable"});
+      assert.equal(f.state.creates, 0); assert.equal(f.state.prepares, 0); assert.equal(f.state.starts, 0);
+    } finally {await f.stop();}
+  });
+}
+
+test("changed private staging root after preparation prevents start and preserves earlier files", async t => {
+  const f = await fixture(t, {stagingMode: "scoped", preserveEnvironment: true}), retained = join(f.root, "staging-preserved");
+  await writeFile(join(f.stagingRoot, "retained.txt"), "Synthetic retained file.");
+  f.state.onPrepare = async () => {await rename(f.stagingRoot, retained); await mkdir(f.stagingRoot);};
+  try {
+    assert.deepEqual(await f.start(), {kind: "unavailable"}); assert.equal(f.state.starts, 0);
+    assert.equal(f.state.settles, 1); assert.deepEqual(await readdir(f.stagingRoot), []);
+    assert.equal(await readFile(join(retained, "retained.txt"), "utf8"), "Synthetic retained file.");
+  } finally {await f.stop();}
+});
+
+test("withdrawn preparation permission leaves explicit staging empty and settles its original session", async t => {
+  const f = await fixture(t, {stagingMode: "scoped", preserveEnvironment: true});
+  f.state.onPrepare = async () => {f.state.allowed = false;};
+  try {
+    assert.deepEqual(await f.start(), {kind: "unavailable"}); assert.equal(f.state.starts, 0);
+    assert.equal(f.state.settles, 1); assert.deepEqual(await readdir(f.stagingRoot), []);
+  } finally {await f.stop();}
+});
+
+test("private staging rejects malformed or active constructor configuration without hooks", async t => {
+  const f = await fixture(t); let hooks = 0;
+  for (const value of ["relative", "\\\\remote\\share", "bad\nroot", "", null, false]) {
+    assert.throws(() => new TrainModelUseCase({...f.dependencies, approvedLocalStagingRoot: value as never}));
+  }
+  const active = {...f.dependencies, get approvedLocalStagingRoot() {hooks++; return f.root;}};
+  assert.throws(() => new TrainModelUseCase(active));
+  assert.throws(() => new TrainModelUseCase(new Proxy(f.dependencies, {getOwnPropertyDescriptor() {hooks++; throw Error("No hook.");}})));
+  assert.equal(hooks, 0); assert.equal(f.state.creates, 0);
 });
 
 test("preparation Model reader captures its original receiver and reply before later policy callbacks", async t => {

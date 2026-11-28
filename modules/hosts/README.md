@@ -1,4 +1,10 @@
 Shared training input composition requires an explicit organization partition.
+The lazy private training configuration can also supply `stagingRoot` for its
+App input/output copies. This immutable trusted value accompanies the original
+runtime port; no task JSON or mutable base dependency selects it. Resolution
+performs no directory IO. The App owner checks the canonical local root only
+after original admission, without changing global temporary settings. Invalid
+explicit roots have no ambient fallback. Actual host wiring remains separate.
 The trusted factory receives the detached, frozen scope from the original
 approved step. It must select its partition from that scope, not a later ambient
 request. This selector grants no permission; original checks still fence the

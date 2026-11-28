@@ -240,6 +240,11 @@ TRAINING_READER_SCOPE_BINDING = ("modules/hosts/shared/composition/headlessModel
     "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts", TRAINING_HOST_REVIEW_TEST,
     TRAINING_START_CONTROLLER_TEST, "dev-tools/helpers/control_plane/catalog.py", "modules/hosts/README.md",
     "docs/security/headless-system-builder-threat-model.md")
+TRAINING_STAGING_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_training_scoped_staging.py"
+TRAINING_STAGING_SCOPE = ("modules/application/use-cases/model/train-model.use-case.ts",
+    "modules/application/use-cases/model/tests/headless-approved-training-owner.unit.test.ts", TRAINING_START_OWNER, TRAINING_START_TEST,
+    "dev-tools/helpers/control_plane/catalog.py", TRAINING_STAGING_CONTROLLER,
+    "modules/application/README.md", "modules/hosts/README.md", "docs/security/headless-system-builder-threat-model.md")
 TRAINING_START_SCOPE = (TRAINING_START_OWNER, TRAINING_START_TEST, TRAINING_START_CONTROLLER_TEST,
     "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts",
     "dev-tools/helpers/control_plane/catalog.py", "docs/diagnostics/ai-development-control-plane.md",
@@ -5219,6 +5224,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             for index in range(0, len(selective_support), 16)))
     if selective_startup:
         required.add("headless-training-selective-startup-unit")
+    private_staging_support = (TRAINING_HOST_REVIEW_CODE + TRAINING_HOST_REVIEW_TESTS
+        + PUBLISHED_FORM_CHECKS["headless-approved-training-owner-unit"]["automatic_required_files"]
+        + PUBLISHED_FORM_CHECKS["model-training-lifecycle-unit"]["automatic_required_files"]
+        + (TRAINING_STAGING_CONTROLLER, TRAINING_START_CONTROLLER_TEST,
+            "dev-tools/helpers/tests/test_control_plane_headless_training_owner.py",
+            "dev-tools/helpers/tests/test_control_plane_headless_training_execution.py",
+            TRAINING_FRESH_GUARD_TEST, "dev-tools/helpers/tests/test_control_plane_focused.py"))
+    private_staging_routing = (set(paths) == set(TRAINING_STAGING_SCOPE) and "focused-tests" not in explicit_required
+        and all(_automatic_files_available(root, {"automatic_required_files": private_staging_support[index:index+16]})
+            for index in range(0, len(private_staging_support), 16)))
     training_review = PUBLISHED_FORM_CHECKS["headless-training-host-review-unit"]
     training_review_support = training_review["automatic_required_files"]
     # The fixed closure now spans 17 files. Keep the per-call 16-file safety
@@ -5846,6 +5861,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 *[part for name in ("test_control_plane_training_selective_startup.", "test_control_plane_headless_training_runtime.",
                     "test_control_plane_support_registry.", "test_control_plane_supporting_work.",
                     "test_control_plane_focused.") for part in ("-k", name)]]
+    if private_staging_routing:
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                *[part for name in ("test_control_plane_training_scoped_staging.", "test_control_plane_headless_training_host_approval.",
+                    "test_control_plane_headless_training_execution.", "test_control_plane_headless_training_owner.",
+                    "test_control_plane_headless_training_trial.", "test_control_plane_focused.") for part in ("-k", name)]]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

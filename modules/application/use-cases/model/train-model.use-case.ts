@@ -431,6 +431,7 @@ function extractSourceArtifactIds(metadata: Record<string, unknown> | undefined)
 }
 
 export class TrainModelUseCase {
+  private readonly approvedLocalStagingRoot?: string;
   private readonly privateTrainingOwners = new Map<string, PrivateTrainingOwner>();
   private readonly reads = new Map<string, Promise<ModelTrainingResult>>();
   private readonly registeredResultsByRequestId = new Map<string, ModelTrainingResult>();
@@ -484,8 +485,20 @@ export class TrainModelUseCase {
       taskPowerLifecycle: TaskPowerLifecyclePort;
       runtimeCapabilityGuard?: Pick<RuntimeCapabilityGuardService, "requireCapabilityReady">;
       approvedLocalTraining?: ApprovedLocalModelTrainingPort;
+      /** Trusted private composition only; no task selects this directory. */
+      approvedLocalStagingRoot?: string;
     },
-  ) {}
+  ) {
+    if (types.isProxy(dependencies)) throw privateUnavailable();
+    const field = Object.getOwnPropertyDescriptor(dependencies, "approvedLocalStagingRoot");
+    if (field && !("value" in field) || !field && "approvedLocalStagingRoot" in dependencies) throw privateUnavailable();
+    const value = field?.value;
+    if (value !== undefined) {
+      if (typeof value !== "string" || value.length > 2048 || !isAbsolute(value) || resolve(value) !== value ||
+          parse(value).root === value || /^[\\/]{2}|[\x00-\x1f\x7f]/.test(value)) throw privateUnavailable();
+      this.approvedLocalStagingRoot = value;
+    }
+  }
 
   public async execute(request: ModelTrainingRequest): Promise<ModelTrainingResult> {
     return this.dependencies.taskReconciler ? this.dependencies.taskReconciler.withLease("python", (lease) => this.executeOwned(request, lease)) : this.executeOwned(request);
@@ -550,8 +563,24 @@ export class TrainModelUseCase {
         owner.phase = "not-started"; lease.release(); return {kind: "unavailable"};
       } catch {return uncertain();}
     };
+    const configuredStagingRoot = this.approvedLocalStagingRoot;
+    let rootIdentity: {device: bigint; inode: bigint} | undefined;
+    const stagingBase = async () => {
+      if (configuredStagingRoot === undefined) return realpath(tmpdir());
+      const canonical = await realpath(configuredStagingRoot);
+      if (canonical !== configuredStagingRoot) throw privateUnavailable();
+      const identity = await lstat(configuredStagingRoot, {bigint: true});
+      if (!identity.isDirectory() || identity.isSymbolicLink() || identity.ino === 0n ||
+          rootIdentity && (identity.dev !== rootIdentity.device || identity.ino !== rootIdentity.inode)) throw privateUnavailable();
+      rootIdentity ??= {device: identity.dev, inode: identity.ino};
+      return canonical;
+    };
     try {
       if (!await admit() || !startCurrent()) {this.privateTrainingOwners.delete(id); lease.release(); return {kind: "unavailable"};}
+      if (configuredStagingRoot !== undefined) {
+        try {await stagingBase();} catch {this.privateTrainingOwners.delete(id); lease.release(); return {kind: "unavailable"};}
+        if (!await admit() || !startCurrent()) {this.privateTrainingOwners.delete(id); lease.release(); return {kind: "unavailable"};}
+      }
       const session = create(definition, Object.freeze({isCurrent: current, stillAllowed: async () => current() && await control.stillAllowed() === true && current()}), modelSource);
       if (session === undefined) {this.privateTrainingOwners.delete(id); lease.release(); return {kind: "unavailable"};}
       if (types.isPromise(session)) {void Promise.prototype.then.call(session, undefined, () => {}); return uncertain();}
@@ -576,7 +605,10 @@ export class TrainModelUseCase {
       if (ready !== "ready") return uncertain();
       if (!await admit() || !startCurrent()) return await unavailable();
       // Private copies never consult Model discovery or mutable Artifact bindings.
-      owner.inputPath = await mkdtemp(join(await realpath(tmpdir()), "ai-system-builder-training-datasets-"));
+      let inputBase: string;
+      try {inputBase = await stagingBase();} catch {return await unavailable();}
+      if (!await admit() || !startCurrent()) return await unavailable();
+      owner.inputPath = await mkdtemp(join(inputBase, "ai-system-builder-training-datasets-"));
       owner.stageUnconfirmed = true;
       const inputIdentity = await lstat(owner.inputPath, {bigint: true});
       if (!inputIdentity.isDirectory() || inputIdentity.isSymbolicLink() || inputIdentity.ino === 0n || await realpath(owner.inputPath) !== owner.inputPath) return uncertain();
@@ -592,7 +624,10 @@ export class TrainModelUseCase {
       }
       const recipePath = join(owner.inputPath, "approved-recipe.json"); await writeFile(recipePath, recipe, {flag: "wx", mode: 0o600});
       if (!await admit() || !startCurrent()) return await unavailable();
-      owner.outputPath = await mkdtemp(join(await realpath(tmpdir()), "ai-system-builder-training-output-")); owner.stageUnconfirmed = true;
+      let outputBase: string;
+      try {outputBase = await stagingBase();} catch {return await unavailable();}
+      if (!await admit() || !startCurrent()) return await unavailable();
+      owner.outputPath = await mkdtemp(join(outputBase, "ai-system-builder-training-output-")); owner.stageUnconfirmed = true;
       const outputIdentity = await lstat(owner.outputPath, {bigint: true});
       if (!outputIdentity.isDirectory() || outputIdentity.isSymbolicLink() || outputIdentity.ino === 0n || await realpath(owner.outputPath) !== owner.outputPath) return uncertain();
       this.runtimeOutputStages.set(id, {path: owner.outputPath, device: outputIdentity.dev, inode: outputIdentity.ino}); owner.stageUnconfirmed = false;
