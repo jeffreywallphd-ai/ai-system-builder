@@ -24,6 +24,7 @@ import { composeServerSecurity } from "../../../modules/hosts/server/security/co
 import { createManagedSavedStateAuthorizationAudit } from "../../../modules/hosts/server/security/createManagedSavedStateAuthorizationAudit";
 import { registerManagedSavedStateRoutes } from "../../../modules/adapters/transport/api-express/headless/registerManagedSavedStateRoutes";
 import { registerManagedHeadlessAgentRoutes } from "../../../modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes";
+import { resolveManagedConversationEnablement } from "../../../modules/hosts/server/composition/composeManagedHeadlessConversation";
 import { MANAGED_HEADLESS_AGENT_PATHS } from "../../../modules/adapters/transport/api-express/security/apiRouteSecurityPolicy";
 import { createSecurityApiFailure } from "../../../modules/adapters/transport/api-express/security/createSecurityApiFailure";
 import { getExpressAuthContext } from "../../../modules/adapters/transport/api-express/security/expressAuthContext";
@@ -333,6 +334,7 @@ export async function createServer(
   }
   const clientPolicy = resolveManagedHeadlessClientPolicy({env, oidcIssuer: security.config.mode === "oidc-bearer"
     ? resolveServerOidcBearerConfig(env).issuer : undefined});
+  const conversationEnabled = resolveManagedConversationEnablement(env.AI_SYSTEM_BUILDER_MANAGED_HEADLESS_CONVERSATION, clientPolicy !== undefined);
   if (clientPolicy && (!deploymentShape || env.AI_SYSTEM_BUILDER_MANAGED_SAVED_STATE !== "1"))
     throw new Error("Managed headless agents require a managed PostgreSQL deployment with saved-state enabled.");
   if (clientPolicy?.planReviewAvailable && !security.config.httpsRequired)
@@ -411,6 +413,7 @@ export async function createServer(
       managedSavedState: env.AI_SYSTEM_BUILDER_MANAGED_SAVED_STATE === "1" && passiveSavedStateAuthorizer && listActiveSystems
         ? { listActiveSystems, authorize: passiveSavedStateAuthorizer } : undefined,
       managedHeadlessAgent: clientPolicy ? {placement: security.config.tenantPlacement, planReviewClientId: clientPolicy.planReviewRegisteredClientId,
+        ...(conversationEnabled ? { conversation: true as const } : {}),
         ...(clientPolicy.modelSourceReadAvailable ? {modelSourceRead: true as const} : {}),
         browserObservationAuthorizer: passiveBrowserObserveAuthorizer} : undefined,
       runtimeDatabases: options.runtimeDatabases,
@@ -488,6 +491,7 @@ export async function createServer(
       const consent = serverHost.getManagedBrowserConsent();
       const planReview = handlers?.planReview;
       const runPlanStep = planReview?.runStep;
+      const sendApprovedTurn = handlers?.conversation?.bind(handlers);
       const previewSelectedFile = planReview?.previewSelectedFile;
       const previewSelectedProviderFile = planReview?.previewSelectedProviderFile;
       const denied = {ok: false, code: "headless.forbidden"} as const;
@@ -497,6 +501,11 @@ export async function createServer(
         allowModelSourceRead: clientPolicy.modelSourceReadAvailable,
         read: handlers.read,
         author: async (input, agent, current) => agent.purpose === "agent" ? handlers.author(input, agent, current) : denied,
+        ...(sendApprovedTurn ? {
+          conversation: async (input, agent, current) => agent.purpose === "agent"
+            ? sendApprovedTurn(input, agent, current) : denied,
+          canConverse: (agent: ManagedHeadlessAuthoringRegistration | ManagedPlanReviewRegistration) => agent.purpose === "agent",
+        } : {}),
         identify: (input, kind) => identifyManagedHeadlessRouteCaller(clientPolicy, input, kind, planReview !== undefined),
         isCurrent: (admitted) => admitted.isCurrent(),
         ...(planReview ? { allowLocalFileSave: planReview.allowLocalFileSave, allowProviderFileSave: planReview.allowProviderFileSave,

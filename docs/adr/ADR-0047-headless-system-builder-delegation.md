@@ -1713,3 +1713,25 @@ authenticated loopback API, official MCP/TLS, original Foundation reservation an
 filesystem Model Save with synthetic worker replies. This is not PostgreSQL/RLS,
 physical worker, resource, cleanup, paired-UI, model-quality or parent qualification.
 ADR49 cooperative storage and the separate protected-service work remain intact.
+
+## Managed approved-message connection and durable replay
+
+The accepted Managed deployment can opt in to original approved conversation
+dispatch through a separate trusted switch and verified agent registration.
+Reuse the existing use case, delegated commit fence, organization-pinned saved
+turn reservation, original runtime/worker owners and transcript/status services.
+Do not create a parallel chat engine. Reads release session IDs only for current
+exact approved/runnable metadata and cannot start a stopped worker. Submission
+may use the original installed-only supervisor and finite conversation task type.
+
+The user selected an app-generated random default private replay key, replaceable
+by an owner/admin in Settings. The opaque key adapter and masked bridge preserve
+restart stability and never publish raw values. Clearing persists disablement;
+replacement retires old pre-admission generations while preserving all historical
+reservations. A linked turn owns its accepted work after the HTTP/token lifetime,
+but current membership, workspace, approval and host policy remain mandatory.
+Shutdown closes admission first and settles the original owner before storage
+closure. Unknown outcomes require reconciliation with the same saved handle/key;
+neither rotation nor a lost reply authorizes another dispatch. Source/software
+qualification does not replace physical worker, platform storage, PostgreSQL/RLS,
+resource/cleanup, paired-app or final roadmap qualification.

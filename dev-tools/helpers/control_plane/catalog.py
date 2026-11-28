@@ -1377,7 +1377,154 @@ MESSAGE_KEY_REQUIRED = (
     'dev-tools/helpers/tests/test_control_plane_message_keys.py',
 )
 
+
+# Finite Managed conversation software checks; no physical worker or model scoring.
+MANAGED_CONVERSATION_SCOPE = (
+    'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'modules/hosts/server/composition/composeManagedMessageKeySettings.ts',
+    'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-conversation-public.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-conversation-public.fixture.ts',
+    'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+    'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+    'modules/hosts/server/security/identifyManagedHeadlessRouteCaller.ts',
+    'modules/hosts/server/security/tests/managed-headless-client-policy.unit.test.ts',
+    'modules/contracts/headless/headless-approved-turn.ts',
+    'modules/contracts/headless/tests/headless-workflow-read-result.unit.test.ts',
+    'modules/contracts/settings/headless-message-key.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-workflow-read-routes.integration.test.ts',
+    'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+    'modules/adapters/transport/api-express/security/security-enforcement.unit.test.ts',
+    'apps/server/src/createServer.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_conversations_managed.py',
+    'modules/hosts/server/composition/README.md',
+    'modules/hosts/server/README.md',
+    'modules/hosts/README.md',
+    'modules/adapters/transport/api-express/README.md',
+    'modules/adapters/transport/headless-mcp/README.md',
+    'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/context/packs/server-host.pack.md',
+    'docs/context/prompt-routing.md',
+    'docs/diagnostics/headless-client-skill.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'skills/control-ai-system-builder/SKILL.md',
+    'skills/control-ai-system-builder/references/models.md',
+    'skills/control-ai-system-builder/references/mcp-tools.json',
+    'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+    'docs/operations/roadmap-supporting-work.json',
+    'docs/operations/roadmap-supporting-work/links-0011.json',
+    'docs/operations/roadmap-user-support-descriptions.json',
+    'docs/headless-skills-ui-takeover-implementation-roadmap.md',
+    'modules/adapters/runtime/python/createPythonRuntimePort.ts',
+    'modules/adapters/runtime/python/tests/createPythonRuntimeAdapterFoundation.unit.test.ts',
+    'modules/adapters/runtime/python/README.md',
+    'modules/adapters/runtime/python/worker/app.py',
+    'modules/adapters/runtime/python/worker/tests/test_worker_app.py',
+)
+MANAGED_CONVERSATION_CODE = (
+    'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'modules/hosts/server/composition/composeManagedMessageKeySettings.ts',
+    'modules/contracts/headless/headless-approved-turn.ts',
+    'modules/contracts/settings/headless-message-key.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+    'apps/server/src/createServer.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/adapters/runtime/python/createPythonRuntimePort.ts',
+)
+MANAGED_CONVERSATION_NODE_TESTS = (
+    'modules/adapters/runtime/python/tests/createPythonRuntimeAdapterFoundation.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts',
+    'modules/contracts/headless/tests/headless-workflow-read-result.unit.test.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-workflow-read-routes.integration.test.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+    'modules/adapters/transport/api-express/security/security-enforcement.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts',
+    'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+)
+MANAGED_CONVERSATION_UI_TESTS = (
+    'modules/hosts/server/composition/tests/managed-headless-conversation-public.unit.test.ts',
+)
+MANAGED_CONVERSATION_REQUIRED = (
+    'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'modules/hosts/server/composition/composeManagedMessageKeySettings.ts',
+    'modules/contracts/headless/headless-approved-turn.ts',
+    'modules/contracts/settings/headless-message-key.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+    'modules/adapters/transport/api-express/security/security-enforcement.unit.test.ts',
+    'apps/server/src/createServer.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/adapters/runtime/python/createPythonRuntimePort.ts',
+    'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts',
+    'modules/contracts/headless/tests/headless-workflow-read-result.unit.test.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-workflow-read-routes.integration.test.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts',
+    'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-conversation-public.unit.test.ts',
+    'modules/adapters/runtime/python/tests/createPythonRuntimeAdapterFoundation.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-conversation-public.fixture.ts',
+    'dev-tools/helpers/tests/test_control_plane_conversations_managed.py',
+    'dev-tools/helpers/tests/test_control_plane_focused.py',
+    'dev-tools/helpers/run_vitest_checks.mjs',
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-managed-conversation-unit": {
+        "sources": MANAGED_CONVERSATION_SCOPE + MANAGED_CONVERSATION_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + MANAGED_CONVERSATION_NODE_TESTS,
+    },
+    "headless-managed-conversation-root-runtime": {
+        "companion_to": "headless-managed-conversation-unit",
+        "sources": MANAGED_CONVERSATION_SCOPE + MANAGED_CONVERSATION_REQUIRED,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + MANAGED_CONVERSATION_UI_TESTS,
+    },
+    "headless-managed-conversation-types": {
+        "companion_to": "headless-managed-conversation-unit",
+        "sources": MANAGED_CONVERSATION_SCOPE + MANAGED_CONVERSATION_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + tuple(p for p in MANAGED_CONVERSATION_CODE if p.endswith(".ts")) + (
+                "modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts",
+                "modules/hosts/server/composition/tests/managed-headless-conversation-public.unit.test.ts",
+                "modules/hosts/server/composition/tests/managed-headless-conversation-public.fixture.ts",
+                "modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts",
+                "modules/adapters/transport/api-express/headless/tests/managed-workflow-read-routes.integration.test.ts"),
+    },
+    "headless-managed-conversation-mcp-types": {
+        "companion_to": "headless-managed-conversation-unit",
+        "sources": MANAGED_CONVERSATION_SCOPE + MANAGED_CONVERSATION_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "nodenext", "--moduleResolution", "nodenext", "--esModuleInterop", "--lib", "ES2022,DOM")
+            + tuple(p for p in MANAGED_CONVERSATION_CODE if p.endswith(".mts")),
+    },
+    "headless-managed-conversation-server-build": {
+        "companion_to": "headless-managed-conversation-unit",
+        "sources": MANAGED_CONVERSATION_SCOPE + MANAGED_CONVERSATION_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
+    },
+
     "headless-managed-message-key-unit": {
         "automatic_sources": MESSAGE_KEY_CODE + MESSAGE_KEY_TESTS,
         "automatic_required_files": MESSAGE_KEY_REQUIRED,
@@ -5699,6 +5846,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_READ_CHECK)
     if set(paths).intersection(HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES):
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
+    managed_conversation_available = all(_automatic_files_available(root, {"automatic_required_files": MANAGED_CONVERSATION_REQUIRED[index:index+16]})
+        for index in range(0, len(MANAGED_CONVERSATION_REQUIRED), 16))
+    if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS) and managed_conversation_available:
+        required.add("headless-managed-conversation-unit")
     managed_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_MANAGED_REQUIRED[index:index+16]})
         for index in range(0, len(TRAINING_PUBLIC_MANAGED_REQUIRED), 16))
     if set(paths).intersection(TRAINING_PUBLIC_MANAGED_CODE + TRAINING_PUBLIC_MANAGED_NODE_TESTS + TRAINING_PUBLIC_MANAGED_UI_TESTS) and managed_training_available:
@@ -6433,6 +6584,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_message_keys.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(MANAGED_CONVERSATION_SCOPE)
+            and {"modules/hosts/server/composition/composeManagedHeadlessConversation.ts",
+                 "modules/hosts/server/composition/composeServerHost.ts",
+                 "dev-tools/helpers/tests/test_control_plane_conversations_managed.py"} <= set(paths)
+            and "focused-tests" not in explicit_required and managed_conversation_available):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_conversations_managed.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

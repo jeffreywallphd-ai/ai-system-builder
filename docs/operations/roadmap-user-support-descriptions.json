@@ -3328,6 +3328,42 @@
           "Earlier accepted model-quality tests stay closed."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b062b0e32e4dfad7399c6044952f90007228de729bea1a4fcf20e8760c8dfcb2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The private message-key store and Settings controls passed their component tests.",
+          "The tests checked automatic key creation, restarts, simultaneous first use, custom replacement, clearing and masked values.",
+          "They also checked that only a current owner or administrator can replace or clear a key."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4cab1ee75dbc3adb050325b4320710e303584efc854cc92ae9e93c74b729efa5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Managed chat connection and its original task handling are still separate work.",
+          "This result does not complete a roadmap task, acceptance criterion or increment."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b696b47551d83b2420a17252b4459d2407f9e0cf05932a1d1454bfd4bdc70512",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Windows key-storage tests used synthetic data.",
+          "Checks on Linux and other supported systems are still pending.",
+          "Tests with real model workers and Managed PostgreSQL are still pending.",
+          "Resource, cleanup and paired-app tests are still pending."
+        ]
+      }
     }
   ]
 }

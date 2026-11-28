@@ -266,3 +266,9 @@ For Managed approved training, start with server-host and the adjacent security
 pack. Consult ADR47/49 and the Headless threat model. Reuse the shared original
 resource snapshot, explicit organization-bound readers and retained task owner;
 keep runtime configuration free of request data. Preserve actual-host gaps.
+
+For Managed approved conversation work, load `server-host` and the security pack.
+Read ADR47, the headless threat model and Server composition README. The private
+message replay key is not a provider API key. Preserve passive readiness, exact
+organization/session approval and original task ownership across HTTP completion.
+Keep synthetic software tests separate from physical host qualification.

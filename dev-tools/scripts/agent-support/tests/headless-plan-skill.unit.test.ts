@@ -15,6 +15,19 @@ import { createWorkspaceId } from "../../../../modules/contracts/workspace";
 const catalog = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8")) as {
   modes: { mode: string; tools: string[] }[];
 };
+
+test("portable Managed conversation guidance distinguishes key setup, passive reads and exact approved retries", () => {
+  const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8").replace(/\s+/g, " ");
+  const guide = readFileSync("skills/control-ai-system-builder/references/models.md", "utf8").replace(/\s+/g, " ");
+  for (const text of ["AI_SYSTEM_BUILDER_MANAGED_HEADLESS_CONVERSATION=1", "AISB_HEADLESS_ENABLE_CONVERSATION=1",
+    "plan-review mode cannot", "Preparation starts no runtime", "private replay key", "Do not ask for its value",
+    "original business owner"])
+    assert.ok(skill.includes(text), `Missing Managed conversation boundary: ${text}`);
+  for (const text of ["same key, text and target", "original installed-only worker", "not model accuracy", "durable reservation"])
+    assert.ok(guide.includes(text), `Missing Managed Model boundary: ${text}`);
+  for (const mode of catalog.modes.filter(row => row.mode.includes("plan-review") || row.mode.includes("task-control")))
+    assert.equal(mode.tools.includes("aisb_send_approved_turn"), false);
+});
 const hostIncarnationId = "130707f1-04a5-43ca-9bed-d750a674fe53" as HeadlessHostIncarnationId;
 const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };

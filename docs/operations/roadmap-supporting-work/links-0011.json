@@ -315,6 +315,63 @@
         "Managed training and actual two-host worker, resource, cleanup and paired UI qualification remain in their owning tasks. Controlled worker replies do not qualify real execution.",
         "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-managed-message-key-20261128-r1",
+      "work_criteria": [
+        "stable-private-message-key",
+        "masked-custom-key-settings",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "96977684a7738b5792c3e0a79e145cebe9c714c2463b6ec0e7544d9d32cbb70c",
+      "review_digest": "48cd21dc5fc57654898752dcd943dca4c51e48bfbe83f9b15d3e4b2a67c2f1c2",
+      "scope": "The private message-key store and Settings bridge passed focused component checks for a generated default, restart, concurrent initialization, custom replacement, persistent disable, masked reads and current owner/admin permission.",
+      "limitations": [
+        "Component support only. Production Managed Root/API/MCP and original-turn ownership remain separate work. This row completes no task, criterion, increment or roadmap.",
+        "Windows account-protection checks passed with synthetic data. Actual POSIX deployment, physical workers, Managed PostgreSQL/RLS, resources, cleanup and paired-app qualification remain pending.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-message-key-20261128-r1",
+      "work_criteria": [
+        "stable-private-message-key",
+        "masked-custom-key-settings",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "96977684a7738b5792c3e0a79e145cebe9c714c2463b6ec0e7544d9d32cbb70c",
+      "review_digest": "48cd21dc5fc57654898752dcd943dca4c51e48bfbe83f9b15d3e4b2a67c2f1c2",
+      "scope": "The private message-key store and Settings bridge passed focused component checks for a generated default, restart, concurrent initialization, custom replacement, persistent disable, masked reads and current owner/admin permission.",
+      "limitations": [
+        "Component support only. Production Managed Root/API/MCP and original-turn ownership remain separate work. This row completes no task, criterion, increment or roadmap.",
+        "Windows account-protection checks passed with synthetic data. Actual POSIX deployment, physical workers, Managed PostgreSQL/RLS, resources, cleanup and paired-app qualification remain pending.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-message-key-20261128-r1",
+      "work_criteria": [
+        "stable-private-message-key",
+        "masked-custom-key-settings",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "96977684a7738b5792c3e0a79e145cebe9c714c2463b6ec0e7544d9d32cbb70c",
+      "review_digest": "48cd21dc5fc57654898752dcd943dca4c51e48bfbe83f9b15d3e4b2a67c2f1c2",
+      "scope": "The private message-key store and Settings bridge passed focused component checks for a generated default, restart, concurrent initialization, custom replacement, persistent disable, masked reads and current owner/admin permission.",
+      "limitations": [
+        "Component support only. Production Managed Root/API/MCP and original-turn ownership remain separate work. This row completes no task, criterion, increment or roadmap.",
+        "Windows account-protection checks passed with synthetic data. Actual POSIX deployment, physical workers, Managed PostgreSQL/RLS, resources, cleanup and paired-app qualification remain pending.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
     }
   ]
 }

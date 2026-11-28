@@ -484,3 +484,13 @@ organization/workspace permissions, exact resource fields and browser/chat
 consent fence every stage. Result saving is a separate exact approved step.
 Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
 pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
+
+## Shared approved conversation behavior
+
+Desktop and explicitly configured Managed hosts reuse the original approved-turn
+dispatch, durable reservation, delegated submission and exact task/status
+contracts. Managed adds its current organization/client policy and independent
+durable private replay key. A request ending cannot abandon the accepted business
+task. Fresh permission checks and original shutdown owners retain precedence.
+No passive read starts a model or runtime. Controlled host tests do not establish
+physical execution, cleanup, model accuracy or parent roadmap qualification.

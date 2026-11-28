@@ -37,6 +37,8 @@ import { isManagedWindowOperation, MANAGED_HEADLESS_AGENT_SESSION_HEADER,
   readManagedWindowResult } from "../../../../contracts/headless";
 import { copyBoundedPassiveData, hasKnownPassiveCredential, readStrictPassiveRecord } from "../../../../contracts/shared";
 import {isHeadlessWorkflowReadOperation, readHeadlessWorkflowReadResult} from "../../../../contracts/headless";
+import {parseHeadlessApprovedTurnRequest, readHeadlessApprovedTurnResult,
+  type HeadlessApprovedTurnInput, type HeadlessApprovedTurnResult} from "../../../../contracts/headless";
 import { SYSTEM_BUILDER_TEMPLATE_IDS, isSystemBuilderStatus, isSystemBuilderSystemId, normalizeSystemBuilderRevisionId } from "../../../../contracts/system-builder";
 import { isWorkspaceId } from "../../../../contracts/workspace";
 import { MANAGED_HEADLESS_AGENT_PATHS } from "../security/apiRouteSecurityPolicy";
@@ -68,6 +70,8 @@ export type ManagedAgentRouteHandlers<Agent> = {
   readonly read: (input: HeadlessReadRequest, agent: Agent, current: () => boolean) => Promise<HeadlessReadResult>;
   readonly allowWorkflowReads?: boolean;
   readonly author: (input: Authoring, agent: Agent, current: () => boolean) => Promise<unknown>;
+  readonly conversation?: (input: HeadlessApprovedTurnInput, agent: Agent, current: () => boolean) => Promise<HeadlessApprovedTurnResult>;
+  readonly canConverse?: (agent: Agent) => boolean;
   readonly planReview?: (input: HeadlessPlanReviewAgentRequest, agent: Agent, current: () => boolean) => Promise<HeadlessPlanReviewAgentResult>;
   readonly allowLocalFileSave?: boolean;
   readonly allowProviderFileSave?: boolean;
@@ -178,6 +182,26 @@ async function respond<Agent>(
   if (!current()) return failure(response, 403, "headless.forbidden");
   const value = parseBody(incoming.body, kind === "plan-review" ? HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES : MAX_REQUEST_BYTES, kind === "plan-step");
   if (!value) return failure(response, 400, "headless.invalid-request");
+  const conversation = handlers.conversation?.bind(handlers);
+  const conversationPermission = handlers.canConverse?.bind(handlers);
+  const canConverse = () => {
+    try {
+      const value: unknown = conversationPermission?.(agent);
+      if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+      return conversation !== undefined && value === true;
+    } catch { return false; }
+  };
+  const originalConversationCapability = canConverse();
+  if (kind === "conversation") {
+    const parsed = parseHeadlessApprovedTurnRequest(value, handlers.hostIncarnationId);
+    if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
+    if (!conversation) return failure(response, 404, "headless.unavailable");
+    if (!originalConversationCapability || !current()) return failure(response, 403, "headless.forbidden");
+    const { hostIncarnationId: _host, ...target } = parsed.request.input;
+    const result = readHeadlessApprovedTurnResult(await conversation(Object.freeze(target), agent, current));
+    if (!current() || !canConverse()) return failure(response, 403, "headless.forbidden");
+    return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
+  }
   if (kind === "plan-review") {
     const parsed = readHeadlessPlanReviewAgentRequest(value, handlers.hostIncarnationId,
       { allowLocalFileSave: handlers.allowLocalFileSave === true, allowProviderFileSave: handlers.allowProviderFileSave === true,
@@ -347,7 +371,8 @@ async function respond<Agent>(
       return failure(response, requestErrorStatus(code), code);
     }
     if (workflowProof?.ok) {
-      const decoded = readHeadlessWorkflowReadResult(result, workflowProof.request);
+      const decoded = readHeadlessWorkflowReadResult(result, workflowProof.request,
+        { allowApprovedSessionIds: originalConversationCapability && canConverse() });
       return decoded.ok ? send(response, decoded) : failure(response, requestErrorStatus(decoded.code), decoded.code);
     }
     if (taskProof?.ok) {

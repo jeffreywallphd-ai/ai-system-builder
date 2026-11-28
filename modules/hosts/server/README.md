@@ -97,3 +97,18 @@ new query/save, source sharing or task adoption follows. Context shares only the
 selector and view IDs. Generation-task display retains its artifact-only policy
 and rejects query DTOs. Controlled feature checks leave physical and actual-host
 qualification separate. See the Context architecture and portable skill guide.
+
+## Managed chat dispatch
+
+The server owner can opt in with
+`AI_SYSTEM_BUILDER_MANAGED_HEADLESS_CONVERSATION=1` and verified Managed client
+registrations. The default is off. The agent sends only to an already approved,
+currently runnable original conversation session at its exact plan/snapshot.
+The existing organization policy, installed-only worker owner, durable reservation
+and original transcript services remain authoritative. Preparation starts nothing.
+
+The app creates a private random replay key per organization. Owners/admins can
+replace or disable it in Settings. It stays masked and separate from frontier
+API credentials. Preserve its protected storage and saved reservations across
+restarts; rotation is not a retry permission. See the composition README for
+custody, shutdown, platform protection and remaining host qualification limits.

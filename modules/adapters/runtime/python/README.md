@@ -1651,3 +1651,15 @@ organization/workspace permissions, exact resource fields and browser/chat
 consent fence every stage. Result saving is a separate exact approved step.
 Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
 pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
+
+## Installed-only approved conversation tasks
+
+The original `startTaskWithoutInstalling` port permits the finite
+`conversation-text-generation` task alongside the existing Context task kinds.
+It requires a current original installed worker plus explicit workspace and
+organization metadata. Root supplies that captured scope; a request cannot choose
+an ambient tenant. Unknown task kinds remain denied. Admission, uncertain ACK
+recovery, task ownership, status tracking and exit retirement reuse the original
+Foundation. No ordinary start, dependency setup, model download or fallback is
+introduced. Conversation model loading still uses the existing installed/local
+model guard. Software fixtures are not real worker/resource/cleanup evidence.

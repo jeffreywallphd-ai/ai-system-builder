@@ -565,3 +565,20 @@ organization/workspace permissions, exact resource fields and browser/chat
 consent fence every stage. Result saving is a separate exact approved step.
 Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
 pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
+
+## Send an approved Managed message
+
+The server owner must enable `AI_SYSTEM_BUILDER_MANAGED_HEADLESS_CONVERSATION=1`.
+The MCP connection must enable `AISB_HEADLESS_ENABLE_CONVERSATION=1` using its
+existing verified agent registration. Plan-review connections cannot send chat.
+Prepare the exact approved, runnable source and use its returned session ID and
+snapshot. The shared send tool returns only the original turn/run IDs. Use the
+same key, message and target when reconciling; do not start another turn after an
+uncertain reply. The app keeps accepted work after the HTTP request ends.
+
+The app creates its private replay key automatically. An owner/admin can replace
+or disable it in Settings. It is masked and is not a frontier-provider key. Key
+replacement can invalidate an old retry; preserve that conflict and reconcile the
+saved turn. No user action is needed for the default key. A stopped runtime may
+make preparation unavailable; passive reads do not start it. No download or model
+quality qualification is implied.

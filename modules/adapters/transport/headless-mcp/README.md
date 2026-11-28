@@ -24,9 +24,11 @@ Ordinary Managed agent connections also expose `aisb_list_workflows`,
 operation list before use. They forward only to the existing authenticated read
 route, with the exact configured organization/workspace. The SDK captures the
 target and validates finite metadata or matching session/turn status. It rejects
-private fields and separate approved-session handles. Managed plan-review mode
-does not gain these agent tools; no Managed conversation submission is enabled.
-Desktop retains its existing separately authorized session-handle behavior.
+private fields. Approved-session handles require the separate client conversation
+switch and the same strict decoder; the server independently checks current authority.
+Managed plan-review mode does not gain these agent tools. Managed submission
+requires the separate conversation switch on both server and MCP. Desktop retains
+its existing separately authorized session-handle behavior.
 
 The existing `completed-training` selector optionally accepts
 `mode: current-files`. Omitted mode reads only cached history. Explicit mode
@@ -417,3 +419,14 @@ organization/workspace permissions, exact resource fields and browser/chat
 consent fence every stage. Result saving is a separate exact approved step.
 Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
 pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
+
+## Managed conversation mode
+
+Use `AISB_HEADLESS_ENABLE_CONVERSATION=1` with the existing configured Managed HTTPS
+origin, credential, organization and workspace. The server must independently opt
+in and authorize the exact agent. `aisb_send_approved_turn` uses the same schema as
+Desktop and the fixed Managed approved-message path. Plan-review mode never gains
+this tool, even if the conversation switch is set. Default Managed mode keeps its
+previous read-only capability. Follow the portable skill for exact saved source,
+snapshot, session, key and message reuse. Do not put secrets in prompts or tool
+arguments. Synthetic SDK journeys test transport behavior without model scoring.

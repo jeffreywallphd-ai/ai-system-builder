@@ -425,7 +425,7 @@ test("managed stdio binds one verified TLS origin and exact organization and wor
     }
     const client = await connect({NODE_EXTRA_CA_CERTS: ca});
     assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(),
-      ["aisb_host_describe", "aisb_list_templates", "aisb_read_system", "aisb_list_workflows", "aisb_prepare_workflow", "aisb_read_conversation_task", ...authoringTools].sort());
+      ["aisb_host_describe", "aisb_list_templates", "aisb_read_system", "aisb_list_workflows", "aisb_prepare_workflow", "aisb_read_conversation_task", "aisb_send_approved_turn", ...authoringTools].sort());
     assert.equal(requests.length, 0);
     const discover = async (connection: Client) => resultText(await connection.callTool({name: "aisb_host_describe", arguments: {}}));
     assert.equal((await discover(client)).ok, true);

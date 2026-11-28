@@ -6,6 +6,7 @@ import { HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, isHeadlessWorkf
 
 export const HEADLESS_APPROVED_TURN_OPERATION = "conversation.send-approved-turn";
 export const HEADLESS_APPROVED_TURN_PATH = "/aisb-headless/v1/conversation";
+export const MANAGED_HEADLESS_APPROVED_TURN_PATH = "/api/headless/agent/conversation";
 
 export type HeadlessApprovedTurnInput = {
   readonly workspaceId: WorkspaceId;

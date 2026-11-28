@@ -31,8 +31,8 @@ async function fixture(t: TestContext) {
   const retire = registerManagedHeadlessAgentRoutes(app, () => handlers), server = app.listen(0, "127.0.0.1");
   t.after(async () => {retire(); server.closeAllConnections(); await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));});
   await once(server, "listening"); const address = server.address(); assert.ok(address && typeof address !== "string");
-  return {state, async post(body: unknown) {
-    const response = await fetch(`http://127.0.0.1:${address.port}/api/headless/agent/read`,
+  return {state, handlers, async post(body: unknown, kind = "read") {
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/headless/agent/${kind}`,
       {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
     return {status: response.status, value: await response.json()};
   }};
@@ -43,6 +43,42 @@ test("Managed workflow HTTP reads remain unavailable until trusted host composit
   assert.equal(f.state.calls, 0); f.state.enabled = true;
   for (const operation of ["workflows.list", "workflows.prepare", "conversation-tasks.read"] as const)
     assert.deepEqual(await f.post(input(operation)), {status: 200, value: reply(operation)});
+});
+
+test("Managed conversation session metadata needs its independent current synchronous send capability", async t => {
+  const f = await fixture(t); f.state.enabled = true;
+  let permission: unknown = true;
+  Object.assign(f.handlers, { canConverse: () => permission, conversation: async () => ({ok: true, value: {turnId: "turn.one", runId: "run.one"}}) });
+  f.state.read = async () => { const raw = reply("workflows.prepare") as {value: object};
+    return {...raw, value: {...raw.value, approvedSessionIds: ["session.one"]}}; };
+  assert.equal((await f.post(input("workflows.prepare"))).status, 200);
+  for (const value of [() => false, () => 1, () => Promise.resolve(true), () => Promise.reject(new Error("Synthetic invalid fence"))]) {
+    Object.assign(f.handlers, {canConverse: value});
+    assert.equal((await f.post(input("workflows.prepare"))).status, 503);
+  }
+  Object.assign(f.handlers, {canConverse: () => permission});
+  permission = true;
+  f.state.read = async () => { permission = false; const raw = reply("workflows.prepare") as {value: object};
+    return {...raw, value: {...raw.value, approvedSessionIds: ["session.one"]}}; };
+  assert.equal((await f.post(input("workflows.prepare"))).status, 503);
+});
+
+test("Managed send copies the exact target, refuses private replies and rechecks late permission", async t => {
+  const f = await fixture(t);
+  const command = {version: HEADLESS_CONTRACT_VERSION, operation: "conversation.send-approved-turn", input: {hostIncarnationId, workspaceId,
+    planId: "plan.one", planRevision: "revision.one", snapshotRevision: "snapshot.one", sessionId: "session.one",
+    key: "18a5b1f7-3f53-468b-8fd1-9c9ad6b64de9", text: "Synthetic message."}};
+  let permission: unknown = true, calls = 0, extra = false, late = false;
+  Object.assign(f.handlers, { canConverse: () => permission, conversation: async (target: object) => {
+    calls++; assert.equal(Object.isFrozen(target), true); assert.equal("hostIncarnationId" in target, false);
+    if (late) permission = false;
+    return {ok: true, value: {turnId: "turn.one", runId: "run.one", ...(extra ? {privatePrompt: "Synthetic private data"} : {})}};
+  }});
+  for (permission of [false, 1, Promise.resolve(true)]) assert.equal((await f.post(command, "conversation")).status, 403);
+  assert.equal(calls, 0); permission = true;
+  assert.equal((await f.post(command, "conversation")).status, 200);
+  extra = true; assert.equal((await f.post(command, "conversation")).status, 503);
+  extra = false; late = true; assert.equal((await f.post(command, "conversation")).status, 403);
 });
 test("Managed workflow HTTP discovery releases only configured read operations", async t => {
   const f = await fixture(t);

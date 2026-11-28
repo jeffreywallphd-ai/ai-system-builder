@@ -9,6 +9,7 @@ import {MANAGED_HEADLESS_MODEL_TASK_CONTROL_PATH} from "../../../../contracts/he
 import { MANAGED_HEADLESS_PLAN_STEP_PATH } from "../../../../contracts/headless";
 import { MANAGED_HEADLESS_LOCAL_FILE_PREVIEW_PATH } from "../../../../contracts/headless";
 import { MANAGED_HEADLESS_PROVIDER_FILE_PREVIEW_PATH } from "../../../../contracts/headless";
+import { MANAGED_HEADLESS_APPROVED_TURN_PATH } from "../../../../contracts/headless";
 import type { SecurityScope } from "../../../../contracts/security";
 
 export interface ApiRoutePolicy {
@@ -27,6 +28,7 @@ export const MANAGED_SAVED_STATE_PATHS = {
 export const MANAGED_HEADLESS_AGENT_PATHS = {
   read: "/api/headless/agent/read",
   author: "/api/headless/agent/author",
+  conversation: MANAGED_HEADLESS_APPROVED_TURN_PATH,
   "plan-review": MANAGED_HEADLESS_PLAN_REVIEW_PATH,
   "plan-step": MANAGED_HEADLESS_PLAN_STEP_PATH,
   "model-task-control": MANAGED_HEADLESS_MODEL_TASK_CONTROL_PATH,
@@ -53,6 +55,7 @@ export const API_ROUTE_POLICIES: ReadonlyMap<string, ApiRoutePolicy> = new Map<
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS.read}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   // The authoring use case requires the write scope for mutations. Preview is a read.
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS.author}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
+  [`POST ${MANAGED_HEADLESS_AGENT_PATHS.conversation}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write", "runtime:read", "model:read"] }],
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS["plan-review"]}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write"] }],
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS["plan-step"]}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write"] }],
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS["model-task-control"]}`, { public: false, scopes: ["workspace:read", "model:read", "model:write"] }],

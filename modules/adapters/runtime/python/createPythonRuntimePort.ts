@@ -39,6 +39,8 @@ import {
   type PythonRuntimeSupervisor, createBoundedLocalTrainingStartupProfile, type BoundedLocalTrainingStartupProfile,
 } from "./supervisor/createPythonRuntimeSupervisor";
 
+type InstalledOnlyTaskType = "generate-context-artifact" | "context-artifact-operation" | "conversation-text-generation";
+
 export interface CreatePythonRuntimePortOptions {
   client: Omit<
     CreatePythonRuntimeHttpClientOptions,
@@ -167,7 +169,7 @@ export function createPythonRuntimeAdapterFoundation(
   const maximumDatasetAdmissions = 256;
   const installedContextAdmissions = new Map<string, {
     epoch: number;
-    taskType: "generate-context-artifact" | "context-artifact-operation";
+    taskType: InstalledOnlyTaskType;
     phase: "pending" | "accepted" | "uncertain";
     workspaceId?: string;
     organizationId?: string;
@@ -359,8 +361,12 @@ export function createPythonRuntimeAdapterFoundation(
       if (installedOnly && !hostAdmission) throw new Error("Installed-only Python host admission is unavailable.");
       assertHostAccepting();
       assertAdmissionAvailable();
-      if (installedOnly && (request.taskType !== "generate-context-artifact" && request.taskType !== "context-artifact-operation"))
+      if (installedOnly && request.taskType !== "generate-context-artifact" && request.taskType !== "context-artifact-operation" &&
+          request.taskType !== "conversation-text-generation")
         throw new Error("Installed-only Python task type is unavailable.");
+      if (installedOnly && request.taskType === "conversation-text-generation" &&
+          (!isWorkspaceId(request.metadata?.workspaceId) || !isOrganizationId(request.metadata?.organizationId)))
+        throw new Error("Installed-only Python conversation scope is unavailable.");
       if (installedOnly && ((request.metadata?.workspaceId !== undefined && !isWorkspaceId(request.metadata.workspaceId)) ||
           (request.metadata?.organizationId !== undefined && (typeof request.metadata.organizationId !== "string" || !request.metadata.organizationId.trim()))))
         throw new Error("Installed-only Python task scope is unavailable.");
@@ -377,7 +383,7 @@ export function createPythonRuntimeAdapterFoundation(
       }
       const admissionEpoch = ownedExitEpoch;
       const installedAdmission = installedOnly ? {epoch: admissionEpoch,
-        taskType: request.taskType as "generate-context-artifact" | "context-artifact-operation",
+        taskType: request.taskType as InstalledOnlyTaskType,
         workspaceId: request.metadata?.workspaceId as string | undefined,
         organizationId: request.metadata?.organizationId as string | undefined,
         phase: "pending" as "pending" | "accepted" | "uncertain"} : undefined;

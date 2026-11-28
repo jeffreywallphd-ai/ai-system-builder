@@ -3948,3 +3948,15 @@ keeps the conservative fallback. The related controller verifies the actual
 support root/part/copy bindings and bounded technical/user projections, preserving
 Task76 history. Its earlier broad controller timeout remains failed; focused
 metadata checks cannot grant that framework, parent or actual-host pass.
+
+### Managed conversation software checks
+
+The finite `headless-managed-conversation-*` profiles execute actual Root/SQLite/
+Windows key Settings, authenticated local HTTP/TLS/official SDK, current-withdrawal,
+original installed-only Foundation admission/recovery, shared Desktop conversation
+and transport compatibility checks. Separate strict source/MCP types and Server
+build accompany them. Node-test and Vitest fixtures use their owning runner.
+The complete bounded source scope selects focused controller/support projection
+checks; missing files, unrelated paths and explicit generic requests retain
+fallback. No model inference/scoring, new download, physical worker, full suite
+or parent qualification is selected by this software profile.

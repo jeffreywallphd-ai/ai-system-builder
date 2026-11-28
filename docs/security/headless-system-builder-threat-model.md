@@ -4344,3 +4344,32 @@ Core/SQLite protocols. Rollback disables the new training capability; ordinary
 training is never a fallback. Cooperative local storage remains subject to ADR49;
 these checks supply no protected-service, actual worker, PostgreSQL/RLS,
 resource/cleanup, model-quality or parent qualification.
+
+## Managed conversation production admission
+
+Disposition: security-relevant. Protect organization-owned message/transcript
+records, session approval, private replay keys and original worker custody.
+Authenticated agent requests remain untrusted at the strict API/MCP boundary.
+Threats include tenant/client substitution, replay after restart, stale snapshots,
+withdrawn membership/approval/key, abandoned admission, late mutation and shutdown.
+
+Capture original context/methods and require exact organization/principal/client,
+workspace and source/session. Verify current policy around awaits and original
+delegated transaction/runtime boundaries. Each startup/dispatch caller repeats a
+synchronous host/request fence after awaited policy; queued withdrawal cannot
+cross that effect handoff. A returned original ACK still retains its owner.
+Session metadata requires its independent
+synchronous capability; promises/truthy substitutes fail closed. Key material
+stays in the opaque durable adapter and masked owner/admin Settings bridge.
+Rotate without removing saved reservations or reviving retired leases. Retain
+accepted business ownership after outward completion; keep permission and host
+withdrawal effective. Stamp the explicit org/workspace on the finite installed-only
+task. Close admission before shutdown waits and report unconfirmed settlement.
+
+Tests cover actual Root/SQLite/key Settings, restart replay, authenticated local
+HTTP/TLS/official SDK, original Foundation finite task/recovery behavior and
+permission/approval/key/request/host withdrawal. Runtime responses are synthetic;
+no model scoring or physical worker/resource/cleanup is claimed. POSIX protection,
+PostgreSQL/RLS and paired-app qualification remain separate. Rollback disables
+the new capability, preserves keys/reservations and retains all earlier controls;
+ordinary startup, installation, new keys or another engine are not fallbacks.

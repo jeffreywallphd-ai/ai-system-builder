@@ -53,6 +53,9 @@ export function composeManagedAgentReads(options: {
   /** Original read projections only; these factories must not start runtime work. */
   readonly getWorkflowMetadata?: () => Promise<Pick<HeadlessWorkflowMetadataUseCase, "list" | "prepare">>;
   readonly readWorkflowRole?: (identity: Pick<OrganizationRequestContext, "organizationId" | "principalId">) => Promise<OrganizationRole | undefined>;
+  readonly canDiscoverApprovedTurns?: (workspaceId: WorkspaceId,
+    identity: Pick<OrganizationRequestContext, "organizationId" | "principalId"> & { readonly purpose?: "agent" | "plan-review"; readonly registeredClientId?: string },
+    current: () => boolean) => Promise<boolean>;
   readonly getConversationStatus?: () => Promise<Pick<HeadlessConversationStatusUseCase, "read">>;
   readonly ingestionTasks?: ConstructorParameters<typeof ReadHeadlessIngestionStatusUseCase>[0];
   readonly getDatasetQueries?: () => Promise<Pick<ReadHeadlessDatasetMetadataUseCase, "execute">>;
@@ -82,6 +85,7 @@ export function composeManagedAgentReads(options: {
   const readTrainingReview = completionReader?.bind(options);
   const getWorkflowMetadata = options.getWorkflowMetadata?.bind(options);
   const readWorkflowRole = options.readWorkflowRole?.bind(options);
+  const canDiscoverApprovedTurns = options.canDiscoverApprovedTurns?.bind(options);
   const getConversationStatus = options.getConversationStatus?.bind(options);
   return async (request: HeadlessReadRequest, suppliedIdentity: Pick<OrganizationRequestContext, "principalId" | "organizationId"> &
     { readonly purpose?: "agent" | "plan-review"; readonly registeredClientId?: string; readonly modelSourceRead?: true },
@@ -196,8 +200,11 @@ export function composeManagedAgentReads(options: {
         const allowed = async (id: WorkspaceId) => id === input.workspaceId && current() &&
           await authorized(id) && await readWorkflowRole(actor) === role && current();
         if (!await allowed(input.workspaceId)) return denied;
+        const canConverse = async (id: WorkspaceId) => identity.purpose === "agent" &&
+          isDesktopHeadlessClientId(identity.registeredClientId) && await allowed(id) &&
+          await canDiscoverApprovedTurns?.(id, Object.freeze({ ...identity }), current) === true && await allowed(id);
         const access = {context: {actorId: identity.principalId, organizationId: identity.organizationId,
-          authenticated: true, roles: [role]}, canRead: allowed};
+          authenticated: true, roles: [role]}, canRead: allowed, ...(canDiscoverApprovedTurns ? { canDiscoverApprovedTurns: canConverse } : {})};
         if (operation === "workflows.list") {
           const result = await list(input.workspaceId, input.sourceKind, access);
           return await allowed(input.workspaceId) ? result.ok ? {ok: true, operation, value: result.value} : result : denied;
@@ -205,7 +212,7 @@ export function composeManagedAgentReads(options: {
         const result = await prepare(input.workspaceId, {profileId: input.profileId, source: input.source}, access);
         if (!await allowed(input.workspaceId)) return denied;
         // Metadata read permission is not the separate conversation grant.
-        if (result.ok && result.value.approvedSessionIds !== undefined) return unavailable;
+        if (result.ok && result.value.approvedSessionIds !== undefined && !await canConverse(input.workspaceId)) return unavailable;
         return result.ok ? {ok: true, operation, value: result.value} : result;
       }
       if (operation === "conversation-tasks.read") {

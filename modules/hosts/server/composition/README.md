@@ -12,9 +12,10 @@ readable through Settings. A clear persists disabled status, and reads cannot
 undo it. The user-selected generated default is supplied by the opaque durable
 key adapter, separate from normal settings JSON and provider API credentials.
 
-This bridge and its focused tests are preparatory support. The production Root,
-approved conversation owner and authenticated API/MCP connection still need their
-own wiring and qualification. A configured key grants no execution permission.
+Configured Managed composition now connects this bridge to the original approved
+conversation owner and authenticated API/MCP route. A configured key grants no
+execution permission. Controlled software checks and physical host qualification
+remain separate.
 
 ## Installed-only startup authority
 
@@ -57,8 +58,10 @@ and exact conversation-status readers. Only current registered agents with the
 same organization/principal and workspace/asset/runtime read authority may use
 them. Copied frozen request targets and captured reader methods survive caller
 mutation. Metadata rechecks the original membership role and current permission
-after asynchronous work. This read grant does not disclose separately approved
-conversation-session handles. Original status reads return only exact saved
+after asynchronous work. The ordinary read grant does not disclose separately
+approved conversation-session handles. The independently enabled conversation
+owner can release them only for the same current agent and runnable exact source.
+Original status reads return only exact saved
 session/turn/run status, with no prompt or output text.
 
 The configured Managed production Root connects these readers to its original
@@ -438,3 +441,36 @@ authenticated loopback API, official MCP/TLS, original Foundation reservation an
 filesystem Model Save with synthetic worker replies. This is not PostgreSQL/RLS,
 physical worker, resource, cleanup, paired-UI, model-quality or parent qualification.
 ADR49 cooperative storage and the separate protected-service work remain intact.
+
+## Managed approved conversation owner
+
+`composeManagedHeadlessConversation` uses the original approved-dispatch use case,
+organization-partitioned durable reservation, delegated turn admission, transcript
+and run services. It requires platform-owned transactions and captures the original
+actor, registered client, request and workspace. Current membership and policy are
+checked independently of claimed request data. Preparation releases approved
+session IDs only for an exact runnable plan/snapshot and a current usable key.
+It never starts a worker. Cold-runtime readiness remains a separate prerequisite.
+
+The deployment switch `AI_SYSTEM_BUILDER_MANAGED_HEADLESS_CONVERSATION=1` defaults
+off and requires the existing issuer-verified Managed registrations. The Root
+also requires the original installed-only task and supervisor capabilities. Only
+the existing conversation task kind is admitted, with exact workspace and captured
+organization metadata. Dispatch may start the already installed original worker;
+it cannot install dependencies, download models or use ordinary-start fallback.
+
+The private persistent key is random by default. An owner/admin can replace it
+through Settings or clear it to disable sending. Reads stay masked. Rotation
+invalidates old pre-admission leases, preserves all reservations and may make a
+retry conflict; it never grants a fresh key or duplicate dispatch. The original
+linked business task survives HTTP completion/token expiry, while subsequent
+membership, approval, workspace and host checks remain active. One retained task
+is admitted at a time. Outward replies still need the original current request.
+
+Shutdown retires admission before waiting, stops original workers and drains the
+retained conversation owner before database closure. Unconfirmed settlement is
+reported. A newly started Root reads the same durable key and saved turn rather
+than dispatching it again. Focused Root/SQLite/Windows DPAPI/authenticated HTTP/
+TLS/official SDK and original-port tests are synthetic software evidence, not
+physical worker, PostgreSQL/RLS, POSIX deployment, resource/cleanup, paired UI or
+model-quality qualification.

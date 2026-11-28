@@ -118,3 +118,16 @@ organization/workspace permissions, exact resource fields and browser/chat
 consent fence every stage. Result saving is a separate exact approved step.
 Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
 pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
+
+## Managed approved conversations
+
+- `AI_SYSTEM_BUILDER_MANAGED_HEADLESS_CONVERSATION=1` is a default-off trusted
+  deployment capability for verified agent clients, separate from plan-review.
+- Root reuses original delegated submission/reservations and original installed-only
+  runtime owners. Preparation is passive and requires a currently runnable source.
+- A random private replay key persists per organization. Owners/admins can replace
+  or disable it in masked Settings. Preserve saved reservations across rotation.
+- Accepted business ownership outlives HTTP/token completion; original policy,
+  approval and host withdrawal still apply. Shutdown retires admission first.
+- See the Server composition README, ADR47 and headless threat model. Synthetic
+  source/Root/SDK checks do not provide physical host or model-quality evidence.

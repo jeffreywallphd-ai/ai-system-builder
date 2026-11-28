@@ -39,7 +39,7 @@ const forward = managed ? createManagedHeadlessMcpReadForwarder({
   credential: process.env.AISB_HEADLESS_MANAGED_CREDENTIAL,
   organizationId: process.env.AISB_HEADLESS_MANAGED_ORGANIZATION_ID,
   workspaceId: process.env.AISB_HEADLESS_MANAGED_WORKSPACE_ID,
-}, enableAuthoring, enableManagedConsent, enableManagedDelivery, enablePlanReview, enableModelTaskControl) : requestedMode === undefined || requestedMode === "desktop" ? createHeadlessMcpReadForwarder(
+}, enableAuthoring, enableManagedConsent, enableManagedDelivery, enablePlanReview, enableModelTaskControl, enableConversation) : requestedMode === undefined || requestedMode === "desktop" ? createHeadlessMcpReadForwarder(
   process.env.AISB_HEADLESS_ENDPOINT, process.env.AISB_HEADLESS_FINGERPRINT, process.env.AISB_HEADLESS_CREDENTIAL,
   enableAuthoring, enableConversation, enablePresentation, enablePlanReview, enableModelTaskControl,
 ) : undefined;
@@ -777,7 +777,7 @@ serveStdio(() => {
   } }, context.mcpReq.signal));
   if (enableAuthoring || enablePlanReview) addSystemBuilderTools(server);
   if (enablePresentation) addPresentationTools(server);
-  if (!managed && enableConversation) server.registerTool("aisb_send_approved_turn", {
+  if (enableConversation) server.registerTool("aisb_send_approved_turn", {
     description: "Send one message to an already approved conversation at its exact saved revisions. An uncertain reply never authorizes a new key; reconcile before retrying the same request.",
     inputSchema: z.strictObject({
       hostIncarnationId, workspaceId, planId: workflowId, planRevision: workflowId, sessionId: workflowId,

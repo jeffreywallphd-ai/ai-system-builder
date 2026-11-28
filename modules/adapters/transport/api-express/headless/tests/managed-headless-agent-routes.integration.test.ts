@@ -33,7 +33,8 @@ function modelSourcePreview(workspaceId: string) {
 
 test("managed agent routes stay exact in the central deny-by-default API", () => {
   for (const [kind, path] of Object.entries(MANAGED_HEADLESS_AGENT_PATHS)) {
-    const scopes = kind === "model-task-control" ? ["workspace:read", "model:read", "model:write"] : kind === "local-file-preview" || kind === "provider-file-preview" ? ["workspace:read", "artifact:read"] :
+    const scopes = kind === "conversation" ? ["workspace:read", "asset:read", "asset:write", "runtime:read", "model:read"] :
+      kind === "model-task-control" ? ["workspace:read", "model:read", "model:write"] : kind === "local-file-preview" || kind === "provider-file-preview" ? ["workspace:read", "artifact:read"] :
       ["workspace:read", "asset:read", ...(kind === "plan-review" || kind === "plan-step" ? ["asset:write"] : [])];
     assert.deepEqual(resolveApiRoutePolicy("POST", path), {public: false, scopes});
     for (const method of ["GET", "HEAD", "DELETE", "PATCH"])

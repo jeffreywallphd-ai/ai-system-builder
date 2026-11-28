@@ -18,8 +18,10 @@ Trusted host composition can enable `workflows.list`, `workflows.prepare` and
 `conversation-tasks.read` on the existing agent read route. Unconfigured routes
 keep them unavailable. The adapter captures a detached exact request before the
 handler runs, rechecks current access and validates a closed correlated reply.
-Unknown/private fields and separately approved conversation-session handles are
-denied. Host metadata lists only configured operations. These reads grant no
+Unknown/private fields are denied. Separately approved conversation-session
+handles require the independently captured, synchronous conversation capability
+both before and after the read. Host metadata lists only configured operations.
+These reads grant no
 conversation execution or window permission.
 
 Managed browser consent uses a separate exact POST route. It requires the
@@ -127,3 +129,15 @@ authenticated loopback API, official MCP/TLS, original Foundation reservation an
 filesystem Model Save with synthetic worker replies. This is not PostgreSQL/RLS,
 physical worker, resource, cleanup, paired-UI, model-quality or parent qualification.
 ADR49 cooperative storage and the separate protected-service work remain intact.
+
+## Managed approved message route
+
+The fixed POST `/api/headless/agent/conversation` accepts only the shared approved
+turn envelope and bounded text/key/target fields. The central API policy requires
+workspace/asset read-write and runtime/model read. The registered agent, current
+request and original synchronous `canConverse` capability are independently
+required. Missing handlers, browser/plan clients, promised authority, host changes,
+extra fields or private replies fail closed. Capture methods and detach/freeze
+the exact target before awaiting the original host. Repeat permission and closed
+reply validation before disclosure. A successful reply contains only turn/run
+IDs; it grants no new message, model download, Save or publication authority.

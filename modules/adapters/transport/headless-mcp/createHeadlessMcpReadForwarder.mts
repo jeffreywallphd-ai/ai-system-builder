@@ -152,7 +152,8 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   readonly credential?: string;
   readonly organizationId?: string;
   readonly workspaceId?: string;
-}, enableAuthoring = false, enableConsent = false, enableDelivery = false, enablePlanReview = false, enableModelTaskControl = false) {
+}, enableAuthoring = false, enableConsent = false, enableDelivery = false, enablePlanReview = false, enableModelTaskControl = false,
+  enableConversation = false) {
   const {httpsOrigin, credential, organizationId, workspaceId} = configuration;
   const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
   if (typeof httpsOrigin !== "string" || httpsOrigin.length > 256 ||
@@ -164,6 +165,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   if (origin.protocol !== "https:" || origin.origin !== httpsOrigin) return undefined;
   const address = new URL("/api/headless/agent/read", origin);
   const authoringAddress = new URL("/api/headless/agent/author", origin);
+  const conversationAddress = new URL(headless.MANAGED_HEADLESS_APPROVED_TURN_PATH, origin);
   const presentationAddress = new URL(managedWindow.MANAGED_HEADLESS_AGENT_WINDOW_PATH, origin);
   const planReviewAddress = enablePlanReview ? new URL(headless.MANAGED_HEADLESS_PLAN_REVIEW_PATH, origin) : undefined;
   const planStepAddress = enablePlanReview ? new URL(headless.MANAGED_HEADLESS_PLAN_STEP_PATH, origin) : undefined;
@@ -190,12 +192,16 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
     return input.version === HEADLESS_CONTRACT_VERSION &&
     (input.operation === "host.describe" ||
       ("workspaceId" in input.input && input.input.workspaceId === workspaceId &&
-        ((!enablePlanReview && isAuthoring(input)) || allowedReads.some(operation => operation === input.operation))));
+        ((!enablePlanReview && isAuthoring(input)) || (!enablePlanReview && enableConversation && input.operation === headless.HEADLESS_APPROVED_TURN_OPERATION) ||
+          allowedReads.some(operation => operation === input.operation))));
   };
-  const forward = createForwarder({address, authoringAddress, conversationAddress: address, presentationAddress,
+  const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
     allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
-    enableConversation: false, enablePresentation: !enablePlanReview && enableConsent, allowApprovedSessionIds: false,
+    enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
+    // Require the independent client capability as well as the server's current
+    // actor policy. Default Managed readers keep their previous closed shape.
+    allowApprovedSessionIds: !enablePlanReview && enableConversation,
     headers, presentationHeaders, managedSemanticApply: true});
   return async (input: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
     if (input.operation === "context.preview-query") {

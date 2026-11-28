@@ -138,3 +138,13 @@ local wait does not establish cancellation or rollback.
 Window context contains the permitted view and saved resource IDs. Draft
 content, screenshots and credentials stay in their owning surfaces. Ending a
 lease stops fresh context. Previously transmitted responses can still arrive.
+
+For Managed conversation sends, the server owner must enable
+`AI_SYSTEM_BUILDER_MANAGED_HEADLESS_CONVERSATION=1`; the MCP connection must enable
+`AISB_HEADLESS_ENABLE_CONVERSATION=1`. Only the verified agent can send; plan-review
+mode cannot. Use the same shared send schema and the exact approved/runnable source.
+Preparation starts no runtime. The app creates its private replay key by default;
+an owner/admin may replace or disable it in masked Settings. Do not ask for its
+value. Preserve saved keys, message text and targets when reconciling. Rotation,
+an uncertain reply or HTTP completion grants no new message attempt. Accepted work
+keeps its original business owner; current permissions and approval still apply.

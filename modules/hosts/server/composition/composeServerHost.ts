@@ -1,7 +1,10 @@
 import {realpath} from "node:fs/promises";
 import {composeHeadlessTrainingResources} from "../../shared/composition/composeHeadlessTrainingResources";
 import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
-import {SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY} from "../../../contracts/settings";
+import {SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY, INITIAL_APPLICATION_SETTING_DEFINITIONS, HEADLESS_MESSAGE_KEY_DEFINITION} from "../../../contracts/settings";
+import {createFilesystemHeadlessMessageKeyStore} from "../../../adapters/security/credentials/createFilesystemHeadlessMessageKeyStore";
+import {composeManagedMessageKeySettings} from "./composeManagedMessageKeySettings";
+import {createManagedConversationRuntime, composeManagedHeadlessConversation} from "./composeManagedHeadlessConversation";
 import {guardInstalledPythonRuntimeStartup} from "../../shared/composition/guardInstalledPythonRuntimeStartup";
 import { createWorkspaceAssetAuthoringReaders } from "../../../application/services/asset/workspace-asset-authoring-readers";
 import {composeHeadlessModelTaskReaders} from "../../shared/composition/headlessModelDownloadTasks";
@@ -410,7 +413,7 @@ export interface ComposeServerHostOptions {
     readonly authorize: Pick<AuthorizeOperationService, "execute">;
   };
   managedHeadlessAgent?: { readonly placement: TenantPlacementConfig; readonly browserObservationAuthorizer?: AuthorizeOperationService;
-    readonly planReviewClientId?: string; readonly modelSourceRead?: true };
+    readonly planReviewClientId?: string; readonly modelSourceRead?: true; readonly conversation?: true };
   env?: NodeJS.ProcessEnv;
   logging?: ComposeServerHostLoggingOptions;
   logSink?: StructuredLogSink;
@@ -679,6 +682,7 @@ export interface ServerHostComposition {
     readonly workflowReads?: true;
     readonly read: ReturnType<typeof composeManagedAgentReads>;
     readonly author: ReturnType<typeof composeManagedHeadlessAuthoring>["execute"];
+    readonly conversation?: ReturnType<typeof composeManagedHeadlessConversation>["execute"];
     readonly planReview?: ReturnType<typeof composeManagedHeadlessPlanReview> & {
       readonly allowModelDownload?: true; readonly allowModelReferenceSave?: true;
       readonly allowModelTraining?: true; readonly allowModelTrainingSave?: true;
@@ -786,6 +790,7 @@ export function composeServerHost(
   let managedSavedState: ReturnType<typeof composeManagedSavedState> | undefined;
   let managedBrowserConsent: ReturnType<ServerHostComposition["getManagedBrowserConsent"]>;
   let managedHeadlessAgent: ReturnType<ServerHostComposition["getManagedHeadlessAgent"]>;
+  let managedConversations: ReturnType<typeof composeManagedHeadlessConversation> | undefined;
   const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
   let systemRuntimeDatabases = options.runtimeDatabases;
 
@@ -796,6 +801,7 @@ export function composeServerHost(
     // Retirement is monotonic and precedes every asynchronous startup/cleanup
     // wait. A late resource observation cannot create a new admitting lifetime.
     hostRetired = true;
+    managedConversations?.stopAdmission();
     managedBrowserConsent?.close();
     retireBackgroundAdmission?.();
   }
@@ -840,6 +846,10 @@ export function composeServerHost(
       const managedDocuments = managed && contexts && options.persistence?.organizationDocuments &&
         options.persistence.documents.runInOwnedTransaction && options.persistence.documents.organizationId === undefined
         ? options.persistence.documents : undefined;
+      const messageKeyAuthorizer = options.organizationAuthorizer ?? managed?.authorize;
+      const messageKeys = options.managedHeadlessAgent?.conversation === true && managedDocuments && contexts && messageKeyAuthorizer
+        ? createFilesystemHeadlessMessageKeyStore(joinHostPath(registerOptions.storageRootDirectory, "secrets", "headless-message-keys"))
+        : undefined;
       const defaultRuntimeRootDirectory = joinHostPath(
         dirname(registerOptions.storageRootDirectory),
         "server-runtime",
@@ -863,6 +873,7 @@ export function composeServerHost(
           });
       }
       const applicationSettings = createLocalApplicationSettingsAdapter({
+        definitions: messageKeys ? [...INITIAL_APPLICATION_SETTING_DEFINITIONS, { ...HEADLESS_MESSAGE_KEY_DEFINITION }] : undefined,
         filePath:
           options.settings?.localSettingsFilePath ??
           joinHostPath(
@@ -879,7 +890,10 @@ export function composeServerHost(
         : undefined;
       const completeRegistration = (headlessTrainingResources: Awaited<ReturnType<ReturnType<typeof composeHeadlessTrainingResources>>>) => {
       if (hostRetired) return Promise.resolve();
-      const applicationSecrets = providerCredentials.applicationSecrets;
+      const applicationSecrets = messageKeys && contexts && messageKeyAuthorizer
+        ? composeManagedMessageKeySettings({ keys: messageKeys, organizationContext: contexts,
+          authorizer: messageKeyAuthorizer, providerSecrets: providerCredentials.applicationSecrets })
+        : providerCredentials.applicationSecrets;
       const readRuntimeSettingString = async (
         key: string,
       ): Promise<string | undefined> => {
@@ -1810,7 +1824,15 @@ export function composeServerHost(
             peekModelReferenceSave: options.managedHeadlessAgent.modelSourceRead === true ? () => modelDownloadTasksUseCase : undefined,
           }) : undefined;
         managedHeadlessAgent = {hostIncarnationId, workflowReads: true, author: authoring.execute,
+          ...(messageKeys ? { conversation: (input, registration, current) => managedConversations
+            ? managedConversations.execute(input, registration, current)
+            : Promise.resolve({ ok: false, code: "headless.unavailable" } as const) } : {}),
           read: composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
+            canDiscoverApprovedTurns: (workspaceId, identity, current) => managedConversations &&
+              identity.purpose === "agent" && identity.registeredClientId
+              ? managedConversations.canPrepare(workspaceId, { organizationId: identity.organizationId,
+                principalId: identity.principalId, purpose: "agent", registeredClientId: identity.registeredClientId,
+                isCurrent: current }, current) : Promise.resolve(false),
             getWorkflowMetadata: async () => {
               taskReconciler.assertAccepting();
               if (!workflowReadOwners) throw new Error("Workflow readers are unavailable.");
@@ -2295,10 +2317,10 @@ export function composeServerHost(
       shutdownBackgroundTasks = async () => {
         taskReconciler.stopAccepting();
         imageRuntimeTaskRegistry.closeAdmission();
-        await shutdownOwnedTasks({ reconciler: taskReconciler,
+        try { await shutdownOwnedTasks({ reconciler: taskReconciler,
           stopPython: () => pythonRuntimeFoundation.supervisor.stop(),
           stopImage: async () => { await comfyUiSupervisor?.stop(); await imageRuntimeTaskRegistry.settleAfterRuntimeStop(); },
-        });
+        }); } finally { await managedConversations?.drain(); }
       };
       const modelDownloadTasksUseCase = new ModelDownloadTasksUseCase({
         taskReconciler,
@@ -2750,6 +2772,64 @@ export function composeServerHost(
           runs: executionRunRepositories.executionRunRepository,
         }),
       };
+
+      if (messageKeys && managedDocuments && contexts && options.managedHeadlessAgent && !hostRetired &&
+          typeof pythonRuntimeFoundation.runtimePort.startTaskWithoutInstalling === "function" &&
+          typeof pythonRuntimeFoundation.supervisor.startWithoutInstalling === "function") {
+        const runtimeOwner = pythonRuntimeFoundation.runtimePort;
+        const startInstalled = runtimeOwner.startTaskWithoutInstalling!.bind(runtimeOwner);
+        const startInstalledWorker = pythonRuntimeFoundation.supervisor.startWithoutInstalling!.bind(pythonRuntimeFoundation.supervisor);
+        const unavailableConversationOperation = async (): Promise<never> => { throw new Error("This runtime operation is unavailable to approved conversations."); };
+        const originalRuntime: import("../../../application/ports/runtime").PythonRuntimePort = {
+          async startTask(request) {
+            if (hostRetired) throw new Error("The original conversation host is retired.");
+            taskReconciler.assertAccepting();
+            return startInstalled(request);
+          },
+          readTaskStatus: runtimeOwner.readTaskStatus.bind(runtimeOwner),
+          getHealthStatus: runtimeOwner.getHealthStatus.bind(runtimeOwner),
+          getCapabilities: runtimeOwner.getCapabilities.bind(runtimeOwner),
+          cancelTask: unavailableConversationOperation, ensureModelDownloaded: unavailableConversationOperation,
+          resolveModelDownloadTaskResult: unavailableConversationOperation, getModelStatus: unavailableConversationOperation,
+          unloadModels: unavailableConversationOperation,
+        };
+        const membershipReader = createStructuredOrganizationRepositories(managedDocuments).memberships;
+        const readMembership = membershipReader.readMembership.bind(membershipReader);
+        managedConversations = composeManagedHeadlessConversation({ hostIncarnationId, platform: managedDocuments,
+          rootDirectory: registerOptions.storageRootDirectory, placement: options.managedHeadlessAgent.placement,
+          contexts, keys: messageKeys, getWorkflowMetadata: () => workflowReadOwners?.metadata,
+          isHostCurrent: () => { try { if (hostRetired) return false; taskReconciler.assertAccepting(); return true; } catch { return false; } },
+          readRole: async actor => {
+            const member = await readMembership(actor);
+            return member?.status === "active" && member.organizationId === actor.organizationId &&
+              member.principalId === actor.principalId ? member.role : undefined;
+          },
+          openOriginalServices({ actor, documents, delegatedTurnAdmission, target, isCurrent, stillAllowed }) {
+            if (hostRetired || documents.organizationId !== actor.organizationId) throw new Error("Original conversation owner is unavailable.");
+            taskReconciler.assertAccepting();
+            const ownedOptions = { ...structuredRepositoryOptions, documents };
+            const sessions = createLocalConversationRepositoryAdapters(ownedOptions);
+            const runs = createLocalExecutionRunRepositoryAdapters(ownedOptions);
+            const models = createLocalModelRegistryAdapter({ documents, rootDirectory: registerOptions.storageRootDirectory,
+              filePath: joinHostPath(registerOptions.storageRootDirectory, "model-registry", "models.json"),
+              now: options.now, discovery: { enabled: false } });
+            const scopedRuntime = createManagedConversationRuntime({ originalRuntime, startInstalledWorker,
+              isHostCurrent: () => !hostRetired, isCurrent, stillAllowed,
+              organizationId: actor.organizationId, workspaceId: target.workspaceId, sessionId: target.sessionId });
+            const original = composeConversationExecutionServices({ ...sessions, ...runs, delegatedTurnAdmission,
+              executionPlanRepository: createLocalExecutionPlanRepositoryAdapter(ownedOptions),
+              runtimeReadinessBindingRepository: createLocalRuntimeReadinessBindingRepositoryAdapter(ownedOptions),
+              assetCompositionPlanRepository: createLocalAssetCompositionPlanRepositoryAdapter(ownedOptions),
+              adapterCatalog: createPythonConversationalRuntimeAdapterCatalog(),
+              runtimeGuard: createPythonConversationalRuntimeGuard(scopedRuntime),
+              invocationPort: createPythonConversationalTextGenerationInvocationAdapter(scopedRuntime, models),
+              hostCapabilities: { submitTurn: "supported", cancelTurn: "unsupported", retryTurn: "unsupported", streaming: false },
+              now: options.now,
+            });
+            return { sessions: sessions.conversationSessionRepository, submit: original.submitTurn };
+          },
+        });
+      }
 
       registerExpressApi({
         app: registerOptions.app,

@@ -27,6 +27,58 @@ function response(status: number, payload: unknown): Response {
 }
 
 describe("createPythonRuntimeAdapterFoundation", () => {
+  it("admits an original installed-only conversation and confirms its exact scoped terminal reply", async () => {
+    const fixture = ownedTaskFixture();
+    const metadata = { workspaceId: "workspace.conversation", organizationId: "org.conversation" };
+    fixture.admission = async request => {
+      assert.equal(request.taskType, "conversation-text-generation");
+      assert.deepEqual(request.metadata, metadata);
+      return response(200, { requestId: request.requestId, taskType: request.taskType, accepted: true, status: "queued", metadata });
+    };
+    try {
+      await fixture.foundation.supervisor.startWithoutInstalling!();
+      const admitted = await fixture.foundation.runtimePort.startTaskWithoutInstalling!({ requestId: "conversation",
+        taskType: "conversation-text-generation", payload: { messages: [{ role: "user", content: "Synthetic request." }],
+          selectedModelId: "qualification/controlled-text" }, metadata, timeoutMs: 1000 });
+      assert.equal(admitted.accepted, true);
+      assert.equal(fixture.children.length, 1); assert.equal(fixture.installedProbes, 1); assert.equal(fixture.ordinaryPreparations, 0);
+      fixture.read = async requestId => response(200, { requestId, taskType: "conversation-text-generation", status: "succeeded", metadata });
+      assert.equal((await fixture.foundation.runtimePort.readTaskStatus("conversation")).status, "succeeded");
+      assert.deepEqual(fixture.posted, ["conversation"]);
+    } finally { await fixture.foundation.supervisor.stop(); }
+  });
+
+  it("keeps original conversation recovery installed-only after an uncertain task identity", async () => {
+    const fixture = ownedTaskFixture();
+    await fixture.foundation.supervisor.startWithoutInstalling!();
+    await fixture.foundation.runtimePort.startTaskWithoutInstalling!({ requestId: "conversation", taskType: "conversation-text-generation",
+      payload: {}, metadata: { workspaceId: "workspace.conversation", organizationId: "org.conversation" }, timeoutMs: 1000 });
+    try {
+      fixture.replyTaskType = "train-model";
+      await assert.rejects(() => fixture.foundation.runtimePort.readTaskStatus("conversation"), /identity/);
+      fixture.replyTaskType = undefined;
+      await fixture.start("sibling", "train-model", 1000);
+      const clock = testDouble.spyOn(Date, "now"); clock.mockReturnValue(Date.now() + 5000);
+      try { assert.equal((await fixture.foundation.runtimePort.readTaskStatus("sibling")).status, "failed"); }
+      finally { clock.mockRestore(); }
+      assert.equal(fixture.children.length, 2); assert.equal(fixture.installedProbes, 2); assert.equal(fixture.ordinaryPreparations, 0);
+    } finally { await fixture.foundation.supervisor.stop(); }
+  });
+
+  it("refuses missing conversation scope and unrelated installed-only task kinds before startup", async () => {
+    const fixture = ownedTaskFixture();
+    try {
+      for (const metadata of [undefined, { workspaceId: "workspace.conversation" }, { organizationId: "org.conversation" },
+        { workspaceId: "workspace.conversation", organizationId: "../foreign" }]) {
+        await assert.rejects(() => fixture.foundation.runtimePort.startTaskWithoutInstalling!({ requestId: "conversation",
+          taskType: "conversation-text-generation", payload: {}, metadata }), /scope/);
+      }
+      await assert.rejects(() => fixture.foundation.runtimePort.startTaskWithoutInstalling!({ requestId: "unrelated",
+        taskType: "train-model", payload: {} }), /task type/);
+      assert.equal(fixture.children.length, 0); assert.deepEqual(fixture.posted, []); assert.equal(fixture.ordinaryPreparations, 0);
+    } finally { await fixture.foundation.supervisor.stop(); }
+  });
+
   it("does not expose installed-only dispatch without an explicit verifier", () => {
     const foundation = createPythonRuntimeAdapterFoundation({client: {baseUrl: "http://127.0.0.1:43111"}, supervisor: {command: "python"}});
     assert.equal(foundation.runtimePort.startTaskWithoutInstalling, undefined);

@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-11-28T20:08:40Z`
+- Updated: `2026-11-28T22:18:31Z`
 
 ## Objective
 
@@ -523,9 +523,9 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Evaluate and review the trained candidate (`evaluate-trained-model-candidate`): complete
   - Connect approved training in Desktop (`connect-desktop-approved-training`): complete
   - Connect approved training in the Managed browser (`connect-managed-approved-training`): complete
-- **Generate and show results**: 1 of 3 tasks complete
+- **Generate and show results**: 2 of 3 tasks complete
   - Generate and review supported text outputs (`generate-and-import-model-output`): complete
-  - Connect approved conversations in the Managed browser (`connect-managed-approved-conversations`): planned
+  - Connect approved conversations in the Managed browser (`connect-managed-approved-conversations`): complete
   - Show and qualify exact model outcomes (`qualify-model-workflows-on-hosts`): planned
 
 ### Deliverables

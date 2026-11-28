@@ -317,3 +317,21 @@ Install this guide and the
 complete generated tool reference from the same repository revision. Existing
 source, download, progress and cancellation selectors remain available under
 their own permissions; no additional MCP tool is added.
+
+## Send approved text through Managed chat
+
+Use the shared `aisb_send_approved_turn` schema only when the separate server and
+MCP conversation capabilities are enabled. A verified agent needs the exact saved
+plan, current snapshot and already approved runnable session from preparation.
+Plan-review mode cannot send a conversation. Reads and preparation never start a
+worker. The approved dispatch can use only the original installed-only worker;
+it has no download, installation or ordinary execution fallback.
+
+Keep the returned turn/run IDs and reconcile through the exact task reader.
+After an uncertain reply, use the same key, text and target; do not generate a new
+key to force progress. A restarted host observes the durable reservation. The
+app-generated replay key is private, masked and replaceable in owner/admin Settings.
+Never request its value. Replacement may invalidate an old retry and grants no
+duplicate task. Accepted work outlives its HTTP request while current business
+policy and approval remain required. These protocol checks are not model accuracy
+tests or physical host/resource/cleanup qualification.
