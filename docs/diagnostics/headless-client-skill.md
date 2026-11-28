@@ -1,5 +1,18 @@
 # Headless client skill
 
+## Run approved Desktop training
+
+Use the portable Model guide and generated catalog from the same revision. Read
+the saved Model and Dataset version, then select `training-inputs` through
+`aisb_model_workflow`. Review the active RAM, copy, result, disk-reserve and time
+limits. The app snapshots Settings → Runtime limits until restart. Plan preview
+rechecks those limits but starts no worker. A separately recorded popup/chat
+approval is required before the exact training step. Poll the original task;
+unknown outcomes grant no retry. Current-file review and a new trained-Save
+approval are required to add the result to Models. Cancellation is a separate
+opted-in control and its reply proves no cleanup. Physical host qualification
+remains separate from controlled software checks; no model scoring is implied.
+
 ## Request a model download
 
 Install the complete skill directory and generated catalog from the same

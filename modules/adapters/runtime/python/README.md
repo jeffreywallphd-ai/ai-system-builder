@@ -1,5 +1,17 @@
 # Python runtime adapter
 
+## Desktop application resource policy
+
+Desktop supplies only a bounded-training worker profile from its original
+host-lifetime settings snapshot. It keeps the ordinary and strict Native
+profiles unchanged. Original runtime-task composition binds host admission before
+the first training reservation; cold startup needs no earlier headed runtime
+action. Composition starts no worker. Existing ordinary workers are not adopted
+or automatically stopped to obtain training admission. RAM and process limits
+are ceilings, not upfront allocations. Missing native/resource/retirement proof
+still refuses the original operation. Software wiring tests do not qualify a
+physical worker or model.
+
 ## Training-only worker limits
 
 Trusted hosts can supply `boundedLocalWorkerResourceProfile` without changing

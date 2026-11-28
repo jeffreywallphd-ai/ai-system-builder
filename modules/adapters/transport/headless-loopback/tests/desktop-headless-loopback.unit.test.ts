@@ -161,6 +161,42 @@ function registrations() {
   });
 }
 
+test("training cancellation owns the original acknowledgement before its final grant wait", {timeout: 12_000}, async () => {
+  const registry = createDesktopHeadlessClientAuthority({documents: createInMemoryStructuredDocumentStore().forOrganization(organizationId),
+    identity, canReadWorkspace: async () => true, canReviewPlans: async () => true});
+  const target = {hostIncarnationId: incarnation, workspaceId, selection: {kind: "plan-step", fingerprint: "a".repeat(64), step: 1}};
+  const command = {version: HEADLESS_CONTRACT_VERSION, operation: "models.cancel-training", input: target};
+  const value = {workspaceId, taskId: incarnation, plan: {fingerprint: "a".repeat(64), step: 1}, state: "running", percent: null,
+    progress: {epoch: null, totalEpochs: null, batch: null, totalBatches: null}, resultReview: "not-ready",
+    registration: "requires-separate-approval", runtimeReadiness: "not-checked", outputQuality: "not-evaluated", cancellation: "requested-unconfirmed"};
+  let dispatched = false, malformed = false, calls = 0;
+  let reply: any;
+  const connector = await startDesktopHeadlessLoopback({registrations: {completePairing: registry.completePairing,
+    async verifyCredential(credential) {
+      const grant = await registry.verifyCredential(credential);
+      if (dispatched) reply.value.taskId = malformed ? incarnation : "wrong-task";
+      return grant;
+    }}, read: async () => ({ok: false, code: "headless.forbidden"}),
+    planReview: {hostIncarnationId: incarnation, execute: async () => ({ok: false, code: "headless.forbidden"})},
+    modelTaskControl: {hostIncarnationId: incarnation, async execute() {assert.fail("No download dispatch.");},
+      async executeTraining(request) {
+        assert.deepEqual(request, command); calls++; dispatched = true;
+        reply = {ok: true, operation: command.operation, value: {...value, taskId: malformed ? "wrong-task" : incarnation}};
+        return reply;
+      }}});
+  try {
+    const pending = await registry.beginPairing(workspaceId, () => true, "plan-review"); assert.equal(pending.status, "ready");
+    const paired = await post(connector, pairPath, JSON.stringify({pairingCode: pending.pairingCode}));
+    assert.ok(paired.json.value?.credential);
+    const headers = {Authorization: "Bearer " + paired.json.value.credential};
+    const accepted = await post(connector, HEADLESS_MODEL_TASK_CONTROL_PATH, JSON.stringify(command), headers);
+    assert.deepEqual(accepted.json, {ok: true, operation: command.operation, value});
+    dispatched = false; malformed = true;
+    const refused = await post(connector, HEADLESS_MODEL_TASK_CONTROL_PATH, JSON.stringify(command), headers);
+    assert.deepEqual(refused.json, {ok: false, code: "headless.operation-unconfirmed"}); assert.equal(calls, 2);
+  } finally {registry.close(); await connector.close();}
+});
+
 test("pinned model cancellation is separate, plan-client scoped and validates finite owner acknowledgements", {timeout: 12_000}, async () => {
   const registry = createDesktopHeadlessClientAuthority({documents: createInMemoryStructuredDocumentStore().forOrganization(organizationId),
     identity, canReadWorkspace: async id => id === workspaceId, canReviewPlans: async id => id === workspaceId});

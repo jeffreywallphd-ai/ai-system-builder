@@ -57,3 +57,41 @@ test(`${operation} approval survives trusted ${chat ? "chat" : "popup"} IPC/prel
     preview: {...view.preview, steps: []}}));
   assert.equal(await changed.openPlanApproval(tab, selection, controller.signal, chat), undefined);
 });
+
+
+for (const operation of ["models.train", "models.save-training"] as const) for (const chat of [false, true])
+test(`${operation} exact consent crosses actual Desktop main/preload ${chat ? "chat" : "popup"} codecs`, async () => {
+  const resourcePolicy = {schema: "headless-training-resource-policy-v1", memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 600,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const step = {operation, idempotencyKey: randomUUID(), name: "Synthetic trained model", ...(operation === "models.train" ? {
+    model: {modelRecordId: "model.synthetic", updatedAt: "2026-11-21T00:00:00.000Z"},
+    dataset: {datasetId: "dataset.synthetic", versionId: "version.synthetic", versionDigest: "sha256:" + "a".repeat(64)},
+    training: {trainingTask: "llm-instruction", method: "lora", commonParameters: {maxSteps: 1, seed: 0}, validation: {enabled: false}},
+    resourcePolicy} : {taskId: randomUUID(), candidateDigest: "sha256:" + "b".repeat(64)})};
+  const plan = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId, steps: [step]}, hostIncarnationId,
+    {allowLocalFileSave: false, allowModelTraining: true, allowModelTrainingSave: true}); assert.ok(plan.ok);
+  const fingerprint = createHash("sha256").update(JSON.stringify(plan.preview)).digest("hex");
+  const selection = {workspaceId, registeredClientId: randomUUID(), fingerprint};
+  const state = {fingerprint, revision: 1, stepCount: 1, expiresAt: Date.now() + 60000, status: "pending" as const, approvedSteps: 0};
+  let preview = plan.preview, usable = true;
+  const channels: string[] = [], handlers = new Map<string, (event: unknown, payload: any) => any>();
+  const service = {async open(actual: unknown, caller: any) {
+    assert.deepEqual(actual, selection); assert.equal(caller.isCurrent(), true); channels.push(caller.channel);
+    return {ok: true, snapshot: {preview, state}, publishIfCurrent: async (publish: () => boolean) => publish()};
+  }};
+  registerDesktopHeadlessPlanApprovalIpc({ipcMain: {handle(channel, listener) {handlers.set(channel, listener as any);}},
+    getApprovals: () => service as never, resolveWindow: () => usable ? {key: service, isUsable: () => usable} : undefined});
+  const api = createDesktopPreloadApi({ipcRenderer: {async invoke(channel, payload) {
+    const handler = handlers.get(channel); assert.ok(handler); return handler({}, payload);
+  }}});
+  const open = () => chat ? api.openHeadlessPlanChat(selection) : api.openHeadlessPlanApproval(selection);
+  const view = await open(); assert.ok(view); assert.equal(view.preview.steps[0].operation, operation);
+  assert.equal(view.preview.version, operation === "models.train" ? "aisb-build-plan-preview-v15" : "aisb-build-plan-preview-v14");
+  assert.deepEqual(channels, [chat ? "authenticated-chat" : "app-popup"]);
+  if (view.preview.steps[0].operation === "models.train") assert.deepEqual(view.preview.steps[0].input.resourcePolicy, resourcePolicy);
+  // A valid but changed preview cannot borrow the original selection hash.
+  preview = {...plan.preview, steps: plan.preview.steps.map(item => ({...item, input: {...item.input, name: "Changed consent"}}))} as typeof preview;
+  assert.equal(await open(), undefined);
+  usable = false; assert.equal(await open(), undefined);
+});

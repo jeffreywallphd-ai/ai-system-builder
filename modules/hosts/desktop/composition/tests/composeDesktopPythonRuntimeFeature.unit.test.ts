@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, expect, it, vi } from "vitest";
 import { composeDesktopPythonRuntimeFeature } from "../composeDesktopPythonRuntimeFeature";
 import { composeDesktopHost } from "../composeDesktopHost";
@@ -19,6 +20,34 @@ const options = () => ({
   loggingPort: {} as never, now: () => "synthetic-time", runtimeLogs: [], recordRuntimeLog: vi.fn(),
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
+
+it("captures bounded-only resource limits before endpoint selection without changing ordinary startup", async () => {
+  let finish!: (value: {host: string; port: string; baseUrl: string}) => void;
+  fixture.select.mockReturnValueOnce(new Promise(resolve => {finish = resolve;}));
+  const profile = {schema: "windows-original-worker-job-v1" as const, profileId: "headless-training-fixture",
+    processMemoryBytes: 2 * 1024 ** 3, jobMemoryBytes: 2 * 1024 ** 3, maximumActiveProcesses: 4,
+    maximumDurationMs: 600000, observationMs: 50};
+  const original = {...profile};
+  fixture.foundation.mockReturnValueOnce({supervisor: {start: vi.fn()}, runtimePort: {}});
+  const pending = composeDesktopPythonRuntimeFeature({...options(), boundedLocalWorkerResourceProfile: profile});
+  await vi.waitFor(() => expect(fixture.select).toHaveBeenCalledTimes(1));
+  profile.processMemoryBytes = 1; profile.jobMemoryBytes = 1;
+  finish({host: "127.0.0.1", port: "52123", baseUrl: "http://127.0.0.1:52123"});
+  await pending;
+  const supervisor = fixture.foundation.mock.calls[0][0].supervisor;
+  expect(supervisor.boundedLocalWorkerResourceProfile).toEqual(original);
+  expect(Object.isFrozen(supervisor.boundedLocalWorkerResourceProfile)).toBe(true);
+  expect(supervisor.nativeWorkerResourceProfile).toBeUndefined();
+  expect(supervisor.prepareRuntimeEnvironment).toBeUndefined(); // Synthetic non-Python launch remains unchanged.
+});
+
+it("refuses active bounded resource options before endpoint or foundation work", async () => {
+  let reads = 0;
+  await expect(composeDesktopPythonRuntimeFeature({...options(), get boundedLocalWorkerResourceProfile(): never {
+    reads++; throw Error("Private configuration");
+  }})).rejects.toThrow("Training resource configuration is unavailable.");
+  expect(reads).toBe(0); expect(fixture.select).not.toHaveBeenCalled(); expect(fixture.foundation).not.toHaveBeenCalled();
+});
 
 it("awaits one endpoint selection and supplies its exact result to both client and worker", async () => {
   vi.stubEnv("PYTHON_RUNTIME_HOST", "localhost");

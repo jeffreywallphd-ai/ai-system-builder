@@ -1,5 +1,43 @@
 # Recorded model metadata
 
+## Propose Desktop training and separately save its result
+
+1. Use a plan-review connection. Check `aisb_host_describe` and
+   `aisb_plan_capabilities`; continue only if the required operation is available.
+   Select one exact saved Model ID/update timestamp and Dataset ID/version/digest.
+   Ask the user if the intended input is unclear. Do not invent paths or revisions.
+2. Call `aisb_model_workflow` with `selection.kind: training-inputs`, `model` and
+   `dataset`. Read its active `resourcePolicy`: RAM ceiling, model-copy limit,
+   result limit, free-disk reserve and runtime limit. Settings → Runtime can
+   adjust limits; changes require app restart. The snapshot reserves no RAM and
+   proves no available capacity, input bytes, model compatibility or license rights.
+3. Prepare a `models.train` step with a fresh idempotency key, name, exact saved
+   inputs, supported training settings and the unchanged returned resource policy.
+   The host rechecks every field. Its version15 preview lists permissions and
+   limits. Ask for the exact scoped-plan or each-change approval through the app
+   popup or authenticated chat. Run only its approved step and revision.
+4. Keep the original task and plan-step IDs. Poll `training-task` for progress.
+   Updates are requested, not pushed to an idle model. A lost reply grants no
+   fresh key or attempt. Do not invoke ordinary training or a generic shell tool.
+5. After successful completion, read `completed-training` with
+   `mode: current-files`. This uses the original settled file reader. Review its
+   candidate digest, counts and bytes. Readiness and output quality stay unchecked.
+   A cached history read cannot substitute for current files.
+6. Propose a separate `models.save-training` step with that task ID, candidate
+   digest, name and a new idempotency key. Obtain its separate approval and run
+   the exact step. Training approval does not authorize saving or publication.
+   Save creates one Models record and reconciles replays with its original key.
+7. If the user requests cancellation, use `aisb_cancel_model_training` only in
+   the separately enabled model-task-control mode. Select the original task or
+   plan step and same registered client. `requested-unconfirmed` acknowledges a
+   request; it never proves worker shutdown or file cleanup. Observe the original
+   task before further action. Unknown replies do not authorize an automatic retry.
+
+These public Desktop software connections do not establish physical runtime or
+resource qualification. Managed activation is a separate host task; a discoverable
+SDK schema alone does not enable it. Preserve missing support and pending evidence.
+Install this guide, `SKILL.md` and generated `mcp-tools.json` from one revision.
+
 ## Propose a download and separately save its result
 
 Use a plan-review connection for an explicitly requested model download. The
@@ -179,7 +217,8 @@ Use `aisb_cancel_model_download` only when the connection offers it and the host
 has configured Model task controls. The client needs both
 `AISB_HEADLESS_ENABLE_PLAN_REVIEW=1` and
 `AISB_HEADLESS_ENABLE_MODEL_TASK_CONTROL=1`. The second flag defaults off.
-It adds one tool within the existing 32-tool limit. It grants no host permission.
+It exposes separate download and training cancellation tools within the bounded
+33-tool control catalog. It grants no host permission.
 
 1. Select the exact original task ID or original plan fingerprint and step.
    Keep the same registered client and workspace. Current Model read and write

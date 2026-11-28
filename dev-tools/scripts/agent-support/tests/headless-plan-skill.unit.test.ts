@@ -20,6 +20,19 @@ const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
 const planModes = new Set(["plan-review", "managed-plan-review", "model-task-control", "managed-model-task-control"]);
 
+test("portable Desktop training guidance binds reviewed limits and separates execution, review and Save", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/models.md", "utf8").replace(/\s+/g, " ");
+  const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8");
+  assert.ok(skill.includes("For requested Desktop training"));
+  for (const text of ["training-inputs", "resourcePolicy", "Settings → Runtime", "changes require app restart",
+    "version15", "popup or authenticated chat", "training-task", "current-files", "models.save-training",
+    "Training approval does not authorize saving or publication", "aisb_cancel_model_training", "requested-unconfirmed",
+    "Managed activation is a separate host task", "physical runtime", "no available capacity"])
+    assert.ok(guide.includes(text), `Missing approved Desktop training boundary: ${text}`);
+  for (const mode of catalog.modes)
+    assert.equal(mode.tools.includes("aisb_cancel_model_training"), ["model-task-control", "managed-model-task-control"].includes(mode.mode));
+});
+
 test("portable Model display guidance preserves exact saved version and separate read/window authority", () => {
   const guide = readFileSync("skills/control-ai-system-builder/references/models.md", "utf8").replace(/\s+/g, " ");
   for (const text of ["show-model", "modelRecordId", "modelUpdatedAt", "separate window consent", "Model read permission",
@@ -134,7 +147,7 @@ test("portable training review keeps current-file mode explicit and replaces no 
   assert.deepEqual(training.properties.mode, {type: "string", const: "current-files"});
   assert.equal(training.required.includes("mode"), false);
   assert.equal(training.additionalProperties, false);
-  assert.ok(reference.modes.every((mode: {tools: string[]}) => mode.tools.length <= 32));
+  assert.ok(reference.modes.every((mode: {mode: string; tools: string[]}) => mode.tools.length <= (["model-task-control", "managed-model-task-control"].includes(mode.mode) ? 33 : 32)));
 });
 
 test("portable Context guidance and discovery separate metadata from execution and model readiness", () => {
@@ -148,7 +161,7 @@ test("portable Context guidance and discovery separate metadata from execution a
     assert.equal(mode.tools.includes(tool), planModes.has(mode.mode));
 
   for (const mode of catalog.modes) {
-    assert.ok(mode.tools.length <= 32);
+    assert.ok(mode.tools.length <= (["model-task-control", "managed-model-task-control"].includes(mode.mode) ? 33 : 32));
     assert.equal(mode.tools.includes("aisb_cancel_model_download"), ["model-task-control", "managed-model-task-control"].includes(mode.mode));
   }
   for (const text of ["taskRevision", "versionDigest", "modelRecordId", "updatedAt", "not-checked", "license rights", "four sources", "1,000", "32 recorded"])

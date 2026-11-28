@@ -1,3 +1,4 @@
+import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
 import { createLocalModelRegistryAdapter } from "../../../adapters/persistence/model";
 import { createHuggingFaceModelBrowseDetailsAdapter, createHuggingFaceModelPublisherAdapter } from "../../../adapters/model/huggingface";
 import { createLocalGeneratedModelStorageAdapter, createLocalModelLocationAuthorityAdapter, resolveLocalGeneratedModelStorageRoot,
@@ -62,7 +63,17 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       await hub.uploadFile({ repo: { type: "model", name: params.repo }, file: { path: params.path, content: new Blob([new Uint8Array(params.content)]) }, branch: params.revision, accessToken: params.token });
     } },
   });
+  const trainingDependencies = {taskReconciler: options.taskReconciler,
+    runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), modelRegistry,
+    storageBindings: asyncLazyObject(async () => (await options.getArtifacts()).artifactBindings),
+    storage: asyncLazyObject(async () => (await options.getArtifacts()).storage),
+    taskPowerLifecycle: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).taskPowerLifecycle),
+    runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard)};
   return {
+    createHeadlessTrainingStart(getConfiguration: () => Promise<HeadlessTrainingStartConfiguration | undefined>) {
+      // Same registry/task/reconciler/storage owners; no publisher capability.
+      return composeHeadlessModelTrainingStart({dependencies: trainingDependencies, getConfiguration});
+    },
     modelRegistry,
     contextEmbeddingModels: new ResolveApprovedContextEmbeddingModelUseCase(modelRegistry,
       createLocalContextEmbeddingModelFilesAdapter({allowedRootDirectories: [
@@ -94,7 +105,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       modelRegistry,
       modelLocationRevealer: modelLocations,
     }),
-    trainModelUseCase: new TrainModelUseCase({ taskReconciler: options.taskReconciler, runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), modelRegistry, storageBindings: asyncLazyObject(async () => (await options.getArtifacts()).artifactBindings), storage: asyncLazyObject(async () => (await options.getArtifacts()).storage), generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({ env: process.env })), modelPublisher, taskPowerLifecycle: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).taskPowerLifecycle), runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
+    trainModelUseCase: new TrainModelUseCase({...trainingDependencies, generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({env: process.env})), modelPublisher}),
     validateModelUseCase: new ValidateModelUseCase({ runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), modelRegistry, runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
     publishModelUseCase: new PublishModelUseCase({ modelRegistry, runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
   };

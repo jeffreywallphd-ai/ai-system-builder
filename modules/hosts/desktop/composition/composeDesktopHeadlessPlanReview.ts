@@ -1,3 +1,7 @@
+import {captureHeadlessTrainingPolicyOption} from "../../shared/composition/headlessTrainingPlanInputs";
+import type {HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
+import type {OwnedHeadlessTrainingTaskReader, OwnedHeadlessTrainingCompletionReader} from "../../shared/composition/headlessModelTrainingTasks";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {prepareHeadlessModelTrainingReviews, type GetHeadlessModelTrainingInputs} from "../../shared/composition/headlessModelTrainingReview";
 import {captureHeadlessTrainingMethod, copyHeadlessTrainingPlanInput, composeOwnedHeadlessTrainingMetadata,
   verifyHeadlessTrainingReviewInputs, verifyStoredHeadlessTrainingReviewInputs, compileHeadlessTrainingStepMetadata,
@@ -67,6 +71,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly identity: LocalIdentityProfile;
   readonly platform: StructuredDocumentStore;
   readonly rootDirectory: string;
+  readonly trainingResourcePolicy?: HeadlessTrainingResourcePolicy;
   readonly workspaces: Pick<WorkspaceRepository, "readWorkspace">;
   readonly authorization: WorkspaceOperationAuthorizationPort;
   readonly isOpen: () => boolean;
@@ -97,8 +102,11 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly readTrainingTask?: TrainingTaskControl; readonly cancelTrainingTask?: TrainingTaskControl;
   readonly readTrainingCompletion?: TrainingCompletionControl; readonly readTrainingReview?: TrainingReviewControl;
   readonly readTrainingCandidate?: TrainingCandidateControl;
+  readonly readOwnedTrainingTask?: OwnedHeadlessTrainingTaskReader;
+  readonly readOwnedTrainingReview?: OwnedHeadlessTrainingCompletionReader;
   readonly reviewTrainingSaveCandidate?: HeadlessTrainingSaveOriginalReviewer} {
   const { hostIncarnationId, identity: configuredIdentity, platform, rootDirectory, workspaces, authorization, isOpen: configuredIsOpen, systems, getIngestionTasks, getModelSourcePreview, getModelDownloadStart, peekModelDownloadTasks } = options;
+  const trainingResourcePolicy = captureHeadlessTrainingPolicyOption(options, "trainingResourcePolicy");
   const getModelTrainingInputs = captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getModelTrainingInputs");
   const identity = getModelTrainingInputs ? Object.freeze(copyHeadlessTrainingPlanInput(configuredIdentity)) : configuredIdentity;
   const isOpen = getModelTrainingInputs ? captureHeadlessTrainingMethod<() => boolean>(options, "isOpen") ?? (() => false) : configuredIsOpen;
@@ -264,7 +272,7 @@ export function composeDesktopHeadlessPlanReview(options: {
           return compileHeadlessContextQueryInputs(owner.forOrganization(organizationId), rootDirectory, selected, taskScope,
             async () => isCurrent() && await authorize(repository, policy, workspaceId, request.operation, false, true));
         } : undefined, Boolean(getModelDownloadStart), Boolean(peekModelReferenceSave), trainingTasks ? (owner, selected, taskScope) =>
-          compileHeadlessTrainingStepMetadata({owner, rootDirectory, placement: createTenantPlacementConfig({mode: "dedicated", organizationId}),
+          compileHeadlessTrainingStepMetadata({owner, rootDirectory, resourcePolicy: trainingResourcePolicy, placement: createTenantPlacementConfig({mode: "dedicated", organizationId}),
             target: {hostIncarnationId, fingerprint, scope: taskScope}, request: selected, isCurrent}) : undefined, allowTrainingSave);
       if (!prepared || !await canUse() || !prepared.isCurrent() || question !== undefined && prepared.kind !== "context-query") return { result: forbidden };
       if (prepared.kind === "model-training-save") {
@@ -467,6 +475,28 @@ export function composeDesktopHeadlessPlanReview(options: {
     } catch {return effectPossible ? unconfirmed : unavailable;}
   }
 
+  async function readOriginalTraining(incoming: Parameters<OwnedHeadlessTrainingCompletionReader>[0], completion: boolean): Promise<unknown> {
+    try {
+      if (!trainingTasks) return unavailable;
+      const isCurrent = captureHeadlessTrainingMethod<() => boolean>(incoming, "isCurrent");
+      if (!isCurrent) return forbidden;
+      const original = readStrictPassiveRecord(incoming, ["scope", "selection", "isCurrent", "mode"]);
+      const scope = Object.freeze(copyHeadlessTrainingPlanInput(original.scope)) as Parameters<OwnedHeadlessTrainingTaskReader>[0]["scope"];
+      const fields = readStrictPassiveRecord(scope, ["organizationId", "principalId", "workspaceId", "registeredClientId"]);
+      if (Object.keys(fields).length !== 4 || scope.organizationId !== identity.organizationId ||
+          scope.principalId !== identity.principalId || !isDesktopHeadlessClientId(scope.registeredClientId)) return forbidden;
+      const selection = copyHeadlessTrainingPlanInput(original.selection);
+      const current = () => isHeadlessReadCurrent(isOpen) && isHeadlessReadCurrent(isCurrent);
+      const request = {version: "aisb-headless-v1", operation: completion ? "models.review-training" : "models.training-task",
+        input: {hostIncarnationId, workspaceId: scope.workspaceId, selection,
+          ...(completion && original.mode !== undefined ? {mode: original.mode} : {})}};
+      const query = {documents: platform, hostIncarnationId, scope, request, isCurrent: current,
+        authorize: async (owner: StructuredDocumentStore) => current() && await authorizeOwnedHeadlessTrainingWorkspace(owner, rootDirectory,
+          createTenantPlacementConfig({mode: "dedicated", organizationId: scope.organizationId}), scope, current) && current()};
+      return completion ? await trainingTasks.readCompletion(query) : await trainingTasks.read(query);
+    } catch {return unavailable;}
+  }
+
   return {
     hostIncarnationId,
     reviewTrainingSaveCandidate,
@@ -476,6 +506,8 @@ export function composeDesktopHeadlessPlanReview(options: {
     readTrainingReview: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "read-completion") : undefined,
     readTrainingCompletion: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "review") : undefined,
     readTrainingCandidate: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "review-candidate") : undefined,
+    readOwnedTrainingTask: trainingTasks ? query => readOriginalTraining(query, false) : undefined,
+    readOwnedTrainingReview: trainingTasks ? query => readOriginalTraining(query, true) : undefined,
     ...(getIngestionTasks ? { allowLocalFileSave: true as const } : {}),
     ...(getIngestionTasks ? { allowProviderFileSave: true as const } : {}),
     ...(options.getDatasetStart ? {allowLocalDatasetPreparation: true as const} : {}),
@@ -549,7 +581,7 @@ export function composeDesktopHeadlessPlanReview(options: {
           const bindings = await originalTrainingBind(partition, actual, requests);
           if (!bindings || !isCurrent()) return;
           const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory,
-            createTenantPlacementConfig({mode: "dedicated", organizationId: identity.organizationId}), actual, isCurrent);
+            createTenantPlacementConfig({mode: "dedicated", organizationId: identity.organizationId}), actual, isCurrent, trainingResourcePolicy);
           return await verifyHeadlessTrainingReviewInputs({...metadata, requests, bindings}) && isCurrent() ? bindings : undefined;
         } : undefined;
         const preparation = preparesModel ? await prepareHeadlessModelDownloadReviews({target,
@@ -602,7 +634,7 @@ export function composeDesktopHeadlessPlanReview(options: {
               readsTraining = true; if (trainingPermissions.requiresModelSourceRead) readsModel = true;
               if (!await authorize(repository, policy, workspaceId, request.operation, savesFile, usesModel, "training", true) || !isCurrent()) return false;
               const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory,
-                createTenantPlacementConfig({mode: "dedicated", organizationId: identity.organizationId}), target, isCurrent);
+                createTenantPlacementConfig({mode: "dedicated", organizationId: identity.organizationId}), target, isCurrent, trainingResourcePolicy);
               if (!await verifyStoredHeadlessTrainingReviewInputs(metadata)) return false;
             } else if (!savePermissions && permissions.requiresModelWrite) readsModel = true;
           }

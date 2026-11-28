@@ -1,3 +1,6 @@
+import {readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult, type HeadlessModelTrainingInputsRequest,
+  readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellationResult, type HeadlessTrainingCancellationRequest,
+  type HeadlessTrainingTaskResult} from "../../../contracts/headless";
 import { createHmac, X509Certificate } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:https";
@@ -90,6 +93,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly allowContextQuery?: boolean;
     readonly allowModelDownload?: boolean;
     readonly allowModelReferenceSave?: boolean;
+    readonly allowModelTraining?: boolean;
+    readonly allowModelTrainingSave?: boolean;
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: HeadlessPlanReviewAgentRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessPlanReviewAgentResult>;
@@ -103,6 +108,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: HeadlessModelTaskCancellationRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessModelTaskCancellationResult>;
+    readonly executeTraining?: (request: HeadlessTrainingCancellationRequest, grant: DesktopHeadlessAuthoringWireGrant,
+      currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessTrainingTaskResult>;
   };
   readonly dataPreview?: {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -338,7 +345,10 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     if (request.url === HEADLESS_MODEL_TASK_CONTROL_PATH && dependencies.modelTaskControl) {
       if (initialGrant.planReview !== true || initialGrant.authoring?.length || initialGrant.conversation || initialGrant.presentation ||
           !grantIsCurrent(initialGrant, true)) {fail(response, 403, "headless.forbidden"); return;}
-      const parsed = readHeadlessModelTaskCancellationRequest(body, dependencies.modelTaskControl.hostIncarnationId);
+      const training = !!body && typeof body === "object" && "operation" in body && body.operation === "models.cancel-training";
+      if (training && !dependencies.modelTaskControl.executeTraining) {fail(response, 400, "headless.unsupported-operation"); return;}
+      const parsed = training ? readHeadlessTrainingCancellationRequest(body, dependencies.modelTaskControl.hostIncarnationId)
+        : readHeadlessModelTaskCancellationRequest(body, dependencies.modelTaskControl.hostIncarnationId);
       if (!parsed.ok) {fail(response, errorStatus(parsed.code), parsed.code); return;}
       const target = parsed.request.input;
       const operationCurrent = () => admitting() && !response.destroyed && !response.writableEnded;
@@ -351,12 +361,19 @@ export async function startDesktopHeadlessLoopback(dependencies: {
         fail(response, 403, "headless.forbidden"); return;
       }
       let outcome: unknown;
-      try {outcome = await dependencies.modelTaskControl.execute(parsed.request, grant, currentControlGrant);}
+      try {
+        if (parsed.request.operation === "models.cancel-download") outcome = await dependencies.modelTaskControl.execute(parsed.request, grant, currentControlGrant);
+        else if (parsed.request.operation === "models.cancel-training" && dependencies.modelTaskControl.executeTraining)
+          outcome = await dependencies.modelTaskControl.executeTraining(parsed.request, grant, currentControlGrant);
+        else {fail(response, 400, "headless.invalid-request"); return;}
+      }
       catch {outcome = {ok: false, code: "headless.operation-unconfirmed"};}
+      // Own and correlate the original reply before a later policy wait can
+      // mutate a returned object. Acknowledgement still proves no shutdown.
+      const decoded = training ? readHeadlessTrainingCancellationResult(outcome, target) : readHeadlessModelTaskCancellationResult(outcome, target);
       const final = await currentControlGrant();
       if (!operationCurrent()) return;
       if (!final || final.planReview !== true || !grantIsCurrent(final, true)) {fail(response, 403, "headless.forbidden"); return;}
-      const decoded = readHeadlessModelTaskCancellationResult(outcome, target);
       // A handler may have acted before returning an invalid/configuration reply.
       const result = !decoded.ok && ["headless.invalid-request", "headless.unsupported-operation", "headless.host-changed"].includes(decoded.code)
         ? {ok: false, code: "headless.operation-unconfirmed"} as const : decoded;
@@ -377,7 +394,9 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowContextRagGeneration: dependencies.planReview.allowContextRagGeneration === true,
           allowContextResultSave: dependencies.planReview.allowContextResultSave === true, allowContextQuery: dependencies.planReview.allowContextQuery === true,
           allowModelDownload: dependencies.planReview.allowModelDownload === true,
-          allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true });
+          allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true,
+          allowModelTraining: dependencies.planReview.allowModelTraining === true,
+          allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true });
       if (!plan.ok) { fail(response, errorStatus(plan.code), plan.code); return; }
       const grant = await currentGrant();
       if (grant?.planReview !== true || !grantIsCurrent(grant, true) || !admitting() || response.destroyed ||
@@ -479,7 +498,9 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowContextRagGeneration: dependencies.planReview.allowContextRagGeneration === true,
           allowContextResultSave: dependencies.planReview.allowContextResultSave === true, allowContextQuery: dependencies.planReview.allowContextQuery === true,
           allowModelDownload: dependencies.planReview.allowModelDownload === true,
-          allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true });
+          allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true,
+          allowModelTraining: dependencies.planReview.allowModelTraining === true,
+          allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true });
       const finalGrant = await currentGrant();
       if (!admitting() || response.destroyed) return;
       if (finalGrant?.planReview !== true || !grantIsCurrent(finalGrant, true)) {
@@ -500,6 +521,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     }
     let result: HeadlessReadResult | HeadlessAuthoringWireResult | HeadlessApprovedTurnResult;
     let modelReviewTarget: HeadlessModelDownloadReviewRequest["input"] | undefined;
+    let trainingInputTarget: HeadlessModelTrainingInputsRequest["input"] | undefined;
     let trainingTarget: HeadlessTrainingTaskReadRequest["input"] | undefined;
     let trainingCompletion = false;
     if (request.url === AUTHOR_PATH && dependencies.authoring) {
@@ -539,7 +561,23 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       const modelReview = !!body && typeof body === "object" && "operation" in body && body.operation === "models.review-download";
       const trainingProgress = !!body && typeof body === "object" && "operation" in body && body.operation === "models.training-task";
       const trainingReview = !!body && typeof body === "object" && "operation" in body && body.operation === "models.review-training";
+      const trainingInputs = !!body && typeof body === "object" && "operation" in body && body.operation === "models.preview-training-inputs";
       let readBody = body;
+      if (trainingInputs) {
+        if (initialGrant.planReview !== true || !callbackIsCurrent(initialReadFence, true)) {fail(response, 403, "headless.forbidden"); return;}
+        if (!dependencies.planReview?.allowModelTraining) {fail(response, 400, "headless.unsupported-operation"); return;}
+        const parsed = readHeadlessModelTrainingInputsRequest(body, dependencies.planReview.hostIncarnationId);
+        if (!parsed.ok) {fail(response, errorStatus(parsed.code), parsed.code); return;}
+        const proof = readHeadlessModelTrainingInputsRequest(parsed.request, dependencies.planReview.hostIncarnationId);
+        if (!proof.ok) {fail(response, 400, "headless.invalid-request"); return;}
+        trainingInputTarget = proof.request.input;
+        const grant = await currentGrant();
+        if (!grant || grant.planReview !== true || !grant.operations.includes(proof.request.operation) ||
+            !grant.workspaceIds.includes(trainingInputTarget.workspaceId) || !callbackIsCurrent(initialReadFence, true)) {
+          fail(response, 403, "headless.forbidden"); return;
+        }
+        readBody = parsed.request;
+      }
       if (trainingProgress || trainingReview) {
         if (initialGrant.planReview !== true || !callbackIsCurrent(initialReadFence, true)) {fail(response, 403, "headless.forbidden"); return;}
         if (!dependencies.planReview) {fail(response, 400, "headless.unsupported-operation"); return;}
@@ -575,18 +613,19 @@ export async function startDesktopHeadlessLoopback(dependencies: {
         fail(response, 403, "headless.forbidden"); return;
       }
       const readCurrent = () => admitting() && !response.destroyed && !response.writableEnded &&
-        (!(modelReview || trainingProgress || trainingReview) || callbackIsCurrent(initialReadFence, true));
+        (!(modelReview || trainingProgress || trainingReview || trainingInputs) || callbackIsCurrent(initialReadFence, true));
       result = await dependencies.read(readBody, async () => {
         const grant = await currentGrant();
         return grant && readCurrent() ? {...grant, isReadCurrent: readCurrent} : undefined;
       });
+      if (trainingInputTarget) result = readHeadlessModelTrainingInputsResult(result, trainingInputTarget);
       if (modelReviewTarget) result = readHeadlessModelDownloadReviewResult(result, modelReviewTarget);
       if (trainingTarget) result = trainingCompletion ? readHeadlessTrainingCompletionResult(result, trainingTarget)
         : readHeadlessTrainingTaskReadResult(result, trainingTarget);
     }
     const finalGrant = await currentGrant();
     if (!admitting() || response.destroyed) return;
-    if (!finalGrant || !grantIsCurrent(finalGrant, requiresFence) || (modelReviewTarget || trainingTarget) && !callbackIsCurrent(initialReadFence, true)) {
+    if (!finalGrant || !grantIsCurrent(finalGrant, requiresFence) || (modelReviewTarget || trainingTarget || trainingInputTarget) && !callbackIsCurrent(initialReadFence, true)) {
       fail(response, 403, "headless.forbidden");
       return;
     }

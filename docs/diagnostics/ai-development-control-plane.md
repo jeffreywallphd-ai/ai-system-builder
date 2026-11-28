@@ -1,5 +1,15 @@
 
 
+## Desktop training workflow verification
+
+The finite Desktop public-training profiles exercise actual Root composition,
+SQLite/TLS/official SDK, original Foundation reservation, both approval channels,
+progress/cancellation and separate filesystem Model Save. Worker replies are
+controlled synthetic data: no model, dependency install, native worker or output
+scoring is run. The original worker/resource/cleanup and final roadmap gates
+remain separate. Unknown paths, missing required files and explicitly requested
+generic checks retain their fallback. These profiles supply no parent pass.
+
 ## Focused public Model download checks
 
 The `headless-model-download-public-unit` and corresponding strict type profile

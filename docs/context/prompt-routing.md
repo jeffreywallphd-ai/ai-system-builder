@@ -1,5 +1,11 @@
 # Prompt Routing
 
+Approved Desktop training requests use security/runtime guidance, ADR49 and the
+portable Model guide. Inspect Root, original lifecycle/readers/task book, policy
+snapshot, approval IPC/preload and MCP codecs together. Never infer training
+admission from metadata, adopt an ordinary worker, or treat a cancellation reply
+as cleanup. Keep separate trained Save and physical qualification explicit.
+
 Requests for approved Headless model downloads use security/runtime guidance and
 the portable Model/build-plan guides. Inspect the production Root, public parser,
 original task owner and trusted approval codecs together. Exact source consent,

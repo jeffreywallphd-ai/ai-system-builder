@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import test, {type TestContext} from "node:test";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentRequest,
-  type HeadlessHostIncarnationId} from "../../../../contracts/headless";
+  type HeadlessHostIncarnationId, type HeadlessTrainingResourcePolicy} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {createTenantPlacementConfig} from "../../../../contracts/config";
@@ -43,7 +43,7 @@ import {composeHeadlessTrainingPlanInputs, HEADLESS_TRAINING_REVIEW_SCOPES, veri
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 | 2 = 1, emptyTags = false, executionData = false) {
+async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 | 2 = 1, emptyTags = false, executionData = false, resourcePolicy?: HeadlessTrainingResourcePolicy) {
   const boundary = await realpath(tmpdir()), directory = await realpath(await mkdtemp(join(boundary, "tapproval-")));
   const identity = await lstat(directory, {bigint: true});
   const physicalSessions: ApprovedLocalTrainingSaveSession[] = [], physicalCopies: ReviewedGeneratedModelStorageSession[] = [];
@@ -125,7 +125,8 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
   const proposal = {hostIncarnationId, workspaceId, steps: [{operation: "models.train", idempotencyKey: randomUUID(), name: "Saved synthetic trial",
     model: {modelRecordId: model.modelRecordId, updatedAt: model.updatedAt ?? model.createdAt},
     dataset: {datasetId: version.datasetId, versionId: version.versionId, versionDigest: version.versionDigest},
-    training: {trainingTask: "llm-instruction", method: "lora", commonParameters: {maxSteps: 1, seed: 0}, validation: {enabled: false}}}]};
+    training: {trainingTask: "llm-instruction", method: "lora", commonParameters: {maxSteps: 1, seed: 0}, validation: {enabled: false}},
+    ...(resourcePolicy ? {resourcePolicy: clone(resourcePolicy)} : {})}]};
   if (stepCount === 2) proposal.steps.push({...clone(proposal.steps[0]), idempotencyKey: randomUUID(), name: "Second saved trial"});
   const parsed = parseHeadlessBuildPlanProposal(proposal, hostIncarnationId, {allowLocalFileSave: false, allowModelTraining: true});
   assert.ok(parsed.ok, JSON.stringify({parsed, proposal}));
@@ -143,14 +144,14 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
     await authorization.authorizeWorkspaceOperation({workspace, operation: "headless.training-review", requiredScopes: HEADLESS_TRAINING_REVIEW_SCOPES});
     return state.current;
   };
-  const inputs = composeHeadlessTrainingPlanInputs(documents, directory, workspaces, authorization);
+  const inputs = composeHeadlessTrainingPlanInputs(documents, directory, workspaces, authorization, resourcePolicy);
   const readInputs = inputs.execute.bind(inputs);
   const outsideInputs = {async execute(...args: Parameters<typeof readInputs>) {const value = await readInputs(...args); await state.afterPreview?.(); return value;}};
   const prepared = await prepareHeadlessModelTrainingReviews({target, requests: parsed.requests, getInputs: async () => inputs,
     isCurrent: () => state.current, stillAllowed}); assert.ok(prepared.ok);
   const bind = prepared.bind;
   const bindings = await bind(documents, target, parsed.requests); assert.ok(bindings);
-  const metadata = {documents, rootDirectory: directory, target, workspaces, authorization, isCurrent: () => state.current, stillAllowed};
+  const metadata = {documents, rootDirectory: directory, target, workspaces, authorization, ...(resourcePolicy ? {resourcePolicy} : {}), isCurrent: () => state.current, stillAllowed};
   async function save(historicalBindings?: typeof bindings) {
     const owner = createStructuredHeadlessPlanReviewRepository(platform, async () => state.current, Date.now, async () => true,
       false, false, false, false, false, false, undefined, false, false, undefined, false, false,
@@ -165,6 +166,7 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
   function desktop(enabled = true, extension: Partial<Parameters<typeof composeDesktopHeadlessPlanReview>[0]> = {}) {
     const options: Parameters<typeof composeDesktopHeadlessPlanReview>[0] = {hostIncarnationId, identity: {organizationId, principalId, principalDisplayName: "Synthetic", createdAt: at, updatedAt: at},
       platform, rootDirectory: directory, workspaces, authorization, isOpen: () => state.hostOpen,
+      ...(resourcePolicy ? {trainingResourcePolicy: resourcePolicy} : {}),
       getModelTrainingInputs: enabled ? async function(this: Parameters<typeof composeDesktopHeadlessPlanReview>[0]) {
         assert.equal(this, options); assert.equal(transactionDepth, 0, "Outside factory cannot run in a metadata transaction.");
         state.preparations++; await state.onFactory?.(); return outsideInputs;
@@ -176,6 +178,7 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
     return composeDesktopHeadlessPlanApprovals({hostIncarnationId,
       identity: {organizationId, principalId, principalDisplayName: "Synthetic", createdAt: at, updatedAt: at},
       platform, rootDirectory: directory, isOpen: () => state.hostOpen, allowModelTrainingReview: enabled,
+      ...(resourcePolicy ? {trainingResourcePolicy: resourcePolicy} : {}),
       capturePlanReviewClients: async () => [{registeredClientId, isCurrent: () => state.current}], ...extension});
   }
   function managed(enabled = true, stable = true, extension: Partial<Parameters<typeof composeManagedHeadlessPlanReview>[0]> = {}) {
@@ -1344,3 +1347,30 @@ for (const storage of ["Core", "SQLite"] as const) for (const host of ["Desktop"
     f.state.current = false; assert.equal((await f.review()).ok, false);
   });
 }
+
+
+for (const storage of ["Core", "SQLite"] as const) test(storage + "/Desktop: exact original resource policy survives submit and both approval channels", async t => {
+  const resourcePolicy: HeadlessTrainingResourcePolicy = {schema: "headless-training-resource-policy-v1", memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 600,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const f = await fixture(t, storage, 1, false, false, resourcePolicy);
+  const mutable = {...resourcePolicy}, {owner} = f.desktop(true, {trainingResourcePolicy: mutable});
+  mutable.memoryBytes = 1024 ** 3;
+  assert.ok((await owner.execute(f.submit, f.grant, async () => f.grant)).ok);
+  const stored = await readStructuredHeadlessTrainingPlanReview(f.documents, f.target, async () => true); assert.ok(stored);
+  assert.equal(f.parsed.preview.version, "aisb-build-plan-preview-v15");
+  const approvals = f.desktopApprovals();
+  for (const channel of ["app-popup", "authenticated-chat"] as const) {
+    const opened = await approvals.open(f.selection, {channel, isCurrent: () => true}); assert.ok(opened.ok);
+    assert.equal(opened.snapshot.preview.version, "aisb-build-plan-preview-v15");
+    const step = opened.snapshot.preview.steps[0]; assert.equal(step.operation, "models.train");
+    if (step.operation === "models.train") assert.deepEqual(step.input.resourcePolicy, resourcePolicy);
+  }
+  const wrong = f.desktopApprovals(true, {trainingResourcePolicy: {...resourcePolicy, memoryBytes: 1024 ** 3}});
+  const caller = {channel: "app-popup" as const, isCurrent: () => true};
+  assert.equal((await wrong.open(f.selection, caller)).ok, false);
+  assert.equal((await wrong.decide(f.selection, {fingerprint: f.target.fingerprint, expectedRevision: 1,
+    decision: {kind: "approve", mode: "whole-plan"}}, caller)).ok, false);
+  assert.ok((await wrong.decide(f.selection, {fingerprint: f.target.fingerprint, expectedRevision: 1,
+    decision: {kind: "revoke"}}, caller)).ok, "Changed policy must not prevent an authorized revocation.");
+});

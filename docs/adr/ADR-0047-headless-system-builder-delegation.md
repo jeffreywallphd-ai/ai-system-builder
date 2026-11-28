@@ -1,5 +1,17 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Desktop Model training integration
+
+Desktop plan-review now connects the approved bounded-local training workflow.
+The existing Model workflow tool previews exact recorded inputs and active
+resource settings. All policy fields bind the v15 training preview and both
+approval channels. Root shares the original lifecycle, task book, byte readers,
+current-candidate review and separate atomic Save owner. Training consent does
+not approve saving or publication. Cancellation stays in a separately opted-in
+mutation tool. Missing configuration or original ownership refuses effects.
+Managed production activation and real host/runtime qualification remain pending;
+SDK schemas and controlled Root tests do not close those requirements.
+
 The original Windows resource controller may also own an execution-lifetime
 protected copy of the selected Model. This implements the existing native-custody
 decision without a second model executor. Native exclusive copy/hash/readback,

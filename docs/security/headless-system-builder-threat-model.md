@@ -1,5 +1,32 @@
 # Headless System Builder threat model
 
+## Desktop approved-training integration impact
+
+Security impact: **security-relevant**. Protected assets are saved Model/Dataset
+content, training resource capacity, candidate files and registry records. Lower
+trust entry points are tool/read/plan/control JSON; trusted boundaries remain the
+original registered client, actor/workspace policy, host settings, original
+Foundation lifecycle and retained task/file owners. Threats include changed
+limits, stale input versions, method/reply replacement during policy waits,
+cross-client task adoption, unapproved Save, ordinary-worker fallback, resource
+exhaustion and cleanup inferred from an acknowledgement.
+
+Controls: capture trusted methods with their original receivers; detach and
+decode replies immediately on settlement; preserve every read-grant fence; use
+finite64-grant metadata-preview and existing16-grant progress/history budgets;
+compare every independently active policy field in metadata/consent rechecks;
+bind the original host lifecycle before cold training reservation; configure only
+bounded-local execution and original contained storage. Separate approval governs
+atomic Save. Cancellation acknowledgements retain unconfirmed shutdown. New
+Root/TLS/SDK, mutation/withdrawal, policy and real filesystem regressions exercise
+these controls with synthetic runtime replies. No actual model scoring is done.
+
+Residual limits: ADR49 trusts the local signed-in user and installed dependencies.
+This is no hostile same-account security boundary, protected global quota, Native
+custody or service qualification. Physical worker/resource/retirement and Managed
+activation remain pending. Missing proof or unsupported resources still refuse;
+historical files and unknown owners are never adopted or removed.
+
 ## Original installed-only startup admission
 
 The optional bounded-local worker limits are captured as trusted boot data before

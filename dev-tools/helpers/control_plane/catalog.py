@@ -1076,7 +1076,161 @@ TRAINING_RESOURCE_APPROVAL_TESTS = (
 )
 TRAINING_RESOURCE_APPROVAL_REQUIRED = TRAINING_RESOURCE_APPROVAL_CODE + TRAINING_RESOURCE_APPROVAL_TESTS
 
+
+# Finite public Desktop software checks; no physical worker or model run.
+TRAINING_PUBLIC_DESKTOP_SCOPE = (
+    'modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/desktop/composition/composeDesktopPythonRuntimeFeature.ts',
+    'modules/hosts/desktop/composition/composeDesktopModelFeature.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessTraining.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+    'modules/hosts/shared/composition/headlessTrainingPlanInputs.ts',
+    'modules/contracts/headless/headless-read-request.ts',
+    'modules/contracts/headless/headless-read-result.ts',
+    'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-public.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-resources.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/composeDesktopPythonRuntimeFeature.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+    'modules/contracts/headless/tests/headless-training-public-inputs.unit.test.ts',
+    'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+    'modules/adapters/transport/headless-loopback/tests/desktop-headless-loopback.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-training-public-workflow.unit.test.ts',
+    'modules/contracts/README.md',
+    'modules/hosts/README.md',
+    'modules/adapters/runtime/python/README.md',
+    'modules/adapters/transport/headless-mcp/README.md',
+    'modules/adapters/transport/headless-loopback/README.md',
+    'docs/adr/ADR-0049-bounded-local-training-storage.md',
+    'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'docs/diagnostics/headless-client-skill.md',
+    'skills/control-ai-system-builder/SKILL.md',
+    'skills/control-ai-system-builder/references/models.md',
+    'skills/control-ai-system-builder/references/mcp-tools.json',
+    'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+    'docs/context/packs/desktop-host.pack.md',
+    'docs/context/prompt-routing.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_training_public_desktop.py',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+    'modules/contracts/headless/headless-model-training-task.ts',
+    'modules/contracts/headless/tests/headless-model-training-task.unit.test.ts',
+    'modules/hosts/desktop/composition/desktopPythonRuntimeHelpers.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+    'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-model-download-plan.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+)
+TRAINING_PUBLIC_DESKTOP_CODE = (
+    'modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/desktop/composition/composeDesktopPythonRuntimeFeature.ts',
+    'modules/hosts/desktop/composition/composeDesktopModelFeature.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessTraining.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+    'modules/hosts/shared/composition/headlessTrainingPlanInputs.ts',
+    'modules/contracts/headless/headless-read-request.ts',
+    'modules/contracts/headless/headless-read-result.ts',
+    'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/contracts/headless/headless-model-training-task.ts',
+    'modules/hosts/desktop/composition/desktopPythonRuntimeHelpers.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+)
+TRAINING_PUBLIC_DESKTOP_NODE_TESTS = (
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-resources.unit.test.ts',
+    'modules/contracts/headless/tests/headless-training-public-inputs.unit.test.ts',
+    'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-training-public-workflow.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-model-download-plan.unit.test.ts',
+)
+TRAINING_PUBLIC_DESKTOP_UI_TESTS = (
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-public.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/composeDesktopPythonRuntimeFeature.unit.test.ts',
+)
+TRAINING_PUBLIC_DESKTOP_REQUIRED = (
+    'modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/desktop/composition/composeDesktopPythonRuntimeFeature.ts',
+    'modules/hosts/desktop/composition/composeDesktopModelFeature.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessTraining.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+    'modules/hosts/shared/composition/headlessTrainingPlanInputs.ts',
+    'modules/contracts/headless/headless-read-request.ts',
+    'modules/contracts/headless/headless-read-result.ts',
+    'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/contracts/headless/headless-model-training-task.ts',
+    'modules/hosts/desktop/composition/desktopPythonRuntimeHelpers.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-resources.unit.test.ts',
+    'modules/contracts/headless/tests/headless-training-public-inputs.unit.test.ts',
+    'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-training-public-workflow.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-model-download-plan.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-public.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/composeDesktopPythonRuntimeFeature.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+    'modules/adapters/transport/headless-loopback/tests/desktop-headless-loopback.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+    'dev-tools/helpers/tests/test_control_plane_focused.py',
+    'dev-tools/helpers/run_vitest_checks.mjs',
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-training-public-desktop-unit": {
+        "sources": TRAINING_PUBLIC_DESKTOP_SCOPE + TRAINING_PUBLIC_DESKTOP_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + TRAINING_PUBLIC_DESKTOP_NODE_TESTS,
+    },
+    "headless-training-public-desktop-ui": {
+        "companion_to": "headless-training-public-desktop-unit",
+        "sources": TRAINING_PUBLIC_DESKTOP_SCOPE + TRAINING_PUBLIC_DESKTOP_REQUIRED,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + TRAINING_PUBLIC_DESKTOP_UI_TESTS,
+    },
+    "headless-training-public-desktop-types": {
+        "companion_to": "headless-training-public-desktop-unit",
+        "sources": TRAINING_PUBLIC_DESKTOP_SCOPE + TRAINING_PUBLIC_DESKTOP_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            # New tests and all production composition compile strictly. Older
+            # Node-test fixtures keep their original executed checks; they are
+            # not new strict-compiler entrypoints or a NodeNext Root migration.
+            + tuple(p for p in TRAINING_PUBLIC_DESKTOP_CODE if p.endswith(".ts"))
+            + TRAINING_PUBLIC_DESKTOP_NODE_TESTS + TRAINING_PUBLIC_DESKTOP_UI_TESTS
+            + ("modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts",),
+    },
+    "headless-training-public-desktop-mcp-types": {
+        "companion_to": "headless-training-public-desktop-unit",
+        "sources": TRAINING_PUBLIC_DESKTOP_SCOPE + TRAINING_PUBLIC_DESKTOP_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "nodenext", "--moduleResolution", "nodenext", "--esModuleInterop", "--lib", "ES2022,DOM")
+            + tuple(p for p in TRAINING_PUBLIC_DESKTOP_CODE if p.endswith(".mts")),
+    },
     "headless-training-resource-approval-unit": {
         "sources": TRAINING_RESOURCE_APPROVAL_SCOPE + TRAINING_RESOURCE_APPROVAL_REQUIRED,
         "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--")
@@ -5342,6 +5496,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_READ_CHECK)
     if set(paths).intersection(HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES):
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
+    public_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_DESKTOP_REQUIRED[index:index+16]})
+        for index in range(0, len(TRAINING_PUBLIC_DESKTOP_REQUIRED), 16))
+    if set(paths).intersection(TRAINING_PUBLIC_DESKTOP_CODE + TRAINING_PUBLIC_DESKTOP_NODE_TESTS + TRAINING_PUBLIC_DESKTOP_UI_TESTS) and public_training_available:
+        required.add("headless-training-public-desktop-unit")
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -6037,6 +6195,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_training_resource_approval.", "-k", "test_control_plane_training_resource_settings.",
                 "-k", "test_control_plane_focused."]
+    public_training_support = TRAINING_PUBLIC_DESKTOP_REQUIRED + TRAINING_PUBLIC_DESKTOP_SCOPE
+    if (paths and set(paths) <= set(TRAINING_PUBLIC_DESKTOP_SCOPE)
+            and "modules/hosts/desktop/composition/composeDesktopHeadlessTraining.ts" in paths
+            and "focused-tests" not in explicit_required
+            and all(_automatic_files_available(root, {"automatic_required_files": public_training_support[index:index+16]})
+                for index in range(0, len(public_training_support), 16))):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_training_public_desktop.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

@@ -199,6 +199,7 @@
       "tools": [
         "aisb_build_plan_approval_status",
         "aisb_cancel_model_download",
+        "aisb_cancel_model_training",
         "aisb_compare_dataset_versions",
         "aisb_context_models",
         "aisb_context_task",
@@ -236,6 +237,7 @@
       "tools": [
         "aisb_build_plan_approval_status",
         "aisb_cancel_model_download",
+        "aisb_cancel_model_training",
         "aisb_compare_dataset_versions",
         "aisb_context_models",
         "aisb_context_task",
@@ -544,6 +546,72 @@
     },
     {
       "name": "aisb_cancel_model_download",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hostIncarnationId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "selection": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "task"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "taskId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "plan-step"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "step": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  }
+                },
+                "required": [
+                  "kind",
+                  "fingerprint",
+                  "step"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "hostIncarnationId",
+          "workspaceId",
+          "selection"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "aisb_cancel_model_training",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1206,6 +1274,64 @@
           },
           "selection": {
             "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "training-inputs"
+                  },
+                  "model": {
+                    "type": "object",
+                    "properties": {
+                      "modelRecordId": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "modelRecordId",
+                      "updatedAt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "dataset": {
+                    "type": "object",
+                    "properties": {
+                      "datasetId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "versionId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "versionDigest": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "datasetId",
+                      "versionId",
+                      "versionDigest"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "model",
+                  "dataset"
+                ],
+                "additionalProperties": false
+              },
               {
                 "type": "object",
                 "properties": {
@@ -2154,6 +2280,358 @@
                     "sourceManifest",
                     "allowedOrigins",
                     "maximumDurationSeconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "models.train"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "model": {
+                      "type": "object",
+                      "properties": {
+                        "modelRecordId": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "modelRecordId",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dataset": {
+                      "type": "object",
+                      "properties": {
+                        "datasetId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                        },
+                        "versionDigest": {
+                          "type": "string",
+                          "pattern": "^sha256:[a-f0-9]{64}$"
+                        }
+                      },
+                      "required": [
+                        "datasetId",
+                        "versionId",
+                        "versionDigest"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "training": {
+                      "type": "object",
+                      "properties": {
+                        "trainingTask": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "Use an app-supported task, such as llm-instruction."
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "lora",
+                            "qlora",
+                            "full-finetune"
+                          ]
+                        },
+                        "commonParameters": {
+                          "type": "object",
+                          "properties": {
+                            "numEpochs": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "maxSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "batchSize": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "learningRate": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "weightDecay": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "maxSequenceLength": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "seed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "advancedParameters": {
+                          "type": "object",
+                          "properties": {
+                            "gradientAccumulationSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "warmupSteps": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "warmupRatio": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "schedulerType": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "evalIntervalSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "checkpointIntervalSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "saveTotalLimit": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "mixedPrecision": {
+                              "type": "string",
+                              "enum": [
+                                "no",
+                                "fp16",
+                                "bf16"
+                              ]
+                            },
+                            "gradientCheckpointing": {
+                              "type": "boolean"
+                            },
+                            "lora": {
+                              "type": "object",
+                              "properties": {
+                                "rank": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "alpha": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "dropout": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "targetModules": {
+                                  "minItems": 1,
+                                  "maxItems": 32,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  }
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "quantization": {
+                              "type": "object",
+                              "properties": {
+                                "loadIn4Bit": {
+                                  "type": "boolean"
+                                },
+                                "loadIn8Bit": {
+                                  "type": "boolean"
+                                },
+                                "bnb4BitQuantType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nf4",
+                                    "fp4"
+                                  ]
+                                },
+                                "bnb4BitComputeDtype": {
+                                  "type": "string",
+                                  "enum": [
+                                    "float16",
+                                    "bfloat16",
+                                    "float32"
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "validation": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "expectedLoRA": {
+                              "type": "boolean"
+                            },
+                            "expectedRecurrentAdditions": {
+                              "type": "boolean"
+                            },
+                            "taskTags": {
+                              "minItems": 1,
+                              "maxItems": 32,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "trainingTask",
+                        "method",
+                        "commonParameters"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "resourcePolicy": {
+                      "type": "object",
+                      "properties": {
+                        "schema": {
+                          "type": "string",
+                          "const": "headless-training-resource-policy-v1"
+                        },
+                        "memoryBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumModelBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumResultBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumDurationSeconds": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 86400
+                        },
+                        "minimumFreeDiskBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "policyDigest": {
+                          "type": "string",
+                          "pattern": "^sha256:[a-f0-9]{64}$"
+                        }
+                      },
+                      "required": [
+                        "schema",
+                        "memoryBytes",
+                        "maximumModelBytes",
+                        "maximumResultBytes",
+                        "maximumDurationSeconds",
+                        "minimumFreeDiskBytes",
+                        "policyDigest"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "name",
+                    "model",
+                    "dataset",
+                    "training",
+                    "resourcePolicy"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "models.save-training"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "candidateDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "name",
+                    "taskId",
+                    "candidateDigest"
                   ],
                   "additionalProperties": false
                 },
@@ -4655,6 +5133,358 @@
                     "sourceManifest",
                     "allowedOrigins",
                     "maximumDurationSeconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "models.train"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "model": {
+                      "type": "object",
+                      "properties": {
+                        "modelRecordId": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "modelRecordId",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dataset": {
+                      "type": "object",
+                      "properties": {
+                        "datasetId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                        },
+                        "versionDigest": {
+                          "type": "string",
+                          "pattern": "^sha256:[a-f0-9]{64}$"
+                        }
+                      },
+                      "required": [
+                        "datasetId",
+                        "versionId",
+                        "versionDigest"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "training": {
+                      "type": "object",
+                      "properties": {
+                        "trainingTask": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "Use an app-supported task, such as llm-instruction."
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "lora",
+                            "qlora",
+                            "full-finetune"
+                          ]
+                        },
+                        "commonParameters": {
+                          "type": "object",
+                          "properties": {
+                            "numEpochs": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "maxSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "batchSize": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "learningRate": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "weightDecay": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "maxSequenceLength": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "seed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "advancedParameters": {
+                          "type": "object",
+                          "properties": {
+                            "gradientAccumulationSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "warmupSteps": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "warmupRatio": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "schedulerType": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "evalIntervalSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "checkpointIntervalSteps": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "saveTotalLimit": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "mixedPrecision": {
+                              "type": "string",
+                              "enum": [
+                                "no",
+                                "fp16",
+                                "bf16"
+                              ]
+                            },
+                            "gradientCheckpointing": {
+                              "type": "boolean"
+                            },
+                            "lora": {
+                              "type": "object",
+                              "properties": {
+                                "rank": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "alpha": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "dropout": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "targetModules": {
+                                  "minItems": 1,
+                                  "maxItems": 32,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  }
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "quantization": {
+                              "type": "object",
+                              "properties": {
+                                "loadIn4Bit": {
+                                  "type": "boolean"
+                                },
+                                "loadIn8Bit": {
+                                  "type": "boolean"
+                                },
+                                "bnb4BitQuantType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nf4",
+                                    "fp4"
+                                  ]
+                                },
+                                "bnb4BitComputeDtype": {
+                                  "type": "string",
+                                  "enum": [
+                                    "float16",
+                                    "bfloat16",
+                                    "float32"
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "validation": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "expectedLoRA": {
+                              "type": "boolean"
+                            },
+                            "expectedRecurrentAdditions": {
+                              "type": "boolean"
+                            },
+                            "taskTags": {
+                              "minItems": 1,
+                              "maxItems": 32,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "trainingTask",
+                        "method",
+                        "commonParameters"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "resourcePolicy": {
+                      "type": "object",
+                      "properties": {
+                        "schema": {
+                          "type": "string",
+                          "const": "headless-training-resource-policy-v1"
+                        },
+                        "memoryBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumModelBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumResultBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumDurationSeconds": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 86400
+                        },
+                        "minimumFreeDiskBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "policyDigest": {
+                          "type": "string",
+                          "pattern": "^sha256:[a-f0-9]{64}$"
+                        }
+                      },
+                      "required": [
+                        "schema",
+                        "memoryBytes",
+                        "maximumModelBytes",
+                        "maximumResultBytes",
+                        "maximumDurationSeconds",
+                        "minimumFreeDiskBytes",
+                        "policyDigest"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "name",
+                    "model",
+                    "dataset",
+                    "training",
+                    "resourcePolicy"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "models.save-training"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "candidateDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "name",
+                    "taskId",
+                    "candidateDigest"
                   ],
                   "additionalProperties": false
                 },

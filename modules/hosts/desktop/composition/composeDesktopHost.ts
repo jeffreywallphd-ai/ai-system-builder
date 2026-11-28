@@ -1,3 +1,7 @@
+import {realpath} from "node:fs/promises";
+import {composeDesktopHeadlessTrainingResources} from "./composeDesktopHeadlessTraining";
+import type {HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
+import type {OwnedHeadlessTrainingTaskReader, OwnedHeadlessTrainingCompletionReader} from "../../shared/composition/headlessModelTrainingTasks";
 import { createPythonRuntimeStartupDiagnostics } from "../../../adapters/runtime/python";
 import {composeHeadlessModelTaskReaders} from "../../shared/composition/headlessModelDownloadTasks";
 import { captureStudioStart, captureStudioPropose, captureStudioReview, captureStudioDraftCreate, captureStudioDraftUpdate, captureStudioDraftRead, captureStudioDraftList, captureStudioDraftTransition } from "../../../application/services/asset-studio/capture-studio-requests";
@@ -533,6 +537,7 @@ export function composeDesktopHost(
     readRuntimeSettingString(SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY);
 
   const pythonStartupDiagnostics = createPythonRuntimeStartupDiagnostics();
+  let getHeadlessTrainingResources: ReturnType<typeof composeDesktopHeadlessTrainingResources> | undefined;
   let pythonRuntimeFoundation: DesktopPythonRuntimeFeature | undefined;
   let pythonRuntimeFoundationPromise:
     Promise<DesktopPythonRuntimeFeature> | undefined;
@@ -549,7 +554,9 @@ export function composeDesktopHost(
         recordHostMemorySnapshot(
           "desktop.host.python-runtime-foundation.compose.before",
         );
+        const trainingResources = await getHeadlessTrainingResources?.();
         const feature = await module.composeDesktopPythonRuntimeFeature({
+          ...(trainingResources ? {boundedLocalWorkerResourceProfile: trainingResources.workerProfile} : {}),
           launch: options.pythonRuntimeLaunch,
           loggingPort,
           now,
@@ -822,6 +829,9 @@ export function composeDesktopHost(
     markFeatureIdle: featureLifecycle.markFeatureIdle,
     disposeIdleFeatures: featureLifecycle.disposeIdleFeatures,
     registerDesktopIpc(registerOptions) {
+      const trainingRootDirectory = registerOptions.storageRootDirectory;
+      getHeadlessTrainingResources ??= composeDesktopHeadlessTrainingResources({settings: applicationSettings,
+        rootDirectory: trainingRootDirectory});
       recordHostMemorySnapshot("desktop.host.ipc-registration.enter", {
         hasRuntimeRootDirectory: Boolean(registerOptions.runtimeRootDirectory),
         hasStorageRootDirectory: Boolean(registerOptions.storageRootDirectory),
@@ -2285,12 +2295,26 @@ export function composeDesktopHost(
             ? composeHeadlessModelTaskReaders({documents: platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
               hostIncarnationId, placement: createTenantPlacementConfig({mode: "dedicated", organizationId: identity.organizationId}),
               isHostCurrent: () => !headlessReadAdmissionClosed, peekOwner: () => modelDownloadTaskOwner}) : undefined;
+          let getOriginalTrainingReview: (() => Promise<ReturnType<typeof composeDesktopHeadlessPlanReview>>) | undefined;
+          const getTrainingInputs = organizationDocuments ? async () => {
+            const resources = await getHeadlessTrainingResources?.();
+            if (!resources || headlessReadAdmissionClosed) return;
+            const {composeHeadlessTrainingPlanInputs} = await import("../../shared/composition/headlessTrainingPlanInputs");
+            if (headlessReadAdmissionClosed) return;
+            return composeHeadlessTrainingPlanInputs(organizationDocuments, trainingRootDirectory,
+              startupWorkspaceShell.workspaceRepository, workspaceAuthorization, resources.policy);
+          } : undefined;
+          const readTrainingTask: OwnedHeadlessTrainingTaskReader = async query =>
+            (await getOriginalTrainingReview?.())?.readOwnedTrainingTask?.(query) ?? {ok: false, code: "headless.unavailable"};
+          const readTrainingReview: OwnedHeadlessTrainingCompletionReader = async query =>
+            (await getOriginalTrainingReview?.())?.readOwnedTrainingReview?.(query) ?? {ok: false, code: "headless.unavailable"};
           headlessReadHandler = composeDesktopHeadlessReads({
             hostIncarnationId,
             identity,
             authorization: workspaceAuthorization,
             workspaceRepository: startupWorkspaceShell.workspaceRepository,
             getUseCases: () => systemBuilder.useCases,
+            getTrainingInputs, readTrainingTask, readTrainingReview,
             readModelTask: modelTaskReaders?.readModelTask,
             readModelCompletion: modelTaskReaders?.readModelCompletion,
             getContextTask: platformDocuments?.organizationId === undefined && platformDocuments?.runInOwnedTransaction ? async () => {
@@ -2444,9 +2468,59 @@ export function composeDesktopHost(
               ? { hostIncarnationId, identity, platform: platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
                   isOpen: () => !headlessReadAdmissionClosed }
               : undefined;
-            const headlessPlanReview = planReviewOwner ? Object.assign(composeDesktopHeadlessPlanReview({
+            let trainingStart: Promise<Awaited<ReturnType<import("../../shared/composition/headlessModelTrainingTasks").OriginalTrainingRunOptions["resolveStart"]>>> | undefined;
+            const resolveTrainingStart = () => trainingStart ??= (async () => {
+              if (headlessReadAdmissionClosed) return;
+              const resources = await getHeadlessTrainingResources?.();
+              if (!resources || headlessReadAdmissionClosed) return;
+              const feature = await getModelFeatures();
+              if (headlessReadAdmissionClosed || typeof feature.createHeadlessTrainingStart !== "function") return;
+              const getConfiguration = async (): Promise<HeadlessTrainingStartConfiguration | undefined> => {
+                if (headlessReadAdmissionClosed) return;
+                const [{composeBoundedLocalHeadlessTrainingConfiguration}, runtime, model] = await Promise.all([
+                  import("../../shared/composition/composeBoundedLocalHeadlessTrainingConfiguration"),
+                  import("../../../adapters/runtime/python"), import("../../../adapters/model/local")]);
+                const root = await realpath(trainingRootDirectory), policy = resources.policy;
+                const shared = await readSharedModelStorageDirectory();
+                const roots = [...new Set([runtime.resolveConfiguredModelCacheRoot(process.env),
+                  model.resolveLocalGeneratedModelStorageRoot({env: process.env}), ...(shared ? [shared] : [])])];
+                if (headlessReadAdmissionClosed) return;
+                // Compose the SAME original lifecycle before reserving training.
+                // It binds host admission to the Foundation without starting it.
+                await getRuntimeTaskFeatures();
+                if (headlessReadAdmissionClosed) return;
+                const configuration = composeBoundedLocalHeadlessTrainingConfiguration({foundation: await getPythonRuntimeFoundation(),
+                  startupProfile: runtime.createBoundedLocalTrainingStartupProfile({profileId: "bounded-local-" + policy.policyDigest.slice(7, 39),
+                    stagingRoot: root, maximumDurationSeconds: policy.maximumDurationSeconds, maximumModelBytes: policy.maximumModelBytes,
+                    maximumOutputBytes: policy.maximumResultBytes, minimumFreeBytes: policy.minimumFreeDiskBytes}),
+                  model: {allowedSourceRoots: roots, maximumFiles: 256, maximumFileBytes: policy.maximumModelBytes, bufferBytes: 65536},
+                  output: {rootDirectory: path.join(root, "training-results"), maximumFiles: 256, maximumFileBytes: policy.maximumResultBytes}});
+                if (headlessReadAdmissionClosed) return;
+                return Object.freeze({...configuration, generatedModelStorage: model.createLocalGeneratedModelStorageAdapter({env: process.env,
+                  reviewedStorage: {rootDirectory: model.resolveLocalGeneratedModelStorageRoot({env: process.env}), maximumFiles: 256,
+                    maximumTotalBytes: policy.maximumResultBytes, maximumDurationMs: policy.maximumDurationSeconds * 1000,
+                    minimumFreeBytes: policy.minimumFreeDiskBytes}})});
+              };
+              return await feature.createHeadlessTrainingStart(getConfiguration)();
+            })().catch(() => undefined);
+            let originalReview: Promise<ReturnType<typeof composeDesktopHeadlessPlanReview>> | undefined;
+            const getReview = () => originalReview ??= (async () => {
+              if (!planReviewOwner || headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
+              const resources = await getHeadlessTrainingResources?.();
+              if (headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
+              return composeDesktopHeadlessPlanReview({
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 getModelSourcePreview: getHeadlessModelSource,
+                ...(resources ? {trainingResourcePolicy: resources.policy, getModelTrainingInputs: getTrainingInputs,
+                  getModelTrainingStart: resolveTrainingStart,
+                  getModelTrainingReaders: async scope => {
+                    if (headlessReadAdmissionClosed || scope.organizationId !== identity.organizationId || scope.principalId !== identity.principalId) return;
+                    const {composeHeadlessModelTrainingReaders} = await import("../../shared/composition/composeHeadlessModelTrainingReaders");
+                    const artifacts = await getArtifactFeatures();
+                    if (headlessReadAdmissionClosed) return;
+                    return composeHeadlessModelTrainingReaders({documents: organizationDocuments!, rootDirectory: trainingRootDirectory,
+                      workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization, artifacts: artifacts.storage});
+                  }, allowModelTrainingSave: true} : {}),
                 getModelDownloadStart: async () => {
                   const owner = (await getModelFeatures()).modelDownloadTasksUseCase;
                   return owner.startApprovedSource.bind(owner);
@@ -2466,7 +2540,27 @@ export function composeDesktopHost(
                 peekContextResults: () => contextResultOwner,
                 getContextQueryOwner: async () => (await getContextManagementFeatures()).browser,
                 systems: systemBuilder, audit: headlessAudit,
-              }), {allowModelDownload: true as const, allowModelReferenceSave: true as const}) : undefined;
+
+              });
+            })();
+            getOriginalTrainingReview = getReview;
+            const headlessPlanReview = planReviewOwner ? {
+              hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
+              allowModelTraining: true, allowModelTrainingSave: true,
+              allowLocalFileSave: true as const, allowProviderFileSave: true as const,
+              allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
+              allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
+              allowContextResultSave: true as const, allowContextQuery: true,
+              async execute(...args: Parameters<ReturnType<typeof composeDesktopHeadlessPlanReview>["execute"]>) {
+                return (await getReview()).execute(...args);
+              },
+              async runStep(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["runStep"]>>) {
+                return (await getReview()).runStep!(...args);
+              },
+              async cancelModelDownload(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["cancelModelDownload"]>>) {
+                return (await getReview()).cancelModelDownload?.(...args) ?? {ok: false as const, code: "headless.unavailable" as const};
+              },
+            } : undefined;
             headlessConnection = composeDesktopHeadlessConnection({
               documents: organizationDocuments,
               identity,
@@ -2479,6 +2573,9 @@ export function composeDesktopHost(
               planReview: headlessPlanReview,
               modelTaskControl: headlessPlanReview?.cancelModelDownload ? {
                 hostIncarnationId, execute: headlessPlanReview.cancelModelDownload,
+                async executeTraining(...args) {
+                  return (await getReview()).cancelTrainingTask?.(...args) ?? {ok: false as const, code: "headless.unavailable" as const};
+                },
               } : undefined,
               dataPreview: planReviewOwner ? {
                 hostIncarnationId,
@@ -2493,10 +2590,23 @@ export function composeDesktopHost(
                 systems: systemBuilder, isOpen: () => !headlessReadAdmissionClosed, audit: headlessAudit,
               }) : undefined,
             });
-            if (planReviewOwner) headlessPlanApprovals = composeDesktopHeadlessPlanApprovals({
-              ...planReviewOwner, capturePlanReviewClients: headlessConnection.capturePlanReviewClients,
-              allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
-            });
+            if (planReviewOwner) {
+              let approvals: Promise<ReturnType<typeof composeDesktopHeadlessPlanApprovals>> | undefined;
+              const getApprovals = () => approvals ??= (async () => {
+                const original = await getReview(), resources = await getHeadlessTrainingResources?.();
+                if (headlessReadAdmissionClosed || !headlessConnection) throw new Error("Headless approval host is unavailable.");
+                return composeDesktopHeadlessPlanApprovals({...planReviewOwner,
+                  capturePlanReviewClients: headlessConnection.capturePlanReviewClients,
+                  allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
+                  ...(resources ? {allowModelTrainingReview: true, trainingResourcePolicy: resources.policy,
+                    reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate} : {})});
+              })();
+              headlessPlanApprovals = {
+                async list(...args) {return (await getApprovals()).list(...args);},
+                async open(...args) {return (await getApprovals()).open(...args);},
+                async decide(...args) {return (await getApprovals()).decide(...args);},
+              };
+            }
             if (planReviewOwner) headlessLocalFileSelection = composeDesktopHeadlessLocalFileSelection({
               ...planReviewOwner,
               capturePlanReviewClients: headlessConnection.capturePlanReviewClients,

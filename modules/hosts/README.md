@@ -1,4 +1,20 @@
 Shared training input composition requires an explicit organization partition.
+
+## Desktop approved training
+
+The Desktop Root connects the original training inputs, task book, private byte
+readers, bounded-local runtime, result review and separately approved Model Save.
+It resolves Settings → Runtime limits once per app lifetime, captures finite RAM
+and free-disk observations, and binds the same immutable policy to planning and
+approval. Settings changes take effect after restart. Missing or invalid
+configuration stays unavailable; it never invokes ordinary training instead.
+
+Before creating the bounded port, Root composes the original runtime-task
+lifecycle, which binds Foundation host admission without starting a worker.
+Status, cancellation, completion and Save use that same original task owner.
+Public reads contain no private paths or training bytes. Controlled Root/TLS/SDK
+and filesystem tests verify this software path; real two-host worker/resource
+and cleanup qualification remains pending. Managed activation is separate.
 The lazy private training configuration can also supply `stagingRoot` for its
 App input/output copies. This immutable trusted value accompanies the original
 runtime port; no task JSON or mutable base dependency selects it. Resolution

@@ -1,3 +1,5 @@
+import {captureHeadlessTrainingPolicyOption} from "../../shared/composition/headlessTrainingPlanInputs";
+import type {HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
 import {
   createStructuredHeadlessStoredPlanReviewRepository,
   listStructuredHeadlessPlanReviews,
@@ -46,6 +48,7 @@ export function composeDesktopHeadlessPlanApprovals(options: {
   readonly identity: LocalIdentityProfile;
   readonly platform: StructuredDocumentStore;
   readonly rootDirectory: string;
+  readonly trainingResourcePolicy?: HeadlessTrainingResourcePolicy;
   readonly isOpen: () => boolean;
   readonly capturePlanReviewClients: CapturePlanReviewClients;
   readonly now?: () => number;
@@ -58,6 +61,7 @@ export function composeDesktopHeadlessPlanApprovals(options: {
 }) {
   const { hostIncarnationId, identity: configuredIdentity, platform, rootDirectory, isOpen: configuredIsOpen,
     capturePlanReviewClients: configuredCaptureClients, now = Date.now } = options;
+  const trainingResourcePolicy = captureHeadlessTrainingPolicyOption(options, "trainingResourcePolicy");
   const allowModelTraining = options.allowModelTrainingReview === true;
   const reviewTrainingSaveCandidate = captureHeadlessTrainingMethod<HeadlessTrainingSaveOriginalReviewer>(options, "reviewTrainingSaveCandidate");
   const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave;
@@ -132,7 +136,7 @@ export function composeDesktopHeadlessPlanApprovals(options: {
         if (!await authorize(owner, workspaceId, kind, current, false, false, false, true)) return false;
         if (freshMetadata) {
           const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory,
-            createTenantPlacementConfig({mode: "dedicated", organizationId}), target, current);
+            createTenantPlacementConfig({mode: "dedicated", organizationId}), target, current, trainingResourcePolicy);
           if (!await verifyStoredHeadlessTrainingReviewInputs(metadata)) return false;
         }
       }

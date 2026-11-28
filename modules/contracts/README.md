@@ -1,5 +1,17 @@
 # Contracts
 
+## Public Desktop training workflow
+
+Desktop plan-review reads now include `models.preview-training-inputs`. The
+closed metadata result includes the independently active resource policy, with
+bytes, capacity, rights and quality still unchecked. The original proposal,
+stored review, popup/chat and run-step codecs bind every policy field. A v15
+training preview does not grant Save; `models.save-training` uses its separate
+v14 preview and approval. Dedicated cancellation replies are detached and
+correlated before later policy waits, and never establish worker cleanup.
+Managed production training activation and actual host qualification remain
+separate. The component-only descriptions below do not themselves enable a host.
+
 `models.generate-image` has a standalone passive intent for text-to-image work.
 It binds a timestamped registered Model, prompt digests and explicit image
 settings. Numeric ceilings come from the existing headed image request validator.

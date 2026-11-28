@@ -1,5 +1,13 @@
 # Context Pack: Desktop Host
 
+- Public approved training uses the original Root lifecycle and task book.
+  Read `models.preview-training-inputs` for exact saved versions and active
+  Settings → Runtime policy. Capture methods/replies before policy waits and
+  retain all original read grants. Compose runtime-task admission before the
+  first bounded reservation. Training, current-file review and separate atomic
+  Save remain distinct. Controlled Root/SDK tests do not qualify physical
+  workers/resources/cleanup or Managed production activation.
+
 - Headless saved-model reads use `composeHeadlessModelMetadata` lazily, never the
   Model feature/runtime. Plan-review, workspace/model policy and immediate
   current-grant fences surround ownership/read/egress. The shared factory pins

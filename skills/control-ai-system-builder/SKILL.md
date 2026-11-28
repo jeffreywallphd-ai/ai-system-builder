@@ -51,6 +51,13 @@ For progress or cancellation of an original accepted download, use the same
 Model guide. Cancellation is a separate opted-in mutation. An acknowledgement
 does not prove the worker stopped; an uncertain reply never authorizes a retry.
 
+For requested Desktop training, read [the Model guide](references/models.md)
+before selecting exact saved inputs and active resource limits. Previewing is
+not admission. Use the separately approved training plan, original progress and
+current-file review, then a new trained-Save approval. Cancellation requires its
+separately opted-in tool and proves no shutdown. Missing host support grants no
+ordinary runtime or shell fallback; do not run model scoring as an implicit step.
+
 For a Context or RAG request, use [Prepare Context inputs, packs and RAG](references/context-inputs.md)
 before selecting saved sources or an embedding model. A metadata preview does
 not start processing or prove that a model is ready. The guide also covers

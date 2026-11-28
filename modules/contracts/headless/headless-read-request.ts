@@ -1,3 +1,4 @@
+import {readHeadlessModelTrainingInputsRequest, type HeadlessModelTrainingInputsRequest} from "./headless-model-training-inputs";
 import { isSystemBuilderSystemId, type SystemBuilderSystemId } from "../system-builder";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
 import { normalizeIngestionTaskId } from "../ingestion";
@@ -45,6 +46,7 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   ...HEADLESS_DATA_READ_OPERATIONS,
   ...HEADLESS_MODEL_READ_OPERATIONS,
   "models.preview-source",
+  "models.preview-training-inputs",
   ...HEADLESS_MODEL_TASK_READ_OPERATIONS,
   "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query",
 ] as const);
@@ -77,6 +79,7 @@ type ReadRequest<Operation extends HeadlessReadOperation, Input> = {
 };
 
 export type HeadlessReadRequest =
+  | HeadlessModelTrainingInputsRequest
   | HeadlessTrainingCompletionRequest
   | HeadlessTrainingTaskReadRequest
   | HeadlessModelDownloadReviewRequest
@@ -188,6 +191,7 @@ export function parseHeadlessReadRequest(
 
   const version = HEADLESS_CONTRACT_VERSION;
   if (isHeadlessModelReadOperation(operation)) return readHeadlessModelMetadataRequest(value, currentHost);
+  if (operation === "models.preview-training-inputs") return readHeadlessModelTrainingInputsRequest(value, currentHost);
   if (operation === "models.preview-source") return readHeadlessModelSourcePreviewRequest(value, currentHost);
   if (operation === "models.task") return readHeadlessModelTaskRequest(value, currentHost);
   if (operation === "models.review-training") return readHeadlessTrainingCompletionRequest(value, currentHost);

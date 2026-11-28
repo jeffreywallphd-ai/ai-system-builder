@@ -1531,11 +1531,12 @@ test("the portable reference matches the exact credential-free SDK discovery cat
     { mode: "managed-plan-review", tools: ["aisb_host_describe", "aisb_list_templates", "aisb_read_system",
       ...planReviewTools, desktopDataPreviewTool, desktopProviderPreviewTool].sort() },
     { mode: "model-task-control", tools: [...expectedTools, ...planReviewTools, desktopDataPreviewTool, desktopProviderPreviewTool,
-      "aisb_cancel_model_download"].sort() },
+      "aisb_cancel_model_download", "aisb_cancel_model_training"].sort() },
     { mode: "managed-model-task-control", tools: ["aisb_host_describe", "aisb_list_templates", "aisb_read_system",
-      ...planReviewTools, desktopDataPreviewTool, desktopProviderPreviewTool, "aisb_cancel_model_download"].sort() },
+      ...planReviewTools, desktopDataPreviewTool, desktopProviderPreviewTool, "aisb_cancel_model_download", "aisb_cancel_model_training"].sort() },
   ]);
   const schemas = new Map(reference.tools.map(({ name, inputSchema }) => [name, inputSchema]));
+  assert.ok(reference.modes.every(mode => mode.tools.length <= 33));
   const assertExactObject = (name: string, required: string[], optional: string[] = []) => {
     const schema = schemas.get(name);
     assert.ok(schema, name);
@@ -1555,6 +1556,7 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   assertExactObject("aisb_read_system", savedSystem);
   assertExactObject("aisb_read_context", [...workspace, "contextId"]);
   assertExactObject("aisb_cancel_model_download", [...workspace, "selection"]);
+  assertExactObject("aisb_cancel_model_training", [...workspace, "selection"]);
   assertExactObject("aisb_preview_context_rebuild", [...workspace, "reference"]);
   assertExactObject("aisb_preview_context_query", [...workspace, "reference", "query", "maximumResults", "embeddingDevice"]);
   assertExactObject("aisb_saved_system_changes", [...workspace, "cursor"]);

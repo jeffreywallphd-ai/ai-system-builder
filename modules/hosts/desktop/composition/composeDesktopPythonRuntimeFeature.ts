@@ -8,11 +8,16 @@ import {
   type DesktopPythonRuntimeFeature,
 } from "./desktopPythonRuntimeHelpers";
 import { resolveDesktopPythonRuntimeLaunch, type DesktopPythonRuntimeLaunch } from "./desktopPythonRuntimeInstallation";
+import type {DesktopHeadlessTrainingWorkerProfile} from "./composeDesktopHeadlessTraining";
+import {copyHeadlessTrainingPlanInput} from "../../shared/composition/headlessTrainingPlanInputs";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
 
 const PYTHON_RUNTIME_STARTUP_TIMEOUT_MS_DEFAULT = 60_000;
 
 export interface ComposeDesktopPythonRuntimeFeatureOptions {
   launch?: DesktopPythonRuntimeLaunch;
+  /** Original host-lifetime policy, used only for explicit bounded training. */
+  boundedLocalWorkerResourceProfile?: DesktopHeadlessTrainingWorkerProfile;
   startupDiagnostics?: ReturnType<typeof createPythonRuntimeStartupDiagnostics>;
   loggingPort: LoggingPort;
   now: () => string;
@@ -27,6 +32,14 @@ export interface ComposeDesktopPythonRuntimeFeatureOptions {
 export async function composeDesktopPythonRuntimeFeature(
   options: ComposeDesktopPythonRuntimeFeatureOptions,
 ): Promise<DesktopPythonRuntimeFeature> {
+  // Capture before endpoint selection waits. This is separate from the native
+  // default profile: ordinary startup must retain its existing behavior.
+  const field = Object.getOwnPropertyDescriptor(options, "boundedLocalWorkerResourceProfile");
+  if (field && !("value" in field) || !field && "boundedLocalWorkerResourceProfile" in options)
+    throw new Error("Training resource configuration is unavailable.");
+  const boundedLocalWorkerResourceProfile = field?.value === undefined ? undefined
+    : Object.freeze(readStrictPassiveRecord(copyHeadlessTrainingPlanInput(field.value), ["schema", "profileId",
+      "processMemoryBytes", "jobMemoryBytes", "maximumActiveProcesses", "maximumDurationMs", "observationMs"])) as unknown as DesktopHeadlessTrainingWorkerProfile;
   const {
     createPythonRuntimeAdapterFoundation,
     ensurePythonRuntimeContextDependencies,
@@ -64,6 +77,7 @@ export async function composeDesktopPythonRuntimeFeature(
   const foundation = createPythonRuntimeAdapterFoundation({
     client: { baseUrl: pythonRuntimeEndpoint.baseUrl },
     supervisor: {
+      ...(boundedLocalWorkerResourceProfile ? {boundedLocalWorkerResourceProfile} : {}),
       command: pythonRuntimeCommand,
       args: [...args],
       cwd: pythonRuntimeWorkerDirectory,

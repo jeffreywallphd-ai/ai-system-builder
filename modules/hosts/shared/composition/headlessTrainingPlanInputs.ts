@@ -1,6 +1,7 @@
 /** Private recorded-input composition. No provider, file bytes, runtime or task. */
 import {isDeepStrictEqual, types} from "node:util";
 import {isDesktopHeadlessClientId, isHeadlessHostIncarnationId, readHeadlessPlanReviewDecisionChoice, type HeadlessBuildPlanRequest} from "../../../contracts/headless";
+import {readHeadlessTrainingResourcePolicy, type HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
@@ -44,6 +45,23 @@ export function captureHeadlessTrainingMethod<Fn extends (...args: any[]) => any
 
 export function copyHeadlessTrainingPlanInput<T>(raw: T): T {return copyHeadlessModelPlanData(raw) as T;}
 
+/** Trusted configuration data only; capture without invoking active properties. */
+export function captureHeadlessTrainingPolicyOption(owner: object, key: "resourcePolicy" | "trainingResourcePolicy"): HeadlessTrainingResourcePolicy | undefined {
+  if (!owner || types.isProxy(owner)) throw unavailable();
+  const own = Object.getOwnPropertyDescriptor(owner, key);
+  if (own && !("value" in own)) throw unavailable();
+  let at = Object.getPrototypeOf(owner), depth = 0;
+  while (at && at !== Object.prototype && depth++ < 8) {
+    if (types.isProxy(at) || Object.getOwnPropertyDescriptor(at, key)) throw unavailable();
+    at = Object.getPrototypeOf(at);
+  }
+  if (at && at !== Object.prototype) throw unavailable();
+  if (own?.value === undefined) return;
+  const policy = readHeadlessTrainingResourcePolicy(copyHeadlessTrainingPlanInput(own.value));
+  if (!policy) throw unavailable();
+  return policy;
+}
+
 /** Changed data must not prevent an otherwise authorized denial or revocation.
  * Invalid requests still go through the original decision parser and cannot grant. */
 export function trainingReviewNeedsFreshMetadata(raw: unknown): boolean {
@@ -57,7 +75,8 @@ export function trainingReviewNeedsFreshMetadata(raw: unknown): boolean {
 /** Pin the same organization/transaction partition. Do not omit documents or
  * activate ordinary Model discovery if metadata is unavailable. */
 export function composeHeadlessTrainingPlanInputs(documents: StructuredDocumentStore, rootDirectory: string,
-  workspaces: Pick<WorkspaceRepository, "readWorkspace">, authorization: WorkspaceOperationAuthorizationPort) {
+  workspaces: Pick<WorkspaceRepository, "readWorkspace">, authorization: WorkspaceOperationAuthorizationPort,
+  resourcePolicy?: HeadlessTrainingResourcePolicy) {
   const organizationId = documents.organizationId;
   const readWorkspace = captureHeadlessTrainingMethod<WorkspaceRepository["readWorkspace"]>(workspaces, "readWorkspace");
   const authorizeWorkspaceOperation = captureHeadlessTrainingMethod<WorkspaceOperationAuthorizationPort["authorizeWorkspaceOperation"]>(authorization, "authorizeWorkspaceOperation");
@@ -66,12 +85,13 @@ export function composeHeadlessTrainingPlanInputs(documents: StructuredDocumentS
   if (partition.organizationId !== organizationId) throw unavailable();
   const dependencies = {repository: createStructuredDatasetVersionRepository(partition),
     workspaceRepository: Object.freeze({readWorkspace}), workspaceAuthorization: Object.freeze({authorizeWorkspaceOperation})};
-  return new PreviewHeadlessModelTrainingInputsUseCase({organizationId,
+  return new PreviewHeadlessModelTrainingInputsUseCase({organizationId, resourcePolicy,
     models: composeHeadlessModelMetadata(partition, rootDirectory),
     datasets: new ReadHeadlessDatasetMetadataUseCase({versions: new ReadDatasetVersionUseCase(dependencies), comparisons: new CompareDatasetVersionsUseCase(dependencies)})});
 }
 
 export interface OwnedHeadlessTrainingMetadata {
+  readonly resourcePolicy?: HeadlessTrainingResourcePolicy;
   readonly documents: StructuredDocumentStore;
   readonly rootDirectory: string;
   readonly target: HeadlessPlanReviewTarget;
@@ -84,11 +104,14 @@ export interface OwnedHeadlessTrainingMetadata {
 /** Use this exact metadata transaction owner, without starting another
  * transaction or adopting a different request's ambient organization. */
 export function composeOwnedHeadlessTrainingMetadata(owner: StructuredDocumentStore, rootDirectory: string,
-  placement: TenantPlacementConfig, rawTarget: HeadlessPlanReviewTarget, isCurrent: () => boolean): OwnedHeadlessTrainingMetadata {
+  placement: TenantPlacementConfig, rawTarget: HeadlessPlanReviewTarget, isCurrent: () => boolean,
+  resourcePolicy?: HeadlessTrainingResourcePolicy): OwnedHeadlessTrainingMetadata {
   const copied = copyHeadlessTrainingPlanInput(rawTarget);
   const target = Object.freeze({...copied, scope: Object.freeze({...copied.scope})});
   if (!isHeadlessHostIncarnationId(target.hostIncarnationId) || !/^[a-f0-9]{64}$/.test(target.fingerprint)) throw unavailable();
-  return Object.freeze({...composeOwnedTrainingWorkspace(owner, rootDirectory, placement, target.scope, isCurrent), target});
+  const policy = captureHeadlessTrainingPolicyOption({resourcePolicy}, "resourcePolicy");
+  return Object.freeze({...composeOwnedTrainingWorkspace(owner, rootDirectory, placement, target.scope, isCurrent), target,
+    ...(policy ? {resourcePolicy: policy} : {})});
 }
 
 function composeOwnedTrainingWorkspace(owner: StructuredDocumentStore, rootDirectory: string, placement: TenantPlacementConfig,
@@ -135,7 +158,8 @@ function captureOwnedMetadata(options: OwnedHeadlessTrainingMetadata): OwnedHead
   const current = captureHeadlessTrainingMethod<OwnedHeadlessTrainingMetadata["isCurrent"]>(options, "isCurrent");
   const allowed = captureHeadlessTrainingMethod<OwnedHeadlessTrainingMetadata["stillAllowed"]>(options, "stillAllowed");
   if (!readWorkspace || !authorizeWorkspaceOperation || !current || !allowed || typeof rootDirectory !== "string") return;
-  return Object.freeze({documents, rootDirectory, target, workspaces: Object.freeze({readWorkspace}),
+  const resourcePolicy = captureHeadlessTrainingPolicyOption(options, "resourcePolicy");
+  return Object.freeze({documents, rootDirectory, target, ...(resourcePolicy ? {resourcePolicy} : {}), workspaces: Object.freeze({readWorkspace}),
     authorization: Object.freeze({authorizeWorkspaceOperation}), isCurrent: current, stillAllowed: allowed});
 }
 
@@ -156,7 +180,7 @@ export async function verifyHeadlessTrainingReviewInputs(options: OwnedHeadlessT
     const current = () => isHeadlessReadCurrent(currentCallback);
     const allowed = async () => current() && await authorize() === true && current();
     if (!await allowed()) return false;
-    const inputs = composeHeadlessTrainingPlanInputs(documents, rootDirectory, workspaces, authorization);
+    const inputs = composeHeadlessTrainingPlanInputs(documents, rootDirectory, workspaces, authorization, captured.resourcePolicy);
     const compiler = new PrepareHeadlessModelTrainingPlanUseCase({organizationId: target.scope.organizationId, inputs});
     const refreshed: ModelTrainingReviewBinding[] = [];
     for (const binding of original) {
@@ -191,6 +215,7 @@ export async function verifyStoredHeadlessTrainingReviewInputs(options: OwnedHea
 export async function compileHeadlessTrainingStepMetadata(options: {
   readonly owner: StructuredDocumentStore; readonly rootDirectory: string; readonly placement: TenantPlacementConfig;
   readonly target: HeadlessPlanReviewTarget; readonly request: Parameters<CompileApprovedTrainingMetadata>[1];
+  readonly resourcePolicy?: HeadlessTrainingResourcePolicy;
   readonly isCurrent: () => boolean;
 }): ReturnType<CompileApprovedTrainingMetadata> {
   try {
@@ -198,9 +223,10 @@ export async function compileHeadlessTrainingStepMetadata(options: {
     if (!originalCurrent) return;
     const current = () => isHeadlessReadCurrent(originalCurrent);
     const request = copyHeadlessTrainingPlanInput(options.request);
-    const metadata = composeOwnedHeadlessTrainingMetadata(options.owner, options.rootDirectory, options.placement, options.target, current);
+    const resourcePolicy = captureHeadlessTrainingPolicyOption(options, "resourcePolicy");
+    const metadata = composeOwnedHeadlessTrainingMetadata(options.owner, options.rootDirectory, options.placement, options.target, current, resourcePolicy);
     if (!current() || !await metadata.stillAllowed() || !current()) return;
-    const inputs = composeHeadlessTrainingPlanInputs(metadata.documents, metadata.rootDirectory, metadata.workspaces, metadata.authorization);
+    const inputs = composeHeadlessTrainingPlanInputs(metadata.documents, metadata.rootDirectory, metadata.workspaces, metadata.authorization, metadata.resourcePolicy);
     const compiled = await new PrepareHeadlessModelTrainingPlanUseCase({organizationId: metadata.target.scope.organizationId, inputs}).execute(request, {
       hostIncarnationId: metadata.target.hostIncarnationId,
       context: {organizationId: metadata.target.scope.organizationId, principalId: metadata.target.scope.principalId, workspaceId: metadata.target.scope.workspaceId},

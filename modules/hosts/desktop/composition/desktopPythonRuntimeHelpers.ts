@@ -129,6 +129,7 @@ export function resolveDesktopPythonRuntimeCommand(
 }
 
 export interface DesktopPythonRuntimeFeature {
+  createBoundedLocalTrainingPort?: import("../../../adapters/runtime/python").PythonRuntimeAdapterFoundation["createBoundedLocalTrainingPort"];
   bindHostAdmission?: (assertAccepting: () => void) => void;
   readStartupDiagnostics?: () => import("../../../contracts/runtime").PythonRuntimeStartupDiagnostics;
   supervisor: {

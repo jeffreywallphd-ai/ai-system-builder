@@ -1,3 +1,4 @@
+import type {HeadlessTrainingCancellationRequest, HeadlessTrainingCancellationResult} from "../../../contracts/headless/index.js";
 import { Agent, request } from "node:https";
 import {createHash, randomUUID} from "node:crypto";
 import type {HeadlessModelTaskCancellationRequest, HeadlessModelTaskCancellationResult} from "../../../contracts/headless/index.js";
@@ -58,6 +59,7 @@ const field = z.strictObject({ fieldId: workflowId, kind: z.enum(["text", "multi
   maximumLength: z.number().int().positive().optional(), options: z.array(workflowId).min(1).max(32).optional() });
 const resultValue = {
   "models.preview-source": z.unknown(),
+  "models.preview-training-inputs": z.unknown(),
   "models.task": z.unknown(),
   "models.training-task": z.unknown(),
   "models.review-training": z.unknown(),
@@ -136,13 +138,13 @@ const unavailable: ReadResult = { ok: false, code: deadlineCode };
 type AuthoringRequest = HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest;
 export type HeadlessPlanReviewForwardRequest = HeadlessPlanReviewAgentRequest & { readonly version: typeof HEADLESS_CONTRACT_VERSION };
 type ForwardRequest = HeadlessReadRequest | AuthoringRequest | HeadlessApprovedTurnRequest | HeadlessWindowRequest |
-  HeadlessModelTaskCancellationRequest |
+  HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest |
   HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest;
 const unknownWrite: HeadlessAuthoringWireResult = { ok: false, code: "headless.operation-unconfirmed" };
 const unknownTurn = { ok: false, code: "headless.operation-unconfirmed" } as const;
 export const MANAGED_HEADLESS_READS = ["host.describe", "templates.list", "systems.read", "plan.capabilities"] as const;
 type ForwardResult = ReadResult | HeadlessAuthoringWireResult | HeadlessApprovedTurnResult | HeadlessWindowResult |
-  HeadlessModelTaskCancellationResult |
+  HeadlessModelTaskCancellationResult | HeadlessTrainingCancellationResult |
   HeadlessPlanReviewAgentResult | HeadlessPlanStepResult | HeadlessLocalFileImportResult | HeadlessProviderFileImportResult;
 
 export function createManagedHeadlessMcpReadForwarder(configuration: {
@@ -152,7 +154,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   readonly workspaceId?: string;
 }, enableAuthoring = false, enableConsent = false, enableDelivery = false, enablePlanReview = false, enableModelTaskControl = false) {
   const {httpsOrigin, credential, organizationId, workspaceId} = configuration;
-  const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
+  const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
   if (typeof httpsOrigin !== "string" || httpsOrigin.length > 256 ||
       typeof credential !== "string" || credential.length < 1 || credential.length > 8_192 ||
       !/^[A-Za-z0-9._~+/=-]+$/.test(credential) ||
@@ -175,7 +177,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   // Each fixed POST independently prevents proxying and redirect following.
   const agent = new Agent({rejectUnauthorized: true, keepAlive: false, maxSockets: MAX_ACTIVE});
   const guard = (input: ForwardRequest) => {
-    if (input.operation === "models.cancel-download") return enablePlanReview && enableModelTaskControl && input.input.workspaceId === workspaceId;
+    if (input.operation === "models.cancel-download" || input.operation === "models.cancel-training") return enablePlanReview && enableModelTaskControl && input.input.workspaceId === workspaceId;
     if (input.operation === "data.prepare-provider-file" || input.operation === "data.prepare-local-file")
       return enablePlanReview && input.input.workspaceId === workspaceId;
     if (isPlanReview(input)) return enablePlanReview && input.target.workspaceId === workspaceId;
@@ -192,7 +194,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress: address, presentationAddress,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
-    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: false, enablePresentation: !enablePlanReview && enableConsent, allowApprovedSessionIds: false,
     headers, presentationHeaders, managedSemanticApply: true});
   return async (input: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
@@ -242,7 +244,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   const authorization = `Bearer ${credential}`;
   return createForwarder({address, authoringAddress, conversationAddress, presentationAddress, planReviewAddress, planStepAddress, modelTaskControlAddress,
     localFilePreviewAddress, providerFilePreviewAddress,
-    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enablePresentation,
     allowApprovedSessionIds: true});
 }
@@ -264,6 +266,8 @@ function createForwarder(options: {
   allowContextQuery?: boolean;
   allowModelDownload?: boolean;
   allowModelReferenceSave?: boolean;
+  allowModelTraining?: boolean;
+  allowModelTrainingSave?: boolean;
   agent: Agent | undefined; authorization: string; headers?: Readonly<Record<string, string>>;
   presentationHeaders?: Readonly<Record<string, string>>;
   enableAuthoring: boolean; enableConversation: boolean; enablePresentation: boolean;
@@ -285,15 +289,19 @@ function createForwarder(options: {
       } catch {return unavailable;}
     }
     let copiedInput = workflowRequest ?? suppliedInput;
-    if (copiedInput.operation === "models.cancel-download") {
+    if (copiedInput.operation === "models.cancel-download" || copiedInput.operation === "models.cancel-training") {
       if (!options.modelTaskControlAddress) return {ok: false, code: "headless.forbidden"};
-      const parsed = headless.readHeadlessModelTaskCancellationRequest(copiedInput, copiedInput.input.hostIncarnationId);
+      const training = copiedInput.operation === "models.cancel-training";
+      if (training && options.allowModelTraining !== true) return {ok: false, code: "headless.forbidden"};
+      const parsed = training ? headless.readHeadlessTrainingCancellationRequest(copiedInput, copiedInput.input.hostIncarnationId)
+        : headless.readHeadlessModelTaskCancellationRequest(copiedInput, copiedInput.input.hostIncarnationId);
       if (!parsed.ok) return parsed;
       if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
       active++;
       try {
         const {status, raw} = await sendRead(options.modelTaskControlAddress, agent, authorization, parsed.request, signal, headers);
-        const result = headless.readHeadlessModelTaskCancellationResult(raw, parsed.request.input);
+        const result = training ? headless.readHeadlessTrainingCancellationResult(raw, parsed.request.input)
+          : headless.readHeadlessModelTaskCancellationResult(raw, parsed.request.input);
         if (status === 200 && result.ok && !signal?.aborted) return result;
         if (!result.ok && ((status === 400 && (result.code === "headless.invalid-request" || result.code === "headless.unsupported-operation")) ||
             (status === 409 && result.code === "headless.host-changed"))) return result;
@@ -323,6 +331,11 @@ function createForwarder(options: {
       if (!copied.ok) return copied;
       copiedInput = copied.request;
     }
+    if (copiedInput.operation === "models.preview-training-inputs") {
+      const copied = headless.readHeadlessModelTrainingInputsRequest(copiedInput, copiedInput.input.hostIncarnationId);
+      if (!copied.ok) return copied;
+      copiedInput = copied.request;
+    }
     if (copiedInput.operation === "models.preview-source") {
       const copied = headless.readHeadlessModelSourcePreviewRequest(copiedInput, copiedInput.input.hostIncarnationId);
       if (!copied.ok) return copied;
@@ -339,7 +352,7 @@ function createForwarder(options: {
       copiedInput = copied.request;
     }
     const input = copiedInput;
-    if ((headless.isHeadlessModelTaskReadOperation(input.operation) || input.operation === "models.preview-source" || headless.isHeadlessModelReadOperation(input.operation) || headless.isHeadlessDataReadOperation(input.operation) || headless.isHeadlessContextReadOperation(input.operation) || input.operation === "context.task" || input.operation === "context.saved" || input.operation === "context.preview-query" || input.operation === "context.preview-rebuild") && !options.planReviewAddress) return {ok: false, code: "headless.forbidden"};
+    if ((headless.isHeadlessModelTaskReadOperation(input.operation) || input.operation === "models.preview-source" || input.operation === "models.preview-training-inputs" || headless.isHeadlessModelReadOperation(input.operation) || headless.isHeadlessDataReadOperation(input.operation) || headless.isHeadlessContextReadOperation(input.operation) || input.operation === "context.task" || input.operation === "context.saved" || input.operation === "context.preview-query" || input.operation === "context.preview-rebuild") && !options.planReviewAddress) return {ok: false, code: "headless.forbidden"};
     if (input.operation === "data.prepare-local-file" || input.operation === "data.prepare-provider-file") {
       const provider = input.operation === "data.prepare-provider-file";
       const previewAddress = provider ? options.providerFilePreviewAddress : options.localFilePreviewAddress;
@@ -380,7 +393,7 @@ function createForwarder(options: {
             allowDatasetResultSave: options.allowDatasetResultSave === true, allowContextPackGeneration: options.allowContextPackGeneration === true,
             allowContextRagGeneration: options.allowContextRagGeneration === true,
             allowContextResultSave: options.allowContextResultSave === true, allowContextQuery: options.allowContextQuery === true,
-            allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true });
+            allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true, allowModelTraining: options.allowModelTraining === true, allowModelTrainingSave: options.allowModelTrainingSave === true });
         if (status === 200 && result.ok)
           return result.value.expiresAt > Date.now() ? result : unknownWrite;
         if (status === 503 && !result.ok && result.code === "headless.not-started") return result;
@@ -417,7 +430,9 @@ function createForwarder(options: {
         return {ok: false, code: "headless.forbidden"};
       if (input.operation === "plan.submit" && input.proposal.requests.some(step =>
           step.operation === "models.download" && options.allowModelDownload !== true ||
-          step.operation === "models.save-download" && options.allowModelReferenceSave !== true))
+          step.operation === "models.save-download" && options.allowModelReferenceSave !== true ||
+          step.operation === "models.train" && options.allowModelTraining !== true ||
+          step.operation === "models.save-training" && options.allowModelTrainingSave !== true))
         return {ok: false, code: "headless.forbidden"};
       if (!options.allowDatasetResultSave && input.operation === "plan.submit" &&
           input.proposal.requests.some(step => step.operation === "data.save-prepared-dataset"))
@@ -513,6 +528,10 @@ function createForwarder(options: {
       if (input.operation === "models.review-download") {
         if (signal?.aborted) return unavailable;
         return headless.readHeadlessModelDownloadReviewResult(parsed.data, input.input);
+      }
+      if (input.operation === "models.preview-training-inputs") {
+        if (signal?.aborted) return unavailable;
+        return headless.readHeadlessModelTrainingInputsResult(parsed.data, input.input);
       }
       if (input.operation === "models.preview-source") {
         if (signal?.aborted) return unavailable;

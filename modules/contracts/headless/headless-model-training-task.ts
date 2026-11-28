@@ -76,6 +76,18 @@ export function readHeadlessTrainingTaskReadRequest(raw: unknown, host: Headless
   return {ok: true, request: Object.freeze(parsed.request) as HeadlessTrainingTaskReadRequest} as const;
 }
 
+export type HeadlessTrainingCancellationRequest = Omit<HeadlessTrainingTaskRequest, "operation"> & {
+  readonly operation: "models.cancel-training";
+};
+/** Dedicated mutation specialization; it cannot be used as a progress read. */
+export function readHeadlessTrainingCancellationRequest(raw: unknown, host: HeadlessHostIncarnationId) {
+  const parsed = readHeadlessTrainingTaskRequest(raw, host);
+  if (!parsed.ok) return parsed;
+  if (parsed.request.operation !== "models.cancel-training") return invalid;
+  Object.freeze(parsed.request.input.selection); Object.freeze(parsed.request.input);
+  return {ok: true, request: Object.freeze(parsed.request) as HeadlessTrainingCancellationRequest} as const;
+}
+
 /** Independently copy and correlate a finite reply before later policy waits. */
 export function readHeadlessTrainingTaskReadResult(raw: unknown,
   expected: HeadlessTrainingTaskReadRequest["input"]): HeadlessTrainingTaskReadResult {
@@ -97,6 +109,34 @@ export function readHeadlessTrainingTaskReadResult(raw: unknown,
     return {ok: true, operation: "models.training-task", value};
   } catch {return unavailable;}
 }
+
+export type HeadlessTrainingCancellationResult =
+  Extract<HeadlessTrainingTaskResult, {ok: true; operation: "models.cancel-training"}> |
+  Extract<HeadlessTrainingTaskResult, {ok: false}>;
+
+/** A lost or malformed mutation reply never proves the original worker stopped. */
+export function readHeadlessTrainingCancellationResult(raw: unknown,
+  expected: HeadlessTrainingTaskRequest["input"]): HeadlessTrainingCancellationResult {
+  const unconfirmed = {ok: false, code: "headless.operation-unconfirmed"} as const;
+  try {
+    const outer = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "operation", "value", "code"]);
+    if (outer.ok === false) {
+      return Object.keys(outer).length === 2 && ["headless.invalid-request", "headless.host-changed", "headless.forbidden",
+        "headless.unavailable", "headless.operation-unconfirmed"].includes(outer.code as string)
+        ? {ok: false, code: outer.code as Extract<HeadlessTrainingTaskResult, {ok: false}>["code"]} : unconfirmed;
+    }
+    if (outer.ok !== true || outer.operation !== "models.cancel-training" || Object.keys(outer).length !== 3) return unconfirmed;
+    const target = readHeadlessTrainingTaskRequest({version: HEADLESS_CONTRACT_VERSION,
+      operation: "models.cancel-training", input: expected}, expected.hostIncarnationId);
+    if (!target.ok) return unconfirmed;
+    const value = readHeadlessTrainingTaskValue(outer.value, true), selection = target.request.input.selection;
+    if (!value || !("cancellation" in value) || value.workspaceId !== target.request.input.workspaceId || (selection.kind === "task"
+      ? value.taskId !== selection.taskId
+      : value.plan.fingerprint !== selection.fingerprint || value.plan.step !== selection.step)) return unconfirmed;
+    return {ok: true, operation: "models.cancel-training", value};
+  } catch {return unconfirmed;}
+}
+
 export function readHeadlessTrainingTaskValue(raw: unknown, cancellation = false): HeadlessTrainingTaskValue | HeadlessTrainingCancellationValue | undefined {
   try {
     const value = exact(copyBoundedPassiveData(raw), ["workspaceId", "taskId", "plan", "state", "percent", "progress",

@@ -1,5 +1,21 @@
 # ADR-0049: Replaceable bounded local storage for approved training
 
+## Desktop integration of approved limits
+
+The Desktop Root now captures the approved adjustable limits once per app
+lifetime. It uses effective physical/constrained RAM and available disk to
+resolve finite defaults. Settings changes require restart. The same copied policy
+appears in input review and both approval channels, and is compared field by
+field during original metadata transactions. Its digest alone proves nothing.
+Missing policy/configuration refuses training while preserving other features.
+
+Root reuses the original runtime-task lifecycle before binding its bounded port.
+It never starts, adopts or retires an ordinary worker to obtain admission. The
+original App owner stages private inputs; original task status/cancel/current-file
+review and separately approved atomic Model Save retain custody and policy.
+The cooperative local storage assumption and protected-service deferral below
+remain unchanged. Controlled integration evidence is not physical qualification.
+
 - Status: accepted
 - Date: 2026-11-26
 - Authority: User directs a separate reusable protected-storage roadmap and

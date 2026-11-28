@@ -33,6 +33,42 @@ const grant: DesktopHeadlessReadGrant = {
   workspaceIds: [workspaceId], operations: HEADLESS_READ_OPERATIONS,
 };
 
+test("training inputs retain the original method, reply and every grant through bounded policy waits", async () => {
+  const target = {hostIncarnationId, workspaceId, model: {modelRecordId: "model.fixture", updatedAt: at},
+    dataset: {datasetId: "dataset.fixture", versionId: "version.fixture", versionDigest: "sha256:" + "a".repeat(64)}};
+  for (const mode of ["method", "reply", "earlier-grant", "capacity"] as const) {
+    let factorySettled = false, executeSettled = false, originalLive = true, calls = 0, observations = 0, allowedChecks = 0;
+    const originalReply: {ok: false; code: "headless.unavailable" | "headless.forbidden"} = {ok: false, code: "headless.unavailable"};
+    const owner = {async execute(_request: unknown, authority: {stillAllowed(): Promise<boolean>}) {
+      assert.equal(this, owner); calls++;
+      if (mode === "earlier-grant") originalLive = false;
+      for (let i = 0; i < (mode === "capacity" ? 70 : 20); i++) {
+        const allowed = await authority.stillAllowed(); allowedChecks++;
+        if (!allowed) {executeSettled = true; return originalReply;}
+      }
+      executeSettled = true; return originalReply;
+    }};
+    const currentGrant = (): DesktopHeadlessReadGrant => {
+      const first = observations++ === 0;
+      return {...grant, planReview: true, registeredClientId: hostIncarnationId,
+        isCurrent: () => !first || originalLive, isReadCurrent: () => true};
+    };
+    const read = composeDesktopHeadlessReads({hostIncarnationId, identity: grant,
+      workspaceRepository: {async readWorkspace() {return {workspaceId, organizationId, status: "active", displayName: "Synthetic", createdAt: at, updatedAt: at};}},
+      authorization: {async authorizeWorkspaceOperation({requiredScopes}) {
+        assert.ok(requiredScopes.includes("model:read") && requiredScopes.includes("artifact:read"));
+        if (mode === "method" && factorySettled) owner.execute = async () => assert.fail("Never adopt a replacement reader.");
+        if (mode === "reply" && executeSettled) originalReply.code = "headless.forbidden";
+      }}, getUseCases() {assert.fail("No system or runtime work.");}, isOpen: () => true,
+      async getTrainingInputs() {factorySettled = true; return owner;}});
+    const reply = await read(request("models.preview-training-inputs", target), async () => currentGrant());
+    assert.equal(calls, 1);
+    assert.deepEqual(reply, mode === "earlier-grant" || mode === "capacity" ? forbidden : {ok: false, code: "headless.unavailable"});
+    if (mode === "capacity") {assert.equal(observations, 65); assert.ok(allowedChecks > 16 && allowedChecks < 70);}
+    else if (mode !== "earlier-grant") assert.equal(allowedChecks, 20);
+  }
+});
+
 test("Desktop preparation previews keep the compiled command private and require a current planning grant", async () => {
   const source = {taskId: normalizeIngestionTaskId("task.preview"), fileId: normalizeIngestionTaskFileId("file.preview"), taskRevision: 3};
   const target = {hostIncarnationId, workspaceId, sources: [source],

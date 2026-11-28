@@ -1,3 +1,4 @@
+import type {HeadlessModelTrainingInputsValue} from "./headless-model-training-inputs";
 import type { SystemBuilderRecord, SystemBuilderRevisionId, SystemBuilderSystemId, SystemBuilderTemplateId } from "../system-builder";
 import type { WorkspaceId } from "../workspace";
 import type { ConversationTurnStatus } from "../conversations";
@@ -65,6 +66,7 @@ import type {HeadlessModelTaskValue, HeadlessModelDownloadReviewValue} from "./h
 import type {HeadlessTrainingTaskValue, HeadlessTrainingCompletionValue} from "./headless-model-training-task";
 
 export type HeadlessReadResult =
+  | {readonly ok: true; readonly operation: "models.preview-training-inputs"; readonly value: HeadlessModelTrainingInputsValue}
   | {readonly ok: true; readonly operation: "models.review-training"; readonly value: HeadlessTrainingCompletionValue}
   | {readonly ok: true; readonly operation: "models.training-task"; readonly value: HeadlessTrainingTaskValue}
   | {readonly ok: true; readonly operation: "models.review-download"; readonly value: HeadlessModelDownloadReviewValue}

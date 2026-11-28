@@ -1,3 +1,4 @@
+import type {HeadlessTrainingCancellationRequest} from "../../../contracts/headless/index.js";
 import { createHash } from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -51,7 +52,7 @@ function toolResult<T extends { ok: boolean }>(result:T) {
 
 async function invoke(request: HeadlessReadRequest | HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest |
   HeadlessApprovedTurnRequest | HeadlessWindowRequest | HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest |
-  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest,
+  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest,
   signal?: AbortSignal) {
   return toolResult(await forward?.(request, signal) ?? { ok: false, code: "headless.unavailable" });
 }
@@ -193,6 +194,8 @@ function addSystemBuilderTools(server: McpServer) {
   const allowContextQuery = enablePlanReview;
   const allowModelDownload = enablePlanReview;
   const allowModelReferenceSave = enablePlanReview;
+  const allowModelTraining = enablePlanReview;
+  const allowModelTrainingSave = enablePlanReview;
   const ingestionId = z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
   const localFileTarget = { taskId: ingestionId, fileId: ingestionId,
     taskRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) };
@@ -217,6 +220,32 @@ function addSystemBuilderTools(server: McpServer) {
   const savedContextReference = z.strictObject({workspaceId: z.string().min(1).max(128),
     contextId: z.string().uuid(), taskId: z.string().uuid(), kind: z.enum(["rag-database", "markdown-context-pack"]),
     artifactDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/)});
+  const trainingModelReference = z.strictObject({modelRecordId: z.string().refine(headless.isHeadlessModelRecordId),
+    updatedAt: z.string().refine(headless.isHeadlessModelTimestamp)});
+  const trainingDatasetReference = z.strictObject({datasetId: ingestionId, versionId: ingestionId,
+    versionDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/)});
+  const positiveInteger = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+  const nonnegativeNumber = z.number().min(0).max(Number.MAX_SAFE_INTEGER);
+  const trainingSettings = z.strictObject({trainingTask: z.string().min(1).max(128).describe("Use an app-supported task, such as llm-instruction."),
+    method: z.enum(["lora", "qlora", "full-finetune"]),
+    commonParameters: z.strictObject({numEpochs: positiveInteger.optional(), maxSteps: positiveInteger.optional(),
+      batchSize: positiveInteger.optional(), learningRate: nonnegativeNumber.optional(), weightDecay: nonnegativeNumber.optional(),
+      maxSequenceLength: positiveInteger.optional(), seed: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional()}),
+    advancedParameters: z.strictObject({gradientAccumulationSteps: positiveInteger.optional(), warmupSteps: z.number().int().min(0).optional(),
+      warmupRatio: z.number().min(0).max(1).optional(), schedulerType: z.string().max(64).optional(),
+      evalIntervalSteps: positiveInteger.optional(), checkpointIntervalSteps: positiveInteger.optional(), saveTotalLimit: positiveInteger.optional(),
+      mixedPrecision: z.enum(["no", "fp16", "bf16"]).optional(), gradientCheckpointing: z.boolean().optional(),
+      lora: z.strictObject({rank: positiveInteger.optional(), alpha: nonnegativeNumber.optional(), dropout: z.number().min(0).max(1).optional(),
+        targetModules: z.array(z.string().min(1).max(128)).min(1).max(32).optional()}).optional(),
+      quantization: z.strictObject({loadIn4Bit: z.boolean().optional(), loadIn8Bit: z.boolean().optional(),
+        bnb4BitQuantType: z.enum(["nf4", "fp4"]).optional(), bnb4BitComputeDtype: z.enum(["float16", "bfloat16", "float32"]).optional()}).optional()}).optional(),
+    validation: z.strictObject({enabled: z.boolean().optional(), expectedLoRA: z.boolean().optional(),
+      expectedRecurrentAdditions: z.boolean().optional(), taskTags: z.array(z.string().min(1).max(128)).min(1).max(32).optional()}).optional(),
+  }).refine(value => Boolean(headless.readHeadlessModelTrainingSettings(value)), "Invalid training settings.");
+  const trainingResourcePolicy = z.strictObject({schema: z.literal("headless-training-resource-policy-v1"),
+    memoryBytes: positiveInteger, maximumModelBytes: positiveInteger, maximumResultBytes: positiveInteger,
+    maximumDurationSeconds: z.number().int().min(1).max(86400), minimumFreeDiskBytes: positiveInteger,
+    policyDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/)}).refine(value => Boolean(headless.readHeadlessTrainingResourcePolicy(value)), "Invalid resource limits.");
   if (enablePlanReview) {
     const ownedModelSelection = z.discriminatedUnion("kind", [
       z.strictObject({kind: z.literal("task"), taskId: hostIncarnationId}),
@@ -232,9 +261,19 @@ function addSystemBuilderTools(server: McpServer) {
         input.hostIncarnationId as HeadlessHostIncarnationId);
       return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
     });
+    if (enableModelTaskControl) server.registerTool("aisb_cancel_model_training", {
+      description: "Request cancellation of one original assistant-owned training task by exact task or plan-step. Requires its original client/workspace and current Model/artifact permissions. Acknowledgement never proves worker shutdown or file cleanup. Observe original progress after uncertain replies; do not retry automatically. It starts no training, evaluates no model and grants no Save or publication.",
+      inputSchema: z.strictObject({...workspaceTarget, selection: ownedModelSelection}),
+      annotations: {readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false},
+    }, (input, context) => {
+      const parsed = headless.readHeadlessTrainingCancellationRequest({version, operation: "models.cancel-training", input},
+        input.hostIncarnationId as HeadlessHostIncarnationId);
+      return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+    });
     server.registerTool("aisb_model_workflow", {
-      description: "Inspect a Hugging Face source, poll original download/training progress, or review cached completion history by exact task or plan-step. For progress use training-task (models.training-task); for recorded training results use completed-training (models.review-training). Require the corresponding advertised operation and original plan-review client/workspace. Omitted training-review mode reads only the original settled cache. Explicit completed-training mode current-files observes existing settled candidate files through their original owner, with no cache fallback. It returns verified digests/counts/bytes and optional bounded reported execution facts; no private inventory locators. Neither mode polls/settles/starts training, evaluates a model or grants Save. It returns historical Model/Dataset/recipe/candidate references and optional previously recorded finite comparison marked measurement-only; it performs no scoring or quality test. Cached history keeps files/readiness/hardware/quality unchecked or unrecorded; current observation still grants no readiness, resource or quality proof. Saving needs separate approval. Polling sends no unsolicited messages to an idle model. Source inspection can contact Hugging Face with the configured credential; completed-download returns historical source metadata. No prompts, samples, paths, raw errors/logs, quality acceptance, new model/download, cancellation or registry save. Unknown grants no retry. Saved inventory stays in aisb_model_metadata.",
+      description: "Review exact saved training inputs and active limits with training-inputs (models.preview-training-inputs), inspect a Hugging Face source, poll original download/training progress, or review cached completion history by exact task or plan-step. For progress use training-task (models.training-task); for recorded training results use completed-training (models.review-training). Require the corresponding advertised operation and original plan-review client/workspace. Omitted training-review mode reads only the original settled cache. Explicit completed-training mode current-files observes existing settled candidate files through their original owner, with no cache fallback. It returns verified digests/counts/bytes and optional bounded reported execution facts; no private inventory locators. Neither mode polls/settles/starts training, evaluates a model or grants Save. It returns historical Model/Dataset/recipe/candidate references and optional previously recorded finite comparison marked measurement-only; it performs no scoring or quality test. Cached history keeps files/readiness/hardware/quality unchecked or unrecorded; current observation still grants no readiness, resource or quality proof. Saving needs separate approval. Polling sends no unsolicited messages to an idle model. Source inspection can contact Hugging Face with the configured credential; completed-download returns historical source metadata. No prompts, samples, paths, raw errors/logs, quality acceptance, new model/download, cancellation or registry save. Unknown grants no retry. Saved inventory stays in aisb_model_metadata.",
       inputSchema: z.strictObject({...workspaceTarget, selection: z.discriminatedUnion("kind", [
+        z.strictObject({kind: z.literal("training-inputs"), model: trainingModelReference, dataset: trainingDatasetReference}),
         z.strictObject({kind: z.literal("source"), modelId: z.string().min(3).max(193), revision: z.string().regex(/^[a-f0-9]{40}$/).optional()}),
         z.strictObject({kind: z.literal("task"), taskId: hostIncarnationId}),
         z.strictObject({kind: z.literal("plan-step"), fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
@@ -245,6 +284,11 @@ function addSystemBuilderTools(server: McpServer) {
       ])}),
       annotations: {...queryHints, openWorldHint: true},
     }, ({selection, ...target}, context) => {
+      if (selection.kind === "training-inputs") {
+        const parsed = headless.readHeadlessModelTrainingInputsRequest({version, operation: "models.preview-training-inputs",
+          input: {...target, model: selection.model, dataset: selection.dataset}}, target.hostIncarnationId as HeadlessHostIncarnationId);
+        return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+      }
       if (selection.kind === "completed-training") {
         const parsed = headless.readHeadlessTrainingCompletionRequest({version, operation: "models.review-training",
           input: {...target, selection: selection.task, ...(selection.mode ? {mode: selection.mode} : {})}}, target.hostIncarnationId as HeadlessHostIncarnationId);
@@ -400,6 +444,10 @@ function addSystemBuilderTools(server: McpServer) {
     z.strictObject({operation: z.literal("models.download"), idempotencyKey, name: z.string().min(1).max(160),
       sourceManifest: modelSourceManifest, allowedOrigins: z.array(z.string().url()).min(1).max(4),
       maximumDurationSeconds: z.number().int().min(1).max(3600), inferenceMode: z.enum(["text2text", "causal", "chat", "text-to-image"]).optional()}),
+    z.strictObject({operation: z.literal("models.train"), idempotencyKey, name: z.string().min(1).max(160),
+      model: trainingModelReference, dataset: trainingDatasetReference, training: trainingSettings, resourcePolicy: trainingResourcePolicy}),
+    z.strictObject({operation: z.literal("models.save-training"), idempotencyKey, name: z.string().min(1).max(160),
+      taskId: z.string().uuid(), candidateDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/)}),
     z.strictObject({operation: z.literal("models.save-download"), idempotencyKey, name: z.string().min(1).max(160),
       taskId: z.string().uuid(), sourceManifest: modelSourceManifest}),
     z.strictObject({operation: z.literal("context.query"), idempotencyKey, reference: savedContextReference.extend({kind: z.literal("rag-database")}),
@@ -440,7 +488,7 @@ function addSystemBuilderTools(server: McpServer) {
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -450,6 +498,29 @@ function addSystemBuilderTools(server: McpServer) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "models.train") {
+        const selected = {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId,
+          model: request.input.model, dataset: request.input.dataset};
+        const response = await forward?.({version, operation: "models.preview-training-inputs", input: selected}, signal);
+        if (!response?.ok || !("operation" in response) || response.operation !== "models.preview-training-inputs")
+          return toolResult(response?.ok ? unavailable : response ?? unavailable);
+        const current = headless.readHeadlessModelTrainingInputsValue(response.value, selected);
+        if (!current?.resourcePolicy || !isDeepStrictEqual(current.resourcePolicy, request.input.resourcePolicy))
+          return toolResult({ok: false, code: "headless.stale"});
+        continue;
+      }
+      if (request.operation === "models.save-training") {
+        const selected = {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId,
+          selection: {kind: "task" as const, taskId: request.input.taskId}, mode: "current-files" as const};
+        const response = await forward?.({version, operation: "models.review-training", input: selected}, signal);
+        if (!response?.ok || !("operation" in response) || response.operation !== "models.review-training")
+          return toolResult(response?.ok ? unavailable : response ?? unavailable);
+        const current = headless.readHeadlessTrainingCompletionResult(response, selected);
+        if (!current.ok || current.value.currentCandidate?.verification !== "sha256-current-local-v1" ||
+            current.value.currentCandidate.candidateDigest !== request.input.candidateDigest)
+          return toolResult({ok: false, code: "headless.stale"});
+        continue;
+      }
       if (request.operation === "models.download") {
         const selected = {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId,
           modelId: request.input.sourceManifest.source.modelId, revision: request.input.sourceManifest.source.revision};
@@ -606,7 +677,7 @@ function addSystemBuilderTools(server: McpServer) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {

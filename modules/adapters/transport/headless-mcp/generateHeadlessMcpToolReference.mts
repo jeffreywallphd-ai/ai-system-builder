@@ -41,7 +41,9 @@ export async function collectHeadlessMcpToolReference() {
     try {
       await client.connect(transport, { timeout: 10_000 });
       const listed = await client.listTools(undefined, { timeout: 10_000 });
-      if (listed.nextCursor !== undefined || listed.tools.length > 32) {
+      // The opted-in control catalog adds one distinct training cancellation
+      // tool without removing any established download or planning capability.
+      if (listed.nextCursor !== undefined || listed.tools.length > 33) {
         throw new Error("The finite MCP catalog exceeded its discovery bound.");
       }
       const names = new Set<string>();

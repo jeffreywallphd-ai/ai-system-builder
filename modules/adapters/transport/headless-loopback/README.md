@@ -1,5 +1,16 @@
 # Desktop headless loopback transport
 
+## Approved Desktop training
+
+The original plan-review client can read `models.preview-training-inputs`,
+submit an exact resource-bound `models.train` plan, run its approved step, read
+original progress/current files, and propose a separate `models.save-training`.
+Host, workspace, client and current business permission remain authoritative.
+`models.cancel-training` uses the separate model-task-control endpoint and its
+own closed request/reply codec. Acknowledgements prove no worker shutdown.
+The transport copies and correlates replies before final grant waits. Read
+requests cannot cancel; missing host handlers grant no fallback.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 The transport binds an OS-selected HTTPS port on 127.0.0.1 and generates a

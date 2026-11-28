@@ -1,5 +1,17 @@
 # Local desktop tools over MCP
 
+## Desktop training through existing tools
+
+`aisb_model_workflow` adds the strict `training-inputs` selector for an exact
+recorded Model timestamp and Dataset version/digest. Its resource policy is
+descriptive, not admission. Build-plan preparation independently rechecks every
+active policy field. Training requires that policy and its v15 preview; trained
+Save remains separately approved. Existing task/completed-training selectors use
+the original owner. `aisb_cancel_model_training` is available only in the existing
+opted-in model-task-control modes, alongside download cancellation. It does not
+prove worker cleanup. Managed schema discovery does not activate Managed training.
+Install the generated catalog and portable guide from this same revision.
+
 `aisb_present_in_window` accepts `show-model` with an exact `modelRecordId` and
 `modelUpdatedAt`. Both hosts require their current ModelRead and separate window
 lease. The strict SDK schema rejects paths, effect flags and malformed versions.

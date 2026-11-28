@@ -1,3 +1,4 @@
+import {readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellationResult} from "../index";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createWorkspaceId} from "../../workspace";
@@ -14,6 +15,14 @@ const request = () => ({version: HEADLESS_CONTRACT_VERSION, operation: "models.t
 const value = () => ({workspaceId: workspace, taskId: task, plan: {fingerprint: "a".repeat(64), step: 1}, state: "running", percent: 50,
   progress: {epoch: 1, totalEpochs: 2, batch: 2, totalBatches: 4}, resultReview: "not-ready", registration: "requires-separate-approval",
   runtimeReadiness: "not-checked", outputQuality: "not-evaluated"});
+
+test("dedicated cancellation request is immutable and refuses progress-read requests", () => {
+  const source = {...request(), operation: "models.cancel-training"};
+  const parsed = readHeadlessTrainingCancellationRequest(source, host); assert.ok(parsed.ok);
+  assert.ok(Object.isFrozen(parsed.request) && Object.isFrozen(parsed.request.input) && Object.isFrozen(parsed.request.input.selection));
+  source.input.selection.taskId = host; assert.equal(parsed.request.input.selection.kind === "task" && parsed.request.input.selection.taskId, task);
+  assert.equal(readHeadlessTrainingCancellationRequest(request(), host).ok, false);
+});
 
 test("training controls accept closed exact task and plan selectors without widening download controls", () => {
   const source = request(); const parsed = readHeadlessTrainingTaskRequest(source, host); assert.equal(parsed.ok, true);
@@ -225,4 +234,25 @@ test("cached completion rejects malformed, private, huge or credential-bearing m
     assert.deepEqual(readHeadlessTrainingCompletionResult({ok: false, code}, completionRequest().input), {ok: false, code});
   let reads = 0; const active = Object.defineProperty({...value.candidate}, "requestedName", {enumerable: true, get() {reads++; throw Error("PRIVATE");}});
   assert.equal(readHeadlessTrainingCompletionValue({...value, candidate: active}), undefined); assert.equal(reads, 0);
+});
+
+
+test("public training cancellation replies bind exact scope and retain uncertain shutdown", () => {
+  const target = request().input;
+  const reply = {ok: true, operation: "models.cancel-training", value: {...value(), cancellation: "requested-unconfirmed"}};
+  assert.deepEqual(readHeadlessTrainingCancellationResult(reply, target), reply);
+  const plan = {...target, selection: {kind: "plan-step" as const, fingerprint: "a".repeat(64), step: 1}};
+  assert.deepEqual(readHeadlessTrainingCancellationResult(reply, plan), reply);
+  const unconfirmed = {ok: false, code: "headless.operation-unconfirmed"};
+  for (const changed of [{...reply, operation: "models.training-task"}, {...reply, privatePath: "PRIVATE"},
+    {...reply, value: {...reply.value, taskId: host}}, {...reply, value: {...reply.value, workspaceId: "workspace.foreign"}},
+    {...reply, value: {...reply.value, cancellation: "stopped"}}, {...reply, value: {...reply.value, ioClosed: true}},
+    {ok: false, code: "headless.unavailable", error: "PRIVATE"}])
+    assert.deepEqual(readHeadlessTrainingCancellationResult(changed, target), unconfirmed);
+  assert.deepEqual(readHeadlessTrainingCancellationResult(reply, {...plan, selection: {...plan.selection, step: 2}}), unconfirmed);
+  let getters = 0;
+  assert.deepEqual(readHeadlessTrainingCancellationResult({get ok() {getters++; return true;}}, target), unconfirmed);
+  assert.equal(getters, 0);
+  for (const code of ["headless.forbidden", "headless.unavailable", "headless.operation-unconfirmed"])
+    assert.deepEqual(readHeadlessTrainingCancellationResult({ok: false, code}, target), {ok: false, code});
 });
