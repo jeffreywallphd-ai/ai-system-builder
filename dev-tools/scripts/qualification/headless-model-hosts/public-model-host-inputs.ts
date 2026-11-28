@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, open, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { types } from "node:util";
-import { BOUNDED_TRAINING_CPU_ENVIRONMENT, GENERATED_TINY_MODEL_INPUT_FILES, QUALIFIED_TRAINING_PYTHON_SHA256 } from "../headless-training/bounded-training-feature-profile";
+import { BOUNDED_TRAINING_CPU_ENVIRONMENT, boundedTrainingTempParent, GENERATED_TINY_MODEL_INPUT_FILES, QUALIFIED_TRAINING_PYTHON_SHA256 } from "../headless-training/bounded-training-feature-profile";
 
 const MiB = 1024 ** 2;
 const names = Object.freeze(Object.keys(GENERATED_TINY_MODEL_INPUT_FILES).sort());
@@ -57,6 +57,11 @@ export async function readPinnedPublicModelHostInputs(environment: NodeJS.Proces
   need(typeof environment.ASB_HEADLESS_TRAINING_TEST_INPUT === "string");
   const model = await readVerifiedModelHostFiles(environment.ASB_HEADLESS_TRAINING_TEST_INPUT, GENERATED_TINY_MODEL_INPUT_FILES);
   return { python, model };
+}
+
+/** Check the established short Windows parent before allocating the owned fixture. */
+export async function publicModelHostTemporaryParent(localAppData: unknown): Promise<string> {
+  return plainPath(boundedTrainingTempParent(localAppData), true);
 }
 
 async function plainPath(raw: unknown, directory: boolean) {

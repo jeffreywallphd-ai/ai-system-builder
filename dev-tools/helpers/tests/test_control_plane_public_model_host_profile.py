@@ -18,6 +18,7 @@ class PublicModelHostProfileTests(unittest.TestCase):
         rows = self.select(catalog.PUBLIC_MODEL_HOST_PROFILE_SCOPE)
         self.assertIn("headless-public-model-host-inputs-unit", rows)
         self.assertIn("headless-public-model-host-types", rows)
+        self.assertIn("headless-public-model-host-trial-unit", rows)
         for path in catalog.PUBLIC_MODEL_HOST_PROFILE_TESTS:
             self.assertIn(path, rows["headless-public-model-host-inputs-unit"]["argv"])
         for path in catalog.PUBLIC_MODEL_HOST_PROFILE_CODE + catalog.PUBLIC_MODEL_HOST_PROFILE_TESTS:
@@ -26,7 +27,8 @@ class PublicModelHostProfileTests(unittest.TestCase):
         self.assertIn("test_control_plane_headless_training_trial.", rows["control-plane"]["argv"])
         for name in ("focused-tests", "headless-training-bounded-feature", "headless-bounded-text-feature", "completion-all", "completion-standardande2e"):
             self.assertNotIn(name, rows)
-        self.assertNotIn("headless-public-model-host-execution", {c["id"] for c in catalog.definitions(self.root)})
+        self.assertNotIn("headless-public-model-host-desktop", rows)
+        self.assertIn("headless-public-model-host-desktop", {c["id"] for c in catalog.definitions(self.root)})
 
     def test_unknown_explicit_generic_and_partial_controller_scopes_keep_fallback(self):
         scope = catalog.PUBLIC_MODEL_HOST_PROFILE_SCOPE

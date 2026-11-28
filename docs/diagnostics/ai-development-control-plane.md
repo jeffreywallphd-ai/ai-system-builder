@@ -3968,12 +3968,23 @@ inert input handling and compile the prospective public Desktop training/current
 result/separate-Save driver. The unchanged generated Tiny/runtime pins are shared
 with the existing explicit runners. The finite controller route retains original
 training-trial guard compatibility and generic fallback for missing/unknown data.
-These checks cannot start a model, worker or installer. No new actual-execution
-check is registered. The driver switch is an accidental-execution guard, not
-permission; obtain separate current-source reviewed execution admission first.
+These checks cannot start a model, worker or installer. The fixed
+`headless-public-model-host-desktop` check is explicit-only and uses
+`public_model_host_trial.py`. The driver switch is an accidental-execution guard,
+not permission; obtain separate current-source reviewed execution admission first.
 The closed runtime environment drops credentials, foreign caches and older
 controlled-success scenarios. Terminal diagnostics retain only finite operation
 and original cleanup facts in create-only records (64 records, 2 KiB each).
 Failure preserves its original stage; timeout or absent/partial evidence stays
 unknown. See the qualification fixture README for scope, bounded CPU settings
 and pending actual host/model/cleanup evidence. Accepted accuracy tests remain closed.
+
+The initial public Desktop trial uses one current-source authorization and a
+create-only consumed marker. It verifies the completed independent admission
+review, exact active Task79 Work, retained historical receipt declarations and
+free-space reserve before its fixed command. The original worker keeps the app's
+finite native resource policy; outer execution is capped at 690 seconds.
+Exactly one new bounded terminal observation plus stable Source and confirmed
+original shutdown/root removal is required. Missing or failed proof stays
+unqualified and does not rearm the slot. Historical internal training markers
+remain untouched. Source changes select inert trial tests, never this actual run.

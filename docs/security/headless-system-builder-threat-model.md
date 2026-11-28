@@ -4396,8 +4396,22 @@ output. The 64-record/2-KiB bounds refuse overflow without replacing history.
 Unknown closure stays false; absent, partial or timed-out records grant no pass
 or retry authority. Diagnostic writes retain ADR49 cooperative filesystem trust.
 
-The enable switch grants no authorization and no real-execution check is added.
-Require separate reviewed current-source execution admission before model effects.
+The enable switch grants no authorization. The actual fixed Desktop check is
+explicit-only and requires separate reviewed current-source admission before model effects.
 Inert unit/types checks do not qualify model execution, an actual approval popup,
 Managed PostgreSQL/model isolation, paired results, Task79 or parent closure. ADR49
 cooperative storage and the separate protected-service roadmap remain unchanged.
+
+The initial public trial's closed authorization binds one Source, the completed
+separate admission review, one active exact Task79 Work and fixed limits/retained
+receipt declarations. No executable command, arbitrary profile or repeat count is
+accepted. Its exclusive consumed marker survives failure and interruption.
+Missing settings refuse before consumption; immutable model/Python pins are
+verified before model effects. The original fixture uses a verified short local
+temporary parent and contains runtime caches and temporary files. Historical
+roots and consumed markers are never adopted, inspected, mutated or released.
+Original native worker limits remain, with a 690-second outer command cap.
+Qualification additionally requires current stable Source and one closed fresh
+terminal record with original shutdown and root removal confirmed. Partial,
+missing or uncertain proof cannot supply a pass or another attempt. Inert guard
+and routing tests exercise these denials without a real command or model.

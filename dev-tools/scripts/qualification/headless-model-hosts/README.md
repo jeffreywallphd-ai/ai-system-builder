@@ -17,8 +17,8 @@ hostile same-account fence or protected-service guarantee.
 accidental-execution switch, `ASB_RUN_PUBLIC_MODEL_HOST_QUALIFICATION=1`, is not
 authorization. Do not run the script until a separate current-source execution
 Work, independent review and the applicable bounded attempt admission are in
-place. No real-execution check is registered by this source-only change. Source
-and type checks cannot start a model, worker or dependency installer.
+place. The fixed `headless-public-model-host-desktop` check is explicit-only.
+Source and type checks cannot start a model, worker or dependency installer.
 
 The prospective driver runs the production Desktop composition in a Node-owned
 test process. It restores native runtime transport after the shared supplier
@@ -56,3 +56,32 @@ training/current-result/Save execution, real generated text, download, Managed
 PostgreSQL/model isolation and paired model-result journeys remain pending under
 Task79. Existing Model accuracy results stay closed. Final whole-system testing
 remains after all roadmap increments are implemented.
+
+## Initial Desktop trial admission
+
+`public_model_host_trial.py` accepts no arguments or caller-supplied commands.
+It requires the separately completed/reviewed current-source admission Work,
+one active exact Task79 qualification Work and a closed one-use authorization.
+The initial public workflow trial follows the approved roadmap's testing scope;
+it cannot retarget or rearm the consumed historical internal training admission.
+Missing input settings refuse before consumption. Model and Python bytes are
+checked by the driver before model effects. The driver verifies the established
+short local Windows temporary parent before allocating its original fixture.
+
+The marker is created exclusively before the fixed Node command. A stopped,
+failed or unknown run cannot rearm it. The controller bounds outer execution to
+690 seconds and bounded output. The production worker keeps its original native
+Job, process and task limits. The app's 2 GiB training policy also caps its Job at
+2 GiB, within the existing 4 GiB ceiling. Temporary/copy/result storage stays with
+the new original owners. Conservative 32 MiB declarations for each of the seven
+historical receipt slots remain charged, plus 32 MiB for the new slot and a
+128 MiB free reserve. These are logical test reservations, not measured old-tree
+sizes or an operating-system quota. No historical tree is inspected or released.
+
+Qualification requires a stable Source, successful fixed command and exactly
+one new valid terminal record with original shutdown and root removal confirmed.
+Missing, malformed, partial, failed or timeout evidence cannot pass. The bounded
+authorization, consumed marker, result and diagnostic remain as audit evidence.
+Only actual separate execution supplies actual public training evidence; these
+inert admission tests supply none. Model accuracy and external supplier checks
+are outside this trial.

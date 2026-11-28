@@ -1491,7 +1491,9 @@ MANAGED_CONVERSATION_REQUIRED = (
 )
 
 
-# Inert preparation only. Actual public model execution is not registered here.
+# Source edits select inert checks. Actual public execution is explicit-only.
+PUBLIC_MODEL_HOST_TRIAL_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_trial.py"
+PUBLIC_MODEL_HOST_TRIAL_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_host_trial.py"
 PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
@@ -1505,6 +1507,8 @@ PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
     'dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py',
     'docs/diagnostics/ai-development-control-plane.md',
     'docs/security/headless-system-builder-threat-model.md',
+    PUBLIC_MODEL_HOST_TRIAL_GUARD,
+    PUBLIC_MODEL_HOST_TRIAL_TEST,
 )
 PUBLIC_MODEL_HOST_PROFILE_CODE = (
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
@@ -1525,9 +1529,24 @@ PUBLIC_MODEL_HOST_PROFILE_REQUIRED = (
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
     'dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py',
     'dev-tools/helpers/tests/test_control_plane_focused.py',
+    PUBLIC_MODEL_HOST_TRIAL_GUARD,
+    PUBLIC_MODEL_HOST_TRIAL_TEST,
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-public-model-host-desktop": {
+        "sources": (PUBLIC_MODEL_HOST_TRIAL_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
+        "interpreter": "python",
+        "command": (PUBLIC_MODEL_HOST_TRIAL_GUARD,),
+        "timeout": 720,
+    },
+    "headless-public-model-host-trial-unit": {
+        "automatic_sources": (PUBLIC_MODEL_HOST_TRIAL_GUARD, PUBLIC_MODEL_HOST_TRIAL_TEST),
+        "automatic_required_files": (PUBLIC_MODEL_HOST_TRIAL_GUARD, PUBLIC_MODEL_HOST_TRIAL_TEST) + PUBLIC_MODEL_HOST_PROFILE_REQUIRED,
+        "sources": PUBLIC_MODEL_HOST_PROFILE_SCOPE,
+        "interpreter": "python",
+        "command": (PUBLIC_MODEL_HOST_TRIAL_TEST,),
+    },
     "headless-public-model-host-inputs-unit": {
         "automatic_sources": PUBLIC_MODEL_HOST_PROFILE_CODE + PUBLIC_MODEL_HOST_PROFILE_TESTS,
         "automatic_required_files": PUBLIC_MODEL_HOST_PROFILE_REQUIRED,

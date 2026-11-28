@@ -11,7 +11,7 @@ import { composeDesktopHost } from "../../../../modules/hosts/desktop/compositio
 import { trainingPublicFixture } from "../../../../modules/hosts/shared/composition/tests/headless-model-training-public-fixture";
 import { createLocalModelRegistryAdapter } from "../../../../modules/adapters/persistence/model";
 import { HEADLESS_TRAINING_RESOURCE_SETTINGS as keys } from "../../../../modules/contracts/settings";
-import { PUBLIC_MODEL_HOST_CPU_LIMITS as limits, closePublicModelHostFixture, publicModelHostEnvironment, preparePublicModelHostObservation,
+import { PUBLIC_MODEL_HOST_CPU_LIMITS as limits, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent, preparePublicModelHostObservation,
   readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage } from "./public-model-host-inputs";
 
 let stage: PublicModelHostStage = "admission";
@@ -37,6 +37,8 @@ async function main() {
   let client: Client | undefined;
   try {
     stage = "fixture";
+    const temporaryParent = await publicModelHostTemporaryParent(process.env.LOCALAPPDATA);
+    set("TEMP", temporaryParent); set("TMP", temporaryParent);
     const f = await trainingPublicFixture(close => cleanup.push(close), true);
     // That shared fixture substitutes supplier fetches. Restore native transport
     // before the real original Python client is composed; provider IO is denied
