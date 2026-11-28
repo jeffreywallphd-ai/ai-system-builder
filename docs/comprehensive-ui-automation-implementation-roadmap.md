@@ -3,7 +3,7 @@
 # Comprehensive Functional UI Automation Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-11-06T13:01:04Z`
+- Updated: `2026-11-28T13:37:57Z`
 
 ## Objective
 
@@ -96,7 +96,7 @@ Both options cover the current mounted functionality and require tests, executio
 | --- | --- | --- | --- |
 | 1: Data, Context and AI preparation journeys | Deliver a source-linked UI coverage ledger with its first full daily-workflow consumers: create/select a workspace, acquire and inspect source data, prepare and curate a dataset, create and use Context artifacts, manage models, and exercise supported training/image review and recovery. Write and execute the tests, then repair reproduced in-scope defects. | None | `implemented-pending-qualification` |
 | 2: Assets to useful compositions and published runtimes | Protect the complete supported asset-authoring and system-building user journey on both hosts. Build meaningful multi-component systems through the actual current modal/click editor, preserve configuration and immutable versions, build/publish exact revisions and exercise the currently mounted controlled-conversation runtime. Execute tests and repair identified defects. | daily-data-and-ai-journeys | `implemented-pending-qualification` |
-| 3: Operational recovery and complete UI coverage qualification | Complete cross-surface settings, secret-safe configuration, security status/denial, notifications, runtime controls, accessibility, startup/responsiveness and contributor review UI coverage. Run the complete declared current UI matrix, repair remaining in-scope defects, reconcile every supported capability and perform the final applicable repository gates without requiring unrelated owner-roadmap closure. | daily-data-and-ai-journeys, asset-to-published-system-journeys | `verifying` |
+| 3: Operational recovery and complete UI coverage qualification | Complete cross-surface settings, secret-safe configuration, security status/denial, notifications, runtime controls, accessibility, startup/responsiveness and contributor review UI coverage. Run the complete declared current UI matrix, repair remaining in-scope defects, reconcile every supported capability and perform the final applicable repository gates without requiring unrelated owner-roadmap closure. | daily-data-and-ai-journeys, asset-to-published-system-journeys | `implementing` |
 
 ## Increment 1: Data, Context and AI preparation journeys
 
@@ -106,7 +106,7 @@ Both options cover the current mounted functionality and require tests, executio
 
 Deliver a source-linked UI coverage ledger with its first full daily-workflow consumers: create/select a workspace, acquire and inspect source data, prepare and curate a dataset, create and use Context artifacts, manage models, and exercise supported training/image review and recovery. Write and execute the tests, then repair reproduced in-scope defects.
 
-### Work packages
+### Stories
 
 - **Coverage ledger and real data acquisition** (`bounded-ledger-and-first-data-journeys`): Extend existing Node/Vitest/Playwright and owned host fixtures with a finite capability/scenario manifest, scoped setup/teardown and safe reports, delivered with workspace and actual file acquisition/browse/decoder/export first consumers.
 - **Preparation, curation and Context roundtrips** (`dataset-and-context-roundtrips`): Cover current task/input/method/output-shape combinations and a real UI review/save/reopen lifecycle with exact data/lineage oracles; cover manual/source Context and RAG controls and persistence using bounded synthetic material and explicit fixture/runtime labels.
@@ -161,7 +161,7 @@ Revert the coherent tested harness/feature correction at its owning layer while 
 
 Protect the complete supported asset-authoring and system-building user journey on both hosts. Build meaningful multi-component systems through the actual current modal/click editor, preserve configuration and immutable versions, build/publish exact revisions and exercise the currently mounted controlled-conversation runtime. Execute tests and repair identified defects.
 
-### Work packages
+### Stories
 
 - **Import, Studio, Saved and customized copies** (`asset-import-studio-and-customization`): Reuse existing Assets drivers for starter/package inspection/install, inert resource editing, Studio save/review/publish/Saved reopening and exact Foundation/imported customization, extending missing negative and stale-response paths without activating authored code.
 - **Useful multi-component construction and Manage** (`useful-scratch-systems-and-management`): Reuse and expand request-intake, operations-dashboard and conversation-interface construction from an empty workspace, with explicit properties/styles, nested slots, current Add/Move controls, undo/redo, save/reopen, search/duplicate/archive/restore and explicit migration behavior.
@@ -213,17 +213,32 @@ Revert the scoped tested authoring/lifecycle corrections and harness extension w
 ## Increment 3: Operational recovery and complete UI coverage qualification
 
 - Id: `operational-ui-and-coverage-qualification`
-- Status: `verifying`
+- Status: `implementing`
 - Dependencies: `daily-data-and-ai-journeys`, `asset-to-published-system-journeys`
 
 Complete cross-surface settings, secret-safe configuration, security status/denial, notifications, runtime controls, accessibility, startup/responsiveness and contributor review UI coverage. Run the complete declared current UI matrix, repair remaining in-scope defects, reconcile every supported capability and perform the final applicable repository gates without requiring unrelated owner-roadmap closure.
 
-### Work packages
+### Stories
 
 - **Settings, identity, runtime and background task recovery** (`operational-controls-and-safe-faults`): Test actual mounted settings save/clear/restart and synthetic secret controls; thin security status/rendered auth denials; all task notification families; explicit runtime readiness/control, reconnect, refused cancellation and safe memory-shortfall messages.
 - **Keyboard, focus, reflow and bounded responsiveness** (`cross-surface-accessibility-and-responsiveness`): Apply reusable accessibility assertions to every critical reachable form/dialog/tab/tree/menu and actual native zoom where available, while separating cold startup, UI input-to-paint and long inference timing under predeclared source/environment/workload observations.
 - **Contributor review UI and reliable evidence reporting** (`review-site-and-evidence-admission`): Preserve read-only review sorting/status/work-item/theme/refresh behavior and extend finite scenario admission, safe logs, interruption-safe owned runs, accurate skip/block/failure statuses and missing-evidence rerun selection.
 - **Run the complete declared UI matrix and fix remaining defects** (`final-ui-defect-repair-and-qualification`): For each reproduced in-scope defect, identify the owning current contract and user-visible oracle, add a red regression when practical, fix the owning layer, rerun the exact regression and relevant cross-host journey, and document the resulting behavior. Preserve first failures and every retry; skips/quarantine never count as required passes. Reconcile every one of the 39 discovery families and all actual supported actions to current applicable tests, then run the final scoped host matrix, required aggregate and repository gates once after implementation is ready. Use focused tests within coherent chunks, current executed receipts and genuine separate-invocation review; release every live source claim before an exact-owned-change local checkpoint commit. Keep parent qualification pending as appropriate; a checkpoint grants no push, main advancement or release authority.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Settings, identity, runtime and background task recovery**: 2 of 2 tasks complete
+  - Reliable settings and secret-safe recovery (`settings-save-and-query-recovery`): complete
+  - Operational controls, task notifications and shell recovery (`operational-task-and-shell-coverage`): complete
+- **Keyboard, focus, reflow and bounded responsiveness**: 1 of 1 tasks complete
+  - Accessible UI and startup observations (`accessible-host-observation-definitions`): complete
+- **Contributor review UI and reliable evidence reporting**: 1 of 1 tasks complete
+  - Read-only review UI and reliable test reporting (`review-site-and-run-evidence-recovery`): complete
+- **Run the complete declared UI matrix and fix remaining defects**: 1 of 2 tasks complete
+  - Complete coverage map and final qualification readiness (`coverage-census-and-qualification-readiness`): complete
+  - Prepare focused paired model workflow journeys (`prepare-paired-model-qualification-journeys`): planned
 
 ### Deliverables
 

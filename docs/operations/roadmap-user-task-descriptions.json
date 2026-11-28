@@ -1450,6 +1450,168 @@
           "No completed model accuracy test will be repeated."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "operational-controls-and-safe-faults",
+      "source_definition_digest": "513c2e90c1b3fbb4fb2a949ac0d3ba7aa1172f4c9f1e02413ec2b0637775dbc0",
+      "user_description": {
+        "title": "Test settings and task recovery",
+        "purpose": "Test the controls used to set up the app and recover from a failed task.",
+        "scope": [
+          "Check settings save, clear and restart with synthetic secret values.",
+          "Check Security messages, reconnect, unavailable runtimes and refused cancellation.",
+          "Check notifications for every task type and safe memory-shortfall messages."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "cross-surface-accessibility-and-responsiveness",
+      "source_definition_digest": "24547f25456c6f352a1711d4f4ed069bc7aab53ca0de8917085da1700e6db9b3",
+      "user_description": {
+        "title": "Check keyboard access and responsiveness",
+        "purpose": "Check accessible controls and measured app startup and interaction behavior.",
+        "scope": [
+          "Check reachable forms, dialogs, tabs, trees and menus with reusable automated assertions.",
+          "Check supported native zoom where available.",
+          "Measure startup, screen updates and inference separately under declared profiles."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "review-site-and-evidence-admission",
+      "source_definition_digest": "ceb98d82bd2c761f1ed9f0a79bef7e5c8debc15a09fa533988f420f769a6843e",
+      "user_description": {
+        "title": "Keep the review site and test records reliable",
+        "purpose": "Check read-only review pages and accurate, bounded test records.",
+        "scope": [
+          "Preserve roadmap order, statuses, work items, themes and refresh behavior.",
+          "Check admitted scenarios, safe logs and restart after interrupted owned tests.",
+          "Keep failed, skipped and missing evidence distinct. Rerun only the checks that still need evidence."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "final-ui-defect-repair-and-qualification",
+      "source_definition_digest": "777e9e82ad8ccbd9e87c2254b506851a4253f85a28012fb0fbb00d4ba8beaed0",
+      "user_description": {
+        "title": "Finish UI tests and fix defects",
+        "purpose": "Check supported features through current UI tests and repair the defects they expose.",
+        "scope": [
+          "Map all 39 existing workflow families and supported actions to meaningful tests.",
+          "For each defect, identify its owner, add a regression, fix it and rerun the related tests.",
+          "Preserve first failures and every retry. A skipped test cannot count as passed.",
+          "Commit focused, tested and independently reviewed changes. Keep full host and repository testing at the final boundary.",
+          "This work does not approve a release or close unrelated roadmap qualification gaps."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "settings-save-and-query-recovery",
+      "source_definition_digest": "bf8ec5fd9444bc09252152a9eb108a0e48d8b0c43f3d5fb83551d8136146ddf8",
+      "user_description": {
+        "title": "Keep settings saves and retries reliable",
+        "purpose": "Check committed settings, drafts, repeated requests and safe failure messages.",
+        "scope": [
+          "Test with synthetic local settings and secret values.",
+          "Keep successful saves distinct from failed refreshes and do not repeat a mutation.",
+          "Check exact ownership and record focused test and review results."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "operational-task-and-shell-coverage",
+      "source_definition_digest": "b8a53b5a8853fd79d0a0b9b675a52ca0c869801215b7ee531d6d2d4d57b909ac",
+      "user_description": {
+        "title": "Test app controls and task notifications",
+        "purpose": "Cover the mounted Security, runtime, workspace, shell and task controls.",
+        "scope": [
+          "Check the owning UI and transport tests and exact host test definitions.",
+          "Repair reproduced supported defects. Local fixtures do not prove actual host authorization."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "accessible-host-observation-definitions",
+      "source_definition_digest": "f62a0aa691402407a97e5a530c9415ecf50681d5b807f92ba3527cd24523b6b9",
+      "user_description": {
+        "title": "Prepare accessibility and startup checks",
+        "purpose": "Add meaningful accessibility assertions and declared startup workloads.",
+        "scope": [
+          "Check setup and deterministic test expectations with focused tests.",
+          "Run actual Desktop and Chrome observations separately. Definitions alone do not pass those checks."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "review-site-and-run-evidence-recovery",
+      "source_definition_digest": "61315d52d6261c2d0b59435ded02440174eafc29451816656930116249b3dfc3",
+      "user_description": {
+        "title": "Test review pages and safe test recovery",
+        "purpose": "Check read-only review behavior and truthful reporting after failures or interruptions.",
+        "scope": [
+          "Cover ordering, statuses, work items, evidence links, themes and refresh.",
+          "Keep reports bounded and check safe errors, owned cleanup and restart.",
+          "These focused checks do not close parent roadmap qualification."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "coverage-census-and-qualification-readiness",
+      "source_definition_digest": "d1656623deda72e96243054330137f054080f30f438a21f4f90407b752df18b1",
+      "user_description": {
+        "title": "Map coverage and prepare final checks",
+        "purpose": "Link all 39 existing workflow families and mounted actions to meaningful tests and host profiles.",
+        "scope": [
+          "Keep missing, failed and unrun checks visible.",
+          "Repair scoped defects and prepare documentation for the final named host and combined tests.",
+          "Final controlled qualification remains pending until it runs successfully."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "prepare-paired-model-qualification-journeys",
+      "source_definition_digest": "a0d358a2238627650c7f36632b4e2ec99d099fc8ecb6f4cadbc0f661117b495b",
+      "user_description": {
+        "title": "Prepare focused paired model workflow journeys",
+        "purpose": "Create focused tests that connect an AI client to the real app and check complete model workflows.",
+        "scope": [
+          "Cover original public download, bounded Tiny training, progress, controlled evaluation results and exact saved replies.",
+          "Reuse the completed Model display and its consent and revoke controls.",
+          "Check replay, lost replies, refused resources, separate Save approval and original worker, I/O, app and profile cleanup.",
+          "Use only the already authorized fixtures and limits. Do not run model accuracy tests or image models.",
+          "Agent work. No action needed. The real execution checks remain pending under the Headless final qualification task."
+        ]
+      }
     }
   ]
 }
