@@ -409,3 +409,11 @@ cache returns `headless.source-not-ready`. A missing configured original reader
 has no progress/runtime/file/provider fallback. Production Root activation,
 Native execution, retained output/Save and real-host qualification are separate.
 Generate/install the complete portable tool reference with the matching skill.
+
+The Managed public training connection shares the Desktop resource snapshot and
+original bounded owners. Input factories and the Model registry pin the original
+organization; trusted runtime configuration receives no request data. Current
+organization/workspace permissions, exact resource fields and browser/chat
+consent fence every stage. Result saving is a separate exact approved step.
+Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
+pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.

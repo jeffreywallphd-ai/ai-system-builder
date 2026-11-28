@@ -402,3 +402,11 @@ Save, replay, original cancellation and current-permission denial. See the
 [headless client guide](../../../../docs/diagnostics/headless-client-skill.md).
 Controlled source bytes provide software feature evidence only; actual provider,
 paired-app and resource qualification remain separate.
+
+The Managed public training connection shares the Desktop resource snapshot and
+original bounded owners. Input factories and the Model registry pin the original
+organization; trusted runtime configuration receives no request data. Current
+organization/workspace permissions, exact resource fields and browser/chat
+consent fence every stage. Result saving is a separate exact approved step.
+Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
+pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.

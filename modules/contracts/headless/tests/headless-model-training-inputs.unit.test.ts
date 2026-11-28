@@ -30,7 +30,11 @@ test("training input selection is a detached exact model revision and immutable 
   assert.deepEqual(parsed.request, f.request); assert.notEqual(parsed.request.input.model, f.request.input.model);
   f.request.input.dataset.versionId = normalizeDatasetVersionId("version.changed");
   assert.equal(parsed.request.input.dataset.versionId, "version.synthetic");
-  assert.equal(parseHeadlessReadRequest({...f.request, input: f.input}, f.host).ok, false, "The standalone private codec does not activate public read support.");
+  const publicRead = parseHeadlessReadRequest({...f.request, input: f.input}, f.host);
+  assert.ok(publicRead.ok, "Approved public training input metadata uses the same closed request codec.");
+  assert.deepEqual(publicRead.request.input, f.input);
+  assert.equal(parseHeadlessReadRequest({...f.request, input: {...f.input, approved: true}}, f.host).ok, false,
+    "Public metadata parsing never accepts a permission grant.");
 });
 
 test("training input requests reject hidden paths/powers, malformed versions and active values without invoking getters", () => {

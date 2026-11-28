@@ -114,7 +114,9 @@ after restart. Host assembly must show and bind exact active limits through
 proposal, approval and execution, refuse mismatches and keep original custody
 after cancellation or settings changes. Settings metadata and pure policy tests
 supply no public activation, actual runtime, hardware, cleanup or parent pass.
-That binding and actual Desktop/Managed qualification remain pending.
+Both production hosts now bind the original policy through input review,
+proposal, approval and execution. Actual Desktop/Managed runtime, resource and
+cleanup qualification remains separate from controlled software evidence.
 
 ### Exact consent representation
 

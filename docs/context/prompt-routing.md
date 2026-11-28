@@ -261,3 +261,8 @@ skill's event reference and restricted-lineage tests. Preserve the fixed amendme
 archive; later chunk additions must have their exact chronological event/archive
 chain. Do not restore model-quality tests or turn progress metadata into technical
 qualification.
+
+For Managed approved training, start with server-host and the adjacent security
+pack. Consult ADR47/49 and the Headless threat model. Reuse the shared original
+resource snapshot, explicit organization-bound readers and retained task owner;
+keep runtime configuration free of request data. Preserve actual-host gaps.

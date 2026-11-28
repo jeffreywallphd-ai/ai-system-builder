@@ -1,9 +1,13 @@
+import {readHeadlessTrainingTaskReadResult, readHeadlessTrainingCancellationResult, readHeadlessTrainingCompletionResult} from "../../../contracts/headless";
+import type {HeadlessOperationScope} from "../../../application/ports/system-builder";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import type {HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
 import {prepareHeadlessModelTrainingReviews, type GetHeadlessModelTrainingInputs} from "../../shared/composition/headlessModelTrainingReview";
-import {captureHeadlessTrainingMethod, copyHeadlessTrainingPlanInput, composeOwnedHeadlessTrainingMetadata,
+import {captureHeadlessTrainingPolicyOption, captureHeadlessTrainingMethod, copyHeadlessTrainingPlanInput, composeOwnedHeadlessTrainingMetadata,
   verifyHeadlessTrainingReviewInputs, verifyStoredHeadlessTrainingReviewInputs, compileHeadlessTrainingStepMetadata,
   composeOwnedHeadlessTrainingBusinessPolicy, authorizeOwnedHeadlessTrainingWorkspace, HEADLESS_TRAINING_REVIEW_SCOPES} from "../../shared/composition/headlessTrainingPlanInputs";
 import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions, type OriginalTrainingCompletionQueryResult,
-  type OriginalTrainingCandidateQueryResult} from "../../shared/composition/headlessModelTrainingTasks";
+  type OriginalTrainingCandidateQueryResult, type OwnedHeadlessTrainingTaskReader, type OwnedHeadlessTrainingCompletionReader} from "../../shared/composition/headlessModelTrainingTasks";
 import {readStructuredHeadlessTrainingPlanPermission, readStructuredHeadlessTrainingSavePlanPermission,
   readStructuredHeadlessTrainingSavePlanReview, type BindModelTrainingReviews} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {compileHeadlessContextQueryInputs, runPreparedHeadlessContextQuery, composeOwnedHeadlessContextQueryPolicy,
@@ -82,7 +86,8 @@ export function composeManagedHeadlessPlanReview(options: {
   readonly getModelSourcePreview?: GetHeadlessModelSourcePreview;
   /** Private saved-input review. Actual Root and transport remain disabled. */
   readonly getModelTrainingInputs?: GetHeadlessModelTrainingInputs;
-  readonly getModelTrainingStart?: OriginalTrainingRunOptions["resolveStart"];
+  readonly trainingResourcePolicy?: HeadlessTrainingResourcePolicy;
+  readonly getModelTrainingStart?: (scope: Readonly<HeadlessOperationScope>) => ReturnType<OriginalTrainingRunOptions["resolveStart"]>;
   readonly getModelTrainingReaders?: OriginalTrainingRunOptions["getReaders"];
   /** Separate private Save admission. Training consent never enables this. */
   readonly allowModelTrainingSave?: boolean;
@@ -96,6 +101,7 @@ export function composeManagedHeadlessPlanReview(options: {
   const { hostIncarnationId, platform, rootDirectory, workspaces, contexts: configuredContexts, authorization, placement: configuredPlacement, systems } = options;
   if (platform.organizationId !== undefined || !platform.runInOwnedTransaction)
     throw new Error("Managed plan review requires the platform transaction owner.");
+  const trainingResourcePolicy = captureHeadlessTrainingPolicyOption(options, "trainingResourcePolicy");
   const finalize = options.enableFilePreview && platform.publishWithStableReads ? options.finalizeApprovedLocalFile : undefined;
   const finalizeProvider = options.enableFilePreview && platform.publishWithStableReads ? options.finalizeApprovedProviderFile : undefined;
   const getDatasetStart = platform.publishWithStableReads ? options.getDatasetStart : undefined;
@@ -110,7 +116,7 @@ export function composeManagedHeadlessPlanReview(options: {
   const contexts = getModelTrainingInputs ? Object.freeze({getCurrentOrganizationContext: readTrainingContext!}) : configuredContexts;
   const placement = getModelTrainingInputs ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const trainingPlacement = placement;
-  const getModelTrainingStart = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["resolveStart"]>(options, "getModelTrainingStart");
+  const getModelTrainingStart = captureHeadlessTrainingMethod<NonNullable<typeof options.getModelTrainingStart>>(options, "getModelTrainingStart");
   const getModelTrainingReaders = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["getReaders"]>(options, "getModelTrainingReaders");
   const trainingHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isModelHostCurrent");
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent
@@ -324,7 +330,7 @@ export function composeManagedHeadlessPlanReview(options: {
           if (!owner || !current()) return;
           const bindings = await originalTrainingBind(partition, actual, requests);
           if (!bindings || !current()) return;
-          const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, trainingPlacement, actual, current);
+          const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, trainingPlacement, actual, current, trainingResourcePolicy);
           return await verifyHeadlessTrainingReviewInputs({...metadata, requests, bindings}) && current() ? bindings : undefined;
         } : undefined;
         const preparation = preparesModel ? await prepareHeadlessModelDownloadReviews({target,
@@ -371,7 +377,7 @@ export function composeManagedHeadlessPlanReview(options: {
             if (trainingPermissions) {
               readsTraining = true; if (trainingPermissions.requiresModelSourceRead) readsModel = true;
               if (!trainingCurrent() || await trainingReviewAccess?.authorizeOwned(owner) !== true) return false;
-              const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, trainingPlacement, target, current);
+              const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, trainingPlacement, target, current, trainingResourcePolicy);
               if (!await verifyStoredHeadlessTrainingReviewInputs(metadata)) return false;
             } else if (!savePermissions && permissions.requiresModelWrite) readsModel = true;
           }
@@ -487,7 +493,7 @@ export function composeManagedHeadlessPlanReview(options: {
           } : undefined, peekContextResults || peekModelReferenceSave ? rootDirectory : undefined, getContextQueryOwner && queryAccess ? async (owner, selected) =>
             compileHeadlessContextQueryInputs(owner.forOrganization(scope.organizationId), rootDirectory, selected, scope,
               async () => current() && await queryAccess.authorizeOwned(owner)) : undefined, Boolean(getModelDownloadStart), Boolean(peekModelReferenceSave),
-          trainingTasks ? (owner, selected, taskScope) => compileHeadlessTrainingStepMetadata({owner, rootDirectory, placement,
+          trainingTasks ? (owner, selected, taskScope) => compileHeadlessTrainingStepMetadata({owner, rootDirectory, placement, resourcePolicy: trainingResourcePolicy,
             target: {...target, scope: taskScope}, request: selected, isCurrent: current}) : undefined, allowTrainingSave);
         if (!prepared || !prepared.isCurrent() || question !== undefined && prepared.kind !== "context-query") return { result: forbidden };
         if (prepared.kind === "model-training-save") {
@@ -501,7 +507,7 @@ export function composeManagedHeadlessPlanReview(options: {
           if (!trainingTasks || !trainingAccess || !getModelTrainingStart || !getModelTrainingReaders || !trainingHostCurrent) return {result: forbidden};
           return trainingTasks.runPrepared({prepared, request, context: scope,
             canUse: async () => current() && await trainingAccess.authorizeCurrent() && current(),
-            isHostCurrent: trainingHostCurrent, resolveStart: getModelTrainingStart, getReaders: getModelTrainingReaders,
+            isHostCurrent: trainingHostCurrent, resolveStart: () => getModelTrainingStart(scope), getReaders: getModelTrainingReaders,
             stillBusinessAllowed: composeOwnedHeadlessTrainingBusinessPolicy({documents: platform, rootDirectory, placement, target,
               isHostCurrent: trainingHostCurrent})});
         }
@@ -611,14 +617,50 @@ export function composeManagedHeadlessPlanReview(options: {
         authorize: async (owner: StructuredDocumentStore) => access.current() &&
           await authorizeOwnedHeadlessTrainingWorkspace(owner, rootDirectory, placement, scope, access.current) && access.current()};
       effectPossible = action === "cancel";
-      const result = await (action === "review-candidate" ? trainingTasks.reviewCandidate(query) : action === "read-completion" ? trainingTasks.readCompletion(query) : action === "review" ? trainingTasks.reviewCompletion(query) : action === "read" ? trainingTasks.read(query) : trainingTasks.cancel(query));
+      const observed = await (action === "review-candidate" ? trainingTasks.reviewCandidate(query) : action === "read-completion" ? trainingTasks.readCompletion(query) : action === "review" ? trainingTasks.reviewCompletion(query) : action === "read" ? trainingTasks.read(query) : trainingTasks.cancel(query));
+      const result = action === "cancel" && parsed.request.operation === "models.cancel-training"
+        ? readHeadlessTrainingCancellationResult(copyHeadlessTrainingPlanInput(observed), parsed.request.input)
+        : action === "read" && parsed.request.operation === "models.training-task"
+        ? readHeadlessTrainingTaskReadResult(copyHeadlessTrainingPlanInput(observed), parsed.request.input)
+        : action === "read-completion" && parsed.request.operation === "models.review-training"
+        ? readHeadlessTrainingCompletionResult(copyHeadlessTrainingPlanInput(observed), parsed.request.input) : observed;
       if (!access.current() || !await access.authorizeCurrent() || !access.current()) return effectPossible ? unconfirmed : forbidden;
       return result;
     } catch {return effectPossible ? unconfirmed : unavailable;}
   }
 
+  async function readOriginalTraining(incoming: Parameters<OwnedHeadlessTrainingCompletionReader>[0], completion: boolean): Promise<unknown> {
+    try {
+      if (!trainingTasks || !trainingHostCurrent || !readTrainingContext) return unavailable;
+      const originalCurrent = captureHeadlessTrainingMethod<() => boolean>(incoming, "isCurrent");
+      if (!originalCurrent) return forbidden;
+      const original = readStrictPassiveRecord(incoming, ["scope", "selection", "isCurrent", "mode"]);
+      const scope = Object.freeze(copyHeadlessTrainingPlanInput(original.scope)) as Parameters<OwnedHeadlessTrainingTaskReader>[0]["scope"];
+      const fields = readStrictPassiveRecord(scope, ["organizationId", "principalId", "workspaceId", "registeredClientId"]);
+      if (Object.keys(fields).length !== 4 || !isDesktopHeadlessClientId(scope.registeredClientId)) return forbidden;
+      let live = true;
+      const current = () => {
+        try {
+          const active = readTrainingContext();
+          return live = live && isHeadlessReadCurrent(originalCurrent) && isHeadlessReadCurrent(trainingHostCurrent) &&
+            active?.organizationId === scope.organizationId && active.principalId === scope.principalId;
+        } catch {return live = false;}
+      };
+      if (!current()) return forbidden;
+      const request = {version: "aisb-headless-v1", operation: completion ? "models.review-training" : "models.training-task",
+        input: {hostIncarnationId, workspaceId: scope.workspaceId, selection: copyHeadlessTrainingPlanInput(original.selection),
+          ...(completion && original.mode !== undefined ? {mode: original.mode} : {})}};
+      const query = {documents: platform, hostIncarnationId, scope, request, isCurrent: current,
+        authorize: async (owner: StructuredDocumentStore) => current() && await authorizeOwnedHeadlessTrainingWorkspace(owner, rootDirectory,
+          placement, scope, current) && current()};
+      return completion ? await trainingTasks.readCompletion(query) : await trainingTasks.read(query);
+    } catch {return unavailable;}
+  }
+
   return Object.assign(handlers.execute, {
     reviewTrainingSaveCandidate,
+    readOwnedTrainingTask: trainingTasks ? (query: Parameters<OwnedHeadlessTrainingTaskReader>[0]) => readOriginalTraining(query, false) : undefined,
+    readOwnedTrainingReview: trainingTasks ? (query: Parameters<OwnedHeadlessTrainingCompletionReader>[0]) => readOriginalTraining(query, true) : undefined,
     allowLocalFileSave: Boolean(finalize),
     allowProviderFileSave: Boolean(finalizeProvider),
     allowLocalDatasetPreparation: Boolean(getDatasetStart),

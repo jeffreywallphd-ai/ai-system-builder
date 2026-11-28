@@ -1,3 +1,4 @@
+import type {HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
 import { createHash, randomUUID } from "node:crypto";
 import { createStructuredOrganizationRepositories } from "../../../adapters/persistence/organization";
 import {
@@ -29,7 +30,7 @@ import { projectHeadlessPlanReview } from "../../shared/composition/headlessPlan
 import {readStructuredHeadlessTrainingPlanPermission, readStructuredHeadlessPlanModelPermission,
   readStructuredHeadlessTrainingSavePlanPermission, readStructuredHeadlessTrainingSavePlanReview} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {prepareStoredHeadlessModelTrainingSaveReviews, type HeadlessTrainingSaveOriginalReviewer} from "../../shared/composition/headlessModelReferenceSave";
-import {captureHeadlessTrainingMethod, copyHeadlessTrainingPlanInput, composeOwnedHeadlessTrainingMetadata,
+import {captureHeadlessTrainingPolicyOption, captureHeadlessTrainingMethod, copyHeadlessTrainingPlanInput, composeOwnedHeadlessTrainingMetadata,
   verifyStoredHeadlessTrainingReviewInputs, HEADLESS_TRAINING_REVIEW_SCOPES, trainingReviewNeedsFreshMetadata} from "../../shared/composition/headlessTrainingPlanInputs";
 import {isHeadlessReadCurrent} from "../../shared/composition/headlessReadCurrent";
 
@@ -76,12 +77,14 @@ export function composeManagedHeadlessPlanApprovals(options: {
   readonly allowModelDownloadReview?: boolean;
   readonly allowModelReferenceSaveReview?: boolean;
   readonly allowModelTrainingReview?: boolean;
+  readonly trainingResourcePolicy?: HeadlessTrainingResourcePolicy;
   readonly reviewTrainingSaveCandidate?: HeadlessTrainingSaveOriginalReviewer;
   readonly now?: () => number;
 }) {
   const {hostIncarnationId, planClientId, platform, rootDirectory, contexts: configuredContexts, placement: configuredPlacement, now = Date.now} = options;
   if (platform.organizationId !== undefined || !platform.runInOwnedTransaction || !isDesktopHeadlessClientId(planClientId))
     throw new Error("Managed approval needs the current client and transaction owner.");
+  const trainingResourcePolicy = captureHeadlessTrainingPolicyOption(options, "trainingResourcePolicy");
   const transaction = platform.runInOwnedTransaction.bind(platform);
   const stableReads = platform.publishWithStableReads?.bind(platform);
   const originalTrainingContext = captureHeadlessTrainingMethod<OrganizationRequestContextProviderPort["getCurrentOrganizationContext"]>(configuredContexts, "getCurrentOrganizationContext");
@@ -262,7 +265,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
           for (const request of stored.requests) if (request.operation === "models.save-training" && !await saveProof.validate(partition, request)) return false;
         }
         if (savePermission.requiresTrainingInputs && freshMetadata) {
-          const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, placement, target, active);
+          const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, placement, target, active, trainingResourcePolicy);
           if (!await verifyStoredHeadlessTrainingReviewInputs(metadata)) return false;
         }
         return active();
@@ -278,7 +281,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
       }
       if (!await authorize(owner, identity, workspaceId, active, HEADLESS_TRAINING_REVIEW_SCOPES) || !active()) return false;
       if (!freshMetadata) return true;
-      const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, placement, target, active);
+      const metadata = composeOwnedHeadlessTrainingMetadata(owner, rootDirectory, placement, target, active, trainingResourcePolicy);
       return await verifyStoredHeadlessTrainingReviewInputs(metadata) && active();
     }
     async function prepareSave(active: () => boolean, freshMetadata: boolean) {
@@ -371,8 +374,14 @@ export function composeManagedHeadlessPlanApprovals(options: {
       if (!receipt.ok) return unconfirmed;
       const canPublish = () => current() && now() < receipt.value.expiresAt;
       return {...receipt, canPublish,
-        ...(view.fileSave || view.usesModel || view.writesModel || view.training ? {publishIfCurrent:publishFilePlanReply(canPublish, requiredScopes,
-          view.training || view.trainingSave ? owner => trainingPolicy(owner, canPublish, freshTrainingMetadata) : undefined)} : {})};
+        ...(view.fileSave || view.usesModel || view.writesModel || view.training ? {publishIfCurrent: async (publish: () => boolean) => {
+          // The one-use decision view is retired below. Refresh only the
+          // original task/file proof under the surviving document lifetime,
+          // outside the stable-read transaction; never revive the old view.
+          if (view.trainingSave) await prepareSave(canPublish, freshTrainingMetadata);
+          return publishFilePlanReply(canPublish, requiredScopes,
+            view.training || view.trainingSave ? owner => trainingPolicy(owner, canPublish, freshTrainingMetadata) : undefined)(publish);
+        }} : {})};
     } finally {
       if (views.get(documentKey) === view) views.delete(documentKey);
     }

@@ -3282,6 +3282,52 @@
           "These tests loaded no model."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "23bead7c597d5acca14c5ffe5c9d80219b3466d4b408e44d85c5367aaa4aca76",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop app now supports the approved training workflow.",
+          "Tests checked saved inputs, memory and time limits, approval, progress and cancellation.",
+          "Other checks verified result files and a separate approval before saving a Model."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d84fd29e74d6de99a8c226846ac6d61678b50dda432b1834bd4565345e4f6615",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop connection task is complete, with saved test and review evidence.",
+          "This support note does not complete the increment or roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0928cdc6632117b24c3edf4b2a4e05f2e0bde09c9c2e9493e044540fccfab1bb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training in the server app still needs implementation and testing.",
+          "Real training, resource limits, cleanup and paired app screens still need their own checks.",
+          "These feature tests used simulated training responses."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9afd0147b41d0bceed239767e194c7383fd143335d2c818975d4ea0afbc09804",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "No model accuracy test or full-software test was run for this change.",
+          "Earlier accepted model-quality tests stay closed."
+        ]
+      }
     }
   ]
 }

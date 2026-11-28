@@ -51,7 +51,7 @@ For progress or cancellation of an original accepted download, use the same
 Model guide. Cancellation is a separate opted-in mutation. An acknowledgement
 does not prove the worker stopped; an uncertain reply never authorizes a retry.
 
-For requested Desktop training, read [the Model guide](references/models.md)
+For requested Desktop or Managed training, read [the Model guide](references/models.md)
 before selecting exact saved inputs and active resource limits. Previewing is
 not admission. Use the separately approved training plan, original progress and
 current-file review, then a new trained-Save approval. Cancellation requires its

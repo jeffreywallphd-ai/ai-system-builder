@@ -1202,7 +1202,147 @@ TRAINING_PUBLIC_DESKTOP_REQUIRED = (
     'dev-tools/helpers/run_vitest_checks.mjs',
 )
 
+
+# Finite Managed training software checks. No physical worker, scoring or supplier IO.
+TRAINING_PUBLIC_MANAGED_SCOPE = (
+    'modules/contracts/headless/tests/headless-model-training-inputs.unit.test.ts',
+    'modules/hosts/shared/composition/composeHeadlessTrainingResources.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessTraining.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-resources.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-public.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingReview.ts',
+    'modules/hosts/shared/composition/headlessTrainingPlanInputs.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-reviews.unit.test.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'modules/hosts/server/composition/tests/managed-headless-training-public.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+    'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+    'apps/server/src/createServer.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/adapters/transport/headless-mcp/tests/headless-managed-training-public.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-training-public-workflow.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+    'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+    'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_training_public_managed.py',
+    'modules/hosts/README.md',
+    'modules/hosts/server/composition/README.md',
+    'modules/hosts/desktop/composition/README.md',
+    'modules/adapters/transport/api-express/README.md',
+    'modules/adapters/transport/headless-mcp/README.md',
+    'modules/adapters/runtime/python/README.md',
+    'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+    'docs/adr/ADR-0049-bounded-local-training-storage.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/context/packs/server-host.pack.md',
+    'docs/context/packs/desktop-host.pack.md',
+    'docs/context/prompt-routing.md',
+    'docs/diagnostics/headless-client-skill.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'skills/control-ai-system-builder/SKILL.md',
+    'skills/control-ai-system-builder/references/models.md',
+    'skills/control-ai-system-builder/references/mcp-tools.json',
+    'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+    'docs/headless-skills-ui-takeover-implementation-roadmap.md',
+    'docs/operations/roadmap-supporting-work.json',
+    'docs/operations/roadmap-supporting-work/links-0011.json',
+    'docs/operations/roadmap-user-support-descriptions.json',
+)
+TRAINING_PUBLIC_MANAGED_CODE = (
+    'modules/hosts/shared/composition/composeHeadlessTrainingResources.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessTraining.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingReview.ts',
+    'modules/hosts/shared/composition/headlessTrainingPlanInputs.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'apps/server/src/createServer.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+)
+TRAINING_PUBLIC_MANAGED_NODE_TESTS = (
+    'modules/contracts/headless/tests/headless-model-training-inputs.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-resources.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+    'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-model-download-public-roots.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-training-public-workflow.unit.test.ts',
+)
+TRAINING_PUBLIC_MANAGED_UI_TESTS = (
+    'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-training-public.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-public.unit.test.ts',
+)
+TRAINING_PUBLIC_MANAGED_REQUIRED = (
+    'modules/contracts/headless/tests/headless-model-training-inputs.unit.test.ts',
+    'modules/hosts/shared/composition/composeHeadlessTrainingResources.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessTraining.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingReview.ts',
+    'modules/hosts/shared/composition/headlessTrainingPlanInputs.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'apps/server/src/createServer.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-resources.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+    'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-model-download-public-roots.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-training-public-workflow.unit.test.ts',
+    'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+    'modules/hosts/server/composition/tests/managed-headless-training-public.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-training-public.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+    'dev-tools/helpers/tests/test_control_plane_training_public_managed.py',
+    'dev-tools/helpers/tests/test_control_plane_focused.py',
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-training-public-managed-unit": {
+        "sources": TRAINING_PUBLIC_MANAGED_SCOPE + TRAINING_PUBLIC_MANAGED_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + TRAINING_PUBLIC_MANAGED_NODE_TESTS,
+    },
+    "headless-training-public-managed-ui": {
+        "companion_to": "headless-training-public-managed-unit",
+        "sources": TRAINING_PUBLIC_MANAGED_SCOPE + TRAINING_PUBLIC_MANAGED_REQUIRED,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + TRAINING_PUBLIC_MANAGED_UI_TESTS,
+    },
+    "headless-training-public-managed-types": {
+        "companion_to": "headless-training-public-managed-unit",
+        "sources": TRAINING_PUBLIC_MANAGED_SCOPE + TRAINING_PUBLIC_MANAGED_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + tuple(p for p in TRAINING_PUBLIC_MANAGED_CODE if p.endswith(".ts")) + TRAINING_PUBLIC_MANAGED_UI_TESTS,
+    },
     "headless-training-public-desktop-unit": {
         "sources": TRAINING_PUBLIC_DESKTOP_SCOPE + TRAINING_PUBLIC_DESKTOP_REQUIRED,
         "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + TRAINING_PUBLIC_DESKTOP_NODE_TESTS,
@@ -5496,6 +5636,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_READ_CHECK)
     if set(paths).intersection(HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES):
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
+    managed_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_MANAGED_REQUIRED[index:index+16]})
+        for index in range(0, len(TRAINING_PUBLIC_MANAGED_REQUIRED), 16))
+    if set(paths).intersection(TRAINING_PUBLIC_MANAGED_CODE + TRAINING_PUBLIC_MANAGED_NODE_TESTS + TRAINING_PUBLIC_MANAGED_UI_TESTS) and managed_training_available:
+        required.add("headless-training-public-managed-unit")
     public_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_DESKTOP_REQUIRED[index:index+16]})
         for index in range(0, len(TRAINING_PUBLIC_DESKTOP_REQUIRED), 16))
     if set(paths).intersection(TRAINING_PUBLIC_DESKTOP_CODE + TRAINING_PUBLIC_DESKTOP_NODE_TESTS + TRAINING_PUBLIC_DESKTOP_UI_TESTS) and public_training_available:
@@ -6206,6 +6350,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_training_public_desktop.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(TRAINING_PUBLIC_MANAGED_SCOPE)
+            and "modules/hosts/shared/composition/composeHeadlessTrainingResources.ts" in paths
+            and "modules/hosts/server/composition/composeServerHost.ts" in paths
+            and "focused-tests" not in explicit_required and managed_training_available):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_training_public_managed.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

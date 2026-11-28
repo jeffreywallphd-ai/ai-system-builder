@@ -1643,3 +1643,11 @@ unchanged. Host mode requires loopback, a valid selected port, launch credential
 and current startup nonce. The public download feature uses fresh contained test
 storage, installed-only startup and original shutdown before cleanup. It grants
 no real-provider, model-quality, native custody or final host qualification.
+
+The Managed public training connection shares the Desktop resource snapshot and
+original bounded owners. Input factories and the Model registry pin the original
+organization; trusted runtime configuration receives no request data. Current
+organization/workspace permissions, exact resource fields and browser/chat
+consent fence every stage. Result saving is a separate exact approved step.
+Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
+pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.

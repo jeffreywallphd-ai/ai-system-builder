@@ -13,7 +13,7 @@ import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contr
 import {captureHeadlessModelReviewReader, copyHeadlessModelPlanData} from "./headlessModelDownloadReview";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
 
-export type GetHeadlessModelTrainingInputs = () => Promise<Pick<PreviewHeadlessModelTrainingInputsUseCase, "execute"> | undefined>;
+export type GetHeadlessModelTrainingInputs = (scope: Readonly<HeadlessPlanReviewTarget["scope"]>) => Promise<Pick<PreviewHeadlessModelTrainingInputsUseCase, "execute"> | undefined>;
 function freeze<T>(value: T): T {
   if (value && typeof value === "object") {for (const child of Object.values(value)) freeze(child); Object.freeze(value);}
   return value;
@@ -54,7 +54,7 @@ export async function prepareHeadlessModelTrainingReviews(options: {
     }
     freeze(requests);
     if (!selected.length || !current() || await stillAllowed() !== true || !current()) return forbidden;
-    const inputs = await getInputs();
+    const inputs = await getInputs(target.scope);
     if (!current()) return forbidden;
     // No awaited policy handoff may replace the factory's original reader.
     const originalInputs = captureHeadlessModelReviewReader<PreviewHeadlessModelTrainingInputsUseCase["execute"]>(inputs);

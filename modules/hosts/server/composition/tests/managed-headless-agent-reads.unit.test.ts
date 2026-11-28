@@ -286,3 +286,30 @@ test("Managed query task publication rechecks ModelRead after the task result re
     selection: {kind: "task", taskId}}}, {organizationId, principalId, registeredClientId: taskId, purpose: "plan-review", isCurrent: () => true}, () => true);
   assert.deepEqual(value, {ok: false, code: "headless.forbidden"}); assert.equal(opens, 1); assert.equal(modelChecks, 2);
 });
+
+test("Managed training preview captures its original scoped factory, method and reply before later policy waits", async () => {
+  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, registeredClientId = randomUUID();
+  const organizationId = createOrganizationId("org.training-preview"), workspaceId = createWorkspaceId("workspace.training-preview");
+  const identity = {organizationId, principalId: "principal.training-preview", registeredClientId, purpose: "plan-review" as const};
+  const target = {hostIncarnationId, workspaceId, model: {modelRecordId: "model.saved", updatedAt: "2026-11-28T00:00:00.000Z"},
+    dataset: {datasetId: normalizeDatasetId("dataset.saved"), versionId: normalizeDatasetVersionId("version.saved"), versionDigest: "sha256:" + "a".repeat(64)}};
+  let calls = 0, policies = 0;
+  const reply = {ok: false as const, code: "headless.stale" as const};
+  const original = {async execute() {calls++; return reply;}};
+  const read = composeManagedAgentReads({hostIncarnationId,
+    contexts: {getCurrentOrganizationContext: () => identity},
+    workspaces: {async readWorkspace() {return {organizationId, workspaceId, displayName: "Synthetic", status: "active",
+      createdAt: "2026-11-28T00:00:00.000Z", updatedAt: "2026-11-28T00:00:00.000Z"};}},
+    systems: {listTemplates: {execute: async () => assert.fail()}, read: {execute: async () => assert.fail()}},
+    authorization: {async authorizeWorkspaceOperation({requiredScopes}) {
+      assert.deepEqual(requiredScopes, ["workspace:read", "artifact:read", "model:read"]); policies++;
+      if (policies === 3) original.execute = async () => assert.fail("A later factory method cannot replace the original.");
+      if (policies === 4) Object.assign(reply, {code: "PRIVATE-INVALID"});
+    }},
+    async getTrainingInputs(scope) {
+      assert.ok(Object.isFrozen(scope)); assert.deepEqual(scope, {organizationId, principalId: identity.principalId, workspaceId, registeredClientId});
+      return original;
+    }});
+  const result = await read({version: HEADLESS_CONTRACT_VERSION, operation: "models.preview-training-inputs", input: target}, identity, () => true);
+  assert.deepEqual(result, {ok: false, code: "headless.stale"}); assert.equal(calls, 1); assert.equal(policies, 4);
+});

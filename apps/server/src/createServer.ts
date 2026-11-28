@@ -508,6 +508,10 @@ export async function createServer(
           allowContextQuery: planReview.allowContextQuery,
           allowModelDownload: planReview.allowModelDownload,
           allowModelReferenceSave: planReview.allowModelReferenceSave,
+          allowModelTraining: planReview.allowModelTraining,
+          allowModelTrainingSave: planReview.allowModelTrainingSave,
+          ...(planReview.allowModelTraining && planReview.cancelTrainingTask ? {trainingTaskControl: async (input, agent, current) =>
+            agent.purpose === "plan-review" ? planReview.cancelTrainingTask!(input, agent, current) : denied} : {}),
           ...(planReview.cancelModelDownload ? {modelTaskControl: async (input, agent, current) =>
             agent.purpose === "plan-review" ? planReview.cancelModelDownload!(input, agent, current) : denied} : {}),
           planReview: async (input, agent, current) =>

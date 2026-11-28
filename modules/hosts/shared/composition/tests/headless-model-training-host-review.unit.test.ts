@@ -184,6 +184,7 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
   function managed(enabled = true, stable = true, extension: Partial<Parameters<typeof composeManagedHeadlessPlanReview>[0]> = {}) {
     const options: Parameters<typeof composeManagedHeadlessPlanReview>[0] = {hostIncarnationId, platform: stable ? managedPlatform : platform,
       rootDirectory: directory, workspaces, contexts, authorization, placement,
+      ...(resourcePolicy ? {trainingResourcePolicy: resourcePolicy} : {}),
       getModelTrainingInputs: enabled ? async function(this: Parameters<typeof composeManagedHeadlessPlanReview>[0]) {
         assert.equal(this, options); assert.equal(transactionDepth, 0, "Outside factory cannot run in a metadata transaction.");
         state.preparations++; await state.onFactory?.(); return outsideInputs;
@@ -193,7 +194,8 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
   const browserDocument = {hostIncarnationId, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()};
   function managedApprovals(enabled = true, stable = true, extension: Partial<Parameters<typeof composeManagedHeadlessPlanApprovals>[0]> = {}) {
     return composeManagedHeadlessPlanApprovals({hostIncarnationId, planClientId: registeredClientId,
-      platform: stable ? managedPlatform : platform, rootDirectory: directory, contexts, placement, allowModelTrainingReview: enabled, ...extension});
+      platform: stable ? managedPlatform : platform, rootDirectory: directory, contexts, placement, allowModelTrainingReview: enabled,
+      ...(resourcePolicy ? {trainingResourcePolicy: resourcePolicy} : {}), ...extension});
   }
   const execution = {starts: 0, reads: 0, cancels: 0, resolutions: 0, readerFactories: 0,
     completionEnabled: false, completionReads: 0, onCompletion: undefined as (() => Promise<void>) | undefined,
@@ -1373,4 +1375,30 @@ for (const storage of ["Core", "SQLite"] as const) test(storage + "/Desktop: exa
     decision: {kind: "approve", mode: "whole-plan"}}, caller)).ok, false);
   assert.ok((await wrong.decide(f.selection, {fingerprint: f.target.fingerprint, expectedRevision: 1,
     decision: {kind: "revoke"}}, caller)).ok, "Changed policy must not prevent an authorized revocation.");
+});
+
+for (const storage of ["Core", "SQLite"] as const) test(storage + "/Managed: original policy survives capture and every independently active field is required", async t => {
+  const policy: HeadlessTrainingResourcePolicy = {schema: "headless-training-resource-policy-v1", memoryBytes: 4 * 1024 ** 3,
+    maximumModelBytes: 2 * 1024 ** 3, maximumResultBytes: 1024 ** 3, maximumDurationSeconds: 600,
+    minimumFreeDiskBytes: 512 * 1024 ** 2, policyDigest: "sha256:" + "a".repeat(64)};
+  const f = await fixture(t, storage, 1, false, false, policy), current = () => f.state.current;
+  const mutable = {...policy}, {owner} = f.managed(true, true, {trainingResourcePolicy: mutable});
+  mutable.memoryBytes = 1024 ** 3;
+  assert.ok((await owner(f.submit, f.registration, current)).ok);
+  for (const field of ["memoryBytes", "maximumModelBytes", "maximumResultBytes", "maximumDurationSeconds", "minimumFreeDiskBytes", "policyDigest"] as const) {
+    const changed = {...policy, [field]: field === "policyDigest" ? "sha256:" + "b".repeat(64) : policy[field] === 600 ? 601 : 1024 ** 2};
+    const wrong = f.managed(true, true, {trainingResourcePolicy: changed});
+    assert.equal((await wrong.owner(f.status, f.registration, current)).ok, false, field + " cannot borrow an unchanged digest.");
+    assert.equal((await f.managedApprovals(true, true, {trainingResourcePolicy: changed})({operation: "open",
+      document: f.browserDocument, selection: f.selection}, f.actor, current, current)).ok, false, field);
+  }
+  for (const channel of ["app-popup", "authenticated-chat"] as const) {
+    const opened = await f.managedApprovals()({operation: "open", document: f.browserDocument, selection: f.selection}, f.actor, current, current, channel);
+    assert.ok(opened.ok && "value" in opened && opened.value && typeof opened.value === "object" && "preview" in opened.value);
+    assert.equal(opened.value.preview.version, "aisb-build-plan-preview-v15");
+    const step = opened.value.preview.steps[0]; assert.equal(step.operation, "models.train");
+    if (step.operation === "models.train") assert.deepEqual(step.input.resourcePolicy, policy);
+    assert.ok("publishIfCurrent" in opened && opened.publishIfCurrent);
+    assert.equal(await opened.publishIfCurrent(() => true), true);
+  }
 });

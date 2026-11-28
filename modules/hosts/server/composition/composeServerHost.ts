@@ -1,3 +1,7 @@
+import {realpath} from "node:fs/promises";
+import {composeHeadlessTrainingResources} from "../../shared/composition/composeHeadlessTrainingResources";
+import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
+import {SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY} from "../../../contracts/settings";
 import {guardInstalledPythonRuntimeStartup} from "../../shared/composition/guardInstalledPythonRuntimeStartup";
 import { createWorkspaceAssetAuthoringReaders } from "../../../application/services/asset/workspace-asset-authoring-readers";
 import {composeHeadlessModelTaskReaders} from "../../shared/composition/headlessModelDownloadTasks";
@@ -677,6 +681,7 @@ export interface ServerHostComposition {
     readonly author: ReturnType<typeof composeManagedHeadlessAuthoring>["execute"];
     readonly planReview?: ReturnType<typeof composeManagedHeadlessPlanReview> & {
       readonly allowModelDownload?: true; readonly allowModelReferenceSave?: true;
+      readonly allowModelTraining?: true; readonly allowModelTrainingSave?: true;
     };
   } | undefined;
   closeRuntimeDatabases: () => Promise<void>;
@@ -785,6 +790,15 @@ export function composeServerHost(
   let systemRuntimeDatabases = options.runtimeDatabases;
 
   let shutdownBackgroundTasks: (() => Promise<void>) | undefined;
+  let hostRetired = false;
+  let retireBackgroundAdmission: (() => void) | undefined;
+  function retireHost() {
+    // Retirement is monotonic and precedes every asynchronous startup/cleanup
+    // wait. A late resource observation cannot create a new admitting lifetime.
+    hostRetired = true;
+    managedBrowserConsent?.close();
+    retireBackgroundAdmission?.();
+  }
   return {
     loggingPort,
     loggingConfig,
@@ -808,12 +822,15 @@ export function composeServerHost(
     getManagedBrowserConsent: () => managedBrowserConsent,
     getManagedHeadlessAgent: () => managedHeadlessAgent,
     async closeRuntimeDatabases() {
+      retireHost();
+      await assetFoundationReady.catch(() => {});
       managedBrowserConsent?.close();
       await shutdownBackgroundTasks?.();
       await systemRuntimeDatabases?.closeAll();
     },
-    async shutdownBackgroundTasks() { managedBrowserConsent?.close(); await shutdownBackgroundTasks?.(); },
+    async shutdownBackgroundTasks() { retireHost(); await assetFoundationReady.catch(() => {}); managedBrowserConsent?.close(); await shutdownBackgroundTasks?.(); },
     registerApi(registerOptions) {
+      if (hostRetired) throw new Error("The original server host is retired.");
       const env = options.env ?? process.env;
       const organizationDocuments =
         options.persistence?.organizationDocuments ??
@@ -857,6 +874,11 @@ export function composeServerHost(
         documents: options.persistence?.documents,
         now: options.now,
       });
+      const getTrainingResources = options.managedHeadlessAgent && managedDocuments?.publishWithStableReads
+        ? composeHeadlessTrainingResources({settings: applicationSettings, rootDirectory: resolve(registerOptions.storageRootDirectory)})
+        : undefined;
+      const completeRegistration = (headlessTrainingResources: Awaited<ReturnType<ReturnType<typeof composeHeadlessTrainingResources>>>) => {
+      if (hostRetired) return Promise.resolve();
       const applicationSecrets = providerCredentials.applicationSecrets;
       const readRuntimeSettingString = async (
         key: string,
@@ -1627,7 +1649,6 @@ export function composeServerHost(
             throw createSystemFoundationInitializationError(results);
           }
         });
-      assetFoundationReady = foundationReady;
       const assetPackageRepository = organizationDocuments
         ? createStructuredAssetPackageRepository(organizationDocuments)
         : undefined;
@@ -1710,6 +1731,59 @@ export function composeServerHost(
             hostIncarnationId, placement: options.managedHeadlessAgent.placement,
             isHostCurrent: () => {try {taskReconciler.assertAccepting(); return true;} catch {return false;}},
             peekOwner: () => modelDownloadTasksUseCase}) : undefined;
+        const trainingHostCurrent = () => {try {if (hostRetired) return false; taskReconciler.assertAccepting(); return true;} catch {return false;}};
+        const trainingRoot = registerOptions.storageRootDirectory;
+        const getTrainingInputs = headlessTrainingResources ? async (scope: Parameters<import("../../shared/composition/headlessModelTrainingReview").GetHeadlessModelTrainingInputs>[0]) => {
+          if (!trainingHostCurrent()) return;
+          const {composeHeadlessTrainingPlanInputs} = await import("../../shared/composition/headlessTrainingPlanInputs");
+          if (!trainingHostCurrent()) return;
+          return composeHeadlessTrainingPlanInputs(managedDocuments.forOrganization(scope.organizationId), trainingRoot,
+            workspaces, workspaceAuthorization, headlessTrainingResources.policy);
+        } : undefined;
+        let trainingConfiguration: Promise<HeadlessTrainingStartConfiguration | undefined> | undefined;
+        const getTrainingConfiguration = () => trainingConfiguration ??= (async () => {
+          if (!headlessTrainingResources || !trainingHostCurrent()) return;
+          const [{composeBoundedLocalHeadlessTrainingConfiguration}, runtime, model] = await Promise.all([
+            import("../../shared/composition/composeBoundedLocalHeadlessTrainingConfiguration"),
+            import("../../../adapters/runtime/python"), import("../../../adapters/model/local")]);
+          const root = await realpath(trainingRoot), policy = headlessTrainingResources.policy;
+          const shared = await readRuntimeSettingString(SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY);
+          const roots = [...new Set([runtime.resolveConfiguredModelCacheRoot(pythonRuntimeEnvironment),
+            model.resolveLocalGeneratedModelStorageRoot({env: pythonRuntimeEnvironment}),
+            ...(shared ? [shared] : []), ...(env.MODEL_SHARED_STORAGE_DIRECTORY?.trim() ? [env.MODEL_SHARED_STORAGE_DIRECTORY.trim()] : [])])];
+          if (!trainingHostCurrent()) return;
+          const configuration = composeBoundedLocalHeadlessTrainingConfiguration({foundation: pythonRuntimeFoundation,
+            startupProfile: runtime.createBoundedLocalTrainingStartupProfile({profileId: "bounded-local-" + policy.policyDigest.slice(7, 39),
+              stagingRoot: root, maximumDurationSeconds: policy.maximumDurationSeconds, maximumModelBytes: policy.maximumModelBytes,
+              maximumOutputBytes: policy.maximumResultBytes, minimumFreeBytes: policy.minimumFreeDiskBytes}),
+            model: {allowedSourceRoots: roots, maximumFiles: 256, maximumFileBytes: policy.maximumModelBytes, bufferBytes: 65536},
+            output: {rootDirectory: join(root, "training-results"), maximumFiles: 256, maximumFileBytes: policy.maximumResultBytes}});
+          if (!trainingHostCurrent()) return;
+          return Object.freeze({...configuration, generatedModelStorage: model.createLocalGeneratedModelStorageAdapter({env: pythonRuntimeEnvironment,
+            reviewedStorage: {rootDirectory: model.resolveLocalGeneratedModelStorageRoot({env: pythonRuntimeEnvironment}), maximumFiles: 256,
+              maximumTotalBytes: policy.maximumResultBytes, maximumDurationMs: policy.maximumDurationSeconds * 1000,
+              minimumFreeBytes: policy.minimumFreeDiskBytes}})});
+        })().catch(() => undefined);
+        const trainingOptions = headlessTrainingResources && getTrainingInputs ? {
+          trainingResourcePolicy: headlessTrainingResources.policy, getModelTrainingInputs: getTrainingInputs,
+          // Pin the recorded organization before creating the original task owner.
+          // The trusted runtime configuration itself receives no request data.
+          getModelTrainingStart: async (scope: Parameters<import("../../shared/composition/headlessModelTrainingReview").GetHeadlessModelTrainingInputs>[0]) => {
+            if (!trainingHostCurrent()) return;
+            const models = createLocalModelRegistryAdapter({documents: managedDocuments.forOrganization(scope.organizationId),
+              rootDirectory: trainingRoot, filePath: join(trainingRoot, "model-registry", "models.json"), discovery: {enabled: false}});
+            return await composeHeadlessModelTrainingStart({dependencies: {runtimeTaskRegistry, taskReconciler, modelRegistry: models,
+              storageBindings: artifactBindings, storage, taskPowerLifecycle: {async startTask() {}, async completeTask() {}}, runtimeCapabilityGuard},
+              getConfiguration: getTrainingConfiguration})();
+          },
+          getModelTrainingReaders: async (scope: Parameters<import("../../shared/composition/headlessModelTrainingTasks").OriginalTrainingRunOptions["getReaders"]>[0]) => {
+            if (!trainingHostCurrent()) return;
+            const {composeHeadlessModelTrainingReaders} = await import("../../shared/composition/composeHeadlessModelTrainingReaders");
+            if (!trainingHostCurrent()) return;
+            return composeHeadlessModelTrainingReaders({documents: managedDocuments.forOrganization(scope.organizationId),
+              rootDirectory: trainingRoot, workspaces, authorization: workspaceAuthorization, artifacts: storage});
+          }, allowModelTrainingSave: true,
+        } : {};
         const authoring = composeManagedHeadlessAuthoring({...scoped, platform: managedDocuments,
           rootDirectory: registerOptions.storageRootDirectory, placement: options.managedHeadlessAgent.placement, systems: systemBuilder});
         const localFileSave = options.managedHeadlessAgent.browserObservationAuthorizer &&
@@ -1718,6 +1792,23 @@ export function composeServerHost(
         const providerFileSave = options.managedHeadlessAgent.browserObservationAuthorizer &&
           "finalizeApprovedProviderFile" in ingestionTasks && typeof ingestionTasks.finalizeApprovedProviderFile === "function"
           ? ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) : undefined;
+        const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
+            ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
+            placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
+            enableFilePreview: Boolean(ingestionTasks && options.managedHeadlessAgent.browserObservationAuthorizer),
+            finalizeApprovedLocalFile: localFileSave, finalizeApprovedProviderFile: providerFileSave,
+            getDatasetStart: async () => prepareTrainingDatasetUseCase.startAdmittedLocalProvidedDataset.bind(prepareTrainingDatasetUseCase),
+            getDatasetResults: async () => prepareTrainingDatasetUseCase,
+            getContextStart: async () => contextGenerationUseCase.startAdmittedContext.bind(contextGenerationUseCase),
+            peekContextResults: () => contextGenerationUseCase, getContextQueryOwner: async () => contextBrowserUseCases,
+            getModelSourcePreview: options.managedHeadlessAgent.modelSourceRead === true ? async () => {
+              const {composeHeadlessModelSourcePreview} = await import("../../shared/composition/headlessModelSourcePreview");
+              return organizationDocuments ? composeHeadlessModelSourcePreview(organizationDocuments, huggingFaceModelBrowseDetails) : undefined;
+            } : undefined,
+            getModelDownloadStart: async () => modelDownloadTasksUseCase.startApprovedSource.bind(modelDownloadTasksUseCase),
+            isModelHostCurrent: trainingHostCurrent, peekModelDownloadTasks: () => modelDownloadTasksUseCase,
+            peekModelReferenceSave: options.managedHeadlessAgent.modelSourceRead === true ? () => modelDownloadTasksUseCase : undefined,
+          }) : undefined;
         managedHeadlessAgent = {hostIncarnationId, workflowReads: true, author: authoring.execute,
           read: composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
             getWorkflowMetadata: async () => {
@@ -1743,6 +1834,9 @@ export function composeServerHost(
               return membership?.status === "active" && membership.organizationId === identity.organizationId &&
                 membership.principalId === identity.principalId ? membership.role : undefined;
             },
+            getTrainingInputs,
+            readTrainingTask: originalPlanReview?.readOwnedTrainingTask,
+            readTrainingReview: originalPlanReview?.readOwnedTrainingReview,
             readModelTask: modelTaskReaders?.readModelTask,
             readModelCompletion: modelTaskReaders?.readModelCompletion,
             getContextTask: async () => {
@@ -1795,28 +1889,9 @@ export function composeServerHost(
                 comparisons: new CompareDatasetVersionsUseCase(dependencies)});
             } : undefined,
           }),
-          ...(options.managedHeadlessAgent.planReviewClientId ? { planReview: Object.assign(composeManagedHeadlessPlanReview({
-            ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
-            placement: options.managedHeadlessAgent.placement, systems: systemBuilder,
-            enableFilePreview: Boolean(ingestionTasks && options.managedHeadlessAgent.browserObservationAuthorizer),
-            finalizeApprovedLocalFile: localFileSave,
-            finalizeApprovedProviderFile: providerFileSave,
-            getDatasetStart: async () => prepareTrainingDatasetUseCase.startAdmittedLocalProvidedDataset.bind(prepareTrainingDatasetUseCase),
-            getDatasetResults: async () => prepareTrainingDatasetUseCase,
-            getContextStart: async () => contextGenerationUseCase.startAdmittedContext.bind(contextGenerationUseCase),
-            peekContextResults: () => contextGenerationUseCase,
-            getContextQueryOwner: async () => contextBrowserUseCases,
-            getModelSourcePreview: options.managedHeadlessAgent.modelSourceRead === true ? async () => {
-              const {composeHeadlessModelSourcePreview} = await import("../../shared/composition/headlessModelSourcePreview");
-              // Resolve the request's current organization partition. Never cache it across tenants.
-              return organizationDocuments ? composeHeadlessModelSourcePreview(organizationDocuments, huggingFaceModelBrowseDetails) : undefined;
-            } : undefined,
-            getModelDownloadStart: async () => modelDownloadTasksUseCase.startApprovedSource.bind(modelDownloadTasksUseCase),
-            isModelHostCurrent: () => {try {taskReconciler.assertAccepting(); return true;} catch {return false;}},
-            peekModelDownloadTasks: () => modelDownloadTasksUseCase,
-            peekModelReferenceSave: options.managedHeadlessAgent.modelSourceRead === true ? () => modelDownloadTasksUseCase : undefined,
-          }), options.managedHeadlessAgent.modelSourceRead === true ?
-            {allowModelDownload: true as const, allowModelReferenceSave: true as const} : {}) } : {}),
+          ...(originalPlanReview ? {planReview: Object.assign(originalPlanReview,
+            options.managedHeadlessAgent.modelSourceRead === true ? {allowModelDownload: true as const, allowModelReferenceSave: true as const} : {},
+            headlessTrainingResources ? {allowModelTraining: true as const, allowModelTrainingSave: true as const} : {})} : {}),
         };
         if (options.managedHeadlessAgent.browserObservationAuthorizer) {
           const observation = new AuthorizeWorkspaceOperationService({organizationContext: contexts,
@@ -1850,7 +1925,9 @@ export function composeServerHost(
             allowContextResultSave: Boolean(managedDocuments.publishWithStableReads),
             allowContextQuery: Boolean(managedDocuments.publishWithStableReads),
             allowModelDownloadReview: options.managedHeadlessAgent.modelSourceRead === true,
-            allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true}) : undefined;
+            allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
+            ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,
+              allowModelTrainingReview: true, reviewTrainingSaveCandidate: originalPlanReview.reviewTrainingSaveCandidate} : {})}) : undefined;
           const browserConsent = composeManagedBrowserConsent({hostIncarnationId, planApprovals,
             authorize: authorize(workspaceAuthorization),
             authorizeObservation: authorize(observation),
@@ -2120,6 +2197,8 @@ export function composeServerHost(
           env.HF_HUB_DISABLE_SYMLINKS_WARNING ?? "1",
       };
       const taskReconciler = createOwnedTaskReconciler();
+      retireBackgroundAdmission = taskReconciler.stopAccepting.bind(taskReconciler);
+      if (hostRetired) retireBackgroundAdmission();
       const pythonRuntimeFoundation = createPythonRuntimeAdapterFoundation({
         client: { baseUrl: pythonRuntimeBaseUrl },
         supervisor: {
@@ -2127,6 +2206,7 @@ export function composeServerHost(
           args: pythonRuntimeArgs,
           cwd: pythonRuntimeWorkerDirectory,
           env: pythonRuntimeEnvironment,
+          ...(headlessTrainingResources ? {boundedLocalWorkerResourceProfile: headlessTrainingResources.workerProfile} : {}),
           async verifyRuntimeEnvironment(context) {
             if (!context.cwd) return false;
             return await checkPythonRuntimeInstallationAsync({command: context.command, cwd: context.cwd, env: context.env}) === "ready";
@@ -3041,6 +3121,13 @@ export function composeServerHost(
         },
         ...(systemBuild ? { systemBuildServices: systemBuild.useCases } : {}),
       });
+      return foundationReady;
+      };
+      // Existing callers await this same readiness owner. Only configured
+      // Managed hosts wait for the immutable settings/resource snapshot first.
+      assetFoundationReady = getTrainingResources
+        ? getTrainingResources().then(completeRegistration)
+        : completeRegistration(undefined);
     },
   };
 }

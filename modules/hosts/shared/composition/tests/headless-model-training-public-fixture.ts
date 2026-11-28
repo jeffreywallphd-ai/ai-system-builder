@@ -14,9 +14,9 @@ import {fixture, post, timestamp, workspaceId} from "./headless-model-download-r
 
 /** Actual SQLite/identity/workspace/record owners. Test data only; no model or
  * runtime is started. The existing positively-owned root guard owns cleanup. */
-export async function trainingPublicFixture(after: (cleanup: () => Promise<void>) => void, withBytes = false) {
+export async function trainingPublicFixture(after: (cleanup: () => Promise<void>) => void, withBytes = false, organizationStorage = false) {
   const callbacks: (() => Promise<void>)[] = [];
-  let host: DesktopHostComposition | undefined, closed = false;
+  let host: Pick<DesktopHostComposition, "shutdownBackgroundTasks"> | undefined, closed = false;
   const f = await fixture({after(cleanup: () => Promise<void>) {callbacks.push(cleanup);}} as TestContext,
     {canCleanup: () => !host || closed});
   after(async () => {
@@ -40,7 +40,8 @@ export async function trainingPublicFixture(after: (cleanup: () => Promise<void>
   const source = datasetVersion(1);
   const artifacts: DatasetVersionArtifact[] = [];
   if (withBytes) {
-    const storage = createFilesystemArtifactObjectStorageAdapter({rootDirectory: f.folder});
+    const storage = createFilesystemArtifactObjectStorageAdapter({rootDirectory: f.folder,
+      ...(organizationStorage ? {organizationContextProvider: {getCurrentOrganizationContext: () => f.identity}} : {})});
     const context = {organizationId: f.identity.organizationId, principalId: f.identity.principalId, workspaceId};
     for (const [role, text] of [["train", '{"input":"Synthetic question","output":"Synthetic answer"}\n'],
       ["dataset", '{"input":"Synthetic question","output":"Synthetic answer"}\n'], ["recipe", "{}"]] as const) {
@@ -58,5 +59,5 @@ export async function trainingPublicFixture(after: (cleanup: () => Promise<void>
       recipe: {...source.lineage.recipe, artifactKey: recipe!.artifactKey, digest: recipe!.digest}}} : {}),
     createdBy: f.identity.principalId, documentation: {...source.documentation, license: "CC0-1.0"}});
   await createStructuredDatasetVersionRepository(f.organizationDocuments).createVersion(dataset);
-  return {...f, cacheRoot, model, dataset, workspaceId, post, attachHost(value: DesktopHostComposition) {assert.equal(host, undefined); host = value;}};
+  return {...f, cacheRoot, model, dataset, workspaceId, post, attachHost(value: Pick<DesktopHostComposition, "shutdownBackgroundTasks">) {assert.equal(host, undefined); host = value;}};
 }

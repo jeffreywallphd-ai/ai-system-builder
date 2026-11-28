@@ -20,15 +20,15 @@ const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
 const planModes = new Set(["plan-review", "managed-plan-review", "model-task-control", "managed-model-task-control"]);
 
-test("portable Desktop training guidance binds reviewed limits and separates execution, review and Save", () => {
+test("portable Desktop and Managed training guidance binds reviewed limits and separates execution, review and Save", () => {
   const guide = readFileSync("skills/control-ai-system-builder/references/models.md", "utf8").replace(/\s+/g, " ");
   const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8");
-  assert.ok(skill.includes("For requested Desktop training"));
+  assert.ok(skill.includes("For requested Desktop or Managed training"));
   for (const text of ["training-inputs", "resourcePolicy", "Settings → Runtime", "changes require app restart",
     "version15", "popup or authenticated chat", "training-task", "current-files", "models.save-training",
     "Training approval does not authorize saving or publication", "aisb_cancel_model_training", "requested-unconfirmed",
-    "Managed activation is a separate host task", "physical runtime", "no available capacity"])
-    assert.ok(guide.includes(text), `Missing approved Desktop training boundary: ${text}`);
+    "original organization", "stable database publication", "physical runtime", "no available capacity"])
+    assert.ok(guide.includes(text), `Missing approved training boundary: ${text}`);
   for (const mode of catalog.modes)
     assert.equal(mode.tools.includes("aisb_cancel_model_training"), ["model-task-control", "managed-model-task-control"].includes(mode.mode));
 });

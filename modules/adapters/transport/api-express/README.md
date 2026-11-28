@@ -97,3 +97,33 @@ A thrown or malformed post-dispatch result is unconfirmed; withdrawal suppresses
 disclosure. No acknowledgement proves native shutdown/cleanup or grants retry.
 Default missing handlers cannot dispatch. Existing framing, concurrency,
 authentication, organization and request-lifetime bounds remain intact.
+
+## Managed approved training connection
+
+The production server reuses the shared original host-lifetime resource snapshot.
+Only configured Managed composition waits for that snapshot before registration;
+`waitForAssetFoundation` covers the same original readiness owner. Shutdown immediately retires browser consent and original task admission,
+then waits for pending registration before cleanup. Late observations cannot
+create a new admitting host. The normal
+unconfigured path keeps synchronous registration and its ordinary worker profile.
+
+Saved-input factories receive the original frozen organization/actor/client and
+workspace scope. Metadata, approval and execution compare every independently
+active resource field. Runtime configuration is trusted and receives no request
+payload. The scoped Model registry, byte readers, original Foundation, task book,
+reconciler and bounded local storage retain accepted work after the outward HTTP
+request ends. Unknown/partial support has no ordinary training fallback.
+
+The authenticated API and existing official MCP plan-review/control modes expose
+input review, approved execution, retained progress/cancellation and current-file
+result review. Both browser popup and chat use the existing document proof and
+consent renderer. Save requires a separate exact approval and atomic registry
+publication. Its final response refreshes the original task/file proof outside
+the metadata transaction under the surviving document lifetime; it cannot borrow
+a retired decision view. Training consent grants no Save or publication.
+
+Controlled tests use real Root composition, SQLite serialized stable reads,
+authenticated loopback API, official MCP/TLS, original Foundation reservation and
+filesystem Model Save with synthetic worker replies. This is not PostgreSQL/RLS,
+physical worker, resource, cleanup, paired-UI, model-quality or parent qualification.
+ADR49 cooperative storage and the separate protected-service work remain intact.

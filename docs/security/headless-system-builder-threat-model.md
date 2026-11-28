@@ -4283,3 +4283,32 @@ must authenticate its original proposal/fingerprint and independently active pol
 No runtime, storage or model effect is enabled here. Actual admission, policy
 wiring, current-files Save and host/worker cleanup remain pending technical work;
 ADR49's trusted-local assumption and deferred protected-service boundary remain.
+
+## Managed training production admission
+
+Disposition: security-relevant. Protected assets are organization-owned Model and
+Dataset bytes, approval records, original worker custody and bounded result files.
+Untrusted plan/read/control payloads cross authenticated API/MCP and browser/chat
+boundaries. Host retirement, actor/tenant/client substitution, resource tampering,
+late method/reply replacement and stale Save publication must refuse.
+
+Use the original explicit organization scope for saved-input factories, registry
+and byte readers. Keep the trusted runtime configuration independent of request
+data. Capture the active limits once per host lifetime and compare all fields at
+proposal, approval and step transactions. Accepted work keeps its original task
+book, Foundation, reconciler and business permissions beyond the HTTP lifetime.
+Recheck ModelRead and original ownership for progress, cancellation and results.
+Decode/copy public control replies before later permission waits. A lost reply
+supplies no fresh key or retry. Train approval never authorizes Save/publication.
+
+The one-use approval view expires when a decision ends. For a trained Save reply,
+reprepare only the original candidate/file proof outside the stable metadata
+transaction under the still-current browser document, then verify it inside the
+publication fence. Keep the original approval and current task/actor/client and
+workspace checks; do not revive the retired view or use an ambient tenant.
+
+Focused denial tests accompany real Root/API/SDK synthetic journeys and existing
+Core/SQLite protocols. Rollback disables the new training capability; ordinary
+training is never a fallback. Cooperative local storage remains subject to ADR49;
+these checks supply no protected-service, actual worker, PostgreSQL/RLS,
+resource/cleanup, model-quality or parent qualification.

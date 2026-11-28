@@ -476,3 +476,11 @@ contract. A policy-bearing proposal must match the host's independently retained
 policy in every field. The shared consent view displays RAM, model-copy, result,
 free-disk reserve and runtime limits. Contract/application/UI support alone does
 not connect public training or qualify actual capacity, worker cleanup or a host.
+
+The Managed public training connection shares the Desktop resource snapshot and
+original bounded owners. Input factories and the Model registry pin the original
+organization; trusted runtime configuration receives no request data. Current
+organization/workspace permissions, exact resource fields and browser/chat
+consent fence every stage. Result saving is a separate exact approved step.
+Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
+pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.

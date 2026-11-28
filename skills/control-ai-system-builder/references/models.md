@@ -1,6 +1,6 @@
 # Recorded model metadata
 
-## Propose Desktop training and separately save its result
+## Propose Desktop or Managed training and separately save its result
 
 1. Use a plan-review connection. Check `aisb_host_describe` and
    `aisb_plan_capabilities`; continue only if the required operation is available.
@@ -33,9 +33,13 @@
    request; it never proves worker shutdown or file cleanup. Observe the original
    task before further action. Unknown replies do not authorize an automatic retry.
 
-These public Desktop software connections do not establish physical runtime or
-resource qualification. Managed activation is a separate host task; a discoverable
-SDK schema alone does not enable it. Preserve missing support and pending evidence.
+The Desktop and Managed production hosts use this same workflow. Managed requires
+its exact registered planning client, current organization/workspace permissions
+and stable database publication. The server pins inputs and Model Save to that
+original organization. Both app popup and authenticated chat show the same limits.
+These software connections do not establish physical runtime or resource
+qualification. A discoverable SDK schema alone does not enable an unavailable
+host. Preserve missing support and pending evidence.
 Install this guide, `SKILL.md` and generated `mcp-tools.json` from one revision.
 
 ## Propose a download and separately save its result

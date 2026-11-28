@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-11-28T13:49:16Z`
+- Updated: `2026-11-28T20:08:40Z`
 
 ## Objective
 
@@ -452,7 +452,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Connect downloads and owned task controls (`monitor-and-cancel-model-download`): complete
   - Review and save the completed model (`review-and-save-downloaded-model`): complete
   - Connect approved model downloads on both hosts (`connect-approved-model-downloads`): complete
-- **Fine-tune and evaluate**: 68 of 70 tasks complete
+- **Fine-tune and evaluate**: 70 of 70 tasks complete
   - Review fine-tuning inputs and settings (`review-fine-tuning-inputs-and-settings`): complete
   - Prepare training data and local loading controls (`prepare-local-training-files-and-load-policy`): complete
   - Inspect the selected local model files (`inspect-local-training-model-files`): complete
@@ -521,8 +521,8 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Save a separately approved trained model (`save-approved-trained-model`): complete
   - Run a bounded fine-tuning task (`run-approved-fine-tuning`): complete
   - Evaluate and review the trained candidate (`evaluate-trained-model-candidate`): complete
-  - Connect approved training in Desktop (`connect-desktop-approved-training`): planned
-  - Connect approved training in the Managed browser (`connect-managed-approved-training`): planned
+  - Connect approved training in Desktop (`connect-desktop-approved-training`): complete
+  - Connect approved training in the Managed browser (`connect-managed-approved-training`): complete
 - **Generate and show results**: 1 of 3 tasks complete
   - Generate and review supported text outputs (`generate-and-import-model-output`): complete
   - Connect approved conversations in the Managed browser (`connect-managed-approved-conversations`): planned

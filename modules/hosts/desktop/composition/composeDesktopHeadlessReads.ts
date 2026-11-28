@@ -373,7 +373,8 @@ export function composeDesktopHeadlessReads(dependencies: {
           const allowed = async () => live() && Boolean(await currentScopedGrant([workspaceId]) &&
             await authorizedWorkspace(workspaceId, operation)) && live();
           if (!getTrainingInputs || !await allowed() || !live()) return forbidden;
-          const owner = await getTrainingInputs();
+          const owner = await getTrainingInputs(Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId,
+            workspaceId, registeredClientId: clientId}));
           const execute = captureHeadlessTrainingMethod<NonNullable<Awaited<ReturnType<GetHeadlessModelTrainingInputs>>>["execute"]>(owner, "execute");
           if (!await allowed() || !live()) return forbidden;
           if (!execute) return unavailable;

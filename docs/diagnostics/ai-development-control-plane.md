@@ -3922,3 +3922,19 @@ existing resource-settings routing and focused-executor regressions. Unknown,
 incomplete, unavailable-support and explicit generic scopes retain conservative
 coverage. No model load, output scoring, worker, Native trial or full suite runs.
 These software checks do not qualify public activation or a roadmap task/parent.
+
+## Managed training workflow verification
+
+The finite Managed public-training profiles execute actual server Root,
+authenticated API, official MCP/TLS, synthetic worker progress/control, original
+Foundation reservation and separate filesystem Model Save. Existing Desktop and
+Core/SQLite protocols remain exercised. The browser approval client uses the
+same exact training-limits and trained-Save codecs in popup and chat channels.
+No model, scoring, supplier transfer or physical worker is run.
+
+Only the complete known Managed source closure with actual required files selects
+its focused controller routing. Unknown, missing and explicit generic impact
+keeps the conservative fallback. The related controller verifies the actual
+support root/part/copy bindings and bounded technical/user projections, preserving
+Task76 history. Its earlier broad controller timeout remains failed; focused
+metadata checks cannot grant that framework, parent or actual-host pass.

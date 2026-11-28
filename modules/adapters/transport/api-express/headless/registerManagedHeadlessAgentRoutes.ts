@@ -1,3 +1,6 @@
+import {readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellationResult,
+  type HeadlessTrainingCancellationRequest, type HeadlessTrainingCancellationResult,
+  readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult} from "../../../../contracts/headless";
 import { raw, type Application, type Request, type Response } from "express";
 import {createHash} from "node:crypto";
 import {types} from "node:util";
@@ -77,6 +80,10 @@ export type ManagedAgentRouteHandlers<Agent> = {
   readonly allowModelSourceRead?: boolean;
   readonly allowModelDownload?: boolean;
   readonly allowModelReferenceSave?: boolean;
+  readonly allowModelTraining?: boolean;
+  readonly allowModelTrainingSave?: boolean;
+  readonly trainingTaskControl?: (input: HeadlessTrainingCancellationRequest, agent: Agent,
+    current: () => boolean) => Promise<unknown>;
   readonly modelTaskControl?: (input: HeadlessModelTaskCancellationRequest, agent: Agent,
     current: () => boolean) => Promise<HeadlessModelTaskCancellationResult>;
   readonly planStep?: (input: HeadlessPlanStepRequest, agent: Agent, current: () => boolean) => Promise<{
@@ -120,7 +127,7 @@ export function registerManagedHeadlessAgentRoutes<Agent extends object>(
       if (kind === "plan-step" && !handlers.planStep) return failure(response, 404, "headless.unavailable");
       if (kind === "local-file-preview" && !handlers.localFilePreview) return failure(response, 404, "headless.unavailable");
       if (kind === "provider-file-preview" && !handlers.providerFilePreview) return failure(response, 404, "headless.unavailable");
-      if (kind === "model-task-control" && !handlers.modelTaskControl) return failure(response, 400, "headless.unsupported-operation");
+      if (kind === "model-task-control" && !handlers.modelTaskControl && !handlers.trainingTaskControl) return failure(response, 400, "headless.unsupported-operation");
       const checkCurrent = handlers.isCurrent;
       const agent = handlers.identify({
         auth: getExpressAuthContext(request), organization: getExpressOrganizationContext(request),
@@ -180,7 +187,8 @@ async function respond<Agent>(
         allowContextRagGeneration: handlers.allowContextRagGeneration === true,
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
-        allowModelReferenceSave: handlers.allowModelReferenceSave === true });
+        allowModelReferenceSave: handlers.allowModelReferenceSave === true,
+        allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
     if (!handlers.planReview) return failure(response, 404, "headless.unavailable");
     const input = parsed.request;
@@ -193,20 +201,25 @@ async function respond<Agent>(
     return send(response, result);
   }
   if (kind === "model-task-control") {
-    const parsed = readHeadlessModelTaskCancellationRequest(value, handlers.hostIncarnationId);
+    const training = (value as {operation?: unknown})?.operation === "models.cancel-training";
+    if (training && (handlers.allowModelTraining !== true || !handlers.trainingTaskControl) || !training && !handlers.modelTaskControl)
+      return failure(response, 400, "headless.unsupported-operation");
+    const parsed = training ? readHeadlessTrainingCancellationRequest(value, handlers.hostIncarnationId)
+      : readHeadlessModelTaskCancellationRequest(value, handlers.hostIncarnationId);
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
-    if (!handlers.modelTaskControl) return failure(response, 400, "headless.unsupported-operation");
-    const target = parsed.request.input;
-    let outcome: unknown;
-    try {outcome = await handlers.modelTaskControl(parsed.request, agent, current);}
-    catch {outcome = {ok: false, code: "headless.operation-unconfirmed"};}
+    let decoded: HeadlessTrainingCancellationResult | HeadlessModelTaskCancellationResult;
+    try {
+      // Correlate/copy the original reply before any later currentness check.
+      decoded = parsed.request.operation === "models.cancel-training"
+        ? readHeadlessTrainingCancellationResult(copyBoundedPassiveData(await handlers.trainingTaskControl!(parsed.request, agent, current)), parsed.request.input)
+        : readHeadlessModelTaskCancellationResult(copyBoundedPassiveData(await handlers.modelTaskControl!(parsed.request, agent, current)), parsed.request.input);
+    } catch {decoded = {ok: false, code: "headless.operation-unconfirmed"};}
     if (!current()) return failure(response, 403, "headless.forbidden");
-    const decoded = readHeadlessModelTaskCancellationResult(outcome, target);
-    // Validation/configuration errors are definitive only before handler entry.
     const result = !decoded.ok && ["headless.invalid-request", "headless.unsupported-operation", "headless.host-changed"].includes(decoded.code)
       ? {ok: false, code: "headless.operation-unconfirmed"} as const : decoded;
     return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
   }
+
   if (kind === "plan-step") {
     const parsed = readHeadlessPlanStepRequest(value, handlers.hostIncarnationId);
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
@@ -221,7 +234,8 @@ async function respond<Agent>(
         allowContextRagGeneration: handlers.allowContextRagGeneration === true,
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
-        allowModelReferenceSave: handlers.allowModelReferenceSave === true });
+        allowModelReferenceSave: handlers.allowModelReferenceSave === true,
+        allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
     const sent = await outcome.publishIfCurrent?.(() => {
       if (!current() || response.headersSent || result.value.expiresAt <= Date.now()) return false;
@@ -274,7 +288,7 @@ async function respond<Agent>(
   if (kind === "read") {
     const parsed = parseHeadlessReadRequest(value, handlers.hostIncarnationId);
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
-    const dataRead = (isHeadlessModelTaskReadOperation(parsed.request.operation) || (parsed.request.operation === "models.preview-source" && handlers.allowModelSourceRead === true) || isHeadlessModelReadOperation(parsed.request.operation) || isHeadlessDataReadOperation(parsed.request.operation) || isHeadlessContextReadOperation(parsed.request.operation) ||
+    const dataRead = ((parsed.request.operation === "models.preview-training-inputs" && handlers.allowModelTraining === true) || isHeadlessModelTaskReadOperation(parsed.request.operation) || (parsed.request.operation === "models.preview-source" && handlers.allowModelSourceRead === true) || isHeadlessModelReadOperation(parsed.request.operation) || isHeadlessDataReadOperation(parsed.request.operation) || isHeadlessContextReadOperation(parsed.request.operation) ||
       parsed.request.operation === "context.task" || parsed.request.operation === "context.saved" || parsed.request.operation === "context.preview-query" || parsed.request.operation === "context.preview-rebuild") && Boolean(handlers.planReview);
     const workflowRead = handlers.allowWorkflowReads === true && isHeadlessWorkflowReadOperation(parsed.request.operation);
     if (!dataRead && !workflowRead && parsed.request.operation !== "plan.capabilities" && !availableReads.includes(parsed.request.operation))
@@ -291,6 +305,9 @@ async function respond<Agent>(
         digest: "sha256:" + createHash("sha256").update(query, "utf8").digest("hex")};
     })() : undefined;
     // Keep an independent target so a faulty handler cannot change correlation.
+    const inputsProof = parsed.request.operation === "models.preview-training-inputs"
+      ? readHeadlessModelTrainingInputsRequest(parsed.request, handlers.hostIncarnationId) : undefined;
+    if (inputsProof && !inputsProof.ok) return failure(response, 400, "headless.invalid-request");
     const completionProof = parsed.request.operation === "models.review-training"
       ? readHeadlessTrainingCompletionRequest(parsed.request, handlers.hostIncarnationId) : undefined;
     const trainingProof = parsed.request.operation === "models.training-task"
@@ -309,8 +326,10 @@ async function respond<Agent>(
     if (modelProof && !modelProof.ok) return failure(response, 400, "headless.invalid-request");
     if (completionProof && !completionProof.ok) return failure(response, 400, "headless.invalid-request");
     if (trainingProof && !trainingProof.ok) return failure(response, 400, "headless.invalid-request");
-    const result = await handlers.read(parsed.request, agent, current);
+    const rawResult = await handlers.read(parsed.request, agent, current);
+    const result = inputsProof?.ok ? readHeadlessModelTrainingInputsResult(copyBoundedPassiveData(rawResult), inputsProof.request.input) : rawResult;
     if (!current()) return failure(response, 403, "headless.forbidden");
+    if (inputsProof?.ok) return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
     if (completionProof?.ok) {
       const decoded = readHeadlessTrainingCompletionResult(result, completionProof.request.input);
       return decoded.ok ? send(response, decoded) : failure(response, requestErrorStatus(decoded.code), decoded.code);
