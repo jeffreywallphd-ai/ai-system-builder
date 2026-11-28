@@ -283,3 +283,12 @@ runtime status. Failed status keeps only allowlisted error codes and exception
 classes; all other values become `other`. Prompts, output, arbitrary error
 messages and detail objects are never copied. A failed original task stays
 failed. Controlled failure tests verify both this redaction and owned cleanup.
+
+## Shared input pins for public host qualification
+
+The unchanged six generated Tiny file sizes/hashes and installed Python hash now
+live in the inert `bounded-training-feature-profile.ts`. Both existing explicit
+model runners import them. Importing that profile registers no test and starts
+no runtime. The new public host fixture and its pending execution admission are
+documented in `../headless-model-hosts/README.md`. Source/unit/type checks supply
+no actual public model result, new retry permission or parent pass.

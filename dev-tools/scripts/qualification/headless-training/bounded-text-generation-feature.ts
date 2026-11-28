@@ -8,19 +8,12 @@ import {createServer} from "node:net";
 import path from "node:path";
 import {createPythonRuntimeAdapterFoundation} from "../../../../modules/adapters/runtime/python/createPythonRuntimePort";
 import {exerciseComposedTextWorkflow, type TextRuntimeObservation} from "../../../../modules/hosts/desktop/composition/tests/headless-text-workflow.fixture";
-import {boundedTrainingTempParent, BOUNDED_TRAINING_CPU_ENVIRONMENT} from "./bounded-training-feature-profile";
+import {GENERATED_TINY_MODEL_INPUT_FILES, QUALIFIED_TRAINING_PYTHON_SHA256, boundedTrainingTempParent, BOUNDED_TRAINING_CPU_ENVIRONMENT} from "./bounded-training-feature-profile";
 
 const GiB = 1024 ** 3, MiB = 1024 ** 2;
 // Existing generated, non-download Tiny input, not a quality benchmark.
-const inputFiles: Readonly<Record<string, readonly [number, string]>> = {
-  "config.json": [709, "765462b5e836b625df446296362da03c198aed7d48e78348c52f5ae774201759"],
-  "generation_config.json": [139, "4990c5a029c760527166fd23b4a271b708f4103e65f8d72c7fd82c3e473478db"],
-  "model.safetensors": [20296, "7456621de2dc70bc6d15842f06fb4979fdf6f69883d5c8b32b36ca417ca0a8f0"],
-  "special_tokens_map.json": [105, "24a2eb7fafa590e021f00c12ba04ce24c08cf42708f302ed2d75651eabd1e1f9"],
-  "tokenizer.json": [2322, "09d6a42fb7d65f00830f96a7b196eb3632de4254cf188df91689cd32307aaed1"],
-  "tokenizer_config.json": [669, "c21328e6f6657edc1445c8fe0a8816cd98f8f6af9aa913df01b75f6e76ca5f04"],
-};
-const pythonSha = "1c4e9fbd9259294528031a567cef76b0a45254b66d612cf58de267928d1defbb";
+const inputFiles = GENERATED_TINY_MODEL_INPUT_FILES;
+const pythonSha = QUALIFIED_TRAINING_PYTHON_SHA256;
 async function digestFile(file: string, maximum: number, exactBytes?: number) {
   const before = await lstat(file, {bigint: true});
   assert.ok(before.isFile() && !before.isSymbolicLink());

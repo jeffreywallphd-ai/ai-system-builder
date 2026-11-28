@@ -1490,7 +1490,58 @@ MANAGED_CONVERSATION_REQUIRED = (
     'dev-tools/helpers/run_vitest_checks.mjs',
 )
 
+
+# Inert preparation only. Actual public model execution is not registered here.
+PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/README.md',
+    'dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-training-feature.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts',
+    'dev-tools/scripts/qualification/headless-training/README.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'docs/security/headless-system-builder-threat-model.md',
+)
+PUBLIC_MODEL_HOST_PROFILE_CODE = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-training-feature.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts',
+)
+PUBLIC_MODEL_HOST_PROFILE_TESTS = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
+)
+PUBLIC_MODEL_HOST_PROFILE_REQUIRED = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-training-feature.ts',
+    'dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
+    'dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py',
+    'dev-tools/helpers/tests/test_control_plane_focused.py',
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-public-model-host-inputs-unit": {
+        "automatic_sources": PUBLIC_MODEL_HOST_PROFILE_CODE + PUBLIC_MODEL_HOST_PROFILE_TESTS,
+        "automatic_required_files": PUBLIC_MODEL_HOST_PROFILE_REQUIRED,
+        "sources": PUBLIC_MODEL_HOST_PROFILE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + PUBLIC_MODEL_HOST_PROFILE_TESTS,
+    },
+    "headless-public-model-host-types": {
+        "companion_to": "headless-public-model-host-inputs-unit",
+        "sources": PUBLIC_MODEL_HOST_PROFILE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + PUBLIC_MODEL_HOST_PROFILE_CODE + PUBLIC_MODEL_HOST_PROFILE_TESTS,
+    },
+
     "headless-managed-conversation-unit": {
         "sources": MANAGED_CONVERSATION_SCOPE + MANAGED_CONVERSATION_REQUIRED,
         "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + MANAGED_CONVERSATION_NODE_TESTS,
@@ -6594,6 +6645,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_conversations_managed.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(PUBLIC_MODEL_HOST_PROFILE_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": PUBLIC_MODEL_HOST_PROFILE_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_headless_training_trial.",
+                "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

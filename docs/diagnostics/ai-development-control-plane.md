@@ -3960,3 +3960,20 @@ The complete bounded source scope selects focused controller/support projection
 checks; missing files, unrelated paths and explicit generic requests retain
 fallback. No model inference/scoring, new download, physical worker, full suite
 or parent qualification is selected by this software profile.
+
+### Public Model host fixture preparation
+
+The `headless-public-model-host-inputs-unit` and companion types profiles verify
+inert input handling and compile the prospective public Desktop training/current
+result/separate-Save driver. The unchanged generated Tiny/runtime pins are shared
+with the existing explicit runners. The finite controller route retains original
+training-trial guard compatibility and generic fallback for missing/unknown data.
+These checks cannot start a model, worker or installer. No new actual-execution
+check is registered. The driver switch is an accidental-execution guard, not
+permission; obtain separate current-source reviewed execution admission first.
+The closed runtime environment drops credentials, foreign caches and older
+controlled-success scenarios. Terminal diagnostics retain only finite operation
+and original cleanup facts in create-only records (64 records, 2 KiB each).
+Failure preserves its original stage; timeout or absent/partial evidence stays
+unknown. See the qualification fixture README for scope, bounded CPU settings
+and pending actual host/model/cleanup evidence. Accepted accuracy tests remain closed.

@@ -4373,3 +4373,31 @@ no model scoring or physical worker/resource/cleanup is claimed. POSIX protectio
 PostgreSQL/RLS and paired-app qualification remain separate. Rollback disables
 the new capability, preserves keys/reservations and retains all earlier controls;
 ordinary startup, installation, new keys or another engine are not fallbacks.
+
+## Public Model qualification fixture preparation
+
+Disposition: security-relevant developer model/process/file boundary. Preserve
+existing generated input/runtime identities, exact original host/actor/approval,
+safe local loading and original resource/IO ownership. Read only the six pinned
+files with bounded regular-file/hash/identity checks; reject aliases, extra files,
+active manifest properties and changed bytes. Descriptor contents grant no effect
+or command authority. Preserve historical data and consumed attempt records.
+
+The prospective public Desktop driver uses real original composition and official
+MCP with synthetic-user approval through the existing owner. Native runtime
+transport is restored after the supplier fixture; supplier IO is separately denied.
+Its worker stays within the approved CPU ceilings, caches remain fresh/contained,
+and model quality is never scored. Unknown operations grant no retry. Original
+shutdown precedes fresh-only cleanup. The closed environment drops inherited
+credentials, foreign caches and older simulated-success settings. Create-only
+terminal records preserve fixed failure stage, bounded error kind/public code,
+counts and original shutdown/root-removal facts without rows, paths, keys or model
+output. The 64-record/2-KiB bounds refuse overflow without replacing history.
+Unknown closure stays false; absent, partial or timed-out records grant no pass
+or retry authority. Diagnostic writes retain ADR49 cooperative filesystem trust.
+
+The enable switch grants no authorization and no real-execution check is added.
+Require separate reviewed current-source execution admission before model effects.
+Inert unit/types checks do not qualify model execution, an actual approval popup,
+Managed PostgreSQL/model isolation, paired results, Task79 or parent closure. ADR49
+cooperative storage and the separate protected-service roadmap remain unchanged.
