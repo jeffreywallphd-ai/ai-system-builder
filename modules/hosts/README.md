@@ -422,3 +422,16 @@ This is passive custody only. Cached completion stays unchanged; current host
 entry wiring, public transport and actual-host qualification remain separate.
 
 Private `readTrainingCandidate` is separate from cached completion. Desktop and Managed reuse the original accepted task ledger and current ModelRead authority, before and after the original reader outside transactions. The task book owns and validates copied history, workspace file inventory, serialization, manifest and original-scope candidate digests. Pending/unknown original reads retain their slot; no overlap, replay or fallback is allowed. File locators remain private. This grants no Save, runtime readiness, public activation or physical host qualification.
+
+### Bounded local training configuration
+
+`composeBoundedLocalHeadlessTrainingConfiguration` joins the original foundation,
+Model-copy adapter and result publisher for trusted host configuration. All roots
+and limits are explicit and captured before the original factory is invoked.
+Model observation/copy and output publication share the startup profile's byte,
+duration and free-space bounds. Each output gets a fresh publication identity
+and retains its original request, actor, workspace and verification owner.
+The App receives the same explicit staging root. Construction creates no files,
+changes no global temporary settings and starts no worker. This selects no
+production resource defaults and enables no public host capability. Original
+admission, permission, process retirement and cleanup duties remain mandatory.

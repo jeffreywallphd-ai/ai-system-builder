@@ -992,7 +992,36 @@ SELECTIVE_STARTUP_SCOPE = SELECTIVE_STARTUP_REQUIRED[:3] + (SELECTIVE_STARTUP_RE
     "docs/architecture/runtime-model.md", "docs/security/headless-system-builder-threat-model.md",
     "docs/operations/roadmap-supporting-work/links-0011.json", "docs/operations/roadmap-user-support-descriptions.json")
 
+LOCAL_TRAINING_CONFIGURATION_OWNER = "modules/hosts/shared/composition/composeBoundedLocalHeadlessTrainingConfiguration.ts"
+LOCAL_TRAINING_CONFIGURATION_TEST = "modules/hosts/shared/composition/tests/bounded-local-headless-training-configuration.unit.test.ts"
+LOCAL_TRAINING_CONFIGURATION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_training_local_configuration.py"
+LOCAL_TRAINING_CONFIGURATION_ADAPTER_TEST = "modules/adapters/storage/filesystem/artifact-store/tests/training-result-file-byte-storage.integration.test.ts"
+LOCAL_TRAINING_CONFIGURATION_REQUIRED = (LOCAL_TRAINING_CONFIGURATION_OWNER, LOCAL_TRAINING_CONFIGURATION_TEST,
+    "modules/adapters/storage/filesystem/artifact-store/index.ts",
+    "modules/adapters/storage/filesystem/artifact-store/createFilesystemLocalTrainingModelCopyStorage.ts",
+    "modules/adapters/storage/filesystem/artifact-store/createFilesystemTrainingResultFileByteStorageAdapter.ts",
+    "modules/adapters/runtime/python/createPythonRuntimePort.ts",
+    "modules/adapters/runtime/python/supervisor/createPythonRuntimeSupervisor.ts", LOCAL_TRAINING_CONFIGURATION_ADAPTER_TEST)
+LOCAL_TRAINING_CONFIGURATION_SCOPE = LOCAL_TRAINING_CONFIGURATION_REQUIRED[:3] + (
+    "dev-tools/helpers/control_plane/catalog.py", LOCAL_TRAINING_CONFIGURATION_CONTROLLER,
+    "modules/hosts/README.md", "modules/adapters/storage/filesystem/artifact-store/README.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md")
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-training-local-configuration-unit": {
+        "automatic_sources": LOCAL_TRAINING_CONFIGURATION_REQUIRED[:2],
+        "automatic_required_files": LOCAL_TRAINING_CONFIGURATION_REQUIRED,
+        "sources": LOCAL_TRAINING_CONFIGURATION_REQUIRED + LOCAL_TRAINING_CONFIGURATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--",
+            LOCAL_TRAINING_CONFIGURATION_TEST, LOCAL_TRAINING_CONFIGURATION_ADAPTER_TEST),
+    },
+    "headless-training-local-configuration-types": {
+        "companion_to": "headless-training-local-configuration-unit",
+        "sources": LOCAL_TRAINING_CONFIGURATION_REQUIRED + LOCAL_TRAINING_CONFIGURATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + LOCAL_TRAINING_CONFIGURATION_REQUIRED[:3],
+    },
     "headless-training-selective-startup-unit": {
         # Only the complete fixed component scope opts in automatically below.
         "automatic_required_files": SELECTIVE_STARTUP_REQUIRED,
@@ -5869,6 +5898,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 *[part for name in ("test_control_plane_training_scoped_staging.", "test_control_plane_headless_training_host_approval.",
                     "test_control_plane_headless_training_execution.", "test_control_plane_headless_training_owner.",
                     "test_control_plane_headless_training_trial.", "test_control_plane_focused.") for part in ("-k", name)]]
+    local_configuration_support = (LOCAL_TRAINING_CONFIGURATION_REQUIRED + LOCAL_TRAINING_CONFIGURATION_SCOPE
+        + PUBLISHED_FORM_CHECKS["headless-training-runtime-unit"]["automatic_required_files"]
+        + ("dev-tools/helpers/tests/test_control_plane_headless_training_runtime.py", "dev-tools/helpers/tests/test_control_plane_focused.py"))
+    if (set(paths) == set(LOCAL_TRAINING_CONFIGURATION_SCOPE) and "focused-tests" not in explicit_required
+            and all(_automatic_files_available(root, {"automatic_required_files": local_configuration_support[index:index+16]})
+                for index in range(0, len(local_configuration_support), 16))):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                *[part for name in ("test_control_plane_training_local_configuration.",
+                    "test_control_plane_headless_training_runtime.", "test_control_plane_focused.") for part in ("-k", name)]]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

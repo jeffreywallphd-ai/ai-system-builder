@@ -6,3 +6,4 @@ export * from "./createFilesystemIngestionFileByteStorageAdapter";
 export * from "./createFilesystemContextResultByteStorageAdapter";
 export * from "./createFilesystemContextResultOutputSourceAdapter";
 export * from "./createFilesystemTrainingResultFileByteStorageAdapter";
+export * from "./createFilesystemLocalTrainingModelCopyStorage";

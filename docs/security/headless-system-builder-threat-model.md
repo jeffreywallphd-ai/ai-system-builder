@@ -4205,3 +4205,18 @@ Private paths and content are never public tool results. Construction starts no
 runtime, provider, file inspection or mutation. Controlled Core/SQLite Desktop
 and Managed fixtures verify this assembly. Product training activation, resource
 admission and actual host execution/cleanup remain separate pending duties.
+
+## Bounded local training configuration assembly
+
+The shared configuration captures passive explicit host roots and limits before
+invoking the original foundation factory. Reject accessors, proxies, tampered
+profile fingerprints, invalid local roots and limits above the selected profile
+before composition. Private Model observation/copy and result publication use
+the same duration, aggregate payload and free-space bounds. Each result uses a
+fresh opaque publication ID and captures original current and permission methods
+with their receiver. Current retained-file verification stays separate from
+publication acknowledgement, worker retirement and Save approval. The App staging
+root matches the runtime profile without global environment changes. This
+assembly starts no task and chooses no production resource policy. ADR49's
+trusted-user/dependency assumption remains; no hostile-process fence, physical
+shared quota, historical tree cleanup or strict Native fallback follows.

@@ -159,3 +159,9 @@ Those stronger requirements remain pending in the separate storage roadmap.
 There is no strict-profile fallback, global quota credit or host activation.
 
 The explicit local training result-publication factory wraps the existing contained byte writer. It captures the complete allowlisted checkpoint/candidate inventory and original actor/workspace/request, matches each ordered file index/media/size/hash, and checks current permission and actual disk headroom before writing. Finite deadlines retain late original operations; refusal permanently fences this publication without retry or cleanup credit. Only fenced, fully acknowledged, known-closed original IO exposes a detached typed inventory. That inventory records delivered bytes, not current file integrity, the final receiver ACK, original worker retirement, model readiness or Save approval. The qualifying coordinator must still compose those separate checks. Ordinary publication and the exclusive Native adapter retain their existing behavior.
+
+The artifact-store family exports the bounded-local Model-copy factory for
+trusted host assembly. Shared training composition pairs it with the existing
+local result publisher under one explicit startup profile. Exposing the factory
+performs no IO and grants no file, execution, cleanup or Save authority. The
+original adapters still validate actual context, source bytes and known IO.

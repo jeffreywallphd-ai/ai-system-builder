@@ -3872,3 +3872,15 @@ Original shutdown and settled task/receiver IO must precede removal of the new
 test folder. Unknown cleanup stays retained. Controlled byte-transfer success
 cannot qualify a real provider, model, hardware or paired-app journey, and does
 not reopen accepted model-accuracy results.
+
+## Bounded training configuration feature checks
+
+`headless-training-local-configuration-unit` runs the shared host configuration
+and actual filesystem training-result/Model-copy adapter tests with synthetic
+bytes. Its strict type companion checks the changed assembly and family export.
+The exact complete assembly/catalog scope runs its routing, original runtime
+routing and focused-executor tests. Missing support, unknown/mixed changes, a
+shared barrel alone or explicitly generic checks retain conservative fallback.
+No model, real worker, resource-default selection or public host activation is
+performed. Original runtime session regressions remain separate focused evidence;
+these component checks do not qualify Task76, the parent or actual host cleanup.
