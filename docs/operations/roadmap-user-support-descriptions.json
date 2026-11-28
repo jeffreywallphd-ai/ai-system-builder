@@ -3364,6 +3364,41 @@
           "Resource, cleanup and paired-app tests are still pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4a18e5363b1f325e02be7afea30318cfe09bc89fa92f063d5bf13901f230dcc4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Both test apps displayed the exact saved Model after separate window approval.",
+          "Stale and revoked requests were refused.",
+          "The original test apps, browser, server and database closed and their owned cleanup checks passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e499898a34cb64da450ebce987104ea1be684f3945a072e2e8d09d749704b19f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tests used saved test Model records.",
+          "They did not download, load, train or score a model."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "020b974877d11b7663ab3e5e7145b47a40962780e67e8d1e47d661cdd2077c1c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Model display and window-control checks passed.",
+          "Real download, training, generated-text and model-worker cleanup checks are still pending.",
+          "No action is needed from you. The agent must finish those checks before task and roadmap completion."
+        ]
+      }
     }
   ]
 }

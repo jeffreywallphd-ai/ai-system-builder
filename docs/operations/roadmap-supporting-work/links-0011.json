@@ -372,6 +372,66 @@
         "Windows account-protection checks passed with synthetic data. Actual POSIX deployment, physical workers, Managed PostgreSQL/RLS, resources, cleanup and paired-app qualification remain pending.",
         "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-model-window-host-qualification-20261128-r1",
+      "work_criteria": [
+        "paired-exact-model-reveal",
+        "stale-and-revoked-model-refusal",
+        "original-host-retirement",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "0708d05b2debf0dd493ef624f8c9bd4cc39e3c4435775a55f8749d734cce20a9",
+      "review_digest": "7dda0b4e1fba881c2bd32876ff9329da7224081b51be5e557f5af18da5918ef1",
+      "scope": "Both actual app journeys displayed the exact saved Model after separate window approval, refused stale and revoked requests, restored manual controls and confirmed original app/browser/server/database cleanup.",
+      "limitations": [
+        "These checks used synthetic saved Model records. No model was downloaded, loaded, trained or scored.",
+        "Model display and window-control checks passed. Actual public download, training, generated text and model-resource/worker cleanup remain pending. This partial evidence completes no task, criterion, increment or roadmap.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-model-window-host-qualification-20261128-r1",
+      "work_criteria": [
+        "paired-exact-model-reveal",
+        "stale-and-revoked-model-refusal",
+        "original-host-retirement",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "0708d05b2debf0dd493ef624f8c9bd4cc39e3c4435775a55f8749d734cce20a9",
+      "review_digest": "7dda0b4e1fba881c2bd32876ff9329da7224081b51be5e557f5af18da5918ef1",
+      "scope": "Both actual app journeys displayed the exact saved Model after separate window approval, refused stale and revoked requests, restored manual controls and confirmed original app/browser/server/database cleanup.",
+      "limitations": [
+        "These checks used synthetic saved Model records. No model was downloaded, loaded, trained or scored.",
+        "Model display and window-control checks passed. Actual public download, training, generated text and model-resource/worker cleanup remain pending. This partial evidence completes no task, criterion, increment or roadmap.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-model-window-host-qualification-20261128-r1",
+      "work_criteria": [
+        "paired-exact-model-reveal",
+        "stale-and-revoked-model-refusal",
+        "original-host-retirement",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "0708d05b2debf0dd493ef624f8c9bd4cc39e3c4435775a55f8749d734cce20a9",
+      "review_digest": "7dda0b4e1fba881c2bd32876ff9329da7224081b51be5e557f5af18da5918ef1",
+      "scope": "Both actual app journeys displayed the exact saved Model after separate window approval, refused stale and revoked requests, restored manual controls and confirmed original app/browser/server/database cleanup.",
+      "limitations": [
+        "These checks used synthetic saved Model records. No model was downloaded, loaded, trained or scored.",
+        "Model display and window-control checks passed. Actual public download, training, generated text and model-resource/worker cleanup remain pending. This partial evidence completes no task, criterion, increment or roadmap.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
     }
   ]
 }
