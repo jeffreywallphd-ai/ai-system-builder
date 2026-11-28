@@ -8,6 +8,7 @@ import { createElectronPowerSuspensionBlocker } from "../../../adapters/runtime/
 import {createLocalGeneratedModelStorageAdapter} from "../../../adapters/model/local";
 import { TaskType, type RuntimeCapabilityId, type StartPythonRuntimeTaskRequest } from "../../../contracts/runtime";
 import { createDesktopRuntimeTaskRegistry } from "./composeDesktopRuntimeTaskRegistry";
+import {guardInstalledPythonRuntimeStartup} from "../../shared/composition/guardInstalledPythonRuntimeStartup";
 
 export interface ComposeDesktopRuntimeTaskFeatureOptions {
   pythonRuntimeFoundation: any;
@@ -60,11 +61,8 @@ export async function composeDesktopRuntimeTaskFeature(
   // Guard it too, so recovery cannot launch a worker after host shutdown.
   if (!boundOwner) {
     options.pythonRuntimeFoundation.bindHostAdmission?.(() => reconciler.assertAccepting());
-    if (startInstalledPython) supervisor.startWithoutInstalling = async () => {
-      reconciler.assertAccepting();
-      await startInstalledPython();
-      reconciler.assertAccepting();
-    };
+    if (startInstalledPython) supervisor.startWithoutInstalling = guardInstalledPythonRuntimeStartup(
+      startInstalledPython, () => reconciler.assertAccepting());
     foundationOwners.set(options.pythonRuntimeFoundation, reconciler);
   }
   const pythonPort = {...options.pythonRuntimeFoundation.runtimePort};

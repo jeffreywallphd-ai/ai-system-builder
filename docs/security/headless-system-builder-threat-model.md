@@ -1,5 +1,20 @@
 # Headless System Builder threat model
 
+## Original installed-only startup admission
+
+Preserve the originating request's exact admission when both hosts wrap the
+original installed-only supervisor method. Dropping it can omit the original
+permission checks and required private training configuration. Capture the bound
+method once and retain the current host's admission checks before and after its
+await. Forward the original argument tuple; do not copy, synthesize or replace
+its authority. The supervisor retains strict permission, profile and installed
+runtime validation. Missing installed-only support, original rejection and
+retirement fail closed without an ordinary-start or installer fallback. Existing
+headed no-argument behavior remains. Focused inert tests cover forwarding,
+revocation before runtime effects, delayed host retirement, method absence and
+recomposition. Actual training connection, worker/resource/cleanup qualification
+and separate Save remain pending; no model-quality result follows from this fix.
+
 ## Public model-download plan connection
 
 The public Roots now compose the original source-only Model download and

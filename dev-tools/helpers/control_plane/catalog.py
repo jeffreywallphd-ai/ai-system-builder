@@ -954,6 +954,59 @@ TRAINING_SAVE_OWNER_SCOPE = TRAINING_SAVE_OWNER_REQUIRED + (
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-installed-startup-admission-unit": {'automatic_sources': ('modules/hosts/shared/composition/guardInstalledPythonRuntimeStartup.ts',
+                       'modules/hosts/shared/composition/tests/installed-python-startup-admission.unit.test.ts'),
+ 'automatic_required_files': ('modules/hosts/shared/composition/guardInstalledPythonRuntimeStartup.ts',
+                              'modules/hosts/shared/composition/tests/installed-python-startup-admission.unit.test.ts',
+                              'modules/hosts/desktop/composition/composeDesktopRuntimeTaskFeature.ts',
+                              'modules/hosts/server/composition/composeServerHost.ts',
+                              'modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts',
+                              'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+                              'modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts'),
+ 'sources': ('modules/hosts/shared/composition/guardInstalledPythonRuntimeStartup.ts',
+             'modules/hosts/shared/composition/tests/installed-python-startup-admission.unit.test.ts',
+             'modules/hosts/desktop/composition/composeDesktopRuntimeTaskFeature.ts',
+             'modules/hosts/server/composition/composeServerHost.ts',
+             'dev-tools/helpers/control_plane/catalog.py',
+             'dev-tools/helpers/tests/test_control_plane_installed_startup_admission.py',
+             'modules/hosts/desktop/composition/README.md',
+             'modules/hosts/server/composition/README.md',
+             'docs/security/headless-system-builder-threat-model.md'),
+ 'command': ('--import',
+             'tsx',
+             '--test',
+             '--test-concurrency=1',
+             '--',
+             'modules/hosts/shared/composition/tests/installed-python-startup-admission.unit.test.ts',
+             'modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts',
+             'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+             'modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts')},
+    "headless-installed-startup-admission-types": {'companion_to': 'headless-installed-startup-admission-unit',
+ 'sources': ('modules/hosts/shared/composition/guardInstalledPythonRuntimeStartup.ts',
+             'modules/hosts/shared/composition/tests/installed-python-startup-admission.unit.test.ts',
+             'modules/hosts/desktop/composition/composeDesktopRuntimeTaskFeature.ts',
+             'modules/hosts/server/composition/composeServerHost.ts',
+             'dev-tools/helpers/control_plane/catalog.py',
+             'dev-tools/helpers/tests/test_control_plane_installed_startup_admission.py',
+             'modules/hosts/desktop/composition/README.md',
+             'modules/hosts/server/composition/README.md',
+             'docs/security/headless-system-builder-threat-model.md'),
+ 'command': ('node_modules/typescript/bin/tsc',
+             '--noEmit',
+             '--strict',
+             '--skipLibCheck',
+             '--target',
+             'ES2021',
+             '--module',
+             'commonjs',
+             '--moduleResolution',
+             'node',
+             '--esModuleInterop',
+             '--lib',
+             'ES2021,DOM',
+             'modules/hosts/shared/composition/guardInstalledPythonRuntimeStartup.ts',
+             'modules/hosts/shared/composition/tests/installed-python-startup-admission.unit.test.ts',
+             'modules/hosts/server/composition/composeServerHost.ts')},
     'headless-public-model-download-journeys': {'automatic_sources': ('dev-tools/scripts/qualification/headless-model-download/public-model-download-feature.ts',),
      'automatic_required_files': ('dev-tools/scripts/qualification/headless-model-download/public-model-download-feature.ts',
                                   'modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts',
@@ -5688,6 +5741,25 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_public_model_download_journeys.",
                 "-k", "test_control_plane_model_download_public_roots.", "-k", "test_control_plane_focused."]
+    installed_startup = PUBLISHED_FORM_CHECKS["headless-installed-startup-admission-unit"]
+    startup_core = set(installed_startup["automatic_sources"]) | {
+        "modules/hosts/desktop/composition/composeDesktopRuntimeTaskFeature.ts",
+        "modules/hosts/server/composition/composeServerHost.ts",
+        "dev-tools/helpers/control_plane/catalog.py",
+        "dev-tools/helpers/tests/test_control_plane_installed_startup_admission.py"}
+    if (startup_core <= set(paths) <= set(installed_startup["sources"])
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, installed_startup)
+            and _automatic_files_available(root, {"automatic_required_files": (
+                "dev-tools/helpers/tests/test_control_plane_installed_startup_admission.py",
+                "dev-tools/helpers/tests/test_control_plane_headless_model_source_application.py",
+                "dev-tools/helpers/tests/test_control_plane_focused.py")})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_installed_startup_admission.",
+                "-k", "test_control_plane_headless_model_source_application.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

@@ -1,5 +1,14 @@
 # Desktop host composition
 
+## Installed-only startup authority
+
+The shared lifecycle wrapper forwards the exact original startup admission to
+its captured supervisor method. It preserves calls with no admission. Both hosts
+check their existing task lifecycle before and after the await. The supervisor
+still owns request permission, installed dependencies and resource validation.
+Missing support or retired authority has no ordinary-start or installer fallback.
+This connection changes no default resource profile and starts no worker by itself.
+
 ## Public approved model downloads
 
 The Desktop production Root connects the original Model source preview, source-only

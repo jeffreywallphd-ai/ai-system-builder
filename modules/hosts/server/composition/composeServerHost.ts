@@ -1,3 +1,4 @@
+import {guardInstalledPythonRuntimeStartup} from "../../shared/composition/guardInstalledPythonRuntimeStartup";
 import { createWorkspaceAssetAuthoringReaders } from "../../../application/services/asset/workspace-asset-authoring-readers";
 import {composeHeadlessModelTaskReaders} from "../../shared/composition/headlessModelDownloadTasks";
 import { requireManagedComfyUiInstall, resolveComfyUiAutoInstall } from "../../shared/resolveComfyUiAutoInstall";
@@ -2168,12 +2169,8 @@ export function composeServerHost(
       const startOwnedPython = pythonRuntimeFoundation.supervisor.start.bind(pythonRuntimeFoundation.supervisor);
       pythonRuntimeFoundation.supervisor.start = async () => { taskReconciler.assertAccepting(); await startOwnedPython(); };
       const startInstalledPython = pythonRuntimeFoundation.supervisor.startWithoutInstalling?.bind(pythonRuntimeFoundation.supervisor);
-      pythonRuntimeFoundation.supervisor.startWithoutInstalling = async () => {
-        taskReconciler.assertAccepting();
-        if (!startInstalledPython) throw new Error("Installed-only Python runtime is unavailable.");
-        await startInstalledPython();
-        taskReconciler.assertAccepting();
-      };
+      pythonRuntimeFoundation.supervisor.startWithoutInstalling = guardInstalledPythonRuntimeStartup(
+        startInstalledPython, () => taskReconciler.assertAccepting());
       const startInstalledTask = pythonRuntimeFoundation.runtimePort.startTaskWithoutInstalling?.bind(pythonRuntimeFoundation.runtimePort);
       const pythonRuntimeTaskRegistry = createPythonRuntimeTaskRegistryAdapter(
         {...pythonRuntimeFoundation.runtimePort,
