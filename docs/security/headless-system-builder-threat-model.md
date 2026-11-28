@@ -4163,3 +4163,16 @@ and current access. Host shutdown and actual task/receiver IO settlement precede
 cleanup of fresh test storage. Unknown effects remain retained. These checks
 claim no provider/model execution, quality score, hostile same-account isolation,
 physical global quota or final paired-host qualification.
+
+## Original saved training input composition
+
+The shared reader factory requires an explicit organization partition; it refuses
+ambient organization getters, changed partitions and active or missing trusted
+methods. It captures the original Workspace read, authorization and artifact
+retrieval receivers. Later method replacement cannot retarget the private byte
+reader. Model selection uses recorded metadata with discovery disabled. Dataset
+versions and bytes retain the existing workspace policy, digest and role checks.
+Private paths and content are never public tool results. Construction starts no
+runtime, provider, file inspection or mutation. Controlled Core/SQLite Desktop
+and Managed fixtures verify this assembly. Product training activation, resource
+admission and actual host execution/cleanup remain separate pending duties.

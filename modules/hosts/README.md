@@ -1,3 +1,10 @@
+Shared training input composition requires an explicit organization partition.
+It uses discovery-disabled recorded Model metadata and the captured original
+workspace policy and artifact reader. Creating readers does not read bytes,
+start a runtime or grant execution. Prepared private paths and Dataset content
+remain internal. Controlled Desktop and Managed fixtures use this same assembly;
+public training activation and actual host qualification remain pending.
+
 Private trained-Model publication binds one exclusive original task-book Save
 session outside metadata transactions. It captures original methods and native
 operations, copies private preparation before waits, and commits Model, causal

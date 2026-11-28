@@ -24,15 +24,12 @@ import {DATASET_VERSION_NAMESPACE} from "../../../../adapters/persistence/datase
 import {createStructuredHeadlessPlanReviewRepository, readStructuredHeadlessPlanModelPermission,
   readStructuredHeadlessTrainingPlanReview, readStructuredHeadlessTrainingPlanPermission} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {AuthorizeWorkspaceOperationService, createOrganizationAuthorizationPolicy} from "../../../../application/services/security";
-import {ReadDatasetVersionUseCase} from "../../../../application/use-cases/dataset-version/dataset-version-read.use-cases";
-import {ReadHeadlessModelTrainingModelUseCase} from "../../../../application/use-cases/model/headless-model-training-model.use-case";
-import {ReadHeadlessModelTrainingDatasetUseCase} from "../../../../application/use-cases/model/headless-model-training-dataset.use-case";
 import type {ArtifactObjectStoragePort} from "../../../../application/ports/storage";
 import type {ApprovedLocalTrainingAdmission, ApprovedLocalTrainingControl, ApprovedLocalTrainingCompletionReview,
   ApprovedLocalTrainingCandidateReview, ApprovedLocalTrainingSaveRequest, ReviewedGeneratedModelControl,
   ApprovedLocalTrainingSaveSession, ReviewedGeneratedModelStorageSession} from "../../../../application/ports/model";
 import {readModelTrainingExecutionHistory, type ModelTrainingResult} from "../../../../contracts/model";
-import {composeHeadlessModelMetadata} from "../headlessModelMetadata";
+import {composeHeadlessModelTrainingReaders} from "../composeHeadlessModelTrainingReaders";
 import type {OriginalTrainingRunOptions} from "../headlessModelTrainingTasks";
 import {version as datasetFixture} from "../../../../application/use-cases/dataset-version/tests/headless-dataset-metadata.fixture";
 import {prepareHeadlessModelTrainingReviews} from "../headlessModelTrainingReview";
@@ -208,18 +205,17 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
     onRead: undefined as (() => Promise<void>) | undefined, onCancel: undefined as (() => Promise<void>) | undefined,
     business: undefined as ApprovedLocalTrainingControl | undefined, admission: undefined as ApprovedLocalTrainingAdmission | undefined};
   const retrieved: string[] = [];
-  const modelReader = new ReadHeadlessModelTrainingModelUseCase({organizationId, models, metadata: composeHeadlessModelMetadata(documents, directory)});
-  const datasetReader = new ReadHeadlessModelTrainingDatasetUseCase({organizationId,
-    versions: new ReadDatasetVersionUseCase({repository: createStructuredDatasetVersionRepository(documents),
-      workspaceRepository: workspaces, workspaceAuthorization: authorization}),
-    artifacts: {retrieveArtifact: (async (request: {key: string}) => {
+  const artifactReader = {retrieveArtifact: (async function(this: unknown, request: {key: string}) {
+      assert.equal(this, artifactReader, "Original artifact reader receiver must be preserved.");
       assert.equal(transactionDepth, 0, "Private byte retrieval must stay outside metadata transactions.");
       const bytes = content.get(request.key); assert.ok(bytes); retrieved.push(request.key);
       const artifact = version.artifacts.find(row => row.artifactKey === request.key); assert.ok(artifact);
       return {ok: true, value: {content: new Uint8Array(bytes), descriptor: {key: request.key, mediaType: artifact.mediaType, sizeBytes: artifact.sizeBytes}}};
-    }) as ArtifactObjectStoragePort["retrieveArtifact"]}});
+    }) as ArtifactObjectStoragePort["retrieveArtifact"]};
+  const readers = composeHeadlessModelTrainingReaders({documents, rootDirectory: directory, workspaces, authorization, artifacts: artifactReader});
+  artifactReader.retrieveArtifact = async () => {assert.fail("A replacement artifact method must not retarget original training readers.");};
   const getModelTrainingReaders: OriginalTrainingRunOptions["getReaders"] = async () => {
-    assert.equal(transactionDepth, 0); execution.readerFactories++; return {model: modelReader, dataset: datasetReader};
+    assert.equal(transactionDepth, 0); execution.readerFactories++; return readers;
   };
   const getModelTrainingStart: OriginalTrainingRunOptions["resolveStart"] = async () => {
     assert.equal(transactionDepth, 0); execution.resolutions++;

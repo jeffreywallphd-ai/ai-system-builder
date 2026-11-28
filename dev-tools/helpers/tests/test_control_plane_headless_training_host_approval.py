@@ -40,7 +40,7 @@ class TrainingHostApprovalRoutingTests(unittest.TestCase):
         self.assertIn("focused-tests", self.select([self.test_file], required=("focused-tests",)))
         self.assertIn("focused-tests", self.select([self.test_file, "modules/hosts/shared/composition/unknown-training-review.ts"]))
         required = catalog.PUBLISHED_FORM_CHECKS[self.profiles[0]]["automatic_required_files"]
-        self.assertLessEqual(len(required), 16)
+        self.assertLessEqual(len(required), 20)
         boundary = Path(tempfile.gettempdir()).resolve()
         directory = Path(tempfile.mkdtemp(prefix="treview-", dir=boundary)).resolve()
         before = directory.stat()
@@ -96,6 +96,27 @@ class TrainingHostApprovalRoutingTests(unittest.TestCase):
                     self.assertNotIn("-k", rows["control-plane"]["argv"])
                     if directory: path.rmdir()
                 path.write_text("// inert\n", encoding="utf8")
+
+    def test_original_reader_sources_select_complete_controlled_host_checks_without_physical_trials(self):
+        for path in (catalog.TRAINING_READERS_OWNER, catalog.TRAINING_READERS_TEST):
+            rows = self.select([path])
+            for name in self.profiles: self.assertIn(name, rows)
+            self.assertIn(catalog.TRAINING_READERS_TEST, rows[self.profiles[0]]["argv"])
+            self.assertIn(catalog.TRAINING_READERS_OWNER, rows[self.profiles[1]]["argv"])
+            for name in ("headless-training-bounded-feature", "headless-bounded-text-feature", "completion-all", "focused-tests"):
+                self.assertNotIn(name, rows)
+        rows = self.select(catalog.TRAINING_READERS_SCOPE)
+        self.assertIn("test_control_plane_headless_training_host_approval.", rows["control-plane"]["argv"])
+        # Guard source-inspection checks cannot replace actual shared wire
+        # behavior checks. This also preserves the older execution routing rule.
+        for producer in catalog.TRAINING_FRESH_DIAGNOSTIC_PRODUCERS:
+            rows = self.select([producer])
+            self.assertIn("headless-training-fresh-trial-guard-unit", rows)
+            self.assertIn("focused-tests", rows)
+        for paths, required in (([*catalog.TRAINING_READERS_SCOPE, "modules/hosts/unknown.ts"], ("architecture",)),
+                                (catalog.TRAINING_READERS_SCOPE, ("focused-tests",)),
+                                (catalog.TRAINING_READERS_SCOPE[1:], ("architecture",))):
+            self.assertNotIn("-k", self.select(paths, required=required)["control-plane"]["argv"])
 
     def test_real_training_requires_explicit_selection_and_fixture_edits_only_run_controlled_tests(self):
         for path in (catalog.TRAINING_BOUNDED_FEATURE, catalog.TRAINING_SHARED_FIXTURE):

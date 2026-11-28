@@ -188,6 +188,8 @@ TRAINING_LOCAL_MODEL_CODE = (
 TRAINING_HOST_REVIEW_TEST = "modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts"
 TRAINING_START_OWNER = "modules/hosts/shared/composition/composeHeadlessModelTrainingStart.ts"
 TRAINING_START_TEST = "modules/hosts/shared/composition/tests/headless-model-training-start.unit.test.ts"
+TRAINING_READERS_OWNER = "modules/hosts/shared/composition/composeHeadlessModelTrainingReaders.ts"
+TRAINING_READERS_TEST = "modules/hosts/shared/composition/tests/headless-model-training-readers.unit.test.ts"
 TRAINING_SHARED_FIXTURE = "modules/hosts/shared/composition/tests/headless-model-training-fixture.ts"
 TRAINING_BOUNDED_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-training-feature.ts"
 TRAINING_FRESH_GUARD = "dev-tools/scripts/qualification/headless-training/fresh_training_trial.py"
@@ -211,6 +213,7 @@ TRAINING_HOST_REVIEW_CODE = (
     "modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts",
     "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts",
     TRAINING_START_OWNER,
+    TRAINING_READERS_OWNER,
     TRAINING_SHARED_FIXTURE,
 )
 TRAINING_HOST_REVIEW_TESTS = (
@@ -219,14 +222,20 @@ TRAINING_HOST_REVIEW_TESTS = (
     "modules/hosts/shared/composition/tests/headless-model-training-review.unit.test.ts",
     "modules/adapters/persistence/system-builder/tests/structured-headless-model-training-review.unit.test.ts",
     TRAINING_START_TEST,
+    TRAINING_READERS_TEST,
     "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts",
 )
 TRAINING_HOST_REVIEW_SOURCES = TRAINING_HOST_REVIEW_CODE + TRAINING_HOST_REVIEW_TESTS + (
+    "modules/hosts/README.md",
+    "docs/security/headless-system-builder-threat-model.md",
     "modules/hosts/desktop/composition/README.md",
     "modules/hosts/server/composition/README.md",
     "modules/adapters/persistence/system-builder/README.md",
 )
 TRAINING_START_CONTROLLER_TEST = "dev-tools/helpers/tests/test_control_plane_headless_training_host_approval.py"
+TRAINING_READERS_SCOPE = (TRAINING_READERS_OWNER, TRAINING_READERS_TEST, TRAINING_HOST_REVIEW_TEST,
+    TRAINING_START_CONTROLLER_TEST, "dev-tools/helpers/control_plane/catalog.py", "modules/hosts/README.md",
+    "docs/security/headless-system-builder-threat-model.md")
 TRAINING_START_SCOPE = (TRAINING_START_OWNER, TRAINING_START_TEST, TRAINING_START_CONTROLLER_TEST,
     "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts",
     "dev-tools/helpers/control_plane/catalog.py", "docs/diagnostics/ai-development-control-plane.md",
@@ -1410,7 +1419,8 @@ PUBLISHED_FORM_CHECKS = {
             "dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs"),
     },
     "headless-training-host-review-unit": {
-        "automatic_sources": (TRAINING_HOST_REVIEW_TEST, TRAINING_START_OWNER, TRAINING_START_TEST, TRAINING_SHARED_FIXTURE),
+        "automatic_sources": (TRAINING_HOST_REVIEW_TEST, TRAINING_START_OWNER, TRAINING_START_TEST, TRAINING_SHARED_FIXTURE,
+            TRAINING_READERS_OWNER, TRAINING_READERS_TEST),
         "automatic_required_files": TRAINING_HOST_REVIEW_CODE + TRAINING_HOST_REVIEW_TESTS,
         "sources": TRAINING_HOST_REVIEW_SOURCES,
         "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + TRAINING_HOST_REVIEW_TESTS,
@@ -5162,6 +5172,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
+    training_review = PUBLISHED_FORM_CHECKS["headless-training-host-review-unit"]
+    training_review_support = training_review["automatic_required_files"]
+    # The fixed closure now spans 17 files. Keep the per-call 16-file safety
+    # limit and require EVERY finite batch, as with other larger profiles.
+    if (set(paths).intersection(training_review["automatic_sources"])
+            and all(_automatic_files_available(root, {"automatic_required_files": training_review_support[index:index+16]})
+                for index in range(0, len(training_review_support), 16))):
+        required.add("headless-training-host-review-unit")
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if check.get("companion_to") in required and set(paths).intersection(check["sources"]))
     local_copy_support = (BOUNDED_LOCAL_MODEL_COPY_SCOPE + ("dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_support_registry.py")
@@ -5206,7 +5224,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     selected_ids = {c["id"] for c in selected}
     declared_sources = {path for check, paths in IMAGE_FORM_CHECKS.items() if check in selected_ids for path in paths}
     declared_sources.update(path for check in required for path in OPT_IN_REGRESSION_CHECKS.get(check, ()))
-    declared_sources.update(path for check in required for path in PUBLISHED_FORM_CHECKS.get(check, {}).get("sources", ()))
+    declared_sources.update(path for check in required for path in PUBLISHED_FORM_CHECKS.get(check, {}).get("sources", ())
+        if check != "headless-training-fresh-trial-guard-unit" or path not in TRAINING_FRESH_DIAGNOSTIC_PRODUCERS)
     if "standard-source-fixture-runner" in required:
         declared_sources.update(STANDARD_RUNNER_SOURCES)
     if "asset-browser-qualification-contract" in required:
@@ -5548,13 +5567,24 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                     "test_control_plane_focused.") for part in ("-k", name)]]
     if ({"dev-tools/helpers/control_plane/catalog.py", TRAINING_START_OWNER, TRAINING_START_CONTROLLER_TEST} <= set(paths)
             <= set(TRAINING_START_SCOPE) and "focused-tests" not in explicit_required
-            and _automatic_files_available(root, {"automatic_required_files": TRAINING_HOST_REVIEW_CODE + TRAINING_HOST_REVIEW_TESTS + (TRAINING_START_CONTROLLER_TEST,)})):
+            and all(_automatic_files_available(root, {"automatic_required_files": (training_review_support + (TRAINING_START_CONTROLLER_TEST,))[index:index+16]})
+                for index in range(0, len(training_review_support) + 1, 16))):
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 *[part for name in ("test_control_plane_headless_training_host_approval.", "test_control_plane_headless_training_execution.",
                     "test_control_plane_headless_training_owner.", "test_control_plane_focused.") for part in ("-k", name)]]
+    if (set(TRAINING_READERS_SCOPE) == set(paths) and "focused-tests" not in explicit_required
+            and all(_automatic_files_available(root, {"automatic_required_files": (training_review_support + (TRAINING_START_CONTROLLER_TEST,))[index:index+16]})
+                for index in range(0, len(training_review_support) + 1, 16))):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                *[part for name in ("test_control_plane_headless_training_host_approval.", "test_control_plane_headless_training_execution.",
+                    "test_control_plane_headless_training_owner.", "test_control_plane_headless_training_trial.",
+                    "test_control_plane_focused.") for part in ("-k", name)]]
     if ({"dev-tools/helpers/control_plane/catalog.py", TRAINING_SHARED_FIXTURE, TRAINING_START_CONTROLLER_TEST} <= set(paths)
             <= set(TRAINING_BOUNDED_SCOPE) and "focused-tests" not in explicit_required
             and _automatic_files_available(root, PUBLISHED_FORM_CHECKS["headless-training-execution-unit"])
