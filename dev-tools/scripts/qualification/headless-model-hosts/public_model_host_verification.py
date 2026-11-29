@@ -49,6 +49,27 @@ RECOVERY_PRODUCT = {
     "modules/hosts/desktop/composition/composeDesktopHost.ts": "bc80b5d737a06f9e7df26b96dbf60f5ded6caaf4ff54c0ad8459f23f7e5a24c6",
 }
 RECOVERY_CHECKS = {"headless-training-storage-boundary-unit", "headless-training-storage-boundary-ui", "headless-training-storage-boundary-types"}
+FINAL_GUARD_WORK = "headless-public-model-verification-guard-final-20261129-r1"
+FINAL_FIX_WORK = "headless-public-model-launch-contract-fix-20261129-r1"
+FINAL_FIX_RECEIPT = "3ea66a41e0dbdb3951a91152f60c7ff63278c5edbf119333e1420f148d1a2bac"
+FINAL_FIX_REVIEW = "ec75c1d9fdafb26e579fa8f946c1cf20fefa8ed85a45023a619f6c1256afd22d"
+FINAL_PINS = {
+    1: dict(RECOVERY_PINS),
+    2: {"grant": RECOVERY_PINS["grant"],
+        "authorization": "42f8d49dcec75669309638de7ad98c8b9fd8a1893c9cf173f7fecf65d5c7f5c9",
+        "marker": "18cd1525c80395a13437a9985a94dacc074fdec899b7cc96b7ad98846e04084d",
+        "result": "da70c5a302befcad90bf1de26395560e84dc04e72d255691cdba150d827c6b9a"},
+}
+FINAL_FAILURES = {
+    RECOVERY_FAILED_WORK: RECOVERY_FAILED_RECEIPT,
+    "headless-public-model-host-verification-desktop-retry-20261129-r1": "c17ebefd569798567894af43d9cbc6cee434d124df54f8ead51ff2466253c530",
+}
+FINAL_PRODUCT = {**RECOVERY_PRODUCT,
+    "dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts": "2383831563056768556499038bdffbca408d16c257ace3eb46fca6ae394723b3",
+    "dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts": "60363c5ac0c10dcaaab1e7a2afbba8ef2691fbc38a82dbc67fa2574a1ddcd3e9",
+    "dev-tools/scripts/qualification/headless-model-hosts/managed-public-training-feature.ts": "1061a5d34afd12aad8192df7a0a7ca53ce2964bef1d442c25c4b60d15dca0be1",
+}
+FINAL_CHECKS = RECOVERY_CHECKS | {"headless-public-model-host-inputs-unit", "headless-public-model-host-types"}
 
 
 def slot(value):
@@ -100,6 +121,8 @@ def reviewed_guard(work, receipt, source, work_id):
         "public-model-verification.guard-scope")
     if work_id == RECOVERY_GUARD_WORK:
         need(RECOVERY_CHECKS <= selected, "public-model-verification.current-fix-checks")
+    if work_id == FINAL_GUARD_WORK:
+        need(FINAL_CHECKS <= selected, "public-model-verification.current-final-fix-checks")
 
 
 def retained_history(state):
@@ -143,8 +166,15 @@ def prior_slots(root, grant, number, current_source=None):
         need(result["status"] == expected, "public-model-verification.prior-outcome")
         need(result.get("status") == "failed", "public-model-verification.no-repeat-after-success")
         closed = facts["originalShutdownConfirmed"] is True and facts["freshFixtureRemoved"] is True
-        need(closed or previous == 1 and preserved_slot_one(grant, auth, marker, result, number),
-            "public-model-verification.prior-closure")
+        if number == 3 and digest(grant) == FINAL_PINS[1]["grant"]:
+            # Both old envelopes must match, even if a later edit changes a
+            # false historical closure field to true. No old credit is granted.
+            values = {"grant": grant, "authorization": auth, "marker": marker, "result": result}
+            need(all(digest(value) == FINAL_PINS[previous][name] for name, value in values.items()),
+                "public-model-verification.final-history")
+        else:
+            need(closed or previous == 1 and preserved_slot_one(grant, auth, marker, result, number),
+                "public-model-verification.prior-closure")
         if previous == number - 1 and current_source is not None:
             need(current_source != auth["source_digest"], "public-model-verification.fix-source-required")
 
@@ -176,6 +206,9 @@ def executed_attempt(value, number):
 
 def consume(root, grant, authorization, source, number, free_bytes):
     validate_authorization(authorization, grant, source, number)
+    if number == 3 and digest(grant) == FINAL_PINS[1]["grant"]:
+        need(authorization["guard_work_id"] == FINAL_GUARD_WORK and authorization["fix_work_id"] == FINAL_FIX_WORK,
+            "public-model-verification.final-owner")
     prior_slots(root, grant, number, source)
     retained = RETAINED_BYTES + (number - 1) * initial.FRESH_BYTES
     need(type(free_bytes) is int and free_bytes >= initial.MINIMUM_FREE + retained + initial.FRESH_BYTES,
@@ -198,6 +231,33 @@ def validate_trial(trial, authorization, source, number, current, plan):
 
 def reviewed_fix(state, manager, authorization, source, number, grant=None):
     if number == 1: return
+    if number == 3 and grant is not None and digest(grant) == FINAL_PINS[1]["grant"]:
+        need(authorization["guard_work_id"] == FINAL_GUARD_WORK and authorization["fix_work_id"] == FINAL_FIX_WORK,
+            "public-model-verification.final-fix-owner")
+        for work_id, receipt_id, review_id in ((FINAL_FIX_WORK, FINAL_FIX_RECEIPT, FINAL_FIX_REVIEW),
+                (RECOVERY_FIX_WORK, RECOVERY_FIX_RECEIPT, RECOVERY_FIX_REVIEW)):
+            work = state["work_items"][work_id]
+            receipt = next(r for r in work["receipts"] if r["receipt_digest"] == receipt_id)
+            review = next(r for r in work["reviews"] if r["review_digest"] == review_id)
+            need(work["status"] == "complete" and work["spec"]["authority_ref"] == AUTHORITY_REF and
+                work["completion"]["receipt_digest"] == receipt_id and work["completion"]["review_digest"] == review_id and
+                receipt["qualification"] == "passed" and receipt["source_stable"] is True and
+                digest({k: v for k, v in receipt.items() if k != "receipt_digest"}) == receipt_id and
+                review["disposition"] == "accepted" and review["receipt_digest"] == receipt_id and
+                review["source_digest"] == receipt["source_digest"] and review["invocation_id"] not in work["contributors"] and
+                set(review["reviewed_criteria"]) == {c["id"] for c in work["spec"]["acceptance"]} and
+                digest({k: v for k, v in review.items() if k != "review_digest"}) == review_id,
+                "public-model-verification.final-fix-proof")
+        for work_id, receipt_id in FINAL_FAILURES.items():
+            failed = next(r for r in state["work_items"][work_id]["receipts"] if r["receipt_digest"] == receipt_id)
+            need(failed["qualification"] == "failed" and failed["source_stable"] is True and
+                digest({k: v for k, v in failed.items() if k != "receipt_digest"}) == receipt_id,
+                "public-model-verification.final-failure-proof")
+        for name, expected in FINAL_PRODUCT.items():
+            with plain(ROOT, ROOT / name, False).open("rb") as stream: raw = stream.read(512 * 1024 + 1)
+            need(len(raw) <= 512 * 1024 and hashlib.sha256(raw).hexdigest() == expected,
+                "public-model-verification.final-fix-code")
+        return
     if number == 2 and grant is not None and digest(grant) == RECOVERY_PINS["grant"]:
         need(authorization["guard_work_id"] == RECOVERY_GUARD_WORK and authorization["fix_work_id"] == RECOVERY_FIX_WORK,
             "public-model-verification.preserved-fix-owner")

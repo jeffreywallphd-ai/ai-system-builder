@@ -162,3 +162,20 @@ risk; no protected aggregate OS quota or freed capacity is claimed. No old tree
 is inspected, adopted or deleted. The grant and earlier records cannot be reset.
 Slot 3 does not inherit this exception. New success still needs actual original
 shutdown and fresh-only cleanup. Preparing this policy executes no model.
+
+### Final conditional retry
+
+The second renewed verification exposed a separate fixture launch-argument
+mismatch. Both public drivers now use the original single-entry contract; the
+native controller still adds isolation flags. The final-slot policy requires
+both exact failed renewed ledgers and canonical receipts, the completed reviewed
+launch correction, the earlier storage fix and fresh focused checks. Altered or
+missing old facts, fix bytes, reviews or guard checks deny admission.
+
+Only slot 3 of the existing user grant can use this profile. It adds one fresh
+32 MiB reservation to ten retained 32 MiB charges and the 128 MiB reserve: 480 MiB
+logical headroom. It leaves old shutdown/removal false, keeps unknown files and
+permits no old-tree query, adoption or cleanup. The coexistence risk and lack of
+protected aggregate quota remain. There is no fourth attempt, new grant or
+automatic retry. The separate actual execution must still confirm its own new
+task, result, approved Save, shutdown and cleanup. Source checks run no model.

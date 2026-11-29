@@ -1,5 +1,19 @@
 
 
+## Final conditional public Model verification
+
+The final-slot admission retains both failed renewed public Model attempts and
+their unconfirmed original cleanup. Under the existing finite user grant, only
+the exact unused slot 3 can follow the reviewed single-entry launch correction.
+Both old ledger envelopes/canonical receipts, both completed causal fix reviews,
+unchanged fix bytes and fresh current guard/regression checks are required.
+No historical closure or storage credit is inferred. The new original owner
+must confirm its own shutdown and cleanup to pass. Ten retained 32 MiB charges,
+one fresh 32 MiB charge and 128 MiB reserve require 480 MiB logical headroom.
+Original native and resource bounds remain; no protected aggregate quota is
+claimed. This explicit-only profile grants no fourth attempt, automatic retry,
+download, accuracy rerun, old-tree action or parent qualification.
+
 ## Focused Managed message-key verification
 
 The finite `headless-managed-message-key-unit` and strict type companion cover

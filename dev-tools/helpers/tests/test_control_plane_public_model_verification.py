@@ -178,6 +178,87 @@ class PublicModelVerificationTests(unittest.TestCase):
         for name, raw in old.items(): self.assertEqual(raw, (directory / name).read_bytes())
         self.assertFalse(json.loads(old["result.json"])["observation"]["originalShutdownConfirmed"])
 
+    def test_final_slot_preserves_both_exact_failed_envelopes_and_consumes_once(self):
+        facts = {**self.facts, "status": "failed", "stage": "training-start", "errorKind": "Error",
+            "publicCode": "headless.operation-unconfirmed", "originalShutdownConfirmed": False, "freshFixtureRemoved": False}
+        self.previous(1, facts)
+        # Fixture setup only: the test must build two consumed historical
+        # envelopes before exercising final admission under its own exact pins.
+        with patch.object(guard, "preserved_slot_one", return_value=True): self.previous(2, facts)
+        old, pins = {}, {}
+        for number in (1, 2):
+            directory = self.directory(number)
+            old[number] = {name: (directory / name).read_bytes() for name in ("authorization.json", "used.json", "result.json")}
+            pins[number] = {"grant": digest(self.grant), **{key: digest(json.loads(old[number][name]))
+                for key, name in (("authorization", "authorization.json"), ("marker", "used.json"), ("result", "result.json"))}}
+        auth = {**self.auth, "attempt": 3, "source_digest": "e" * 64,
+            "guard_work_id": guard.FINAL_GUARD_WORK, "fix_work_id": guard.FINAL_FIX_WORK}
+        self.directory(3)
+        with patch.object(guard, "FINAL_PINS", pins):
+            for number in (1, 2):
+                for key in pins[number]:
+                    with patch.dict(pins[number], {key: "0" * 64}):
+                        with self.assertRaises(guard.initial.AdmissionError): guard.prior_slots(self.root, self.grant, 3, "e" * 64)
+            for field in ("guard_work_id", "fix_work_id"):
+                with self.assertRaises(guard.initial.AdmissionError):
+                    guard.consume(self.root, self.grant, {**auth, field: self.auth[field] if field == "guard_work_id" else "other-reviewed-fix"}, "e" * 64, 3, 1024 ** 3)
+            required = guard.initial.MINIMUM_FREE + guard.RETAINED_BYTES + 3 * guard.initial.FRESH_BYTES
+            with self.assertRaises(guard.initial.AdmissionError): guard.consume(self.root, self.grant, auth, "e" * 64, 3, required - 1)
+            self.assertFalse((self.directory(3) / "used.json").exists())
+            marker = guard.consume(self.root, self.grant, auth, "e" * 64, 3, required)
+            self.assertEqual(marker["retained_logical_bytes"], guard.RETAINED_BYTES + 2 * guard.initial.FRESH_BYTES)
+            self.assertEqual(marker["prior_retirement"], "unconfirmed"); self.assertEqual(marker["prior_released_bytes"], 0)
+            with self.assertRaises(FileExistsError): guard.consume(self.root, self.grant, auth, "e" * 64, 3, required)
+        for number, files in old.items():
+            for name, raw in files.items(): self.assertEqual(raw, (self.directory(number) / name).read_bytes())
+
+    def test_final_guard_requires_current_launch_and_storage_regressions(self):
+        work, receipt = self.proof(); work["spec"]["work_id"] = guard.FINAL_GUARD_WORK
+        with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_guard(work, receipt, self.source, guard.FINAL_GUARD_WORK)
+        receipt["plan"]["selected"] += [{"id": value} for value in guard.FINAL_CHECKS]
+        guard.reviewed_guard(work, receipt, self.source, guard.FINAL_GUARD_WORK)
+        for value in guard.FINAL_CHECKS:
+            changed = copy.deepcopy(receipt); changed["plan"]["selected"] = [r for r in changed["plan"]["selected"] if r["id"] != value]
+            with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_guard(work, changed, self.source, guard.FINAL_GUARD_WORK)
+
+    def test_final_fix_requires_both_reviews_failed_receipts_and_unchanged_product(self):
+        state = {"work_items": {}}
+        proofs = []
+        for work_id in (guard.FINAL_FIX_WORK, guard.RECOVERY_FIX_WORK):
+            work, receipt = self.proof(); work["spec"]["work_id"] = work_id
+            receipt["receipt_digest"] = digest({k: v for k, v in receipt.items() if k != "receipt_digest"})
+            review = work["reviews"][0]; review["receipt_digest"] = receipt["receipt_digest"]
+            review["review_digest"] = digest({k: v for k, v in review.items() if k != "review_digest"})
+            work["completion"].update(receipt_digest=receipt["receipt_digest"], review_digest=review["review_digest"])
+            work["receipts"] = [receipt]; state["work_items"][work_id] = work; proofs.append((receipt, review))
+        failures = {}
+        for number, work_id in enumerate(guard.FINAL_FAILURES):
+            failed = {"qualification": "failed", "source_stable": True, "attempt": number}
+            failed["receipt_digest"] = digest(failed); failures[work_id] = failed["receipt_digest"]
+            state["work_items"][work_id] = {"receipts": [failed]}
+        source_path = self.root / "modules" / "inert.ts"; source_path.parent.mkdir(); source_path.write_bytes(b"inert fixed source")
+        auth = {**self.auth, "attempt": 3, "guard_work_id": guard.FINAL_GUARD_WORK, "fix_work_id": guard.FINAL_FIX_WORK}
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(guard, "ROOT", self.root))
+            stack.enter_context(patch.object(guard, "FINAL_PINS", {1: {"grant": digest(self.grant)}}))
+            for prefix, (receipt, review) in zip(("FINAL", "RECOVERY"), proofs):
+                stack.enter_context(patch.object(guard, prefix + "_FIX_RECEIPT", receipt["receipt_digest"]))
+                stack.enter_context(patch.object(guard, prefix + "_FIX_REVIEW", review["review_digest"]))
+            stack.enter_context(patch.object(guard, "FINAL_FAILURES", failures))
+            stack.enter_context(patch.object(guard, "FINAL_PRODUCT", {"modules/inert.ts": hashlib.sha256(source_path.read_bytes()).hexdigest()}))
+            guard.reviewed_fix(state, None, auth, "e" * 64, 3, self.grant)
+            for work_id in (guard.FINAL_FIX_WORK, guard.RECOVERY_FIX_WORK):
+                work = state["work_items"][work_id]; work["status"] = "active"
+                with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_fix(state, None, auth, "e" * 64, 3, self.grant)
+                work["status"] = "complete"
+                with patch.dict(work["completion"], {"review_digest": "0" * 64}):
+                    with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_fix(state, None, auth, "e" * 64, 3, self.grant)
+            for work_id in failures:
+                with patch.dict(state["work_items"][work_id]["receipts"][0], {"source_stable": False}):
+                    with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_fix(state, None, auth, "e" * 64, 3, self.grant)
+            source_path.write_bytes(b"changed")
+            with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_fix(state, None, auth, "e" * 64, 3, self.grant)
+
     def test_preserved_retry_requires_exact_completed_fix_review_unchanged_code_and_fresh_guard_checks(self):
         work, receipt = self.proof(); work["spec"]["work_id"] = guard.RECOVERY_FIX_WORK
         receipt["receipt_digest"] = digest({k: v for k, v in receipt.items() if k != "receipt_digest"})

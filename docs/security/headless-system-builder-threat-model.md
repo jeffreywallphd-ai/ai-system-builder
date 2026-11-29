@@ -1,5 +1,21 @@
 # Headless System Builder threat model
 
+## Final conditional qualification admission
+
+Disposition: `security-relevant`. The existing user grant has one unused final
+conditional retry. Its exact admission profile retains both failed renewed
+ledgers, every false shutdown/removal fact and every conservative reservation.
+It requires pinned canonical failed receipts, both completed independently
+reviewed causal fixes, unchanged fix files and fresh current guard/regression
+proofs. Only its fixed Desktop slot may run, after separate effect review and
+create-only authorization. Modified or missing evidence, foreign reviews, other
+slots/grants and changed fix code deny. Ten retained 32 MiB charges, one fresh
+32 MiB charge and 128 MiB reserve require 480 MiB logical headroom. Original
+native/process/time/file controls remain. Old owners may coexist; this supplies
+neither protected aggregate quota nor old retirement/cleanup credit. No old tree
+is queried, adopted or deleted. No fourth attempt, automatic retry, download,
+accuracy scoring, actual effect or parent qualification follows from Source tests.
+
 ## Public qualification launch entry
 
 Disposition: `security-relevant`. The protected boundary is the original Windows
