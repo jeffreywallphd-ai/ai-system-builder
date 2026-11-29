@@ -1545,6 +1545,19 @@ TRAINING_STORAGE_BOUNDARY_REQUIRED = TRAINING_STORAGE_BOUNDARY_CODE + TRAINING_S
 PUBLIC_MODEL_HOST_TRIAL_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_host_trial.py"
 PUBLIC_MODEL_VERIFICATION_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_verification.py"
 PUBLIC_MODEL_VERIFICATION_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_verification.py"
+PUBLIC_MODEL_CONTINUATION_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_continuation.py"
+PUBLIC_MODEL_CONTINUATION_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_continuation.py"
+PUBLIC_MODEL_CONTINUATION_SCOPE = (PUBLIC_MODEL_CONTINUATION_GUARD, PUBLIC_MODEL_CONTINUATION_TEST,
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/scripts/qualification/headless-model-hosts/README.md",
+    "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md")
+PUBLIC_MODEL_CONTINUATION_REQUIRED = (PUBLIC_MODEL_CONTINUATION_GUARD, PUBLIC_MODEL_CONTINUATION_TEST,
+    PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST, PUBLIC_MODEL_HOST_TRIAL_GUARD,
+    PUBLIC_MODEL_HOST_TRIAL_TEST, "dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py",
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts",
+    "dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts")
 NATIVE_CONTROLLER_ACK_CODE = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.ts"
 NATIVE_CONTROLLER_ACK_TEST = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts"
 NATIVE_CONTROLLER_ACK_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_native_controller_diagnostic.py"
@@ -1640,6 +1653,15 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
 )
 
 PUBLISHED_FORM_CHECKS = {
+    **{"headless-public-model-continuation-" + str(number): {
+        "sources": (PUBLIC_MODEL_CONTINUATION_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
+        "interpreter": "python", "command": (PUBLIC_MODEL_CONTINUATION_GUARD, str(number)), "timeout": 720,
+    } for number in range(1, 4)},
+    "headless-public-model-continuation-unit": {
+        "automatic_sources": (PUBLIC_MODEL_CONTINUATION_GUARD, PUBLIC_MODEL_CONTINUATION_TEST),
+        "automatic_required_files": PUBLIC_MODEL_CONTINUATION_REQUIRED,
+        "sources": PUBLIC_MODEL_CONTINUATION_SCOPE, "interpreter": "python", "command": (PUBLIC_MODEL_CONTINUATION_TEST,),
+    },
     "headless-plan-step-startup-unit": {
         "automatic_sources": PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS,
         "automatic_required_files": PLAN_STEP_STARTUP_REQUIRED,
@@ -6852,6 +6874,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_headless_training_trial.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(PUBLIC_MODEL_CONTINUATION_SCOPE)
+            and {PUBLIC_MODEL_CONTINUATION_GUARD, PUBLIC_MODEL_CONTINUATION_TEST} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": PUBLIC_MODEL_CONTINUATION_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_public_model_continuation.",
+                "-k", "test_control_plane_public_model_verification.",
+                "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(TRAINING_STORAGE_BOUNDARY_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py"} <= set(paths)
             and "focused-tests" not in explicit_required and "headless-training-public-desktop-unit" not in explicit_required

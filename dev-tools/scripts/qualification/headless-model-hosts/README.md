@@ -176,6 +176,19 @@ are outside this trial.
 
 ## Approved verification and conditional retries
 
+The earlier grant is spent. The separate user-approved continuation is
+`public_model_host_continuation.py`, with explicit checks
+`headless-public-model-continuation-1` through `-3`. It reuses the validator in
+an isolated, Source-configured instance. No caller can supply a profile or path.
+One attempt is intended; two later slots are conditional on failure and a tested,
+reviewed implementation fix. Success stops testing. All old audit records and
+canonical failed receipts must match their fixed identities. Eleven prior
+32 MiB reservations remain charged, plus the new slot and 128 MiB free reserve
+(512 MiB required before slot 1). Unknown old cleanup stays unknown. No old tree
+is inspected, no permission is rearmed, and no accuracy test or download runs.
+New Source-only guard proof excludes every effect check. Actual execution still
+requires its own active Task79 Work and separate execution review.
+
 The user approved one Desktop verification of the startup fix, with at most two
 further attempts only if a failure needs a fix and another verification. This is
 not a three-run test plan. `public_model_host_verification.py` has three numbered

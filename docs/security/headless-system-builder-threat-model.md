@@ -4537,6 +4537,20 @@ missing or uncertain proof cannot supply a pass or another attempt. Inert guard
 and routing tests exercise these denials without a real command or model.
 
 The explicit renewal grants one Desktop verification and at most two conditional
+post-fix retries. A subsequent explicit user renewal has a separate fixed
+continuation namespace. Its private validator instance cannot mutate or rearm
+the historical grant. It pins all old audit records and canonical failed receipts,
+retains eleven 32 MiB reservations, and accepts only Source-only current guard
+proof with separate review. The protected assets are original process/file
+ownership, finite effect authority and truthful retained evidence. Malformed,
+stale, self-reviewed, spent, interrupted and unknown-cleanup cases deny; a
+grant-only edit is not a causal retry fix. The limits and fixed Tiny/runtime
+inputs are unchanged. No old runtime tree or PID is inspected or adopted.
+Residual risk remains the cooperative local ledger and possible coexistence
+with an unconfirmed historical owner; this is not a protected global quota.
+Independent inert denial tests precede a separately reviewed actual effect.
+
+The earlier explicit renewal grants one Desktop verification and at most two conditional
 post-fix retries, not three scheduled runs or Managed execution. One create-only
 three-slot grant survives restart and Source corrections. Each numbered slot
 binds current Source, completed independent guard review and an active exact task

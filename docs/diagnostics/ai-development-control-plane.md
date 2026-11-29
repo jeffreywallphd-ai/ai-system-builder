@@ -798,6 +798,15 @@ An invalid, incomplete or stale mapping leaves both records visible with a safe
 diagnostic; repair that mapping through scoped work rather than hiding data.
 
 Copy `dev-tools/helpers/control-plane-work.example.json` into ignored
+`.local-codex/` for a new Work. The explicit Tiny workflow continuation uses
+`headless-public-model-continuation-1` through `-3`, each separately selected.
+The first is the newly authorized training/result-review/Save test; later slots
+require failure, confirmed new-attempt shutdown/cleanup and a reviewed causal
+fix on changed Source. The inert `headless-public-model-continuation-unit`
+checks the closed grant, old history preservation, accounting and admission.
+It cannot start a model. Generic checks never select actual continuation runs.
+
+Copy `dev-tools/helpers/control-plane-work.example.json` into ignored
 `.local-codex/`, edit it for the actual request, and use an opaque invocation ID.
 Use no names, private prompts, credentials or raw chat text. An established fix
 uses `kind: lightweight`; substantial work follows the existing roadmap skill
