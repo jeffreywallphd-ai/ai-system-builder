@@ -47,6 +47,16 @@ checks, covering selected-workspace preservation. Only synthetic references are
 saved; this adds no supplier, model, training, accuracy or repeat permission.
 Actual model execution and Task79/parent qualification remain separate.
 
+Metadata and window requests share the current MCP client's two-argument tool
+call, with the existing five-second request deadline. The former third-argument
+options position is not supported by the installed client and does not enforce
+that deadline. Focused official in-memory client/server tests cover successful
+replies, timeout/cancellation and the single-text, 64 KiB UTF-8 reply bound,
+including exact-size, oversized and multibyte text. Character counts cannot
+stand in for the byte bound.
+They start no network server, application worker or model. The related real
+Managed browser feature must still pass; no timeout or failure grants a retry.
+
 The developer-only fixed driver accepts no arguments:
 
 ```text

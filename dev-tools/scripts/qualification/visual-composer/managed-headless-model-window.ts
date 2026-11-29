@@ -14,6 +14,14 @@ import {startManagedReferenceHost} from "./managed-reference-host";
 
 let stage = "not-started"; // Assigned only fixed literals; safe before a host/evidence directory exists.
 
+/** MCP client v2 takes request options second. No model execution is selected
+ * here; the original client/server still owns tool and authorization policy. */
+export async function callManagedModelFeatureTool(client: Pick<Client, "callTool">, name: string, args: Record<string, unknown> = {}) {
+  const result = await client.callTool({name, arguments: args}, {timeout: 5_000});
+  assert.ok(result.content?.length === 1 && result.content[0].type === "text" && Buffer.byteLength(result.content[0].text, "utf8") <= 64 * 1024);
+  return JSON.parse(result.content[0].text);
+}
+
 /** Project only the recorded selector; never execute accessors or copy other Model fields. */
 export function savedModelWindowIntent(raw: unknown) {
   assert.ok(raw && typeof raw === "object" && !Array.isArray(raw) && !types.isProxy(raw));
@@ -122,9 +130,7 @@ async function main() {
             NODE_EXTRA_CA_CERTS: agent.caFile, NODE_OPTIONS: "--preserve-symlinks --preserve-symlinks-main", TSX_DISABLE_CACHE: "1"},
           stderr: "ignore", maxBufferSize: 256 * 1024}));
         const call = async (name: "aisb_host_describe" | "aisb_model_metadata", input: Record<string, unknown>) => {
-          const reply = await reader.callTool({name, arguments: input}, undefined, {timeout: 5_000});
-          assert.ok(reply.content?.length === 1 && reply.content[0].type === "text" && reply.content[0].text.length <= 64 * 1024);
-          return JSON.parse(reply.content[0].text);
+          return callManagedModelFeatureTool(reader, name, input);
         };
         if (!metadataHostId) {
           const described = await call("aisb_host_describe", {}); assert.equal(described.ok, true);
@@ -168,9 +174,7 @@ async function main() {
         AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1", NODE_EXTRA_CA_CERTS: agent.caFile, TSX_DISABLE_CACHE: "1"},
       stderr: "ignore", maxBufferSize: 256 * 1024}));
     const call = async (name: string, args: Record<string, unknown> = {}) => {
-      const result = await client!.callTool({name, arguments: args}, undefined, {timeout: 5_000});
-      assert.ok(result.content?.length === 1 && result.content[0].type === "text" && result.content[0].text.length <= 64 * 1024);
-      return JSON.parse(result.content[0].text);
+      return callManagedModelFeatureTool(client!, name, args);
     };
     const described = await call("aisb_host_describe"); assert.equal(described.ok, true);
     const scope = {hostIncarnationId: described.value.hostIncarnationId, workspaceId};
