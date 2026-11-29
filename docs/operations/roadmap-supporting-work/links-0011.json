@@ -606,6 +606,345 @@
         "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
         "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-public-model-verification-guard-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "90f80783bcebc3bb4c421d3d30554b1d25b420691f9f1292ebb8d0ad7246dad2",
+      "review_digest": "6ce203a521a6e9a8ad9be25939d6508c661f6eddf66021a1f131efb9037eac64",
+      "scope": "The finite three-slot public verification guard passed inert authority, history, integrity, resource and one-use checks. This qualifies admission software only, not the actual Model workflow.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-verification-guard-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "90f80783bcebc3bb4c421d3d30554b1d25b420691f9f1292ebb8d0ad7246dad2",
+      "review_digest": "6ce203a521a6e9a8ad9be25939d6508c661f6eddf66021a1f131efb9037eac64",
+      "scope": "The finite three-slot public verification guard passed inert authority, history, integrity, resource and one-use checks. This qualifies admission software only, not the actual Model workflow.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-verification-guard-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "90f80783bcebc3bb4c421d3d30554b1d25b420691f9f1292ebb8d0ad7246dad2",
+      "review_digest": "6ce203a521a6e9a8ad9be25939d6508c661f6eddf66021a1f131efb9037eac64",
+      "scope": "The finite three-slot public verification guard passed inert authority, history, integrity, resource and one-use checks. This qualifies admission software only, not the actual Model workflow.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-training-storage-boundary-fix-20261129-r1",
+      "work_criteria": [
+        "exact-retained-file-capability",
+        "attempt-all-owned-shutdown",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8d537b5db42f56398ec9e35663bd3ac6f55978691728115567d60b33d8d663fe",
+      "review_digest": "b893d33c7cbd435c1516bf62c6b62c5a3a316931650353ba9589baa2c869f6de",
+      "scope": "The original training output capability now exposes exactly the two required receiver-bound methods. Desktop shutdown attempts all remaining original owners after a connector failure. Real-composer inert regressions and focused host checks passed; historical shutdown remains unconfirmed.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-storage-boundary-fix-20261129-r1",
+      "work_criteria": [
+        "exact-retained-file-capability",
+        "attempt-all-owned-shutdown",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8d537b5db42f56398ec9e35663bd3ac6f55978691728115567d60b33d8d663fe",
+      "review_digest": "b893d33c7cbd435c1516bf62c6b62c5a3a316931650353ba9589baa2c869f6de",
+      "scope": "The original training output capability now exposes exactly the two required receiver-bound methods. Desktop shutdown attempts all remaining original owners after a connector failure. Real-composer inert regressions and focused host checks passed; historical shutdown remains unconfirmed.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-training-storage-boundary-fix-20261129-r1",
+      "work_criteria": [
+        "exact-retained-file-capability",
+        "attempt-all-owned-shutdown",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8d537b5db42f56398ec9e35663bd3ac6f55978691728115567d60b33d8d663fe",
+      "review_digest": "b893d33c7cbd435c1516bf62c6b62c5a3a316931650353ba9589baa2c869f6de",
+      "scope": "The original training output capability now exposes exactly the two required receiver-bound methods. Desktop shutdown attempts all remaining original owners after a connector failure. Real-composer inert regressions and focused host checks passed; historical shutdown remains unconfirmed.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-public-model-verification-guard-recovery-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b1419d79c21867a91378dfcbb3e4bf2009b9d1cedcac3035c40d2365783e2b05",
+      "review_digest": "3c555ac0cfd50b5f167190db89b6eea9b57396fc34c6e6d6c2e7c372b7300115",
+      "scope": "The exact second-slot admission passed inert proof and current storage-regression checks while preserving the first failed envelope, false shutdown/removal facts and all conservative charges. It supplies no actual execution pass or further retry authority.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-verification-guard-recovery-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b1419d79c21867a91378dfcbb3e4bf2009b9d1cedcac3035c40d2365783e2b05",
+      "review_digest": "3c555ac0cfd50b5f167190db89b6eea9b57396fc34c6e6d6c2e7c372b7300115",
+      "scope": "The exact second-slot admission passed inert proof and current storage-regression checks while preserving the first failed envelope, false shutdown/removal facts and all conservative charges. It supplies no actual execution pass or further retry authority.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-verification-guard-recovery-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b1419d79c21867a91378dfcbb3e4bf2009b9d1cedcac3035c40d2365783e2b05",
+      "review_digest": "3c555ac0cfd50b5f167190db89b6eea9b57396fc34c6e6d6c2e7c372b7300115",
+      "scope": "The exact second-slot admission passed inert proof and current storage-regression checks while preserving the first failed envelope, false shutdown/removal facts and all conservative charges. It supplies no actual execution pass or further retry authority.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-public-model-launch-contract-fix-20261129-r1",
+      "work_criteria": [
+        "original-launch-contract",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "3ea66a41e0dbdb3951a91152f60c7ff63278c5edbf119333e1420f148d1a2bac",
+      "review_digest": "ec75c1d9fdafb26e579fa8f946c1cf20fefa8ed85a45023a619f6c1256afd22d",
+      "scope": "Both public host drivers now supply the original single main.py entry while the Windows controller retains interpreter isolation. Actual supervisor/controller preparation and real source observation/copy reached inert spawn sentinels; old argument shapes were denied without starting Python.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-launch-contract-fix-20261129-r1",
+      "work_criteria": [
+        "original-launch-contract",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "3ea66a41e0dbdb3951a91152f60c7ff63278c5edbf119333e1420f148d1a2bac",
+      "review_digest": "ec75c1d9fdafb26e579fa8f946c1cf20fefa8ed85a45023a619f6c1256afd22d",
+      "scope": "Both public host drivers now supply the original single main.py entry while the Windows controller retains interpreter isolation. Actual supervisor/controller preparation and real source observation/copy reached inert spawn sentinels; old argument shapes were denied without starting Python.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-launch-contract-fix-20261129-r1",
+      "work_criteria": [
+        "original-launch-contract",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "3ea66a41e0dbdb3951a91152f60c7ff63278c5edbf119333e1420f148d1a2bac",
+      "review_digest": "ec75c1d9fdafb26e579fa8f946c1cf20fefa8ed85a45023a619f6c1256afd22d",
+      "scope": "Both public host drivers now supply the original single main.py entry while the Windows controller retains interpreter isolation. Actual supervisor/controller preparation and real source observation/copy reached inert spawn sentinels; old argument shapes were denied without starting Python.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-public-model-verification-guard-final-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "7c67214f5ff866ce8837328abb11f7e8b24d90b7f5550fc24b6d071024ea3ef0",
+      "review_digest": "b075f74b3c8f3c1cb86207623c1cf3845a6a0fbe4955bd08b10f998cbf409972",
+      "scope": "The exact final-slot admission passed current inert proof, launch and storage checks. It preserves both failed predecessor envelopes and all charges. The final actual verification subsequently failed; no fourth attempt or historical cleanup credit is granted.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-verification-guard-final-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "7c67214f5ff866ce8837328abb11f7e8b24d90b7f5550fc24b6d071024ea3ef0",
+      "review_digest": "b075f74b3c8f3c1cb86207623c1cf3845a6a0fbe4955bd08b10f998cbf409972",
+      "scope": "The exact final-slot admission passed current inert proof, launch and storage checks. It preserves both failed predecessor envelopes and all charges. The final actual verification subsequently failed; no fourth attempt or historical cleanup credit is granted.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-verification-guard-final-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "7c67214f5ff866ce8837328abb11f7e8b24d90b7f5550fc24b6d071024ea3ef0",
+      "review_digest": "b075f74b3c8f3c1cb86207623c1cf3845a6a0fbe4955bd08b10f998cbf409972",
+      "scope": "The exact final-slot admission passed current inert proof, launch and storage checks. It preserves both failed predecessor envelopes and all charges. The final actual verification subsequently failed; no fourth attempt or historical cleanup credit is granted.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-training-native-ack-budget-fix-20261129-r1",
+      "work_criteria": [
+        "bounded-original-ack-budget",
+        "delayed-original-owner-proof",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8b91228f914d6b855e79ba9756382cbbd8c317c53a453c30fc85317a0586df30",
+      "review_digest": "8dee50554ebf4751cf130df60b70c9de370735e2c85169c1c9738b27994cc2c1",
+      "scope": "The shared production training profile now uses the existing 5000ms original-controller acknowledgement ceiling instead of 50 ms. Real mapped-profile/native-owner inert delayed startup, resume and retirement tests passed; old-budget and missing-response denial remain. Resource/authority controls are unchanged; no physical native or Model pass is supplied.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-native-ack-budget-fix-20261129-r1",
+      "work_criteria": [
+        "bounded-original-ack-budget",
+        "delayed-original-owner-proof",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8b91228f914d6b855e79ba9756382cbbd8c317c53a453c30fc85317a0586df30",
+      "review_digest": "8dee50554ebf4751cf130df60b70c9de370735e2c85169c1c9738b27994cc2c1",
+      "scope": "The shared production training profile now uses the existing 5000ms original-controller acknowledgement ceiling instead of 50 ms. Real mapped-profile/native-owner inert delayed startup, resume and retirement tests passed; old-budget and missing-response denial remain. Resource/authority controls are unchanged; no physical native or Model pass is supplied.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-training-native-ack-budget-fix-20261129-r1",
+      "work_criteria": [
+        "bounded-original-ack-budget",
+        "delayed-original-owner-proof",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8b91228f914d6b855e79ba9756382cbbd8c317c53a453c30fc85317a0586df30",
+      "review_digest": "8dee50554ebf4751cf130df60b70c9de370735e2c85169c1c9738b27994cc2c1",
+      "scope": "The shared production training profile now uses the existing 5000ms original-controller acknowledgement ceiling instead of 50 ms. Real mapped-profile/native-owner inert delayed startup, resume and retirement tests passed; old-budget and missing-response denial remain. Resource/authority controls are unchanged; no physical native or Model pass is supplied.",
+      "limitations": [
+        "These are reviewed software and protocol results, not a successful actual Model workflow. All three renewed public verifications failed before a confirmed training start. Original shutdown and fresh-root removal remain unconfirmed; all consumed slots, failed evidence, retained files and charges are preserved.",
+        "Actual public download, training, generated text, original model-worker shutdown, fresh-only cleanup, Managed PostgreSQL isolation and paired model outcomes remain pending. The three-slot grant is spent. These support records permit no further model attempt and complete no task, criterion, increment or roadmap.",
+        "Accepted model accuracy remains closed. These supporting Source Works ran no model, scoring, provider download, full-system suite or historical cleanup."
+      ]
     }
   ]
 }

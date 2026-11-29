@@ -3461,6 +3461,116 @@
           "They do not permit another test attempt."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "731b82069d064000114cd09cbbba03fd39c5424cfffbf6b928f595fd5de1b73a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The bounded test controls passed their software checks.",
+          "They preserve earlier failures and prevent automatic test repeats.",
+          "This result does not prove that training works."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d5887286b3eae49d5c5066dd6dfb75383e8d84dfa5c6e7425a76351500556ad7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training setup now gives the file checker the exact interface it needs.",
+          "App shutdown continues with its other cleanup steps if connection shutdown fails.",
+          "The focused software tests passed. They do not confirm cleanup of older failed tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "9a86c53b620d8556d5968c5084c9661e2b9f7b0e1510f18162c16c1e0a3ae944",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The second test permission was checked against the exact earlier records.",
+          "The earlier failure and unconfirmed cleanup stayed on record.",
+          "These software checks do not permit more tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d9579f0864c4fe16ecd3135eb746d1e9859833f7edc0fc8f4188c490bf581f86",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Both test setups now use the launch command required by the secure Windows launcher.",
+          "The tests exercised the real file checks and copy before stopping at a test hook.",
+          "No Python process or model started in these software checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1b0860cbe04057ddbb5812d81b494dfe673ced1bd4ee3a4e25c08507c1dd8261",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The final test controls passed their software checks.",
+          "The final real verification still failed.",
+          "All three permitted attempts have now been used. Earlier failures and cleanup gaps remain unchanged."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "dbe9557bf49c17dda48c7ce8f1f2901ce2ecab394b71e3c66309482847df8481",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Windows launcher now allows five seconds for its startup response.",
+          "A valid response after 120 milliseconds failed under the old limit of 50 milliseconds and passed under the corrected limit.",
+          "Missing responses still time out. Memory and execution limits are unchanged.",
+          "These tests used a controlled launcher. Real model qualification remains pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bc908bfbcecc149110e8c7623dbb5dfd5cec36d01deb49379ddde9ee08b2a91c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These records cover software and controlled protocol checks.",
+          "All three real verifications failed before a confirmed training start.",
+          "Their shutdown and temporary-file cleanup were not confirmed.",
+          "All earlier failures and files remain preserved."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f800386a3176e2a5bedd83446fb62d567b209fb2fb7e80e3d1ced23ab690cbd8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs passing evidence for the real model workflows and cleanup.",
+          "Server database isolation and results in both app views also need evidence.",
+          "All three permitted model attempts have been used. These support records permit no further attempt.",
+          "No task or roadmap is marked complete by this update."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "caad8d2a8f9d42c73032e05ae03a6b7951adea0949b11e1dabef7a11c9d87cec",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Accepted model accuracy results stay closed.",
+          "These software fixes did not run a model, score answers, download models, run full-system tests or clean older test files."
+        ]
+      }
     }
   ]
 }
