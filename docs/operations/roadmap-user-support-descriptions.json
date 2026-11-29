@@ -3879,6 +3879,71 @@
           "Those permissions cannot be reused for another host or test."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5750f6a31a998dd77f48f1a1360da118e2fe9b590215887727728ad4f85a58ac",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Managed test harness now uses the original PostgreSQL database code.",
+          "Focused tests and review passed for restricted access, organization isolation and cleanup.",
+          "These source tests did not start a database or model."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "889260b4d622cc55011083730434ea4f944e7f98c27621f607594c19d9d1223e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A separate database check is ready and tested.",
+          "Review found and fixed a setup-failure cleanup gap.",
+          "The original connection closes before container stop, even if setup fails.",
+          "Missing file cleanup evidence stays incomplete."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e7c3334240533229d9f73904bd269ec4acccc749995fb60879fa0193d31f1aba",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The real PostgreSQL database check passed.",
+          "It verified saved Model metadata, organization isolation and current publication.",
+          "Changed data correctly prevented another publication.",
+          "Original connections closed and this test database, role and files were removed.",
+          "This test container stopped. No model was loaded, downloaded or scored."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a2d300ccf13b284e8bef50e444a8eb5a240dea07dd3190828f78bdc0b10f747f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The database-only check is complete.",
+          "Managed model training, result review and Save still need their own evidence.",
+          "Download, text, paired-host and parent qualification remain pending.",
+          "Task79 and increment7 remain open."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "38c09e7916532b4bfdf271eb9f0ade0586f87ffc92615f3bcab210a7deb3a13f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Earlier failed evidence and uncertain cleanup stay recorded.",
+          "The passed Desktop training test will not run again.",
+          "Its two unused fallback attempts cannot be reused.",
+          "Model accuracy checks stay closed. This record grants no permission."
+        ]
+      }
     }
   ]
 }

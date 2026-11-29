@@ -1,0 +1,115 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-model-postgres-fixture-20261129-r1",
+      "work_criteria": [
+        "original-postgres-metadata",
+        "owned-resource-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "bebb2155b38afae906c868228e95902ea228e0387a184910128ccb51d11f66da",
+      "review_digest": "4369111f467935ab1333c8885cd314c8819e264d083f344f9196802a820add98",
+      "scope": "The Managed test harness now uses original PostgreSQL metadata and stable-read publication, without a SQLite fallback. A fresh restricted role, forced organization isolation and exact fresh database/role cleanup are checked. Twenty-five controlled tests, related host checks, strict types and independent review passed. Source tests start no container or model.",
+      "limitations": [
+        "These are reviewed local snapshots. The actual trial qualifies the fixed PostgreSQL metadata, isolation, publication and fresh cleanup path only. It does not qualify Managed model training, current-result review, separate Save, supplier download, generated text, paired-host journeys, Task79 or parent closure. Those checks remain pending.",
+        "All earlier failures, uncertain historical cleanup and logical reservations remain unchanged. The passed Desktop Tiny workflow stays closed and its two unused fallback attempts cannot fund another host or test. Accepted accuracy checks are not repeated. This metadata grants no execution, new transfer, permission, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-model-postgres-fixture-20261129-r1",
+      "work_criteria": [
+        "original-postgres-metadata",
+        "owned-resource-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "bebb2155b38afae906c868228e95902ea228e0387a184910128ccb51d11f66da",
+      "review_digest": "4369111f467935ab1333c8885cd314c8819e264d083f344f9196802a820add98",
+      "scope": "The Managed test harness now uses original PostgreSQL metadata and stable-read publication, without a SQLite fallback. A fresh restricted role, forced organization isolation and exact fresh database/role cleanup are checked. Twenty-five controlled tests, related host checks, strict types and independent review passed. Source tests start no container or model.",
+      "limitations": [
+        "These are reviewed local snapshots. The actual trial qualifies the fixed PostgreSQL metadata, isolation, publication and fresh cleanup path only. It does not qualify Managed model training, current-result review, separate Save, supplier download, generated text, paired-host journeys, Task79 or parent closure. Those checks remain pending.",
+        "All earlier failures, uncertain historical cleanup and logical reservations remain unchanged. The passed Desktop Tiny workflow stays closed and its two unused fallback attempts cannot fund another host or test. Accepted accuracy checks are not repeated. This metadata grants no execution, new transfer, permission, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-postgres-feature-probe-20261129-r1",
+      "work_criteria": [
+        "fixed-no-model-probe",
+        "current-safe-outcome",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "5a194d2f21f6d204090457fc0caf77a63244c903bdb033caf927cdb1fca2a330",
+      "review_digest": "b118d04a66155fd3c5ccc476ff33470b2c76082b2dab4a591cd67a85602e316c",
+      "scope": "Added a fixed explicit database-only probe and safe separate results. Seven controlled probe tests and all eight check groups passed after review found and corrected an initialization cleanup gap. The original database close is captured before later setup can fail, shared once with fallback cleanup, and awaited before container stop. Unknown file cleanup is never called a pass.",
+      "limitations": [
+        "These are reviewed local snapshots. The actual trial qualifies the fixed PostgreSQL metadata, isolation, publication and fresh cleanup path only. It does not qualify Managed model training, current-result review, separate Save, supplier download, generated text, paired-host journeys, Task79 or parent closure. Those checks remain pending.",
+        "All earlier failures, uncertain historical cleanup and logical reservations remain unchanged. The passed Desktop Tiny workflow stays closed and its two unused fallback attempts cannot fund another host or test. Accepted accuracy checks are not repeated. This metadata grants no execution, new transfer, permission, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-postgres-feature-probe-20261129-r1",
+      "work_criteria": [
+        "fixed-no-model-probe",
+        "current-safe-outcome",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "5a194d2f21f6d204090457fc0caf77a63244c903bdb033caf927cdb1fca2a330",
+      "review_digest": "b118d04a66155fd3c5ccc476ff33470b2c76082b2dab4a591cd67a85602e316c",
+      "scope": "Added a fixed explicit database-only probe and safe separate results. Seven controlled probe tests and all eight check groups passed after review found and corrected an initialization cleanup gap. The original database close is captured before later setup can fail, shared once with fallback cleanup, and awaited before container stop. Unknown file cleanup is never called a pass.",
+      "limitations": [
+        "These are reviewed local snapshots. The actual trial qualifies the fixed PostgreSQL metadata, isolation, publication and fresh cleanup path only. It does not qualify Managed model training, current-result review, separate Save, supplier download, generated text, paired-host journeys, Task79 or parent closure. Those checks remain pending.",
+        "All earlier failures, uncertain historical cleanup and logical reservations remain unchanged. The passed Desktop Tiny workflow stays closed and its two unused fallback attempts cannot fund another host or test. Accepted accuracy checks are not repeated. This metadata grants no execution, new transfer, permission, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-postgres-feature-actual-20261129-r1",
+      "work_criteria": [
+        "actual-postgres-metadata",
+        "actual-native-publication",
+        "original-owned-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "735ec8e93cee31419cd435b886c0495cc4fe708d48973bdb76e78242e01944d4",
+      "review_digest": "a2ea14e272e6496d25a9f46aef875bd031bcf27a4d9c883d390e6955e13cf249",
+      "scope": "The actual PostgreSQL-only check passed on the reviewed source: Model metadata, organization isolation, native current publication and stale-publication refusal. Original connection closure, fresh database/role removal, fresh fixture-root removal and owned container stop were confirmed. No model or worker started, and no download or accuracy scoring occurred.",
+      "limitations": [
+        "These are reviewed local snapshots. The actual trial qualifies the fixed PostgreSQL metadata, isolation, publication and fresh cleanup path only. It does not qualify Managed model training, current-result review, separate Save, supplier download, generated text, paired-host journeys, Task79 or parent closure. Those checks remain pending.",
+        "All earlier failures, uncertain historical cleanup and logical reservations remain unchanged. The passed Desktop Tiny workflow stays closed and its two unused fallback attempts cannot fund another host or test. Accepted accuracy checks are not repeated. This metadata grants no execution, new transfer, permission, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-postgres-feature-actual-20261129-r1",
+      "work_criteria": [
+        "actual-postgres-metadata",
+        "actual-native-publication",
+        "original-owned-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "735ec8e93cee31419cd435b886c0495cc4fe708d48973bdb76e78242e01944d4",
+      "review_digest": "a2ea14e272e6496d25a9f46aef875bd031bcf27a4d9c883d390e6955e13cf249",
+      "scope": "The actual PostgreSQL-only check passed on the reviewed source: Model metadata, organization isolation, native current publication and stale-publication refusal. Original connection closure, fresh database/role removal, fresh fixture-root removal and owned container stop were confirmed. No model or worker started, and no download or accuracy scoring occurred.",
+      "limitations": [
+        "These are reviewed local snapshots. The actual trial qualifies the fixed PostgreSQL metadata, isolation, publication and fresh cleanup path only. It does not qualify Managed model training, current-result review, separate Save, supplier download, generated text, paired-host journeys, Task79 or parent closure. Those checks remain pending.",
+        "All earlier failures, uncertain historical cleanup and logical reservations remain unchanged. The passed Desktop Tiny workflow stays closed and its two unused fallback attempts cannot fund another host or test. Accepted accuracy checks are not repeated. This metadata grants no execution, new transfer, permission, cleanup credit or parent pass."
+      ]
+    }
+  ]
+}
