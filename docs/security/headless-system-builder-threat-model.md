@@ -4472,3 +4472,15 @@ owner after a connector-close rejection. Only confirmed owners are cleared;
 aggregate failure preserves uncertainty. The failed actual verification and
 its false shutdown/removal facts remain unchanged. No old tree is adopted or
 removed, and this Source fix grants no retry or parent qualification.
+
+The qualification-only retained-failure policy uses the user's explicit
+conditional-retry authority for one exact slot2 case. It requires content-addressed
+original failed grant/auth/consumption/result/receipt, the completed separate fix
+review and unchanged production fix bytes, plus fresh current-source guard and
+fix tests. It grants no historical non-start, physical retirement or cleanup
+credit. All false facts and nine prior reservations remain intact and charged.
+Only new positively owned state is used. Existing per-process/per-Job/time/file
+bounds and new cleanup-to-pass stay in force; no automatic run, arbitrary command,
+reset or slot3 exception is available. Possible old-owner coexistence is residual
+risk under ADR49, not a protected aggregate quota. No old runtime tree is read,
+adopted or removed. Actual execution requires separate effect review.

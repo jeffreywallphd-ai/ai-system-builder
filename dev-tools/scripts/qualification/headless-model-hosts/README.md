@@ -134,3 +134,23 @@ released. The existing native, time, file and free-space limits remain unchanged
 Unconfirmed closure prevents a later slot. Only original positively owned new
 files can be cleaned. This cooperative developer ledger is not a hostile-user
 security boundary, a physical disk quota, a parent pass or another grant.
+
+### Exact retained-failure admission for slot 2
+
+The first renewed verification exposed the real storage capability mismatch.
+Its original shutdown/removal facts are false and remain false. The reviewed
+qualification-only recovery policy admits only slot 2 under the existing user
+grant, pinned to the exact failed grant/authorization/marker/result and canonical
+failed receipt. It also requires the exact completed, independently reviewed
+storage/shutdown fix, unchanged production fix bytes and fresh current-source
+guard plus fix-regression checks. It does not infer a historical non-start or
+retirement from an error, elapsed time or source-code diagnosis.
+
+All nine prior 32 MiB reservations and their files remain retained and charged.
+Slot 2 adds 32 MiB and keeps the 128 MiB free reserve and original per-process,
+per-Job, time and file limits. A fresh endpoint, root and original owners are
+required. Possible coexistence with an unconfirmed earlier owner is residual
+risk; no protected aggregate OS quota or freed capacity is claimed. No old tree
+is inspected, adopted or deleted. The grant and earlier records cannot be reset.
+Slot 3 does not inherit this exception. New success still needs actual original
+shutdown and fresh-only cleanup. Preparing this policy executes no model.

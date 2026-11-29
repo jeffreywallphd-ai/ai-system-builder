@@ -2,6 +2,7 @@
 from contextlib import ExitStack, redirect_stdout
 import copy
 import importlib.util
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -156,6 +157,53 @@ class PublicModelVerificationTests(unittest.TestCase):
                 with self.assertRaises(guard.initial.AdmissionError): guard.consume(self.root, self.grant, auth, "d" * 64, 2, 1024 ** 3)
                 self.assertFalse((self.directory(2) / "used.json").exists())
         result_path.write_text(json.dumps(original)); guard.prior_slots(self.root, self.grant, 2, "d" * 64)
+
+    def test_exact_preserved_slot2_profile_keeps_false_facts_and_charges_and_never_applies_to_slot3(self):
+        self.previous(1, {**self.facts, "status": "failed", "stage": "training-start", "errorKind": "Error",
+            "publicCode": "headless.operation-unconfirmed", "originalShutdownConfirmed": False, "freshFixtureRemoved": False})
+        directory = self.directory(1); old = {name: (directory / name).read_bytes() for name in ("authorization.json", "used.json", "result.json")}
+        pins = {"grant": digest(self.grant), "authorization": digest(json.loads(old["authorization.json"])),
+            "marker": digest(json.loads(old["used.json"])), "result": digest(json.loads(old["result.json"]))}
+        auth = {**self.auth, "attempt": 2, "source_digest": "d" * 64, "fix_work_id": guard.RECOVERY_FIX_WORK, "guard_work_id": guard.RECOVERY_GUARD_WORK}
+        self.directory(2)
+        with patch.object(guard, "RECOVERY_PINS", pins):
+            marker = guard.consume(self.root, self.grant, auth, "d" * 64, 2, 1024 ** 3)
+            self.assertEqual(marker["retained_logical_bytes"], guard.RETAINED_BYTES + guard.initial.FRESH_BYTES)
+            self.assertEqual(marker["prior_released_bytes"], 0)
+            with self.assertRaises(FileExistsError): guard.consume(self.root, self.grant, auth, "d" * 64, 2, 1024 ** 3)
+            with self.assertRaises(guard.initial.AdmissionError): guard.prior_slots(self.root, self.grant, 3, "e" * 64)
+            for key in pins:
+                with patch.dict(guard.RECOVERY_PINS, {key: "0" * 64}):
+                    with self.assertRaises(guard.initial.AdmissionError): guard.prior_slots(self.root, self.grant, 2, "d" * 64)
+        for name, raw in old.items(): self.assertEqual(raw, (directory / name).read_bytes())
+        self.assertFalse(json.loads(old["result.json"])["observation"]["originalShutdownConfirmed"])
+
+    def test_preserved_retry_requires_exact_completed_fix_review_unchanged_code_and_fresh_guard_checks(self):
+        work, receipt = self.proof(); work["spec"]["work_id"] = guard.RECOVERY_FIX_WORK
+        receipt["receipt_digest"] = digest({k: v for k, v in receipt.items() if k != "receipt_digest"})
+        review = work["reviews"][0]; review["receipt_digest"] = receipt["receipt_digest"]
+        review["review_digest"] = digest({k: v for k, v in review.items() if k != "review_digest"})
+        work["completion"].update(receipt_digest=receipt["receipt_digest"], review_digest=review["review_digest"]); work["receipts"] = [receipt]
+        failed = {"qualification": "failed", "source_stable": True}; failed["receipt_digest"] = digest(failed)
+        state = {"work_items": {guard.RECOVERY_FIX_WORK: work, guard.RECOVERY_FAILED_WORK: {"receipts": [failed]}}}
+        source_path = self.root / "modules" / "inert.ts"; source_path.parent.mkdir(); source_path.write_bytes(b"synthetic source only")
+        auth = {**self.auth, "attempt": 2, "guard_work_id": guard.RECOVERY_GUARD_WORK, "fix_work_id": guard.RECOVERY_FIX_WORK}
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(guard, "ROOT", self.root))
+            stack.enter_context(patch.object(guard, "RECOVERY_PINS", {"grant": digest(self.grant)}))
+            stack.enter_context(patch.object(guard, "RECOVERY_FIX_RECEIPT", receipt["receipt_digest"]))
+            stack.enter_context(patch.object(guard, "RECOVERY_FIX_REVIEW", review["review_digest"]))
+            stack.enter_context(patch.object(guard, "RECOVERY_FAILED_RECEIPT", failed["receipt_digest"]))
+            stack.enter_context(patch.object(guard, "RECOVERY_PRODUCT", {"modules/inert.ts": hashlib.sha256(source_path.read_bytes()).hexdigest()}))
+            guard.reviewed_fix(state, None, auth, "d" * 64, 2, self.grant)
+            work["status"] = "active"
+            with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_fix(state, None, auth, "d" * 64, 2, self.grant)
+            work["status"] = "complete"; source_path.write_bytes(b"changed")
+            with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_fix(state, None, auth, "d" * 64, 2, self.grant)
+        owner, current = self.proof(); owner["spec"]["work_id"] = guard.RECOVERY_GUARD_WORK
+        with self.assertRaises(guard.initial.AdmissionError): guard.reviewed_guard(owner, current, self.source, guard.RECOVERY_GUARD_WORK)
+        current["plan"]["selected"] += [{"id": value} for value in guard.RECOVERY_CHECKS]
+        guard.reviewed_guard(owner, current, self.source, guard.RECOVERY_GUARD_WORK)
 
     def test_retry_requires_completed_tested_separately_reviewed_relevant_fix(self):
         work, receipt = self.proof(); receipt["plan"]["changed_paths"] = [guard.RUNNERS["desktop"]]

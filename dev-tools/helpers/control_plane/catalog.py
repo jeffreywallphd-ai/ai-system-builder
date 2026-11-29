@@ -6779,7 +6779,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_conversations_managed.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(PUBLIC_MODEL_HOST_PROFILE_SCOPE)
-            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py"} <= set(paths)
+            and ({"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py"} <= set(paths)
+                 or {PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST} <= set(paths))
             and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": PUBLIC_MODEL_HOST_PROFILE_REQUIRED})):
         controller = next((check for check in selected if check["id"] == "control-plane"), None)

@@ -1,6 +1,7 @@
 """Explicit three-slot user grant. No automatic retry or caller command/profile."""
 from __future__ import annotations
 import importlib.util
+import hashlib
 import json
 import math
 import os
@@ -31,6 +32,23 @@ RETAINED = [*initial._previous.PRIOR, RETAINED_PUBLIC_RECEIPT]
 RETAINED_BYTES = initial.RETAINED_BYTES + initial.FRESH_BYTES
 RUNNERS = {"desktop": initial.RUNNER}
 CRITERIA = {"single-current-source-trial", "bounded-terminal-evidence", "security-impact-reviewed"}
+RECOVERY_GUARD_WORK = "headless-public-model-verification-guard-recovery-20261129-r1"
+RECOVERY_FIX_WORK = "headless-training-storage-boundary-fix-20261129-r1"
+RECOVERY_FIX_RECEIPT = "8d537b5db42f56398ec9e35663bd3ac6f55978691728115567d60b33d8d663fe"
+RECOVERY_FIX_REVIEW = "b893d33c7cbd435c1516bf62c6b62c5a3a316931650353ba9589baa2c869f6de"
+RECOVERY_FAILED_RECEIPT = "b4d1b06477b3b8ef87a76f21cb52e7e68d374b92ee5b4f53044efe6240692f43"
+RECOVERY_FAILED_WORK = "headless-public-model-host-verification-desktop-20261129-r1"
+RECOVERY_PINS = {
+    "grant": "4d6f7fe64a71f52938935e059d44c03932cab731567e0371e51c9ea499571bf2",
+    "authorization": "e50f80fdcde16fa4414cedc5264c441eed65cf14cf50863e7b61b524bf50755f",
+    "marker": "944bfa9a5f33c0da416770f4d1808f6d7a2f10ef03348509963ad8caa0ec6133",
+    "result": "f936214a2565d746f83899c1f3b1c0e52710ad6237f971257df086ff12ce17d5",
+}
+RECOVERY_PRODUCT = {
+    "modules/hosts/shared/composition/composeBoundedLocalHeadlessTrainingConfiguration.ts": "ae3af7af9a016e69b585a1233bae5d68b54dd8cf113385c8fdaae69304c116e2",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts": "bc80b5d737a06f9e7df26b96dbf60f5ded6caaf4ff54c0ad8459f23f7e5a24c6",
+}
+RECOVERY_CHECKS = {"headless-training-storage-boundary-unit", "headless-training-storage-boundary-ui", "headless-training-storage-boundary-types"}
 
 
 def slot(value):
@@ -80,6 +98,8 @@ def reviewed_guard(work, receipt, source, work_id):
     selected = {r["id"] for r in receipt["plan"]["selected"]}
     need(UNIT_ID in selected and initial.CHECK_ID not in selected and not any(CHECK_PREFIX + str(n) in selected for n in range(1, 4)),
         "public-model-verification.guard-scope")
+    if work_id == RECOVERY_GUARD_WORK:
+        need(RECOVERY_CHECKS <= selected, "public-model-verification.current-fix-checks")
 
 
 def retained_history(state):
@@ -116,15 +136,24 @@ def prior_slots(root, grant, number, current_source=None):
             result.get("consumed_digest") == digest(marker) and result.get("source_digest") == auth["source_digest"] and
             result["source_stable"] is True and timestamp(result["at"]) and
             type(result["attempt_number"]) is int and result["attempt_number"] == previous and result["model_quality_tested"] is False and
-            type(result["prior_released_bytes"]) is int and result["prior_released_bytes"] == 0 and result["prior_retirement"] == "unconfirmed" and
-            facts["originalShutdownConfirmed"] is True and facts["freshFixtureRemoved"] is True,
+            type(result["prior_released_bytes"]) is int and result["prior_released_bytes"] == 0 and result["prior_retirement"] == "unconfirmed",
             "public-model-verification.prior-closure")
         executed_attempt(result["attempt"], previous)
         expected = "passed" if initial.qualified_result(result["attempt"], True, facts) else "failed"
         need(result["status"] == expected, "public-model-verification.prior-outcome")
         need(result.get("status") == "failed", "public-model-verification.no-repeat-after-success")
+        closed = facts["originalShutdownConfirmed"] is True and facts["freshFixtureRemoved"] is True
+        need(closed or previous == 1 and preserved_slot_one(grant, auth, marker, result, number),
+            "public-model-verification.prior-closure")
         if previous == number - 1 and current_source is not None:
             need(current_source != auth["source_digest"], "public-model-verification.fix-source-required")
+
+
+def preserved_slot_one(grant, authorization, marker, result, number):
+    """One reviewed admission policy, never a historical retirement finding."""
+    if number != 2: return False
+    values = {"grant": grant, "authorization": authorization, "marker": marker, "result": result}
+    return all(digest(value) == RECOVERY_PINS[name] for name, value in values.items())
 
 
 def timestamp(value):
@@ -167,8 +196,32 @@ def validate_trial(trial, authorization, source, number, current, plan):
         CHECK_PREFIX + str(number) in {r["id"] for r in plan["selected"]}, "public-model-verification.trial-owner")
 
 
-def reviewed_fix(state, manager, authorization, source, number):
+def reviewed_fix(state, manager, authorization, source, number, grant=None):
     if number == 1: return
+    if number == 2 and grant is not None and digest(grant) == RECOVERY_PINS["grant"]:
+        need(authorization["guard_work_id"] == RECOVERY_GUARD_WORK and authorization["fix_work_id"] == RECOVERY_FIX_WORK,
+            "public-model-verification.preserved-fix-owner")
+        work = state["work_items"][RECOVERY_FIX_WORK]
+        receipt = next(r for r in work["receipts"] if r["receipt_digest"] == RECOVERY_FIX_RECEIPT)
+        review = next(r for r in work["reviews"] if r["review_digest"] == RECOVERY_FIX_REVIEW)
+        need(work["status"] == "complete" and work["completion"]["receipt_digest"] == RECOVERY_FIX_RECEIPT and
+            work["completion"]["review_digest"] == RECOVERY_FIX_REVIEW and receipt["qualification"] == "passed" and receipt["source_stable"] is True and
+            digest({k: v for k, v in receipt.items() if k != "receipt_digest"}) == RECOVERY_FIX_RECEIPT and
+            review["disposition"] == "accepted" and review["receipt_digest"] == RECOVERY_FIX_RECEIPT and
+            review["source_digest"] == receipt["source_digest"] and review["invocation_id"] not in work["contributors"] and
+            set(review["reviewed_criteria"]) == {c["id"] for c in work["spec"]["acceptance"]} and
+            digest({k: v for k, v in review.items() if k != "review_digest"}) == RECOVERY_FIX_REVIEW,
+            "public-model-verification.preserved-fix-proof")
+        failed = state["work_items"][RECOVERY_FAILED_WORK]
+        original = next(r for r in failed["receipts"] if r["receipt_digest"] == RECOVERY_FAILED_RECEIPT)
+        need(original["qualification"] == "failed" and original["source_stable"] is True and
+            digest({k: v for k, v in original.items() if k != "receipt_digest"}) == RECOVERY_FAILED_RECEIPT,
+            "public-model-verification.preserved-failure-proof")
+        for name, expected in RECOVERY_PRODUCT.items():
+            with plain(ROOT, ROOT / name, False).open("rb") as stream: raw = stream.read(512 * 1024 + 1)
+            need(len(raw) <= 512 * 1024 and hashlib.sha256(raw).hexdigest() == expected,
+                "public-model-verification.preserved-fix-code")
+        return
     work = state["work_items"][authorization["fix_work_id"]]
     receipt = manager.current_receipt(work)
     review = next((r for r in work["reviews"] if r["review_digest"] == work["completion"]["review_digest"]), None)
@@ -199,7 +252,7 @@ def main():
         retained_history(state)
         trial = state["work_items"][authorization["trial_work_id"]]
         current, plan = manager.context(trial); validate_trial(trial, authorization, source, number, current, plan)
-        reviewed_fix(state, manager, authorization, source, number)
+        reviewed_fix(state, manager, authorization, source, number, grant)
         for name, is_directory in (("ASB_HEADLESS_TRAINING_TEST_PYTHON", False), ("ASB_HEADLESS_TRAINING_TEST_INPUT", True)):
             raw = os.environ.get(name)
             need(bool(raw) and len(raw) <= 2048 and Path(raw).is_absolute(), "public-model-verification.settings")

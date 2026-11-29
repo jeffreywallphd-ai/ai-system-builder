@@ -4018,3 +4018,14 @@ cleanup, a changed Source and a completed independently reviewed relevant fix.
 A success ends the sequence; the remaining allowance is not additional test work.
 No loop, model scoring, Managed run, rearmed marker or historical-tree cleanup is
 authorized by these checks. Source preparation runs inert admission tests only.
+
+The separately reviewed retained-failure profile permits only the exact slot2
+post-fix case under the existing conditional-retry authority. It pins the failed
+slot1 ledger and canonical receipt, completed fix proof and unchanged production
+bytes, then requires fresh current-source guard and fix-regression checks. Old
+shutdown/removal facts remain false, every old reservation stays charged, and
+no old file is inspected or removed. Fresh original owners retain the same limits;
+possible earlier-owner coexistence is not an aggregate OS-quota guarantee.
+Slot3 keeps its normal gate. Actual slot2 execution still needs separate review,
+and its success still requires actual new original shutdown/cleanup. This is
+admission for a new independently bounded test, not qualification of old evidence.

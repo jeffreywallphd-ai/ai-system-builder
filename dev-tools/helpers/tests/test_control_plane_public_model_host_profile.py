@@ -51,6 +51,13 @@ class PublicModelHostProfileTests(unittest.TestCase):
                 self.assertIn("focused-tests", rows)
                 self.assertNotIn("test_control_plane_public_model_host_profile.", rows["control-plane"]["argv"])
 
+    def test_exact_verification_pair_selects_inert_guard_and_bounded_controller_only(self):
+        rows = self.select([catalog.PUBLIC_MODEL_VERIFICATION_GUARD, catalog.PUBLIC_MODEL_VERIFICATION_TEST])
+        self.assertIn("headless-public-model-verification-unit", rows)
+        self.assertIn("test_control_plane_public_model_verification.", rows["control-plane"]["argv"])
+        for number in range(1, 4): self.assertNotIn("headless-public-model-verification-" + str(number), rows)
+        self.assertNotIn("test_control_plane_public_model_verification.", self.select([catalog.PUBLIC_MODEL_VERIFICATION_GUARD])["control-plane"]["argv"])
+
 
 if __name__ == "__main__":
     unittest.main()
