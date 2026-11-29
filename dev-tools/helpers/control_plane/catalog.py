@@ -1592,6 +1592,22 @@ MODEL_FIXTURE_EARLY_CLOSE_SCOPE = (MANAGED_MODEL_PERSISTENCE_CODE[3], MANAGED_PO
     MANAGED_MODEL_PERSISTENCE_ROUTING, "dev-tools/helpers/control_plane/catalog.py",
     "modules/hosts/shared/composition/README.md", "dev-tools/scripts/qualification/headless-model-hosts/README.md",
     "docs/security/headless-system-builder-threat-model.md")
+PUBLIC_MODEL_MANAGED_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_managed.py"
+PUBLIC_MODEL_MANAGED_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_managed.py"
+MANAGED_OWNED_TRAINING_CODE = "dev-tools/scripts/qualification/headless-model-hosts/managed-owned-training-feature.ts"
+MANAGED_OWNED_TRAINING_TEST = "dev-tools/scripts/qualification/headless-model-hosts/managed-owned-training-feature.unit.test.ts"
+PUBLIC_MODEL_MANAGED_SCOPE = (PUBLIC_MODEL_MANAGED_GUARD, PUBLIC_MODEL_MANAGED_TEST, MANAGED_OWNED_TRAINING_CODE,
+    MANAGED_OWNED_TRAINING_TEST, MANAGED_MODEL_PERSISTENCE_CODE[1], "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/scripts/qualification/headless-model-hosts/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md")
+PUBLIC_MODEL_MANAGED_REQUIRED = (PUBLIC_MODEL_MANAGED_GUARD, PUBLIC_MODEL_MANAGED_TEST, MANAGED_OWNED_TRAINING_CODE,
+    MANAGED_OWNED_TRAINING_TEST, MANAGED_MODEL_PERSISTENCE_CODE[1], MANAGED_MODEL_PERSISTENCE_CODE[0],
+    "dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts",
+    "dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts", MANAGED_MODEL_PERSISTENCE_CODE[3],
+    PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_RECHECK_GUARD, PUBLIC_MODEL_CONTINUATION_GUARD, PUBLIC_MODEL_HOST_TRIAL_GUARD,
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs")
 NATIVE_CONTROLLER_ACK_CODE = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.ts"
 NATIVE_CONTROLLER_ACK_TEST = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts"
 NATIVE_CONTROLLER_ACK_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_native_controller_diagnostic.py"
@@ -1687,6 +1703,26 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
 )
 
 PUBLISHED_FORM_CHECKS = {
+    **{"headless-public-model-managed-" + str(number): {
+        "sources": PUBLIC_MODEL_MANAGED_REQUIRED, "interpreter": "python",
+        "command": (PUBLIC_MODEL_MANAGED_GUARD, str(number)), "timeout": 720,
+    } for number in range(1, 4)},
+    "headless-public-model-managed-unit": {
+        "automatic_sources": (PUBLIC_MODEL_MANAGED_GUARD, PUBLIC_MODEL_MANAGED_TEST),
+        "automatic_required_files": PUBLIC_MODEL_MANAGED_REQUIRED, "sources": PUBLIC_MODEL_MANAGED_REQUIRED,
+        "interpreter": "python", "command": (PUBLIC_MODEL_MANAGED_TEST,),
+    },
+    "headless-managed-owned-training-unit": {
+        "automatic_sources": (MANAGED_OWNED_TRAINING_CODE, MANAGED_OWNED_TRAINING_TEST),
+        "automatic_required_files": PUBLIC_MODEL_MANAGED_REQUIRED, "sources": PUBLIC_MODEL_MANAGED_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", MANAGED_OWNED_TRAINING_TEST),
+    },
+    "headless-managed-owned-training-types": {
+        "companion_to": "headless-managed-owned-training-unit", "sources": PUBLIC_MODEL_MANAGED_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            MANAGED_OWNED_TRAINING_CODE, MANAGED_OWNED_TRAINING_TEST),
+    },
     "headless-managed-postgres-feature": {
         "sources": MANAGED_POSTGRES_FEATURE_REQUIRED,
         "command": ("--import", "tsx", "--", MANAGED_POSTGRES_FEATURE), "timeout": 300,
@@ -7008,6 +7044,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_managed_model_persistence.",
+                "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(PUBLIC_MODEL_MANAGED_SCOPE)
+            and {PUBLIC_MODEL_MANAGED_GUARD, PUBLIC_MODEL_MANAGED_TEST, MANAGED_OWNED_TRAINING_CODE,
+                MANAGED_OWNED_TRAINING_TEST, MANAGED_MODEL_PERSISTENCE_CODE[1], "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": PUBLIC_MODEL_MANAGED_REQUIRED})):
+        if {"headless-public-model-managed-unit", "headless-managed-owned-training-unit",
+                "headless-managed-owned-training-types"} <= {check["id"] for check in selected}:
+            selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
+                "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(TRAINING_STORAGE_BOUNDARY_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py"} <= set(paths)

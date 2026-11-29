@@ -4668,6 +4668,37 @@ attach after cleanup begins. Controlled actual-fixture failure tests exercise
 these boundaries without starting a model, container or worker. This correction
 does not grant a retry or claim historical or current parent qualification.
 
+The prospective Managed model guard uses an isolated finite validator with its
+own authority and namespace. Source preparation and its accepted review are not
+runtime permission: the exact Managed user grant, current Source, active Task79
+Work and separate effect review are still required. Desktop selection is denied;
+an internal legacy execution-verifier alias names the same fixed Managed wrapper
+and is never an allowed authorization host. No caller command, database reference,
+URL, image, query or arbitrary profile reaches the executable command.
+
+The wrapper checks the existing generated Tiny/Python pins before acquisition,
+uses only a fresh reference returned by the fixed no-pull local operator, and
+stops that exact original owner after the original Managed journey. A bounded
+create-only side record binds the consumed-attempt digest to the exact original
+model observation and its canonical digest. Model and database uncertainty cannot
+be replaced by each other. Missing side proof leaves the consumed attempt
+unconfirmed. A retry requires failed prior work, original model shutdown/root
+removal, matching database stop, changed Source and a separately reviewed causal
+fix. Success stops further slots. No automatic retry or old ownership adoption
+occurs. The existing actual database proof, shared early-close proof, immutable
+Desktop success and older audit records must validate; current original fixture
+bytes are pinned before execution.
+
+All fifteen prior 32 MiB logical charges remain reserved; one fresh charge and
+the existing 128 MiB reserve require 640 MiB first-slot headroom. Original native
+process/Job, time and model/result limits stay fixed. The separately bounded
+768 MiB/two-CPU/128-process PostgreSQL container is not inside that Job; no shared
+protected memory or disk quota is asserted. Safe observations expose finite
+states, counts and digests, never private errors, SQL, credentials or model
+payloads. Source-only tests start no model, container, download or accuracy test.
+Preparation creates no actual user grant, historical cleanup credit or parent
+qualification, and cannot spend the successful Desktop grant's fallback slots.
+
 The separate Tiny recheck grant preserves the spent continuation and every
 older failure. Its fixed isolated validator pins all three previous audit
 envelopes and canonical failed receipts, and retains fourteen 32 MiB charges.

@@ -4063,6 +4063,20 @@ inert and automatic; the actual check requires separate execution and review.
 Its separate bounded observation schema cannot satisfy a model-workflow check.
 Original database/role/root close and owned container stop must all pass.
 
+The separate `headless-public-model-managed-unit` and
+`headless-managed-owned-training-unit`/types profiles prepare Managed model
+admission with controlled dependencies only. They start no model or container.
+The actual three `headless-public-model-managed-<number>` checks are explicit-only
+and require a distinct future user grant; the successful Desktop grant cannot be
+reused. Preparation approval and runtime authority are separate records.
+The fixed Managed wrapper owns its newly returned local PostgreSQL reference and
+pairs database stop with the original model observation through the consumed
+attempt digest. Missing, mismatched or uncertain proof denies qualification and
+retry. Existing native/time/file limits and fifteen retained charges stay intact;
+PostgreSQL retains its separate original container limits. This creates no new
+download, accuracy-test, old-tree or parent qualification authority. See the
+qualification fixture README for precise scope and bounds.
+
 The initial public Desktop trial uses one current-source authorization and a
 create-only consumed marker. It verifies the completed independent admission
 review, exact active Task79 Work, retained historical receipt declarations and

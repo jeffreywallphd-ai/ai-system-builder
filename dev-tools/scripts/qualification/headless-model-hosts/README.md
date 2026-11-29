@@ -102,6 +102,47 @@ connections, host tasks and runtime databases must close before new-only cleanup
 It is outside automatic test discovery and has no automatic execution admission.
 Preparing or compiling this driver starts no worker and authorizes no model run.
 
+### Separate Managed model admission
+
+`managed-owned-training-feature.ts` is the fixed Managed model entry. It first
+checks the existing generated Tiny/Python inputs. It then acquires a fresh
+reference from the original pinned local no-pull database operator, calls the
+original Managed Root/MCP/training/result-review/separate-Save journey, and stops
+only that returned container. It accepts no arguments or caller database
+reference. The original driver also remains directly importable without running.
+Its standalone entry behavior is unchanged.
+
+The wrapper writes a separate create-only paired database outcome named by the
+guard's consumed-attempt digest. It names and hashes the original bounded model
+observation; it contains no credentials, SQL, raw error, prompt, model output or
+runtime path. TypeScript and Python use the same canonical flat JSON digest.
+The paired directory permits 64 records of at most 2 KiB. Missing or uncertain
+primary or database closure cannot pass and cannot fund a retry. A timeout is
+not cleanup evidence. Known returned ownership is required before stopping.
+
+`public_model_host_managed.py` reuses an isolated instance of the established
+finite validator. Its three numbered checks are explicit-only. **Preparation is
+not runtime authority:** a completed independently reviewed preparation Work uses
+`approved-headless-i7-task79-managed-test-preparation`; actual execution needs a
+separate explicit user grant, its own authorization/consumed records, current
+Source, exact Task79 Work and a separate pre-effect review. No grant is created
+by source checks. The passed Desktop test and its two unused fallback slots stay
+closed and cannot authorize this host.
+
+The intended new grant is one test, with at most two conditional post-fix checks
+only if the user approves that limit. Success ends the sequence. A later slot
+requires changed Source, a completed independently reviewed causal fix, confirmed
+original model shutdown/root removal and the matching original database stop.
+No slot starts itself. Every old failure, successful Desktop record and fifteen
+32 MiB logical reservations remain intact. First-slot headroom is 640 MiB,
+including one new 32 MiB reservation and the existing 128 MiB reserve. These are
+cooperative observations, not a protected aggregate quota or historical cleanup
+credit. The original 2 GiB per-process/4 GiB Job ceiling, 600-second task,
+690-second execution/720-second guard and 8 MiB model/result bounds remain.
+PostgreSQL retains its separate 768 MiB/two-CPU/128-process bounds; this is not a
+claim that all processes share one OS memory quota. No model download, output
+accuracy test, historical-tree action, new supplier or parent pass is included.
+
 `managed-postgres-feature.ts` is a separate explicit-only database check. It uses
 the fixed no-pull local operator, original Model metadata fixture and original
 PostgreSQL publisher. It checks organization isolation, current publication and

@@ -154,7 +154,7 @@ async function main() {
   assert.deepEqual(persistence.inspect(), {phase: "closed", stage: "closed", openOwners: 0, databaseRemoved: true, roleRemoved: true}); stage = "complete";
 }
 
-async function run() {
+export async function runManagedPublicTrainingFeature() {
   requirePublicModelHostExecution(process.env, process.argv);
   const record = await preparePublicModelHostObservation(path.resolve("."));
   let errorKind: "Error" | "AssertionError" | "TypeError" | "RangeError" | null = null;
@@ -163,5 +163,6 @@ async function run() {
   const observation = {schema_version: "public-model-host-observation-v1", status: errorKind ? "failed" : "passed", stage,
     ...facts, errorKind, publicCode: publicCode ?? null, modelQualityTested: false};
   await record(observation); process.stdout.write(JSON.stringify(observation) + "\n"); if (errorKind) process.exitCode = 1;
+  return {recordId: record.recordId, observation};
 }
-if (require.main === module) void run().catch(() => {process.stderr.write(JSON.stringify({status: "unconfirmed", stage, modelQualityTested: false}) + "\n"); process.exitCode = 1;});
+if (require.main === module) void runManagedPublicTrainingFeature().catch(() => {process.stderr.write(JSON.stringify({status: "unconfirmed", stage, modelQualityTested: false}) + "\n"); process.exitCode = 1;});
