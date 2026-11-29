@@ -4652,13 +4652,21 @@ stop. All close facts must pass. The 300-second outer deadline is not a cleanup
 witness. The returned original database close is captured before later fixture
 initialization and shared with fallback cleanup. A missing outer cleanup callback
 cannot skip that close or grant root removal; a rejected close is not restarted.
-The outer deadline is not a cleanup
-witness; missing proof stays failed. Its bounded create-only observation uses a
+Missing proof stays failed. Its bounded create-only observation uses a
 separate schema/namespace from model tests and cannot qualify a model workflow.
 Inert source tests grant no actual SQL evidence. The existing loopback,
 read-only, capability, process, CPU, memory and fresh-ownership limits remain.
 Older or ambiguous ownership is never adopted. This is cooperative local test
 accounting, not a hostile same-account or aggregate-quota guarantee.
+
+The shared public training fixture registers its outer original cleanup before
+inner initialization. A positively acquired inner owner is required before root
+removal can pass. Its memoized promise preserves original host-before-database-
+before-root close, including initialization failure; rejected close is never
+restarted. A missing inner owner leaves removal unconfirmed, and no host may
+attach after cleanup begins. Controlled actual-fixture failure tests exercise
+these boundaries without starting a model, container or worker. This correction
+does not grant a retry or claim historical or current parent qualification.
 
 The separate Tiny recheck grant preserves the spent continuation and every
 older failure. Its fixed isolated validator pins all three previous audit

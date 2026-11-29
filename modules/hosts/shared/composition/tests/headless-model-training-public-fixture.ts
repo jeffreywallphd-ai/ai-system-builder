@@ -18,13 +18,17 @@ export async function trainingPublicFixture(after: (cleanup: () => Promise<void>
   openDatabase?: ModelQualificationDatabaseFactory) {
   const callbacks: (() => Promise<void>)[] = [];
   let host: Pick<DesktopHostComposition, "shutdownBackgroundTasks"> | undefined, closed = false;
-  const f = await fixture({after(cleanup: () => Promise<void>) {callbacks.push(cleanup);}} as TestContext,
-    {canCleanup: () => !host || closed, openDatabase});
-  after(async () => {
+  let closing: Promise<void> | undefined;
+  // Publish the owner before inner identity/workspace initialization can fail.
+  // A missing inner owner never establishes that a fresh root was removed.
+  after(() => closing ??= (async () => {
     if (host) await host.shutdownBackgroundTasks();
     closed = true;
-    for (const cleanup of callbacks.reverse()) await cleanup();
-  });
+    assert.ok(callbacks.length > 0, "Original fixture cleanup was not acquired.");
+    for (const cleanup of [...callbacks].reverse()) await cleanup();
+  })());
+  const f = await fixture({after(cleanup: () => Promise<void>) {callbacks.push(cleanup);}} as TestContext,
+    {canCleanup: () => !host || closed, openDatabase});
   const models = createLocalModelRegistryAdapter({documents: f.organizationDocuments, rootDirectory: f.folder,
     filePath: path.join(f.folder, "unused-models.json"), discovery: {enabled: false}, now: () => timestamp});
   const cacheRoot = path.join(f.folder, "model-cache"), modelPath = path.join(cacheRoot, "synthetic-model");
@@ -60,5 +64,7 @@ export async function trainingPublicFixture(after: (cleanup: () => Promise<void>
       recipe: {...source.lineage.recipe, artifactKey: recipe!.artifactKey, digest: recipe!.digest}}} : {}),
     createdBy: f.identity.principalId, documentation: {...source.documentation, license: "CC0-1.0"}});
   await createStructuredDatasetVersionRepository(f.organizationDocuments).createVersion(dataset);
-  return {...f, cacheRoot, model, dataset, workspaceId, post, attachHost(value: Pick<DesktopHostComposition, "shutdownBackgroundTasks">) {assert.equal(host, undefined); host = value;}};
+  return {...f, cacheRoot, model, dataset, workspaceId, post, attachHost(value: Pick<DesktopHostComposition, "shutdownBackgroundTasks">) {
+    assert.equal(host, undefined); assert.equal(closing, undefined); host = value;
+  }};
 }

@@ -111,6 +111,11 @@ The probe captures a shared one-use original database close immediately after
 acquisition. If later fixture initialization fails before registering root
 cleanup, it still attempts that close before container stop, while root removal
 stays unconfirmed. A rejected close is never restarted.
+The shared training fixture now also publishes its outer callback before inner
+identity/workspace initialization. It can then clean the original acquired
+database and identity-checked root on setup failure. Failed database opening
+without an inner owner stays unconfirmed. One memoized close preserves host,
+database and root ordering and refuses late host attachment.
 The container retains the existing 768 MiB, two-CPU and 128-process bounds. The
 check has a 300-second outer cap and no caller SQL, connection URL or command.
 It starts no model or worker, downloads nothing and never scores model output.

@@ -21,3 +21,11 @@ the original PostgreSQL document owner; it does not replace its publication
 transaction with a fixture shim. The original host must retire before database
 close and identity-checked temporary-root removal. This optional test seam is
 not an application setting, public connection-string input or persistence fallback.
+
+The training fixture publishes its outer cleanup callback before inner database,
+identity and workspace initialization. It requires the original inner cleanup
+owner before it can report root removal. One shared close promise keeps original
+host shutdown, database close and identity-checked root removal in order; failure
+is retained rather than restarting the close. A late host cannot attach after
+cleanup begins. Controlled tests cover acquired-owner setup failure and opening
+failure without an owner. They start no model or PostgreSQL container.

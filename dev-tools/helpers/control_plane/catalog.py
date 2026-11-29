@@ -1588,6 +1588,10 @@ MANAGED_POSTGRES_FEATURE_SCOPE = (MANAGED_POSTGRES_FEATURE, MANAGED_POSTGRES_FEA
     "dev-tools/scripts/qualification/headless-model-hosts/README.md", "docs/diagnostics/ai-development-control-plane.md",
     "docs/security/headless-system-builder-threat-model.md")
 MANAGED_POSTGRES_FEATURE_REQUIRED = (MANAGED_POSTGRES_FEATURE, MANAGED_POSTGRES_FEATURE_TEST) + MANAGED_MODEL_PERSISTENCE_REQUIRED
+MODEL_FIXTURE_EARLY_CLOSE_SCOPE = (MANAGED_MODEL_PERSISTENCE_CODE[3], MANAGED_POSTGRES_FEATURE_TEST,
+    MANAGED_MODEL_PERSISTENCE_ROUTING, "dev-tools/helpers/control_plane/catalog.py",
+    "modules/hosts/shared/composition/README.md", "dev-tools/scripts/qualification/headless-model-hosts/README.md",
+    "docs/security/headless-system-builder-threat-model.md")
 NATIVE_CONTROLLER_ACK_CODE = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.ts"
 NATIVE_CONTROLLER_ACK_TEST = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts"
 NATIVE_CONTROLLER_ACK_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_native_controller_diagnostic.py"
@@ -6187,11 +6191,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add("headless-managed-conversation-unit")
     managed_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_MANAGED_REQUIRED[index:index+16]})
         for index in range(0, len(TRAINING_PUBLIC_MANAGED_REQUIRED), 16))
-    if set(paths).intersection(TRAINING_PUBLIC_MANAGED_CODE + TRAINING_PUBLIC_MANAGED_NODE_TESTS + TRAINING_PUBLIC_MANAGED_UI_TESTS) and managed_training_available:
+    if set(paths).intersection((MODEL_FIXTURE_EARLY_CLOSE_SCOPE[0],) + TRAINING_PUBLIC_MANAGED_CODE + TRAINING_PUBLIC_MANAGED_NODE_TESTS + TRAINING_PUBLIC_MANAGED_UI_TESTS) and managed_training_available:
         required.add("headless-training-public-managed-unit")
     public_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_DESKTOP_REQUIRED[index:index+16]})
         for index in range(0, len(TRAINING_PUBLIC_DESKTOP_REQUIRED), 16))
-    if set(paths).intersection(TRAINING_PUBLIC_DESKTOP_CODE + TRAINING_PUBLIC_DESKTOP_NODE_TESTS + TRAINING_PUBLIC_DESKTOP_UI_TESTS) and public_training_available:
+    if set(paths).intersection((MODEL_FIXTURE_EARLY_CLOSE_SCOPE[0],) + TRAINING_PUBLIC_DESKTOP_CODE + TRAINING_PUBLIC_DESKTOP_NODE_TESTS + TRAINING_PUBLIC_DESKTOP_UI_TESTS) and public_training_available:
         required.add("headless-training-public-desktop-unit")
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
@@ -6991,6 +6995,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_managed_model_persistence.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(MODEL_FIXTURE_EARLY_CLOSE_SCOPE)
+            and {MANAGED_MODEL_PERSISTENCE_CODE[3], MANAGED_POSTGRES_FEATURE_TEST, MANAGED_MODEL_PERSISTENCE_ROUTING,
+                "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": MANAGED_POSTGRES_FEATURE_REQUIRED})):
+        if {"headless-managed-postgres-feature-unit", "headless-managed-postgres-feature-types",
+                "headless-managed-model-persistence-unit", "headless-managed-model-persistence-types"} <= {check["id"] for check in selected}:
+            selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_managed_model_persistence.",
+                "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(TRAINING_STORAGE_BOUNDARY_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py"} <= set(paths)
             and "focused-tests" not in explicit_required and "headless-training-public-desktop-unit" not in explicit_required

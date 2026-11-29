@@ -54,6 +54,24 @@ class ManagedModelPersistenceRoutingTests(unittest.TestCase):
             self.assertNotIn('test_control_plane_managed_model_persistence.',
                 self.selected(list(catalog.MANAGED_POSTGRES_FEATURE_SCOPE))['control-plane']['argv'])
 
+    def test_shared_original_close_keeps_complete_scoped_checks_and_unknown_fallback(self):
+        paths = list(catalog.MODEL_FIXTURE_EARLY_CLOSE_SCOPE)
+        rows = self.selected(paths)
+        for identity in ('headless-managed-postgres-feature-unit', 'headless-managed-postgres-feature-types',
+            'headless-managed-model-persistence-unit', 'headless-managed-model-persistence-types'):
+            self.assertIn(identity, rows)
+        self.assertNotIn('focused-tests', rows)
+        self.assertNotIn('headless-managed-postgres-feature', rows)
+        self.assertIn('test_control_plane_managed_model_persistence.', rows['control-plane']['argv'])
+        for host in ('desktop', 'managed'):
+            for kind in ('unit', 'ui', 'types'):
+                self.assertIn(f'headless-training-public-{host}-{kind}', rows)
+        for changed, required in ((paths + ['modules/unknown.ts'], ('control-plane',)),
+            ([catalog.MANAGED_MODEL_PERSISTENCE_CODE[3]], ('control-plane',)), (paths, ('control-plane', 'focused-tests'))):
+            self.assertNotIn('test_control_plane_managed_model_persistence.', self.selected(changed, required)['control-plane']['argv'])
+        with patch.object(catalog, '_automatic_files_available', return_value=False):
+            self.assertNotIn('test_control_plane_managed_model_persistence.', self.selected(paths)['control-plane']['argv'])
+
 
 if __name__ == '__main__':
     unittest.main()
