@@ -35,6 +35,18 @@ provider, training, generation, download or accuracy calls. The controlled host
 health worker remains the existing fixture. This grants no actual-model,
 conversation-key-policy, Task75 or parent qualification.
 
+The Managed journey also saves the same reference identifier in two workspaces
+with different inference modes. Sequential official MCP clients must read the
+correct workspace's recorded mode. A record that exists only in the other
+workspace must return a closed not-found result, and a forged organization
+header must not expose metadata. These reads use the original recorded-only
+service, with discovery disabled and runtime/supply status still not checked.
+Each metadata client closes before the next starts and before Chrome opens.
+The original workspace then runs the exact consent, reveal, replay and revoke
+checks, covering selected-workspace preservation. Only synthetic references are
+saved; this adds no supplier, model, training, accuracy or repeat permission.
+Actual model execution and Task79/parent qualification remain separate.
+
 The developer-only fixed driver accepts no arguments:
 
 ```text

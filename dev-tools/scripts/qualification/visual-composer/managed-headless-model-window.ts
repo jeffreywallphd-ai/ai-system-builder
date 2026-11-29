@@ -74,10 +74,12 @@ async function main() {
     database = await acquireDatabase(process.cwd()); // Existing installed digest only; never pulls/adopts.
     stage = "host";
     fixture = await startManagedReferenceHost(database.database_reference,
-      {headlessAgent: true, headlessBrowser: true, headlessBrowserPresentation: true});
+      {headlessAgent: true, headlessBrowser: true, headlessBrowserPresentation: true, headlessPlanReview: true});
     const {agent, organizationId, serverOrigin} = fixture;
-    assert.ok(agent && fixture.frontendOrigin === serverOrigin && "browserPin" in fixture);
+    assert.ok(agent?.planReview && fixture.frontendOrigin === serverOrigin && "browserPin" in fixture);
     assert.match(fixture.browserPin, /^[A-Za-z0-9+/]{43}=$/);
+    const metadataCredential = agent.planReview;
+    const origin = new URL(serverOrigin).origin;
     const auth = {token: agent.browser, organizationId};
     stage = "workspace";
     const workspace = await fixture.request("/api/workspaces", {...auth, method: "POST",
@@ -92,11 +94,63 @@ async function main() {
     assert.equal(saved.status, 200); assert.equal(saved.body.ok, true);
     const intent = savedModelWindowIntent(saved.body.value.model);
     evidence.original_reference_saved = true;
+    stage = "model-metadata-isolation";
+    const otherWorkspace = await fixture.request("/api/workspaces", {...auth, method: "POST", body: {
+      command: {displayName: "Separate Model metadata qualification"}, selectAfterCreate: false}});
+    assert.equal(otherWorkspace.status, 201);
+    const otherWorkspaceId = otherWorkspace.body.value.workspace.workspaceId;
+    assert.notEqual(otherWorkspaceId, workspaceId);
+    const twin = await fixture.request("/api/model/reference/save", {...auth, method: "POST", body: {
+      workspaceId: otherWorkspaceId, provider: "huggingface", modelId: "qualification/recorded-model",
+      displayName: "Synthetic saved Model", inferenceMode: "causal", taskTags: ["text-generation"], artifactForm: "full-model"}});
+    assert.equal(twin.status, 200); assert.equal(twin.body.ok, true);
+    assert.equal(twin.body.value.model.modelRecordId, intent.modelRecordId,
+      "The scenario must exercise the same reference identifier in two workspace partitions.");
+    const otherRecord = await fixture.request("/api/model/reference/save", {...auth, method: "POST", body: {
+      workspaceId: otherWorkspaceId, provider: "huggingface", modelId: "qualification/other-recorded-model",
+      displayName: "Synthetic other-workspace Model", inferenceMode: "causal", taskTags: ["text-generation"], artifactForm: "full-model"}});
+    assert.equal(otherRecord.status, 200); assert.equal(otherRecord.body.ok, true);
+    let metadataHostId: string | undefined;
+    const readRecorded = async (selectedWorkspace: string, modelRecordId: string, selectedOrganization: string = organizationId) => {
+      const reader = new Client({name: "managed-model-metadata-isolation", version: "1.0.0"});
+      try {
+        await reader.connect(new StdioClientTransport({command: process.execPath,
+          args: ["--import", "tsx", path.resolve("modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts")],
+          env: {AISB_HEADLESS_MODE: "managed", AISB_HEADLESS_MANAGED_ORIGIN: origin,
+            AISB_HEADLESS_MANAGED_CREDENTIAL: metadataCredential, AISB_HEADLESS_MANAGED_ORGANIZATION_ID: selectedOrganization,
+            AISB_HEADLESS_MANAGED_WORKSPACE_ID: selectedWorkspace, AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1",
+            NODE_EXTRA_CA_CERTS: agent.caFile, NODE_OPTIONS: "--preserve-symlinks --preserve-symlinks-main", TSX_DISABLE_CACHE: "1"},
+          stderr: "ignore", maxBufferSize: 256 * 1024}));
+        const call = async (name: "aisb_host_describe" | "aisb_model_metadata", input: Record<string, unknown>) => {
+          const reply = await reader.callTool({name, arguments: input}, undefined, {timeout: 5_000});
+          assert.ok(reply.content?.length === 1 && reply.content[0].type === "text" && reply.content[0].text.length <= 64 * 1024);
+          return JSON.parse(reply.content[0].text);
+        };
+        if (!metadataHostId) {
+          const described = await call("aisb_host_describe", {}); assert.equal(described.ok, true);
+          assert.equal(typeof described.value.hostIncarnationId, "string"); metadataHostId = described.value.hostIncarnationId;
+        }
+        return await call("aisb_model_metadata", {hostIncarnationId: metadataHostId, workspaceId: selectedWorkspace,
+          selection: {kind: "record", modelRecordId}});
+      } finally {await reader.close();} // One metadata client at a time, before Chrome opens.
+    };
+    for (const [selectedWorkspace, expectedMode] of [[workspaceId, "chat"], [otherWorkspaceId, "causal"]]) {
+      const result = await readRecorded(selectedWorkspace, intent.modelRecordId); assert.equal(result.ok, true);
+      assert.equal(result.value.workspaceId, selectedWorkspace); assert.equal(result.value.model.modelRecordId, intent.modelRecordId);
+      assert.equal(result.value.model.inferenceMode, expectedMode);
+      assert.equal(result.value.runtimeReadiness, "not-checked"); assert.equal(result.value.supplyVerification, "not-checked");
+    }
+    evidence.same_model_id_is_workspace_scoped = true;
+    assert.deepEqual(await readRecorded(workspaceId, otherRecord.body.value.model.modelRecordId), {ok: false, code: "headless.not-found"});
+    evidence.other_workspace_model_not_exposed = true;
+    const foreign = await readRecorded(workspaceId, intent.modelRecordId, "qualification.foreign");
+    assert.equal(foreign.ok, false); assert.deepEqual(Object.keys(foreign).sort(), ["code", "ok"]);
+    assert.ok(["headless.forbidden", "headless.unavailable"].includes(foreign.code));
+    evidence.forged_organization_refused = true; evidence.metadata_clients_closed = true;
     stage = "browser";
     browser = await chromium.launch({channel: "chrome", headless: true,
       args: [`--ignore-certificate-errors-spki-list=${fixture.browserPin}`]});
     const context = await browser.newContext({viewport: {width: 1280, height: 900}, acceptDownloads: false, serviceWorkers: "block"});
-    const origin = new URL(serverOrigin).origin;
     await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await context.addInitScript(({origin, token}) => {
       if (location.origin === origin) localStorage.setItem("ai-system-builder.paired-device-token", token);
