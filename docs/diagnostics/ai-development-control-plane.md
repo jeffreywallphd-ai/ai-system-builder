@@ -2,6 +2,21 @@
 
 ## Approved Tiny workflow recheck
 
+The prospective Managed Model driver now requires an exact existing ready
+PostgreSQL reference from the fixed local operator. It no longer supplies a
+SQLite replacement for native PostgreSQL publication. The
+`headless-managed-model-persistence-unit` and strict type companion use inert
+database/inspection owners plus fresh fixture files. They verify restricted
+roles, forced row isolation, original close ordering, exact fresh identities,
+unknown-resource retention and safe errors. Default shared SQLite fixtures
+remain compatible. Closed known impact selects the related routing, profile and
+focused-runner controller modules. The complete registered closure replaces the
+generic directory expansion, which exceeds its unchanged 300-test cap here;
+unknown, partial, missing and explicitly generic impact keep fallback. No
+container, model, download or accuracy test runs in
+these source checks. Actual Managed qualification needs separate execution proof;
+the passed Desktop recheck's fallback slots cannot be repurposed.
+
 The earlier continuation's three failed attempts remain spent and unchanged.
 The user's separate new approval maps to `headless-public-model-recheck-1`
 through `-3`, each selected explicitly. Run only slot 1 unless a failure needs

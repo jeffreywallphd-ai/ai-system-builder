@@ -14,3 +14,10 @@ fence and inventory methods are not part of that session capability. The strict
 consumer still rejects unknown methods. A focused regression crosses the real
 composer, filesystem publication and original prepare decoder with an inert
 channel sentinel. It starts no worker and supplies no past cleanup proof.
+
+The shared public Model test fixtures can receive a Source-owned database
+factory. Their default remains SQLite. The Managed qualification driver supplies
+the original PostgreSQL document owner; it does not replace its publication
+transaction with a fixture shim. The original host must retire before database
+close and identity-checked temporary-root removal. This optional test seam is
+not an application setting, public connection-string input or persistence fallback.

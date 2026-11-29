@@ -23,6 +23,7 @@ import {setExpressOrganizationContext} from "../../../../modules/adapters/transp
 import {PUBLIC_MODEL_HOST_CPU_LIMITS as limits, PUBLIC_MODEL_HOST_WORKER_ARGS, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent,
   preparePublicModelHostObservation, readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage} from "./public-model-host-inputs";
 import {exercisePublicTrainingWorkflow} from "./public-training-workflow";
+import {createManagedTrainingPostgresFactory} from "./managed-training-postgres-fixture";
 
 let stage: PublicModelHostStage = "admission", publicCode: string | undefined;
 const facts = {originalShutdownConfirmed: false, freshFixtureRemoved: false, observations: 0, progressObservations: 0};
@@ -37,6 +38,7 @@ async function unusedPort() {
 async function main() {
   stage = "input-check";
   const selected = await readPinnedPublicModelHostInputs(process.env), previousFetch = globalThis.fetch;
+  const persistence = createManagedTrainingPostgresFactory(path.resolve("."), process.env.ASB_HEADLESS_TRAINING_TEST_DATABASE ?? "");
   const previous = new Map<string, string | undefined>();
   const set = (key: string, value?: string) => {if (!previous.has(key)) previous.set(key, process.env[key]);
     if (value === undefined) delete process.env[key]; else process.env[key] = value;};
@@ -45,8 +47,8 @@ async function main() {
   try {
     stage = "fixture";
     const parent = await publicModelHostTemporaryParent(process.env.LOCALAPPDATA); set("TEMP", parent); set("TMP", parent);
-    // Real SQLite/identity/artifact owners. This supplies no PostgreSQL proof.
-    const f = await trainingPublicFixture(close => cleanup.push(close), true, true);
+    // Real PostgreSQL/identity/artifact owners; no SQLite or publication shim.
+    const f = await trainingPublicFixture(close => cleanup.push(close), true, true, persistence.open);
     globalThis.fetch = previousFetch;
     const runtimeEnvironment = publicModelHostEnvironment(process.env, f.folder, await unusedPort());
     for (const key of Object.keys(process.env)) if (!(key in runtimeEnvironment)) set(key);
@@ -59,9 +61,7 @@ async function main() {
         modelRecordId: "model.actual-public-tiny", provider: "unknown", modelId: "aisb-testing/tiny-qwen2-v1",
         displayName: "Generated Tiny qualification input", source: "local", artifactForm: "full-model", inferenceMode: "causal",
         taskTags: ["text-generation"], serializationFormat: "safetensors", localPath: modelPath});
-    const documents = {...f.documents, async publishWithStableReads(check: Parameters<NonNullable<typeof f.documents.publishWithStableReads>>[0], publish: () => boolean) {
-      return f.documents.runInOwnedTransaction!(async owner => await check(owner) && publish(), () => {});
-    }};
+    const documents = f.documents; assert.equal(typeof documents.publishWithStableReads, "function");
     const settings = createLocalApplicationSettingsAdapter({rootDirectory: f.folder, filePath: path.join(f.folder, "settings.json"), documents});
     for (const [key, value] of [[keys.memoryMiB, limits.processMemoryBytes / 1024 ** 2], [keys.modelCopyMiB, limits.modelCopyMiB],
       [keys.resultMiB, limits.resultMiB], [keys.durationMinutes, limits.maximumDurationSeconds / 60]] as const) await settings.updateValue({key, value});
@@ -150,7 +150,8 @@ async function main() {
       }
     }
   }
-  assert.ok(facts.originalShutdownConfirmed && facts.freshFixtureRemoved); stage = "complete";
+  assert.ok(facts.originalShutdownConfirmed && facts.freshFixtureRemoved);
+  assert.deepEqual(persistence.inspect(), {phase: "closed", stage: "closed", openOwners: 0, databaseRemoved: true, roleRemoved: true}); stage = "complete";
 }
 
 async function run() {

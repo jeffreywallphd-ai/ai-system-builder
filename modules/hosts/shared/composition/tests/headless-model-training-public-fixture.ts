@@ -10,15 +10,16 @@ import {normalizeDatasetVersionRecord, type DatasetVersionArtifact} from "../../
 import {createStoreArtifactRequest} from "../../../../contracts/storage";
 import {createFilesystemArtifactObjectStorageAdapter} from "../../../../adapters/storage/filesystem";
 import {version as datasetVersion} from "../../../../application/use-cases/dataset-version/tests/headless-dataset-metadata.fixture";
-import {fixture, post, timestamp, workspaceId} from "./headless-model-download-root-fixture";
+import {fixture, post, timestamp, workspaceId, type ModelQualificationDatabaseFactory} from "./headless-model-download-root-fixture";
 
 /** Actual SQLite/identity/workspace/record owners. Test data only; no model or
  * runtime is started. The existing positively-owned root guard owns cleanup. */
-export async function trainingPublicFixture(after: (cleanup: () => Promise<void>) => void, withBytes = false, organizationStorage = false) {
+export async function trainingPublicFixture(after: (cleanup: () => Promise<void>) => void, withBytes = false, organizationStorage = false,
+  openDatabase?: ModelQualificationDatabaseFactory) {
   const callbacks: (() => Promise<void>)[] = [];
   let host: Pick<DesktopHostComposition, "shutdownBackgroundTasks"> | undefined, closed = false;
   const f = await fixture({after(cleanup: () => Promise<void>) {callbacks.push(cleanup);}} as TestContext,
-    {canCleanup: () => !host || closed});
+    {canCleanup: () => !host || closed, openDatabase});
   after(async () => {
     if (host) await host.shutdownBackgroundTasks();
     closed = true;

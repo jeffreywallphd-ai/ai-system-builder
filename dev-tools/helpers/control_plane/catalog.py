@@ -1562,6 +1562,25 @@ PUBLIC_MODEL_RECHECK_GUARD = "dev-tools/scripts/qualification/headless-model-hos
 PUBLIC_MODEL_RECHECK_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_recheck.py"
 PUBLIC_MODEL_RECHECK_SCOPE = (PUBLIC_MODEL_RECHECK_GUARD, PUBLIC_MODEL_RECHECK_TEST) + PUBLIC_MODEL_CONTINUATION_SCOPE[2:]
 PUBLIC_MODEL_RECHECK_REQUIRED = (PUBLIC_MODEL_RECHECK_GUARD, PUBLIC_MODEL_RECHECK_TEST) + PUBLIC_MODEL_CONTINUATION_REQUIRED
+MANAGED_MODEL_PERSISTENCE_CODE = (
+    "dev-tools/scripts/qualification/headless-model-hosts/managed-training-postgres-fixture.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/managed-public-training-feature.ts",
+    "modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-database.d.mts",
+)
+MANAGED_MODEL_PERSISTENCE_TEST = "dev-tools/scripts/qualification/headless-model-hosts/managed-training-postgres-fixture.unit.test.ts"
+MANAGED_MODEL_PERSISTENCE_ROUTING = "dev-tools/helpers/tests/test_control_plane_managed_model_persistence.py"
+MANAGED_MODEL_PERSISTENCE_SCOPE = MANAGED_MODEL_PERSISTENCE_CODE + (MANAGED_MODEL_PERSISTENCE_TEST, MANAGED_MODEL_PERSISTENCE_ROUTING,
+    "dev-tools/helpers/control_plane/catalog.py", "modules/hosts/shared/composition/README.md",
+    "dev-tools/scripts/qualification/headless-model-hosts/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md")
+MANAGED_MODEL_PERSISTENCE_REQUIRED = MANAGED_MODEL_PERSISTENCE_CODE + (MANAGED_MODEL_PERSISTENCE_TEST, MANAGED_MODEL_PERSISTENCE_ROUTING,
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs",
+    "modules/adapters/persistence/postgres/postgres-database.ts", "dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py",
+)
 NATIVE_CONTROLLER_ACK_CODE = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.ts"
 NATIVE_CONTROLLER_ACK_TEST = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts"
 NATIVE_CONTROLLER_ACK_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_native_controller_diagnostic.py"
@@ -1657,6 +1676,18 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-managed-model-persistence-unit": {
+        "automatic_sources": MANAGED_MODEL_PERSISTENCE_CODE + (MANAGED_MODEL_PERSISTENCE_TEST,),
+        "automatic_required_files": MANAGED_MODEL_PERSISTENCE_REQUIRED,
+        "sources": MANAGED_MODEL_PERSISTENCE_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", MANAGED_MODEL_PERSISTENCE_TEST),
+    },
+    "headless-managed-model-persistence-types": {
+        "companion_to": "headless-managed-model-persistence-unit", "sources": MANAGED_MODEL_PERSISTENCE_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + MANAGED_MODEL_PERSISTENCE_CODE + (MANAGED_MODEL_PERSISTENCE_TEST,),
+    },
     **{"headless-public-model-recheck-" + str(number): {
         "sources": (PUBLIC_MODEL_RECHECK_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
         "interpreter": "python", "command": (PUBLIC_MODEL_RECHECK_GUARD, str(number)), "timeout": 720,
@@ -6908,6 +6939,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_public_model_recheck.", "-k", "test_control_plane_public_model_continuation.",
                 "-k", "test_control_plane_public_model_verification.",
+                "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(MANAGED_MODEL_PERSISTENCE_SCOPE)
+            and {MANAGED_MODEL_PERSISTENCE_CODE[0], MANAGED_MODEL_PERSISTENCE_TEST, MANAGED_MODEL_PERSISTENCE_ROUTING,
+                "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": MANAGED_MODEL_PERSISTENCE_REQUIRED})):
+        # Every path has a registered code/type, documentation, architecture or
+        # controller owner. The generic directory owner expands to >300 tests;
+        # keep its fixed cap and fallback for unknown or explicitly broad input.
+        if {"headless-managed-model-persistence-unit", "headless-managed-model-persistence-types"} <= {check["id"] for check in selected}:
+            selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_managed_model_persistence.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(TRAINING_STORAGE_BOUNDARY_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py"} <= set(paths)

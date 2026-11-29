@@ -93,11 +93,32 @@ the same checked inputs and limits. It uses an authenticated local HTTPS API,
 the official MCP adapter and the original browser consent owner. Its synthetic
 credential is restricted to the current principal, organization and registration;
 the fresh certificate is trusted only by the original test client. The fixture
-uses real SQLite and a stable-read transaction wrapper. It supplies no PostgreSQL
-qualification, actual popup click or external-chat approval. Original routes,
+requires `ASB_HEADLESS_TRAINING_TEST_DATABASE`, an exact owned ready reference
+from the existing local no-pull PostgreSQL operator. It uses the original
+PostgreSQL document and publication owners, without a SQLite fallback or a
+stable-read shim. Source preparation supplies no actual PostgreSQL or model
+qualification, popup click or external-chat approval. Original routes,
 connections, host tasks and runtime databases must close before new-only cleanup.
 It is outside automatic test discovery and has no automatic execution admission.
 Preparing or compiling this driver starts no worker and authorizes no model run.
+
+`managed-training-postgres-fixture.ts` creates only a fresh random database and
+restricted nonowner runtime role in that exact pinned local container. Private
+credentials stay inside the test owner and are never sent to the model worker.
+Admission checks the canonical bounded reference, current container identity,
+fixed loopback binding, role flags, forced row isolation and unbound-row denial.
+The test database's original pool must close before exact database/role identity
+and zero-connection checks permit non-forced fresh-only removal. Partial or
+uncertain acquisition retains its objects; close failure stays unconfirmed.
+No discovery, adoption, `IF EXISTS`, forced database removal or backend
+termination is available. Fixed stage labels support diagnosis without private
+SQL or driver errors. The shared test factory retains its default SQLite path.
+The inert unit/type profiles create no PostgreSQL process, container or model.
+Every manually created pool captures an idle-error listener before its first
+query. It ignores raw error/client values and permanently fences new SQL and
+removal after an error; original known close attempts still settle. Opening,
+ready and pending-close event tests cover that path. The installed PostgreSQL
+adapter retains its own original error handling for migration/runtime stores.
 
 The initial public trial returned an unconfirmed training-start response and
 did not confirm original shutdown or root removal. Its consumed slot, failed

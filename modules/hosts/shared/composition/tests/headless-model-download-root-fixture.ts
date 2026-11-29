@@ -15,15 +15,21 @@ import {parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId} from "..
 
 export const revision = "a".repeat(40), modelId = "fixture/model", timestamp = "2026-11-28T00:00:00.000Z";
 export const workspaceId = createWorkspaceId("workspace.public-model-download");
+export type ModelQualificationDatabase = Pick<Awaited<ReturnType<typeof openLocalSqliteDatabase>>, "documents"> & {
+  close(): void | Promise<void>;
+};
+export type ModelQualificationDatabaseFactory = (folder: string) => Promise<ModelQualificationDatabase>;
 
 export async function fixture(t: TestContext, options: {
   contents?: Readonly<Record<string, Uint8Array>>;
   runtimeOrigin?: string;
   canCleanup?: () => boolean;
+  openDatabase?: ModelQualificationDatabaseFactory;
 } = {}) {
   const parent = await realpath(tmpdir()), folder = await realpath(await mkdtemp(path.join(parent, options.contents ? "source-recipient-worker-" : "model-public-root-")));
   const original = await lstat(folder, {bigint: true});
-  const database = await openLocalSqliteDatabase({policy: resolveLocalSqliteDatabasePolicy({dataRootDirectory: folder})});
+  const database = options.openDatabase ? await options.openDatabase(folder)
+    : await openLocalSqliteDatabase({policy: resolveLocalSqliteDatabasePolicy({dataRootDirectory: folder})});
   const documents = database.documents;
   let metadataReads = 0;
   const previousFetch = globalThis.fetch;

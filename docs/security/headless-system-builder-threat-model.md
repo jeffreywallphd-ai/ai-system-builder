@@ -4623,6 +4623,26 @@ aggregate failure preserves uncertainty. The failed actual verification and
 its false shutdown/removal facts remain unchanged. No old tree is adopted or
 removed, and this Source fix grants no retry or parent qualification.
 
+The prospective Managed Model harness now uses the original PostgreSQL store
+through a trusted Source-owned test factory, instead of SQLite and a publication
+shim. Default shared fixtures keep SQLite. Its only external selector is a
+bounded canonical reference to the existing fixed local no-pull container; no
+caller connection URL or SQL is accepted. Fresh finite random database/role names
+and private credentials remain inside the owner. Migration is separate from the
+restricted nonowner runtime role. Role flags, forced row isolation and absence
+of unbound rows must pass before app use. The original pool must retire before
+current container/reference and exact fresh database/role identities plus zero
+connections permit non-forced removal. Failed or uncertain acquisition does not
+adopt discovered objects or infer cleanup. Known close attempts are retained and
+never restarted after rejection. Each manual pool captures an idle-error listener
+that ignores raw error/client data and makes invalidity sticky. It prevents new
+queries or deletion after a failure while original close attempts still settle.
+Fixed stages and sanitized failures expose no
+credential, SQL, driver payload or path. These are cooperative test observations,
+not hostile same-account custody or a physical shared quota. Inert tests start
+no container or model; actual PostgreSQL/model/paired qualification stays pending.
+The successful Desktop trial remains closed and cannot fund another host run.
+
 The separate Tiny recheck grant preserves the spent continuation and every
 older failure. Its fixed isolated validator pins all three previous audit
 envelopes and canonical failed receipts, and retains fourteen 32 MiB charges.
