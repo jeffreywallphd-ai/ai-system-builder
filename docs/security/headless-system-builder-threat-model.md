@@ -26,6 +26,16 @@ worker entry, network or model runs in that parser check. The prior physical
 diagnostic failure, active marker and unknown original closure remain intact;
 the correction grants neither a repeat nor physical qualification.
 
+Preserve only the existing `PROCESSOR_ARCHITECTURE` and `PROCESSOR_ARCHITEW6432`
+fields in the qualification environment. They support Python's architecture
+fallback when WMI is unavailable; do not invent values or inherit broader machine
+metadata. The original platform, pointer-size, structure-size and boot checks
+remain unchanged. The fixed Windows compatibility check disables WMI and forbids
+native invocation/owner creation while constructing the finite system API table.
+It records only constructor acceptance, without paths, machine identifiers or
+native errors. DLL binding is not launch, shutdown, storage or model qualification;
+earlier failed evidence and unknown ownership remain unchanged.
+
 ## Original training acknowledgement deadline
 
 Disposition: `security-relevant`. The shared production resource mapper uses

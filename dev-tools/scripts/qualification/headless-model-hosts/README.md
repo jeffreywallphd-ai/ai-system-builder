@@ -25,6 +25,14 @@ validation stays strict. The earlier failed diagnostic keeps its active marker
 and unconfirmed retirement/cleanup; this correction grants no repeat or physical
 qualification.
 
+The shared qualification environment preserves the existing Windows processor
+architecture fields. Python uses these fields when WMI is unavailable; omitting
+them can reject the platform check before native preparation. No architecture is
+invented, and other machine metadata stays excluded. A focused Windows test
+checks the real constructor with WMI unavailable and with the fields present or
+absent. It loads only the fixed system DLL declarations and creates no native
+owner, Job or worker. This proves that prerequisite only, not launch or cleanup.
+
 The bounded audit namespace keeps create-only start/result records and one
 exclusive current marker. Unknown retirement keeps the marker and fresh root;
 it cannot be turned into cleanup by a timeout. Only a positive original

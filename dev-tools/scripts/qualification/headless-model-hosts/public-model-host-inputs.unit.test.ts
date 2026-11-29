@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import {execFileSync} from "node:child_process";
 import { test, type TestContext } from "node:test";
 import {createPythonRuntimeSupervisor, createBoundedLocalTrainingStartupProfile} from "../../../../modules/adapters/runtime/python/supervisor/createPythonRuntimeSupervisor";
 import {createPythonRuntimeHttpClient} from "../../../../modules/adapters/runtime/python/client/createPythonRuntimeHttpClient";
@@ -177,6 +178,47 @@ test("runtime configuration drops credentials, foreign caches and controlled-suc
   assert.equal(base.HF_TOKEN, "synthetic-key", "The parent's environment object is not mutated.");
   assert.throws(() => publicModelHostEnvironment(base, "relative-root", 32101));
   assert.throws(() => publicModelHostEnvironment(base, root, 0));
+});
+
+test("the runtime keeps only existing Windows architecture facts without fabricating missing values", () => {
+  const root = path.resolve("synthetic-architecture-root");
+  const base = {PROCESSOR_ARCHITECTURE: "AMD64", PROCESSOR_ARCHITEW6432: "AMD64", PROCESSOR_IDENTIFIER: "excluded-machine-data"};
+  const environment = publicModelHostEnvironment(base, root, 43111);
+  assert.equal(environment.PROCESSOR_ARCHITECTURE, base.PROCESSOR_ARCHITECTURE);
+  assert.equal(environment.PROCESSOR_ARCHITEW6432, base.PROCESSOR_ARCHITEW6432);
+  assert.equal(environment.PROCESSOR_IDENTIFIER, undefined);
+  const absent = publicModelHostEnvironment({}, root, 43111);
+  assert.equal(absent.PROCESSOR_ARCHITECTURE, undefined); assert.equal(absent.PROCESSOR_ARCHITEW6432, undefined);
+});
+
+test("the real Windows controller binds its ABI with the sanitized environment when WMI is unavailable", {
+  skip: process.platform !== "win32" || process.arch !== "x64", timeout: 10_000,
+}, async t => {
+  const python = process.env.PYTHON;
+  assert.equal(typeof python === "string" && path.isAbsolute(python), true, "The test runner must provide its existing Python interpreter.");
+  const f = await fixture(t), native = path.resolve("modules/adapters/runtime/python/worker/native/windows_original_worker_launch.py");
+  const environment = publicModelHostEnvironment(process.env, f.root, 43111);
+  // Fixed stdlib-only interpreter. No original owner, native API invocation,
+  // worker, socket, model, provider or file mutation is permitted.
+  const code = `import importlib.util,sys
+s=importlib.util.spec_from_file_location("inert_native_abi",sys.argv[1]);n=importlib.util.module_from_spec(s);s.loader.exec_module(n)
+def forbidden(*args,**kwargs): raise AssertionError("Native resource creation is forbidden")
+def no_wmi(*args,**kwargs): raise OSError("WMI unavailable in the compatibility fixture")
+n.OriginalWorker=forbidden;n.serve=forbidden;n.WindowsKernel.invoke=forbidden
+n.platform._wmi_query=no_wmi;n.platform._uname_cache=None
+try: k=n.WindowsKernel()
+except n.LaunchUnavailable: sys.stdout.write("0")
+else: sys.stdout.write("1")
+`;
+  for (const preserve of [false, true]) {
+    const env = {...environment};
+    if (!preserve) {delete env.PROCESSOR_ARCHITECTURE; delete env.PROCESSOR_ARCHITEW6432;}
+    let result: Buffer | undefined;
+    try {result = execFileSync(python!, ["-I", "-S", "-B", "-c", code, native],
+      {env, windowsHide: true, timeout: 3_000, maxBuffer: 1024, stdio: ["ignore", "pipe", "pipe"]});}
+    catch {assert.fail("The bounded Windows ABI compatibility check did not finish.");}
+    assert.equal(result.toString("ascii"), preserve ? "1" : "0", "Only the closed constructor acceptance bit is retained.");
+  }
 });
 
 const terminalFacts = { schema_version: "public-model-host-observation-v1", status: "passed", stage: "complete", observations: 2,

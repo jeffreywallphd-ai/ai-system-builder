@@ -108,6 +108,9 @@ export function publicModelHostEnvironment(base: NodeJS.ProcessEnv, root: string
   need(Number.isSafeInteger(port) && port > 0 && port <= 65535);
   const result: NodeJS.ProcessEnv = {};
   const allowed = new Set(["SYSTEMROOT", "WINDIR", "PATH", "PATHEXT", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "TEMP", "TMP",
+    // Python's Windows architecture fallback needs these existing host facts
+    // when WMI is unavailable. Do not invent values or copy broader machine data.
+    "PROCESSOR_ARCHITECTURE", "PROCESSOR_ARCHITEW6432",
     "ASB_HEADLESS_TRAINING_TEST_PYTHON", "ASB_HEADLESS_TRAINING_TEST_INPUT", "ASB_RUN_PUBLIC_MODEL_HOST_QUALIFICATION"]);
   for (const [key, value] of Object.entries(base)) if (allowed.has(key.toUpperCase()) && typeof value === "string") result[key] = value;
   return Object.assign(result, BOUNDED_TRAINING_CPU_ENVIRONMENT, {
