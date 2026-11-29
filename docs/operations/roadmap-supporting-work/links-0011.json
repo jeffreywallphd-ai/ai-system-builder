@@ -1152,6 +1152,42 @@
         "This qualifies saved metadata and the related browser flow on the dedicated local Managed reference host. Other deployment profiles and real model download/training/text/current results/Save, model-worker resources or cleanup, Task79 and parent closure are outside this feature result. Accepted model accuracy stays closed.",
         "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions remain unchanged. This feature test and reporting grant no new model attempt, retry, publication or old-file action."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-model-sdk-deadline-fix-20261129-r1",
+      "work_criteria": [
+        "actual-sdk-deadline-and-cancellation",
+        "reply-bounds-and-managed-feature-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8ae7d2fa33a0a61782e0068eed0b389c67545758bb171fc288835dfc440baa99",
+      "review_digest": "77a3e4d78e61044884cf4cbc0821b75d46833900d2867ce68c07412aea74fccc",
+      "scope": "Managed Model calls use the installed MCP v2 timeout option (5000 ms) and enforce 64 KiB of UTF-8 before JSON parsing. Real SDK tests passed success, timeout, original cancellation, boundary, multibyte, excess and malformed-reply checks. The dedicated PostgreSQL/MCP/browser workspace isolation, consent, reveal, revoke and original cleanup journey passed. Earlier proof remains unchanged. No model execution or parent qualification is claimed.",
+      "limitations": [
+        "This qualifies saved metadata and the related browser flow on the dedicated local Managed reference host. Other deployment profiles and real model download/training/text/current results/Save, model-worker resources or cleanup, Task79 and parent closure are outside this feature result. Accepted model accuracy stays closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions remain unchanged. This feature test and reporting grant no new model attempt, retry, publication or old-file action."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-model-sdk-deadline-fix-20261129-r1",
+      "work_criteria": [
+        "actual-sdk-deadline-and-cancellation",
+        "reply-bounds-and-managed-feature-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "8ae7d2fa33a0a61782e0068eed0b389c67545758bb171fc288835dfc440baa99",
+      "review_digest": "77a3e4d78e61044884cf4cbc0821b75d46833900d2867ce68c07412aea74fccc",
+      "scope": "Managed Model calls use the installed MCP v2 timeout option (5000 ms) and enforce 64 KiB of UTF-8 before JSON parsing. Real SDK tests passed success, timeout, original cancellation, boundary, multibyte, excess and malformed-reply checks. The dedicated PostgreSQL/MCP/browser workspace isolation, consent, reveal, revoke and original cleanup journey passed. Earlier proof remains unchanged. No model execution or parent qualification is claimed.",
+      "limitations": [
+        "This qualifies saved metadata and the related browser flow on the dedicated local Managed reference host. Other deployment profiles and real model download/training/text/current results/Save, model-worker resources or cleanup, Task79 and parent closure are outside this feature result. Accepted model accuracy stays closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions remain unchanged. This feature test and reporting grant no new model attempt, retry, publication or old-file action."
+      ]
     }
   ]
 }

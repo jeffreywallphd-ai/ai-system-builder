@@ -3691,6 +3691,19 @@
           "This update does not permit another model test, repeat or action on old files."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6b475fe360f4ce65421143506ee169d86f0b753042e9eda019240854cde04c5e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Model browser requests now use the current SDK timeout option.",
+          "A real SDK test cancelled a stalled request after five seconds.",
+          "The response limit now counts bytes, so multibyte characters cannot bypass it.",
+          "The related server/browser checks and cleanup passed. No model or accuracy test ran."
+        ]
+      }
     }
   ]
 }
