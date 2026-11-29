@@ -1581,6 +1581,13 @@ MANAGED_MODEL_PERSISTENCE_REQUIRED = MANAGED_MODEL_PERSISTENCE_CODE + (MANAGED_M
     "modules/adapters/persistence/postgres/postgres-database.ts", "dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_public_model_host_profile.py",
 )
+MANAGED_POSTGRES_FEATURE = "dev-tools/scripts/qualification/headless-model-hosts/managed-postgres-feature.ts"
+MANAGED_POSTGRES_FEATURE_TEST = "dev-tools/scripts/qualification/headless-model-hosts/managed-postgres-feature.unit.test.ts"
+MANAGED_POSTGRES_FEATURE_SCOPE = (MANAGED_POSTGRES_FEATURE, MANAGED_POSTGRES_FEATURE_TEST,
+    MANAGED_MODEL_PERSISTENCE_ROUTING, "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/scripts/qualification/headless-model-hosts/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md")
+MANAGED_POSTGRES_FEATURE_REQUIRED = (MANAGED_POSTGRES_FEATURE, MANAGED_POSTGRES_FEATURE_TEST) + MANAGED_MODEL_PERSISTENCE_REQUIRED
 NATIVE_CONTROLLER_ACK_CODE = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.ts"
 NATIVE_CONTROLLER_ACK_TEST = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts"
 NATIVE_CONTROLLER_ACK_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_native_controller_diagnostic.py"
@@ -1676,6 +1683,22 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-managed-postgres-feature": {
+        "sources": MANAGED_POSTGRES_FEATURE_REQUIRED,
+        "command": ("--import", "tsx", "--", MANAGED_POSTGRES_FEATURE), "timeout": 300,
+    },
+    "headless-managed-postgres-feature-unit": {
+        "automatic_sources": (MANAGED_POSTGRES_FEATURE, MANAGED_POSTGRES_FEATURE_TEST),
+        "automatic_required_files": MANAGED_POSTGRES_FEATURE_REQUIRED,
+        "sources": MANAGED_POSTGRES_FEATURE_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", MANAGED_POSTGRES_FEATURE_TEST),
+    },
+    "headless-managed-postgres-feature-types": {
+        "companion_to": "headless-managed-postgres-feature-unit", "sources": MANAGED_POSTGRES_FEATURE_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            MANAGED_POSTGRES_FEATURE, MANAGED_POSTGRES_FEATURE_TEST),
+    },
     "headless-managed-model-persistence-unit": {
         "automatic_sources": MANAGED_MODEL_PERSISTENCE_CODE + (MANAGED_MODEL_PERSISTENCE_TEST,),
         "automatic_required_files": MANAGED_MODEL_PERSISTENCE_REQUIRED,
@@ -6956,6 +6979,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_managed_model_persistence.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(MANAGED_POSTGRES_FEATURE_SCOPE)
+            and {MANAGED_POSTGRES_FEATURE, MANAGED_POSTGRES_FEATURE_TEST, MANAGED_MODEL_PERSISTENCE_ROUTING,
+                "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": MANAGED_POSTGRES_FEATURE_REQUIRED})):
+        if {"headless-managed-postgres-feature-unit", "headless-managed-postgres-feature-types"} <= {check["id"] for check in selected}:
+            selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_managed_model_persistence.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(TRAINING_STORAGE_BOUNDARY_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py"} <= set(paths)
             and "focused-tests" not in explicit_required and "headless-training-public-desktop-unit" not in explicit_required

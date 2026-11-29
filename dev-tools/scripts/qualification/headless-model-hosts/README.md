@@ -102,6 +102,26 @@ connections, host tasks and runtime databases must close before new-only cleanup
 It is outside automatic test discovery and has no automatic execution admission.
 Preparing or compiling this driver starts no worker and authorizes no model run.
 
+`managed-postgres-feature.ts` is a separate explicit-only database check. It uses
+the fixed no-pull local operator, original Model metadata fixture and original
+PostgreSQL publisher. It checks organization isolation, current publication and
+stale-publication denial, then closes the original pools, removes only its fresh
+database/role and fixture root, and stops only its returned owned container.
+The probe captures a shared one-use original database close immediately after
+acquisition. If later fixture initialization fails before registering root
+cleanup, it still attempts that close before container stop, while root removal
+stays unconfirmed. A rejected close is never restarted.
+The container retains the existing 768 MiB, two-CPU and 128-process bounds. The
+check has a 300-second outer cap and no caller SQL, connection URL or command.
+It starts no model or worker, downloads nothing and never scores model output.
+The explicit activation switch prevents accidental execution; it grants no
+authority. Source tests use controlled dependencies and cannot start Docker.
+Safe create-only results use a separate `managed-model-postgres-feature-v1`
+schema/directory (64 records, 2 KiB each), so database proof cannot substitute for
+the passed Desktop or pending Managed model workflow. Failure or uncertain close
+stays failed. Known returned ownership is required for cleanup; ambiguous older
+objects remain untouched. Actual SQL needs a separate executed receipt/review.
+
 `managed-training-postgres-fixture.ts` creates only a fresh random database and
 restricted nonowner runtime role in that exact pinned local container. Private
 credentials stay inside the test owner and are never sent to the model worker.

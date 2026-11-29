@@ -4035,9 +4035,10 @@ inert input handling and compile the prospective public Desktop and Managed
 training/current-result/separate-Save drivers. Controlled shared-journey unit
 responses verify one original task, current-result selection and separate Save
 approval; failed training, empty results and refused Save cannot create a Save.
-The Managed driver uses the production Root, real SQLite with a stable-read
-transaction wrapper, authenticated loopback HTTPS/official MCP and original
-browser consent. These checks do not qualify actual PostgreSQL/model isolation,
+The Managed driver uses the production Root, original PostgreSQL publication,
+authenticated loopback HTTPS/official MCP and original browser consent. Its
+required reference comes from the fixed local no-pull database operator. Source
+checks do not qualify actual PostgreSQL/model isolation,
 an approval popup or external chat. No automatic Managed execution check exists.
 The unchanged generated Tiny/runtime pins are shared
 with the existing explicit runners. The finite controller route retains original
@@ -4052,6 +4053,15 @@ and original cleanup facts in create-only records (64 records, 2 KiB each).
 Failure preserves its original stage; timeout or absent/partial evidence stays
 unknown. See the qualification fixture README for scope, bounded CPU settings
 and pending actual host/model/cleanup evidence. Accepted accuracy tests remain closed.
+
+`headless-managed-postgres-feature` is an explicit-only, database-only check of
+Model metadata, organization isolation, native stable-read publication and stale
+denial. It uses the existing pinned local no-pull operator with its original
+768 MiB/two-CPU/128-process limits and a 300-second check cap. No model, worker,
+download, scoring or passed Desktop replay occurs. The unit/type companions are
+inert and automatic; the actual check requires separate execution and review.
+Its separate bounded observation schema cannot satisfy a model-workflow check.
+Original database/role/root close and owned container stop must all pass.
 
 The initial public Desktop trial uses one current-source authorization and a
 create-only consumed marker. It verifies the completed independent admission

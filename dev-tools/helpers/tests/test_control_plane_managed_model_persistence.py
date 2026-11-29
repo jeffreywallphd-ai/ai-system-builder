@@ -37,6 +37,23 @@ class ManagedModelPersistenceRoutingTests(unittest.TestCase):
         with patch.object(catalog, '_automatic_files_available', return_value=False):
             self.assertNotIn('test_control_plane_managed_model_persistence.', self.selected(paths)['control-plane']['argv'])
 
+    def test_database_probe_is_explicit_only_and_source_checks_are_inert(self):
+        rows = self.selected(list(catalog.MANAGED_POSTGRES_FEATURE_SCOPE))
+        self.assertIn('headless-managed-postgres-feature-unit', rows)
+        self.assertIn('headless-managed-postgres-feature-types', rows)
+        self.assertNotIn('headless-managed-postgres-feature', rows)
+        self.assertNotIn('focused-tests', rows)
+        self.assertEqual(rows['headless-managed-postgres-feature-unit']['argv'][-1], catalog.MANAGED_POSTGRES_FEATURE_TEST)
+        actual = self.selected([], ('headless-managed-postgres-feature',))['headless-managed-postgres-feature']
+        self.assertEqual(actual['argv'][-1], catalog.MANAGED_POSTGRES_FEATURE)
+        for changed, required in ((list(catalog.MANAGED_POSTGRES_FEATURE_SCOPE) + ['modules/unknown.ts'], ('control-plane',)),
+            ([catalog.MANAGED_POSTGRES_FEATURE], ('control-plane',)),
+            (list(catalog.MANAGED_POSTGRES_FEATURE_SCOPE), ('control-plane', 'focused-tests'))):
+            self.assertNotIn('test_control_plane_managed_model_persistence.', self.selected(changed, required)['control-plane']['argv'])
+        with patch.object(catalog, '_automatic_files_available', return_value=False):
+            self.assertNotIn('test_control_plane_managed_model_persistence.',
+                self.selected(list(catalog.MANAGED_POSTGRES_FEATURE_SCOPE))['control-plane']['argv'])
+
 
 if __name__ == '__main__':
     unittest.main()

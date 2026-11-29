@@ -4643,6 +4643,23 @@ not hostile same-account custody or a physical shared quota. Inert tests start
 no container or model; actual PostgreSQL/model/paired qualification stays pending.
 The successful Desktop trial remains closed and cannot fund another host run.
 
+The explicit PostgreSQL-only feature probe uses this same original restricted
+database factory and fixed installed local no-pull operator. It starts no model,
+worker, download or accuracy evaluation. No caller SQL, URL, image or command is
+accepted. Organization-scoped metadata and native current/stale publication are
+checked before original database/role/root close and exact returned-container
+stop. All close facts must pass. The 300-second outer deadline is not a cleanup
+witness. The returned original database close is captured before later fixture
+initialization and shared with fallback cleanup. A missing outer cleanup callback
+cannot skip that close or grant root removal; a rejected close is not restarted.
+The outer deadline is not a cleanup
+witness; missing proof stays failed. Its bounded create-only observation uses a
+separate schema/namespace from model tests and cannot qualify a model workflow.
+Inert source tests grant no actual SQL evidence. The existing loopback,
+read-only, capability, process, CPU, memory and fresh-ownership limits remain.
+Older or ambiguous ownership is never adopted. This is cooperative local test
+accounting, not a hostile same-account or aggregate-quota guarantee.
+
 The separate Tiny recheck grant preserves the spent continuation and every
 older failure. Its fixed isolated validator pins all three previous audit
 envelopes and canonical failed receipts, and retains fourteen 32 MiB charges.
