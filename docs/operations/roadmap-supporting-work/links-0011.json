@@ -1116,6 +1116,42 @@
         "Earlier failed controller/model runs retain unconfirmed original shutdown and cleanup and all files/charges. The old active marker and the new permanent consumed marker remain intact. The single approved launcher check is spent; this reporting permits no repeat or additional model attempt.",
         "Cooperative developer audit does not prove hostile-account isolation, protected aggregate quotas or historical cleanup. New runtime qualification cannot repair the facts of earlier failed runs."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-model-record-isolation-20261129-r1",
+      "work_criteria": [
+        "real-workspace-model-partitions",
+        "real-organization-denial-and-owned-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "fdff97519c0651ccac92680f0628369b9c05f19e4934957f887e068bd5de2808",
+      "review_digest": "05cacd8001dd0bcd78b2b6b0329f1f2e77b2a607b9fdfa6a5081a20a5e4daf8c",
+      "scope": "The real dedicated Managed PostgreSQL/OIDC/TLS/official-MCP feature returned distinct chat/causal metadata for the same saved-reference ID in two workspaces, denied an other-workspace-only record and a forged organization without metadata disclosure, then passed exact browser consent/reveal/replay/revoke and original cleanup. Sequential metadata clients closed before Chrome. No model, provider, training, generation, download or accuracy operation ran.",
+      "limitations": [
+        "This qualifies saved metadata and the related browser flow on the dedicated local Managed reference host. Other deployment profiles and real model download/training/text/current results/Save, model-worker resources or cleanup, Task79 and parent closure are outside this feature result. Accepted model accuracy stays closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions remain unchanged. This feature test and reporting grant no new model attempt, retry, publication or old-file action."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-model-record-isolation-20261129-r1",
+      "work_criteria": [
+        "real-workspace-model-partitions",
+        "real-organization-denial-and-owned-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "fdff97519c0651ccac92680f0628369b9c05f19e4934957f887e068bd5de2808",
+      "review_digest": "05cacd8001dd0bcd78b2b6b0329f1f2e77b2a607b9fdfa6a5081a20a5e4daf8c",
+      "scope": "The real dedicated Managed PostgreSQL/OIDC/TLS/official-MCP feature returned distinct chat/causal metadata for the same saved-reference ID in two workspaces, denied an other-workspace-only record and a forged organization without metadata disclosure, then passed exact browser consent/reveal/replay/revoke and original cleanup. Sequential metadata clients closed before Chrome. No model, provider, training, generation, download or accuracy operation ran.",
+      "limitations": [
+        "This qualifies saved metadata and the related browser flow on the dedicated local Managed reference host. Other deployment profiles and real model download/training/text/current results/Save, model-worker resources or cleanup, Task79 and parent closure are outside this feature result. Accepted model accuracy stays closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions remain unchanged. This feature test and reporting grant no new model attempt, retry, publication or old-file action."
+      ]
     }
   ]
 }

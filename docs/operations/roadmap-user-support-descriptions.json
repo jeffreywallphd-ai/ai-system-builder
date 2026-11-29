@@ -3655,6 +3655,42 @@
           "A new passing run does not prove that an older failed run cleaned up."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e22faa51ec9f2c7c1f1a5eded4eadf755b26112ccdfb9a139122d39015247714",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server kept saved model details separate between two workspaces, even when the model ID was the same.",
+          "Requests for another workspace or organization did not expose model details.",
+          "The browser consent, exact display and revoke checks also passed.",
+          "The test closed its clients, browser, server and new database. No model ran."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ba10250db31b8ea115de907f25b18ff52ce48131446717139c7404a052a152c4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This result covers saved-model details and the related browser flow on the local test server.",
+          "Real model execution and other deployment profiles are outside this feature test.",
+          "Accepted model accuracy tests stay closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b3e52fc0b5717e44421b0f1968361c1b971ef3184269efcc5e532cdbdd9fd930",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Earlier failures and unconfirmed cleanup remain on record.",
+          "This update does not permit another model test, repeat or action on old files."
+        ]
+      }
     }
   ]
 }
