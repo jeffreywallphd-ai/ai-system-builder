@@ -56,7 +56,10 @@ export function composeHeadlessTrainingResources(options: {
       const workerProfile: HeadlessTrainingWorkerProfile = Object.freeze({schema: "windows-original-worker-job-v1",
         profileId: "headless-training-" + policy.policyDigest.slice(7, 39), processMemoryBytes: policy.memoryBytes,
         jobMemoryBytes: policy.memoryBytes, maximumActiveProcesses: 4,
-        maximumDurationMs: policy.maximumDurationSeconds * 1000, observationMs: 50});
+        // This is a complete original-controller acknowledgement deadline,
+        // including cold Python/Windows setup, not a polling interval. Keep it
+        // within the native validator's existing five-second ceiling.
+        maximumDurationMs: policy.maximumDurationSeconds * 1000, observationMs: 5_000});
       return Object.freeze({policy, workerProfile});
     };
   } catch { /* Invalid trusted configuration grants no training capability. */ }

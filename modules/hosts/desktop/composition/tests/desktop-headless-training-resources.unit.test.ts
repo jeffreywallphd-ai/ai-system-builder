@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import {resolve} from "node:path";
 import test from "node:test";
+import {EventEmitter} from "node:events";
+import {PassThrough} from "node:stream";
+import {realpath} from "node:fs/promises";
+import {createWindowsOriginalWorkerLaunch, type WindowsOriginalWorkerResourceProfile} from "../../../../adapters/runtime/python/supervisor/windowsOriginalWorkerLaunch";
 import {HEADLESS_TRAINING_RESOURCE_SETTING_KEYS, HEADLESS_TRAINING_RESOURCE_SETTINGS as keys,
   type ApplicationSettingValue} from "../../../../contracts/settings";
 import {composeDesktopHeadlessTrainingResources} from "../composeDesktopHeadlessTraining";
@@ -34,7 +38,71 @@ test("one original resource snapshot supplies the same explicit consent and work
   assert.equal(result.workerProfile.jobMemoryBytes, result.policy.memoryBytes);
   assert.equal(result.workerProfile.maximumDurationMs, result.policy.maximumDurationSeconds * 1000);
   assert.equal(result.workerProfile.maximumActiveProcesses, 4);
+  assert.equal(result.workerProfile.observationMs, 5_000);
   assert.ok(Object.isFrozen(result) && Object.isFrozen(result.policy) && Object.isFrozen(result.workerProfile));
+});
+
+function delayedOriginalController(profile: WindowsOriginalWorkerResourceProfile, acknowledge = true) {
+  const child = Object.assign(new EventEmitter(), {stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough()});
+  let boot: any, closed = false, starts = 0, resumes = 0, stops = 0;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const later = (operation: () => void, delay = 120) => {
+    const timer = setTimeout(() => {timers.delete(timer); if (!closed) operation();}, delay); timers.add(timer);
+  };
+  const frame = (kind: string) => child.stdout.write(JSON.stringify({schema: "windows-original-worker-control-v1",
+    nonce: boot.nonce, profileDigest: boot.profileDigest, kind}) + "\n");
+  const close = () => {
+    if (closed) return; closed = true; for (const timer of timers) clearTimeout(timer); timers.clear();
+    child.stdin.end(); child.stdout.end(); child.stderr.end(); child.emit("exit", 0, null); child.emit("close", 0, null);
+  };
+  child.stdin.on("data", bytes => {
+    const packet = JSON.parse(bytes.toString());
+    if (packet.schema === "windows-original-worker-launch-v1") {
+      boot = packet; if (acknowledge) later(() => frame("suspended")); return;
+    }
+    assert.equal(packet.nonce, boot.nonce); assert.equal(packet.profileDigest, boot.profileDigest);
+    if (packet.action === "resume") {resumes++; later(() => frame("running"));}
+    else {
+      assert.equal(packet.action, "stop"); stops++;
+      // Failed prepare is retired immediately by this inert controller. The
+      // successful journey also exercises a realistic delayed retirement ACK.
+      later(() => {frame("retired"); close();}, resumes ? 120 : 0);
+    }
+  });
+  return {close, async owner() {return createWindowsOriginalWorkerLaunch({command: process.execPath,
+    cwd: await realpath(resolve("modules/adapters/runtime/python/worker")), environment: {}, profile,
+    assertHostCurrent() {}, nativePlatform: () => ({platform: "win32", arch: "x64"}),
+    spawnImplementation: (() => {starts++; return child;}) as never});},
+    counts: () => ({starts, resumes, stops})};
+}
+
+test("mapped production deadline admits delayed original startup/resume/retirement without a Python process", async t => {
+  const resources = await composeDesktopHeadlessTrainingResources({rootDirectory,
+    settings: {async readValues() {return [{key: keys.memoryMiB, configured: true, value: 2048}];}},
+    async observe() {return observations();}})(); assert.ok(resources);
+  const h = delayedOriginalController(resources.workerProfile); t.after(h.close);
+  const owner = await h.owner(); await owner.prepare(); owner.assertCurrent(); await owner.resume();
+  assert.equal(await owner.retireOriginal(), true);
+  assert.deepEqual(h.counts(), {starts: 1, resumes: 1, stops: 1});
+  assert.equal(resources.workerProfile.processMemoryBytes, 2 * GiB); assert.equal(resources.workerProfile.jobMemoryBytes, 2 * GiB);
+});
+
+test("the former 50ms budget rejects a legitimate delayed ACK instead of passing a microtask-only fixture", async t => {
+  const resources = await composeDesktopHeadlessTrainingResources({rootDirectory, settings: {async readValues() {return [];}},
+    async observe() {return observations();}})(); assert.ok(resources);
+  const h = delayedOriginalController({...resources.workerProfile, observationMs: 50}); t.after(h.close);
+  const owner = await h.owner(); await assert.rejects(() => owner.prepare()); assert.throws(() => owner.assertCurrent());
+  assert.equal(await owner.retireOriginal(), true);
+  assert.deepEqual(h.counts(), {starts: 1, resumes: 0, stops: 1});
+});
+
+test("missing original ACK still expires at the mapped finite ceiling and cannot grant readiness", {timeout: 8_000}, async t => {
+  const resources = await composeDesktopHeadlessTrainingResources({rootDirectory, settings: {async readValues() {return [];}},
+    async observe() {return observations();}})(); assert.ok(resources);
+  const h = delayedOriginalController(resources.workerProfile, false); t.after(h.close);
+  const owner = await h.owner(); await assert.rejects(() => owner.prepare()); assert.throws(() => owner.assertCurrent());
+  assert.equal(await owner.retireOriginal(), true);
+  assert.deepEqual(h.counts(), {starts: 1, resumes: 0, stops: 1});
 });
 
 test("automatic values remain finite and edited preferences require another app lifetime", async () => {

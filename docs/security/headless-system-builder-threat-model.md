@@ -1,5 +1,17 @@
 # Headless System Builder threat model
 
+## Original training acknowledgement deadline
+
+Disposition: `security-relevant`. The shared production resource mapper uses
+the native validator's existing 5000 ms acknowledgement ceiling, replacing a
+50 ms value that treated cold controller/Windows setup as a polling interval.
+The same original nonce/profile/frame identity and retirement checks remain.
+No memory, Job, process, task-duration, storage or authorization limit changes.
+Inert real-owner regressions cover delayed startup/resume/retirement, refusal
+under the former deadline and bounded missing-response denial. They create no
+Python process, load no model and grant no retry, past closure, old-tree cleanup,
+protected quota or parent pass. Actual model/host qualification remains pending.
+
 ## Final conditional qualification admission
 
 Disposition: `security-relevant`. The existing user grant has one unused final
