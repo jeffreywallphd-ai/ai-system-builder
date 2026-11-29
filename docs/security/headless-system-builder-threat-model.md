@@ -4593,6 +4593,22 @@ or cleanup. Candidate verification and Save remain unavailable after the failure
 Healthy pending output, completed delivery and original failed/cancelled results
 retain their existing semantics. No authority or resource limit is widened.
 
+Bounded-local result admission previously observed disk space on a configured
+directory before the first contained writer created it. An original-session
+regression with that directory absent reproduces the rejected manifest, then
+delivers and verifies actual inert fixture files with the corrected admission.
+An existing root uses its own volume. Only positive direct-root absence permits
+its canonical existing parent's volume; no ancestor search or admission-time
+creation is allowed. Links, files, aliases, permission errors, changed directory
+identity, an appearing root, withdrawn authority and insufficient space refuse.
+Original operation/deadline tracking, contained creation, checksum limits,
+receiver acknowledgement, worker retirement and separate Save approval remain.
+This is cooperative free-space observation, not a protected quota or native
+race proof. The last physical trial's paired diagnostic supports this failure
+hypothesis but does not prove it: no ACK response/rejection was observed. All
+three authorized Tiny trials failed and remain preserved; this Source fix
+executes no model and supplies no new retry or roadmap qualification authority.
+
 The bounded training composer narrows the filesystem publication owner to the
 two exact retained-file verification methods accepted by the original session.
 Both methods capture the original receiver before later awaits. The private

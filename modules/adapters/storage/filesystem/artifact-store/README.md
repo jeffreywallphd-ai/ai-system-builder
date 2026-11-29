@@ -160,6 +160,18 @@ There is no strict-profile fallback, global quota credit or host activation.
 
 The explicit local training result-publication factory wraps the existing contained byte writer. It captures the complete allowlisted checkpoint/candidate inventory and original actor/workspace/request, matches each ordered file index/media/size/hash, and checks current permission and actual disk headroom before writing. Finite deadlines retain late original operations; refusal permanently fences this publication without retry or cleanup credit. Only fenced, fully acknowledged, known-closed original IO exposes a detached typed inventory. That inventory records delivered bytes, not current file integrity, the final receiver ACK, original worker retirement, model readiness or Save approval. The qualifying coordinator must still compose those separate checks. Ordinary publication and the exclusive Native adapter retain their existing behavior.
 
+Free-space admission reads the existing result directory's own volume. Before
+the first contained write, an absent result directory can use only its existing,
+canonical direct parent's volume. Admission creates nothing, rejects links,
+non-directories, aliases, missing parents and errors other than direct-root
+`ENOENT`, and rechecks directory identity and authority after observation. If the
+root appears during that parent observation, admission refuses. The contained
+writer still owns directory/file creation and validates its normal boundaries.
+These cooperative observations are not a reservation or protection from hostile
+filesystem races. An initially absent-root session regression delivers actual
+fixture bytes through the original receiver and verifies retained files after
+inert worker retirement; it does not qualify real model execution or Save.
+
 The artifact-store family exports the bounded-local Model-copy factory for
 trusted host assembly. Shared training composition pairs it with the existing
 local result publisher under one explicit startup profile. Exposing the factory

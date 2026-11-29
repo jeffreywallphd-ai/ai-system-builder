@@ -1118,7 +1118,7 @@ async function boundedLocalFoundation(t: TestContext, options: {prepare?: "ready
   initialStatus?: "queued" | "running";
   boundedOnlyWorker?: boolean;
   storage?: OriginalBoundedLocalTrainingConfiguration["createModelCopy"]; selectionAfterCopy?: () => Promise<void>;
-  observeMs?: number; autoRetire?: boolean; output?: boolean; corruptOutput?: boolean;
+  observeMs?: number; autoRetire?: boolean; output?: boolean; corruptOutput?: boolean; freshOutputRoot?: boolean;
   outputFactory?: OriginalBoundedLocalTrainingConfiguration["createOutputStorage"];
   verification?: boolean; verificationPort?: TrainingResultRetainedFileVerificationPort; outputDurationMs?: number;
   holdOutputRead?: () => Promise<void>; holdFinalOutputAck?: () => Promise<void>} = {}) {
@@ -1131,7 +1131,8 @@ async function boundedLocalFoundation(t: TestContext, options: {prepare?: "ready
   let resultOwner: ReturnType<typeof createFilesystemLocalTrainingResultPublication> | undefined;
   let resultIo: TrainingResultFileIoRetirement | undefined;
   let outputFactories = 0, outputAcknowledged = 0, verificationCalls = 0;
-  const publicationId = "c".repeat(32), outputRoot = path.join(root, "results"); await mkdir(outputRoot);
+  const publicationId = "c".repeat(32), outputRoot = path.join(root, "results");
+  if (!options.freshOutputRoot) await mkdir(outputRoot);
   const controller = inertNativeController(() => {live = true;});
   // This fixture explicitly supplies the final synthetic retirement frame.
   // The shared controller intentionally leaves it pending for other tests.
@@ -1258,6 +1259,23 @@ async function completedLocalCandidate(t: TestContext, options: Parameters<typeo
   await waitForLocalOutput(() => f.outputAcknowledged === f.outputFrames.length); await new Promise(resolve => setTimeout(resolve, 5));
   f.succeed(); assert.equal((await f.session.read()).status, "succeeded"); assert.equal(await f.session.settle(), true); return f;
 }
+
+test("local training delivers and verifies results when the configured result directory starts absent", async t => {
+  const f = await boundedLocalFoundation(t, {output: true, verification: true, freshOutputRoot: true});
+  await assert.rejects(lstat(f.outputRoot), {code: "ENOENT"});
+  assert.equal(await f.session.prepare(), "ready"); await f.session.start(staged(), () => true);
+  await waitForLocalOutput(() => f.outputAcknowledged === f.outputFrames.length ||
+    f.resultIo?.inspect().publicationUnconfirmed === true);
+  assert.equal(f.outputAcknowledged, f.outputFrames.length, "The original receiver must acknowledge all result frames.");
+  await new Promise(resolve => setTimeout(resolve, 5)); f.succeed();
+  assert.equal((await f.session.read()).status, "succeeded");
+  assert.equal(await f.session.settle(), true);
+  const proof = await f.session.verifyRetainedFiles!(candidateReadControl());
+  assert.equal(proof.verification, "sha256-current-local-v1"); assert.equal(proof.files.length, 6);
+  for (const file of proof.files)
+    assert.deepEqual(await readFile(path.join(f.outputRoot, "organizations", "org", file.key)), f.outputValues[file.fileIndex]);
+  assert.equal(f.controller.starts, 1); assert.equal(f.resultIo!.inspect().phase, "closed");
+});
 
 test("Foundation refuses a bounded profile accessor before spread, observer or runtime effects", () => {
   let getters = 0, observers = 0, effects = 0;

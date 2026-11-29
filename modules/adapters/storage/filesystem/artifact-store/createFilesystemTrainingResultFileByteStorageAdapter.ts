@@ -2,7 +2,7 @@ import type {ApplicationRequestContext} from "../../../../application/ports";
 import {types} from "node:util";
 import {createHash} from "node:crypto";
 import {constants} from "node:fs";
-import {lstat, open, statfs, type FileHandle} from "node:fs/promises";
+import {lstat, open, realpath, statfs, type FileHandle} from "node:fs/promises";
 import path from "node:path";
 import type {TrainingResultFileByteStoragePort, TrainingResultFinalizedFiles, TrainingResultFileIoRetirement,
   TrainingResultRetainedFileVerificationPort} from "../../../../application/ports/model";
@@ -236,8 +236,27 @@ export function createFilesystemLocalTrainingResultPublication(options: {
     } finally {if (timer) clearTimeout(timer);}
   };
   const allowed = async () => {current(); need(await track(() => Reflect.apply(assertAllowed, settings.control, [])) === undefined); current();};
+  const inspectRoot = () => track(async () => {
+    try {return await lstat(rootDirectory, {bigint: true});}
+    catch (error) {
+      if (types.isNativeError(error) && (error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+  });
   const headroom = async (remaining: number) => {
-    current(); const volume = await track(() => statfs(rootDirectory, {bigint: true})); current();
+    current(); const root = await inspectRoot(); current();
+    // The first contained writer creates this direct child. Admission itself is
+    // read-only; absence permits only the canonical existing parent's volume.
+    // Existing roots must use their own volume, including mounted directories.
+    const directory = root ? rootDirectory : path.dirname(rootDirectory);
+    const before = root ?? await track(() => lstat(directory, {bigint: true})); current();
+    need(before.isDirectory() && !before.isSymbolicLink());
+    need(await track(() => realpath(directory)) === directory); current();
+    const volume = await track(() => statfs(directory, {bigint: true})); current();
+    const after = await track(() => lstat(directory, {bigint: true})); current();
+    need(after.isDirectory() && !after.isSymbolicLink() && after.dev === before.dev && after.ino === before.ino);
+    need(await track(() => realpath(directory)) === directory); current();
+    if (!root) {need(await inspectRoot() === undefined); current();}
     need(volume.bsize > 0n && volume.bavail >= 0n && volume.bavail * volume.bsize >= BigInt(remaining) + BigInt(limits.minimumFreeBytes as number));
   };
   const fence = () => {fenced = true; io.fencePublication();};

@@ -366,6 +366,109 @@ test("local publication denies insufficient free space before contained writes",
   });
 });
 
+test("fresh result admission reads its parent's volume without creating directories, then uses the new root", async () => {
+  await fixture(async parent => {
+    const root = path.join(parent, "new-results"), f = localPublicationFixture(root), adapter = f.make();
+    const original = fs.statfs, volumes: string[] = [];
+    const patched = mock.method(fs, "statfs", async (location: string, options: any) => {
+      volumes.push(location); return original(location, options);
+    }); syncBuiltinESMExports();
+    try {
+      await adapter.storage.preparePublication!(f.inventory(), f.actor);
+      assert.deepEqual(volumes, [parent]); await assert.rejects(lstat(root), {code: "ENOENT"});
+      assert.deepEqual(await readdir(parent), []);
+      for (const index of [0, 1]) assert.equal((await adapter.storage.publishResultFile(f.packet(index), f.actor)).ok, true);
+      assert.deepEqual(volumes, [parent, parent, root]);
+      adapter.originalOwner.fencePublication();
+      const proof = await adapter.originalOwner.verifyFinalizedFiles(f.actor, {assertCurrent() {}, async assertAllowed() {}});
+      assert.equal(proof.files.length, 2);
+    } finally {patched.mock.restore(); syncBuiltinESMExports();}
+  });
+});
+
+test("an existing result directory observes its own volume and cannot borrow its parent's headroom", async () => {
+  await fixture(async parent => {
+    const root = path.join(parent, "existing-results"); await mkdir(root);
+    const f = localPublicationFixture(root), adapter = f.make(), volumes: string[] = [];
+    const patched = mock.method(fs, "statfs", async (location: string) => {
+      volumes.push(location); return {bsize: 4096n, bavail: location === root ? 0n : 99999n};
+    }); syncBuiltinESMExports();
+    try {await assert.rejects(adapter.storage.preparePublication!(f.inventory(), f.actor));
+      assert.deepEqual(volumes, [root]); assert.deepEqual(await readdir(root), []);}
+    finally {patched.mock.restore(); syncBuiltinESMExports();}
+  });
+});
+
+for (const mode of ["missing-parent", "file", "root-junction", "parent-junction", "dangling-junction"] as const) {
+  test(`fresh result admission refuses ${mode} without recursively creating or following a directory`, async () => {
+    await fixture(async parent => {
+      let root = path.join(parent, "new-results");
+      if (mode === "missing-parent") root = path.join(parent, "missing", "results");
+      if (mode === "file") await writeFile(root, "inert file, never a directory");
+      if (mode === "root-junction") await fs.symlink(parent, root, "junction");
+      if (mode === "parent-junction") {
+        const alias = path.join(parent, "alias"); await fs.symlink(parent, alias, "junction"); root = path.join(alias, "new-results");
+      }
+      if (mode === "dangling-junction") await fs.symlink(path.join(parent, "missing"), root, "junction");
+      const before = await readdir(parent), f = localPublicationFixture(root), adapter = f.make();
+      await assert.rejects(adapter.storage.preparePublication!(f.inventory(), f.actor), {message: "Private training publication is unavailable."});
+      assert.deepEqual(await readdir(parent), before); assert.equal(adapter.storage.inspectPublication().phase, "unconfirmed");
+      assert.throws(() => adapter.originalOwner.inspectFinalizedFiles(f.actor));
+    });
+  });
+}
+
+test("result admission does not treat a permission error as a missing root", async () => {
+  await fixture(async parent => {
+    const root = path.join(parent, "new-results"), f = localPublicationFixture(root), adapter = f.make();
+    const original = fs.lstat; let volumeReads = 0;
+    const patched = mock.method(fs, "lstat", async (location: string, options: any) => {
+      if (location === root) throw Object.assign(new Error("private-synthetic permission failure"), {code: "EACCES"});
+      return original(location, options);
+    });
+    const volume = mock.method(fs, "statfs", async () => {volumeReads++; throw Error("No fallback volume read.");}); syncBuiltinESMExports();
+    try {await assert.rejects(adapter.storage.preparePublication!(f.inventory(), f.actor), {message: "Private training publication is unavailable."});
+      assert.equal(volumeReads, 0); assert.deepEqual(await readdir(parent), []);}
+    finally {patched.mock.restore(); volume.mock.restore(); syncBuiltinESMExports();}
+  });
+});
+
+test("fresh result admission rejects a root that appears during its parent-volume observation", async () => {
+  await fixture(async parent => {
+    const root = path.join(parent, "new-results"), f = localPublicationFixture(root), adapter = f.make();
+    const original = fs.statfs;
+    const patched = mock.method(fs, "statfs", async (location: string, options: any) => {
+      assert.equal(location, parent); await mkdir(root); return original(location, options);
+    }); syncBuiltinESMExports();
+    try {await assert.rejects(adapter.storage.preparePublication!(f.inventory(), f.actor));
+      assert.deepEqual(await readdir(root), []); assert.throws(() => adapter.originalOwner.inspectFinalizedFiles(f.actor));}
+    finally {patched.mock.restore(); syncBuiltinESMExports();}
+  });
+});
+
+for (const mode of ["changed-root", "changed-parent", "withdrawn-authority", "insufficient-parent"] as const) {
+  test(`result-volume admission rejects ${mode} without writing result files`, async () => {
+    await fixture(async boundary => {
+      const parent = path.join(boundary, "parent"), root = path.join(parent, "results"); await mkdir(parent);
+      if (mode === "changed-root") await mkdir(root);
+      const f = localPublicationFixture(root), adapter = f.make(), original = fs.statfs;
+      const patched = mock.method(fs, "statfs", async (location: string, options: any) => {
+        const facts = await original(location, options);
+        if (mode === "changed-root" || mode === "changed-parent") {
+          await fs.rename(location, path.join(boundary, "retained-original")); await mkdir(location);
+        }
+        if (mode === "withdrawn-authority") f.state.current = false;
+        return mode === "insufficient-parent" ? {...facts, bavail: 0n} : facts;
+      }); syncBuiltinESMExports();
+      try {await assert.rejects(adapter.storage.preparePublication!(f.inventory(), f.actor));
+        assert.equal(adapter.storage.inspectPublication().attemptedFileCount, 0);
+        assert.throws(() => adapter.originalOwner.inspectFinalizedFiles(f.actor));
+        assert.deepEqual(await readdir(mode === "changed-root" ? root : parent), []);}
+      finally {patched.mock.restore(); syncBuiltinESMExports();}
+    });
+  });
+}
+
 test("local publication retains a late permission operation after its outward deadline", {timeout: 5000}, async () => {
   await fixture(async root => {
     const f = localPublicationFixture(root), permission = gate(); let entered = false;
