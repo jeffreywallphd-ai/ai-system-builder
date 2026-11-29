@@ -3399,6 +3399,68 @@
           "No action is needed from you. The agent must finish those checks before task and roadmap completion."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a44a9fd89ec5140ce80bd3e41ee5ed1e591a3f944c0bb45287f4c524e56bc45f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The local model-file checks and Desktop test setup passed their software checks.",
+          "Preparing the test setup did not start a model or prove a successful training run."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "897a79589f331b75d03cfaaf4e5cd6853b5e5391643ecb0f78ef81d9c3f166cb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The startup response fix passed tests with deliberately delayed replies.",
+          "Approved training requests have time for the existing worker startup.",
+          "Other requests keep their shorter time limits.",
+          "These tests did not start a model."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2247d1397f050bbb76a5d6bb20bbde37d75451e5b91bd90ec00299cb3f2af5f8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Desktop and server test setups now use the same training, result and Save checks.",
+          "The shared checks passed with controlled test replies.",
+          "Saving a trained model still needs separate approval.",
+          "The server setup compiled. It has not yet run a real model or proved production database isolation."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f6372a66738258d0f39039b3d7c2b09131c4e02dedd6da57840eaa43b34a10f8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These results cover software checks and test preparation.",
+          "The failed real Desktop test and its unconfirmed shutdown and cleanup remain on record.",
+          "No new model test was run."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8096ebf6d043c44d672c23ea1e16b5b8b95fcc7931e1975a8fa02adb0be8905b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still must finish the real download, training, text output and model-worker cleanup checks.",
+          "Server database isolation and results in both app views also need evidence.",
+          "These support records do not mark a task or roadmap complete.",
+          "They do not permit another test attempt."
+        ]
+      }
     }
   ]
 }

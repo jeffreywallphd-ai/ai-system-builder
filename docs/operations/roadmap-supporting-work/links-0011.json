@@ -432,6 +432,180 @@
         "Model display and window-control checks passed. Actual public download, training, generated text and model-resource/worker cleanup remain pending. This partial evidence completes no task, criterion, increment or roadmap.",
         "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-public-model-host-driver-20261128-r1",
+      "work_criteria": [
+        "checked-original-input-profile",
+        "public-original-workflow-driver",
+        "bounded-explicit-execution",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "a1676d3d1e5f16d24e86b2e73c402ea47d529db9d9dc38e1338580ba4c389de4",
+      "review_digest": "c747f61aaa72c1d1f086073058d0199212c77698c401b69ef53e3fa43cae1765",
+      "scope": "The fixed local input verifier and prospective Desktop public training fixture passed their inert software, types and security checks.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-host-driver-20261128-r1",
+      "work_criteria": [
+        "checked-original-input-profile",
+        "public-original-workflow-driver",
+        "bounded-explicit-execution",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "a1676d3d1e5f16d24e86b2e73c402ea47d529db9d9dc38e1338580ba4c389de4",
+      "review_digest": "c747f61aaa72c1d1f086073058d0199212c77698c401b69ef53e3fa43cae1765",
+      "scope": "The fixed local input verifier and prospective Desktop public training fixture passed their inert software, types and security checks.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-host-driver-20261128-r1",
+      "work_criteria": [
+        "checked-original-input-profile",
+        "public-original-workflow-driver",
+        "bounded-explicit-execution",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "a1676d3d1e5f16d24e86b2e73c402ea47d529db9d9dc38e1338580ba4c389de4",
+      "review_digest": "c747f61aaa72c1d1f086073058d0199212c77698c401b69ef53e3fa43cae1765",
+      "scope": "The fixed local input verifier and prospective Desktop public training fixture passed their inert software, types and security checks.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-plan-step-startup-budget-20261129-r1",
+      "work_criteria": [
+        "bounded-cold-start-response",
+        "short-input-and-currentness-guards",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b13671887de244b4e190bb409610702f9bf7e4b941f824c340043f727ce249fd",
+      "review_digest": "9af50249f669635fd38b471f0ed138d7a634091251657d4180280a0a4392e07c",
+      "scope": "The approved-step startup response and original shutdown drain fix passed delayed no-model Desktop, MCP and Managed regressions, strict source checks and Server build. Ordinary request deadlines and authority/resource controls remain intact.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-plan-step-startup-budget-20261129-r1",
+      "work_criteria": [
+        "bounded-cold-start-response",
+        "short-input-and-currentness-guards",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b13671887de244b4e190bb409610702f9bf7e4b941f824c340043f727ce249fd",
+      "review_digest": "9af50249f669635fd38b471f0ed138d7a634091251657d4180280a0a4392e07c",
+      "scope": "The approved-step startup response and original shutdown drain fix passed delayed no-model Desktop, MCP and Managed regressions, strict source checks and Server build. Ordinary request deadlines and authority/resource controls remain intact.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-plan-step-startup-budget-20261129-r1",
+      "work_criteria": [
+        "bounded-cold-start-response",
+        "short-input-and-currentness-guards",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b13671887de244b4e190bb409610702f9bf7e4b941f824c340043f727ce249fd",
+      "review_digest": "9af50249f669635fd38b471f0ed138d7a634091251657d4180280a0a4392e07c",
+      "scope": "The approved-step startup response and original shutdown drain fix passed delayed no-model Desktop, MCP and Managed regressions, strict source checks and Server build. Ordinary request deadlines and authority/resource controls remain intact.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "training-and-generation-quality",
+      "work_id": "headless-managed-public-model-driver-20261129-r1",
+      "work_criteria": [
+        "shared-original-workflow",
+        "managed-production-fixture",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "c48d695138bf2eaa5b6ce5a0c759e0443792322d7ef2af4ae65d05b03488b1e0",
+      "review_digest": "ed899a5c37d0e2dabd23bf541830bddf404ea966506f12312daedc1679cbf160",
+      "scope": "The shared public training/current-result/separate-Save journey and prospective production Managed Root/TLS/MCP/browser-consent fixture passed controlled workflow units, strict types and related security regressions. SQLite stable-read composition supplies no PostgreSQL proof.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-public-model-driver-20261129-r1",
+      "work_criteria": [
+        "shared-original-workflow",
+        "managed-production-fixture",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "c48d695138bf2eaa5b6ce5a0c759e0443792322d7ef2af4ae65d05b03488b1e0",
+      "review_digest": "ed899a5c37d0e2dabd23bf541830bddf404ea966506f12312daedc1679cbf160",
+      "scope": "The shared public training/current-result/separate-Save journey and prospective production Managed Root/TLS/MCP/browser-consent fixture passed controlled workflow units, strict types and related security regressions. SQLite stable-read composition supplies no PostgreSQL proof.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-public-model-driver-20261129-r1",
+      "work_criteria": [
+        "shared-original-workflow",
+        "managed-production-fixture",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "c48d695138bf2eaa5b6ce5a0c759e0443792322d7ef2af4ae65d05b03488b1e0",
+      "review_digest": "ed899a5c37d0e2dabd23bf541830bddf404ea966506f12312daedc1679cbf160",
+      "scope": "The shared public training/current-result/separate-Save journey and prospective production Managed Root/TLS/MCP/browser-consent fixture passed controlled workflow units, strict types and related security regressions. SQLite stable-read composition supplies no PostgreSQL proof.",
+      "limitations": [
+        "These are software and preparation results only. The failed actual Desktop trial and its unconfirmed original shutdown and cleanup remain preserved. No new actual model run occurred.",
+        "Actual public download, training, generated text, original model-worker shutdown and fresh-file cleanup, Managed PostgreSQL isolation and paired model results remain pending. These links complete no task, criterion, increment or roadmap and authorize no retry.",
+        "No real model accuracy tests or full-system suite were run; accepted model-quality results remain closed."
+      ]
     }
   ]
 }
