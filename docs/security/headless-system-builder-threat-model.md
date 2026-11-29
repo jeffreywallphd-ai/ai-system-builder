@@ -1,5 +1,20 @@
 # Headless System Builder threat model
 
+## Paused controller diagnostic
+
+Disposition: `security-relevant`. The developer-only entry uses the exact pinned
+Python and original Windows controller with shared 2 GiB process/Job, four-process,
+60-second and 5000 ms limits. It captures only original prepare, currentness and
+retirement methods; resume is never exposed or called. No worker Python entry,
+model source, dataset/task/registry API, supplier, inference or installer runs.
+An explicit scoped effect review is separate from inert Source checks. Bounded
+create-only audit records and an exclusive marker preserve failed/unknown runs.
+Only positive original retirement and identity-checked empty-root removal close
+the current marker. Changed marker identities, malformed/orphan/oversized history,
+raw fields and false success deny. Earlier model/runtime trees and the spent
+model grant remain untouched. This supplies no hostile same-account fence,
+protected aggregate capacity, historical cleanup or parent qualification.
+
 ## Original training acknowledgement deadline
 
 Disposition: `security-relevant`. The shared production resource mapper uses

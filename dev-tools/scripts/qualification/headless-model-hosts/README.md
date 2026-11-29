@@ -1,5 +1,30 @@
 # Public Model host qualification
 
+## Paused native-controller diagnostic
+
+`native-controller-ack-diagnostic.ts` checks only the Windows controller's
+prepare, suspended acknowledgement and original retirement. It never exposes or
+calls resume. The worker's Python entry, model loading, task APIs, suppliers and
+inference are outside this diagnostic. It uses the existing pinned Python,
+trusted worker directory and shared 2 GiB process/Job, four-process, one-minute
+profile with the existing five-second acknowledgement ceiling.
+
+The physical `headless-native-controller-ack` check is explicit-only. Its enable
+flag is an accidental-execution guard, not authority. Obtain current Source
+verification, separate review and a scoped actual execution review first. The
+unit/types/controller routing profiles use inert owners and synthetic files only.
+They cannot start a native process or spend/rearm any model verification slot.
+
+The bounded audit namespace keeps create-only start/result records and one
+exclusive current marker. Unknown retirement keeps the marker and fresh root;
+it cannot be turned into cleanup by a timeout. Only a positive original
+retirement result and identity-checked removal of the original empty root allow
+the current marker to close. Earlier model/runtime trees are never inspected,
+adopted or removed. Records contain fixed stages and outcomes, not raw native
+output, model data, credentials or local paths. Even a physical pass qualifies
+only this paused-controller frontier, not training, worker HTTP readiness or the
+parent task. Same-account trusted-local limitations remain.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 This developer fixture prepares actual Model workflow checks through the original

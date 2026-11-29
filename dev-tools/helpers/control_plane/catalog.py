@@ -1516,6 +1516,18 @@ TRAINING_STORAGE_BOUNDARY_REQUIRED = TRAINING_STORAGE_BOUNDARY_CODE + TRAINING_S
 PUBLIC_MODEL_HOST_TRIAL_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_host_trial.py"
 PUBLIC_MODEL_VERIFICATION_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_verification.py"
 PUBLIC_MODEL_VERIFICATION_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_verification.py"
+NATIVE_CONTROLLER_ACK_CODE = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.ts"
+NATIVE_CONTROLLER_ACK_TEST = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts"
+NATIVE_CONTROLLER_ACK_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_native_controller_diagnostic.py"
+NATIVE_CONTROLLER_ACK_SCOPE = (NATIVE_CONTROLLER_ACK_CODE, NATIVE_CONTROLLER_ACK_TEST, NATIVE_CONTROLLER_ACK_ROUTING_TEST,
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/scripts/qualification/headless-model-hosts/README.md",
+    "docs/security/headless-system-builder-threat-model.md")
+NATIVE_CONTROLLER_ACK_REQUIRED = (NATIVE_CONTROLLER_ACK_CODE, NATIVE_CONTROLLER_ACK_TEST, NATIVE_CONTROLLER_ACK_ROUTING_TEST,
+    "modules/hosts/shared/composition/composeHeadlessTrainingResources.ts",
+    "modules/adapters/runtime/python/supervisor/windowsOriginalWorkerLaunch.ts",
+    "modules/adapters/runtime/python/worker/native/windows_original_worker_launch.py",
+    "dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts")
 PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
     'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts',
@@ -1628,6 +1640,20 @@ PUBLISHED_FORM_CHECKS = {
         "sources": (PUBLIC_MODEL_VERIFICATION_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
         "interpreter": "python", "command": (PUBLIC_MODEL_VERIFICATION_GUARD, str(number)), "timeout": 720,
     } for number in range(1, 4)},
+    "headless-native-controller-ack": {
+        "sources": (NATIVE_CONTROLLER_ACK_CODE,), "command": ("--import", "tsx", NATIVE_CONTROLLER_ACK_CODE), "timeout": 90,
+    },
+    "headless-native-controller-ack-unit": {
+        "automatic_sources": (NATIVE_CONTROLLER_ACK_CODE, NATIVE_CONTROLLER_ACK_TEST),
+        "automatic_required_files": NATIVE_CONTROLLER_ACK_REQUIRED, "sources": NATIVE_CONTROLLER_ACK_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", NATIVE_CONTROLLER_ACK_TEST),
+    },
+    "headless-native-controller-ack-types": {
+        "companion_to": "headless-native-controller-ack-unit", "sources": NATIVE_CONTROLLER_ACK_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            NATIVE_CONTROLLER_ACK_CODE, NATIVE_CONTROLLER_ACK_TEST),
+    },
     "headless-public-model-verification-unit": {
         "automatic_sources": (PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST),
         "automatic_required_files": tuple(dict.fromkeys((PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST) + PUBLIC_MODEL_HOST_PROFILE_REQUIRED)),
@@ -6828,6 +6854,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_plan_step_startup.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(NATIVE_CONTROLLER_ACK_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", NATIVE_CONTROLLER_ACK_ROUTING_TEST} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and any(check["id"] == "headless-native-controller-ack-unit" for check in selected)
+            and _automatic_files_available(root, {"automatic_required_files": NATIVE_CONTROLLER_ACK_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_native_controller_diagnostic.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value
