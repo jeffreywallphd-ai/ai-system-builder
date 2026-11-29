@@ -4009,3 +4009,12 @@ Exactly one new bounded terminal observation plus stable Source and confirmed
 original shutdown/root removal is required. Missing or failed proof stays
 unqualified and does not rearm the slot. Historical internal training markers
 remain untouched. Source changes select inert trial tests, never this actual run.
+The separately approved Desktop verification uses `public_model_host_verification.py`:
+one planned attempt, with at most two conditional retries after reviewed fixes.
+Its three numbered checks are explicit-only. They share one durable finite grant,
+require current-source guard review and retain every prior reservation and record.
+Later slots require a failed predecessor with confirmed original shutdown and
+cleanup, a changed Source and a completed independently reviewed relevant fix.
+A success ends the sequence; the remaining allowance is not additional test work.
+No loop, model scoring, Managed run, rearmed marker or historical-tree cleanup is
+authorized by these checks. Source preparation runs inert admission tests only.

@@ -110,3 +110,27 @@ authorization, consumed marker, result and diagnostic remain as audit evidence.
 Only actual separate execution supplies actual public training evidence; these
 inert admission tests supply none. Model accuracy and external supplier checks
 are outside this trial.
+
+## Approved verification and conditional retries
+
+The user approved one Desktop verification of the startup fix, with at most two
+further attempts only if a failure needs a fix and another verification. This is
+not a three-run test plan. `public_model_host_verification.py` has three numbered
+explicit-only checks. Each invocation runs only the original Desktop Tiny
+workflow once. It accepts a closed slot number, never a command or model profile.
+It cannot run Managed qualification or score model accuracy.
+
+A create-only grant binds this one approval and its three-slot maximum across
+restarts and Source changes. Every slot has separate create-only authorization,
+consumption and result records. Admission requires current Source, a completed
+independently reviewed guard Work and an active exact task Work. A second or third
+slot requires a failed predecessor, confirmed original shutdown and fresh-root
+cleanup, changed Source and a completed, tested, independently reviewed relevant
+fix. A successful predecessor stops further attempts. No retry starts itself.
+
+The eight historical receipts and their conservative 32 MiB reservations remain
+intact. Every consumed new slot adds 32 MiB to the retained accounting; none is
+released. The existing native, time, file and free-space limits remain unchanged.
+Unconfirmed closure prevents a later slot. Only original positively owned new
+files can be cleaned. This cooperative developer ledger is not a hostile-user
+security boundary, a physical disk quota, a parent pass or another grant.

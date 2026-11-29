@@ -28,6 +28,7 @@ class PublicModelHostProfileTests(unittest.TestCase):
         for name in ("focused-tests", "headless-training-bounded-feature", "headless-bounded-text-feature", "completion-all", "completion-standardande2e"):
             self.assertNotIn(name, rows)
         self.assertNotIn("headless-public-model-host-desktop", rows)
+        for number in range(1, 4): self.assertNotIn("headless-public-model-verification-" + str(number), rows)
         self.assertFalse(any("managed-public-training-feature.ts" in row["argv"]
             for name, row in rows.items() if name != "headless-public-model-host-types"))
         self.assertIn("headless-public-model-host-desktop", {c["id"] for c in catalog.definitions(self.root)})

@@ -1494,6 +1494,8 @@ MANAGED_CONVERSATION_REQUIRED = (
 # Source edits select inert checks. Actual public execution is explicit-only.
 PUBLIC_MODEL_HOST_TRIAL_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_trial.py"
 PUBLIC_MODEL_HOST_TRIAL_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_host_trial.py"
+PUBLIC_MODEL_VERIFICATION_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_verification.py"
+PUBLIC_MODEL_VERIFICATION_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_verification.py"
 PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
     'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts',
@@ -1512,6 +1514,8 @@ PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
     'docs/security/headless-system-builder-threat-model.md',
     PUBLIC_MODEL_HOST_TRIAL_GUARD,
     PUBLIC_MODEL_HOST_TRIAL_TEST,
+    PUBLIC_MODEL_VERIFICATION_GUARD,
+    PUBLIC_MODEL_VERIFICATION_TEST,
 )
 PUBLIC_MODEL_HOST_PROFILE_CODE = (
     'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts',
@@ -1527,6 +1531,8 @@ PUBLIC_MODEL_HOST_PROFILE_TESTS = (
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
 )
 PUBLIC_MODEL_HOST_PROFILE_REQUIRED = (
+    PUBLIC_MODEL_VERIFICATION_GUARD,
+    PUBLIC_MODEL_VERIFICATION_TEST,
     'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/managed-public-training-feature.ts',
@@ -1598,6 +1604,15 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "headless-plan-step-startup-unit", "sources": PLAN_STEP_STARTUP_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    **{"headless-public-model-verification-" + str(number): {
+        "sources": (PUBLIC_MODEL_VERIFICATION_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
+        "interpreter": "python", "command": (PUBLIC_MODEL_VERIFICATION_GUARD, str(number)), "timeout": 720,
+    } for number in range(1, 4)},
+    "headless-public-model-verification-unit": {
+        "automatic_sources": (PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST),
+        "automatic_required_files": tuple(dict.fromkeys((PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST) + PUBLIC_MODEL_HOST_PROFILE_REQUIRED)),
+        "sources": PUBLIC_MODEL_HOST_PROFILE_SCOPE, "interpreter": "python", "command": (PUBLIC_MODEL_VERIFICATION_TEST,),
+    },
     "headless-public-model-host-desktop": {
         "sources": (PUBLIC_MODEL_HOST_TRIAL_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
         "interpreter": "python",
@@ -1606,7 +1621,7 @@ PUBLISHED_FORM_CHECKS = {
     },
     "headless-public-model-host-trial-unit": {
         "automatic_sources": (PUBLIC_MODEL_HOST_TRIAL_GUARD, PUBLIC_MODEL_HOST_TRIAL_TEST),
-        "automatic_required_files": (PUBLIC_MODEL_HOST_TRIAL_GUARD, PUBLIC_MODEL_HOST_TRIAL_TEST) + PUBLIC_MODEL_HOST_PROFILE_REQUIRED,
+        "automatic_required_files": tuple(dict.fromkeys((PUBLIC_MODEL_HOST_TRIAL_GUARD, PUBLIC_MODEL_HOST_TRIAL_TEST) + PUBLIC_MODEL_HOST_PROFILE_REQUIRED)),
         "sources": PUBLIC_MODEL_HOST_PROFILE_SCOPE,
         "interpreter": "python",
         "command": (PUBLIC_MODEL_HOST_TRIAL_TEST,),
@@ -6737,6 +6752,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_headless_training_trial.",
+                "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(PLAN_STEP_STARTUP_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_plan_step_startup.py"} <= set(paths)

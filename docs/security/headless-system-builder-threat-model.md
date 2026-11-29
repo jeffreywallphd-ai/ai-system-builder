@@ -4446,3 +4446,15 @@ Qualification additionally requires current stable Source and one closed fresh
 terminal record with original shutdown and root removal confirmed. Partial,
 missing or uncertain proof cannot supply a pass or another attempt. Inert guard
 and routing tests exercise these denials without a real command or model.
+
+The explicit renewal grants one Desktop verification and at most two conditional
+post-fix retries, not three scheduled runs or Managed execution. One create-only
+three-slot grant survives restart and Source corrections. Each numbered slot
+binds current Source, completed independent guard review and an active exact task
+Work before exclusive consumption. A retry requires a failed predecessor with
+confirmed original shutdown and fresh-only cleanup, changed Source and a
+completed independently reviewed relevant implementation fix. Success denies
+further slots. Earlier unknown files and reservations remain intact and charged.
+No command/profile selection, automatic repeat, quality scoring or old-owner
+adoption is available. Ledger integrity remains cooperative under ADR49; no
+hostile-account fence, physical quota or parent qualification is asserted.
