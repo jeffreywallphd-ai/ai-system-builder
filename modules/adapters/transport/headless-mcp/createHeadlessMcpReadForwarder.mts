@@ -392,7 +392,8 @@ function createForwarder(options: {
       if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
       active++;
       try {
-        const { status, raw } = await sendRead(options.planStepAddress, agent, authorization, accepted.request, signal, headers);
+        const { status, raw } = await sendRead(options.planStepAddress, agent, authorization, accepted.request, signal, headers,
+          headless.HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS + DEADLINE_MS);
         const result = headless.readHeadlessPlanStepResult(raw, accepted.request.input,
           { allowLocalFileSave: options.allowLocalFileSave === true, allowProviderFileSave: options.allowProviderFileSave === true,
             allowLocalDatasetPreparation: options.allowLocalDatasetPreparation === true,

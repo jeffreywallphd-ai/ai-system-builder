@@ -6,6 +6,7 @@ import { createServer, request } from "node:https";
 import path from "node:path";
 import { PassThrough, Writable } from "node:stream";
 import { test } from "node:test";
+import {setTimeout as delay} from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import selfsigned from "selfsigned";
@@ -25,6 +26,37 @@ import { normalizeIngestionTaskFileId, normalizeIngestionTaskId } from "../../..
 import { normalizeSystemBuilderRevisionId, normalizeSystemBuilderSystemId } from "../../../../contracts/system-builder";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import { boundHeadlessMcpStdio } from "../boundHeadlessMcpStdio.mjs";
+import {HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS, HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS} from "../../../../contracts/headless";
+
+test("approved-step startup survives the former Desktop and MCP deadlines with original grant checks", {timeout: 15_000}, async () => {
+  const {createHeadlessMcpReadForwarder} = await import("../createHeadlessMcpReadForwarder.mjs");
+  const organizationId = createOrganizationId("cold-step-fixture"), workspaceId = createWorkspaceId("cold-step-workspace");
+  const hostIncarnationId = randomUUID(), taskId = randomUUID();
+  const registry = createDesktopHeadlessClientAuthority({documents: createInMemoryStructuredDocumentStore().forOrganization(organizationId),
+    identity: {organizationId, principalId: "synthetic-owner"}, canReadWorkspace: async () => true, canReviewPlans: async () => true});
+  let calls = 0;
+  const connector = await startDesktopHeadlessLoopback({registrations: registry,
+    async read() {return {ok: false, code: "headless.forbidden"};},
+    planReview: {hostIncarnationId: hostIncarnationId as never, allowModelTraining: true,
+      async execute() {return {ok: false, code: "headless.forbidden"};},
+      async runStep(request, grant) {calls++; await delay(5_400);
+        assert.equal(grant.isOperationCurrent?.(), true);
+        return {result: {ok: true, value: {kind: "started", operation: "models.train", fingerprint: request.input.fingerprint,
+          approvalRevision: request.input.approvalRevision, step: request.input.step,
+          expiresAt: Date.now() + 60_000, reference: {workspaceId, taskId}}},
+          publishIfCurrent: async publish => grant.isOperationCurrent?.() === true && publish()};}}});
+  try {
+    assert.ok(Number.isSafeInteger(HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS) && HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS > 60_000 && HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS <= 75_000);
+    assert.ok(HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS > HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS && HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS <= 90_000);
+    const pending = await registry.beginPairing(workspaceId, () => true, "plan-review"); assert.equal(pending.status, "ready");
+    const paired = await registry.completePairing(pending.pairingCode); assert.equal(paired.status, "paired");
+    const forward = createHeadlessMcpReadForwarder(connector.endpoint, connector.fingerprint, paired.credential, false, false, false, true);
+    assert.ok(forward);
+    const reply = await forward({version, operation: "plan.run-step", input: {hostIncarnationId: hostIncarnationId as never,
+      workspaceId, fingerprint: "a".repeat(64), approvalRevision: 2, step: 1}});
+    assert.equal(reply.ok, true); assert.equal(calls, 1, "A delayed reply must not start another operation.");
+  } finally {await connector.close();}
+});
 
 const workspaceId = createWorkspaceId("mcp-fixture-workspace");
 const systemId = normalizeSystemBuilderSystemId("mcp-fixture-system");

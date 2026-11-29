@@ -3,6 +3,7 @@ import {readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsR
   type HeadlessTrainingTaskResult} from "../../../contracts/headless";
 import { createHmac, X509Certificate } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import {HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS} from "../../../contracts/headless";
 import { createServer } from "node:https";
 import type { Duplex } from "node:stream";
 import {types} from "node:util";
@@ -149,6 +150,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
   let port: number | undefined;
   let open = true;
   const active = new Set<Promise<void>>();
+  const activePlanSteps = new Set<ServerResponse>();
   const sockets = new Set<Duplex>();
   let windowStart = performance.now();
   let admitted = 0;
@@ -180,7 +182,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       try { fail(response, 503, "headless.unavailable"); } catch { response.destroy(); }
     });
     active.add(task);
-    void task.then(() => { active.delete(task); });
+    void task.then(() => { active.delete(task); activePlanSteps.delete(response); });
   });
   server.maxConnections = MAX_CONNECTIONS;
   server.on("connection", (socket) => {
@@ -213,7 +215,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       await Promise.race([
         Promise.all([socketsClosed, ...active]),
         new Promise<never>((_resolve, reject) => {
-          timer = setTimeout(() => reject(new Error("Desktop connector shutdown could not be confirmed.")), REQUEST_LIMIT_MS);
+          timer = setTimeout(() => reject(new Error("Desktop connector shutdown could not be confirmed.")),
+            activePlanSteps.size > 0 ? HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS : REQUEST_LIMIT_MS);
         }),
       ]);
     } finally {
@@ -483,6 +486,10 @@ export async function startDesktopHeadlessLoopback(dependencies: {
         fail(response, 403, "headless.forbidden");
         return;
       }
+      // Only a decoded, currently authorized execution receives startup time.
+      // TLS, headers, complete request body and ordinary reads retain 5 seconds.
+      activePlanSteps.add(response);
+      response.setTimeout(HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS, () => response.destroy());
       const operationCurrent = () => admitting() && !response.destroyed && !response.writableEnded;
       const planOperationGrant = async () => {
         const fresh = await currentGrant();

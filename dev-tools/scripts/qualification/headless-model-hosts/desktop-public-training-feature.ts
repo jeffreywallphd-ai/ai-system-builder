@@ -11,6 +11,7 @@ import { composeDesktopHost } from "../../../../modules/hosts/desktop/compositio
 import { trainingPublicFixture } from "../../../../modules/hosts/shared/composition/tests/headless-model-training-public-fixture";
 import { createLocalModelRegistryAdapter } from "../../../../modules/adapters/persistence/model";
 import { HEADLESS_TRAINING_RESOURCE_SETTINGS as keys } from "../../../../modules/contracts/settings";
+import { HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS } from "../../../../modules/contracts/headless";
 import { PUBLIC_MODEL_HOST_CPU_LIMITS as limits, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent, preparePublicModelHostObservation,
   readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage } from "./public-model-host-inputs";
 
@@ -80,7 +81,8 @@ async function main() {
         AISB_HEADLESS_CREDENTIAL: paired.value.credential, NODE_OPTIONS: process.env.NODE_OPTIONS ?? "", TSX_DISABLE_CACHE: "1" },
     }), { timeout: 10_000 });
     const call = async (name: string, args: Record<string, unknown>) => {
-      const response = await client!.callTool({ name, arguments: args }, { timeout: 10_000 });
+      const response = await client!.callTool({ name, arguments: args },
+        { timeout: name === "aisb_run_approved_build_step" ? HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS : 10_000 });
       const block = response.content?.[0]; assert.ok(block?.type === "text" && typeof block.text === "string" && block.text.length <= 128 * 1024);
       const result = JSON.parse(block.text);
       if (result.ok !== true && typeof result.code === "string" && /^headless\.[a-z-]{1,64}$/.test(result.code)) publicCode = result.code;

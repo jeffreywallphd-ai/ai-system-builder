@@ -2,6 +2,7 @@ import {readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellatio
   type HeadlessTrainingCancellationRequest, type HeadlessTrainingCancellationResult,
   readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult} from "../../../../contracts/headless";
 import { raw, type Application, type Request, type Response } from "express";
+import {HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS} from "../../../../contracts/headless";
 import {createHash} from "node:crypto";
 import {types} from "node:util";
 import {readHeadlessTrainingTaskReadRequest, readHeadlessTrainingTaskReadResult, readHeadlessTrainingCompletionRequest, readHeadlessTrainingCompletionResult} from "../../../../contracts/headless";
@@ -152,16 +153,24 @@ export function registerManagedHeadlessAgentRoutes<Agent extends object>(
       if (active.size >= MAX_ACTIVE_REQUESTS) return failure(response, 503, "headless.unavailable");
       active.add(response);
       const started = performance.now();
+      let deadlineMs = DEADLINE_MS;
       const current = () => open && !response.destroyed && active.has(response) &&
-        performance.now() - started < DEADLINE_MS && agentIsCurrent();
-      const timer = setTimeout(() => response.destroy(), DEADLINE_MS);
+        performance.now() - started < deadlineMs && agentIsCurrent();
+      let timer = setTimeout(() => response.destroy(), deadlineMs);
+      const extendApprovedStep = () => {
+        if (!current()) return false;
+        deadlineMs = HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS;
+        clearTimeout(timer);
+        timer = setTimeout(() => response.destroy(), Math.max(1, deadlineMs - (performance.now() - started)));
+        return current();
+      };
       const retireBody = () => { clearTimeout(timer); active.delete(response); };
       response.once("close", retireBody);
       parseRequest(request, response, (error?: { status?: number }) => {
         response.removeListener("close", retireBody);
         const result = error
           ? Promise.resolve(failure(response, error.status === 413 ? 413 : 400, "headless.invalid-request"))
-          : respond(kind, request, response, handlers, agent, current);
+          : respond(kind, request, response, handlers, agent, current, extendApprovedStep);
         void result.catch(() => failure(response, 503, "headless.unavailable")).finally(() => {
           clearTimeout(timer);
           active.delete(response);
@@ -178,6 +187,7 @@ export function registerManagedHeadlessAgentRoutes<Agent extends object>(
 async function respond<Agent>(
   kind: keyof typeof MANAGED_HEADLESS_AGENT_PATHS, incoming: Request, response: Response, handlers: ManagedAgentRouteHandlers<Agent>, agent: Agent,
   current: () => boolean,
+  extendApprovedStep: () => boolean,
 ) {
   if (!current()) return failure(response, 403, "headless.forbidden");
   const value = parseBody(incoming.body, kind === "plan-review" ? HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES : MAX_REQUEST_BYTES, kind === "plan-step");
@@ -248,6 +258,9 @@ async function respond<Agent>(
     const parsed = readHeadlessPlanStepRequest(value, handlers.hostIncarnationId);
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
     if (!handlers.planStep) return failure(response, 404, "headless.unavailable");
+    // Body parsing and the original caller remain inside the short deadline.
+    // Only this decoded execution can receive the finite startup response budget.
+    if (!extendApprovedStep()) return failure(response, 403, "headless.forbidden");
     const outcome = await handlers.planStep(parsed.request, agent, current);
     if (!current()) return failure(response, 403, "headless.forbidden");
     const result = readHeadlessPlanStepResult(outcome.result, parsed.request.input,

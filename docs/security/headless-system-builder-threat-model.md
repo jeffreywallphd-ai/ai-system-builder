@@ -4374,6 +4374,27 @@ PostgreSQL/RLS and paired-app qualification remain separate. Rollback disables
 the new capability, preserves keys/reservations and retains all earlier controls;
 ordinary startup, installation, new keys or another engine are not fallbacks.
 
+## Approved-step startup response bounds
+
+Disposition: security-relevant authenticated transport/lifetime resource change.
+The existing 60-second worker startup can exceed short ordinary response limits.
+Only a decoded current plan-step receives the fixed75-second response budget;
+MCP adds5seconds transport grace and clients use a90-second ceiling. Desktop
+shutdown closes admission/sockets and drains only already active plan steps with
+that finite budget. Other requests retain their original deadlines. Managed
+extends only after body parsing and strict step decoding, within the original
+total clock. Slow headers/bodies cannot acquire the execution window.
+
+Longer authenticated waits increase bounded occupancy, not authority. Existing
+connection/rate/concurrency, input/output byte and exact saved-plan controls stay
+in force. Original actor/client/workspace, role, approval, revocation/disconnect
+and final publication checks still apply. Native memory/startup/task/resource
+limits and original IO/worker custody do not change. Timeout still withholds the
+result; it supplies no known non-start, repeat, shutdown or deletion permission.
+Controlled no-model regressions cover delayed success, ordinary-read expiry and
+original shutdown draining beyond the former deadline. Genuine failed-trial
+cleanup/qualification remains unconfirmed; its files and consumed marker remain.
+
 ## Public Model qualification fixture preparation
 
 Disposition: security-relevant developer model/process/file boundary. Preserve

@@ -13,6 +13,10 @@ import {readHeadlessSavedTrainingModelReference, type HeadlessSavedTrainingModel
 
 export const HEADLESS_PLAN_STEP_PATH = "/aisb-headless/v1/plan-step";
 export const MANAGED_HEADLESS_PLAN_STEP_PATH = "/api/headless/agent/plan-step";
+/** Response execution only: the existing 60-second worker startup plus bounded
+ * application/transport overhead. Header/body/read deadlines stay independent. */
+export const HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS = 75_000;
+export const HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS = 90_000;
 export interface HeadlessPlanStepTarget {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly workspaceId: WorkspaceId;

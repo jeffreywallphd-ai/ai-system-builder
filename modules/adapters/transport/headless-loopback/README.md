@@ -1,5 +1,12 @@
 # Desktop headless loopback transport
 
+A decoded plan-step request with a current plan-review grant can wait up to
+75 seconds for its response, allowing the existing 60-second worker startup.
+TLS, headers, body receipt and ordinary responses keep their five-second limits.
+Shutdown drains an already admitted plan step within that same finite budget;
+it closes admission and sockets first. Other shutdown drains retain five seconds.
+The longer wait grants no permission, retry, worker closure or cleanup proof.
+
 ## Approved Desktop training
 
 The original plan-review client can read `models.preview-training-inputs`,

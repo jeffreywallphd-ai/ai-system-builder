@@ -11,6 +11,7 @@ import { HEADLESS_APPROVED_TURN_OPERATION, HEADLESS_APPROVED_TURN_PATH, HEADLESS
   HEADLESS_LOCAL_FILE_PREVIEW_PATH, HEADLESS_WINDOW_CONTROL_PATH, UI_CONTROL_VERSION, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal,
   readHeadlessPlanReviewAgentResult, type DesktopHeadlessClientAccess } from "../../../../contracts/headless";
 import {HEADLESS_MODEL_TASK_CONTROL_PATH} from "../../../../contracts/headless";
+import {HEADLESS_PLAN_STEP_PATH} from "../../../../contracts/headless";
 import { createInMemoryStructuredDocumentStore } from "../../../persistence/shared";
 import { createStructuredHeadlessPlanReviewRepository } from "../../../persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import { createDesktopHeadlessClientAuthority } from "../../../security/headless";
@@ -160,6 +161,33 @@ function registrations() {
     canReadWorkspace: async (id) => id === workspaceId,
   });
 }
+
+test("approved-step startup drain keeps the original handler beyond the old five-second limit", {timeout: 12_000}, async () => {
+  const registry = createDesktopHeadlessClientAuthority({documents: createInMemoryStructuredDocumentStore().forOrganization(organizationId),
+    identity, canReadWorkspace: async () => true, canReviewPlans: async () => true});
+  const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  const connector = await startDesktopHeadlessLoopback({registrations: registry,
+    async read() {return {ok: false, code: "headless.forbidden"};},
+    planReview: {hostIncarnationId: incarnation, async execute() {return {ok: false, code: "headless.forbidden"};},
+      async runStep(_request, grant) {entered.resolve(); await release.promise;
+        assert.equal(grant.isOperationCurrent?.(), false, "Shutdown cannot renew the original execution caller.");
+        return {result: {ok: false, code: "headless.forbidden"}};}}});
+  let closing: Promise<void> | undefined;
+  let closeError: unknown, closed = false;
+  try {
+    const pending = await registry.beginPairing(workspaceId, () => true, "plan-review"); assert.equal(pending.status, "ready");
+    const paired = await registry.completePairing(pending.pairingCode); assert.equal(paired.status, "paired");
+    const response = post(connector, HEADLESS_PLAN_STEP_PATH, JSON.stringify({version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step",
+      input: {hostIncarnationId: incarnation, workspaceId, fingerprint: "a".repeat(64), approvalRevision: 2, step: 1}}),
+      {Authorization: `Bearer ${paired.credential}`}).then(() => "response", () => "closed");
+    await entered.promise;
+    closing = connector.close().then(() => {closed = true;}, error => {closeError = error; closed = true;});
+    assert.equal(await response, "closed");
+    await delay(5_200);
+    assert.equal(closed, false, "Original in-flight execution must still be owned after five seconds.");
+    release.resolve(); await closing; assert.equal(closeError, undefined); assert.equal(closed, true);
+  } finally {release.resolve(); await closing; await connector.close();}
+});
 
 test("training cancellation owns the original acknowledgement before its final grant wait", {timeout: 12_000}, async () => {
   const registry = createDesktopHeadlessClientAuthority({documents: createInMemoryStructuredDocumentStore().forOrganization(organizationId),

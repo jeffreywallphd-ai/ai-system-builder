@@ -1533,7 +1533,62 @@ PUBLIC_MODEL_HOST_PROFILE_REQUIRED = (
     PUBLIC_MODEL_HOST_TRIAL_TEST,
 )
 
+PLAN_STEP_STARTUP_CODE = (
+    "modules/contracts/headless/headless-plan-step-wire.ts",
+    "modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts",
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+    "modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts",
+)
+PLAN_STEP_STARTUP_TESTS = (
+    "modules/adapters/transport/headless-loopback/tests/desktop-headless-loopback.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts",
+    "modules/adapters/transport/api-express/security/security-enforcement.unit.test.ts",
+)
+PLAN_STEP_STARTUP_SCOPE = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + (
+    "modules/contracts/README.md",
+    "modules/adapters/transport/headless-loopback/README.md",
+    "modules/adapters/transport/headless-mcp/README.md",
+    "modules/adapters/transport/api-express/README.md",
+    "dev-tools/scripts/qualification/headless-model-hosts/README.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_plan_step_startup.py",
+    "docs/diagnostics/ai-development-control-plane.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md",
+)
+PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + (
+    "dev-tools/helpers/tests/test_control_plane_plan_step_startup.py",
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-plan-step-startup-unit": {
+        "automatic_sources": PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS,
+        "automatic_required_files": PLAN_STEP_STARTUP_REQUIRED,
+        "sources": PLAN_STEP_STARTUP_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + PLAN_STEP_STARTUP_TESTS,
+        "timeout": 300,
+    },
+    "headless-plan-step-startup-types": {
+        "companion_to": "headless-plan-step-startup-unit",
+        "sources": PLAN_STEP_STARTUP_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + tuple(p for p in PLAN_STEP_STARTUP_CODE if p.endswith(".ts")),
+    },
+    "headless-plan-step-startup-mcp-types": {
+        "companion_to": "headless-plan-step-startup-unit",
+        "sources": PLAN_STEP_STARTUP_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "nodenext", "--moduleResolution", "nodenext", "--esModuleInterop", "--lib", "ES2022,DOM")
+            + tuple(p for p in PLAN_STEP_STARTUP_CODE if p.endswith(".mts")),
+    },
+    "headless-plan-step-startup-server-build": {
+        "companion_to": "headless-plan-step-startup-unit", "sources": PLAN_STEP_STARTUP_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
+    },
     "headless-public-model-host-desktop": {
         "sources": (PUBLIC_MODEL_HOST_TRIAL_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
         "interpreter": "python",
@@ -6674,6 +6729,29 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_headless_training_trial.",
                 "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(PLAN_STEP_STARTUP_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_plan_step_startup.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and any(check["id"] == "headless-plan-step-startup-unit" for check in selected)
+            and _automatic_files_available(root, {"automatic_required_files": PLAN_STEP_STARTUP_REQUIRED})):
+        # These older broad bundles select the same changed transport tests and
+        # compilers repeatedly. The closed startup profile owns all affected
+        # files and runs each real transport/security suite once. Unknown scope,
+        # unavailable files and any explicit old-bundle request keep fallback.
+        redundant = {"headless-managed-conversation-unit", "headless-managed-conversation-root-runtime",
+            "headless-managed-conversation-types", "headless-managed-conversation-mcp-types", "headless-managed-conversation-server-build",
+            "headless-training-public-managed-unit", "headless-training-public-managed-ui", "headless-training-public-managed-types",
+            "headless-training-public-desktop-unit", "headless-training-public-desktop-ui", "headless-training-public-desktop-types",
+            "headless-training-public-desktop-mcp-types", "headless-model-download-public-server-build", "headless-model-download-public-unit",
+            "headless-model-download-public-types", "headless-model-download-public-mcp-types", "managed-workflow-transport-unit",
+            "managed-workflow-transport-types", "managed-workflow-mcp-types", "managed-headless-agent-routes", HEADLESS_MCP_CHECK}
+        if not explicit_required.intersection(redundant):
+            selected = [check for check in selected if check["id"] not in redundant]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_plan_step_startup.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

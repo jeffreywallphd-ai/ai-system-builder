@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import test from "node:test";
+import {setTimeout as delay} from "node:timers/promises";
 import express from "express";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -20,6 +21,36 @@ import {readModelDownloadSource} from "../../../../../contracts/model";
 import { MANAGED_HEADLESS_AGENT_PATHS, resolveApiRoutePolicy } from "../../security/apiRouteSecurityPolicy";
 import { createExpressSecurityMiddleware } from "../../security/createExpressSecurityMiddleware";
 import { registerManagedHeadlessAgentRoutes, type ManagedAgentRouteHandlers } from "../registerManagedHeadlessAgentRoutes";
+
+test("approved-step startup keeps Managed execution alive while ordinary reads retain their deadline", {timeout: 20_000}, async () => {
+  const app = express(), agent = {}, hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+  const workspaceId = createWorkspaceId("startup-budget-workspace"), taskId = randomUUID();
+  let executions = 0;
+  const handlers: ManagedAgentRouteHandlers<typeof agent> = {hostIncarnationId, identify: () => agent, isCurrent: () => true,
+    async read(_request, _agent, current) {await delay(12_300); assert.equal(current(), false); return {ok: false, code: "headless.forbidden"};},
+    author: async () => ({}), allowModelTraining: true,
+    async planStep(request, _agent, current) {
+      executions++; await delay(12_300); assert.equal(current(), true);
+      return {result: {ok: true, value: {kind: "started", operation: "models.train", fingerprint: request.input.fingerprint,
+        approvalRevision: request.input.approvalRevision, step: request.input.step, expiresAt: Date.now() + 60_000,
+        reference: {workspaceId, taskId}}}, publishIfCurrent: async publish => current() && publish()};
+    }};
+  const retire = registerManagedHeadlessAgentRoutes(app, () => handlers), server = app.listen(0, "127.0.0.1");
+  try {
+    await once(server, "listening"); const address = server.address(); assert.ok(address && typeof address !== "string");
+    const origin = `http://127.0.0.1:${address.port}`;
+    // Controlled transport handlers only: neither request starts a model.
+    const ordinary = fetch(origin + MANAGED_HEADLESS_AGENT_PATHS.read, {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({version: HEADLESS_CONTRACT_VERSION, operation: "host.describe", input: {}})})
+      .then(async response => {await response.text(); return "response";}, () => "closed");
+    const approved = fetch(origin + MANAGED_HEADLESS_AGENT_PATHS["plan-step"], {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step",
+        input: {hostIncarnationId, workspaceId, fingerprint: "a".repeat(64), approvalRevision: 2, step: 1}})});
+    const [ordinaryState, response] = await Promise.all([ordinary, approved]);
+    assert.equal(ordinaryState, "closed"); assert.equal(response.status, 200);
+    const body = await response.json() as {ok: boolean}; assert.equal(body.ok, true); assert.equal(executions, 1);
+  } finally {retire(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve()));}
+});
 
 function modelSourcePreview(workspaceId: string) {
   const source = readModelDownloadSource({provider: "huggingface", modelId: "Qwen/synthetic-model", revision: "a".repeat(40),

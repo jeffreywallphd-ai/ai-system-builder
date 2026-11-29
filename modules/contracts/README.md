@@ -1,5 +1,11 @@
 # Contracts
 
+Approved saved-step execution has a fixed 75-second response budget and a
+90-second client ceiling. The existing worker startup can take 60 seconds.
+These constants affect response waiting only; they change no request fields,
+approval, actor, idempotency, native runtime limit or cleanup authority.
+Headers, bodies and ordinary reads retain their separate short limits.
+
 ## Public Desktop training workflow
 
 Desktop plan-review reads now include `models.preview-training-inputs`. The

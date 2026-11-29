@@ -20,6 +20,15 @@ Work, independent review and the applicable bounded attempt admission are in
 place. The fixed `headless-public-model-host-desktop` check is explicit-only.
 Source and type checks cannot start a model, worker or dependency installer.
 
+The initial public trial returned an unconfirmed training-start response and
+did not confirm original shutdown or root removal. Its consumed slot, failed
+evidence and retained files remain intact. The five-second transport/drain
+budget was inconsistent with the existing 60-second worker startup. The transport
+fix has controlled no-model regressions; it supplies no successful actual trial.
+The fixture now allows the shared 90-second client ceiling for approved steps,
+inside the unchanged 690-second outer trial cap. Other calls retain 10 seconds.
+Another actual attempt needs separately reviewed admission; never rerun the slot.
+
 The prospective driver runs the production Desktop composition in a Node-owned
 test process. It restores native runtime transport after the shared supplier
 fixture, denies supplier IO, copies only verified generated inputs into a fresh

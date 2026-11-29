@@ -1,5 +1,25 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Bounded approved-step startup responses
+
+The original worker permits a 60-second cold startup. A five-second Desktop
+response/drain and MCP deadline could expire before that owner returned, leaving
+execution and shutdown unconfirmed. Preserve the synchronous original admission
+and worker ACK semantics. Do not queue or detach a new start from its caller to
+hide a transport timeout. Instead, decoded currently authorized plan steps use
+a fixed 75-second response budget, five seconds of MCP transport grace and a
+90-second client ceiling. Desktop drains already admitted plan steps within
+75 seconds after closing admission/sockets. It still withholds late replies.
+
+Desktop TLS/header/body/ordinary-read limits remain five seconds. Managed body
+and ordinary response admission remains 12 seconds; only a decoded current step
+extends its original total response clock to 75 seconds. Invalid or retired
+requests cannot select that window. Actor/workspace/approval, finite data and
+concurrency, currentness, original worker memory/startup/task limits, idempotency
+and unknown-outcome/cleanup rules remain unchanged. These are bounded response
+compatibility changes within the approved runtime/testing scope, not new effect
+authority. Controlled delayed-response tests do not qualify a real model trial.
+
 ## Managed message replay key decision
 
 The user selected an application-generated persistent random default, with a

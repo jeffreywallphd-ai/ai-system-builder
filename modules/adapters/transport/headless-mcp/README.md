@@ -1,5 +1,12 @@
 # Local desktop tools over MCP
 
+Approved saved-step execution can include a cold worker startup. Its HTTP
+response budget is 75 seconds; MCP permits five additional seconds for transport.
+Clients should allow the shared 90-second ceiling for
+`aisb_run_approved_build_step`. Other reads keep their existing short deadlines.
+Cancellation/currentness, active-request limits, finite response bytes and
+unknown-write handling remain unchanged. An unknown reply grants no fresh step.
+
 ## Desktop training through existing tools
 
 `aisb_model_workflow` adds the strict `training-inputs` selector for an exact

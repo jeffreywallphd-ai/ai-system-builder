@@ -3961,6 +3961,20 @@ checks; missing files, unrelated paths and explicit generic requests retain
 fallback. No model inference/scoring, new download, physical worker, full suite
 or parent qualification is selected by this software profile.
 
+### Approved-step startup timing checks
+
+The finite `headless-plan-step-startup-*` profiles run only the affected
+Desktop/MCP/Managed transport/security cases, strict production-source types and
+Server build. Legacy negative fixtures run through their actual test runner;
+they are not newly classified as strict production TypeScript inputs.
+Controlled responses exceed the former five-/12-second limits without starting
+a model. They verify that approved startup responses and original drain remain
+bounded, while input/read/currentness guards stay intact. The closed complete
+source scope narrows controller routing; unknown, missing or explicitly generic
+scope retains fallback. No actual model trial, accuracy check or full suite is
+selected. The real failed public trial and consumed/unknown cleanup state remain
+separate evidence; a transport fix does not qualify that trial or authorize retry.
+
 ### Public Model host fixture preparation
 
 The `headless-public-model-host-inputs-unit` and companion types profiles verify

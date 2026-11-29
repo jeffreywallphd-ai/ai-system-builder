@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Managed headless requests keep their 12-second body/ordinary-response deadline.
+Only a decoded plan-step request with a still-current original caller can extend
+response execution to the fixed 75-second total budget. The clock starts at
+initial admission; parsing time does not add another window. The same timer,
+current caller, eight-request cap, data limits and final publication fences remain.
+The extension permits cold startup, not another permission or automatic retry.
+
 Configured training review accepts explicit `current-files` mode under the
 existing authenticated read route and original client/workspace policy. Keep
 an independent copied request proof and correlate the returned mode and finite
