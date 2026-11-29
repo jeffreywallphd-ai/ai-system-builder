@@ -48,6 +48,14 @@ capability, and no default limits or public host activation are inferred.
 
 ## Original completed output delivery
 
+A bounded-local receiver failure is reported as failed even while its producer
+is queued or running. This prevents an acknowledgment-dependent producer from
+remaining shown as running after its consumer has failed. The fixed error has
+no private path or supplier message. The status is not worker retirement or a
+verified result: original worker/Job shutdown and storage IO closure still gate
+release, cleanup and candidate review. A pending healthy delivery still delays
+success; completed delivery and original failed/cancelled outcomes are preserved.
+
 The private original receiver retains a frozen task/workspace/publication-bound
 file inventory only after its final streams-complete ACK and currentness check.
 `inspectCompletedDelivery` returns detached metadata only after the original drain

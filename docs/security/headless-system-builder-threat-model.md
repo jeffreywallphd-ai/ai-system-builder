@@ -4562,6 +4562,16 @@ No command/profile selection, automatic repeat, quality scoring or old-owner
 adoption is available. Ledger integrity remains cooperative under ADR49; no
 hostile-account fence, physical quota or parent qualification is asserted.
 
+A bounded-local receiver that fails now produces the fixed local-output failure
+even while its original producer is queued or running. Tests reproduce the
+previous stale status with corrupt bytes through the real session/filesystem
+receiver and an inert original controller. This is truthful consumer failure,
+not a claim that the producer finished or that a particular physical failure is
+explained. Original IO and worker/Job retirement remain required before release
+or cleanup. Candidate verification and Save remain unavailable after the failure.
+Healthy pending output, completed delivery and original failed/cancelled results
+retain their existing semantics. No authority or resource limit is widened.
+
 The bounded training composer narrows the filesystem publication owner to the
 two exact retained-file verification methods accepted by the original session.
 Both methods capture the original receiver before later awaits. The private

@@ -1115,6 +1115,7 @@ test("foundation refuses training while an original direct model download is in 
 
 /** Actual fresh Model bytes; original controller/HTTP remain explicitly inert. */
 async function boundedLocalFoundation(t: TestContext, options: {prepare?: "ready" | "unavailable" | "lost";
+  initialStatus?: "queued" | "running";
   boundedOnlyWorker?: boolean;
   storage?: OriginalBoundedLocalTrainingConfiguration["createModelCopy"]; selectionAfterCopy?: () => Promise<void>;
   observeMs?: number; autoRetire?: boolean; output?: boolean; corruptOutput?: boolean;
@@ -1125,7 +1126,7 @@ async function boundedLocalFoundation(t: TestContext, options: {prepare?: "ready
   const original = await lstat(root, {bigint: true}), model = path.join(root, "selected"), staging = path.join(root, "staging");
   await mkdir(model); await mkdir(staging);
   for (const name of ["config.json", "tokenizer.json", "model.safetensors"]) await writeFile(path.join(model, name), "synthetic local Model, never loaded");
-  let live = false, permitted = true, copied = false, status = "running", factories = 0, reads = 0, storagePhase = "not-created", cleanupGranted = false;
+  let live = false, permitted = true, copied = false, status: string = options.initialStatus ?? "running", factories = 0, reads = 0, storagePhase = "not-created", cleanupGranted = false;
   let storageOwner: ReturnType<typeof createFilesystemLocalTrainingModelCopyStorage> | undefined;
   let resultOwner: ReturnType<typeof createFilesystemLocalTrainingResultPublication> | undefined;
   let resultIo: TrainingResultFileIoRetirement | undefined;
@@ -1298,6 +1299,26 @@ test("local candidate verification requires completed original delivery and actu
   assert.equal(f.calls.length, calls); assert.equal(f.verificationCalls, 2);
   assert.doesNotMatch(JSON.stringify(result), /local-training-composition|selected|[A-Z]:\\|encoded/);
 });
+
+for (const initialStatus of ["queued", "running"] as const) {
+  test(`local failed output ends a ${initialStatus} producer without qualifying its files`, async t => {
+    const f = await boundedLocalFoundation(t, {output: true, verification: true, corruptOutput: true, initialStatus});
+    assert.equal(await f.session.prepare(), "ready"); await f.session.start(staged(), () => true);
+    await waitForLocalOutput(() => f.resultOwner!.storage.inspectPublication().phase === "unconfirmed");
+    const record = await f.session.read();
+    assert.equal(record.status, "failed");
+    assert.equal(record.error?.code, "private_training_output_unconfirmed");
+    assert.equal(record.data, undefined);
+    assert.equal(f.controller.stops, 0, "A failure status does not itself retire the worker");
+    await assert.rejects(f.session.verifyRetainedFiles!(candidateReadControl()));
+    assert.equal(f.verificationCalls, 0);
+    assert.equal(await f.session.settle(), true);
+    assert.equal(f.controller.stops, 1); assert.equal(f.cleanupGranted, true);
+    assert.equal((await f.session.read()).status, "failed");
+    await assert.rejects(f.session.verifyRetainedFiles!(candidateReadControl()));
+    assert.equal(f.verificationCalls, 0);
+  });
+}
 
 test("local candidate verification has no fallback for missing configured verifier or failed output", async t => {
   const missing = await completedLocalCandidate(t, {verification: false});

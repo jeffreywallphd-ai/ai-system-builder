@@ -219,8 +219,13 @@ export function createOriginalTrainingPort(options: {
     };
     const parentIoClosed = () => !!output && !outputSetupUnknown && output.inspectIoRetirement().phase === "closed";
     const localOutputStatus = (record: RuntimeTaskRecord): RuntimeTaskRecord => {
-      if (!localStorage || !outputFactory || record.status !== "succeeded" || output?.isComplete()) return record;
+      if (!localStorage || !outputFactory || output?.isComplete() ||
+          record.status === "failed" || record.status === "cancelled") return record;
       const failed = outputAborted || output?.inspectIoRetirement().publicationFenced === true;
+      // A producer can still be waiting for an ACK after its receiver failed.
+      // Report the local failure now; settlement must still retire the original
+      // worker and IO owners before releasing anything or reviewing its files.
+      if (!failed && record.status !== "succeeded") return record;
       return copy({...record, status: failed ? "failed" : "running", data: undefined,
         error: failed ? {code: "private_training_output_unconfirmed", message: "The training result files could not be confirmed."} : undefined});
     };
