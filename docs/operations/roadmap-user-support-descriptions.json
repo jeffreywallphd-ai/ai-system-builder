@@ -3596,6 +3596,65 @@
           "Actual startup, training and cleanup still need passing evidence."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a7bc2c1e647b213db077803f506d33873ddb2202217d6d73bf6377fb2185eace",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The guard allowed one new launcher-only check.",
+          "It keeps the earlier failure and prevents an automatic repeat after success, failure or interruption.",
+          "This support does not permit a model or training run."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "54986f0edb19222398208011c48aa09bb78af3999c2e3428f42985292f405982",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The real Windows launcher check passed.",
+          "It confirmed the worker was paused, stopped it through its original owner and removed its new empty temporary folder.",
+          "No application or model code ran.",
+          "The earlier failures and files stay preserved. This result covers the launcher prerequisite only."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "00c3bd5943136ba0f033215a42c588641f171191aa32a4cb297e687e192c40b2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The launcher prerequisite passed.",
+          "The agent still needs passing evidence for real model workflows, results, saving and cleanup in both hosts.",
+          "Accepted model accuracy results stay closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7fbdc6cab6097feaabcfb8793b9a94a26df19680241db6c38444797f54a234bf",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Earlier failed checks still have unconfirmed shutdown and cleanup. Their files and records are preserved.",
+          "The single new launcher permission has been used. This update permits no repeat or new model attempt."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "fb453da7f716f3ed361844fe0f3b60b1d89d1b15692c6c83e82e65f50d323066",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These local audit records do not provide stronger operating-system isolation or a protected total resource quota.",
+          "A new passing run does not prove that an older failed run cleaned up."
+        ]
+      }
     }
   ]
 }
