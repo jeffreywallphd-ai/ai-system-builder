@@ -1264,6 +1264,150 @@
         "Only source-level test-runner and startup diagnostics are qualified. Actual download/training/generated text/current results/Save, original model-worker resources and cleanup, Task79 and parent closure remain pending. Accepted model accuracy tests stay closed.",
         "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions are preserved. One further Tiny-model workflow approval has been requested but not received. The passed launcher-only check supplies no model test, retry, publication or old-file authority."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-verification-guard-cont-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "6d7f5c42e72e768698209c60512546ea1425f865c5947ececb95d976699bb023",
+      "review_digest": "50403d12abbd149c2b21274653b5f655c073fd7513ebe3fd833fa4f4f8a8f21c",
+      "scope": "The separate finite continuation guard preserves spent earlier grants and failed evidence. It admits only the explicitly authorized Tiny workflow, with fixed resource limits, charged history, failure-dependent slots and reviewed fixes. Its inert guard tests passed. This source qualification grants no actual-model or parent pass.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-verification-guard-cont-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "6d7f5c42e72e768698209c60512546ea1425f865c5947ececb95d976699bb023",
+      "review_digest": "50403d12abbd149c2b21274653b5f655c073fd7513ebe3fd833fa4f4f8a8f21c",
+      "scope": "The separate finite continuation guard preserves spent earlier grants and failed evidence. It admits only the explicitly authorized Tiny workflow, with fixed resource limits, charged history, failure-dependent slots and reviewed fixes. Its inert guard tests passed. This source qualification grants no actual-model or parent pass.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-receive-failure-propagation-20261129-r1",
+      "work_criteria": [
+        "failed-output-visible",
+        "original-retirement-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "08b19317011c83de334c96821a83619a369a95d50a16cd19e23ff82466d413ef",
+      "review_digest": "4b66da61716638db818c060a82e44078b022b8383ce388ed105687a31bd56b8e",
+      "scope": "A failed result receiver now reports failure while its original producer is queued or running, rather than leaving the task looking active. The original session and real filesystem regression tests passed with inert worker owners and corrupt result bytes. Failed output still denies candidate review and Save; shutdown and cleanup need their original proofs.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-training-receive-failure-propagation-20261129-r1",
+      "work_criteria": [
+        "failed-output-visible",
+        "original-retirement-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "08b19317011c83de334c96821a83619a369a95d50a16cd19e23ff82466d413ef",
+      "review_digest": "4b66da61716638db818c060a82e44078b022b8383ce388ed105687a31bd56b8e",
+      "scope": "A failed result receiver now reports failure while its original producer is queued or running, rather than leaving the task looking active. The original session and real filesystem regression tests passed with inert worker owners and corrupt result bytes. Failed output still denies candidate review and Save; shutdown and cleanup need their original proofs.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-safe-wire-diagnostics-20261129-r1",
+      "work_criteria": [
+        "original-transport-preserved",
+        "bounded-safe-diagnostics",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "66a8c474d0a70f0e391628c598f48c32ad2d49842d23945d46c6b1adb9da25f9",
+      "review_digest": "c040565684f899b7148d2525b473c66dfcd9d6c00bb05c8380eb95ce871fd665",
+      "scope": "Qualification diagnostics preserve the original request, response and exception while recording bounded status enums from exact loopback training routes. A create-only companion binds the same immutable observation ID as the terminal record. Redaction, malformed/slow/large replies, bounds and correlation tests passed. Diagnostics supply no workflow pass or retirement proof.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-training-safe-wire-diagnostics-20261129-r1",
+      "work_criteria": [
+        "original-transport-preserved",
+        "bounded-safe-diagnostics",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "66a8c474d0a70f0e391628c598f48c32ad2d49842d23945d46c6b1adb9da25f9",
+      "review_digest": "c040565684f899b7148d2525b473c66dfcd9d6c00bb05c8380eb95ce871fd665",
+      "scope": "Qualification diagnostics preserve the original request, response and exception while recording bounded status enums from exact loopback training routes. A create-only companion binds the same immutable observation ID as the terminal record. Redaction, malformed/slow/large replies, bounds and correlation tests passed. Diagnostics supply no workflow pass or retirement proof.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-training-new-publication-volume-fix-20261129-r1",
+      "work_criteria": [
+        "fresh-root-publication",
+        "volume-and-containment-denials",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "3be1454cf8be990c72fc648a72b34fb41e07149dec4ea9c264689fb1dd903a4e",
+      "review_digest": "82895d3819088ee5a8951a4efe44bbeaef58ee54c2e5e473f4f94c29e5bc0e5e",
+      "scope": "A regression reproduced rejected results when the configured output directory was absent. The corrected read-only disk check uses only the verified existing direct parent until the contained writer creates that directory; existing roots use their own volume. Original-session file delivery/current verification and containment, identity, permission and low-space denial tests passed with inert workers. Real training/result/Save remains unqualified.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-training-new-publication-volume-fix-20261129-r1",
+      "work_criteria": [
+        "fresh-root-publication",
+        "volume-and-containment-denials",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "3be1454cf8be990c72fc648a72b34fb41e07149dec4ea9c264689fb1dd903a4e",
+      "review_digest": "82895d3819088ee5a8951a4efe44bbeaef58ee54c2e5e473f4f94c29e5bc0e5e",
+      "scope": "A regression reproduced rejected results when the configured output directory was absent. The corrected read-only disk check uses only the verified existing direct parent until the contained writer creates that directory; existing roots use their own volume. Original-session file delivery/current verification and containment, identity, permission and low-space denial tests passed with inert workers. Real training/result/Save remains unqualified.",
+      "limitations": [
+        "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
+        "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
+      ]
     }
   ]
 }

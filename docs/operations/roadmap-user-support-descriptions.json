@@ -3747,10 +3747,85 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "The approved launcher-only check is complete.",
-          "One more small training and Save test needs your separate approval in this chat.",
-          "It would reuse the existing test model. It would not download a model or score answer quality.",
-          "Earlier failures and unconfirmed cleanup stay recorded."
+          "This older record describes the approval request before the next three attempts.",
+          "That approval was later given and all three attempts have now been used.",
+          "The latest results and remaining limits are recorded with the newer training fixes.",
+          "Earlier failures and uncertain cleanup stay recorded."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "da22f1a98ccbf241f847feef231da45fd7b4d22ae178aaa994f6f2ee573884ac",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test guard preserves earlier failures and used permissions.",
+          "It keeps the same resource limits and checks each permitted attempt separately.",
+          "Tests of the guard passed. They do not prove that training and Save work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "233e4aa0c7a47b1e785722f81339196c0ae2561868aaa1c53278ab611c26682e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A failed result transfer now reports failure promptly.",
+          "Tests reproduce the earlier misleading running status and verify the fix.",
+          "A failure cannot unlock result review, Save or cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "87ce2a1658773cb01bf63218498b8cca5442e72281b75fa42e32fd81dd67b7a2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The guarded test now records safe startup and result-transfer stages.",
+          "It records no private model data or raw error messages.",
+          "Its diagnostic record is matched to that test and cannot replace the test result."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4c5245d3e3ea2dca94c867abecbec9f615855dd5443abdd076b6b6d2ea718747",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A new results folder no longer fails the initial disk-space check merely because it does not exist yet.",
+          "The original receiver delivered and verified test files after the fix.",
+          "Tests still reject links, changed folders, permission loss and insufficient space.",
+          "A real training and Save run has not yet verified this fix."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "abfad495a0fe8e929f259f2c9cd127f33aacfccc92495dccd10bcc8d39b9336c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These records qualify the listed software changes and their focused tests.",
+          "The real model workflows and final increment checks still need evidence.",
+          "Accepted model-accuracy tests stay closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "de17b7d93f4758daa47641da99b73305a56916b01faaf32531ca808baa858e1b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The three approved small training tests failed; all three permissions are used.",
+          "Each new test confirmed shutdown and removed its own temporary files.",
+          "Earlier uncertain cleanup stays uncertain.",
+          "The last test reported training progress as complete, but result review and Save did not pass.",
+          "The folder fix passed focused tests. It still needs a separately approved real workflow check."
         ]
       }
     }
