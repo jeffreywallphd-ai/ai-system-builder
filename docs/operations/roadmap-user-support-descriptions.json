@@ -3821,11 +3821,62 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "The three approved small training tests failed; all three permissions are used.",
-          "Each new test confirmed shutdown and removed its own temporary files.",
-          "Earlier uncertain cleanup stays uncertain.",
-          "The last test reported training progress as complete, but result review and Save did not pass.",
-          "The folder fix passed focused tests. It still needs a separately approved real workflow check."
+          "This record describes the earlier three failed attempts, whose permissions remain spent.",
+          "A later, separately approved Desktop recheck passed after the folder fix.",
+          "The new test confirmed its own shutdown and cleanup. Earlier uncertainty stays recorded.",
+          "The passed test and remaining limits are listed in the newer support records."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "07ecfe67acbedce60d050020865cac32fe6a35b88cb7629a17fcb9b061b86b13",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The new test permission has its own guard and record.",
+          "All eleven feature checks and independent review passed.",
+          "Earlier permissions stay spent. A successful test stops the fallback attempts."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "aea239242e61e9d2f75805430a961066b02138df3c777611aa04912eef01f70e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The real Desktop test passed training, result review and a separate Save approval.",
+          "The saved test Model record was read back successfully.",
+          "The workflow took about 21 seconds and recorded status and progress.",
+          "Shutdown and removal of this test profile were confirmed.",
+          "No model was downloaded or scored."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "523bfc00f52e4f9e81fd7559e5fecc54afb0e82f3da89385e53638f456d56056",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop Tiny training and Save test is qualified.",
+          "The test uses the real approval services with controlled test decisions.",
+          "Managed PostgreSQL, downloads, text and paired-host checks still need separate evidence.",
+          "Task79 and the increment remain open. Accepted accuracy tests stay closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "97c46390899c193c0aa04a40d885a8aba2bc0bea17544797ac6e669fb441aee3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Earlier failures and uncertain cleanup stay recorded.",
+          "Only the new test confirmed its own shutdown and cleanup.",
+          "The first recheck passed, so the two fallback attempts will not run.",
+          "Those permissions cannot be reused for another host or test."
         ]
       }
     }

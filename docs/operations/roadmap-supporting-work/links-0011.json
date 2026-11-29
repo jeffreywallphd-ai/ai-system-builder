@@ -1408,6 +1408,82 @@
         "These are reviewed local source snapshots with focused tests, not real-model or current-parent qualification. Actual download/training/current result review/Save, Managed and paired-host text/runtime workflows, Task79 and increment closure remain pending. Accepted model-accuracy tests stay closed.",
         "All three Tiny workflow attempts authorized on 2026-11-29 failed and consumed the finite grant. Each new attempt confirmed original shutdown and fresh-root removal; older uncertain cleanup remains uncertain and charged. The latest observed completed training progress and a manifest, not task/result/Save success. No ACK response or rejection was observed. The later missing-directory source regression is a plausible explanation, not physical proof. Any further model attempt requires new authority; no automatic retry is granted."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-verification-guard-recheck-20261129-r2",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b91dfc7e5381da618feae7cad7d936150dce048b243b5cc533114bf616734faf",
+      "review_digest": "c7bfac1e1de4674ab4be37ebf11e8fc6bdd2f06d1a4920eddce710c5c45346c7",
+      "scope": "The separately approved recheck guard preserves all spent earlier grants and fourteen logical reservations. It requires the exact completed storage fix and fresh current guard/input/runtime/storage tests. All eleven checks and independent review passed. The guard itself runs no model, and conditional retries cannot follow a success.",
+      "limitations": [
+        "This evidence qualifies the listed guard and the real Desktop/reference-host Tiny training/result-review/separate-Save workflow only. Its decisions use controlled test owners rather than popup clicks or external chat. Actual Managed PostgreSQL/model workflows, supplier download, generated-text and paired-host outcomes, Task79 and parent qualification remain pending. Accepted accuracy tests stay closed.",
+        "Every earlier failed attempt, original ledger and fourteen retained32MiB charges remains intact. Positive shutdown/removal applies only to the new passed recheck. Old uncertain cleanup stays uncertain. The first recheck succeeded, so its two conditional fallback slots must remain unused and cannot fund other tests or new hosts. This record grants no additional model execution, supplier transfer, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-verification-guard-recheck-20261129-r2",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "b91dfc7e5381da618feae7cad7d936150dce048b243b5cc533114bf616734faf",
+      "review_digest": "c7bfac1e1de4674ab4be37ebf11e8fc6bdd2f06d1a4920eddce710c5c45346c7",
+      "scope": "The separately approved recheck guard preserves all spent earlier grants and fourteen logical reservations. It requires the exact completed storage fix and fresh current guard/input/runtime/storage tests. All eleven checks and independent review passed. The guard itself runs no model, and conditional retries cannot follow a success.",
+      "limitations": [
+        "This evidence qualifies the listed guard and the real Desktop/reference-host Tiny training/result-review/separate-Save workflow only. Its decisions use controlled test owners rather than popup clicks or external chat. Actual Managed PostgreSQL/model workflows, supplier download, generated-text and paired-host outcomes, Task79 and parent qualification remain pending. Accepted accuracy tests stay closed.",
+        "Every earlier failed attempt, original ledger and fourteen retained32MiB charges remains intact. Positive shutdown/removal applies only to the new passed recheck. Old uncertain cleanup stays uncertain. The first recheck succeeded, so its two conditional fallback slots must remain unused and cannot fund other tests or new hosts. This record grants no additional model execution, supplier transfer, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-host-verification-recheck-20261129-r2",
+      "work_criteria": [
+        "actual-approved-public-training",
+        "original-status-and-current-result",
+        "separate-approved-model-save",
+        "original-shutdown-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "cd4cae9e02d6efb68165b54a025f35fd79ea2feb1a0e593a484960e1fd5ff43a",
+      "review_digest": "cb14bb2bf12d35cf1e02e1c90bc2ae0c4d1575e9621ec6539c10d8d59f5a89e4",
+      "scope": "The actual original Desktop/reference-host Tiny workflow passed on the reviewed source: one fine-tuning task, current verified result review, separately approved Model Save and exact saved-record readback. The task had31status observations and1numeric progress observation; execution took20547ms. Original new shutdown and fresh-root removal were confirmed. Independent review accepted all five scoped criteria. No downloads or accuracy scoring ran.",
+      "limitations": [
+        "This evidence qualifies the listed guard and the real Desktop/reference-host Tiny training/result-review/separate-Save workflow only. Its decisions use controlled test owners rather than popup clicks or external chat. Actual Managed PostgreSQL/model workflows, supplier download, generated-text and paired-host outcomes, Task79 and parent qualification remain pending. Accepted accuracy tests stay closed.",
+        "Every earlier failed attempt, original ledger and fourteen retained32MiB charges remains intact. Positive shutdown/removal applies only to the new passed recheck. Old uncertain cleanup stays uncertain. The first recheck succeeded, so its two conditional fallback slots must remain unused and cannot fund other tests or new hosts. This record grants no additional model execution, supplier transfer, cleanup credit or parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-host-verification-recheck-20261129-r2",
+      "work_criteria": [
+        "actual-approved-public-training",
+        "original-status-and-current-result",
+        "separate-approved-model-save",
+        "original-shutdown-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "cd4cae9e02d6efb68165b54a025f35fd79ea2feb1a0e593a484960e1fd5ff43a",
+      "review_digest": "cb14bb2bf12d35cf1e02e1c90bc2ae0c4d1575e9621ec6539c10d8d59f5a89e4",
+      "scope": "The actual original Desktop/reference-host Tiny workflow passed on the reviewed source: one fine-tuning task, current verified result review, separately approved Model Save and exact saved-record readback. The task had31status observations and1numeric progress observation; execution took20547ms. Original new shutdown and fresh-root removal were confirmed. Independent review accepted all five scoped criteria. No downloads or accuracy scoring ran.",
+      "limitations": [
+        "This evidence qualifies the listed guard and the real Desktop/reference-host Tiny training/result-review/separate-Save workflow only. Its decisions use controlled test owners rather than popup clicks or external chat. Actual Managed PostgreSQL/model workflows, supplier download, generated-text and paired-host outcomes, Task79 and parent qualification remain pending. Accepted accuracy tests stay closed.",
+        "Every earlier failed attempt, original ledger and fourteen retained32MiB charges remains intact. Positive shutdown/removal applies only to the new passed recheck. Old uncertain cleanup stays uncertain. The first recheck succeeded, so its two conditional fallback slots must remain unused and cannot fund other tests or new hosts. This record grants no additional model execution, supplier transfer, cleanup credit or parent pass."
+      ]
     }
   ]
 }
