@@ -12,7 +12,7 @@ import { createLocalModelRegistryAdapter } from "../../../../modules/adapters/pe
 import { HEADLESS_TRAINING_RESOURCE_SETTINGS as keys } from "../../../../modules/contracts/settings";
 import { HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS } from "../../../../modules/contracts/headless";
 import { exercisePublicTrainingWorkflow } from "./public-training-workflow";
-import { PUBLIC_MODEL_HOST_CPU_LIMITS as limits, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent, preparePublicModelHostObservation,
+import { PUBLIC_MODEL_HOST_CPU_LIMITS as limits, PUBLIC_MODEL_HOST_WORKER_ARGS, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent, preparePublicModelHostObservation,
   readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage } from "./public-model-host-inputs";
 
 let stage: PublicModelHostStage = "admission";
@@ -59,7 +59,7 @@ async function main() {
       artifactForm: "full-model", inferenceMode: "causal", taskTags: ["text-generation"], serializationFormat: "safetensors", localPath: modelPath });
     stage = "root";
     const host = composeDesktopHost({ persistence: f, localIdentity: f.identity, runtimeDataRootDirectory: f.folder,
-      pythonRuntimeLaunch: { command: selected.python, args: ["-I", "-B", "main.py"], cwd: await realpath(path.resolve("modules/adapters/runtime/python/worker")) },
+      pythonRuntimeLaunch: { command: selected.python, args: PUBLIC_MODEL_HOST_WORKER_ARGS, cwd: await realpath(path.resolve("modules/adapters/runtime/python/worker")) },
       settings: { localSettingsFilePath: path.join(f.folder, "settings.json") },
       artifactRepo: { huggingFaceTokenConfigFilePath: path.join(f.folder, "unused-token.json"),
         huggingFaceFetchImplementation: async () => { throw new Error("This fixed local qualification does not contact a supplier."); } }, logSink() {} });

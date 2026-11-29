@@ -4,9 +4,87 @@ import { link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
+import {createPythonRuntimeSupervisor, createBoundedLocalTrainingStartupProfile} from "../../../../modules/adapters/runtime/python/supervisor/createPythonRuntimeSupervisor";
+import {createPythonRuntimeHttpClient} from "../../../../modules/adapters/runtime/python/client/createPythonRuntimeHttpClient";
+import {createPythonRuntimeAdapterFoundation} from "../../../../modules/adapters/runtime/python/createPythonRuntimePort";
+import {composeBoundedLocalHeadlessTrainingConfiguration} from "../../../../modules/hosts/shared/composition/composeBoundedLocalHeadlessTrainingConfiguration";
+import type {ApprovedLocalTrainingDefinition} from "../../../../modules/application/ports/model";
+import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import { GENERATED_TINY_MODEL_INPUT_FILES, QUALIFIED_TRAINING_PYTHON_SHA256 } from "../headless-training/bounded-training-feature-profile";
-import { PUBLIC_MODEL_HOST_CPU_LIMITS, checkedPublicModelHostObservation, closePublicModelHostFixture, preparePublicModelHostObservation,
+import { PUBLIC_MODEL_HOST_CPU_LIMITS, PUBLIC_MODEL_HOST_WORKER_ARGS, checkedPublicModelHostObservation, closePublicModelHostFixture, preparePublicModelHostObservation,
   publicModelHostEnvironment, readVerifiedModelHostFiles, requirePublicModelHostExecution } from "./public-model-host-inputs";
+
+test("public host entry reaches the original isolated controller; caller isolation flags refuse before spawn", async t => {
+  const f = await fixture(t), cwd = await realpath(path.resolve("modules/adapters/runtime/python/worker"));
+  assert.ok(Object.isFrozen(PUBLIC_MODEL_HOST_WORKER_ARGS));
+  for (const [args, expectedSpawns] of [[PUBLIC_MODEL_HOST_WORKER_ARGS, 1], [["-I", "-B", "main.py"], 0]] as const) {
+    let spawns = 0, verifications = 0;
+    const profile = createBoundedLocalTrainingStartupProfile({profileId: "bounded-local-inert-public-launch", stagingRoot: f.root,
+      maximumDurationSeconds: 1, maximumModelBytes: 1024, maximumOutputBytes: 1024, minimumFreeBytes: 1024});
+    const client = createPythonRuntimeHttpClient({baseUrl: "http://127.0.0.1:43111", authorizationToken: "inert-public-launch-token".padEnd(40, "x"),
+      fetchImplementation: (async () => Response.json({healthy: false, status: {status: "stopped"}})) as typeof fetch});
+    const supervisor = createPythonRuntimeSupervisor({command: process.execPath, args: [...args], cwd, runtimeClient: client,
+      env: {PYTHON_RUNTIME_HOST: "127.0.0.1", PYTHON_RUNTIME_PORT: "43111", PYTHON_RUNTIME_AUTH_TOKEN: "inert-public-launch-token".padEnd(40, "x")},
+      nativePlatform: () => ({platform: "win32", arch: "x64"}),
+      boundedLocalWorkerResourceProfile: {schema: "windows-original-worker-job-v1", profileId: "inert-public-launch",
+        processMemoryBytes: 64 * 1024 ** 2, jobMemoryBytes: 128 * 1024 ** 2, maximumActiveProcesses: 1,
+        maximumDurationMs: 1000, observationMs: 30},
+      verifyRuntimeEnvironment: async () => {verifications++; return true;},
+      spawnImplementation: ((_command: string, argv: readonly string[]) => {
+        spawns++;
+        assert.deepEqual(argv.slice(0, -1), ["-I", "-S", "-B", "-u"]);
+        assert.equal(argv[argv.length - 1], path.join(cwd, "native", "windows_original_worker_launch.py"));
+        throw Error("Inert spawn sentinel. No process is created.");
+      }) as never,
+      startupTimeoutMs: 100, healthCheckIntervalMs: 1});
+    await assert.rejects(() => supervisor.startWithoutInstalling!({assertCurrent() {}, async assertAllowed() {}, boundedLocalTraining: profile}));
+    assert.equal(verifications, 1);
+    assert.equal(spawns, expectedSpawns, "Exercise the actual argv guard and controller preparation, without launching Python.");
+  }
+  for (const [file, wiring] of [["desktop-public-training-feature.ts", "args: PUBLIC_MODEL_HOST_WORKER_ARGS"],
+    ["managed-public-training-feature.ts", 'PYTHON_RUNTIME_ARGS: PUBLIC_MODEL_HOST_WORKER_ARGS.join(" ")']]) {
+    const source = await readFile(path.join(__dirname, file!), "utf8");
+    assert.ok(source.includes(wiring!), "Both public host compositions must use the tested entry declaration.");
+  }
+});
+
+test("real original session observes and copies source before the inert isolated launch sentinel", async t => {
+  const f = await fixture(t), cwd = await realpath(path.resolve("modules/adapters/runtime/python/worker"));
+  const models = path.join(f.root, "models"), source = path.join(models, "base"), staging = path.join(f.root, "staging"), results = path.join(f.root, "results");
+  await mkdir(source, {recursive: true}); await mkdir(staging); await mkdir(results);
+  for (const name of Object.keys(GENERATED_TINY_MODEL_INPUT_FILES)) await writeFile(path.join(source, name), await readFile(path.join(f.directory, name)));
+  let spawns = 0, modelReads = 0;
+  const foundation = createPythonRuntimeAdapterFoundation({client: {baseUrl: "http://127.0.0.1:43111",
+    fetchImplementation: (async () => Response.json({healthy: false, status: {status: "stopped"}})) as typeof fetch},
+    supervisor: {command: process.execPath, args: [...PUBLIC_MODEL_HOST_WORKER_ARGS], cwd,
+      nativePlatform: () => ({platform: "win32", arch: "x64"}),
+      boundedLocalWorkerResourceProfile: {schema: "windows-original-worker-job-v1", profileId: "inert-public-launch",
+        processMemoryBytes: 64 * 1024 ** 2, jobMemoryBytes: 128 * 1024 ** 2, maximumActiveProcesses: 1,
+        maximumDurationMs: 1000, observationMs: 30},
+      verifyRuntimeEnvironment: async () => true,
+      spawnImplementation: (() => {spawns++; throw Error("Inert launch only; no process created.");}) as never,
+      startupTimeoutMs: 100, healthCheckIntervalMs: 1}});
+  foundation.bindHostAdmission(() => {});
+  const configuration = composeBoundedLocalHeadlessTrainingConfiguration({foundation,
+    startupProfile: createBoundedLocalTrainingStartupProfile({profileId: "bounded-local-inert-public-composition", stagingRoot: staging,
+      maximumDurationSeconds: 1, maximumModelBytes: 4096, maximumOutputBytes: 4096, minimumFreeBytes: 1024}),
+    model: {allowedSourceRoots: [models], maximumFiles: 8, maximumFileBytes: 4096, bufferBytes: 4096},
+    output: {rootDirectory: results, maximumFiles: 8, maximumFileBytes: 4096}});
+  const workspaceId = createWorkspaceId("workspace.inert-public-launch"), hash = "sha256:" + "a".repeat(64);
+  const definition: ApprovedLocalTrainingDefinition = {requestId: "11111111-1111-4111-8111-111111111111", workspaceId,
+    owner: {organizationId: "org.inert-public-launch", principalId: "synthetic-actor", clientId: "22222222-2222-4222-8222-222222222222", hostIncarnationId: "33333333-3333-4333-8333-333333333333"},
+    request: {workspaceId, trainingTask: "llm-instruction", baseModel: {modelRecordId: "base", localPath: source},
+      datasets: [{artifactId: "input-0", splitRole: "train"}], method: "lora", commonParameters: {}, output: {outputModelName: "inert", destination: {local: {enabled: false}}}},
+    modelUpdatedAt: "2026-11-28T00:00:00Z", dataset: {datasetId: "dataset", versionId: "v1", versionDigest: hash, recipeDigest: hash},
+    proposalDigest: hash, inputs: [{artifactId: "input-0", role: "train", mediaType: "application/jsonl", digest: hash, sizeBytes: 3}], recipeSizeBytes: 2};
+  const session = configuration.approvedLocalTraining.createSession(definition, {isCurrent: () => true, stillAllowed: async () => true},
+    {async read() {modelReads++; return {modelRecordId: "base", modelUpdatedAt: definition.modelUpdatedAt, localModelReference: source};}});
+  assert.ok(session); assert.equal(await session.prepare(), "unconfirmed", "The inert sentinel intentionally denies process creation.");
+  assert.equal(spawns, 1, "The real output setup, original source observer and copy must all pass before launch.");
+  assert.ok(modelReads >= 4);
+  assert.equal((await readdir(staging)).length, 1);
+  assert.deepEqual(await readdir(results), []);
+});
 
 async function fixture(t: TestContext) {
   const parent = await realpath(tmpdir()), root = await realpath(await mkdtemp(path.join(parent, "public-model-inputs-")));

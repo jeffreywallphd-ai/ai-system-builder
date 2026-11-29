@@ -1,5 +1,17 @@
 # Headless System Builder threat model
 
+## Public qualification launch entry
+
+Disposition: `security-relevant`. The protected boundary is the original Windows
+worker launcher. The public Desktop and Managed test drivers supply only the
+single `main.py` entry. The controller retains its fixed isolation flags; the
+supervisor continues to reject extra caller arguments. A focused no-process test
+crosses those real components with an inert spawn sentinel and verifies both
+acceptance of the entry and denial of the earlier argument shape. It executes no
+Python, model, supplier transfer or installer. Earlier failed attempts, unknown
+original shutdown and retained file charges remain unchanged. This fixture fix
+does not authorize another run or qualify the parent Model task.
+
 ## Managed message replay key impact
 
 Disposition: `security-relevant`. Protected assets are the private keyed-message

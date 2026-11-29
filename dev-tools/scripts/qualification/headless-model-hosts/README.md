@@ -6,6 +6,14 @@ This developer fixture prepares actual Model workflow checks through the origina
 production host and official MCP. It reuses the existing generated Tiny model and
 installed Python. It downloads nothing and never scores model answers.
 
+Both drivers supply the single `main.py` entry from the same immutable declaration.
+The original Windows controller adds interpreter isolation flags. Passing those
+flags through the host launch arguments rejects the request before worker launch.
+A focused regression crosses the real supervisor and controller preparation with
+an inert spawn sentinel. It checks enforced flags and refusal of the old argument
+shape without creating a Python process. It grants no actual-host pass and cannot
+confirm shutdown or cleanup of earlier failed attempts.
+
 `public-model-host-inputs.ts` imports inert shared pins, not executable model tests.
 The exact six file sizes/hashes and Python executable hash are unchanged. Reads
 reject unexpected files, hard links, directory aliases, active metadata, excessive

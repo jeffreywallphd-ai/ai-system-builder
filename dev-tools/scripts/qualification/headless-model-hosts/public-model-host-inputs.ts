@@ -6,6 +6,9 @@ import { types } from "node:util";
 import { BOUNDED_TRAINING_CPU_ENVIRONMENT, boundedTrainingTempParent, GENERATED_TINY_MODEL_INPUT_FILES, QUALIFIED_TRAINING_PYTHON_SHA256 } from "../headless-training/bounded-training-feature-profile";
 
 const MiB = 1024 ** 2;
+// The original Windows controller owns interpreter isolation flags. Its
+// supervisor accepts the entry file only, never caller-supplied Python flags.
+export const PUBLIC_MODEL_HOST_WORKER_ARGS = Object.freeze(["main.py"] as const);
 const names = Object.freeze(Object.keys(GENERATED_TINY_MODEL_INPUT_FILES).sort());
 type Pins = Readonly<Record<string, readonly [number, string]>>;
 const unavailable = () => new Error("The fixed local Model qualification inputs are unavailable.");

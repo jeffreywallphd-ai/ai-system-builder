@@ -20,7 +20,7 @@ import {HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS} from "../../../../modules/contract
 import {registerManagedHeadlessAgentRoutes} from "../../../../modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes";
 import {createExpressSecurityMiddleware} from "../../../../modules/adapters/transport/api-express/security/createExpressSecurityMiddleware";
 import {setExpressOrganizationContext} from "../../../../modules/adapters/transport/api-express/security/expressOrganizationContext";
-import {PUBLIC_MODEL_HOST_CPU_LIMITS as limits, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent,
+import {PUBLIC_MODEL_HOST_CPU_LIMITS as limits, PUBLIC_MODEL_HOST_WORKER_ARGS, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent,
   preparePublicModelHostObservation, readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage} from "./public-model-host-inputs";
 import {exercisePublicTrainingWorkflow} from "./public-training-workflow";
 
@@ -71,7 +71,7 @@ async function main() {
     const clientId = randomUUID(), token = "synthetic-managed-model-" + randomUUID();
     stage = "root";
     const host = composeServerHost({env: {...runtimeEnvironment, NODE_ENV: "test", PYTHON_RUNTIME_COMMAND: selected.python,
-      PYTHON_RUNTIME_ARGS: "-I -B main.py", PYTHON_RUNTIME_WORKER_DIR: await realpath(path.resolve("modules/adapters/runtime/python/worker"))},
+      PYTHON_RUNTIME_ARGS: PUBLIC_MODEL_HOST_WORKER_ARGS.join(" "), PYTHON_RUNTIME_WORKER_DIR: await realpath(path.resolve("modules/adapters/runtime/python/worker"))},
       persistence: {documents, organizationDocuments: f.organizationDocuments}, organizationContextProvider: {getCurrentOrganizationContext: () => f.identity},
       organizationAuthorizer: authorize, managedSavedState: {authorize, listActiveSystems: async () => []},
       managedHeadlessAgent: {placement, planReviewClientId: clientId, browserObservationAuthorizer: authorize},
