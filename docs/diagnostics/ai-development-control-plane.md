@@ -1,5 +1,20 @@
 
 
+## Approved Tiny workflow recheck
+
+The earlier continuation's three failed attempts remain spent and unchanged.
+The user's separate new approval maps to `headless-public-model-recheck-1`
+through `-3`, each selected explicitly. Run only slot 1 unless a failure needs
+a reviewed causal fix and another verification. The inert
+`headless-public-model-recheck-unit` reuses the finite protocol tests and adds
+old-history, namespace, current reviewed storage-fix and source-only routing
+checks. It starts no model. Exact current guard review, original Task79 ownership
+and separate effect review precede any real run. Fixed Tiny/Python pins and all
+resource limits remain. Fourteen earlier charges remain retained; first-slot
+logical headroom is 608 MiB including the fresh charge and 128 MiB reserve.
+No old cleanup, protected physical quota, download, accuracy check, automatic
+retry or parent qualification follows from preparation.
+
 ## Final conditional public Model verification
 
 The final-slot admission retains both failed renewed public Model attempts and

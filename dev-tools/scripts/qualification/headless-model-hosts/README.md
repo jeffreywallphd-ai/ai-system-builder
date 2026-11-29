@@ -195,6 +195,21 @@ An original fetch rejection retains its exact exception for the caller. The
 diagnostic records only `fetch-rejected` and HTTP status `0` (no response), marks
 the observation unavailable, and makes no claim about dispatch or the cause.
 
+The earlier continuation grant is also spent. The user separately approved one
+new Tiny workflow recheck, with at most two further attempts only if needed after
+failures. `public_model_host_recheck.py` reuses the same closed validator with a
+new fixed grant namespace. Its `headless-public-model-recheck-1` through `-3`
+checks are explicit-only and never run automatically. Slot 1 requires the exact
+completed, independently reviewed missing-result-directory fix and unchanged
+product bytes, plus fresh current-source guard and storage/runtime regressions.
+Later slots require their own failed predecessor, original confirmed shutdown,
+fresh-only cleanup, changed Source and separately reviewed causal fix. A success
+stops further tests. All earlier ledgers and failures stay exact and spent.
+Fourteen retained 32 MiB charges plus one fresh charge and 128 MiB reserve require
+608 MiB logical headroom for slot 1. No old credit is released. Original resource,
+duration, file and Tiny/Python pins remain. No download, output-quality scoring,
+old-tree access, automatic retry, global quota or parent pass is supplied.
+
 The earlier grant is spent. The separate user-approved continuation is
 `public_model_host_continuation.py`, with explicit checks
 `headless-public-model-continuation-1` through `-3`. It reuses the validator in

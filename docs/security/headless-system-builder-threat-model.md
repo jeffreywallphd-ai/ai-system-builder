@@ -4623,6 +4623,21 @@ aggregate failure preserves uncertainty. The failed actual verification and
 its false shutdown/removal facts remain unchanged. No old tree is adopted or
 removed, and this Source fix grants no retry or parent qualification.
 
+The separate Tiny recheck grant preserves the spent continuation and every
+older failure. Its fixed isolated validator pins all three previous audit
+envelopes and canonical failed receipts, and retains fourteen 32 MiB charges.
+The first new slot requires the exact completed independent missing-directory
+fix proof, unchanged product bytes and fresh guard/storage/runtime checks.
+One attempt is intended. Two possible later slots require a failed predecessor,
+confirmed original new shutdown/removal, changed Source and a separately reviewed
+causal implementation fix; success stops further attempts. Create-only records,
+exact original Task79/current Source and a separate effect review still precede
+execution. Native/process/time/file controls and Tiny/Python pins stay fixed.
+The 608 MiB first-slot logical headroom includes all retained charges, one fresh
+charge and the existing 128 MiB reserve. This is not protected global capacity.
+No historical cleanup or credit, new supplier, accuracy test, old-tree action,
+arbitrary caller command/profile, automatic retry or parent pass is authorized.
+
 The qualification-only retained-failure policy uses the user's explicit
 conditional-retry authority for one exact slot2 case. It requires content-addressed
 original failed grant/auth/consumption/result/receipt, the completed separate fix
