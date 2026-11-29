@@ -28,6 +28,8 @@ class PublicModelHostProfileTests(unittest.TestCase):
         for name in ("focused-tests", "headless-training-bounded-feature", "headless-bounded-text-feature", "completion-all", "completion-standardande2e"):
             self.assertNotIn(name, rows)
         self.assertNotIn("headless-public-model-host-desktop", rows)
+        self.assertFalse(any("managed-public-training-feature.ts" in row["argv"]
+            for name, row in rows.items() if name != "headless-public-model-host-types"))
         self.assertIn("headless-public-model-host-desktop", {c["id"] for c in catalog.definitions(self.root)})
 
     def test_unknown_explicit_generic_and_partial_controller_scopes_keep_fallback(self):

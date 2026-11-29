@@ -1,7 +1,6 @@
 /** Explicit actual-runtime qualification; outside automatic test discovery.
  * Source/unit checks must never execute this file. See README for admission. */
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
@@ -12,6 +11,7 @@ import { trainingPublicFixture } from "../../../../modules/hosts/shared/composit
 import { createLocalModelRegistryAdapter } from "../../../../modules/adapters/persistence/model";
 import { HEADLESS_TRAINING_RESOURCE_SETTINGS as keys } from "../../../../modules/contracts/settings";
 import { HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS } from "../../../../modules/contracts/headless";
+import { exercisePublicTrainingWorkflow } from "./public-training-workflow";
 import { PUBLIC_MODEL_HOST_CPU_LIMITS as limits, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent, preparePublicModelHostObservation,
   readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage } from "./public-model-host-inputs";
 
@@ -88,52 +88,15 @@ async function main() {
       if (result.ok !== true && typeof result.code === "string" && /^headless\.[a-z-]{1,64}$/.test(result.code)) publicCode = result.code;
       assert.equal(result.ok, true, "An original public Model operation did not succeed."); return result.value;
     };
-    const described = await call("aisb_host_describe", {}), target = { hostIncarnationId: described.hostIncarnationId, workspaceId: f.workspaceId };
-    stage = "review";
-    // Select the exact actual record, never the shared fixture's unused metadata.
-    const row = await call("aisb_model_metadata", { ...target, selection: { kind: "record", modelRecordId: "model.actual-public-tiny" } });
-    assert.equal(row.model.modelRecordId, "model.actual-public-tiny");
-    const model = { modelRecordId: row.model.modelRecordId, updatedAt: row.model.updatedAt };
-    const dataset = { datasetId: f.dataset.datasetId, versionId: f.dataset.versionId, versionDigest: f.dataset.versionDigest };
-    const inputs = await call("aisb_model_workflow", { ...target, selection: { kind: "training-inputs", model, dataset } });
-    assert.equal(inputs.resourcePolicy.memoryBytes, limits.processMemoryBytes);
-    const approveAndRun = async (steps: unknown[], kind: "training" | "save") => {
-      const preview = await call("aisb_preview_build_plan", { ...target, steps });
-      const submitted = await call("aisb_request_build_plan_approval", { ...target, steps, fingerprint: preview.fingerprint });
-      assert.equal(submitted.status, "pending"); stage = kind === "training" ? "training-approval" : "save-approval";
+    await exercisePublicTrainingWorkflow({call, workspaceId: f.workspaceId, modelRecordId: "model.actual-public-tiny", facts,
+      dataset: {datasetId: f.dataset.datasetId, versionId: f.dataset.versionId, versionDigest: f.dataset.versionDigest},
+      phase(value) {stage = value;}, async approve(fingerprint) {
       const approvals = host.getHeadlessPlanApprovals(); assert.ok(approvals);
-      const selection = { workspaceId: f.workspaceId, registeredClientId: paired.value.registeredClientId, fingerprint: preview.fingerprint };
+      const selection = { workspaceId: f.workspaceId, registeredClientId: paired.value.registeredClientId, fingerprint };
       const opened = await approvals.open(selection, { channel: "app-popup", isCurrent: () => true }); assert.equal(opened.ok, true);
-      const approved = await approvals.decide(selection, { fingerprint: preview.fingerprint, expectedRevision: 1,
+      const approved = await approvals.decide(selection, { fingerprint, expectedRevision: 1,
         decision: { kind: "approve", mode: "whole-plan" } }, { channel: "app-popup", isCurrent: () => true }); assert.equal(approved.ok, true);
-      stage = kind === "training" ? "training-start" : "save-start";
-      const result = await call("aisb_run_approved_build_step", { ...target, fingerprint: preview.fingerprint, approvalRevision: 2, step: 1 });
-      return { fingerprint: preview.fingerprint, result };
-    };
-    const accepted = await approveAndRun([{ operation: "models.train", idempotencyKey: randomUUID(), name: "Bounded generated Tiny training",
-      model, dataset, resourcePolicy: inputs.resourcePolicy, training: { trainingTask: "llm-instruction", method: "lora",
-        commonParameters: { maxSteps: 1, seed: 0 }, validation: { enabled: false } } }], "training");
-    const task = { kind: "plan-step", fingerprint: accepted.fingerprint, step: 1 };
-    stage = "training";
-    const deadline = Date.now() + limits.maximumDurationSeconds * 1000;
-    let status: any;
-    do {
-      status = await call("aisb_model_workflow", { ...target, selection: { kind: "training-task", task } }); facts.observations++;
-      if (status.state === "running" && typeof status.percent === "number") facts.progressObservations++;
-      if (!["queued", "running"].includes(status.state)) break;
-      await new Promise(done => setTimeout(done, 200));
-    } while (Date.now() < deadline);
-    assert.equal(status.state, "succeeded", "The actual original public training task did not succeed.");
-    stage = "candidate";
-    const review = await call("aisb_model_workflow", { ...target, selection: { kind: "completed-training", task, mode: "current-files" } });
-    assert.ok(review.currentCandidate.fileCount > 0); assert.equal(review.verification.outputQuality, "not-evaluated");
-    stage = "save";
-    const saved = await approveAndRun([{ operation: "models.save-training", idempotencyKey: randomUUID(), name: "Qualified generated Tiny adapter",
-      taskId: review.taskId, candidateDigest: review.currentCandidate.candidateDigest }], "save");
-    assert.ok(saved.result.reference.modelRecordId);
-    stage = "saved-record";
-    const savedMetadata = await call("aisb_model_metadata", { ...target, selection: { kind: "record", modelRecordId: saved.result.reference.modelRecordId } });
-    assert.equal(savedMetadata.model.modelRecordId, saved.result.reference.modelRecordId);
+    }});
     // Recheck the untouched pinned source after all actual model effects.
     await readPinnedPublicModelHostInputs(process.env);
     assert.equal(f.reads(), 0); stage = "shutdown";

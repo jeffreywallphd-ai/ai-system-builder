@@ -3978,8 +3978,15 @@ separate evidence; a transport fix does not qualify that trial or authorize retr
 ### Public Model host fixture preparation
 
 The `headless-public-model-host-inputs-unit` and companion types profiles verify
-inert input handling and compile the prospective public Desktop training/current
-result/separate-Save driver. The unchanged generated Tiny/runtime pins are shared
+inert input handling and compile the prospective public Desktop and Managed
+training/current-result/separate-Save drivers. Controlled shared-journey unit
+responses verify one original task, current-result selection and separate Save
+approval; failed training, empty results and refused Save cannot create a Save.
+The Managed driver uses the production Root, real SQLite with a stable-read
+transaction wrapper, authenticated loopback HTTPS/official MCP and original
+browser consent. These checks do not qualify actual PostgreSQL/model isolation,
+an approval popup or external chat. No automatic Managed execution check exists.
+The unchanged generated Tiny/runtime pins are shared
 with the existing explicit runners. The finite controller route retains original
 training-trial guard compatibility and generic fallback for missing/unknown data.
 These checks cannot start a model, worker or installer. The fixed

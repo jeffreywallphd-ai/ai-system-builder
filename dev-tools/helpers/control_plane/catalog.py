@@ -1495,6 +1495,9 @@ MANAGED_CONVERSATION_REQUIRED = (
 PUBLIC_MODEL_HOST_TRIAL_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_trial.py"
 PUBLIC_MODEL_HOST_TRIAL_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_host_trial.py"
 PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/managed-public-training-feature.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts',
@@ -1511,6 +1514,8 @@ PUBLIC_MODEL_HOST_PROFILE_SCOPE = (
     PUBLIC_MODEL_HOST_TRIAL_TEST,
 )
 PUBLIC_MODEL_HOST_PROFILE_CODE = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/managed-public-training-feature.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts',
     'dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts',
@@ -1518,9 +1523,13 @@ PUBLIC_MODEL_HOST_PROFILE_CODE = (
     'dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts',
 )
 PUBLIC_MODEL_HOST_PROFILE_TESTS = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts',
 )
 PUBLIC_MODEL_HOST_PROFILE_REQUIRED = (
+    'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts',
+    'dev-tools/scripts/qualification/headless-model-hosts/managed-public-training-feature.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts',
     'dev-tools/scripts/qualification/headless-model-hosts/desktop-public-training-feature.ts',
     'dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts',

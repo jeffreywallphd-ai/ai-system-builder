@@ -20,6 +20,22 @@ Work, independent review and the applicable bounded attempt admission are in
 place. The fixed `headless-public-model-host-desktop` check is explicit-only.
 Source and type checks cannot start a model, worker or dependency installer.
 
+`public-training-workflow.ts` contains the shared public journey. Controlled unit
+responses verify one original task, observed status, current result selection,
+and separate Save approval. Both host drivers use these same assertions. A denied
+Save or a failed/empty result cannot start a Save or repeat training.
+
+`managed-public-training-feature.ts` prepares the production Managed Root with
+the same checked inputs and limits. It uses an authenticated local HTTPS API,
+the official MCP adapter and the original browser consent owner. Its synthetic
+credential is restricted to the current principal, organization and registration;
+the fresh certificate is trusted only by the original test client. The fixture
+uses real SQLite and a stable-read transaction wrapper. It supplies no PostgreSQL
+qualification, actual popup click or external-chat approval. Original routes,
+connections, host tasks and runtime databases must close before new-only cleanup.
+It is outside automatic test discovery and has no automatic execution admission.
+Preparing or compiling this driver starts no worker and authorizes no model run.
+
 The initial public trial returned an unconfirmed training-start response and
 did not confirm original shutdown or root removal. Its consumed slot, failed
 evidence and retained files remain intact. The five-second transport/drain

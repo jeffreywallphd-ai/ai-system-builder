@@ -4417,6 +4417,16 @@ output. The 64-record/2-KiB bounds refuse overflow without replacing history.
 Unknown closure stays false; absent, partial or timed-out records grant no pass
 or retry authority. Diagnostic writes retain ADR49 cooperative filesystem trust.
 
+Both prospective host drivers share exact original Model/Dataset/plan-step and
+current-result assertions. Save retains a separate approval. Controlled workflow
+units supply no worker or model evidence. The Managed fixture binds its synthetic
+OIDC credential to the exact current principal, organization header/context and
+registration, uses loopback HTTPS and trusts its fresh certificate only in the
+original MCP client. It composes real SQLite with a stable-read transaction
+wrapper; that is not PostgreSQL isolation qualification. Its original routes,
+connections, background tasks and runtime databases must close before fresh-only
+cleanup can be reported. No automatic check executes this Managed fixture.
+
 The enable switch grants no authorization. The actual fixed Desktop check is
 explicit-only and requires separate reviewed current-source admission before model effects.
 Inert unit/types checks do not qualify model execution, an actual approval popup,
