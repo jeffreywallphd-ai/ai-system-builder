@@ -3571,6 +3571,31 @@
           "These software fixes did not run a model, score answers, download models, run full-system tests or clean older test files."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d765b164f9cf3b3a231b1ab5065f4f27551fdf4565312f3cc9f2bde1e89d19b6",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The diagnostic now supplies the two private startup fields required by the Windows launcher.",
+          "The tests used the real boot message and Python decoder. Missing fields still fail.",
+          "No app worker or model ran. Cleanup of the earlier failed check is still unconfirmed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d1c57e6fb87b86b7773fe06707957c39b9e83e9819250e7bae3ed26cb6e495d4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test environment now keeps the Windows architecture information Python needs when its usual system query is unavailable.",
+          "The focused test fails without that information and passes with it.",
+          "The platform checks and secret filters stay in place. No worker or model started.",
+          "Actual startup, training and cleanup still need passing evidence."
+        ]
+      }
     }
   ]
 }
