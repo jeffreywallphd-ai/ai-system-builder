@@ -25,6 +25,18 @@ validation stays strict. The earlier failed diagnostic keeps its active marker
 and unconfirmed retirement/cleanup; this correction grants no repeat or physical
 qualification.
 
+The user separately approved one corrected launcher-only check after the earlier
+failure. Its additional `ASB_RUN_APPROVED_NATIVE_ACK_CHECK=1` switch is explicit
+and is not authority on its own. Current Source verification and separate effect
+review are still required. This path validates the exact three prior audit files
+and their hashes before writing a new permanent create-only start record in the
+same audit directory. It never deletes or resets either the old active marker or
+the new consumed record. Only one terminal result can be appended. A failed,
+interrupted, repeated or concurrent attempt cannot grant another run. No old
+runtime root or PID is inspected. The same pause/retirement workflow and resource
+limits apply. This approval grants no model, training or accuracy attempt, and no
+old retirement, protected aggregate capacity or parent qualification.
+
 The shared qualification environment preserves the existing Windows processor
 architecture fields. Python uses these fields when WMI is unavailable; omitting
 them can reject the platform check before native preparation. No architecture is

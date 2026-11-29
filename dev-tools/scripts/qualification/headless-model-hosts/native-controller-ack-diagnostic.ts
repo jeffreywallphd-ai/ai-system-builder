@@ -15,6 +15,14 @@ const unavailable = () => new Error("The original paused-controller diagnostic i
 function need(value: unknown): asserts value {if (value !== true) throw unavailable();}
 export const NATIVE_ACK_DIAGNOSTIC_LIMITS = Object.freeze({processMemoryBytes: 2 * 1024 ** 3,
   jobMemoryBytes: 2 * 1024 ** 3, maximumActiveProcesses: 4, maximumDurationMs: 60_000, observationMs: 5_000});
+/** Closed predecessor for the user's single corrected launcher-only check.
+ * These opaque audit identities confer no old retirement or model authority. */
+export const NATIVE_ACK_APPROVED_PREDECESSOR = Object.freeze({
+  runId: "f8401a63bd9442ad99b3c6ff551bb247",
+  receiptDigest: "7636b3ca97892f8ffbd8060d0008b30e3bf4d464d71b41ebd2662c82085b4f7a",
+  startSha256: "8ab7d7376d53fc9f9984ef1eac2a79f549ca481d3a9978459078da1495923616",
+  resultSha256: "1db9ce0629281aee28a65ef97e0a513be2fe20b7b69a2365490321735a96a97b",
+});
 const directoryName = "headless-native-controller-ack";
 type Stage = "preparation" | "retirement" | "cleanup" | "complete";
 type ErrorKind = "Error" | "TypeError" | "RangeError";
@@ -29,6 +37,7 @@ function kind(error: unknown): ErrorKind {
 
 export function requireNativeAckDiagnostic(environment: NodeJS.ProcessEnv, argv: readonly string[]) {
   need(argv.length === 2 && environment.ASB_RUN_NATIVE_CONTROLLER_ACK_DIAGNOSTIC === "1");
+  need(environment.ASB_RUN_APPROVED_NATIVE_ACK_CHECK === undefined || environment.ASB_RUN_APPROVED_NATIVE_ACK_CHECK === "1");
 }
 
 /** Direct preparation bypasses the supervisor that normally supplies these
@@ -154,6 +163,44 @@ export async function prepareNativeAckRecords(repository: string) {
   }});
 }
 
+/** The user approved one fresh check while the known old failure stays unknown.
+ * Keep its active marker intact. The new start marker is NEVER deleted/rearmed. */
+export async function prepareApprovedNativeAckRecords(repository: string) {
+  await plainDirectory(repository); await plainDirectory(path.join(repository, ".local-codex"));
+  const directory = path.join(repository, ".local-codex", directoryName), identity = await plainDirectory(directory);
+  const prior = NATIVE_ACK_APPROVED_PREDECESSOR;
+  const expected = new Map([["active.json", prior.startSha256], [prior.runId + ".started.json", prior.startSha256],
+    [prior.runId + ".result.json", prior.resultSha256]]);
+  const startedName = "approved-check-1.started.json", resultName = "approved-check-1.result.json";
+  const sameDirectory = async () => {
+    const current = await plainDirectory(directory); need(current.dev === identity.dev && current.ino === identity.ino);
+  };
+  const checkPrior = async (extra: readonly string[]) => {
+    await sameDirectory(); const entries = await readdir(directory), allowed = new Set([...expected.keys(), ...extra]);
+    need(entries.length === allowed.size && entries.every(name => allowed.has(name)));
+    for (const [name, sha] of expected) need(createHash("sha256").update(await boundedFile(path.join(directory, name), 4096)).digest("hex") === sha);
+    await sameDirectory();
+  };
+  await checkPrior([]);
+  const start = path.join(directory, startedName), bytes = await writeNew(start, {
+    schema_version: "native-controller-approved-check-start-v1", runId: randomUUID().replace(/-/g, ""),
+    authorityRef: "user-approved-one-guarded-launcher-only-check-20261129", priorReceiptDigest: prior.receiptDigest,
+    limits: NATIVE_ACK_DIAGNOSTIC_LIMITS,
+  });
+  const startIdentity = await lstat(start, {bigint: true});
+  await checkPrior([startedName]);
+  let recorded = false;
+  return Object.freeze({async finish(raw: unknown) {
+    need(!recorded); const result = checkedNativeAckObservation(raw); recorded = true;
+    await checkPrior([startedName]);
+    const current = await lstat(start, {bigint: true});
+    need(current.dev === startIdentity.dev && current.ino === startIdentity.ino && (await boundedFile(start, 4096)).equals(bytes));
+    await writeNew(path.join(directory, resultName), result);
+    // Retain BOTH old admission and the new consumed marker, even on success.
+    return result;
+  }});
+}
+
 async function main() {
   requireNativeAckDiagnostic(process.env, process.argv); need(process.platform === "win32" && process.arch === "x64");
   const repository = await realpath(path.resolve(".")), command = process.env.ASB_HEADLESS_TRAINING_TEST_PYTHON;
@@ -166,7 +213,8 @@ async function main() {
   need(!!resources && Object.entries(NATIVE_ACK_DIAGNOSTIC_LIMITS).every(([key, value]) =>
     resources.workerProfile[key as keyof typeof resources.workerProfile] === value));
   const boundary = await publicModelHostTemporaryParent(process.env.LOCALAPPDATA);
-  const records = await prepareNativeAckRecords(repository);
+  const records = process.env.ASB_RUN_APPROVED_NATIVE_ACK_CHECK === "1" ?
+    await prepareApprovedNativeAckRecords(repository) : await prepareNativeAckRecords(repository);
   let root: string | undefined, identity: BigIntStats | undefined, owner: ManagedOriginalPythonWorker | undefined;
   let observation: Readonly<ControllerObservation> | undefined, freshRootRemoved = false;
   try {

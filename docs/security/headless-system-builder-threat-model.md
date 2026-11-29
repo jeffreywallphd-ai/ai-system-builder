@@ -36,6 +36,19 @@ It records only constructor acceptance, without paths, machine identifiers or
 native errors. DLL binding is not launch, shutdown, storage or model qualification;
 earlier failed evidence and unknown ownership remain unchanged.
 
+The user authorized one corrected paused-launcher check while the exact original
+failure remains unconfirmed. The additional explicit-only path requires all three
+known prior audit files with their original bounded raw digests before consuming
+a permanent fresh start record. Retain the old active marker, failure and new
+consumed record on every outcome. Recheck prior bytes and the original new marker
+identity before one create-only terminal result. Changed, missing, extra, linked,
+aliased, orphan, duplicate, concurrent or interrupted state cannot supply another
+admission. These cooperative records implement a finite developer permission,
+not a hostile-account fence or aggregate physical quota. Do not inspect or adopt
+old runtime roots or PIDs. Current Source/effect review, original pause/retirement
+owners and unchanged limits remain required. The approval supplies no model run,
+accuracy test, historical cleanup or parent pass.
+
 ## Original training acknowledgement deadline
 
 Disposition: `security-relevant`. The shared production resource mapper uses

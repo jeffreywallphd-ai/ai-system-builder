@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test, {type TestContext} from "node:test";
-import {lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile} from "node:fs/promises";
+import {link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {EventEmitter} from "node:events";
 import {execFileSync} from "node:child_process";
 import {PassThrough} from "node:stream";
 import {createWindowsOriginalWorkerLaunch} from "../../../../modules/adapters/runtime/python/supervisor/windowsOriginalWorkerLaunch";
-import {checkedNativeAckObservation, NATIVE_ACK_DIAGNOSTIC_LIMITS, observePausedController,
-  nativeAckDiagnosticEnvironment, prepareNativeAckRecords, requireNativeAckDiagnostic} from "./native-controller-ack-diagnostic";
+import {checkedNativeAckObservation, NATIVE_ACK_DIAGNOSTIC_LIMITS, NATIVE_ACK_APPROVED_PREDECESSOR, observePausedController,
+  nativeAckDiagnosticEnvironment, prepareApprovedNativeAckRecords, prepareNativeAckRecords, requireNativeAckDiagnostic} from "./native-controller-ack-diagnostic";
 
 const passed = () => ({schema_version: "native-controller-ack-observation-v1", status: "passed", stage: "complete",
   suspendedObserved: true, originalRetirementConfirmed: true, freshRootRemoved: true,
@@ -29,6 +29,9 @@ test("native admission is default off, argument-free and keeps conservative exis
   for (const value of [undefined, "0", "true", "yes"]) assert.throws(() => requireNativeAckDiagnostic({ASB_RUN_NATIVE_CONTROLLER_ACK_DIAGNOSTIC: value}, ["node", "fixed"]));
   assert.throws(() => requireNativeAckDiagnostic({ASB_RUN_NATIVE_CONTROLLER_ACK_DIAGNOSTIC: "1"}, ["node", "fixed", "another-command"]));
   requireNativeAckDiagnostic({ASB_RUN_NATIVE_CONTROLLER_ACK_DIAGNOSTIC: "1"}, ["node", "fixed"]);
+  requireNativeAckDiagnostic({ASB_RUN_NATIVE_CONTROLLER_ACK_DIAGNOSTIC: "1", ASB_RUN_APPROVED_NATIVE_ACK_CHECK: "1"}, ["node", "fixed"]);
+  for (const value of ["0", "true", "another-check"]) assert.throws(() => requireNativeAckDiagnostic({
+    ASB_RUN_NATIVE_CONTROLLER_ACK_DIAGNOSTIC: "1", ASB_RUN_APPROVED_NATIVE_ACK_CHECK: value}, ["node", "fixed"]));
   assert.ok(Object.isFrozen(NATIVE_ACK_DIAGNOSTIC_LIMITS));
   assert.deepEqual(NATIVE_ACK_DIAGNOSTIC_LIMITS, {processMemoryBytes: 2 * 1024 ** 3, jobMemoryBytes: 2 * 1024 ** 3,
     maximumActiveProcesses: 4, maximumDurationMs: 60_000, observationMs: 5_000});
@@ -200,4 +203,82 @@ test("orphan, malformed and excessive history refuse without changing existing r
     assert.deepEqual((await readdir(f.directory)).sort(), names);
     assert.ok(!names.includes("active.json"));
   }
+});
+
+async function retainedFailure(t: TestContext) {
+  const f = await fixture(t); await mkdir(f.directory);
+  const prior = NATIVE_ACK_APPROVED_PREDECESSOR;
+  const begun = {schema_version: "native-controller-ack-start-v1", runId: prior.runId, limits: NATIVE_ACK_DIAGNOSTIC_LIMITS};
+  const failed = {schema_version: "native-controller-ack-observation-v1", stage: "preparation", suspendedObserved: false,
+    originalRetirementConfirmed: false, errorKind: "Error", status: "failed", freshRootRemoved: false, applicationResumed: false, modelLoaded: false};
+  for (const [name, value] of [["active.json", begun], [prior.runId + ".started.json", begun], [prior.runId + ".result.json", failed]] as const)
+    await writeFile(path.join(f.directory, name), JSON.stringify(value) + "\n", {flag: "wx"});
+  const names = await readdir(f.directory), before = new Map(await Promise.all(names.map(async name => [name, await readFile(path.join(f.directory, name))] as const)));
+  return {...f, before, async unchanged() {
+    for (const [name, bytes] of before) assert.ok((await readFile(path.join(f.directory, name))).equals(bytes));
+  }};
+}
+
+test("the single approved check retains the exact old unknown records and its own consumed marker after success", async t => {
+  const f = await retainedFailure(t), record = await prepareApprovedNativeAckRecords(f.root);
+  assert.equal((await readdir(f.directory)).length, 4);
+  assert.equal((await record.finish(passed())).status, "passed");
+  await f.unchanged(); assert.equal((await readdir(f.directory)).length, 5);
+  assert.ok((await readdir(f.directory)).includes("active.json"));
+  assert.ok((await readdir(f.directory)).includes("approved-check-1.started.json"));
+  await assert.rejects(() => record.finish(passed()));
+  await assert.rejects(() => prepareApprovedNativeAckRecords(f.root));
+  await assert.rejects(() => prepareNativeAckRecords(f.root));
+});
+
+test("failure, interruption and concurrent admission never rearm the approved check", async t => {
+  for (const finish of [false, true]) {
+    const f = await retainedFailure(t), first = await prepareApprovedNativeAckRecords(f.root);
+    if (finish) await first.finish({...passed(), status: "failed", stage: "preparation", suspendedObserved: false,
+      originalRetirementConfirmed: false, freshRootRemoved: false, errorKind: "Error"});
+    await assert.rejects(() => prepareApprovedNativeAckRecords(f.root)); await f.unchanged();
+  }
+  const f = await retainedFailure(t);
+  const concurrent = await Promise.allSettled([prepareApprovedNativeAckRecords(f.root), prepareApprovedNativeAckRecords(f.root)]);
+  assert.equal(concurrent.filter(row => row.status === "fulfilled").length, 1);
+  await f.unchanged();
+});
+
+test("changed, missing, extra and orphan prior records refuse before the new permission is consumed", async t => {
+  for (const variant of ["changed", "missing", "extra", "orphan"] as const) {
+    const f = await retainedFailure(t), failed = path.join(f.directory, NATIVE_ACK_APPROVED_PREDECESSOR.runId + ".result.json");
+    if (variant === "changed") await writeFile(failed, JSON.stringify(passed()) + "\n");
+    if (variant === "missing") await rm(failed);
+    if (variant === "extra") await writeFile(path.join(f.directory, "foreign.json"), "{}");
+    if (variant === "orphan") await writeFile(path.join(f.directory, "approved-check-1.result.json"), JSON.stringify(passed()));
+    const names = (await readdir(f.directory)).sort();
+    await assert.rejects(() => prepareApprovedNativeAckRecords(f.root));
+    assert.deepEqual((await readdir(f.directory)).sort(), names);
+    assert.ok(!names.includes("approved-check-1.started.json"));
+  }
+});
+
+test("replaced new marker or changed prior evidence cannot publish a terminal result", async t => {
+  for (const variant of ["marker", "prior"] as const) {
+    const f = await retainedFailure(t), record = await prepareApprovedNativeAckRecords(f.root);
+    const marker = path.join(f.directory, "approved-check-1.started.json");
+    if (variant === "marker") {
+      const bytes = await readFile(marker); await rename(marker, path.join(f.root, "retained-original-marker"));
+      await writeFile(marker, bytes, {flag: "wx"});
+    } else await writeFile(path.join(f.directory, "active.json"), "{}");
+    await assert.rejects(() => record.finish(passed()));
+    assert.ok(!(await readdir(f.directory)).includes("approved-check-1.result.json"));
+    assert.ok((await readdir(f.directory)).includes("approved-check-1.started.json"));
+  }
+});
+
+test("linked predecessor files and an aliased audit directory refuse before consumption", async t => {
+  const linked = await retainedFailure(t), failed = NATIVE_ACK_APPROVED_PREDECESSOR.runId + ".result.json";
+  await link(path.join(linked.directory, failed), path.join(linked.root, "synthetic-second-link"));
+  await assert.rejects(() => prepareApprovedNativeAckRecords(linked.root));
+  assert.ok(!(await readdir(linked.directory)).includes("approved-check-1.started.json"));
+  const aliased = await retainedFailure(t), retained = path.join(aliased.root, "synthetic-retained-audit");
+  await rename(aliased.directory, retained); await symlink(retained, aliased.directory, process.platform === "win32" ? "junction" : "dir");
+  await assert.rejects(() => prepareApprovedNativeAckRecords(aliased.root));
+  assert.ok(!(await readdir(retained)).includes("approved-check-1.started.json"));
 });
