@@ -532,7 +532,7 @@ describe("createPythonRuntimeSupervisor", () => {
   });
 });
 import assert from "node:assert/strict";
-import { createPythonRuntimeStartupDiagnostics } from "../pythonRuntimeStartupDiagnostics";
+import { createPythonRuntimeStartupDiagnostics, type PythonStartupEvent } from "../pythonRuntimeStartupDiagnostics";
 
 it("binds coalesced and retried starts to actual tokens and preserves preparation failure", async () => {
   const diagnostics = createPythonRuntimeStartupDiagnostics();
@@ -1016,4 +1016,123 @@ it("local startup profiles reject malformed limits, roots and accessor metadata 
     if (mode === "getter") Object.defineProperty(raw, "stagingRoot", {enumerable: true, get() {hooks++; throw Error("must not run");}});
     assert.throws(() => createBoundedLocalTrainingStartupProfile(raw)); assert.equal(hooks, 0);
   }
+});
+
+describe("installed-only verification failure diagnostics", () => {
+  function harness(verify?: () => Promise<boolean>, observer?: (event: PythonStartupEvent) => unknown) {
+    const diagnostics = createPythonRuntimeStartupDiagnostics(), events: PythonStartupEvent[] = [];
+    const child = createMockChildProcess();
+    const counts = { verifies: 0, installs: 0, launchPreparations: 0, spawns: 0, health: 0 };
+    const supervisor = createPythonRuntimeSupervisor({command: "synthetic-unlaunched-python",
+      verifyRuntimeEnvironment: verify ? async () => {counts.verifies++; return verify();} : undefined,
+      async prepareRuntimeEnvironment() {counts.installs++;},
+      async prepareLaunchEnvironment() {counts.launchPreparations++;},
+      runtimeClient: {async getHealthStatus() {
+        counts.health++;
+        if (!counts.spawns) throw Error("Synthetic not-ready response.");
+        return {healthy: true, status: {runtimeId: "synthetic-runtime", status: "ready" as const}};
+      }},
+      spawnImplementation: (() => {counts.spawns++; return child as any;}) as never,
+      onStartupEvent(event) {events.push(event); diagnostics.event(event); return observer?.(event);},
+      startupTimeoutMs: 100, healthCheckIntervalMs: 1});
+    return {supervisor, diagnostics, events, counts};
+  }
+
+  it("reports one safe original failure for false and throwing verifiers without effects", async () => {
+    for (const verify of [async () => false, async () => {throw Error("synthetic-private-verifier-detail");}]) {
+      const f = harness(verify);
+      await assert.rejects(f.supervisor.startWithoutInstalling!(), /verification is unavailable/);
+      assert.deepEqual(f.counts, {verifies: 1, installs: 0, launchPreparations: 0, spawns: 0, health: 0});
+      assert.deepEqual(f.diagnostics.read(), {schemaVersion: "1", attempt: 1, outcome: "failed", phase: "worker",
+        reason: "verification-failed", dependencies: [], stages: []});
+      assert.equal(f.events.filter(event => event.type === "begin").length, 1);
+      assert.ok(!JSON.stringify(f.diagnostics.read()).includes("synthetic-private-verifier-detail"));
+      assert.equal(f.supervisor.getStatus(), "stopped", "Diagnostics do not change the original runtime state.");
+    }
+    const missing = harness();
+    await assert.rejects(missing.supervisor.startWithoutInstalling!(), /verification is unavailable/);
+    assert.equal(missing.events.length, 0); assert.equal(missing.diagnostics.read().outcome, "not-observed");
+  });
+
+  it("coalesces the refused probe and ignores its diagnostic token on a later successful start", async () => {
+    let release!: () => void, succeeds = false;
+    const gate = new Promise<void>(resolve => {release = resolve;});
+    const f = harness(async () => {await gate; return succeeds;});
+    const first = f.supervisor.startWithoutInstalling!(), joined = f.supervisor.startWithoutInstalling!();
+    release();
+    assert.ok((await Promise.allSettled([first, joined])).every(result => result.status === "rejected"));
+    assert.equal(f.counts.verifies, 1); assert.equal(f.diagnostics.read().attempt, 1);
+    const old = f.events[0]!.token; succeeds = true;
+    try {
+      await f.supervisor.startWithoutInstalling!();
+      const ready = f.diagnostics.read(); assert.equal(ready.attempt, 2); assert.equal(ready.outcome, "ready");
+      f.diagnostics.event({token: old, type: "verification-failed"});
+      f.diagnostics.environment(old, {pythonVersion: "3.99.0"});
+      assert.deepEqual(f.diagnostics.read(), ready);
+      succeeds = false;
+      await assert.rejects(f.supervisor.startWithoutInstalling!(), /verification is unavailable/);
+      assert.deepEqual(f.diagnostics.read(), ready, "A refused request cannot replace the live worker's report.");
+      assert.equal(f.counts.spawns, 1);
+    } finally {await f.supervisor.stop();}
+  });
+
+  it("keeps admission withdrawal and Stop ahead of any verification diagnostic or launch", async () => {
+    for (const boundary of ["before", "after"] as const) {
+      let allowed = boundary !== "before";
+      const f = harness(async () => {allowed = false; return false;});
+      await assert.rejects(f.supervisor.startWithoutInstalling!({assertCurrent() {}, async assertAllowed() {
+        if (!allowed) throw Error("Synthetic original permission ended.");
+      }}));
+      assert.equal(f.counts.verifies, boundary === "before" ? 0 : 1);
+      assert.equal(f.events.length, 0); assert.equal(f.counts.spawns, 0);
+    }
+    let entered!: () => void, release!: () => void;
+    const started = new Promise<void>(resolve => {entered = resolve;});
+    const gate = new Promise<void>(resolve => {release = resolve;});
+    const f = harness(async () => {entered(); await gate; return false;});
+    const start = f.supervisor.startWithoutInstalling!(); await started;
+    await f.supervisor.stop(); release(); await assert.rejects(start, /startup was stopped/);
+    assert.equal(f.events.length, 0); assert.equal(f.counts.spawns, 0);
+    assert.equal(f.diagnostics.read().outcome, "not-observed");
+  });
+
+  it("rechecks the caller continuation when Stop or withdrawal follows the awaited permission check", async () => {
+    for (const mode of ["stop", "withdrawal"] as const) {
+      let verified = false, checks = 0, lost = false, scheduled = false, stopped: Promise<void> | undefined;
+      const f = harness(async () => {verified = true; return false;});
+      await assert.rejects(f.supervisor.startWithoutInstalling!({
+        assertCurrent() {
+          if (lost) throw Error("Synthetic originating request ended.");
+          // The post-verifier allowed() checks its caller, the captured grant
+          // around its await, then its caller again. Queue after that last
+          // check, before the supervisor's awaited continuation resumes.
+          if (verified && ++checks === 4) {
+            scheduled = true;
+            queueMicrotask(() => {if (mode === "stop") stopped = f.supervisor.stop(); else lost = true;});
+          }
+        }, async assertAllowed() {},
+      }));
+      if (stopped) await stopped;
+      assert.ok(scheduled); assert.equal(f.events.length, 0);
+      assert.equal(f.counts.spawns, 0); assert.equal(f.diagnostics.read().outcome, "not-observed");
+    }
+  });
+
+  it("isolates failing observers and preserves retirement when an observer stops the refused attempt", async () => {
+    const failures = harness(async () => false, event => {
+      if (event.type === "begin") throw Error("Synthetic diagnostic sink failure.");
+      return Promise.reject(Error("Synthetic diagnostic sink rejection."));
+    });
+    await assert.rejects(failures.supervisor.startWithoutInstalling!(), /verification is unavailable/);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(failures.diagnostics.read().reason, "verification-failed"); assert.equal(failures.counts.spawns, 0);
+    let stopped: Promise<void> | undefined;
+    const reentrant = harness(async () => false, event => {
+      if (event.type === "begin") stopped = reentrant.supervisor.stop();
+    });
+    await assert.rejects(reentrant.supervisor.startWithoutInstalling!(), /verification is unavailable/);
+    assert.ok(stopped); await stopped;
+    assert.equal(reentrant.diagnostics.read().outcome, "retired");
+    assert.equal(reentrant.counts.spawns, 0); assert.equal(reentrant.supervisor.getStatus(), "stopped");
+  });
 });

@@ -513,6 +513,20 @@ DETERMINISTIC_SUPPORT_SCOPE = (
     "dev-tools/helpers/control_plane/catalog.py",
     "dev-tools/helpers/tests/test_control_plane_focused.py",
 )
+STARTUP_DIAGNOSTIC_CODE = (
+    "modules/adapters/runtime/python/pythonRuntimeStartupDiagnostics.ts",
+    "modules/adapters/runtime/python/supervisor/createPythonRuntimeSupervisor.ts",
+)
+STARTUP_DIAGNOSTIC_ROUTING = (
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_training_runtime.py",
+)
+STARTUP_DIAGNOSTIC_SCOPE = STARTUP_DIAGNOSTIC_CODE + STARTUP_DIAGNOSTIC_ROUTING + (
+    "modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts",
+    "modules/adapters/runtime/python/tests/pythonRuntimeStartupDiagnostics.unit.test.ts",
+    "modules/adapters/runtime/python/README.md",
+)
+
 FOCUSED_PACKAGE_CONTEXT_CORE = (
     "dev-tools/helpers/run_focused_checks.py",
     "dev-tools/helpers/control_plane/catalog.py",
@@ -4260,6 +4274,8 @@ PUBLISHED_FORM_CHECKS = {
         # Registry-only edits retain the primary ownership profile's coverage
         # contract, including fallback when its declared source map is damaged.
         "automatic_sources": (
+            "modules/adapters/runtime/python/pythonRuntimeStartupDiagnostics.ts",
+            "modules/adapters/runtime/python/tests/pythonRuntimeStartupDiagnostics.unit.test.ts",
             "modules/application/ports/runtime/runtime-task-registry.port.ts",
             "modules/application/ports/runtime/python-runtime.port.ts",
             "modules/adapters/runtime/python/tests/createPythonRuntimeAdapterFoundation.unit.test.ts",
@@ -4273,6 +4289,8 @@ PUBLISHED_FORM_CHECKS = {
             "modules/adapters/runtime/python/supervisor/windowsOriginalWorkerLaunch.ts",
         ),
         "automatic_required_files": (
+            "modules/adapters/runtime/python/pythonRuntimeStartupDiagnostics.ts",
+            "modules/adapters/runtime/python/tests/pythonRuntimeStartupDiagnostics.unit.test.ts",
             "modules/adapters/runtime/python/supervisor/windowsOriginalWorkerLaunch.ts",
             "modules/adapters/runtime/python/worker/native/windows_original_worker_launch.py",
             "modules/adapters/runtime/python/tests/checkPythonRuntimeInstallation.unit.test.ts",
@@ -4282,6 +4300,8 @@ PUBLISHED_FORM_CHECKS = {
             "modules/adapters/runtime/tests/createRuntimeTaskRegistryRouter.unit.test.ts",
         ),
         "sources": (
+            "modules/adapters/runtime/python/pythonRuntimeStartupDiagnostics.ts",
+            "modules/adapters/runtime/python/tests/pythonRuntimeStartupDiagnostics.unit.test.ts",
             "modules/application/ports/runtime/runtime-task-registry.port.ts",
             "modules/application/ports/runtime/python-runtime.port.ts",
             "modules/adapters/runtime/python/createPythonRuntimePort.ts",
@@ -4300,7 +4320,8 @@ PUBLISHED_FORM_CHECKS = {
             "modules/adapters/runtime/python/README.md",
         ),
         "command": (
-            "--import", "tsx", "--test", "--",
+            "--import", "tsx", "--test", "--test-reporter=tap", "--",
+            "modules/adapters/runtime/python/tests/pythonRuntimeStartupDiagnostics.unit.test.ts",
             "modules/adapters/runtime/python/tests/checkPythonRuntimeInstallation.unit.test.ts",
             "modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts",
             "modules/adapters/runtime/python/tests/createPythonRuntimeTaskRegistryAdapter.unit.test.ts",
@@ -6878,6 +6899,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_native_controller_diagnostic.", "-k", "test_control_plane_focused."]
+    diagnostic_runtime = PUBLISHED_FORM_CHECKS["headless-context-existing-runtime"]
+    if (set(STARTUP_DIAGNOSTIC_CODE + STARTUP_DIAGNOSTIC_ROUTING) <= set(paths) <= set(STARTUP_DIAGNOSTIC_SCOPE)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": diagnostic_runtime["automatic_required_files"] + (
+                "dev-tools/helpers/tests/test_control_plane_headless_training_runtime.py",
+                "dev-tools/helpers/tests/test_control_plane_focused.py")})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_training_runtime.", "-k", "test_control_plane_focused."]
     if (set(FOCUSED_PACKAGE_CONTEXT_CORE) <= set(paths) <= set(FOCUSED_PACKAGE_CONTEXT_SCOPE)
             and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": FOCUSED_PACKAGE_CONTEXT_REQUIRED})):

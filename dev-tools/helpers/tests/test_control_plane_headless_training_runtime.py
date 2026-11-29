@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
@@ -188,6 +189,63 @@ class TrainingRuntimeRoutingTests(unittest.TestCase):
                     (before.st_dev, before.st_ino) != (after.st_dev, after.st_ino)):
                 raise RuntimeError("Owned seal route fixture changed; cleanup refused.")
             shutil.rmtree(directory)
+
+
+class StartupDiagnosticsRoutingTests(unittest.TestCase):
+    root = Path(__file__).resolve().parents[3]
+    source = "modules/adapters/runtime/python/pythonRuntimeStartupDiagnostics.ts"
+    unit = "modules/adapters/runtime/python/tests/pythonRuntimeStartupDiagnostics.unit.test.ts"
+    profile = "headless-context-existing-runtime"
+
+    def select(self, paths, required=('architecture',)):
+        return {row['id']: row for row in catalog.plan(self.root, paths, list(required), 'synthetic-startup-diagnostics')['selected']}
+
+    def test_actual_diagnostic_source_and_test_select_the_complete_runtime_owner_files(self):
+        for path in (self.source, self.unit):
+            rows = self.select([path]); command = rows[self.profile]['argv']
+            self.assertIn('--test-reporter=tap', command)
+            self.assertIn(self.unit, command)
+            self.assertIn('modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts', command)
+            self.assertIn('modules/adapters/runtime/python/tests/createPythonRuntimeAdapterFoundation.unit.test.ts', command)
+            self.assertNotIn('focused-tests', rows)
+            self.assertFalse(any(key.startswith(('completion-', 'headless-public-model-verification-')) for key in rows))
+
+    def test_missing_required_runtime_source_or_test_keeps_generic_fallback(self):
+        original = catalog._automatic_files_available
+        required = catalog.PUBLISHED_FORM_CHECKS[self.profile]['automatic_required_files']
+        for missing in required:
+            def available(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
+                rows = self.select([self.source]); self.assertNotIn(self.profile, rows); self.assertIn('focused-tests', rows)
+
+    def test_exact_routing_scope_runs_related_modules_but_mixed_or_explicit_generic_does_not(self):
+        core = list(catalog.STARTUP_DIAGNOSTIC_CODE + catalog.STARTUP_DIAGNOSTIC_ROUTING)
+        for paths in (core, list(catalog.STARTUP_DIAGNOSTIC_SCOPE)):
+            rows = self.select(paths, ('architecture', 'control-plane'))
+            self.assertEqual(rows['control-plane']['argv'][-4:], ['-k', 'test_control_plane_headless_training_runtime.',
+                                                                 '-k', 'test_control_plane_focused.'])
+            self.assertNotIn('focused-tests', rows)
+        for paths, required in [(core[:-1], ('control-plane',)),
+                (core + ['docs/unrelated.md'], ('control-plane',)),
+                (core + ['modules/adapters/runtime/python/unowned.ts'], ('control-plane',)),
+                (core, ('control-plane', 'focused-tests'))]:
+            with self.subTest(paths=paths, required=required):
+                self.assertNotIn('test_control_plane_headless_training_runtime.', self.select(paths, required)['control-plane']['argv'])
+        original = catalog._automatic_files_available
+        def missing_controller(root, check):
+            return False if 'dev-tools/helpers/tests/test_control_plane_focused.py' in check.get('automatic_required_files', ()) else original(root, check)
+        with patch.object(catalog, '_automatic_files_available', side_effect=missing_controller):
+            self.assertNotIn('test_control_plane_headless_training_runtime.', self.select(core, ('control-plane',))['control-plane']['argv'])
+
+    def test_registered_runtime_command_executes_actual_diagnostic_and_handoff_assertions(self):
+        command = self.select([self.source])[self.profile]['argv']
+        result = subprocess.run(command, cwd=self.root, text=True, capture_output=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout[-5000:] + result.stderr[-2000:])
+        self.assertIn('reports one safe original failure for false and throwing verifiers without effects', result.stdout)
+        self.assertIn('rechecks the caller continuation when Stop or withdrawal follows the awaited permission check', result.stdout)
+        self.assertIn('startup facts belong to actual tokens and specific failure survives generic settlement', result.stdout)
+        self.assertIn('# fail 0', result.stdout)
 
 
 if __name__ == "__main__": unittest.main()

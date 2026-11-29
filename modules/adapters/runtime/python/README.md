@@ -1,5 +1,28 @@
 # Python runtime adapter
 
+## Installed-runtime verification diagnostics
+
+A fresh installed-only request that fails its existing environment verifier
+records the fixed `worker` / `verification-failed` startup diagnostic. False and
+throwing verifiers use the same safe category. The raw exception, executable,
+arguments, environment and paths are not included. A missing verifier still
+refuses before an attempt, and active or attached worker diagnostics stay intact.
+
+This reports a refused request, not a launched worker or successful verification.
+Original admission and post-verifier permission checks run first. The caller
+rechecks currentness before publishing diagnostics, including queued withdrawal
+or Stop at the awaited handoff. Coalesced
+requests share the attempt; withdrawal and Stop cannot produce a successful
+report or a launch. Diagnostic observers remain passive. No installer fallback,
+retry, retirement, cleanup or model qualification is granted by this report.
+
+The existing runtime feature check executes the complete diagnostic, supervisor,
+foundation, registry and router unit files. Missing support, unknown changes and
+explicit generic requests retain broad coverage. The exact diagnostic routing
+change also runs the related controller and collector regression modules. These
+are software checks with inert runtime fixtures, not physical model qualification.
+The Node profile fixes its reporter to TAP for consistent machine-readable results.
+
 ## Desktop application resource policy
 
 Desktop supplies only a bounded-training worker profile from its original

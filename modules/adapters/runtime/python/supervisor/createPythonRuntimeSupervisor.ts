@@ -639,7 +639,17 @@ export function createPythonRuntimeSupervisor(
         try { verified = await verifyRuntimeEnvironment!({command: resolveCommand(), args: Object.freeze(resolveArgs()),
           cwd: workingDirectory, env: { ...runtimeEnvironment }}); } catch { /* Closed refusal, without private probe output. */ }
         await allowed();
-        if (verified !== true) throw new Error("Installed Python runtime verification is unavailable.");
+        if (verified !== true) {
+          assertCurrent();
+          // This original request failed before launch. Record only its fixed
+          // refusal category; never replace an existing worker's diagnostics.
+          if (!childProcess && !managedWorker && !attachedToExistingRuntime) {
+            operationToken = startupToken = {};
+            observeStartup("begin", operationToken);
+            observeStartup("verification-failed", operationToken);
+          }
+          throw new Error("Installed Python runtime verification is unavailable.");
+        }
       }
       if ((childProcess || managedWorker) && status === "failed") throw new Error("Python runtime startup failed; stop the owned process before retrying.");
       if ((childProcess || managedWorker) && status !== "stopped") {

@@ -9,7 +9,7 @@ export interface PythonStartupEnvironmentFacts {
 }
 export interface PythonStartupEvent {
   readonly token: object;
-  readonly type: "begin" | "launch" | "health" | "ready" | "failed" | "retired" | "unavailable";
+  readonly type: "begin" | "launch" | "health" | "ready" | "failed" | "retired" | "unavailable" | "verification-failed";
 }
 export function createPythonRuntimeStartupDiagnostics() {
   let owner: object | undefined;
@@ -26,7 +26,8 @@ export function createPythonRuntimeStartupDiagnostics() {
       if (event.type === "retired") { if (report.outcome !== "failed") update({ outcome: "retired", reason: "attempt-retired" }); owner = undefined; return; }
       if (event.type === "unavailable") { update({ outcome: "failed", phase: "health", reason: "health-failed" }); return; }
       if (!active(event.token)) return;
-      if (event.type === "failed") update({ outcome: "failed", reason: report.phase === "launch" ? "launch-failed" : report.phase === "health" ? "health-failed" : "startup-failed" });
+      if (event.type === "verification-failed") update({ outcome: "failed", phase: "worker", reason: "verification-failed" });
+      else if (event.type === "failed") update({ outcome: "failed", reason: report.phase === "launch" ? "launch-failed" : report.phase === "health" ? "health-failed" : "startup-failed" });
       else if (event.type === "ready") update({ outcome: "ready", reason: "none" });
       else update({ phase: event.type });
     },
