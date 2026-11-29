@@ -12,8 +12,18 @@ profile with the existing five-second acknowledgement ceiling.
 The physical `headless-native-controller-ack` check is explicit-only. Its enable
 flag is an accidental-execution guard, not authority. Obtain current Source
 verification, separate review and a scoped actual execution review first. The
-unit/types/controller routing profiles use inert owners and synthetic files only.
-They cannot start a native process or spend/rearm any model verification slot.
+unit profile uses inert owners and synthetic files. One bounded, isolated Python
+subprocess imports only the shipped standard-library boot decoder and checks the
+real Node boot message, including refusal of missing private startup fields. It
+does not construct a native owner, call WinAPI or start the application worker.
+These profiles cannot spend or rearm a model verification slot.
+
+Direct controller preparation supplies fresh private authentication and startup
+proof values because it bypasses the supervisor that normally creates them. The
+values are not inherited, logged or stored in observations. The original boot
+validation stays strict. The earlier failed diagnostic keeps its active marker
+and unconfirmed retirement/cleanup; this correction grants no repeat or physical
+qualification.
 
 The bounded audit namespace keeps create-only start/result records and one
 exclusive current marker. Unknown retirement keeps the marker and fresh root;

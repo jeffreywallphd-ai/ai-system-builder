@@ -15,6 +15,17 @@ raw fields and false success deny. Earlier model/runtime trees and the spent
 model grant remain untouched. This supplies no hostile same-account fence,
 protected aggregate capacity, historical cleanup or parent qualification.
 
+Direct diagnostic preparation bypasses the supervisor's boot assembly. Generate
+independent private random startup proof and authentication fields after the
+existing environment allowlist; do not inherit, print or persist these fields.
+The Python consumer's exact boot validation remains unchanged. A focused
+cross-language test captures the real Node boot with an inert controller and
+passes it through the shipped decoder in a bounded isolated standard-library
+interpreter. Missing private fields must still reject. No native owner, WinAPI,
+worker entry, network or model runs in that parser check. The prior physical
+diagnostic failure, active marker and unknown original closure remain intact;
+the correction grants neither a repeat nor physical qualification.
+
 ## Original training acknowledgement deadline
 
 Disposition: `security-relevant`. The shared production resource mapper uses

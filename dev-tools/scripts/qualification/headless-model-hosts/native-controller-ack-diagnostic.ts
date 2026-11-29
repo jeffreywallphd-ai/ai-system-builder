@@ -1,5 +1,5 @@
 /** Explicit developer diagnostic. It never resumes the application process. */
-import {createHash, randomUUID} from "node:crypto";
+import {createHash, randomBytes, randomUUID} from "node:crypto";
 import {lstat, mkdir, mkdtemp, open, readdir, realpath, rmdir, unlink} from "node:fs/promises";
 import path from "node:path";
 import {types} from "node:util";
@@ -29,6 +29,17 @@ function kind(error: unknown): ErrorKind {
 
 export function requireNativeAckDiagnostic(environment: NodeJS.ProcessEnv, argv: readonly string[]) {
   need(argv.length === 2 && environment.ASB_RUN_NATIVE_CONTROLLER_ACK_DIAGNOSTIC === "1");
+}
+
+/** Direct preparation bypasses the supervisor that normally supplies these
+ * private boot fields. Never inherit their values from the parent process. */
+export function nativeAckDiagnosticEnvironment(base: NodeJS.ProcessEnv, root: string): Readonly<NodeJS.ProcessEnv> {
+  const environment = publicModelHostEnvironment(base, root, 43111);
+  delete environment.ASB_HEADLESS_TRAINING_TEST_INPUT;
+  delete environment.ASB_RUN_PUBLIC_MODEL_HOST_QUALIFICATION;
+  environment.PYTHON_RUNTIME_STARTUP_PROOF = randomBytes(32).toString("hex");
+  environment.PYTHON_RUNTIME_AUTH_TOKEN = randomBytes(32).toString("hex");
+  return Object.freeze(environment);
 }
 
 /** Capture the exact original facade before any wait. There is no resume capability. */
@@ -160,8 +171,7 @@ async function main() {
   let observation: Readonly<ControllerObservation> | undefined, freshRootRemoved = false;
   try {
     root = await realpath(await mkdtemp(path.join(boundary, "aisb-native-ack-"))); identity = await lstat(root, {bigint: true});
-    const environment = publicModelHostEnvironment(process.env, root, 43111);
-    delete environment.ASB_HEADLESS_TRAINING_TEST_INPUT; delete environment.ASB_RUN_PUBLIC_MODEL_HOST_QUALIFICATION;
+    const environment = nativeAckDiagnosticEnvironment(process.env, root);
     owner = createWindowsOriginalWorkerLaunch({command, cwd: await realpath(path.resolve("modules/adapters/runtime/python/worker")),
       environment, profile: resources.workerProfile, assertHostCurrent() {}});
     // The private original owner has a resume method. The diagnostic receives
