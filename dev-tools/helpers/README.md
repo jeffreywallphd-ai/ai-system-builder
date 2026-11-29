@@ -2,6 +2,11 @@
 
 # Contributor helpers
 
+Focused Python unit tests with relative imports run by their exact qualified
+module from the repository root. Standalone discovery and pytest selection keep
+their existing behavior. Invalid package paths fail; no tests are skipped to
+recover package context. See [collection rules](../../docs/diagnostics/contributor-helper-loops.md#python-test-collection).
+
 Planned tasks and execution Work have separate identities. The optional
 `development-work-v2` spec binds exact task/story/definition/ownership hashes
 without changing the existing increment binding or old v1 specs. Adopted governed

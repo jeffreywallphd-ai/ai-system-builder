@@ -513,6 +513,21 @@ DETERMINISTIC_SUPPORT_SCOPE = (
     "dev-tools/helpers/control_plane/catalog.py",
     "dev-tools/helpers/tests/test_control_plane_focused.py",
 )
+FOCUSED_PACKAGE_CONTEXT_CORE = (
+    "dev-tools/helpers/run_focused_checks.py",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
+FOCUSED_PACKAGE_CONTEXT_SCOPE = FOCUSED_PACKAGE_CONTEXT_CORE + (
+    "dev-tools/helpers/README.md", "docs/diagnostics/contributor-helper-loops.md",
+)
+FOCUSED_PACKAGE_CONTEXT_TESTS = (
+    "test_control_plane_focused.", "test_control_plane_model_training_worker.",
+    "test_control_plane_public_model_host_profile.", "test_control_plane_headless_training_runtime.",
+)
+FOCUSED_PACKAGE_CONTEXT_REQUIRED = FOCUSED_PACKAGE_CONTEXT_CORE + tuple(
+    "dev-tools/helpers/tests/" + name[:-1] + ".py" for name in FOCUSED_PACKAGE_CONTEXT_TESTS)
+
 MODEL_TRAINING_BOUND_SCOPE = (
     "dev-tools/helpers/control_plane/catalog.py",
     "dev-tools/helpers/tests/test_control_plane_focused.py",
@@ -6863,6 +6878,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_native_controller_diagnostic.", "-k", "test_control_plane_focused."]
+    if (set(FOCUSED_PACKAGE_CONTEXT_CORE) <= set(paths) <= set(FOCUSED_PACKAGE_CONTEXT_SCOPE)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": FOCUSED_PACKAGE_CONTEXT_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                *[part for name in FOCUSED_PACKAGE_CONTEXT_TESTS for part in ("-k", name)]]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

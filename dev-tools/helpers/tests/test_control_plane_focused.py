@@ -1,5 +1,7 @@
 """Source-owned mixed Python collection must execute tests, never skip a style."""
 from pathlib import Path
+import os
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -35,6 +37,43 @@ class FocusedPythonCollectionTests(unittest.TestCase):
     def test_class_based_unittest_keeps_original_discovery(self):
         name = self.put('modules/adapters/example/test_class.py', 'import unittest\nclass Cases(unittest.TestCase):\n    def test_value(self): pass\n')
         self.assertEqual(focused.python_test_command(self.root, name), [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'modules/adapters/example', '-p', 'test_class.py'])
+
+    def test_namespace_relative_imports_execute_whole_module_and_propagate_failure(self):
+        self.put('modules/adapters/example/helper.py', 'VALUE = 7\n')
+        self.put('modules/adapters/example/tests/sibling.py', 'VALUE = 5\n')
+        source = ('import unittest\nfrom ..helper import VALUE\n'
+                  'class Checks(unittest.TestCase):\n'
+                  '    def test_parent(self): self.assertEqual(VALUE, 7)\n'
+                  '    def test_sibling(self):\n'
+                  '        from .sibling import VALUE as sibling\n'
+                  '        self.assertEqual(sibling, 5)\n')
+        name = self.put('modules/adapters/example/tests/test_relative.py', source)
+        command = focused.python_test_command(self.root, name)
+        self.assertEqual(command, [sys.executable, '-B', '-m', 'unittest', 'modules.adapters.example.tests.test_relative'])
+        env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}
+        env.pop('PYTHONOPTIMIZE', None); env.pop('PYTHONPATH', None)
+        passed = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertIn('Ran 2 tests', passed.stderr)
+        self.put(name, source.replace('self.assertEqual(VALUE, 7)', 'self.assertEqual(VALUE, 8)'))
+        failed = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn('Ran 2 tests', failed.stderr); self.assertIn('failures=1', failed.stderr)
+
+    def test_nested_relative_import_also_keeps_package_context(self):
+        name = self.put('modules/adapters/example/test_nested.py',
+                        'import unittest\nclass Checks(unittest.TestCase):\n'
+                        '    def test_value(self):\n        from .helper import VALUE\n')
+        self.assertEqual(focused.python_test_command(self.root, name)[-1], 'modules.adapters.example.test_nested')
+
+    def test_unimportable_relative_test_paths_refuse_instead_of_losing_context(self):
+        from control_plane.contracts import ControlError
+        for name in ('dev-tools/helpers/tests/test_relative.py', 'modules/adapters/class/test_relative.py',
+                     'modules/adapters/example/test_relative.extra.py'):
+            self.put(name, 'import unittest\nfrom .helper import VALUE\nclass Checks(unittest.TestCase): pass\n')
+            with self.subTest(name=name), self.assertRaises(ControlError) as error:
+                focused.python_test_command(self.root, name)
+            self.assertEqual(error.exception.code, 'verification.unittest-package')
 
     def test_pytest_import_alone_does_not_switch_unittest_collection(self):
         name = self.put('modules/adapters/example/test_class.py', 'import pytest\nimport unittest\nclass Cases(unittest.TestCase):\n    def test_value(self): pass\n')
@@ -628,6 +667,38 @@ class FocusedPythonCollectionTests(unittest.TestCase):
             self.assertEqual(run.call_args.kwargs['env'], {'PYTHON': sys.executable, 'PYTEST_DISABLE_PLUGIN_AUTOLOAD': '1'})
             self.assertEqual(run.call_args.kwargs['timeout'], 630)
 
+
+
+class FocusedPackageContextRoutingTests(unittest.TestCase):
+    root = Path(__file__).resolve().parents[3]
+
+    def selected(self, paths, required=('control-plane',)):
+        return {row['id']: row for row in catalog.plan(self.root, paths, list(required), 'synthetic-package-context')['selected']}
+
+    def test_complete_known_scope_runs_all_related_modules_without_model_or_completion_checks(self):
+        expected = ['test_control_plane_focused.', 'test_control_plane_model_training_worker.',
+                    'test_control_plane_public_model_host_profile.', 'test_control_plane_headless_training_runtime.']
+        for paths in (list(catalog.FOCUSED_PACKAGE_CONTEXT_CORE), list(catalog.FOCUSED_PACKAGE_CONTEXT_SCOPE)):
+            checks = self.selected(paths)
+            command = checks['control-plane']['argv']
+            self.assertEqual(command[-8:], [part for name in expected for part in ('-k', name)])
+            self.assertEqual(checks['control-plane']['timeout'], 600)
+            self.assertFalse(any(name.startswith(('completion-', 'headless-public-model-verification-')) for name in checks))
+
+    def test_unknown_mixed_missing_shared_and_explicit_generic_keep_full_fallback(self):
+        core = list(catalog.FOCUSED_PACKAGE_CONTEXT_CORE)
+        for paths, required in [([], ('control-plane',)), (core[:-1], ('control-plane',)),
+                ([core[0]], ('control-plane',)), (core + ['docs/unrelated.md'], ('control-plane',)),
+                (core + ['modules/adapters/runtime/python/createPythonRuntimePort.ts'], ('control-plane',)),
+                (core, ('control-plane', 'focused-tests'))]:
+            with self.subTest(paths=paths, required=required):
+                self.assertNotIn('test_control_plane_public_model_host_profile.', self.selected(paths, required)['control-plane']['argv'])
+        original = catalog._automatic_files_available
+        for missing in catalog.FOCUSED_PACKAGE_CONTEXT_REQUIRED:
+            def available(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
+                self.assertNotIn('test_control_plane_public_model_host_profile.', self.selected(core)['control-plane']['argv'])
 
 
 class TokenUsageRoutingTests(unittest.TestCase):

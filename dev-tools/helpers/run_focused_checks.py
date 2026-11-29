@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ast
 import importlib.metadata
+import keyword
 import os
 import re
 import subprocess
@@ -75,6 +76,13 @@ def python_test_command(root, test):
         diagnostics = ["--maxfail=1"] if test == "modules/adapters/runtime/python/worker/tests/test_train_model_task.py" else []
         return [sys.executable, "-B", "-m", "pytest", "-c", "dev-tools/config/pytest-focused.ini",
                 "--noconftest", "-p", "no:cacheprovider", "-q", *diagnostics, "--", test]
+    if any(isinstance(node, ast.ImportFrom) and node.level > 0 for node in ast.walk(tree)):
+        # Discovery at the test directory imports a top-level module and loses
+        # the original namespace needed by relative imports, even inside tests.
+        parts = Path(test).with_suffix("").parts
+        if not parts or any(not part.isidentifier() or keyword.iskeyword(part) for part in parts):
+            refuse("verification.unittest-package", "Relative-import tests require an importable source-owned module path.")
+        return [sys.executable, "-B", "-m", "unittest", ".".join(parts)]
     return [sys.executable, "-B", "-m", "unittest", "discover", "-s", Path(test).parent.as_posix(), "-p", Path(test).name]
 
 

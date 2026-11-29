@@ -19,14 +19,24 @@ that skill, while generic snapshots, checks, and patch transport remain in
 
 ## Python test collection
 
-The focused helper keeps class-based `unittest` discovery and uses pytest for
-files with top-level test functions. This includes fixture-based files that do
+The focused helper keeps standalone class-based `unittest` discovery. Class-based
+files with relative imports run as their exact qualified module from the repository
+root, preserving namespace packages and parent/sibling imports. Invalid module
+paths fail explicitly. Both modes execute the whole selected file and retain
+failure exit codes. The helper uses pytest for files with top-level test functions.
+This includes fixture-based files that do
 not import pytest themselves. The constrained-JSON and Context AI tests require
 the explicit AI suite. The model-training task matrix requires its separate
 `dev-tools/scripts/testing/run-model-training-e2e.mjs` entry point and authorized
 model assets. All three files are excluded from generic focused checks and
 non-AI profiles. These exclusions are not test passes. An empty collection or
 failed test remains a failed check.
+
+The complete collector/catalog/test change scope runs its full related collector,
+training-worker, public-host-profile and runtime-controller regression modules.
+Missing core or required files, unknown or mixed changes, and an explicit generic
+test request keep the full control-plane fallback. Timeouts and model opt-ins do
+not change. This routing is feature verification, not runtime or roadmap closure.
 
 Install the developer test tools explicitly in the Python environment selected
 for verification. Use `dev-tools/helpers/requirements-tests.txt`: pytest and its
