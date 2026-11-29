@@ -3704,6 +3704,55 @@
           "The related server/browser checks and cleanup passed. No model or accuracy test ran."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a7b5aaa637a0d83410737ddf237e65457271b66fd96f8a3f6858f3608ee884bc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test runner now keeps each Python test in its correct package.",
+          "Related regression checks passed.",
+          "Test failures still fail the check, and other changes keep the existing broad checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "86f529d767ee061df49d455910fc406b9de08b240b2ed7ff0f669af40db46d57",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Startup reports now identify when the installed Python environment fails verification.",
+          "The report keeps private details out.",
+          "Tests cover Stop, permission changes, existing workers and failed diagnostic observers."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "eb4c9aafceecae2a21006c455168d7c1083d5fbaeb9a282a80f786c2a53a2815",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These results qualify the software changes and their unit tests.",
+          "Real model workflows and their cleanup still need qualification.",
+          "The accepted model accuracy tests stay closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cb817a6301b9f52c9269431f50c3dc1d02e878caaca23a08d6c987bd3a9bc65a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The approved launcher-only check is complete.",
+          "One more small training and Save test needs your separate approval in this chat.",
+          "It would reuse the existing test model. It would not download a model or score answer quality.",
+          "Earlier failures and unconfirmed cleanup stay recorded."
+        ]
+      }
     }
   ]
 }

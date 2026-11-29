@@ -1188,6 +1188,82 @@
         "This qualifies saved metadata and the related browser flow on the dedicated local Managed reference host. Other deployment profiles and real model download/training/text/current results/Save, model-worker resources or cleanup, Task79 and parent closure are outside this feature result. Accepted model accuracy stays closed.",
         "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions remain unchanged. This feature test and reporting grant no new model attempt, retry, publication or old-file action."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-focused-unittest-package-context-20261129-r2",
+      "work_criteria": [
+        "package-relative-unittest-executes",
+        "existing-collection-controls-preserved",
+        "focused-controller-coverage-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "d11f619ddbe305d72b011c3133fb4f8dd0ea9db42929f53ea46800c62ecae500",
+      "review_digest": "3ad5c9628ee474543c824762dcdd200c791a0962183e54701d4ab1b29d8fbc44",
+      "scope": "Class-based Python tests with relative imports now run in their exact source-owned package. Real namespace success/failure and the original worker unit checks passed. The exact collector routing ran its complete related regression modules; unknown, missing, mixed and explicit generic scopes retain full fallback. Existing bounds, controlled-model exclusions and failure semantics remain. No model or physical Native execution is qualified.",
+      "limitations": [
+        "Only source-level test-runner and startup diagnostics are qualified. Actual download/training/generated text/current results/Save, original model-worker resources and cleanup, Task79 and parent closure remain pending. Accepted model accuracy tests stay closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions are preserved. One further Tiny-model workflow approval has been requested but not received. The passed launcher-only check supplies no model test, retry, publication or old-file authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-focused-unittest-package-context-20261129-r2",
+      "work_criteria": [
+        "package-relative-unittest-executes",
+        "existing-collection-controls-preserved",
+        "focused-controller-coverage-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "d11f619ddbe305d72b011c3133fb4f8dd0ea9db42929f53ea46800c62ecae500",
+      "review_digest": "3ad5c9628ee474543c824762dcdd200c791a0962183e54701d4ab1b29d8fbc44",
+      "scope": "Class-based Python tests with relative imports now run in their exact source-owned package. Real namespace success/failure and the original worker unit checks passed. The exact collector routing ran its complete related regression modules; unknown, missing, mixed and explicit generic scopes retain full fallback. Existing bounds, controlled-model exclusions and failure semantics remain. No model or physical Native execution is qualified.",
+      "limitations": [
+        "Only source-level test-runner and startup diagnostics are qualified. Actual download/training/generated text/current results/Save, original model-worker resources and cleanup, Task79 and parent closure remain pending. Accepted model accuracy tests stay closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions are preserved. One further Tiny-model workflow approval has been requested but not received. The passed launcher-only check supplies no model test, retry, publication or old-file authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-installed-verification-diagnostics-20261129-r2",
+      "work_criteria": [
+        "fresh-verifier-refusal-observed",
+        "lifecycle-and-authority-preserved",
+        "diagnostics-source-test-coverage",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "7c74cbd3ff779b07d5fca062666c8fa925bf25275ad79309c463dc613346093b",
+      "review_digest": "933ca1c75e2ab5dd8e71c019cc1be5dd415c8a85e10a4da59e49c8fa5355272e",
+      "scope": "A refused fresh installed-runtime verification now records the existing worker/verification-failed category without private probe details. Original currentness is checked in the caller continuation before token publication. Actual supervisor/diagnostics/registry/foundation/router and routing tests cover coalescing, stale tokens, Stop, withdrawal, active workers and observer failures. No runtime authority, model execution or parent qualification is supplied.",
+      "limitations": [
+        "Only source-level test-runner and startup diagnostics are qualified. Actual download/training/generated text/current results/Save, original model-worker resources and cleanup, Task79 and parent closure remain pending. Accepted model accuracy tests stay closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions are preserved. One further Tiny-model workflow approval has been requested but not received. The passed launcher-only check supplies no model test, retry, publication or old-file authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-installed-verification-diagnostics-20261129-r2",
+      "work_criteria": [
+        "fresh-verifier-refusal-observed",
+        "lifecycle-and-authority-preserved",
+        "diagnostics-source-test-coverage",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "7c74cbd3ff779b07d5fca062666c8fa925bf25275ad79309c463dc613346093b",
+      "review_digest": "933ca1c75e2ab5dd8e71c019cc1be5dd415c8a85e10a4da59e49c8fa5355272e",
+      "scope": "A refused fresh installed-runtime verification now records the existing worker/verification-failed category without private probe details. Original currentness is checked in the caller continuation before token publication. Actual supervisor/diagnostics/registry/foundation/router and routing tests cover coalescing, stale tokens, Stop, withdrawal, active workers and observer failures. No runtime authority, model execution or parent qualification is supplied.",
+      "limitations": [
+        "Only source-level test-runner and startup diagnostics are qualified. Actual download/training/generated text/current results/Save, original model-worker resources and cleanup, Task79 and parent closure remain pending. Accepted model accuracy tests stay closed.",
+        "All earlier failed evidence, unknown old shutdown/cleanup and consumed launcher/model permissions are preserved. One further Tiny-model workflow approval has been requested but not received. The passed launcher-only check supplies no model test, retry, publication or old-file authority."
+      ]
     }
   ]
 }
