@@ -11,12 +11,13 @@ import { trainingPublicFixture } from "../../../../modules/hosts/shared/composit
 import { createLocalModelRegistryAdapter } from "../../../../modules/adapters/persistence/model";
 import { HEADLESS_TRAINING_RESOURCE_SETTINGS as keys } from "../../../../modules/contracts/settings";
 import { HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS } from "../../../../modules/contracts/headless";
-import { exercisePublicTrainingWorkflow } from "./public-training-workflow";
+import { createPublicTrainingRuntimeDiagnostics, exercisePublicTrainingWorkflow } from "./public-training-workflow";
 import { PUBLIC_MODEL_HOST_CPU_LIMITS as limits, PUBLIC_MODEL_HOST_WORKER_ARGS, closePublicModelHostFixture, publicModelHostEnvironment, publicModelHostTemporaryParent, preparePublicModelHostObservation,
-  readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage } from "./public-model-host-inputs";
+  readPinnedPublicModelHostInputs, requirePublicModelHostExecution, preparePublicTrainingRuntimeDiagnostic, type PublicModelHostStage } from "./public-model-host-inputs";
 
 let stage: PublicModelHostStage = "admission";
 let publicCode: string | undefined;
+let diagnostics: ReturnType<typeof createPublicTrainingRuntimeDiagnostics> | undefined;
 const facts = { originalShutdownConfirmed: false, freshFixtureRemoved: false, observations: 0, progressObservations: 0 };
 
 async function unusedPort() {
@@ -52,6 +53,8 @@ async function main() {
     const runtimeEnvironment = publicModelHostEnvironment(process.env, f.folder, port);
     for (const key of Object.keys(process.env)) if (!(key in runtimeEnvironment)) set(key);
     for (const [key, value] of Object.entries(runtimeEnvironment)) set(key, value);
+    diagnostics = createPublicTrainingRuntimeDiagnostics(`http://127.0.0.1:${port}`, previousFetch);
+    globalThis.fetch = diagnostics.fetch;
     const registry = createLocalModelRegistryAdapter({ rootDirectory: f.folder, documents: f.organizationDocuments,
       filePath: path.join(f.folder, "unused-models.json"), discovery: { enabled: false } });
     await registry.registerDownloadedModel({ workspaceId: f.workspaceId, modelRecordId: "model.actual-public-tiny",
@@ -118,11 +121,14 @@ function errorKind(error: unknown): "Error" | "AssertionError" | "TypeError" | "
 async function run() {
   requirePublicModelHostExecution(process.env, process.argv);
   const record = await preparePublicModelHostObservation(path.resolve("."));
+  let diagnosticRecord: Awaited<ReturnType<typeof preparePublicTrainingRuntimeDiagnostic>> | undefined;
+  try {diagnosticRecord = await preparePublicTrainingRuntimeDiagnostic(path.resolve("."), record.recordId);} catch { /* Optional diagnostics never grant qualification. */ }
   let failure: ReturnType<typeof errorKind> | null = null;
   try { await main(); } catch (error) { failure = errorKind(error); }
   const observation = { schema_version: "public-model-host-observation-v1", status: failure ? "failed" : "passed", stage,
     ...facts, errorKind: failure, publicCode: publicCode ?? null, modelQualityTested: false };
   await record(observation);
+  try {if (diagnostics) await diagnosticRecord?.(diagnostics.snapshot());} catch { /* Retain the original outcome if telemetry is unavailable. */ }
   process.stdout.write(JSON.stringify(observation) + "\n");
   if (failure) process.exitCode = 1;
 }

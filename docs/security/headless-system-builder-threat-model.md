@@ -4562,6 +4562,27 @@ No command/profile selection, automatic repeat, quality scoring or old-owner
 adoption is available. Ledger integrity remains cooperative under ADR49; no
 hostile-account fence, physical quota or parent qualification is asserted.
 
+The local-output failure propagation fix remains independently qualified.
+The public Desktop qualification driver also
+has optional bounded wire diagnostics for its exact fresh loopback runtime.
+It delegates original requests unchanged and returns the original Response;
+request headers/bodies are not inspected. A bounded clone yields only fixed
+status, stage, frame-kind and error-code enums. Raw responses, messages, paths,
+credentials, model bytes and prompts are never persisted. Unknown/oversized or
+expired observations stay unavailable telemetry. Four concurrent observations,
+128 KiB bodies, a 250 ms observation deadline, 32 recent changed samples and a separate
+16 KiB create-only record bound memory and history. Clone cancellation supplies
+no original IO retirement, workflow pass, cleanup or retry authority. Existing
+terminal evidence, native/resource controls and source binding are unchanged.
+The companion file and its envelope bind the primary observation's immutable
+random ID; this is correlation metadata, never authority. A missing or failed
+companion cannot be replaced by an earlier diagnostic. Primary terminal JSON
+keeps its existing schema. Present unknown enums remain redacted and explicitly
+mark the diagnostic unavailable rather than silently looking like absent data.
+An original matching fetch rejection records only its fixed operation,
+`fetch-rejected` and HTTP status `0` for no response. The exact original exception
+still propagates; no name/message, network-dispatch finding or closure is inferred.
+
 A bounded-local receiver that fails now produces the fixed local-output failure
 even while its original producer is queued or running. Tests reproduce the
 previous stale status with corrupt bytes through the real session/filesystem

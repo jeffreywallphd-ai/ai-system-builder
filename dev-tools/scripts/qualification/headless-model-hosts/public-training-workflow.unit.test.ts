@@ -1,7 +1,120 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {exercisePublicTrainingWorkflow, type PublicTrainingWorkflowOptions} from "./public-training-workflow";
-import {PUBLIC_MODEL_HOST_CPU_LIMITS} from "./public-model-host-inputs";
+import {createPublicTrainingRuntimeDiagnostics, exercisePublicTrainingWorkflow, type PublicTrainingWorkflowOptions} from "./public-training-workflow";
+import {PUBLIC_MODEL_HOST_CPU_LIMITS, checkedPublicTrainingRuntimeDiagnostic, preparePublicModelHostObservation,
+  preparePublicTrainingRuntimeDiagnostic} from "./public-model-host-inputs";
+import {lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import path from "node:path";
+
+const diagnosticOrigin = "http://127.0.0.1:43111";
+const diagnosticRead = diagnosticOrigin + "/training/original/11111111-1111-4111-8111-111111111111/read";
+
+test("runtime diagnostics preserve original request/reply and store only fixed operational fields", async () => {
+  const secret = "private-canary-not-for-diagnostics";
+  const response = Response.json({record: {status: "running", progress: {stage: "initializing", message: secret},
+    data: {prompt: secret, error: {details: {stage: "model-loading", path: secret}}}}});
+  const headers = Object.defineProperty({}, "authorization", {get() {throw Error("must not inspect headers");}});
+  const init = {method: "POST", headers, body: secret}; let requests = 0;
+  const probe = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin, (async (input, options) => {
+    requests++; assert.equal(input, diagnosticRead); assert.equal(options, init); return response;
+  }) as typeof fetch);
+  const original = await probe.fetch(diagnosticRead, init);
+  assert.equal(original, response); assert.equal(requests, 1); assert.match(await original.text(), new RegExp(secret));
+  const snapshot = probe.snapshot(); assert.equal(snapshot.observations, 1); assert.equal(snapshot.unavailable, false);
+  assert.equal(snapshot.changes[0]!.producerStage, "initializing"); assert.equal(snapshot.changes[0]!.failureStage, "model-loading");
+  assert.doesNotMatch(JSON.stringify(snapshot), /private-canary|authorization|prompt|path|message/);
+});
+
+test("runtime diagnostics do not clone other origins/routes or change upstream rejection", async () => {
+  let clones = 0; const response = Response.json({private: true});
+  response.clone = () => {clones++; throw Error("must not clone");};
+  const probe = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin, (async () => response) as typeof fetch);
+  for (const url of ["https://huggingface.co/private", diagnosticOrigin + "/health", diagnosticOrigin + "/training/original/prepare"])
+    assert.equal(await probe.fetch(url), response);
+  assert.equal(clones, 0); assert.equal(probe.snapshot().observations, 0);
+  const error = new Error("private upstream failure");
+  const failed = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin, (async () => {throw error;}) as typeof fetch);
+  await assert.rejects(failed.fetch(diagnosticRead), value => value === error);
+  assert.equal(failed.snapshot().observations, 1); assert.equal(failed.snapshot().unavailable, true);
+  assert.equal(failed.snapshot().changes[0]!.httpStatus, 0); assert.equal(failed.snapshot().changes[0]!.errorCode, "fetch-rejected");
+  assert.doesNotMatch(JSON.stringify(failed.snapshot()), /private upstream failure/);
+  await assert.rejects(failed.fetch("https://huggingface.co/private"), value => value === error);
+  assert.equal(failed.snapshot().observations, 1, "Unrelated rejected calls are not observed");
+});
+
+test("bad, oversized and unknown diagnostic bodies cannot change the original response", async () => {
+  for (const body of ["{invalid", "x".repeat(128 * 1024 + 1), JSON.stringify({record: {status: "private-canary", progress: {stage: "private-stage"}}})]) {
+    const response = new Response(body), probe = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin, (async () => response) as typeof fetch);
+    assert.equal(await probe.fetch(diagnosticRead), response); assert.equal(await response.text(), body);
+    assert.doesNotMatch(JSON.stringify(probe.snapshot()), /private-canary|private-stage/);
+  }
+  const probe = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin, (async () => new Response("{invalid")) as typeof fetch);
+  await probe.fetch(diagnosticRead); assert.equal(probe.snapshot().unavailable, true);
+});
+
+test("a slow diagnostic clone expires while the original body and response stay usable", async () => {
+  let source!: ReadableStreamDefaultController<Uint8Array>;
+  const response = new Response(new ReadableStream<Uint8Array>({start(controller) {source = controller;}}));
+  const probe = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin, (async () => response) as typeof fetch);
+  try {
+    assert.equal(await probe.fetch(diagnosticRead), response); assert.equal(probe.snapshot().unavailable, true);
+    source.enqueue(new TextEncoder().encode("original bytes")); source.close(); assert.equal(await response.text(), "original bytes");
+  } finally {try {source.close();} catch { /* Already closed. */ }}
+});
+
+test("present unknown error codes and stages remain redacted and explicitly unavailable", async () => {
+  for (const [status, body] of [[409, {error: "unknown-private-code"}],
+    [200, {record: {status: "running", progress: {stage: "unknown-private-stage"}}}]] as const) {
+    const response = Response.json(body, {status}), probe = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin,
+      (async () => response) as typeof fetch);
+    assert.equal(await probe.fetch(diagnosticRead), response); assert.deepEqual(await response.json(), body);
+    const snapshot = probe.snapshot(); assert.equal(snapshot.unavailable, true);
+    assert.equal(snapshot.changes[0]!.httpStatus, status);
+    assert.doesNotMatch(JSON.stringify(snapshot), /unknown-private-code|unknown-private-stage/);
+  }
+});
+
+test("diagnostic changes and passive persisted records are bounded and create-only", async () => {
+  let counter = 0;
+  const probe = createPublicTrainingRuntimeDiagnostics(diagnosticOrigin, (async () => Response.json({record: {
+    status: ++counter % 2 ? "running" : "queued", progress: {stage: "training"}}})) as typeof fetch);
+  for (let i = 0; i < 40; i++) await probe.fetch(diagnosticRead);
+  const snapshot = probe.snapshot(); assert.equal(snapshot.observations, 40); assert.equal(snapshot.changes.length, 32);
+  assert.equal(snapshot.unavailable, true);
+  let hooks = 0; const active = [...snapshot.changes];
+  Object.defineProperty(active, "0", {get() {hooks++; return snapshot.changes[0];}, enumerable: true});
+  assert.throws(() => checkedPublicTrainingRuntimeDiagnostic({...snapshot, changes: active})); assert.equal(hooks, 0);
+  assert.throws(() => checkedPublicTrainingRuntimeDiagnostic({...snapshot, changes: [{...snapshot.changes[0], errorCode: "private-canary"}]}));
+  const parent = await realpath(tmpdir()), root = await realpath(await mkdtemp(path.join(parent, "safe-runtime-diag-")));
+  const identity = await lstat(root, {bigint: true});
+  try {
+    await mkdir(path.join(root, ".local-codex")); const primary = await preparePublicModelHostObservation(root);
+    assert.match(primary.recordId, /^[a-f0-9]{32}$/); assert.ok(Object.isFrozen(primary));
+    const originalId = primary.recordId;
+    assert.equal(Reflect.set(primary, "recordId", "f".repeat(32)), false); assert.equal(primary.recordId, originalId);
+    for (const invalid of ["../escape", "A".repeat(32), "a".repeat(31), "a".repeat(33)])
+      await assert.rejects(preparePublicTrainingRuntimeDiagnostic(root, invalid));
+    await assert.rejects(lstat(path.join(root, ".local-codex/headless-public-model-diagnostics")),
+      "Invalid IDs must fail before creating the companion directory");
+    const write = await preparePublicTrainingRuntimeDiagnostic(root, primary.recordId);
+    await write(snapshot); await assert.rejects(write(snapshot));
+    const directory = path.join(root, ".local-codex/headless-public-model-diagnostics"), files = await readdir(directory);
+    assert.deepEqual(files, [primary.recordId + ".json"]);
+    assert.deepEqual(JSON.parse(await readFile(path.join(directory, files[0]!), "utf8")),
+      {schema_version: "public-training-runtime-record-v1", observation_id: primary.recordId, diagnostic: snapshot});
+    assert.deepEqual(await readdir(path.join(root, ".local-codex/headless-public-model-host-feature")), [],
+      "A companion diagnostic does not manufacture primary terminal evidence");
+    const terminal = {schema_version: "public-model-host-observation-v1", status: "failed", stage: "admission",
+      observations: 0, progressObservations: 0, originalShutdownConfirmed: false, freshFixtureRemoved: false,
+      errorKind: "Error", publicCode: null, modelQualityTested: false};
+    await primary(terminal);
+    assert.deepEqual(JSON.parse(await readFile(path.join(root, ".local-codex/headless-public-model-host-feature", primary.recordId + ".json"), "utf8")), terminal);
+  } finally {
+    const current = await lstat(root, {bigint: true}); assert.equal(current.dev, identity.dev); assert.equal(current.ino, identity.ino);
+    assert.equal(path.dirname(root), parent); assert.equal(await realpath(root), root); await rm(root, {recursive: true});
+  }
+});
 
 function fixture(mode: "success" | "failed-training" | "deny-save" | "empty-candidate" = "success") {
   const fingerprints = ["a".repeat(64), "b".repeat(64)], approved: string[] = [], effects: string[] = [], stages: string[] = [];

@@ -175,9 +175,9 @@ export async function preparePublicModelHostObservation(repositoryRoot: string) 
   await plainPath(directory, true);
   const original = await lstat(directory, { bigint: true });
   need((await readdir(directory)).length < 64);
-  const destination = path.join(directory, randomUUID().replace(/-/g, "") + ".json");
+  const recordId = randomUUID().replace(/-/g, ""), destination = path.join(directory, recordId + ".json");
   let consumed = false;
-  return async (raw: unknown) => {
+  const write = async (raw: unknown) => {
     need(!consumed); const value = checkedPublicModelHostObservation(raw);
     const bytes = Buffer.from(JSON.stringify(value) + "\n"); need(bytes.length <= 2048);
     await plainPath(directory, true);
@@ -188,6 +188,7 @@ export async function preparePublicModelHostObservation(repositoryRoot: string) 
     try { await handle.writeFile(bytes); await handle.sync(); }
     finally { await handle.close(); }
   };
+  return Object.freeze(Object.assign(write, {recordId}));
 }
 
 /** No registered original owner means unknown cleanup, even if the loop is empty. */
@@ -195,4 +196,74 @@ export async function closePublicModelHostFixture(callbacks: readonly (() => Pro
   if (callbacks.length === 0) return false;
   for (const close of [...callbacks].reverse()) await close();
   return true;
+}
+
+export const PUBLIC_TRAINING_DIAGNOSTIC_ENUMS = Object.freeze({
+  operation: ["task-status", "output-read", "output-ack"],
+  producerState: ["queued", "running", "succeeded", "failed", "cancelled"],
+  producerStage: ["starting", "training", "initializing", "serializing", "validating", "completed", "failed"],
+  failureStage: ["initializing", "base-model-resolution", "dataset-loading", "model-loading", "sequence-length", "tokenization",
+    "adapter-configuration", "training-arguments", "training-loop", "serialization", "validation", "publication"],
+  outputPhase: ["unbound", "bound", "active", "complete", "failed"],
+  frameKind: ["manifest", "data", "file-eof", "streams-complete"],
+  errorCode: ["original_training_unavailable", "private_training_failed", "private_training_output_unconfirmed", "training_failed", "fetch-rejected"],
+} as const);
+for (const values of Object.values(PUBLIC_TRAINING_DIAGNOSTIC_ENUMS)) Object.freeze(values);
+export interface PublicTrainingRuntimeDiagnostic {
+  readonly schema_version: "public-training-runtime-diagnostic-v1";
+  readonly observations: number;
+  readonly unavailable: boolean;
+  readonly changes: readonly Readonly<Record<keyof typeof PUBLIC_TRAINING_DIAGNOSTIC_ENUMS | "httpStatus", string | number | null>>[];
+}
+
+export function checkedPublicTrainingRuntimeDiagnostic(raw: unknown): PublicTrainingRuntimeDiagnostic {
+  const own = (value: unknown, fields: readonly string[]) => {
+    need(!!value && typeof value === "object" && !types.isProxy(value) && Object.getPrototypeOf(value) === Object.prototype);
+    const descriptors = Object.getOwnPropertyDescriptors(value); need(Reflect.ownKeys(descriptors).length === fields.length);
+    const result: Record<string, unknown> = {};
+    for (const name of fields) {const d = descriptors[name]; need(d && "value" in d && d.enumerable); result[name] = d.value;}
+    return result;
+  };
+  const value = own(raw, ["schema_version", "observations", "unavailable", "changes"]);
+  need(value.schema_version === "public-training-runtime-diagnostic-v1" && typeof value.observations === "number" &&
+    Number.isSafeInteger(value.observations) && value.observations >= 0 && value.observations <= 1_000_000 && typeof value.unavailable === "boolean");
+  need(Array.isArray(value.changes) && !types.isProxy(value.changes) && Object.getPrototypeOf(value.changes) === Array.prototype && value.changes.length <= 32);
+  const items = Object.getOwnPropertyDescriptors(value.changes);
+  need(Reflect.ownKeys(items).length === value.changes.length + 1);
+  const fields = [...Object.keys(PUBLIC_TRAINING_DIAGNOSTIC_ENUMS), "httpStatus"];
+  const rows = [];
+  for (let index = 0; index < value.changes.length; index++) {
+    const item = items[String(index)]; need(item && "value" in item && item.enumerable);
+    const row = own(item.value, fields);
+    need(typeof row.httpStatus === "number" && Number.isInteger(row.httpStatus) &&
+      (row.httpStatus === 0 || row.httpStatus >= 100 && row.httpStatus <= 599));
+    for (const [key, allowed] of Object.entries(PUBLIC_TRAINING_DIAGNOSTIC_ENUMS))
+      need(row[key] === null && key !== "operation" || typeof row[key] === "string" && (allowed as readonly string[]).includes(row[key] as string));
+    need((row.httpStatus === 0) === (row.errorCode === "fetch-rejected"));
+    rows.push(Object.freeze(row));
+  }
+  const result = {schema_version: "public-training-runtime-diagnostic-v1", observations: value.observations,
+    unavailable: value.unavailable, changes: Object.freeze(rows)};
+  need(Buffer.byteLength(JSON.stringify(result)) <= 16 * 1024);
+  return Object.freeze(result) as PublicTrainingRuntimeDiagnostic;
+}
+
+/** Separate create-only telemetry; never replaces original terminal evidence. */
+export async function preparePublicTrainingRuntimeDiagnostic(repositoryRoot: string, observationId: string) {
+  need(typeof observationId === "string" && /^[a-f0-9]{32}$/.test(observationId));
+  const root = await plainPath(repositoryRoot, true), parent = await plainPath(path.join(root, ".local-codex"), true);
+  const directory = path.join(parent, "headless-public-model-diagnostics");
+  try {await mkdir(directory);} catch (error) {if (!(error && typeof error === "object" && "code" in error && error.code === "EEXIST")) throw error;}
+  await plainPath(directory, true); const original = await lstat(directory, {bigint: true});
+  need((await readdir(directory)).length < 64);
+  const destination = path.join(directory, observationId + ".json"); let consumed = false;
+  return async (raw: unknown) => {
+    need(!consumed); const bytes = Buffer.from(JSON.stringify({schema_version: "public-training-runtime-record-v1",
+      observation_id: observationId, diagnostic: checkedPublicTrainingRuntimeDiagnostic(raw)}) + "\n");
+    need(bytes.length <= 16 * 1024);
+    await plainPath(directory, true); const current = await lstat(directory, {bigint: true});
+    need(current.dev === original.dev && current.ino === original.ino && (await readdir(directory)).length < 64);
+    consumed = true; const handle = await open(destination, "wx", 0o600);
+    try {await handle.writeFile(bytes); await handle.sync();} finally {await handle.close();}
+  };
 }

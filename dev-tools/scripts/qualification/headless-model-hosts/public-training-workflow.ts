@@ -2,7 +2,95 @@
  * Approval remains a trusted fixture callback to the original app owner. */
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {PUBLIC_MODEL_HOST_CPU_LIMITS as limits, type PublicModelHostStage} from "./public-model-host-inputs";
+import {PUBLIC_MODEL_HOST_CPU_LIMITS as limits, PUBLIC_TRAINING_DIAGNOSTIC_ENUMS as diagnosticEnums,
+  checkedPublicTrainingRuntimeDiagnostic, type PublicTrainingRuntimeDiagnostic, type PublicModelHostStage} from "./public-model-host-inputs";
+
+/** Qualification-only observation. It never reads request headers/body or alters
+ * a request/reply. Failed/oversized observation is unknown telemetry, not a pass. */
+export function createPublicTrainingRuntimeDiagnostics(origin: string, fetcher: typeof fetch) {
+  const target = new URL(origin);
+  assert.ok(target.origin === origin && target.protocol === "http:" && target.hostname === "127.0.0.1" && target.port);
+  let observations = 0, unavailable = false, pending = 0;
+  const changes: PublicTrainingRuntimeDiagnostic["changes"][number][] = [];
+  const previous = new Map<string, string>();
+  const operationFor = (input: Parameters<typeof fetch>[0]) => {
+    try {
+      const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input instanceof Request ? input.url : undefined;
+      if (raw === undefined) return;
+      const url = new URL(raw); if (url.origin !== origin) return;
+      const match = /^\/training\/original\/[a-f0-9-]{36}\/(read|output-read|output-ack)$/.exec(url.pathname);
+      return match ? match[1] === "read" ? "task-status" : match[1] : undefined;
+    } catch {unavailable = true; return;}
+  };
+  const append = (row: PublicTrainingRuntimeDiagnostic["changes"][number]) => {
+    const signature = JSON.stringify(row), operation = row.operation as string;
+    if (previous.get(operation) !== signature) {
+      previous.set(operation, signature);
+      if (changes.length === 32) {changes.shift(); unavailable = true;}
+      changes.push(row);
+    }
+  };
+  const selected = (key: keyof typeof diagnosticEnums, value: unknown) => {
+    if (value === undefined || value === null) return null;
+    if (typeof value === "string" && (diagnosticEnums[key] as readonly string[]).includes(value)) return value;
+    unavailable = true; return null; // Present unknown text remains redacted, with its gap explicit.
+  };
+  const observedFetch: typeof fetch = async (input, init) => {
+    let response: Response;
+    try {response = await fetcher(input, init);}
+    catch (error) {
+      const operation = operationFor(input);
+      if (operation) {
+        observations = Math.min(1_000_000, observations + 1); unavailable = true;
+        append(Object.freeze({operation, httpStatus: 0, producerState: null, producerStage: null,
+          failureStage: null, outputPhase: null, frameKind: null, errorCode: "fetch-rejected"}));
+      }
+      throw error; // No exception text/name, dispatch or retirement inference.
+    }
+    let operation: string | undefined;
+    try {
+      operation = operationFor(input); if (!operation) return response;
+      observations = Math.min(1_000_000, observations + 1);
+      if (pending >= 4) {unavailable = true; return response;}
+      pending++;
+    } catch {unavailable = true; return response;}
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      reader = response.clone().body?.getReader(); assert.ok(reader);
+      const body = (async () => {
+        const chunks: Uint8Array[] = []; let bytes = 0;
+        for (let count = 0; count < 64; count++) {
+          const next = await reader!.read(); if (next.done) return Buffer.concat(chunks).toString("utf8");
+          bytes += next.value.byteLength; assert.ok(bytes <= 128 * 1024); chunks.push(next.value);
+        }
+        throw Error("Diagnostic body unavailable.");
+      })();
+      const raw = await Promise.race([body, new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error("Diagnostic observation expired.")), 250);
+      })]);
+      const value = JSON.parse(raw), record = value?.record;
+      const row = Object.freeze({operation: operation!, httpStatus: response.status,
+        producerState: selected("producerState", record?.status), producerStage: selected("producerStage", record?.progress?.stage),
+        failureStage: selected("failureStage", record?.data?.error?.details?.stage), outputPhase: selected("outputPhase", value?.output?.phase),
+        frameKind: selected("frameKind", value?.output?.frame?.kind),
+        errorCode: selected("errorCode", typeof value?.error === "string" ? value.error : record?.error?.code ?? record?.data?.error?.code)});
+      if (response.ok && (operation === "task-status" && row.producerState === null ||
+          operation === "output-read" && (row.outputPhase === null || value?.output?.frame != null && row.frameKind === null) ||
+          operation === "output-ack" && typeof value?.acknowledged !== "boolean")) unavailable = true;
+      append(row);
+    } catch {unavailable = true;}
+    finally {
+      if (timer) clearTimeout(timer);
+      try {void reader?.cancel().catch(() => {});} catch {unavailable = true;}
+      pending--;
+    }
+    return response;
+  };
+  return Object.freeze({fetch: observedFetch, snapshot() {
+    return checkedPublicTrainingRuntimeDiagnostic({schema_version: "public-training-runtime-diagnostic-v1",
+      observations, unavailable: unavailable || pending > 0, changes: changes.map(row => ({...row}))});
+  }});
+}
 
 export interface PublicTrainingWorkflowOptions {
   readonly call: (name: string, input: Record<string, unknown>) => Promise<any>;

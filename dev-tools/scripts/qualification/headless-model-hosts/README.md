@@ -176,6 +176,25 @@ are outside this trial.
 
 ## Approved verification and conditional retries
 
+The Desktop public driver retains optional bounded runtime diagnostics in
+`.local-codex/headless-public-model-diagnostics/`. It observes only the fresh
+loopback runtime's original training status and output read/ACK routes. It passes
+the exact fetch arguments and original Response through unchanged. Only fixed
+operation, HTTP status, producer/transfer stage, frame-kind and error-code enums
+are saved. Headers, request bodies, raw messages, paths, model bytes and prompts
+are excluded. Bodies have a 128 KiB observation cap, four concurrent observations,
+a 250 ms observer deadline and the 32 most recent changed samples in one create-only record of
+at most 16 KiB. Repeated unchanged replies are omitted per operation. Failed or
+truncated observation is marked unavailable. This optional telemetry
+does not alter the primary terminal schema, resource limits, original cleanup or
+workflow pass/fail, and it grants no model run or retry.
+The companion filename and envelope name the primary observation's immutable
+record ID. A missing companion cannot be replaced by another attempt's file.
+Primary terminal JSON and every earlier record remain unchanged.
+An original fetch rejection retains its exact exception for the caller. The
+diagnostic records only `fetch-rejected` and HTTP status `0` (no response), marks
+the observation unavailable, and makes no claim about dispatch or the cause.
+
 The earlier grant is spent. The separate user-approved continuation is
 `public_model_host_continuation.py`, with explicit checks
 `headless-public-model-continuation-1` through `-3`. It reuses the validator in
