@@ -86,7 +86,10 @@ export function composeBoundedLocalHeadlessTrainingConfiguration(
       const publicationId = randomBytes(16).toString("hex");
       const publication = createFilesystemLocalTrainingResultPublication({rootDirectory: outputRoot, publicationId, context,
         limits: outputLimits, control: {assertCurrent, assertAllowed}});
-      return Object.freeze({storage: publication.storage, retainedFiles: publication.originalOwner, context, publicationId,
+      const owner = publication.originalOwner;
+      const retainedFiles = Object.freeze({verifyFinalizedFiles: owner.verifyFinalizedFiles.bind(owner),
+        inspectVerification: owner.inspectVerification.bind(owner)});
+      return Object.freeze({storage: publication.storage, retainedFiles, context, publicationId,
         maximumFiles: outputLimits.maximumFiles, maximumFileBytes: outputLimits.maximumFileBytes,
         maximumTotalBytes: outputLimits.maximumTotalBytes, maximumDurationMs});
     },

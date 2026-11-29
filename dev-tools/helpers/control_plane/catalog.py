@@ -1493,6 +1493,26 @@ MANAGED_CONVERSATION_REQUIRED = (
 
 # Source edits select inert checks. Actual public execution is explicit-only.
 PUBLIC_MODEL_HOST_TRIAL_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_trial.py"
+TRAINING_STORAGE_BOUNDARY_CODE = (
+    "modules/hosts/shared/composition/composeBoundedLocalHeadlessTrainingConfiguration.ts",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts",
+)
+TRAINING_STORAGE_BOUNDARY_NODE = ("modules/hosts/shared/composition/tests/bounded-local-headless-training-configuration.unit.test.ts",)
+TRAINING_STORAGE_BOUNDARY_UI = (
+    "modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-training-public.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-training-public.unit.test.ts",
+)
+TRAINING_STORAGE_BOUNDARY_SCOPE = TRAINING_STORAGE_BOUNDARY_CODE + TRAINING_STORAGE_BOUNDARY_NODE + TRAINING_STORAGE_BOUNDARY_UI + (
+    "modules/hosts/desktop/composition/README.md", "modules/hosts/shared/composition/README.md",
+    "docs/security/headless-system-builder-threat-model.md", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py",
+)
+TRAINING_STORAGE_BOUNDARY_REQUIRED = TRAINING_STORAGE_BOUNDARY_CODE + TRAINING_STORAGE_BOUNDARY_NODE + TRAINING_STORAGE_BOUNDARY_UI + (
+    "modules/adapters/runtime/python/client/approvedTrainingTaskSession.ts",
+    "modules/adapters/storage/filesystem/artifact-store/createFilesystemTrainingResultFileByteStorageAdapter.ts",
+    "dev-tools/helpers/run_vitest_checks.mjs", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py",
+)
 PUBLIC_MODEL_HOST_TRIAL_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_host_trial.py"
 PUBLIC_MODEL_VERIFICATION_GUARD = "dev-tools/scripts/qualification/headless-model-hosts/public_model_host_verification.py"
 PUBLIC_MODEL_VERIFICATION_TEST = "dev-tools/helpers/tests/test_control_plane_public_model_verification.py"
@@ -1612,6 +1632,21 @@ PUBLISHED_FORM_CHECKS = {
         "automatic_sources": (PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST),
         "automatic_required_files": tuple(dict.fromkeys((PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_VERIFICATION_TEST) + PUBLIC_MODEL_HOST_PROFILE_REQUIRED)),
         "sources": PUBLIC_MODEL_HOST_PROFILE_SCOPE, "interpreter": "python", "command": (PUBLIC_MODEL_VERIFICATION_TEST,),
+    },
+    "headless-training-storage-boundary-unit": {
+        "automatic_sources": TRAINING_STORAGE_BOUNDARY_CODE + TRAINING_STORAGE_BOUNDARY_NODE + TRAINING_STORAGE_BOUNDARY_UI,
+        "automatic_required_files": TRAINING_STORAGE_BOUNDARY_REQUIRED, "sources": TRAINING_STORAGE_BOUNDARY_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + TRAINING_STORAGE_BOUNDARY_NODE,
+    },
+    "headless-training-storage-boundary-ui": {
+        "companion_to": "headless-training-storage-boundary-unit", "sources": TRAINING_STORAGE_BOUNDARY_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + TRAINING_STORAGE_BOUNDARY_UI,
+    },
+    "headless-training-storage-boundary-types": {
+        "companion_to": "headless-training-storage-boundary-unit", "sources": TRAINING_STORAGE_BOUNDARY_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + TRAINING_STORAGE_BOUNDARY_CODE + TRAINING_STORAGE_BOUNDARY_NODE + TRAINING_STORAGE_BOUNDARY_UI[:1],
     },
     "headless-public-model-host-desktop": {
         "sources": (PUBLIC_MODEL_HOST_TRIAL_GUARD,) + PUBLIC_MODEL_HOST_PROFILE_CODE,
@@ -6754,6 +6789,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_headless_training_trial.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(TRAINING_STORAGE_BOUNDARY_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py"} <= set(paths)
+            and "focused-tests" not in explicit_required and "headless-training-public-desktop-unit" not in explicit_required
+            and "headless-training-public-managed-unit" not in explicit_required
+            and any(check["id"] == "headless-training-storage-boundary-unit" for check in selected)
+            and _automatic_files_available(root, {"automatic_required_files": TRAINING_STORAGE_BOUNDARY_REQUIRED})):
+        redundant = {"focused-tests", "headless-training-public-desktop-unit", "headless-training-public-desktop-ui",
+            "headless-training-public-desktop-types", "headless-training-public-desktop-mcp-types",
+            "headless-training-public-managed-unit", "headless-training-public-managed-ui",
+            "headless-training-public-managed-types", "headless-training-public-managed-mcp-types", "headless-training-public-managed-server-build"}
+        selected = [check for check in selected if check["id"] not in redundant or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_training_storage_boundary.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(PLAN_STEP_STARTUP_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_plan_step_startup.py"} <= set(paths)
             and "focused-tests" not in explicit_required

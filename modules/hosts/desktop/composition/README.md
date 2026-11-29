@@ -410,3 +410,9 @@ organization/workspace permissions, exact resource fields and browser/chat
 consent fence every stage. Result saving is a separate exact approved step.
 Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
 pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
+
+Desktop shutdown closes admission first and attempts original task/runtime,
+conversation and audit cleanup even if connector close fails. It clears only
+confirmed owners and reports an aggregate error if any owner remains unconfirmed.
+A connector timeout is not a reason to skip the remaining shutdown owners or a
+claim that files can be removed. Actual historical failure records stay intact.

@@ -8,6 +8,8 @@ import {createBoundedLocalTrainingStartupProfile, type OriginalBoundedLocalTrain
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {composeBoundedLocalHeadlessTrainingConfiguration, type BoundedLocalHeadlessTrainingConfigurationOptions} from "../composeBoundedLocalHeadlessTrainingConfiguration";
+import {createOriginalTrainingPort} from "../../../../adapters/runtime/python/client/approvedTrainingTaskSession";
+import type {ApprovedLocalTrainingDefinition} from "../../../../application/ports/model";
 
 const sha = (bytes: Uint8Array) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 function configured(root = resolve("synthetic-uncreated-training-configuration")) {
@@ -34,6 +36,29 @@ async function fixture(t: TestContext) {
 }
 const context = () => ({requestId: randomUUID(), organizationId: createOrganizationId("org.training-config"),
   principalId: "synthetic-actor", workspaceId: createWorkspaceId("workspace.training-config")});
+
+test("real composer output crosses original session prepare before an inert channel sentinel", async t => {
+  const f = await fixture(t), actor = context(); let captures = 0;
+  const definition: ApprovedLocalTrainingDefinition = {requestId: actor.requestId, workspaceId: actor.workspaceId,
+    owner: {organizationId: actor.organizationId, principalId: actor.principalId, clientId: randomUUID(), hostIncarnationId: randomUUID()},
+    request: {workspaceId: actor.workspaceId, trainingTask: "llm-instruction", baseModel: {modelRecordId: "base"},
+      datasets: [{artifactId: "input-0", splitRole: "train"}], method: "lora", commonParameters: {},
+      output: {outputModelName: "inert", destination: {local: {enabled: false}}}},
+    modelUpdatedAt: "2026-11-28T00:00:00Z", dataset: {datasetId: "dataset", versionId: "v1", versionDigest: sha(Buffer.from("data")), recipeDigest: sha(Buffer.from("{}"))},
+    proposalDigest: sha(Buffer.from("plan")), inputs: [{artifactId: "input-0", role: "train", mediaType: "application/jsonl", digest: sha(Buffer.from("row")), sizeBytes: 3}], recipeSizeBytes: 2};
+  const configuration = composeBoundedLocalHeadlessTrainingConfiguration({...f.options,
+    foundation: {createBoundedLocalTrainingPort(value) {
+      return createOriginalTrainingPort({storageProfile: "bounded-local-v1", reserve: () => () => {},
+        createOutputStorage: value.createOutputStorage,
+        localOutputLimits: {maximumTotalBytes: value.startupProfile.maximumOutputBytes, maximumDurationMs: 30_000},
+        async captureChannel() {captures++; throw Error("Inert channel sentinel; no worker is started.");}});
+    }}});
+  const session = configuration.approvedLocalTraining.createSession(definition, {isCurrent: () => true, stillAllowed: async () => true},
+    {async read() {assert.fail("The inert sentinel must not read a model.");}});
+  assert.ok(session); assert.equal(await session.prepare(), "unconfirmed", "The inert channel sentinel deliberately withholds startup.");
+  assert.equal(captures, 1, "Actual result setup must pass the strict retained-file decoder before channel capture.");
+  assert.deepEqual(await readdir(join(f.root, "results")), [], "Preparing capabilities creates no model output or result files.");
+});
 
 test("host configuration is passive, finite and immutable, with no startup or global settings changes", () => {
   const f = configured(), before = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
@@ -76,6 +101,8 @@ test("actual result publication retains exact scope, captured controls and fresh
     assertCurrent() {assert.equal(this, original); assert.equal(allowed, true);},
     async assertAllowed() {assert.equal(this, original); checks++; assert.equal(allowed, true);}};
   const output = f.captured.createOutputStorage!(original), another = f.captured.createOutputStorage!(original);
+  assert.deepEqual(Object.keys(output.retainedFiles!).sort(), ["inspectVerification", "verifyFinalizedFiles"]);
+  assert.ok(Object.isFrozen(output.retainedFiles));
   assert.notEqual(output.publicationId, another.publicationId); assert.deepEqual(output.context, actor);
   assert.equal(output.maximumTotalBytes, 8192); assert.equal(output.maximumDurationMs, 30_000);
   original.assertCurrent = () => assert.fail("Original control must be captured.");

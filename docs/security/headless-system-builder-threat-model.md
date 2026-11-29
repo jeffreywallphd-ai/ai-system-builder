@@ -4458,3 +4458,17 @@ further slots. Earlier unknown files and reservations remain intact and charged.
 No command/profile selection, automatic repeat, quality scoring or old-owner
 adoption is available. Ledger integrity remains cooperative under ADR49; no
 hostile-account fence, physical quota or parent qualification is asserted.
+
+The bounded training composer narrows the filesystem publication owner to the
+two exact retained-file verification methods accepted by the original session.
+Both methods capture the original receiver before later awaits. The private
+fence/inventory capabilities remain with the filesystem owner; strict decoding
+is preserved rather than widened. A real-composer/original-prepare regression
+uses an inert channel sentinel to cover the boundary missed by synthetic workers.
+It supplies no historical non-start, worker closure or cleanup witness.
+
+Desktop Root withdraws admission and attempts every remaining original shutdown
+owner after a connector-close rejection. Only confirmed owners are cleared;
+aggregate failure preserves uncertainty. The failed actual verification and
+its false shutdown/removal facts remain unchanged. No old tree is adopted or
+removed, and this Source fix grants no retry or parent qualification.

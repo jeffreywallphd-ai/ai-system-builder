@@ -759,16 +759,17 @@ export function composeDesktopHost(
       headlessConversation?.stopAdmission();
       taskReconciler.stopAccepting();
       closeImageAdmission?.();
-      await headlessConnection?.close();
-      headlessConnection = undefined;
-      await shutdownOwnedTasks({ reconciler: taskReconciler,
-        stopPython: async () => { if (pythonRuntimeFoundationPromise) await (await pythonRuntimeFoundationPromise).supervisor.stop(); },
-        stopImage: async () => { await stopOwnedImageRuntime?.(); },
-      });
-      await headlessConversation?.drain();
-      headlessConversation = undefined;
-      await headlessAudit?.close();
-      headlessAudit = undefined;
+      const failures: unknown[] = [];
+      try {await headlessConnection?.close(); headlessConnection = undefined;} catch (error) {failures.push(error);}
+      try {
+        await shutdownOwnedTasks({ reconciler: taskReconciler,
+          stopPython: async () => { if (pythonRuntimeFoundationPromise) await (await pythonRuntimeFoundationPromise).supervisor.stop(); },
+          stopImage: async () => { await stopOwnedImageRuntime?.(); },
+        });
+      } catch (error) {failures.push(error);}
+      try {await headlessConversation?.drain(); headlessConversation = undefined;} catch (error) {failures.push(error);}
+      try {await headlessAudit?.close(); headlessAudit = undefined;} catch (error) {failures.push(error);}
+      if (failures.length) throw new AggregateError(failures, "Desktop background task shutdown remains unconfirmed.");
     },
     async stopPythonRuntime() {
       if (!pythonRuntimeFoundationPromise) return;
