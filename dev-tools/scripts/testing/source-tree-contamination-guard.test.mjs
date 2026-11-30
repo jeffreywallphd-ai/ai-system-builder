@@ -59,3 +59,55 @@ test("the authored forced-colors fixture does not exempt neighboring output", as
     "modules/ui/shared/styles/tests/forced-colors-theme.unit.test.js",
   ]);
 });
+
+test("authored training fixtures do not exempt neighboring generated output", async (context) => {
+  const root = await createFixtureRoot();
+  context.after(() => {
+    assert.equal(path.dirname(root), path.resolve(tmpdir()));
+    return rm(root, { recursive: true, force: true });
+  });
+  const directory = path.join(root, "modules", "adapters", "runtime", "python", "tests");
+  await mkdir(directory, { recursive: true });
+  for (const name of [
+    "windows-training-result-store.unit.test.mjs",
+    "windows-training-result-store.native.integration.test.mjs",
+  ]) {
+    await writeFile(path.join(directory, name), "export {};\n");
+  }
+  assert.doesNotThrow(() => assertNoSourceTreeJavaScriptArtifacts(root));
+
+  const generated = [
+    "windows-training-result-store.unit.test.js",
+    "windows-training-result-store.unit.test.cjs",
+    "windows-training-result-store.native.integration.test.js",
+    "windows-training-result-store.unknown.test.mjs",
+  ].map((name) => `modules/adapters/runtime/python/tests/${name}`);
+  for (const name of generated) {
+    await writeFile(path.join(root, name), "export {};\n");
+  }
+  assert.deepEqual(
+    findSourceTreeJavaScriptArtifacts(root),
+    generated.sort((left, right) => left.localeCompare(right)),
+  );
+  assert.throws(() => assertNoSourceTreeJavaScriptArtifacts(root), /TypeScript output/);
+});
+
+test("authored training fixture exceptions require their exact path and casing", async (context) => {
+  const root = await createFixtureRoot();
+  context.after(() => {
+    assert.equal(path.dirname(root), path.resolve(tmpdir()));
+    return rm(root, { recursive: true, force: true });
+  });
+  const files = [
+    "modules/adapters/runtime/python/tests/Windows-training-result-store.unit.test.mjs",
+    "modules/adapters/runtime/python/tests/nested/windows-training-result-store.native.integration.test.mjs",
+  ];
+  for (const name of files) {
+    await mkdir(path.dirname(path.join(root, name)), { recursive: true });
+    await writeFile(path.join(root, name), "export {};\n");
+  }
+  assert.deepEqual(
+    findSourceTreeJavaScriptArtifacts(root),
+    files.sort((left, right) => left.localeCompare(right)),
+  );
+});

@@ -1,5 +1,20 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Authored Node fixtures in the combined suite
+
+The source-tree guard allows only exact reviewed authored JavaScript fixtures.
+The two training-result-store `.mjs` tests use the original-source runner lane
+because they read the original native source beside the repository root.
+Neighboring generated `.js`, `.cjs` and unlisted `.mjs` files still fail admission.
+Ordinary collection runs their source assertions; native ABI and file effects
+retain their separate explicit flags and bounded qualification commands. Adding
+an authored fixture to collection does not authorize those effects.
+The finite `authored-fixture-collection` control-plane check runs the complete
+guard, runner core and both original fixture files. Only its known source closure
+uses related routing checks instead of automatic folder-wide coverage. Unknown
+or mixed changes, missing support and explicit generic checks keep conservative
+coverage. The final combined suite remains required for roadmap qualification.
+
 ## Training package input bytes
 
 The generated-Tiny training fixture captures the original private local training
