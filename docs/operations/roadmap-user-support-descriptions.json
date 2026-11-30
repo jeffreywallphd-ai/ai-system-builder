@@ -4088,6 +4088,153 @@
           "These records grant no new permissions."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2e4ae0ce8004d2ba3254e8d799fcfc11290b84a4f5bd848f7f923dc784beb9bd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A shared test now follows the original public conversation workflow.",
+          "It checks one approved turn, repeated requests, changed-input refusal and task status.",
+          "Focused checks and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "71f5263be88c0ae4919819ae80e2260dca4345144711c821a39446d3e20a9306",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Added separate tests for real offline text generation on Desktop and Managed hosts.",
+          "They use the existing Tiny files and original app, runtime and permission controls.",
+          "Source checks passed; actual host results are recorded separately."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "627be1304d209db9348d834bc22e9a5e861ee00a37a2422978713c20c45dbdbf",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test now starts the runtime through its original app owner.",
+          "Passive model discovery stays read-only and cannot report a stopped worker as ready.",
+          "Focused checks and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bba3f28e2c40e3c7f5aa74b42984473634983793ff039b0a44aa8d25c35b06f3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test now reads the flat task status returned by the original worker.",
+          "It checks the exact request and task type without changing the response.",
+          "Malformed or unrelated results refuse. Focused checks and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "633b681a3e88568898e38a44620210010488faaa23cb43f1d740600e8e653d32",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test now respects Managed workspace privacy.",
+          "Managed discovery does not list tenants or workspaces; the original scoped request checks access.",
+          "Focused checks and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "55ea5ef0b289e8f912e1f1b153793e154a8ed886b5d3a867ab13dea8a3bdf7e0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Prepared one separate correction test for each host after the original fixture fixes.",
+          "Each test checks the earlier failure records and confirmed cleanup before it can start.",
+          "The earlier attempts stay failed and cannot run again. Source checks and review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "33ac86f0fd28f4f0fbe1fcaac4108465f030189ac4c95977a1bdfa39d73fdd22",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test now follows the records that the original conversation producer writes.",
+          "It checks exact saved text and links between the turn, response, result, run, attempt, session and approval.",
+          "Eight focused check groups and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "243473ac9cdfdb469ed750c99462b820198eec55c5ab052981e03433c717990b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Prepared one Desktop-only test after the saved-record check was fixed.",
+          "It checks all eight earlier audit records and their confirmed cleanup.",
+          "It preserves the Managed success and cannot repeat it. Six focused check groups and review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "547074b5701e89044743b691d62d3c2fde6c4024981b7583453d5888617b63d8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The real Managed offline conversation passed through the original app, official MCP and isolated PostgreSQL.",
+          "All 2,047 saved characters matched the worker output and all record links passed.",
+          "Withdrawal, worker shutdown, database removal and new-file cleanup passed. Independent review accepted the result."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "627fe6cbba921463595390ea9f19584fdec1d57bc9fda578db120d7a5d5fc096",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The real Desktop offline conversation passed through the original app and official MCP.",
+          "The saved text matched the worker output and all turn, result, runtime and approval links passed.",
+          "Withdrawal, original worker shutdown and new-file cleanup passed. Independent review accepted the result."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "858fa1e5da8becb34af7e86af312467e24e13a1fe03f5b5ca080f8e82d0a60bb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Each record states whether it tested source code or ran a model.",
+          "The Tiny text tests check software behavior, not model accuracy.",
+          "The separate transfer test uses controlled provider replies and saves a reference.",
+          "It makes no claim about real provider access or licensing.",
+          "Paired app tests and technical closure have separate evidence."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "693a5a0a0843fd518337409cb6131124141e0fe33fece223ea9929d7bb65873e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "All earlier failures and incomplete checks stay recorded.",
+          "Successful training and accepted accuracy tests were not repeated.",
+          "The passed Managed text test is closed.",
+          "These records grant no new permissions."
+        ]
+      }
     }
   ]
 }
