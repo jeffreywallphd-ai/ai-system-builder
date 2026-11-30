@@ -110,6 +110,154 @@
         "These are reviewed local snapshots. The actual trial qualifies the fixed PostgreSQL metadata, isolation, publication and fresh cleanup path only. It does not qualify Managed model training, current-result review, separate Save, supplier download, generated text, paired-host journeys, Task79 or parent closure. Those checks remain pending.",
         "All earlier failures, uncertain historical cleanup and logical reservations remain unchanged. The passed Desktop Tiny workflow stays closed and its two unused fallback attempts cannot fund another host or test. Accepted accuracy checks are not repeated. This metadata grants no execution, new transfer, permission, cleanup credit or parent pass."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-model-fixture-early-close-20261129-r1",
+      "work_criteria": [
+        "early-original-cleanup",
+        "failed-opening-stays-unknown",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "0a675b7b6d5afb58c7e18fdc86ab22e14d428eebe112b16f121746810fd3742f",
+      "review_digest": "1a187660ad3dc3fdf8fb20ea86c33e84e99c338829dc88d2924ccfab8f0714b3",
+      "scope": "The shared Model test fixture now registers original cleanup before initialization can fail. The same close promise drains the host, database and fresh owned root once. Focused failure/late-attachment tests, related checks and independent review passed. This source-only work starts no model or database.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-model-fixture-early-close-20261129-r1",
+      "work_criteria": [
+        "early-original-cleanup",
+        "failed-opening-stays-unknown",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "0a675b7b6d5afb58c7e18fdc86ab22e14d428eebe112b16f121746810fd3742f",
+      "review_digest": "1a187660ad3dc3fdf8fb20ea86c33e84e99c338829dc88d2924ccfab8f0714b3",
+      "scope": "The shared Model test fixture now registers original cleanup before initialization can fail. The same close promise drains the host, database and fresh owned root once. Focused failure/late-attachment tests, related checks and independent review passed. This source-only work starts no model or database.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-model-verification-preparation-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "46f81163769a7b8343b18da74258a34780c695265c1ad0c9ab912b4fa64b88ac",
+      "review_digest": "7b44d8483b823add69123557973a608d849b67b0893a3ef59871b4277567f79c",
+      "scope": "Prepared a separate finite Managed Tiny workflow guard and an owned PostgreSQL wrapper. Focused denial, source-binding, history, paired-result and shutdown checks passed with independent review. The original grant has three total slots, success stops retries, and preparation alone grants no execution or parent pass.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-model-verification-preparation-20261129-r1",
+      "work_criteria": [
+        "single-current-source-trial",
+        "bounded-terminal-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "46f81163769a7b8343b18da74258a34780c695265c1ad0c9ab912b4fa64b88ac",
+      "review_digest": "7b44d8483b823add69123557973a608d849b67b0893a3ef59871b4277567f79c",
+      "scope": "Prepared a separate finite Managed Tiny workflow guard and an owned PostgreSQL wrapper. Focused denial, source-binding, history, paired-result and shutdown checks passed with independent review. The original grant has three total slots, success stops retries, and preparation alone grants no execution or parent pass.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-managed-approval-document-lifetime-fix-20261129-r1",
+      "work_criteria": [
+        "fresh-original-document-per-approval",
+        "expiry-and-revocation-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "4f4b9a2271854b55ebc7fe28544aa5636219ac27c3e091f383bded91757481a7",
+      "review_digest": "ca0bcfc4ca5cfc587f8cccbb5687c48e22768a55411c70ca3c7ecbda958538ba",
+      "scope": "Fixed the Managed test fixture after its first real attempt trained and reviewed the result but reused an expired browser document for Save approval. Each independent approval now uses a fresh original document and current approval revision, then retires only that document. Thirteen focused check groups and independent review passed. Production expiry, permission and approval controls are unchanged.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-managed-approval-document-lifetime-fix-20261129-r1",
+      "work_criteria": [
+        "fresh-original-document-per-approval",
+        "expiry-and-revocation-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "4f4b9a2271854b55ebc7fe28544aa5636219ac27c3e091f383bded91757481a7",
+      "review_digest": "ca0bcfc4ca5cfc587f8cccbb5687c48e22768a55411c70ca3c7ecbda958538ba",
+      "scope": "Fixed the Managed test fixture after its first real attempt trained and reviewed the result but reused an expired browser document for Save approval. Each independent approval now uses a fresh original document and current approval revision, then retires only that document. Thirteen focused check groups and independent review passed. Production expiry, permission and approval controls are unchanged.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-public-model-host-verification-managed-20261129-retry-r1",
+      "work_criteria": [
+        "actual-approved-public-training",
+        "original-status-and-current-result",
+        "separate-approved-model-save",
+        "original-shutdown-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "af5a28379031d7511971b8435afe905fda4e3ac828ddd459ca44db40df88f529",
+      "review_digest": "a174fdf91ecdec203e7f50b4bf9a2dfa1e35960eef567e133f6a2329ab54f4dc",
+      "scope": "The conditional real Managed Tiny workflow passed through the original server, authenticated HTTPS and official MCP: training, retained task status, current result review, separate Save approval and exact Model metadata readback. Original model/host shutdown, fresh files, database/role cleanup and owned container stop were confirmed in matching primary and database records. Independent review accepted. No model download or accuracy scoring occurred.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-public-model-host-verification-managed-20261129-retry-r1",
+      "work_criteria": [
+        "actual-approved-public-training",
+        "original-status-and-current-result",
+        "separate-approved-model-save",
+        "original-shutdown-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "af5a28379031d7511971b8435afe905fda4e3ac828ddd459ca44db40df88f529",
+      "review_digest": "a174fdf91ecdec203e7f50b4bf9a2dfa1e35960eef567e133f6a2329ab54f4dc",
+      "scope": "The conditional real Managed Tiny workflow passed through the original server, authenticated HTTPS and official MCP: training, retained task status, current result review, separate Save approval and exact Model metadata readback. Original model/host shutdown, fresh files, database/role cleanup and owned container stop were confirmed in matching primary and database records. Independent review accepted. No model download or accuracy scoring occurred.",
+      "limitations": [
+        "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
+        "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
+      ]
     }
   ]
 }

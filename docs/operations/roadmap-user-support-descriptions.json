@@ -3944,6 +3944,85 @@
           "Model accuracy checks stay closed. This record grants no permission."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6da5b27bd04164bf34d08a3e570588f3abdbd1d96f0be6d4ef093c2858b3d998",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Model test cleanup is registered before setup can fail.",
+          "Focused tests verify that cleanup runs once and reports failures.",
+          "This source change did not run a model or database."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "cf706c1952ef4dddb72f5c74c6b333391a45a8b02f3194b0b45d527489633bae",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Managed training test has a separate guard and database wrapper.",
+          "Focused tests verify limits, saved evidence and cleanup requirements.",
+          "The guard allows three total attempts and stops after success.",
+          "Preparation alone did not run a model."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "81184c8642b72f4f97859bd6a261d5082128bd47411a50481ee0e97852c3db12",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The first Managed test could train and review its result but could not approve Save.",
+          "The test had reused an expired browser record.",
+          "Training and Save now use separate fresh approval records.",
+          "Focused tests and independent review passed. Production security controls are unchanged."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fbd5ad9660318b34b7811d6e1a6f13a3a6641ae56733dca64406583732f6c13b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The real Managed training test passed.",
+          "It trained Tiny, reviewed the result, approved Save separately and read the saved Model.",
+          "The test confirmed shutdown and cleanup of its new files and database.",
+          "Its own database container stopped.",
+          "Independent review accepted the evidence. No model was downloaded or scored."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "69a9779a342b0b22fab7120446c85adce87a020128c48c3fef8191022093e5a9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These records show completed local work, not completion of the whole increment.",
+          "Download, paired application views and text generation still need the required host evidence.",
+          "Task79 and increment7 remain open.",
+          "Image work and final whole-system testing are separate."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d745082b26891a583c1e12281b7a664087c3a969b8bf9ad25f58da024e8ab00d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The failed first Managed attempt and all earlier evidence stay recorded.",
+          "A broader control-plane test reached its time limit and remains pending final qualification.",
+          "The focused readiness checks passed.",
+          "Accepted accuracy checks and the passed Desktop training test were not repeated.",
+          "These records grant no new permissions."
+        ]
+      }
     }
   ]
 }
