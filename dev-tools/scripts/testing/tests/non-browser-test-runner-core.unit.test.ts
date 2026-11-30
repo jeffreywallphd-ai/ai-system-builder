@@ -31,6 +31,7 @@ describe("non-browser test runner core helpers", () => {
       "modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts",
       "dev-tools/scripts/qualification/tests/headless-context-default-port.unit.test.mjs",
       "modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts",
+      "modules/adapters/transport/headless-mcp/tests/headless-asset-plan-inputs.unit.test.ts",
     ];
     for (const source of paths) {
       assert.equal(isSourceBoundNonBrowserTest(source), true);

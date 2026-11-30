@@ -23,8 +23,9 @@ can narrow. Missing support, unknown changes and explicit generic requests keep
 their fallback. This check changes no contract rule, operation or runtime limit.
 
 Source-dependent tests use one fixed private path classifier in the Node runner
-core. The original 18 cases remain; sixteen regressions that need CommonJS globals
-or original fixtures use the same source lane. Unknown neighbors keep the normal
+core. The original 18 cases remain; seventeen regressions that need CommonJS globals
+or original fixtures use the same source lane. This includes the public Asset-plan
+inputs SDK test, which imports the original forwarder. Unknown neighbors keep the normal
 lane. `original-source-fixture-unit` runs every affected full file, core boundaries
 and Context fixture assertions with the real lane's Node options. Native effects
 retain their existing explicit opt-in. Full-suite and controller limits stay the

@@ -50,6 +50,7 @@ const originalSourceTestPaths = new Set([
   "modules/adapters/transport/headless-loopback/tests/desktop-headless-loopback.unit.test.ts",
   "modules/adapters/transport/headless-mcp/tests/headless-asset-composition-public-reads.unit.test.ts",
   "modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts",
+  "modules/adapters/transport/headless-mcp/tests/headless-asset-plan-inputs.unit.test.ts",
   "modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts",
   "modules/application/use-cases/model/tests/headless-approved-training-owner.unit.test.ts",
 ]);

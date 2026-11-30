@@ -18,7 +18,9 @@ class SourceBoundFixtureRoutingTests(unittest.TestCase):
         self.assertNotIn("focused-tests", rows)
         command = rows["original-source-fixture-unit"]["argv"]
         self.assertEqual(command[1:5], ["--no-preserve-symlinks", "--no-preserve-symlinks-main", "--import", "tsx"])
-        self.assertEqual(command[-18:], [*catalog.SOURCE_BOUND_FIXTURE_TESTS,
+        self.assertEqual(len(catalog.SOURCE_BOUND_FIXTURE_TESTS), 17)
+        self.assertIn("modules/adapters/transport/headless-mcp/tests/headless-asset-plan-inputs.unit.test.ts", catalog.SOURCE_BOUND_FIXTURE_TESTS)
+        self.assertEqual(command[-19:], [*catalog.SOURCE_BOUND_FIXTURE_TESTS,
             catalog.STANDARD_RUNNER_CORE_TEST, catalog.SOURCE_BOUND_FIXTURE_CONTEXT_TEST])
         self.assertIn("standard-source-fixture-runner", self.selected(
             list(catalog.SOURCE_BOUND_FIXTURE_SCOPE), ("standard-source-fixture-runner",)))
