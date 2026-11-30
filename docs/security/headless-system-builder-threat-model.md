@@ -5117,8 +5117,10 @@ Before Headless custom-draft activation, the shared original Studio workflow can
 capture a trusted AI authoring origin. Only its own passive constructor field
 selects the origin; semantic input, caller commands, inherited fields, accessors
 or later option mutation cannot replace it. The optional stored marker accepts
-only human, AI or mixed authorship. Legacy absence preserves the original human
-default rather than inventing an AI history.
+only human, AI or mixed authorship. All new creates and semantic edits record
+the captured origin, including the existing human default. Leaving the option
+absent cannot create another legacy-shaped record that hides an AI base.
+Pre-existing marker absence remains read-compatible without inventing AI history.
 
 Creation binds the original actor. Edits across origins become mixed and retain
 that history. Review and publication retain the stored origin in the original
@@ -5134,7 +5136,11 @@ caller-controlled provenance. The original protected patch fields and exact
 base/implementation/source checks remain. The optional marker describes edits;
 the immutable definition combines it with known base authorship, preserves
 unknown bases and indicates known AI contributions. Review or publication cannot
-relabel edits with the reviewer's origin. Legacy absence retains original
-materialization and snapshot compatibility. Complete original permission,
+relabel edits with the reviewer's origin. Marker absence on unchanged stored
+legacy records retains original materialization and snapshot compatibility.
+Reopen, review and publication alone insert no marker and rewrite no old bytes.
+A new semantic edit records the captured origin and uses the original revision
+and review-invalidation controls. Old attribution is not retroactively corrected.
+Complete original permission,
 revocation, overlay, revision and atomic publication tests remain required.
 This component adds no public action, code admission or parent qualification.

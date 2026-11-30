@@ -510,8 +510,10 @@ source execution, native resources or the final combined roadmap suite.
 The original Studio workflow accepts an optional trusted `authoringOrigin`
 composition field. It captures an own data value before policy or storage waits;
 request commands and semantic data cannot override it. Existing callers retain
-their human authoring default. Legacy records without the optional provenance
-marker remain readable without inventing AI origin.
+their human authoring default, now recorded explicitly on new creates and edits.
+Legacy records without the optional provenance marker remain readable without
+inventing AI origin. An absent constructor option must not create another
+legacy-shaped record for a new human customization of AI-authored content.
 
 New generated drafts can retain `ai-generated` authorship through persisted
 reopen, immutable review and publication. An edit across human and AI origins
@@ -533,5 +535,9 @@ base authorship with the changes: human plus AI is mixed; unknown base authorshi
 remains unknown. A known AI contribution still sets the existing AI source
 indication. Review does not adopt the reviewer's origin. Original base,
 implementation and source references remain immutable. Legacy marker absence
-retains its existing materialization and field order so old reviewed snapshots
-remain publishable. The marker grants no permission, trust, review or license.
+retains its existing materialization and field order for unchanged stored records
+so old reviewed snapshots remain publishable. Reopen, review and publication do
+not insert a marker or change old reviewed bytes. A new edit of a legacy draft
+records the current change origin, invalidates review and computes new combined
+authorship through the original workflow. No historical attribution is corrected
+in place. The marker grants no permission, trust, review or license.

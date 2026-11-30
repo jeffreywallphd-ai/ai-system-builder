@@ -8,10 +8,14 @@ publication. Keep the original workspace access and publication ports.
 
 Trusted composition can set `authoringOrigin` to `ai-generated` or
 `human-authored`. The workflow captures this own data field at construction;
-commands and semantic content cannot choose it. Omitted origin preserves the
-existing human authoring default and legacy records without an authorship marker.
+commands and semantic content cannot choose it. Omitted origin keeps the
+existing human authoring default, recorded explicitly on new creates and edits.
+Only previously stored legacy records retain an absent authorship marker.
 The small capture and mixed-edit policy is shared with derived customization
-through the Asset application service; Studio behavior remains the same.
+through the Asset application service. Reopening, reviewing or publishing an
+unchanged legacy record does not insert a marker or rewrite its reviewed source.
+A new semantic edit records its current origin and uses the original revision
+and review-invalidation rules. Historical attribution is not corrected in place.
 
 AI-authored drafts retain their marker when reopened, reviewed or published.
 Editing across human and AI origins records `mixed`; further edits cannot erase

@@ -28,6 +28,71 @@ import { createWorkspaceId } from "../../../../contracts/workspace";
 import { AssetDerivedCustomizationWorkflowUseCase } from "..";
 
 describe("derived asset customization workflow", () => {
+  it("records fresh headed human changes and retains an AI-authored base", async () => {
+    const f = await createFixture("admitted-package", undefined, "ai-generated", "ai-generated");
+    const created = await f.workflow.create({workspaceId: f.workspaceA, baseDefinitionRef: f.baseRef,
+      baseImplementationReleaseId: f.releaseId, derivedDefinitionRef: f.derivedRef,
+      semanticPatch: {"display-name": "Human label on an AI asset"}, actorId: "human-author"});
+    expect(created.kind).toBe("success"); if (created.kind !== "success") return;
+    expect(created.value.provenance.authorship).toBe("human-authored");
+    const reviewed = await f.workflow.review({workspaceId: f.workspaceA, customizationId: created.value.customizationId,
+      expectedRevision: created.value.revision, actorId: "human-reviewer"});
+    expect(reviewed.kind).toBe("success"); if (reviewed.kind !== "success") return;
+    const published = await f.workflow.publish({workspaceId: f.workspaceA, customizationId: created.value.customizationId,
+      expectedRevision: reviewed.value.revision, actorId: "human-publisher"});
+    expect(published.kind).toBe("success");
+    expect((await f.definitions.getDefinition(f.derivedRef))?.provenance).toMatchObject({sourceKind: "ai-generated", authorship: "mixed"});
+    expect(published.kind === "success" ? published.value.base : undefined).toEqual(created.value.base);
+  });
+
+  it("records a new default human edit of a legacy draft without hiding its AI base", async () => {
+    const f = await createFixture("admitted-package", undefined, "ai-generated", "ai-generated");
+    const created = await f.workflow.create({workspaceId: f.workspaceA, baseDefinitionRef: f.baseRef,
+      baseImplementationReleaseId: f.releaseId, derivedDefinitionRef: f.derivedRef,
+      semanticPatch: {"display-name": "Legacy shape"}, actorId: "human-author"});
+    expect(created.kind).toBe("success"); if (created.kind !== "success") return;
+    const provenance = {...created.value.provenance}; delete provenance.authorship;
+    // Seed a valid previously stored record. Current authoring must not create
+    // this old absent-marker shape for another new semantic edit.
+    const legacy = await f.constructorOptions.customizations.update({...created.value, provenance, revision: 2}, 1);
+    const edited = await f.workflow.update({workspaceId: f.workspaceA, customizationId: legacy.customizationId,
+      expectedRevision: legacy.revision, semanticPatch: {"display-name": "New human edit"}, actorId: "human-editor"});
+    expect(edited.kind).toBe("success"); if (edited.kind !== "success") return;
+    expect(edited.value.provenance.authorship).toBe("human-authored");
+    const reviewed = await f.workflow.review({workspaceId: f.workspaceA, customizationId: legacy.customizationId,
+      expectedRevision: edited.value.revision, actorId: "human-reviewer"});
+    expect(reviewed.kind).toBe("success"); if (reviewed.kind !== "success") return;
+    const published = await f.workflow.publish({workspaceId: f.workspaceA, customizationId: legacy.customizationId,
+      expectedRevision: reviewed.value.revision, actorId: "human-publisher"});
+    expect(published.kind).toBe("success");
+    expect((await f.definitions.getDefinition(f.derivedRef))?.provenance).toMatchObject({sourceKind: "ai-generated", authorship: "mixed"});
+  });
+
+  it("preserves an unchanged legacy reviewed snapshot when a new AI owner reopens and publishes it", async () => {
+    const f = await createFixture("admitted-package", undefined, "ai-generated", "ai-generated");
+    const created = await f.workflow.create({workspaceId: f.workspaceA, baseDefinitionRef: f.baseRef,
+      baseImplementationReleaseId: f.releaseId, derivedDefinitionRef: f.derivedRef,
+      semanticPatch: {"display-name": "Historical customization"}, actorId: "legacy-author"});
+    expect(created.kind).toBe("success"); if (created.kind !== "success") return;
+    const provenance = {...created.value.provenance}; delete provenance.authorship;
+    const legacy = await f.constructorOptions.customizations.update({...created.value, provenance, revision: 2}, 1);
+    const reviewed = await f.workflow.review({workspaceId: f.workspaceA, customizationId: legacy.customizationId,
+      expectedRevision: legacy.revision, actorId: "legacy-reviewer"});
+    expect(reviewed.kind).toBe("success"); if (reviewed.kind !== "success" || !reviewed.value.review) return;
+    const descriptor = reviewed.value.review.sourceArtifact;
+    const before = new TextDecoder().decode(await f.artifacts.readVerified<Uint8Array>(f.workspaceA, descriptor));
+    const reopened = await f.constructorOptions.customizations.read(f.workspaceA, legacy.customizationId);
+    expect(reopened?.provenance.authorship).toBeUndefined();
+    expect(reopened?.review?.sourceArtifact).toEqual(descriptor);
+    const published = await f.createWorkflow("ai-generated").publish({workspaceId: f.workspaceA, customizationId: legacy.customizationId,
+      expectedRevision: reviewed.value.revision, actorId: "current-publisher"});
+    expect(published.kind).toBe("success");
+    expect((await f.definitions.getDefinition(f.derivedRef))?.provenance).toMatchObject({sourceKind: "human-authored", authorship: "human-authored"});
+    expect(new TextDecoder().decode(await f.artifacts.readVerified<Uint8Array>(f.workspaceA, descriptor))).toBe(before);
+    expect(published.kind === "success" ? published.value.review?.sourceArtifact : undefined).toEqual(descriptor);
+    expect(published.kind === "success" ? published.value.provenance.authorship : "unexpected").toBeUndefined();
+  });
+
   for (const [baseAuthorship, origin, expected, baseSourceKind] of [
     ["human-authored", "ai-generated", "mixed", undefined], ["ai-generated", "ai-generated", "ai-generated", undefined],
     ["mixed", "ai-generated", "mixed", undefined], ["unknown", "ai-generated", "unknown", undefined], [undefined, "ai-generated", "unknown", undefined],

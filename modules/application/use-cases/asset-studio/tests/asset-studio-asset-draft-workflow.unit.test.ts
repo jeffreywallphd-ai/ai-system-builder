@@ -17,6 +17,46 @@ import type { AssetImplementationBackingResourceFile } from "../../../../contrac
 import { AssetStudioAssetDraftWorkflowUseCase } from "..";
 
 describe("Studio asset draft workflow", () => {
+  it("records the default human origin when an existing legacy Studio draft is edited", async () => {
+    const f = createFixture();
+    const created = await f.workflow.create({workspaceId: f.workspaceA, definitionRef: f.definitionRef,
+      semanticDefinition: semanticDefinition("Legacy shape"), resources: resources("legacy"), actorId: "legacy-author"});
+    expect(created.ok).toBe(true); if (!created.ok) return;
+    const provenance = {...created.value.provenance}; delete provenance.authorship;
+    const legacy = await f.constructorOptions.drafts.update({...created.value, provenance, revision: 2}, 1);
+    const edited = await f.workflow.update({workspaceId: f.workspaceA, draftId: legacy.draftId,
+      expectedRevision: legacy.revision, semanticDefinition: semanticDefinition("New human edit"), resources: resources("changed"), actorId: "human-editor"});
+    expect(edited.ok).toBe(true); if (!edited.ok) return;
+    expect(edited.value.provenance.authorship).toBe("human-authored");
+    expect(edited.value.createdBy).toBe("legacy-author");
+    expect(edited.value.definitionRef).toEqual(legacy.definitionRef);
+  });
+
+  it("preserves an unchanged legacy Studio review and its bytes across an AI-owner reopen and publication", async () => {
+    const f = createFixture();
+    const created = await f.workflow.create({workspaceId: f.workspaceA, definitionRef: f.definitionRef,
+      semanticDefinition: semanticDefinition("Historical Studio asset"), resources: resources("legacy"), actorId: "legacy-author"});
+    expect(created.ok).toBe(true); if (!created.ok) return;
+    const provenance = {...created.value.provenance}; delete provenance.authorship;
+    const legacy = await f.constructorOptions.drafts.update({...created.value, provenance, revision: 2}, 1);
+    const reviewed = await f.workflow.review({workspaceId: f.workspaceA, draftId: legacy.draftId,
+      expectedRevision: legacy.revision, actorId: "legacy-reviewer"});
+    expect(reviewed.ok).toBe(true); if (!reviewed.ok || !reviewed.value.review) return;
+    const descriptor = reviewed.value.review.sourceArtifact;
+    const before = new TextDecoder().decode(await f.artifacts.readVerified<Uint8Array>(f.workspaceA, descriptor));
+    const aiOwner = f.createWorkflow("ai-generated");
+    const reopened = await aiOwner.read({workspaceId: f.workspaceA, draftId: legacy.draftId});
+    expect(reopened.ok).toBe(true); if (!reopened.ok) return;
+    expect(reopened.value.record.provenance.authorship).toBeUndefined();
+    expect(reopened.value.record.review?.sourceArtifact).toEqual(descriptor);
+    const published = await aiOwner.publish({workspaceId: f.workspaceA, draftId: legacy.draftId,
+      expectedRevision: reviewed.value.revision, actorId: "current-publisher"});
+    expect(published.ok).toBe(true);
+    expect((await f.definitions.getDefinition(f.definitionRef))?.provenance).toMatchObject({sourceKind: "human-authored", authorship: "human-authored"});
+    expect(new TextDecoder().decode(await f.artifacts.readVerified<Uint8Array>(f.workspaceA, descriptor))).toBe(before);
+    expect(published.ok ? published.value.provenance.authorship : "unexpected").toBeUndefined();
+  });
+
   it("retains trusted AI origin through reopen, review and immutable publication", async () => {
     const f = createFixture("ai-generated");
     const created = await f.workflow.create({workspaceId: f.workspaceA, definitionRef: f.definitionRef,
@@ -106,7 +146,8 @@ describe("Studio asset draft workflow", () => {
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     expect(created.value.status).toBe("draft");
-    expect("authorship" in created.value.provenance).toBe(false);
+    expect("authorship" in created.value.provenance).toBe(true);
+    expect(created.value.provenance.authorship).toBe("human-authored");
     expect(JSON.stringify(created.value)).not.toContain("initial backend");
     const repeatedLegacyUpgrade = await fixture.workflow.create({
       workspaceId: fixture.workspaceA,

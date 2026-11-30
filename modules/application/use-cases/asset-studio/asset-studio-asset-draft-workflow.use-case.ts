@@ -64,7 +64,7 @@ export class AssetStudioAssetDraftWorkflowUseCase {
       readonly authoringOrigin?: "human-authored" | "ai-generated";
     },
   ) {
-    this.authoringOrigin = captureAssetAuthoringOrigin(dependencies);
+    this.authoringOrigin = captureAssetAuthoringOrigin(dependencies) ?? "human-authored";
     this.createImplementationDraft = new CreateAssetImplementationDraftUseCase(
       dependencies.implementations,
       dependencies.now,

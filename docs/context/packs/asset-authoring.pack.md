@@ -151,9 +151,12 @@ Use conservative wording in prompts and reviews:
 
 - Studio can preserve a trusted AI origin through draft, review and publication.
   Cross-origin edits become mixed; review alone does not change authorship.
-  Ordinary defaults and legacy records stay compatible. Public Headless draft
+  New creates/edits explicitly record the existing human default or trusted AI
+  origin. Unchanged legacy reviewed bytes stay compatible. Public Headless draft
   activation is separate. Origin metadata grants no permission, trust or license.
 - Derived customization shares the captured-origin policy. Its marker describes
   the changes; immutable output also accounts for the exact base. Known human
   and AI contributions are mixed, while unknown base authorship stays unknown.
-  Legacy reviewed snapshots and original base/trust/publication controls remain.
+  A new human edit of an AI base keeps mixed full authorship. A new edit of a
+  legacy draft records its current origin; reopen/review/publication alone do
+  not reattribute old content. Original base/trust/publication controls remain.
