@@ -56,6 +56,28 @@ STANDARD_RUNNER_SOURCES = (
     "dev-tools/scripts/testing/non-browser-test-runner-core.mjs",
     STANDARD_RUNNER_CORE_TEST,
 )
+AUTHORED_FIXTURE_COLLECTION_TESTS = (
+    "dev-tools/scripts/testing/source-tree-contamination-guard.test.mjs",
+    STANDARD_RUNNER_CORE_TEST,
+    "modules/adapters/runtime/python/tests/windows-training-result-store.unit.test.mjs",
+    "modules/adapters/runtime/python/tests/windows-training-result-store.native.integration.test.mjs",
+)
+AUTHORED_FIXTURE_COLLECTION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_authored_fixture_collection.py"
+AUTHORED_FIXTURE_COLLECTION_SCOPE = (
+    "dev-tools/scripts/testing/source-tree-contamination-guard.mjs",
+    AUTHORED_FIXTURE_COLLECTION_TESTS[0],
+    STANDARD_RUNNER_SOURCES[0],
+    "dev-tools/README.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    AUTHORED_FIXTURE_COLLECTION_CONTROLLER,
+)
+AUTHORED_FIXTURE_COLLECTION_REQUIRED = tuple(dict.fromkeys(
+    AUTHORED_FIXTURE_COLLECTION_SCOPE + AUTHORED_FIXTURE_COLLECTION_TESTS + (
+        STANDARD_RUNNER_SOURCES[1],
+        "modules/adapters/filesystem-security/windowsTrainingResultStore.cc",
+        "dev-tools/helpers/tests/test_control_plane_focused.py",
+    )
+))
 ASSET_BROWSER_SOURCES = (
     "dev-tools/scripts/qualification/visual-composer/e2e/thin-client-visual-composer.e2e.spec.ts",
     "dev-tools/scripts/qualification/tests/functionality-qualification.unit.test.mjs",
@@ -1928,6 +1950,13 @@ ASSET_PLAN_CHANGE_REQUIRED = ASSET_PLAN_CHANGE_SCOPE + ASSET_COMPOSITION_PREVIEW
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "authored-fixture-collection": {
+        "automatic_sources": AUTHORED_FIXTURE_COLLECTION_SCOPE[:3] + (AUTHORED_FIXTURE_COLLECTION_CONTROLLER,),
+        "automatic_required_files": AUTHORED_FIXTURE_COLLECTION_REQUIRED,
+        "sources": AUTHORED_FIXTURE_COLLECTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *AUTHORED_FIXTURE_COLLECTION_TESTS),
+        "timeout": 120,
+    },
     "headless-asset-plan-change-unit": {
         "sources": ASSET_PLAN_CHANGE_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_CHANGE_TESTS), "timeout": 180,
@@ -6701,6 +6730,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         refuse("verification.unclassified-impact", "Every changed path must have a tracked verification rule.", "Add a bounded catalog rule and a regression test for the uncovered impact.")
     selected = [c for c in checks if c["id"] in required or any(c["id"] in matches for matches in covered.values())]
     selected_ids = {c["id"] for c in selected}
+    # Exact authored-fixture collection runs the complete guard/core fixtures.
+    # Keep explicit generic coverage, missing support and every unknown neighbor.
+    authored = PUBLISHED_FORM_CHECKS["authored-fixture-collection"]
+    if ("authored-fixture-collection" in selected_ids and paths
+            and set(paths) <= set(AUTHORED_FIXTURE_COLLECTION_SCOPE)
+            and not {"focused-tests", "control-plane"}.intersection(explicit_required)
+            and _automatic_files_available(root, authored)):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_authored_fixture_collection.", "-k", "test_control_plane_focused."]
     declared_sources = {path for check, paths in IMAGE_FORM_CHECKS.items() if check in selected_ids for path in paths}
     declared_sources.update(path for check in required for path in OPT_IN_REGRESSION_CHECKS.get(check, ()))
     declared_sources.update(path for check in required for path in PUBLISHED_FORM_CHECKS.get(check, {}).get("sources", ())

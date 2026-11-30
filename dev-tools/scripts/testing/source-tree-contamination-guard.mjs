@@ -16,6 +16,8 @@ const ignoredDirectoryNames = new Set([
 // and any other emitted JavaScript still fail this guard.
 const allowedModuleJavaScriptPaths = new Set([
   "modules/ui/shared/styles/tests/forced-colors-theme.unit.test.mjs",
+  "modules/adapters/runtime/python/tests/windows-training-result-store.unit.test.mjs",
+  "modules/adapters/runtime/python/tests/windows-training-result-store.native.integration.test.mjs",
 ]);
 
 const normalizeToPosixPath = (value) => value.split(path.sep).join("/");
