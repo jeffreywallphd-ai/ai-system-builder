@@ -489,7 +489,7 @@ fresh verification per affected host after the causal fixture fixes qualify.
 
 `headless-public-text-desktop-corrected` and
 `headless-public-text-managed-corrected` use separate explicit configurations.
-All four configurations pin `ASB_PUBLIC_TEXT_TRIAL` to `initial` or `correction`;
+The four original configurations pin `ASB_PUBLIC_TEXT_TRIAL` to `initial` or `correction`;
 an inherited variable cannot move an initial check into the correction path.
 Unknown or missing selectors refuse. No configuration enables the execution flag.
 
@@ -509,7 +509,7 @@ review separately bind each serial invocation. Keep the same original Foundation
 startup, approval, privacy, native/time/file/disk limits and cleanup owners. No
 training, accuracy scoring, download or parent qualification is added. Inert
 tests reconstruct only public synthetic audit facts in owned temporary folders;
-they start no model or database. The 21-file known support set is checked in
+they start no model or database. The current 22-file known support set is checked in
 complete batches of at most 16 at both automatic admission and controller
 narrowing. Missing final-batch support retains the normal fallback.
 
@@ -535,4 +535,25 @@ An observed character count and exact private text match become positive only
 when established. A later failure remains failed. Old v1 outcomes remain valid;
 no raw text, its digest, private locator or raw exception is published. The
 consumed failed Desktop correction remains untouched and supplies no exact
-saved-result pass or new ticket. Actual Managed and paired duties remain open.
+saved-result pass or new ticket. Actual Managed and paired duties remain separate.
+
+## Desktop verification after the saved-lineage fix
+
+The Managed correction passed its real offline text workflow, exact saved-record
+associations, withdrawal and original cleanup. Its successful ticket is closed.
+Desktop still needs the saved-lineage fix verified on that host. The explicit
+`headless-public-text-desktop-lineage` check uses a fixed Desktop/`saved-lineage`
+configuration and one create-only ticket in `headless-public-text-lineage-feature`.
+All eight initial and corrected audit files must retain their exact hashes,
+identities and positive original worker/root/database/container closure. The
+failed Desktop corrections stay failed; the passed Managed correction stays
+passed. Both admission and outcome recheck this history. Missing, changed,
+aliased, linked, extra or uncertain records refuse; a consumed ticket cannot run
+again. No Managed repeat or automatic execution is provided.
+
+The fifth config does not set the execution flag. Current exact Work, completed
+causal fix/current Source, pinned inputs and independent pre-effect review remain
+required. Source checks use new temporary synthetic audit records only and start
+no model or database. All original native, time, disk, privacy and cleanup bounds
+remain. The now 22-file support set still uses complete batches of at most 16.
+Source preparation does not pass Task79, paired views or parent qualification.

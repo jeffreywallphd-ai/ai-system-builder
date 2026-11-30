@@ -4885,7 +4885,7 @@ The ledger grants no permission and supplies no hostile-user protection or
 aggregate OS quota. Original host approval/privacy/ownership/cleanup remain.
 
 Source tests use inert temporary audit replicas and imported configuration
-metadata, not models or databases. The known 21-file support set uses complete
+metadata, not models or databases. The current 22-file support set uses complete
 bounded 16-file batches at both admission and controller narrowing. An absent
 final-batch file cannot silently retain the narrow path. All initial failures,
 actual qualification gaps and parent duties remain until genuine new proof.
@@ -4911,3 +4911,22 @@ only checks actually reached; a later failed association cannot become a pass.
 Old v1 outcomes and all consumed failed attempts remain intact. Source proof is
 not actual saved-result evidence or a fresh ticket. Runtime, resource, privacy,
 original shutdown, owned cleanup and parent qualification duties remain.
+
+### One Desktop verification after the saved-lineage correction
+
+The initial two failures and failed Desktop correction remain consumed; the
+successful Managed correction remains closed. A separate fixed Desktop-only
+saved-lineage ticket is bookkeeping for one routine post-fix verification,
+never runtime authority. Admission and outcome verify all eight exact canonical
+historical audit hashes, identities and positive original worker/root/database/
+container closures. Only known audit files are read. No old runtime tree or PID
+is discovered, adopted or cleaned. Changed, missing, linked, aliased, extra or
+uncertain audit evidence refuses. The new ticket and outcome use exclusive
+creation in a third fixed namespace. No reset, Managed repeat, arbitrary target
+or automatic retry is introduced.
+
+Current exact Work, accepted causal Source fixes/current candidate/input pins
+and a separate independent effect review still govern actual execution. All
+original native/time/storage, authentication, approval, privacy, result and
+cleanup controls remain. Inert positive and denial tests use only fresh synthetic
+audit files; they do not start a worker/model/database or pass parent criteria.

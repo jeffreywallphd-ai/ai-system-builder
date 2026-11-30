@@ -4232,8 +4232,8 @@ uncertain closure, spent tickets and unclosed peers deny admission. There are no
 further slots, automatic retries, success repeats, altered runtime limits,
 downloads, training or accuracy tests. Only exact known audit records are read.
 
-The registered inert unit/type checks cover all four configs. The fixed support
-set now contains 21 files, so both automatic unit admission and exact controller
+The registered inert unit/type checks cover all five fixed configs. The support
+set now contains 22 files, so both automatic unit admission and exact controller
 narrowing require every finite batch while preserving the shared 16-file
 per-call limit. Missing last-batch support, unknown/mixed paths and explicit
 generic requests retain fallback. Actual checks are never selected by Source
@@ -4255,3 +4255,23 @@ outcomes remain readable, and no raw output, output digest, locator or exception
 enters diagnostic records. Both initial failures and the failed Desktop
 correction remain consumed. These Source checks grant no new actual ticket or
 Task79/parent pass, and start no model, network or database.
+
+### Desktop saved-lineage post-fix verification
+
+The Managed correction is now a reviewed actual text/exact saved-record/withdrawal
+and owned-cleanup pass. It must not repeat. Desktop still needs its causal
+saved-lineage fix verified. `headless-public-text-desktop-lineage` is an explicit
+Desktop-only check with one fresh create-only audit in the fixed ignored
+`headless-public-text-lineage-feature` directory. Its fifth fixed config selects
+`saved-lineage` without enabling execution. Initial and correction configs and
+all eight original/corrected audit files stay untouched. Exact historical hashes,
+matching identities and positive original closures are checked before admission
+and outcome. Altered, missing, linked, aliased, extra, uncertain or consumed
+evidence refuses. The successful Managed record is preserved, not repeated.
+
+This is cooperative developer bookkeeping within the approved correction scope.
+Actual execution separately requires current exact Work, completed causal Source
+fix/current candidate, pinned inputs and independent pre-effect review. Keep the
+same native/time/file/disk limits and original lifecycle/cleanup owners. Inert
+Source tests grant no run, paired UI or parent pass. All 22 support files must be
+available through complete batches of at most 16 for admission and narrowing.

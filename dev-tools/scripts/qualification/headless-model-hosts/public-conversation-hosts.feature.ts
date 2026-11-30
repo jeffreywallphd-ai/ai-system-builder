@@ -29,7 +29,7 @@ import {readPinnedPublicModelHostInputs, publicModelHostEnvironment, publicModel
 import {exercisePublicConversationWorkflow} from "./public-conversation-workflow";
 import {verifyPublicTextSavedLineage} from "./public-conversation-saved-lineage";
 import {createManagedTrainingPostgresFactory} from "./managed-training-postgres-fixture";
-import {preparePublicTextHostObservation, prepareCorrectedPublicTextHostObservation, requirePublicTextHostMode,
+import {preparePublicTextHostObservation, prepareCorrectedPublicTextHostObservation, prepareSavedLineagePublicTextHostObservation, requirePublicTextHostMode,
   requirePublicTextTrial, PUBLIC_TEXT_PUBLIC_CODES,
   PUBLIC_TEXT_FAILURE_CLASSES, publicTextTaskPathId, readPublicTextWorkerStatus, readPublicTextHostDescription,
   type PublicTextHostOutcome} from "./public-conversation-host-profile";
@@ -80,7 +80,8 @@ test(`${mode} ${trial}: original public Tiny conversation, exact saved result an
   assert.ok(process.platform === "win32" && process.arch === "x64", "The fixed native text fixture requires Windows x64.");
   const selected = await readPinnedPublicModelHostInputs(process.env);
   const entryFile = await realpath(fileURLToPath(import.meta.url)), entrySha256 = digest(await readFile(entryFile));
-  const prepareObservation = trial === "initial" ? preparePublicTextHostObservation : prepareCorrectedPublicTextHostObservation;
+  const prepareObservation = trial === "initial" ? preparePublicTextHostObservation
+    : trial === "correction" ? prepareCorrectedPublicTextHostObservation : prepareSavedLineagePublicTextHostObservation;
   const ticket = await prepareObservation(path.resolve("."), mode, entrySha256);
   let stage: PublicTextHostOutcome["stage"] = "fixture", failed = false;
   let errorKind: PublicTextHostOutcome["errorKind"] = null, publicCode: string | null = null;

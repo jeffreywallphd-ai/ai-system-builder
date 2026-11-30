@@ -9,7 +9,7 @@ import {HEADLESS_CONTRACT_VERSION, type HeadlessHostIncarnationId} from "../../.
 import {createOrganizationId} from "../../../../modules/contracts/organization";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {composeManagedAgentReads} from "../../../../modules/hosts/server/composition/composeManagedAgentReads";
-import {boundedPublicTextRuntimeOptions, preparePublicTextHostObservation, prepareCorrectedPublicTextHostObservation,
+import {boundedPublicTextRuntimeOptions, preparePublicTextHostObservation, prepareCorrectedPublicTextHostObservation, prepareSavedLineagePublicTextHostObservation,
   requirePublicTextTrial, PUBLIC_TEXT_NATIVE_PROFILE,
   readPublicTextHostOutcome, requirePublicTextHostMode, publicTextTaskPathId, readPublicTextWorkerStatus, readPublicTextHostDescription,
   type PublicTextHostMode, type PublicTextHostOutcome} from "./public-conversation-host-profile";
@@ -52,6 +52,7 @@ test("each actual config fixes its host and trial without enabling execution or 
   for (const [name, mode, trial] of [
     ["desktop", "Desktop", "initial"], ["managed", "Managed", "initial"],
     ["desktop-correction", "Desktop", "correction"], ["managed-correction", "Managed", "correction"],
+    ["desktop-lineage", "Desktop", "saved-lineage"],
   ] as const) {
     const url = pathToFileURL(path.resolve("dev-tools/scripts/qualification/headless-model-hosts/public-conversation-" + name + ".vitest.mts"));
     const config = (await import(url.href)).default;
@@ -64,6 +65,54 @@ test("each actual config fixes its host and trial without enabling execution or 
   }
   for (const value of [undefined, "", "unknown", "0", "1"]) assert.throws(() => requirePublicTextTrial({ASB_RUN_PUBLIC_TEXT_HOSTS: "1", ASB_PUBLIC_TEXT_TRIAL: value}));
   assert.throws(() => requirePublicTextTrial({ASB_PUBLIC_TEXT_TRIAL: "correction"}));
+});
+
+async function closedCorrectionHistory(t: TestContext) {
+  const f = await closedOriginalHistory(t);
+  const desktopEntry = "2c45d6630c6bc783ae3ececfb3dae215e0336b07aba59abae7a7a9cef462ef76";
+  const managedEntry = "1ab664ec6d5c9b5c8426bcf3d05bc6f44b618dec38a9f01dc11577fd8692c9dc";
+  const desktop = await prepareCorrectedPublicTextHostObservation(f.root, "Desktop", desktopEntry);
+  await desktop.write({...passed(), entrySha256: desktopEntry, status: "failed", stage: "saved-result",
+    statusObservations: 66, responseCharacters: 0, exactSavedResponse: false, errorKind: "AssertionError"});
+  const managed = await prepareCorrectedPublicTextHostObservation(f.root, "Managed", managedEntry);
+  await managed.write({...passed("Managed"), entrySha256: managedEntry, statusObservations: 90, responseCharacters: 2047});
+  return f;
+}
+
+test("one Desktop saved-lineage ticket preserves all eight historical audit bytes and never repeats Managed", async t => {
+  const f = await closedCorrectionHistory(t), names = ["desktop.consumed.json", "desktop.json", "managed.consumed.json", "managed.json"];
+  const readHistory = () => Promise.all([f.directory, f.correction].flatMap(directory => names.map(name => readFile(path.join(directory, name)))));
+  const before = await readHistory();
+  await assert.rejects(prepareSavedLineagePublicTextHostObservation(f.root, "Managed", entrySha256));
+  const ticket = await prepareSavedLineagePublicTextHostObservation(f.root, "Desktop", entrySha256);
+  await assert.rejects(prepareSavedLineagePublicTextHostObservation(f.root, "Desktop", entrySha256));
+  await ticket.write(passed());
+  await assert.rejects(ticket.write(passed()));
+  await assert.rejects(prepareSavedLineagePublicTextHostObservation(f.root, "Desktop", entrySha256));
+  assert.deepEqual(await readHistory(), before);
+});
+
+test("saved-lineage admission and outcome refuse missing, changed, extra, linked or aliased corrected audit evidence", async t => {
+  const missing = await closedOriginalHistory(t);
+  await assert.rejects(prepareSavedLineagePublicTextHostObservation(missing.root, "Desktop", entrySha256));
+  for (const phase of ["admission", "outcome"] as const) for (const kind of ["changed", "unclosed", "extra", "linked", "noncanonical"] as const) {
+    const f = await closedCorrectionHistory(t), file = path.join(f.correction, "managed.json");
+    const ticket = phase === "outcome" ? await prepareSavedLineagePublicTextHostObservation(f.root, "Desktop", entrySha256) : undefined;
+    if (kind === "changed" || kind === "unclosed") {
+      const value = JSON.parse(await readFile(file, "utf8"));
+      if (kind === "unclosed") {value.status = "failed"; value.managedContainerStopped = false;}
+      else value.statusObservations++;
+      await writeFile(file, JSON.stringify(value) + "\n");
+    } else if (kind === "extra") await writeFile(path.join(f.correction, "unknown.json"), "{}\n", {flag: "wx"});
+    else if (kind === "linked") await link(file, path.join(f.root, "linked.json"));
+    else await writeFile(file, (await readFile(file, "utf8")).trimEnd() + " \n");
+    if (ticket) await assert.rejects(ticket.write(passed()));
+    else await assert.rejects(prepareSavedLineagePublicTextHostObservation(f.root, "Desktop", entrySha256));
+    assert.ok((await readFile(file)).length > 0);
+  }
+  const g = await closedOriginalHistory(t), target = path.join(g.root, "alias-target"); await mkdir(target);
+  await symlink(target, g.correction, "junction");
+  await assert.rejects(prepareSavedLineagePublicTextHostObservation(g.root, "Desktop", entrySha256));
 });
 
 test("one correction per host retains the exact old failures and requires positive corrected-peer closure", async t => {

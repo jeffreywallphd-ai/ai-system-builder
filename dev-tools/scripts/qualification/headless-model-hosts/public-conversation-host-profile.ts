@@ -33,10 +33,10 @@ export function requirePublicTextHostMode(environment: NodeJS.ProcessEnv): Publi
 
 /** The selected fixed Vitest config supplies this field, overriding ambient
  * values. A missing or unknown selector never chooses a fresh namespace. */
-export function requirePublicTextTrial(environment: NodeJS.ProcessEnv): "initial" | "correction" {
+export function requirePublicTextTrial(environment: NodeJS.ProcessEnv): "initial" | "correction" | "saved-lineage" {
   need(environment.ASB_RUN_PUBLIC_TEXT_HOSTS === "1");
   const trial = environment.ASB_PUBLIC_TEXT_TRIAL;
-  need(trial === "initial" || trial === "correction"); return trial;
+  need(trial === "initial" || trial === "correction" || trial === "saved-lineage"); return trial;
 }
 
 /** Match the original conversation adapter's task prefix, not a bare UUID or
@@ -213,12 +213,47 @@ async function requireOriginalCorrectionHistory(local: string) {
   }
 }
 
-async function prepareTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string, correction: boolean) {
+const correctedAuditHashes: Readonly<Record<string, string>> = Object.freeze({
+  "desktop.consumed.json": "ba0a4a1286efce8b9e4c09f0612761e826d080001f90fb978c638645fbab4084",
+  "desktop.json": "c02d1922221e7c0cedc35c7c79067df46db657b80d50923663bbb78b9cc1afa6",
+  "managed.consumed.json": "52efb7865d7eb9bb798a17675e7fa92102b7058eaf064c80fd2f4589082fee18",
+  "managed.json": "08edf070b17251a2a642511a8f0322771bc3b7a259f9b8d80b23275a00bfad2a",
+});
+
+/** Preserve the failed Desktop correction and successful Managed correction.
+ * This reads only their known audit files, never either old runtime tree. */
+async function requireSavedLineageCorrectionHistory(local: string) {
+  const directory = path.join(local, "headless-public-text-correction-feature"); await plainDirectory(directory);
+  const names = Object.keys(correctedAuditHashes);
+  need(JSON.stringify((await readdir(directory)).sort()) === JSON.stringify([...names].sort()));
+  const records = new Map<string, unknown>();
+  for (const name of names) {
+    const value = await readOwnedJson(path.join(directory, name));
+    need(createHash("sha256").update(JSON.stringify(value) + "\n").digest("hex") === correctedAuditHashes[name]);
+    records.set(name, value);
+  }
+  for (const [prefix, mode] of [["desktop", "Desktop"], ["managed", "Managed"]] as const) {
+    const consumed = readStrictPassiveRecord(records.get(prefix + ".consumed.json"),
+      ["schema", "mode", "entrySha256", "attempt", "modelQualityTested"]);
+    const result = readPublicTextHostOutcome(records.get(prefix + ".json"));
+    need(Object.keys(consumed).length === 5 && consumed.schema === "public-text-host-consumed-v1"
+      && consumed.mode === mode && consumed.entrySha256 === result.entrySha256 && consumed.attempt === 1
+      && consumed.modelQualityTested === false && result.mode === mode
+      && result.status === (mode === "Desktop" ? "failed" : "passed")
+      && result.originalHostShutdownConfirmed && result.freshRootRemoved
+      && (mode === "Desktop" || result.managedDatabaseRemoved && result.managedContainerStopped));
+  }
+}
+
+async function prepareTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string,
+  correction: boolean, savedLineage = false) {
   try {
     need(validMode(mode) && sha(entrySha256)); await plainDirectory(repositoryRoot);
     const local = path.join(repositoryRoot, ".local-codex"); await plainDirectory(local);
     if (correction) await requireOriginalCorrectionHistory(local);
-    const directory = path.join(local, correction ? "headless-public-text-correction-feature" : "headless-public-text-host-feature");
+    if (savedLineage) {need(correction && mode === "Desktop"); await requireSavedLineageCorrectionHistory(local);}
+    const directory = path.join(local, savedLineage ? "headless-public-text-lineage-feature"
+      : correction ? "headless-public-text-correction-feature" : "headless-public-text-host-feature");
     try {await mkdir(directory);} catch (error) {need((error as NodeJS.ErrnoException).code === "EEXIST");}
     const original = await plainDirectory(directory);
     const allowed = ["desktop.consumed.json", "desktop.json", "managed.consumed.json", "managed.json"];
@@ -244,6 +279,7 @@ async function prepareTextHostObservation(repositoryRoot: string, mode: PublicTe
       try {
         need(!finished); const result = readPublicTextHostOutcome(raw);
         if (correction) await requireOriginalCorrectionHistory(local);
+        if (savedLineage) await requireSavedLineageCorrectionHistory(local);
         need(result.mode === mode && result.entrySha256 === entrySha256);
         const current = await plainDirectory(directory);
         need(current.dev === original.dev && current.ino === original.ino);
@@ -263,4 +299,10 @@ export function preparePublicTextHostObservation(repositoryRoot: string, mode: P
  * admission; these immutable audit checks are cooperative bookkeeping only. */
 export function prepareCorrectedPublicTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string) {
   return prepareTextHostObservation(repositoryRoot, mode, entrySha256, true);
+}
+
+/** One Desktop-only post-lineage-fix ticket; no Managed repeat or automatic run.
+ * Current Work, causal fix/current Source and effect review still own admission. */
+export function prepareSavedLineagePublicTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string) {
+  return prepareTextHostObservation(repositoryRoot, mode, entrySha256, true, true);
 }
