@@ -29,6 +29,9 @@ supported plan connections, exact resources, approval choices, ordered
 execution and recovery. Open it before preparing a plan.
 
 For asset selection, read [Workspace asset metadata](references/assets.md).
+Use its `plan-inputs` and `prepare-plan-change` selections only when their exact
+operations are advertised. Keep returned source tags and scoped cursors with
+their original requests. Preparation grants no approval or saved-plan effect.
 For compatibility checks, use its bounded `composition-preview` selection only
 when the host advertises `assets.preview-composition`. The preview has no effects;
 stored-plan changes, publication and execution keep their own approval rules.

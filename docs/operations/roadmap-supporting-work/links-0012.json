@@ -1112,6 +1112,46 @@
         "This support describes an exact reviewed local component. It does not complete approved plan execution, public tools, application journeys or current parent qualification.",
         "No asset publication, executable trust, provider, model, runtime or window authority is granted. Remaining tasks stay pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-asset-plan-execution-20261130-r1",
+      "work_criteria": [
+        "exact-original-plan-approval",
+        "atomic-original-plan-writes",
+        "causal-replay-and-rollback",
+        "private-defaults-and-feature-regressions",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "40b6f6fdf02ae814dc10a307e3761674e944a59ad52df8d03d47ef1eb0f487ac",
+      "review_digest": "bb36b0d2bd4fe61f69560e997aa520423de5b540361906287dd395eb2e73b028",
+      "scope": "The reviewed private execution component saves exact approved asset plan changes once through the original approval ledger and metadata commands. It checks source drift, approval order, replay, failed-save rollback and SQLite reopen.",
+      "limitations": [
+        "This support covers the exact reviewed private component. Public approval and saved-step wiring, actual paired application journeys, the full approved-plan task and current parent qualification remain pending.",
+        "These links grant no permission to create drafts, publish assets, execute code, use providers or models, change native storage or control windows. The remaining tasks and final roadmap checks stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-plan-execution-20261130-r1",
+      "work_criteria": [
+        "exact-original-plan-approval",
+        "atomic-original-plan-writes",
+        "causal-replay-and-rollback",
+        "private-defaults-and-feature-regressions",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "40b6f6fdf02ae814dc10a307e3761674e944a59ad52df8d03d47ef1eb0f487ac",
+      "review_digest": "bb36b0d2bd4fe61f69560e997aa520423de5b540361906287dd395eb2e73b028",
+      "scope": "The reviewed private execution component saves exact approved asset plan changes once through the original approval ledger and metadata commands. It checks source drift, approval order, replay, failed-save rollback and SQLite reopen.",
+      "limitations": [
+        "This support covers the exact reviewed private component. Public approval and saved-step wiring, actual paired application journeys, the full approved-plan task and current parent qualification remain pending.",
+        "These links grant no permission to create drafts, publish assets, execute code, use providers or models, change native storage or control windows. The remaining tasks and final roadmap checks stay pending."
+      ]
     }
   ]
 }

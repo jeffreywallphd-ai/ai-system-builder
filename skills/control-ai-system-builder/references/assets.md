@@ -12,6 +12,8 @@ Use `aisb_asset_metadata` with one of these selections:
 | `kind: list` | Current host and workspace IDs | `limit` from 1 to 32, `searchText`, `cursor` |
 | `kind: definition` | Current host and workspace IDs; `definitionRef` with exact `kind`, `id` and `version` | None |
 | `kind: composition-preview` | Current host and workspace IDs; `preview` selection below | None |
+| `kind: plan-inputs` | Current host and workspace IDs; `query` selection below | Query page `limit` and `cursor` |
+| `kind: prepare-plan-change` | Current host and workspace IDs; fresh `idempotencyKey`; closed `change` below | Expected `sourceFingerprint` |
 
 For an exact definition, use the reference returned by the inventory. Keep its
 version. Do not guess a version or substitute an unversioned reference. Both
@@ -85,3 +87,55 @@ generic HTTP, shell or filesystem tools as a fallback.
 Install this guide, `SKILL.md` and the generated `mcp-tools.json` from the same
 repository revision. Public transport checks are separate from actual window
 presentation and whole-host qualification.
+
+
+## Find saved plan inputs
+
+The host must advertise `assets.plan-inputs`. Use `plan-inputs` with a `query`:
+
+- `{kind: plans, limit: 1}` lists finite saved-plan references.
+- `{kind: projections, limit: 1}` lists original workspace projection IDs, status
+  and exact effective asset references.
+- `{kind: plan, planId}` reads one exact plan's node IDs, selected projection IDs,
+  roles and relationship IDs/endpoints/kinds.
+
+Use a page limit from 1 to 32. Preserve `nextCursor` exactly with the same host,
+actor, registered client, workspace, query kind and limit. A changed query needs a
+fresh first page. A cursor is data, not permission. Plan and projection references
+come from the original workspace metadata owners. A `ready` projection or `valid`
+planning status does not establish execution readiness. No configuration values,
+source labels, descriptions, provenance or raw diagnostics are returned. Missing
+records remain missing; do not invent identifiers or fall back to a global store.
+
+## Prepare an exact plan change
+
+The host must advertise `assets.prepare-plan-change`. Use `prepare-plan-change`
+with a fresh retry key and one of these closed changes:
+
+- `create`: name and optional description.
+- `build`: name, optional description, 1–64 known projection selections and at
+  most 128 known connections. Each selection has a projection ID and optional
+  role/label. Connections identify their source and target projection IDs and
+  original relationship kind.
+- `rename`: exact plan ID, name and optional description.
+- `select-projection` or `remove-projection`: exact plan and projection IDs;
+  selection can also set a role and label.
+- `set-role`: exact plan and node IDs plus an original role.
+- `connect`: exact plan and source/target node IDs plus relationship kind.
+- `disconnect`: exact plan and relationship IDs.
+- `validate`: exact plan ID.
+
+Use IDs returned by plan inputs and immutable references from metadata. Original
+Workspace and Asset read/write permissions apply. Preparation starts no task,
+saves no record, grants no approval and returns `effects: none`. It returns the
+exact proposal step and source fingerprint from current original metadata. Keep
+that source tag with the returned change; it is data, not authority. An optional
+expected tag can detect that an earlier source changed. Refresh preparation after
+editing the same plan. The existing whole-request 8 KiB limit still applies to
+compound builds; reduce a request rather than bypassing that limit.
+
+Public saved-plan approval and execution wiring remain pending in this component.
+Do not submit an unsupported asset change through generic System write, HTTP,
+shell, file or UI routes. The separate original approval and saved-step owners
+must explicitly advertise and qualify that path before it can be used. Preparing
+a change supplies no publication, activation, model call or executable trust.

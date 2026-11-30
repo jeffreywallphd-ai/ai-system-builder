@@ -527,3 +527,12 @@ durable private replay key. A request ending cannot abandon the accepted busines
 task. Fresh permission checks and original shutdown owners retain precedence.
 No passive read starts a model or runtime. Controlled host tests do not establish
 physical execution, cleanup, model accuracy or parent roadmap qualification.
+
+The original Desktop/Managed Headless read roots can lazily compose safe asset
+plan inputs and passive exact change preparation from organization-pinned
+metadata adapters and workspace access. Advertise them only with a configured
+owner and planning connection. Preparation requires Asset write scope while
+performing no write. Preserve captured factories, original current context,
+request lifetime and permission checks through reply publication. No headed
+asset initializer, installer, model registry, provider or saved-step owner is
+opened by these reads. Public saved-plan activation remains separately pending.

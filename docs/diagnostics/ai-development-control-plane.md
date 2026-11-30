@@ -4353,3 +4353,18 @@ Completed private preparation is shown as reviewed support with exact receipt,
 review and plain-language scope limits. A support record does not complete public
 plan execution or qualify the parent increment. Keep those pending until their
 actual tests and independent review pass.
+
+### Public plan input/preparation feature checks
+
+The focused public plan-input profile runs complete new contract/application/
+composition/MCP test files and both affected original host read files. Strict
+production/new-test type checks include the changed read unions, host roots and
+MCP modules. Existing read, preview, private approval/store and relevant routing,
+documentation, architecture and portable-skill checks stay in the finite closure.
+Missing support, unknown files and explicit generic/runtime checks retain normal
+fallback. These are feature tests, not model or full-system qualification.
+
+Reviewed private saved-plan execution is displayed as exact local support with
+its actual receipt/review and plain scope limits. Public input/preparation checks
+do not complete public approval/save activation or qualify the whole task,
+increment or roadmap.

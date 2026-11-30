@@ -467,3 +467,12 @@ this tool, even if the conversation switch is set. Default Managed mode keeps it
 previous read-only capability. Follow the portable skill for exact saved source,
 snapshot, session, key and message reuse. Do not put secrets in prompts or tool
 arguments. Synthetic SDK journeys test transport behavior without model scoring.
+
+`aisb_asset_metadata` also provides `plan-inputs` (safe plan/projection discovery
+and exact plan structure) and `prepare-plan-change` (exact proposal data and
+source tag). Both use existing plan-review read transport and declared host
+capabilities. The generated catalog retains all tool names/mode memberships.
+Strict portable decoders bind returned fields to the exact request; live
+cancellation after HTTPS settlement still prevents release. Keep the existing
+8KiB request limit and response/TLS rules. Preparation grants no approval,
+persistence, asset execution, publication or model authority.

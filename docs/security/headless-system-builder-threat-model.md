@@ -5030,3 +5030,28 @@ SQLite reopen and rollback on business/receipt/counter/fence failures. They use
 synthetic records only. Public activation, actual paired app journeys, executable
 trust, publication and parent qualification remain separate. There are no model,
 provider, native-storage or runtime effects in this private path.
+
+### Public plan inputs and exact nonexecuting preparation
+
+Protect original plan/projection records, private fields and scoped caller
+identity against foreign records, cursor confusion, mutated request/reply data,
+active local values, callback substitution, missing owners and revocation during
+awaits. Original host/client/purpose/role/workspace checks and original workspace
+asset access govern. Both hosts capture original configured factories and methods
+before permission continuations; the Managed path also checks the original
+captured context provider. Plan-preparation requests require Asset write scope
+before opening the metadata owner. Ordinary input queries remain read-only.
+
+Contract/application limits bound pages, nodes, edges, identifier enums, cursor
+bytes and source-tag shape. Replies are detached and revalidated against exact
+requests before later permission waits and egress. The checksum on an opaque
+cursor grants no authority. Safe DTOs exclude configuration, source labels,
+descriptions, provenance, private fields, raw diagnostics and resource bytes.
+No raw repository/file fallback is available. The existing request/response
+limits, TLS verification and cancellation checks remain unchanged.
+
+Feature tests use original synthetic metadata, both public read brokers and
+official SDK clients over paired local TLS and verified Managed TLS/CA, including
+real settlement cancellation. They assert no asset writes, model registry reads,
+provider calls or headed initialization. Public plan approval/save activation and
+actual whole-app qualification stay pending; source tags grant no approval.

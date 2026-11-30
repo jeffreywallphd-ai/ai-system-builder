@@ -283,3 +283,10 @@ Read ADR47, the headless threat model and Server composition README. The private
 message replay key is not a provider API key. Preserve passive readiness, exact
 organization/session approval and original task ownership across HTTP completion.
 Keep synthetic software tests separate from physical host qualification.
+
+For Headless saved-plan discovery, effective projection references and exact
+asset-change preparation, use `control-ai-system-builder/references/assets.md`
+with the Headless, Asset Composition Planning, Effective Asset Projections and
+Security packs. Consult canonical ADR0019/0020 and original metadata/authorization
+owners. Preserve the distinction between safe input/preparation reads and
+separately approved saved-step activation.

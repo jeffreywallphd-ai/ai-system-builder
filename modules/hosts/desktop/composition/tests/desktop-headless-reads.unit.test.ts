@@ -565,3 +565,68 @@ test("Desktop query task publication rechecks ModelRead after the task result re
     async () => ({...grant, registeredClientId: taskId, planReview: true, isCurrent: () => true}));
   assert.deepEqual(value, forbidden); assert.equal(opens, 1); assert.equal(modelChecks, 2);
 });
+
+
+async function planInputsDesktopFixture() {
+  const fixture = await import("../../../shared/composition/tests/headless-asset-composition-fixture");
+  const {composeHeadlessAssetPlanInputs} = await import("../../../shared/composition/headlessAssetPlanInputs");
+  const f = await fixture.createAssetPreviewFixture(), clientId = "41a96fc3-d2b8-4414-bd29-00059badc72d";
+  const state = {write: true, calls: 0, settled: false, policyAfter: (() => {}) as () => void};
+  const owner = composeHeadlessAssetPlanInputs(f.documents, "synthetic-preview-root", {async authorize(id, _op, scope) {
+    assert.equal(id, fixture.workspaceId); if (!f.state.allowed || scope === "asset:write" && !state.write) throw new Error("Synthetic denial");
+  }});
+  const exposed = {async execute(...args: Parameters<typeof owner.execute>) {state.calls++; const result = await owner.execute(...args); state.settled = true; return result;}};
+  const deps = {hostIncarnationId: fixture.hostIncarnationId, identity: f.identity, workspaceRepository: f.workspaces,
+    authorization: {async authorizeWorkspaceOperation(input: Parameters<typeof f.authorization.authorizeWorkspaceOperation>[0]) {
+      if (!state.write && input.requiredScopes.includes("asset:write")) throw new Error("Synthetic write denial");
+      await f.authorization.authorizeWorkspaceOperation(input);
+    }}, getUseCases: f.unexpected, getAssetPlanInputs: async () => {f.state.opens++; return exposed;}, isOpen: () => f.state.live};
+  f.state.onPolicy = () => {if (state.settled) state.policyAfter();};
+  const read = composeDesktopHeadlessReads(deps);
+  const currentGrant = () => ({organizationId: fixture.organizationId, principalId: fixture.principalId, registeredClientId: clientId,
+    workspaceIds: [fixture.workspaceId], operations: HEADLESS_READ_OPERATIONS, planReview: true as const, isCurrent: () => f.state.live});
+  const target = {hostIncarnationId: fixture.hostIncarnationId, workspaceId: fixture.workspaceId};
+  const query = {version, operation: "assets.plan-inputs", input: {...target, selection: {kind: "plans"}}};
+  const prepare = {version, operation: "assets.prepare-plan-change", input: {...target, idempotencyKey: clientId, change: {kind: "create", name: "Report"}}};
+  return {f, fixture, state, deps, exposed, read, currentGrant, query, prepare};
+}
+
+test("Desktop public plan inputs and exact preparation use original metadata with distinct write permission", async () => {
+  const t = await planInputsDesktopFixture();
+  const described = await t.read({version, operation: "host.describe", input: {}}, async () => t.currentGrant());
+  assert.ok(described.ok && described.operation === "host.describe", JSON.stringify(described)); assert.ok(described.value.operations.includes("assets.plan-inputs"));
+  for (const request of [t.query, t.prepare]) {const result = await t.read(request, async () => t.currentGrant()); assert.ok(result.ok, JSON.stringify(result));
+    assert.doesNotMatch(JSON.stringify(result), /Private|projectedFields|provenance/);}
+  const calls = t.state.calls; t.state.write = false;
+  assert.deepEqual(await t.read(t.prepare, async () => t.currentGrant()), forbidden); assert.equal(t.state.calls, calls);
+  assert.ok((await t.read(t.query, async () => t.currentGrant())).ok); assert.equal(t.f.state.modelReads, 0); assert.equal(t.f.state.writes, 0);
+});
+
+test("Desktop input replies and owners remain captured across policy waits and permission withdrawal", async () => {
+  for (const mode of ["method", "withdraw", "client"] as const) {
+    const t = await planInputsDesktopFixture(); let replacements = 0;
+    t.state.policyAfter = () => {
+      if (mode === "withdraw") t.f.state.allowed = false;
+      if (mode === "client") t.f.state.live = false;
+    };
+    const originalFactory = t.deps.getAssetPlanInputs;
+    t.deps.getAssetPlanInputs = async () => {replacements++; throw new Error("Replacement must not run");};
+    assert.notEqual(originalFactory, t.deps.getAssetPlanInputs);
+    const result = await t.read(t.query, async () => t.currentGrant());
+    if (mode === "method") assert.ok(result.ok); else assert.deepEqual(result, forbidden, mode);
+    assert.equal(replacements, 0); assert.equal(t.state.calls, 1); assert.equal(t.f.state.writes, 0);
+  }
+});
+
+test("Desktop plan input discovery stays disabled without its owner and rejects non-plan clients before metadata", async () => {
+  const t = await planInputsDesktopFixture();
+  const absent = composeDesktopHeadlessReads({...t.deps, getAssetPlanInputs: undefined});
+  const described = await absent({version, operation: "host.describe", input: {}}, async () => t.currentGrant());
+  assert.ok(described.ok && described.operation === "host.describe", JSON.stringify(described)); assert.ok(!described.value.operations.includes("assets.plan-inputs"));
+  const readonlyGrant = async () => ({...t.currentGrant(), planReview: undefined});
+  const readonlyDescription = await t.read({version, operation: "host.describe", input: {}}, readonlyGrant);
+  assert.ok(readonlyDescription.ok && readonlyDescription.operation === "host.describe");
+  assert.ok(!readonlyDescription.value.operations.includes("assets.plan-inputs") && !readonlyDescription.value.operations.includes("assets.prepare-plan-change"));
+  assert.deepEqual(await t.read(t.query, readonlyGrant), forbidden);
+  assert.equal(t.state.calls, 0);
+});

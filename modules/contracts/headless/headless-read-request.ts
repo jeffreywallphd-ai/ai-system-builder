@@ -17,6 +17,8 @@ import {readHeadlessContextReadRequest, type HeadlessContextReadRequest} from ".
 import {HEADLESS_MODEL_READ_OPERATIONS, isHeadlessModelReadOperation, readHeadlessModelMetadataRequest, type HeadlessModelMetadataRequest} from "./headless-model-metadata";
 import {HEADLESS_ASSET_READ_OPERATIONS, isHeadlessAssetReadOperation, readHeadlessAssetMetadataRequest, type HeadlessAssetMetadataRequest} from "./headless-asset-metadata";
 import {HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, readHeadlessAssetCompositionPreviewRequest, type HeadlessAssetCompositionPreviewRequest} from "./headless-asset-composition-preview";
+import {HEADLESS_ASSET_PLAN_INPUT_OPERATIONS, isHeadlessAssetPlanInputOperation, readHeadlessAssetPlanningReadRequest,
+  type HeadlessAssetPlanningReadRequest} from "./headless-asset-plan-inputs";
 import {readHeadlessContextTaskRequest, type HeadlessContextTaskRequest} from "./headless-context-task";
 import {readHeadlessContextSavedRequest, type HeadlessContextSavedRequest} from "./headless-context-result-plan";
 import {readHeadlessContextRebuildRequest, type HeadlessContextRebuildRequest} from "./headless-context-rebuild";
@@ -49,6 +51,7 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   ...HEADLESS_MODEL_READ_OPERATIONS,
   ...HEADLESS_ASSET_READ_OPERATIONS,
   HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION,
+  ...HEADLESS_ASSET_PLAN_INPUT_OPERATIONS,
   "models.preview-source",
   "models.preview-training-inputs",
   ...HEADLESS_MODEL_TASK_READ_OPERATIONS,
@@ -83,6 +86,7 @@ type ReadRequest<Operation extends HeadlessReadOperation, Input> = {
 };
 
 export type HeadlessReadRequest =
+  | HeadlessAssetPlanningReadRequest
   | HeadlessAssetCompositionPreviewRequest
   | HeadlessAssetMetadataRequest
   | HeadlessModelTrainingInputsRequest
@@ -197,6 +201,7 @@ export function parseHeadlessReadRequest(
 
   const version = HEADLESS_CONTRACT_VERSION;
   if (operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION) return readHeadlessAssetCompositionPreviewRequest(value, currentHost);
+  if (isHeadlessAssetPlanInputOperation(operation)) return readHeadlessAssetPlanningReadRequest(value, currentHost);
   if (isHeadlessAssetReadOperation(operation)) return readHeadlessAssetMetadataRequest(value, currentHost);
   if (isHeadlessModelReadOperation(operation)) return readHeadlessModelMetadataRequest(value, currentHost);
   if (operation === "models.preview-training-inputs") return readHeadlessModelTrainingInputsRequest(value, currentHost);

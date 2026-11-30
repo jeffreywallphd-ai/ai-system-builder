@@ -612,3 +612,14 @@ replacement can invalidate an old retry; preserve that conflict and reconcile th
 saved turn. No user action is needed for the default key. A stopped runtime may
 make preparation unavailable; passive reads do not start it. No download or model
 quality qualification is implied.
+
+## Find plan inputs and prepare asset changes
+
+Install the guide and generated tool catalog from the same repository revision.
+The existing plan-review connection and `aisb_asset_metadata` tool supply the
+additive `plan-inputs` and `prepare-plan-change` selections; no new installation,
+credential or connector flag is needed. Check `aisb_host_describe` for each exact
+operation before use. Preserve opaque cursor query settings and returned source
+tags. Preparation also needs original Asset write permission, writes nothing
+and grants no approval. See the portable Asset guide for closed change fields,
+original limits and the separate pending public approval/save boundary.

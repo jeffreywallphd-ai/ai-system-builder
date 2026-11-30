@@ -4327,6 +4327,41 @@
           "The remaining tasks stay pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e11e3fa1426b75a3078c8fb353119d724c025e97adedf2197808d036b4b85669",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reviewed internal feature saves exact approved asset-plan changes once.",
+          "Tests checked source changes, approval order, failed saves and reopening saved data."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e559d54eff7e9302de4c0bdf2e9abe6c3cdb5bcf44492aeafb9a0108bd57e34b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record covers the reviewed internal feature.",
+          "Public approval and save tools and full application tests still need separate checks.",
+          "The task and increment stay open."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d99fba5462d2ba918889d85a3de098076b92129fd2f7a0d00d78a01577a39c16",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These records grant no permission to create drafts, publish assets, run code or use providers or models.",
+          "They grant no storage or window control.",
+          "The remaining tasks and final roadmap checks stay pending."
+        ]
+      }
     }
   ]
 }

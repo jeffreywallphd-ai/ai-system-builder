@@ -313,3 +313,56 @@ test("Managed training preview captures its original scoped factory, method and 
   const result = await read({version: HEADLESS_CONTRACT_VERSION, operation: "models.preview-training-inputs", input: target}, identity, () => true);
   assert.deepEqual(result, {ok: false, code: "headless.stale"}); assert.equal(calls, 1); assert.equal(policies, 4);
 });
+
+
+async function planInputsManagedFixture() {
+  const version = HEADLESS_CONTRACT_VERSION;
+  const fixture = await import("../../../shared/composition/tests/headless-asset-composition-fixture");
+  const {composeHeadlessAssetPlanInputs} = await import("../../../shared/composition/headlessAssetPlanInputs");
+  const {parseHeadlessReadRequest} = await import("../../../../contracts/headless");
+  const f = await fixture.createAssetPreviewFixture(), clientId = "41a96fc3-d2b8-4414-bd29-00059badc72d";
+  const identity = {organizationId: fixture.organizationId, principalId: fixture.principalId, registeredClientId: clientId, purpose: "plan-review" as "plan-review" | "agent"};
+  const state = {write: true, calls: 0, settled: false, policyAfter: (() => {}) as () => void};
+  const owner = composeHeadlessAssetPlanInputs(f.documents, "synthetic-preview-root", {async authorize(id, _op, scope) {
+    assert.equal(id, fixture.workspaceId); if (!f.state.allowed || scope === "asset:write" && !state.write) throw new Error("Synthetic denial");
+  }});
+  const exposed = {async execute(...args: Parameters<typeof owner.execute>) {state.calls++; const result = await owner.execute(...args); state.settled = true; return result;}};
+  const contexts = {getCurrentOrganizationContext: () => identity};
+  const deps = {hostIncarnationId: fixture.hostIncarnationId, contexts, workspaces: f.workspaces,
+    authorization: {async authorizeWorkspaceOperation(input: Parameters<typeof f.authorization.authorizeWorkspaceOperation>[0]) {
+      if (!state.write && input.requiredScopes.includes("asset:write")) throw new Error("Synthetic write denial");
+      await f.authorization.authorizeWorkspaceOperation(input);
+    }}, getAssetPlanInputs: async () => {f.state.opens++; return exposed;},
+    systems: {listTemplates: {execute: f.unexpected}, read: {execute: f.unexpected}}};
+  f.state.onPolicy = () => {if (state.settled) state.policyAfter();};
+  const read = composeManagedAgentReads(deps), target = {hostIncarnationId: fixture.hostIncarnationId, workspaceId: fixture.workspaceId};
+  const query = parseHeadlessReadRequest({version, operation: "assets.plan-inputs", input: {...target, selection: {kind: "plans"}}}, fixture.hostIncarnationId); assert.ok(query.ok);
+  const prepare = parseHeadlessReadRequest({version, operation: "assets.prepare-plan-change", input: {...target, idempotencyKey: clientId, change: {kind: "create", name: "Report"}}}, fixture.hostIncarnationId); assert.ok(prepare.ok);
+  return {f, fixture, state, deps, contexts, exposed, identity, read, query: query.request, prepare: prepare.request};
+}
+
+test("Managed public plan inputs and preparation require exact original identity and write scope", async () => {
+  const t = await planInputsManagedFixture();
+  for (const request of [t.query, t.prepare]) {const result = await t.read(request, t.identity, () => true); assert.ok(result.ok, JSON.stringify(result));
+    assert.doesNotMatch(JSON.stringify(result), /Private|projectedFields|provenance/);}
+  const calls = t.state.calls; t.state.write = false;
+  assert.deepEqual(await t.read(t.prepare, t.identity, () => true), {ok: false, code: "headless.forbidden"}); assert.equal(t.state.calls, calls);
+  assert.ok((await t.read(t.query, t.identity, () => true)).ok); assert.equal(t.f.state.modelReads, 0); assert.equal(t.f.state.writes, 0);
+});
+
+test("Managed plan preparation does not follow replacement factories and stops egress after withdrawal", async () => {
+  for (const mode of ["method", "withdraw", "context"] as const) {
+    const t = await planInputsManagedFixture(); let replacements = 0;
+    t.deps.getAssetPlanInputs = async () => {replacements++; throw new Error("Replacement must not run");};
+    t.state.policyAfter = () => {if (mode === "withdraw") t.f.state.allowed = false;
+      if (mode === "context") t.identity.principalId = "other-principal";};
+    const result = await t.read(t.query, t.identity, () => true);
+    if (mode === "method") assert.ok(result.ok); else assert.deepEqual(result, {ok: false, code: "headless.forbidden"});
+    assert.equal(replacements, 0); assert.equal(t.state.calls, 1); assert.equal(t.f.state.writes, 0);
+  }
+});
+
+test("Managed input owner is advertised only when configured and non-plan identity cannot open it", async () => {
+  const t = await planInputsManagedFixture(); t.identity.purpose = "agent";
+  assert.deepEqual(await t.read(t.query, t.identity, () => true), {ok: false, code: "headless.forbidden"}); assert.equal(t.state.calls, 0);
+});

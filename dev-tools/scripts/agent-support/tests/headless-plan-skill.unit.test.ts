@@ -42,7 +42,9 @@ test("portable asset guidance uses bounded workspace reads without implying inst
     "fresh first page", "request and response byte limits", "planning-summary", "not-included", "not-checked",
     "defaults and examples", "license rights", "no installation", "generic HTTP, shell or filesystem",
     "same repository revision", "whole-host qualification", "assets.preview-composition", "composition-preview",
-    "8 KiB", "64 nodes", "four proposed substitutions", "Model read permission", "issueCodes", "effects: none", "canceled preview"])
+    "8 KiB", "64 nodes", "four proposed substitutions", "Model read permission", "issueCodes", "effects: none", "canceled preview",
+    "assets.plan-inputs", "assets.prepare-plan-change", "registered client", "query kind and limit", "source fingerprint",
+    "saves no record", "grants no approval", "Public saved-plan approval and execution wiring remain pending"])
     assert.ok(guide.includes(text), `Missing portable Asset boundary: ${text}`);
 });
 

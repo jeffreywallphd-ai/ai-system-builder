@@ -63,11 +63,14 @@ import type {HeadlessContextQueryPreviewValue} from "./headless-context-query-pr
 import type {HeadlessModelInventory, HeadlessModelRecord} from "./headless-model-metadata";
 import type {HeadlessAssetInventory, HeadlessAssetRecord} from "./headless-asset-metadata";
 import type {HeadlessAssetCompositionPreview} from "./headless-asset-composition-preview";
+import type {HeadlessAssetPlanInputs, HeadlessPreparedAssetPlanChange} from "./headless-asset-plan-inputs";
 import type {HeadlessModelSourcePreview} from "./headless-model-source-preview";
 import type {HeadlessModelTaskValue, HeadlessModelDownloadReviewValue} from "./headless-model-task";
 import type {HeadlessTrainingTaskValue, HeadlessTrainingCompletionValue} from "./headless-model-training-task";
 
 export type HeadlessReadResult =
+  | {readonly ok: true; readonly operation: "assets.plan-inputs"; readonly value: HeadlessAssetPlanInputs}
+  | {readonly ok: true; readonly operation: "assets.prepare-plan-change"; readonly value: HeadlessPreparedAssetPlanChange}
   | {readonly ok: true; readonly operation: "assets.list"; readonly value: HeadlessAssetInventory}
   | {readonly ok: true; readonly operation: "assets.read"; readonly value: HeadlessAssetRecord}
   | {readonly ok: true; readonly operation: "assets.preview-composition"; readonly value: HeadlessAssetCompositionPreview}

@@ -150,3 +150,26 @@ never execution readiness. Existing removal-with-connections guards remain.
 This private vertical slice activates no public host, MCP tool or approval UI.
 Focused tests cover original metadata and commands, source drift, both approval
 modes, replay, SQLite reopen and transaction failure. No model runs are needed.
+
+## Safe Headless plan inputs and change preparation
+
+`ReadHeadlessAssetPlanInputsUseCase` reads original saved-plan and effective
+projection metadata through read-only capabilities. Original plan list/read
+commands and workspace access remain in force. Public lists contain at most32
+finite references. Exact plan details contain at most64 nodes and128 relationships
+with IDs, roles and endpoints; raw configuration, labels, descriptions, provenance
+and diagnostics stay private. Original planning statuses make no runtime claim.
+
+Opaque cursors carry the original numeric page offset and a checksum of host,
+organization, actor, registered client, workspace, query kind and page limit. The
+checksum only correlates query data; original authorization still governs every
+read. Malformed, changed-query, cross-scope and noncanonical cursors refuse before
+the original query. No new persistent key, state or authority is introduced.
+
+`assets.prepare-plan-change` reuses the original tested private preparation
+compiler under Workspace/Asset read and write authorization. It returns exact
+proposal data, source tag and approval-required limits without a write. All
+original factories/methods are captured before policy waits, local active values
+are refused without evaluation, replies are detached before later waits and
+current identity/permission is checked before release. This component opens no
+saved-step owner, headed feature, installer, model, provider or window lease.

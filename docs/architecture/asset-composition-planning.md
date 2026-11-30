@@ -341,3 +341,20 @@ Both existing approval channels/modes retain their contracts. Public hosts, tool
 and approval presentation stay disabled until their own qualification. Rollback
 can remove the private activation while preserving saved plans, generic proposal
 history and receipts; it must never delete history or relax existing controls.
+
+## Public read-only plan preparation
+
+The original Headless read brokers expose bounded original plan/projection inputs
+and exact nonexecuting change preparation through the existing asset metadata
+tool. Host roots build organization-pinned original metadata adapters and
+workspace access; they never initialize the headed asset feature or installer.
+The application receives original plan list/read commands, a read-only projection
+query and the tested passive preparation compiler. It owns no persistence port.
+
+Input summaries expose only safe identifiers, planning status, timestamps, roles
+and relationship endpoints plus exact asset references. Cursor checks bind host,
+tenant, principal, registered client, workspace, query kind and page size; they
+never grant access. Preparation requires original Asset write permission while
+performing no write and granting no approval. The stored source tag is proposal
+data for the original later approval/execution path. Public saved-step activation,
+actual paired app journeys and parent qualification remain separate work.

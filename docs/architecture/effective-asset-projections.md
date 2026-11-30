@@ -341,3 +341,13 @@ kind/id/version, and an optional target projection ID matches the record.
 Source workspace provenance may legitimately differ for library/import sources;
 intended policy may differ from the actual blocked policy. Contradictory records
 deny before persistence or progression, rather than selecting a convenient identity.
+
+## Headless projection input summaries
+
+The read-only `assets.plan-inputs` operation can list existing workspace
+projection IDs, original statuses and exact effective asset references. It uses
+the original scoped repository and Workspace/Asset read authority. It returns
+no projected values, source labels, provenance, configuration or raw diagnostics.
+Pagination is bounded and bound to the current caller/query. A ready reference
+is eligible input for later original planning checks; it grants no projection
+creation/refresh, asset installation, runtime readiness or execution authority.
