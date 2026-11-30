@@ -2289,7 +2289,76 @@ STUDIO_AUTHORSHIP_REQUIRED = ('modules/contracts/asset-studio/asset-studio-asset
  'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts',
  'modules/testing/node-test.ts')
 
+# Original derived/Studio origin only; private component, no runtime activation.
+DERIVED_AUTHORSHIP_SCOPE = ('modules/application/services/asset/asset-authoring-origin.service.ts',
+ 'modules/application/services/asset/index.ts',
+ 'modules/application/services/asset/tests/asset-authoring-origin.service.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization-normalization.ts',
+ 'modules/contracts/asset-authoring/tests/asset-derived-customization-contracts.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/README.md',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_derived_asset_authorship.py')
+DERIVED_AUTHORSHIP_CODE = ('modules/application/services/asset/asset-authoring-origin.service.ts',
+ 'modules/application/services/asset/index.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization-normalization.ts',
+ 'modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts')
+DERIVED_AUTHORSHIP_TESTS = ('modules/application/services/asset/tests/asset-authoring-origin.service.unit.test.ts',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/contracts/asset-authoring/tests/asset-derived-customization-contracts.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/tests/derived-workspace-authorization-and-capture.unit.test.ts',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts')
+DERIVED_AUTHORSHIP_ROUTING = 'dev-tools/helpers/tests/test_control_plane_derived_asset_authorship.py'
+DERIVED_AUTHORSHIP_REQUIRED = ('modules/application/services/asset/asset-authoring-origin.service.ts',
+ 'modules/application/services/asset/index.ts',
+ 'modules/application/services/asset/tests/asset-authoring-origin.service.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization-normalization.ts',
+ 'modules/contracts/asset-authoring/tests/asset-derived-customization-contracts.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/README.md',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_derived_asset_authorship.py',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/tests/derived-workspace-authorization-and-capture.unit.test.ts',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts',
+ 'modules/testing/node-test.ts')
+DERIVED_AUTHORSHIP_COVERAGE = (DERIVED_AUTHORSHIP_CODE[0], DERIVED_AUTHORSHIP_TESTS[0], DERIVED_AUTHORSHIP_ROUTING)
+
 PUBLISHED_FORM_CHECKS = {
+
+    "derived-asset-authorship-unit": {
+        "sources": DERIVED_AUTHORSHIP_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *DERIVED_AUTHORSHIP_TESTS), "timeout": 120,
+    },
+    "derived-asset-authorship-types": {
+        "sources": DERIVED_AUTHORSHIP_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *DERIVED_AUTHORSHIP_CODE, *DERIVED_AUTHORSHIP_TESTS), "timeout": 180,
+    },
 
     "asset-studio-authorship-unit": {
         "sources": (STUDIO_AUTHORSHIP_ROUTING,),
@@ -7080,6 +7149,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (contract_family_available and set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
             CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,))):
         required.add("contract-family-surface-unit")
+    derived_authorship_available = bool(set(paths).intersection(DERIVED_AUTHORSHIP_CODE + DERIVED_AUTHORSHIP_TESTS[:5] + (DERIVED_AUTHORSHIP_ROUTING,))) and all(
+        _automatic_files_available(root, {"automatic_required_files": DERIVED_AUTHORSHIP_REQUIRED[index:index+16]})
+        for index in range(0, len(DERIVED_AUTHORSHIP_REQUIRED), 16))
+    if derived_authorship_available:
+        required.update(("derived-asset-authorship-unit", "derived-asset-authorship-types"))
     studio_authorship_available = bool(set(paths).intersection(STUDIO_AUTHORSHIP_CODE + STUDIO_AUTHORSHIP_TESTS[:2] + (STUDIO_AUTHORSHIP_ROUTING,))) and all(
         _automatic_files_available(root, {"automatic_required_files": STUDIO_AUTHORSHIP_REQUIRED[index:index+16]})
         for index in range(0, len(STUDIO_AUTHORSHIP_REQUIRED), 16))
@@ -8177,6 +8251,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_asset_studio_authorship.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(DERIVED_AUTHORSHIP_SCOPE) and derived_authorship_available
+            and {"dev-tools/helpers/control_plane/catalog.py", DERIVED_AUTHORSHIP_ROUTING} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"derived-asset-authorship-unit", "derived-asset-authorship-types"} <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_derived_asset_authorship.", "-k", "test_control_plane_asset_studio_authorship.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

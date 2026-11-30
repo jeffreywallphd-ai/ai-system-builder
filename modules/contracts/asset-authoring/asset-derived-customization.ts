@@ -91,6 +91,8 @@ export interface AssetCustomizationSourceOverlayDescriptor {
 }
 
 export interface AssetDerivedCustomizationProvenance {
+  /** Origin of the customization changes; not a claim about all base content. */
+  readonly authorship?: "human-authored" | "ai-generated" | "mixed";
   readonly kind: "layered-derived-customization";
   readonly sourceKind: AssetCustomizationTargetSourceKind;
   readonly baseDefinitionRef: AssetReference;

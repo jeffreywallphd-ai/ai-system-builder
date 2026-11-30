@@ -10,6 +10,8 @@ Trusted composition can set `authoringOrigin` to `ai-generated` or
 `human-authored`. The workflow captures this own data field at construction;
 commands and semantic content cannot choose it. Omitted origin preserves the
 existing human authoring default and legacy records without an authorship marker.
+The small capture and mixed-edit policy is shared with derived customization
+through the Asset application service; Studio behavior remains the same.
 
 AI-authored drafts retain their marker when reopened, reviewed or published.
 Editing across human and AI origins records `mixed`; further edits cannot erase

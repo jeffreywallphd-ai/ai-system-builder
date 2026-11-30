@@ -145,3 +145,7 @@ Use conservative wording in prompts and reviews:
   Cross-origin edits become mixed; review alone does not change authorship.
   Ordinary defaults and legacy records stay compatible. Public Headless draft
   activation is separate. Origin metadata grants no permission, trust or license.
+- Derived customization shares the captured-origin policy. Its marker describes
+  the changes; immutable output also accounts for the exact base. Known human
+  and AI contributions are mixed, while unknown base authorship stays unknown.
+  Legacy reviewed snapshots and original base/trust/publication controls remain.

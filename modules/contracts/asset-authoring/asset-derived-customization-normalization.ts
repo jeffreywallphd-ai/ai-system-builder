@@ -532,14 +532,20 @@ function normalizeProvenance(
       "baseSourceSnapshotId",
       "derivedAt",
       "derivedBy",
+      "authorship",
     ],
     "Derived customization provenance",
   );
   if (value.kind !== "layered-derived-customization") {
     throw new Error("Derived customization provenance kind is invalid.");
   }
+  const authorship = value.authorship;
+  if (authorship !== undefined && authorship !== "human-authored" && authorship !== "ai-generated" && authorship !== "mixed") {
+    throw new Error("Derived customization authorship is invalid.");
+  }
   const normalized: AssetDerivedCustomizationProvenance = {
     kind: value.kind,
+    ...(authorship !== undefined ? {authorship} : {}),
     sourceKind: normalizeSourceKind(value.sourceKind),
     baseDefinitionRef: normalizeExactAssetDefinitionReference(
       value.baseDefinitionRef,

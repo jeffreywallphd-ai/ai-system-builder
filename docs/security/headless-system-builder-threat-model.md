@@ -5107,3 +5107,13 @@ controls remain. The marker is descriptive; it is no proof of identity and grant
 no permission, trust, review result or license. No new public action, provider,
 code execution or storage owner is enabled. Rollback disables new admission and
 preserves origin and immutable history.
+
+Derived customization uses the same captured-origin service without opening
+caller-controlled provenance. The original protected patch fields and exact
+base/implementation/source checks remain. The optional marker describes edits;
+the immutable definition combines it with known base authorship, preserves
+unknown bases and indicates known AI contributions. Review or publication cannot
+relabel edits with the reviewer's origin. Legacy absence retains original
+materialization and snapshot compatibility. Complete original permission,
+revocation, overlay, revision and atomic publication tests remain required.
+This component adds no public action, code admission or parent qualification.

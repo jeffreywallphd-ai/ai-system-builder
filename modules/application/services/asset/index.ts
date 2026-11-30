@@ -27,3 +27,4 @@ export * from "./workspace-effective-asset-projection-read-model.service";
 
 export * from "./workspace-asset-composition-read-model.service";
 export * from "./asset-derived-customization-target-catalog.service";
+export * from "./asset-authoring-origin.service";

@@ -511,3 +511,13 @@ grants no trust, approval, permission or license.
 This shared component does not enable public Headless custom-draft actions.
 Their original owner must explicitly select the AI origin when it is composed.
 Rollback disables new admission while retaining saved origin and source history.
+
+The same captured-origin and mixed-edit service supports the original derived
+customization owner. Its optional provenance marker describes the changes to an
+exact base, not all inherited content. Explicit-origin review combines known
+base authorship with the changes: human plus AI is mixed; unknown base authorship
+remains unknown. A known AI contribution still sets the existing AI source
+indication. Review does not adopt the reviewer's origin. Original base,
+implementation and source references remain immutable. Legacy marker absence
+retains its existing materialization and field order so old reviewed snapshots
+remain publishable. The marker grants no permission, trust, review or license.

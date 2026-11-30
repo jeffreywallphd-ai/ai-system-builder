@@ -36,7 +36,7 @@ import type {
   AssetImplementationArtifactPort,
   AssetImplementationRepositoryPort,
 } from "../../ports/asset-implementation";
-import { validateAssetDefinition } from "../../services/asset";
+import { captureAssetAuthoringOrigin, mergeAssetAuthoringOrigins, validateAssetDefinition } from "../../services/asset";
 import {
   CreateAssetImplementationDraftUseCase,
   SnapshotAssetImplementationSourceUseCase,
@@ -64,14 +64,7 @@ export class AssetStudioAssetDraftWorkflowUseCase {
       readonly authoringOrigin?: "human-authored" | "ai-generated";
     },
   ) {
-    const originField = Object.getOwnPropertyDescriptor(dependencies, "authoringOrigin");
-    if (!originField && "authoringOrigin" in dependencies) throw new Error("Studio authoring origin must be an own field.");
-    if (originField && !("value" in originField)) throw new Error("Studio authoring origin must be passive.");
-    const origin: unknown = originField?.value;
-    if (origin !== undefined && origin !== "human-authored" && origin !== "ai-generated") {
-      throw new Error("Studio authoring origin is invalid.");
-    }
-    this.authoringOrigin = origin;
+    this.authoringOrigin = captureAssetAuthoringOrigin(dependencies);
     this.createImplementationDraft = new CreateAssetImplementationDraftUseCase(
       dependencies.implementations,
       dependencies.now,
@@ -180,7 +173,7 @@ export class AssetStudioAssetDraftWorkflowUseCase {
       const semanticDefinition = normalizeAssetStudioSemanticDefinitionInput(
         command.semanticDefinition,
       );
-      const authorship = mergeDraftAuthorship(checked.value.provenance.authorship, this.authoringOrigin);
+      const authorship = mergeAssetAuthoringOrigins(checked.value.provenance.authorship, this.authoringOrigin);
       const source = await this.storeResources(
         command.workspaceId,
         command.resources,
@@ -628,16 +621,6 @@ function materializeReviewBundle(
       } satisfies AssetImplementationBackingResourceFile,
     ].sort((left, right) => left.path.localeCompare(right.path)),
   });
-}
-
-function mergeDraftAuthorship(
-  previous: AssetStudioAssetDraftRecord["provenance"]["authorship"],
-  current: "human-authored" | "ai-generated" | undefined,
-): AssetStudioAssetDraftRecord["provenance"]["authorship"] {
-  if (previous === undefined && current === undefined) return undefined;
-  const before = previous ?? "human-authored";
-  const after = current ?? "human-authored";
-  return before === after ? before : "mixed";
 }
 
 function materializeDefinition(

@@ -4404,3 +4404,15 @@ fallback. The controller subset exercises the new routing and original focused
 policy. No model, public Headless activation, actual app or whole-system test is
 part of this component. Reviewed origin support alone does not complete the
 custom-draft task or its parent criteria.
+
+The derived-authorship companion executes the complete original Studio and
+derived contract/lifecycle files, their publication and access/denial files, and
+the small shared-origin service tests. Strict types cover changed producers and
+these consumers. Automatic selection retains both commands without claiming
+shared-owner coverage. Only exact complete Source with every support file can
+replace generic coverage; explicit, partial, unknown and missing-support cases
+keep fallback. Related controller tests remain focused. No model, native,
+application, public Headless action or full-system qualification is supplied.
+Use the automatically selected feature checks for this Source closure. An
+explicit generic `control-plane` or `focused-tests` request retains whole
+generic execution; do not request that mode merely to name a feature gate.

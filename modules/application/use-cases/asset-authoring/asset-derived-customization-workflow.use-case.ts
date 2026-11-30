@@ -10,6 +10,8 @@ import type {
 } from "../../ports/asset-implementation";
 import {
   AssetDerivedCustomizationTargetCatalogService,
+  captureAssetAuthoringOrigin,
+  mergeAssetAuthoringOrigins,
   validateAssetDefinition,
 } from "../../services/asset";
 import type {
@@ -65,6 +67,7 @@ import { fail } from "./asset-authoring-use-case-results";
 export class AssetDerivedCustomizationWorkflowUseCase {
   private readonly createImplementationDraft: CreateAssetImplementationDraftUseCase;
   private readonly snapshotImplementationSource: SnapshotAssetImplementationSourceUseCase;
+  private readonly authoringOrigin?: "human-authored" | "ai-generated";
 
   public constructor(
     private readonly dependencies: {
@@ -78,8 +81,11 @@ export class AssetDerivedCustomizationWorkflowUseCase {
       readonly digestText: (value: string) => Sha256Digest;
       readonly nextCustomizationId: () => string;
       readonly now: () => string;
+      /** Trusted composition option, never caller-provided provenance or trust. */
+      readonly authoringOrigin?: "human-authored" | "ai-generated";
     },
   ) {
+    this.authoringOrigin = captureAssetAuthoringOrigin(dependencies);
     this.createImplementationDraft = new CreateAssetImplementationDraftUseCase(
       dependencies.implementations,
       dependencies.now,
@@ -149,6 +155,7 @@ export class AssetDerivedCustomizationWorkflowUseCase {
         revision: 1,
         provenance: {
           kind: "layered-derived-customization",
+          ...(this.authoringOrigin !== undefined ? {authorship: this.authoringOrigin} : {}),
           sourceKind: target.sourceKind,
           baseDefinitionRef: target.definitionRef,
           baseImplementationReleaseId: target.implementationReleaseId,
@@ -205,6 +212,7 @@ export class AssetDerivedCustomizationWorkflowUseCase {
       const semanticPatch = normalizeAssetDerivedCustomizationSemanticPatch(
         command.semanticPatch,
       );
+      const authorship = mergeAssetAuthoringOrigins(current.provenance.authorship, this.authoringOrigin);
       const sourceOverlay = command.sourceChanges
         ? await this.storeSourceOverlay(command.workspaceId, command.sourceChanges)
         : command.clearSourceOverlay
@@ -212,6 +220,7 @@ export class AssetDerivedCustomizationWorkflowUseCase {
           : current.sourceOverlay;
       const next = normalizeAssetDerivedCustomizationDraftRecord({
         ...current,
+        provenance: {...current.provenance, ...(authorship !== undefined ? {authorship} : {})},
         semanticPatch,
         ...(sourceOverlay ? { sourceOverlay } : { sourceOverlay: undefined }),
         status: "draft",
@@ -590,6 +599,21 @@ function isPinnedBaseCurrent(
   );
 }
 
+function derivedAuthorship(
+  record: AssetDerivedCustomizationDraftRecord,
+  base: AssetDefinition,
+): Pick<NonNullable<AssetDefinition["provenance"]>, "sourceKind" | "authorship"> {
+  const changes = record.provenance.authorship;
+  // Keep old reviewed snapshots publishable. Legacy absence is not a newly
+  // inferred origin, and does not retrospectively rewrite their source bytes.
+  if (changes === undefined) return {sourceKind: "human-authored", authorship: "human-authored"};
+  const inherited = base.provenance?.authorship;
+  const known = inherited === "human-authored" || inherited === "ai-generated" || inherited === "mixed";
+  const authorship = !known ? "unknown" : inherited === changes ? inherited : "mixed";
+  const includesAi = changes === "ai-generated" || changes === "mixed" || inherited === "ai-generated" || inherited === "mixed" || base.provenance?.sourceKind === "ai-generated";
+  return {sourceKind: includesAi ? "ai-generated" : "human-authored", authorship};
+}
+
 function materializeDerivedDefinition(
   record: AssetDerivedCustomizationDraftRecord,
   base: AssetDefinition,
@@ -597,6 +621,7 @@ function materializeDerivedDefinition(
   const patch = record.semanticPatch as AssetDerivedCustomizationSemanticPatch &
     Record<string, unknown>;
   const metadata = mergeMetadata(base.metadata, patch);
+  const attribution = derivedAuthorship(record, base);
   return {
     ...base,
     definitionId: record.derivedDefinitionRef.id,
@@ -610,10 +635,10 @@ function materializeDerivedDefinition(
     lifecycleStatus: "published",
     reviewStatus: "reviewed",
     provenance: {
-      sourceKind: "human-authored",
+      sourceKind: attribution.sourceKind,
       sourceAssetRefs: [record.base.definitionRef],
       derivedFromRefs: [record.base.definitionRef],
-      authorship: "human-authored",
+      authorship: attribution.authorship,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
       createdBy: record.createdBy,
