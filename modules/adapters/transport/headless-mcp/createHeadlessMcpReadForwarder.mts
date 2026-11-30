@@ -67,6 +67,8 @@ const resultValue = {
   "models.inventory": z.unknown(),
   "assets.list": z.unknown(),
   "assets.preview-composition": z.unknown(),
+  "assets.draft-inputs": z.unknown(),
+  "assets.prepare-draft-change": z.unknown(),
   "assets.plan-inputs": z.unknown(),
   "assets.prepare-plan-change": z.unknown(),
   "assets.read": z.unknown(),
@@ -160,7 +162,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
 }, enableAuthoring = false, enableConsent = false, enableDelivery = false, enablePlanReview = false, enableModelTaskControl = false,
   enableConversation = false) {
   const {httpsOrigin, credential, organizationId, workspaceId} = configuration;
-  const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_ASSET_READ_OPERATIONS, headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, ...headless.HEADLESS_ASSET_PLAN_INPUT_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
+  const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_ASSET_READ_OPERATIONS, headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, ...headless.HEADLESS_ASSET_PLAN_INPUT_OPERATIONS, ...headless.HEADLESS_ASSET_DRAFT_INPUT_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
   if (typeof httpsOrigin !== "string" || httpsOrigin.length > 256 ||
       typeof credential !== "string" || credential.length < 1 || credential.length > 8_192 ||
       !/^[A-Za-z0-9._~+/=-]+$/.test(credential) ||
@@ -202,7 +204,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
-    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
     // Require the independent client capability as well as the server's current
     // actor policy. Default Managed readers keep their previous closed shape.
@@ -255,7 +257,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   const authorization = `Bearer ${credential}`;
   return createForwarder({address, authoringAddress, conversationAddress, presentationAddress, planReviewAddress, planStepAddress, modelTaskControlAddress,
     localFilePreviewAddress, providerFilePreviewAddress,
-    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enablePresentation,
     allowApprovedSessionIds: true});
 }
@@ -279,6 +281,8 @@ function createForwarder(options: {
   allowModelReferenceSave?: boolean;
   allowModelTraining?: boolean;
   allowModelTrainingSave?: boolean;
+  allowAssetPlanChanges?: boolean;
+  allowAssetDraftChanges?: boolean;
   agent: Agent | undefined; authorization: string; headers?: Readonly<Record<string, string>>;
   presentationHeaders?: Readonly<Record<string, string>>;
   enableAuthoring: boolean; enableConversation: boolean; enablePresentation: boolean;
@@ -352,6 +356,12 @@ function createForwarder(options: {
       if (!copied.ok) return copied;
       copiedInput = copied.request;
     }
+    if (copiedInput.operation === "assets.draft-inputs" || copiedInput.operation === "assets.prepare-draft-change") {
+      const parsed = headless.readHeadlessAssetDraftReadRequest(copiedInput, copiedInput.input.hostIncarnationId);
+      if (!parsed.ok) return parsed;
+      const freeze = (value: unknown): void => {if (value && typeof value === "object") {for (const item of Object.values(value)) freeze(item); Object.freeze(value);}};
+      freeze(parsed.request); copiedInput = parsed.request;
+    }
     if (copiedInput.operation === "assets.plan-inputs" || copiedInput.operation === "assets.prepare-plan-change") {
       const parsed = headless.readHeadlessAssetPlanningReadRequest(copiedInput, copiedInput.input.hostIncarnationId);
       if (!parsed.ok) return parsed;
@@ -382,7 +392,7 @@ function createForwarder(options: {
       copiedInput = copied.request;
     }
     const input = copiedInput;
-    if ((headless.isHeadlessModelTaskReadOperation(input.operation) || input.operation === "models.preview-source" || input.operation === "models.preview-training-inputs" || headless.isHeadlessModelReadOperation(input.operation) || input.operation === headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || headless.isHeadlessAssetPlanInputOperation(input.operation) || headless.isHeadlessAssetReadOperation(input.operation) || headless.isHeadlessDataReadOperation(input.operation) || headless.isHeadlessContextReadOperation(input.operation) || input.operation === "context.task" || input.operation === "context.saved" || input.operation === "context.preview-query" || input.operation === "context.preview-rebuild") && !options.planReviewAddress) return {ok: false, code: "headless.forbidden"};
+    if ((headless.isHeadlessModelTaskReadOperation(input.operation) || input.operation === "models.preview-source" || input.operation === "models.preview-training-inputs" || headless.isHeadlessModelReadOperation(input.operation) || input.operation === headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || headless.isHeadlessAssetDraftInputOperation(input.operation) || headless.isHeadlessAssetPlanInputOperation(input.operation) || headless.isHeadlessAssetReadOperation(input.operation) || headless.isHeadlessDataReadOperation(input.operation) || headless.isHeadlessContextReadOperation(input.operation) || input.operation === "context.task" || input.operation === "context.saved" || input.operation === "context.preview-query" || input.operation === "context.preview-rebuild") && !options.planReviewAddress) return {ok: false, code: "headless.forbidden"};
     if (input.operation === "data.prepare-local-file" || input.operation === "data.prepare-provider-file") {
       const provider = input.operation === "data.prepare-provider-file";
       const previewAddress = provider ? options.providerFilePreviewAddress : options.localFilePreviewAddress;
@@ -424,7 +434,8 @@ function createForwarder(options: {
             allowDatasetResultSave: options.allowDatasetResultSave === true, allowContextPackGeneration: options.allowContextPackGeneration === true,
             allowContextRagGeneration: options.allowContextRagGeneration === true,
             allowContextResultSave: options.allowContextResultSave === true, allowContextQuery: options.allowContextQuery === true,
-            allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true, allowModelTraining: options.allowModelTraining === true, allowModelTrainingSave: options.allowModelTrainingSave === true });
+            allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true, allowModelTraining: options.allowModelTraining === true, allowModelTrainingSave: options.allowModelTrainingSave === true,
+            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true });
         if (status === 200 && result.ok)
           return result.value.expiresAt > Date.now() ? result : unknownWrite;
         if (status === 503 && !result.ok && result.code === "headless.not-started") return result;
@@ -460,6 +471,8 @@ function createForwarder(options: {
           input.proposal.requests.some(step => step.operation === "context.save-result"))
         return {ok: false, code: "headless.forbidden"};
       if (input.operation === "plan.submit" && input.proposal.requests.some(step =>
+          step.operation === "assets.change-draft" && options.allowAssetDraftChanges !== true ||
+          step.operation === "assets.change-plan" && options.allowAssetPlanChanges !== true ||
           step.operation === "models.download" && options.allowModelDownload !== true ||
           step.operation === "models.save-download" && options.allowModelReferenceSave !== true ||
           step.operation === "models.train" && options.allowModelTraining !== true ||
@@ -569,6 +582,16 @@ function createForwarder(options: {
         const value = headless.readHeadlessModelSourcePreviewValue(parsed.data.value, input.input);
         const digest = value ? "sha256:" + createHash("sha256").update(JSON.stringify(value.source), "utf8").digest("hex") : undefined;
         return value && value.manifestDigest === digest ? {ok: true, operation: input.operation, value} : unavailable;
+      }
+      if (input.operation === "assets.draft-inputs") {
+        if (signal?.aborted) return unavailable;
+        try {return {ok: true, operation: input.operation, value: headless.readHeadlessAssetDraftInputs(parsed.data.value, input)};}
+        catch {return unavailable;}
+      }
+      if (input.operation === "assets.prepare-draft-change") {
+        if (signal?.aborted) return unavailable;
+        try {return {ok: true, operation: input.operation, value: headless.readHeadlessPreparedAssetDraftChange(parsed.data.value, input)};}
+        catch {return unavailable;}
       }
       if (input.operation === "assets.plan-inputs") {
         if (signal?.aborted) return unavailable;

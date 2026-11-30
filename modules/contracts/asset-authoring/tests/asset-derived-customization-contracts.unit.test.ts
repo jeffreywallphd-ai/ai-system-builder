@@ -72,6 +72,22 @@ const makeDraft = (
   }) as AssetDerivedCustomizationDraftRecord;
 
 describe("layered derived asset customization contracts", () => {
+  it("retains finite change authorship while preserving legacy absence and exact base lineage", () => {
+    expect("authorship" in normalizeAssetDerivedCustomizationDraftRecord(makeDraft()).provenance).toBe(false);
+    for (const authorship of ["human-authored", "ai-generated", "mixed"] as const) {
+      const draft = makeDraft();
+      const normalized = normalizeAssetDerivedCustomizationDraftRecord({...draft,
+        provenance: {...draft.provenance, authorship}} as never);
+      expect(normalized.provenance.authorship).toBe(authorship);
+      expect(normalized.base).toEqual(draft.base);
+    }
+    for (const authorship of ["trusted", "unknown", null, true, {}]) {
+      const draft = makeDraft();
+      expect(() => normalizeAssetDerivedCustomizationDraftRecord({...draft,
+        provenance: {...draft.provenance, authorship}} as never)).toThrow(/authorship/i);
+    }
+  });
+
   it("normalizes the accepted lifecycle and protected-field vocabulary", () => {
     expect(normalizeAssetDerivedCustomizationStatus(" READY-FOR-REVIEW ")).toBe(
       "ready-for-review",

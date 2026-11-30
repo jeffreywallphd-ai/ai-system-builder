@@ -35,12 +35,16 @@ test("saved references expose only exact finite metadata and never extra private
   for (const invalid of [{...value, name: "Private"}, {...value, executionReadiness: "ready"}, {...value, planStatus: "DRAFT"}, {...value, updatedAt: "2026-11-30"}])
     assert.throws(() => readHeadlessSavedAssetPlanReference(invalid));
 });
-test("private previews cannot enter the existing public approval view or its static type", () => {
-  type PrivateInPublic = Extract<DesktopPlanApprovalView["preview"], {version: "aisb-build-plan-preview-v16"}>;
-  const excluded: [PrivateInPublic] extends [never] ? true : false = true;
-  assert.equal(excluded, true);
+test("asset approval views require explicit capability and a complete original approval state", () => {
+  type AssetPreview = Extract<DesktopPlanApprovalView["preview"], {version: "aisb-build-plan-preview-v16"}>;
+  const supported: [AssetPreview] extends [never] ? false : true = true;
+  assert.equal(supported, true);
   const decoded = parseHeadlessBuildPlanProposal(proposal, host, {allowLocalFileSave: false, allowAssetPlanChanges: true}); assert.ok(decoded.ok);
   const selection = {workspaceId: createWorkspaceId(proposal.workspaceId), registeredClientId: step.idempotencyKey, fingerprint: "a".repeat(64)};
   assert.equal(readDesktopPlanApprovalView({selection, viewId: step.idempotencyKey, preview: decoded.preview, state: {}}, selection,
     {allowLocalFileSave: false, allowAssetPlanChanges: true}), undefined);
+  const packet = {selection, viewId: step.idempotencyKey, preview: decoded.preview, state: {fingerprint: selection.fingerprint,
+    revision: 1, stepCount: 1, expiresAt: 2_000_000_000_000, status: "pending", approvedSteps: 0}};
+  assert.equal(readDesktopPlanApprovalView(packet, selection), undefined);
+  assert.ok(readDesktopPlanApprovalView(packet, selection, {allowLocalFileSave: false, allowAssetPlanChanges: true}));
 });

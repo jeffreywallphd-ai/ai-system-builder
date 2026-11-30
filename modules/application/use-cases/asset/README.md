@@ -2,6 +2,42 @@
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Prepare a custom declarative draft
+
+`PrepareHeadlessAssetDraftChangeUseCase` prepares four closed intents: create or
+edit an original Studio draft, and create or edit an original derived draft.
+This private component registers no public operation or tool. The new contract
+uses original semantic fields, exact definition/base references and optimistic
+revisions. Original version labels remain literal identities; no latest-version
+lookup is introduced. Schema, port, dependency, default and AI-context data are
+untrusted draft content. Original review still validates the complete definition.
+
+Preparation has only original read capabilities. It requires current Workspace
+and Asset read/write permission, captures methods and request data before waits,
+and surrounds each original read and outward reply with current actor, tenant,
+client, workspace and host checks. Repeated observations bind the entire private
+draft and exact base metadata, including source descriptors and definition body.
+Same-revision or same-time data drift refuses preparation. Source fingerprints
+are comparison data, not authority. Future approved effects must reprepare under
+their original owned transaction.
+
+The response includes the caller's detached intent, finite target references,
+revision and source tags. Saved defaults, private source, overlays, attribution
+and artifacts never enter the reply. Preparation neither replaces Studio files
+nor clears derived overlays. Unselected backing-resource fields are not read.
+Node Proxy/accessor ingress is refused without evaluation. Callers cannot supply
+source files, actor, provenance, trust, review, status or permission flags.
+
+Every successful result states `effects: none`, `approval: required` and
+`executionReadiness: not-checked`. A private owned-save component now connects
+the original AI-origin create/update workflows, preserves Studio resources and
+derived overlays, and rechecks this preparation inside its metadata transaction.
+It does not supply approval. Configured public Roots connect this component to
+the original consent ledger, exact approved step and finite public transports.
+Actual app journeys and separate review/publication/trust duties remain distinct.
+There is no model, runtime, package admission, publication or parent qualification.
+Rollback removes additive preparation while retaining original saved data.
+
 ## Prepare an exact saved-plan change
 
 `PrepareHeadlessAssetPlanChangeUseCase` is private, passive preparation for the
@@ -173,3 +209,38 @@ original factories/methods are captured before policy waits, local active values
 are refused without evaluation, replies are detached before later waits and
 current identity/permission is checked before release. This component opens no
 saved-step owner, headed feature, installer, model, provider or window lease.
+
+## Headless custom draft inputs
+
+`ReadHeadlessAssetDraftInputsUseCase` lists finite Studio/derived draft references
+and exact eligible bases, or reads one exact draft summary. It never returns
+saved semantic values, defaults, source files or overlays. Pages have at most
+32 entries and keep the original query-bound cursor and current workspace policy.
+
+`assets.prepare-draft-change` reuses the original four-intent compiler with
+Asset read/write permission. Preparation has no effects or approval. Its exact
+source tag and normalized intent must reach the original plan approval and Save.
+Studio edits replace the complete semantic definition; derived edits replace
+the complete semantic patch. Original files and overlays remain intact.
+Captured ports, passive inputs and final permission checks govern both hosts.
+
+## Exact review and publication preparation
+
+`PrepareHeadlessAssetDraftTransitionUseCase` prepares the original Studio/derived
+review or publication transition. The closed input carries only an existing ID,
+expected revision, current host/workspace, retry nonce and optional source tag.
+It accepts no source files, actor, trust, publication result or library command.
+
+Preparation captures original read methods and authority before waits, checks
+original Asset read/write scope, and samples current records twice. A separate
+operation-domain fingerprint binds the full private draft/review, existing exact
+definition body and selected eligible pinned-base metadata. Studio review keeps
+its original definition-collision rule; publication requires the original
+reviewed record and snapshot. Closed/missing/stale/revoked states refuse.
+
+Only caller intent and finite target/source references leave the compiler.
+`effects: none`, `approval: required`, `reviewValidation: not-checked` and
+`executionReadiness: not-checked` remain explicit. The compiler materializes no
+snapshot and publishes nothing. The original consent/effect owner must reprepare
+inside its transaction and verify source before any separately approved change.
+User Library promotion and executable admission retain their own original owners.

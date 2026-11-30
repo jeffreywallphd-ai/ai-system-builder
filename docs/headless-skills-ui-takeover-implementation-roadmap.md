@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-11-30T11:18:04Z`
+- Updated: `2026-11-30T22:07:29Z`
 
 ## Objective
 
@@ -587,13 +587,13 @@ Let the agent inspect the Catalog and User Library, select compatible exact asse
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Select assets and check fit**: 3 of 4 tasks complete
+- **Select assets and check fit**: 4 of 4 tasks complete
   - Read safe workspace asset details (`safe-asset-metadata`): complete
   - Read assets through both Headless hosts (`public-asset-metadata`): complete
   - Preview compatible asset choices (`compatible-composition-preview`): complete
-  - Create and validate an approved asset plan (`approved-composition-plan-actions`): planned
-- **Create custom assets in a reviewable draft**: 0 of 3 tasks complete
-  - Create a missing asset as a saved draft (`custom-declarative-drafts`): planned
+  - Create and validate an approved asset plan (`approved-composition-plan-actions`): complete
+- **Create custom assets in a reviewable draft**: 1 of 3 tasks complete
+  - Create a missing asset as a saved draft (`custom-declarative-drafts`): complete
   - Review and publish a custom asset separately (`custom-declarative-review-release`): planned
   - Keep advanced custom assets under existing trust rules (`executable-customization-trust`): planned
 - **Reveal assets and plans**: 0 of 3 tasks complete

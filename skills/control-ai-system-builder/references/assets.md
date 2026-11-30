@@ -134,8 +134,81 @@ expected tag can detect that an earlier source changed. Refresh preparation afte
 editing the same plan. The existing whole-request 8 KiB limit still applies to
 compound builds; reduce a request rather than bypassing that limit.
 
-Public saved-plan approval and execution wiring remain pending in this component.
-Do not submit an unsupported asset change through generic System write, HTTP,
-shell, file or UI routes. The separate original approval and saved-step owners
-must explicitly advertise and qualify that path before it can be used. Preparing
-a change supplies no publication, activation, model call or executable trust.
+## Approve and save an asset composition plan
+
+Use the existing plan-review connection and original plan tools. A schema in
+the tool catalog grants no capability. The host must configure the original
+asset-plan approval and saved-step owner. An unconfigured host denies the change.
+
+1. Find the current projection and plan IDs. Read the plan before editing it.
+2. Call `prepare-plan-change` with the exact change and a fresh retry key. Keep
+   the returned proposal and source fingerprint together.
+3. Pass that proposal to `aisb_preview_build_plan`. Keep the returned fingerprint.
+   A plan allows at most eight changes and one change per existing plan. Use a
+   bounded `build` for one static multi-asset plan. Existing 8 KiB body limits apply.
+4. Send the exact steps and fingerprint to `aisb_request_build_plan_approval`.
+   This creates a pending request. The user decides in the app popup or
+   authenticated chat. The user can approve the whole plan or each change.
+5. Read `aisb_build_plan_approval_status`. Run only an approved step through
+   `aisb_run_approved_build_step`, with its exact fingerprint, step and current
+   approval revision. The app checks original Workspace/Asset read/write policy
+   and current source again before a new save.
+6. For an uncertain reply, keep the exact proposal, step and retry identity.
+   Confirm current approval before retrying. A confirmed replay returns the
+   earlier result without another write. Revocation denies replay too. Source
+   changes require new preparation and approval; a successful create can replay
+   its receipt even though it changed its own source.
+7. Read back the returned plan reference. Its planning status grants no build,
+   runtime, publication or executable trust. Complete app journeys and whole-host
+   qualification remain separate from these feature checks.
+
+Disconnect an asset's connections in separately approved changes before removing
+that asset. After each change to the same plan, prepare the next change against
+its new source. Do not replace saved status, provenance or whole records.
+Do not route an unsupported change through generic System write, HTTP, shell,
+file or UI access. Preparing or approving a plan supplies no publication,
+activation, model call or executable trust.
+
+## Find and prepare custom asset drafts
+
+Check `aisb_host_describe` for `assets.draft-inputs` and
+`assets.prepare-draft-change`. Use the existing metadata tool with
+`selection: {kind: draft-inputs, query: ...}`. Queries are `studio-drafts`,
+`derived-drafts` or `bases` (limit 1 to 32 and optional opaque cursor), or an
+exact `studio-draft` with `draftId` / `derived-draft` with `customizationId`.
+Keep cursor, host, actor, registered client, workspace, kind and limit unchanged.
+Returned draft references include exact IDs, revision and status; they exclude
+saved semantic values, defaults, source files and overlays. Eligible bases carry
+an exact definition version and implementation release. Never invent these IDs.
+
+Use `selection: {kind: prepare-draft-change, idempotencyKey, change}` with a
+fresh key and one closed intent:
+
+- `create-studio`: exact new `definitionRef` and complete `semanticDefinition`.
+- `edit-studio`: returned `draftId`, `expectedRevision` and complete semantics.
+- `create-derived`: exact `baseDefinitionRef`, `baseImplementationReleaseId`,
+  distinct new `derivedDefinitionRef` and `semanticPatch`.
+- `edit-derived`: returned `customizationId`, `expectedRevision` and complete patch.
+
+Studio edits replace the complete semantic definition, not just supplied fields.
+Derived edits replace the complete semantic patch. Existing files and overlays
+are preserved. Ask for required semantic choices; do not guess private defaults
+or overwrite a draft whose intended full replacement is unknown. No source files,
+actor, provenance, status, permission or trust fields are accepted.
+
+Preparation needs original Workspace read and Asset read/write permission,
+returns `effects: none` and grants no approval. Use its exact prepared proposal
+and source fingerprint with the existing preview, request-approval, status and
+run-approved-step tools. The user chooses whole-plan or each-change approval in
+the app popup or authenticated chat. The approval lists replacement semantics,
+source preservation and the permissions granted. A v17 draft preview changes no
+older plan encoding. Do not prepare two independent writes to the same draft or
+two creates for the same definition/version in one plan. Changed source needs
+fresh preparation and approval. Revocation denies replay; uncertain Save retains
+its exact retry identity. Confirmed replay returns the original draft reference.
+
+Save records AI-assisted work and leaves a draft that needs original asset
+review. It grants no publication, code trust, license rights, model call or
+execution readiness. These later actions need separate supported operations and
+approval. Controlled feature checks do not qualify actual applications or final
+roadmap acceptance. Install this guide and generated reference from one revision.

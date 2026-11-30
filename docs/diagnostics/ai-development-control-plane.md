@@ -79,6 +79,28 @@ the combined completion gate stays at 1,800 seconds. The earlier 600-second
 partial attempt stays failed. These are pure developer-QA bounds, not changed
 worker/model/native limits or permission for physical effects.
 
+## Focused private custom-draft preparation
+
+The same finite profile also covers the private original-command save component.
+It runs whole draft store/owner files, original saved-plan store and approval
+regressions, and the shared original authoring fixture. Exact complete save or
+preparation closures require every support file before narrowing. Unknown,
+partial, missing-support and explicitly generic requests keep fallback. No
+generic controller policy, resource bound or effect grant changes. A private
+save pass does not activate public draft approval/transport, complete Task 5 or
+qualify the parent; immutable bytes remain outside metadata rollback.
+
+`headless-asset-draft-change-unit` executes whole new request/preparation files,
+original Studio/derived contract and workflow consumers, original access and
+publication regressions, and the contract-family public-surface discipline test.
+Its strict type companion checks those files and both new production owners.
+All required support files must exist. Only the complete closed draft component
+with its routing test uses the related controller suites. Unknown, partial,
+unavailable and explicit generic scopes retain conservative coverage; ownership
+credit excludes shared barrels and original owners. These checks start no model,
+worker, provider, app or full-system suite. A pass qualifies private preparation
+only, not public approval/effect activation, Task 5 or parent qualification.
+
 ## Focused private asset plan preparation
 
 `headless-asset-plan-change-unit` executes the complete closed-intent and passive
@@ -4449,3 +4471,85 @@ Reviewed private saved-plan execution is displayed as exact local support with
 its actual receipt/review and plain scope limits. Public input/preparation checks
 do not complete public approval/save activation or qualify the whole task,
 increment or roadmap.
+
+### Public asset-plan approval and save feature checks
+
+The public approval profile runs complete contract, original-owner, official SDK,
+popup/chat, IPC and browser-consent client files. Its consumer profile keeps the
+original Context, Model, Dataset, connection and Managed route regressions. Strict
+production/test checks for Desktop and server, the server build and thin-client
+type/build checks remain selected. The browser-consent client uses the existing
+exact Vitest adapter; Node test files keep their original runner. The finite
+controller closure requires every declared
+support file in bounded batches. Missing support, unknown or partial scope and
+explicit generic/runtime requests keep their conservative fallback.
+
+The new public profiles claim automatic ownership only of their dedicated test
+and routing files. Related checks do not by themselves replace coverage of shared
+host roots or transports. Only the exact complete-source guard can remove that
+overlap. The separate whole-controller qualification owns older profile coverage
+defects; this feature does not claim to resolve them.
+
+These tests exercise original approval, save, replay and revocation, plus finite
+asset read replies at the actual Managed route. Controlled SQLite and metadata
+fixtures grant no PostgreSQL/RLS, packaged-app, model or full-system pass. Complete
+only the exact reviewed task outcome; actual Desktop/Managed application journeys,
+custom-asset trust/publication and parent/final qualification stay separate.
+
+### Original Studio authorship component checks
+
+The authorship profile runs complete original Studio contract, lifecycle,
+definition-publication and workspace-authorization files, plus strict changed
+production/test types. Automatic coverage claims only its dedicated routing file;
+exact complete Source and all support files are required before replacing generic
+coverage. Partial, unknown, explicitly requested or missing-support cases keep
+fallback. The controller subset exercises the new routing and original focused
+policy. No model, public Headless activation, actual app or whole-system test is
+part of this component. Reviewed origin support alone does not complete the
+custom-draft task or its parent criteria.
+
+The derived-authorship companion executes the complete original Studio and
+derived contract/lifecycle files, their publication and access/denial files, and
+the small shared-origin service tests. Strict types cover changed producers and
+these consumers. Automatic selection retains both commands without claiming
+shared-owner coverage. Only exact complete Source with every support file can
+replace generic coverage; explicit, partial, unknown and missing-support cases
+keep fallback. Related controller tests remain focused. No model, native,
+application, public Headless action or full-system qualification is supplied.
+Use the automatically selected feature checks for this Source closure. An
+explicit generic `control-plane` or `focused-tests` request retains whole
+generic execution; do not request that mode merely to name a feature gate.
+
+## Focused public draft checks
+
+`headless-asset-draft-public-unit` runs complete draft contract, application,
+original host, official MCP and approval UI files. Companion checks cover strict
+production/client/NodeNext types, server/thin-client builds, original public plan
+consumers and the private four-command owners. Automatic exclusive coverage
+belongs only to dedicated sources and tests, not shared host or transport files.
+The bounded known-scope controller selection retains whole related modules.
+Unknown/partial/missing support and explicit generic requests retain conservative
+coverage. No model, download, native or parent qualification is inferred.
+
+## Focused private draft-transition checks
+
+`headless-asset-draft-transition-unit` runs complete private transition contract
+and original-record preparation files. Its strict types and original whole draft,
+lifecycle, private-save and contract-surface consumers stay separate checks.
+Only dedicated new sources/tests claim automatic coverage; the shared family
+barrel and fixture do not. Exact known-scope routing retains whole related
+controller modules. Unknown/partial/missing support and explicit generic requests
+keep conservative coverage. No public effect, model/native trial or parent pass
+is selected by this private boundary.
+
+## Focused original asset transition effects
+
+The existing private transition profile also executes the complete causal-store
+and original command-composer tests, with strict types for all new owners.
+Whole original authoring, publication, saved-plan and contract-family regression
+files remain selected. Both exact preparation and effect closures require every
+bounded support batch. Shared owners/barrels do not receive exclusive coverage.
+Unknown, partial, missing-support and explicit generic requests keep conservative
+fallback. Tests use synthetic artifacts and original memory/SQLite owners; no
+model, provider, runtime trial or full-system command runs. A private effect pass
+does not activate public consent or qualify its task, increment or roadmap.

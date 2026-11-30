@@ -132,8 +132,13 @@ export function normalizeAssetStudioAssetDraftRecord(
   const createdAt = timestamp(value.createdAt, "Created at");
   const updatedAt = timestamp(value.updatedAt, "Updated at");
   const createdBy = actor(value.createdBy);
+  const authorship = value.provenance.authorship;
+  if (authorship !== undefined && authorship !== "human-authored" && authorship !== "ai-generated" && authorship !== "mixed") {
+    throw new Error("Asset Studio draft authorship is invalid.");
+  }
   const provenance = {
     kind: "studio-from-scratch" as const,
+    ...(authorship !== undefined ? {authorship} : {}),
     ...(value.provenance.sourceLegacyDraftId
       ? {
           sourceLegacyDraftId: normalizeAssetDraftId(

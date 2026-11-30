@@ -12,6 +12,22 @@ import {
 } from "..";
 
 describe("Asset Studio asset draft contracts", () => {
+  it("preserves finite declared authorship without inventing origin for legacy drafts", () => {
+    const legacy = normalizeAssetStudioAssetDraftRecord(record());
+    expect("authorship" in legacy.provenance).toBe(false);
+    for (const authorship of ["human-authored", "ai-generated", "mixed"] as const) {
+      const input = record();
+      const normalized = normalizeAssetStudioAssetDraftRecord({ ...input, provenance: {...input.provenance, authorship} });
+      expect(normalized.provenance.authorship).toBe(authorship);
+      expect(normalized.provenance.createdBy).toBe(input.provenance.createdBy);
+    }
+    for (const authorship of ["unknown", "trusted", "", null, {}, true]) {
+      const input = record();
+      expect(() => normalizeAssetStudioAssetDraftRecord({ ...input,
+        provenance: {...input.provenance, authorship} } as never)).toThrow(/authorship/i);
+    }
+  });
+
   it("normalizes structured semantic data and safe backing-resource descriptors", () => {
     const normalized = normalizeAssetStudioAssetDraftRecord(record());
 

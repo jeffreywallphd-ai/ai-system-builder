@@ -96,6 +96,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly allowModelReferenceSave?: boolean;
     readonly allowModelTraining?: boolean;
     readonly allowModelTrainingSave?: boolean;
+    readonly allowAssetPlanChanges?: boolean;
+    readonly allowAssetDraftChanges?: boolean;
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: HeadlessPlanReviewAgentRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessPlanReviewAgentResult>;
@@ -399,7 +401,9 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelDownload: dependencies.planReview.allowModelDownload === true,
           allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true,
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
-          allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true });
+          allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
+          allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true });
       if (!plan.ok) { fail(response, errorStatus(plan.code), plan.code); return; }
       const grant = await currentGrant();
       if (grant?.planReview !== true || !grantIsCurrent(grant, true) || !admitting() || response.destroyed ||
@@ -507,7 +511,9 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelDownload: dependencies.planReview.allowModelDownload === true,
           allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true,
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
-          allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true });
+          allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
+          allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true });
       const finalGrant = await currentGrant();
       if (!admitting() || response.destroyed) return;
       if (finalGrant?.planReview !== true || !grantIsCurrent(finalGrant, true)) {

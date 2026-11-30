@@ -4362,6 +4362,308 @@
           "The remaining tasks and final roadmap checks stay pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8fb2b31de5de21e8106dc28e77a8747e7230d136f1b02c83cbcac38d5624a87f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reviewed tools find safe plan and asset references and prepare an exact change.",
+          "They check permissions and source data.",
+          "Preparation saves nothing."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b018052ed1c75c45eee84fcc381f314fb3e733e9ebb12c39edd6fd701ab08d73",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record covers the reviewed input and preparation tools.",
+          "Approval and save need separate checks.",
+          "It does not close the task, application tests or increment."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2951200d0a80398a5efa211d43c671723baaf0cae97e816e2443c4f1c681732f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record grants no permission to create drafts, publish assets, run code or use providers or models.",
+          "It grants no window control.",
+          "The remaining tasks and final roadmap checks stay pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "9fb2a70bc5407d1f96730417e727feeb70595f3cc4fc85226820ff8f067cb5c9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent can save changes to an asset plan after approval.",
+          "Approval can cover the whole plan or each change.",
+          "Both chat approval and the app approval window were tested.",
+          "Tests checked permission changes, repeated requests and consistent saved results."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "af652e385722ae458d1ed2672aaa65976d9da7b630de6269e28417d9ebeac984",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These results cover the reviewed code version.",
+          "These results do not pass the acceptance checks for the current increment and code version.",
+          "They do not prove a complete run in the app."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ad8ec65d4af3856014bca5b725c28dc843e39134bba0948a6690272094f3d6a1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record does not approve code for use.",
+          "It also grants no permission to create custom drafts.",
+          "It grants no permission to publish assets, run a system or model, or use a provider.",
+          "It grants no window control.",
+          "These checks do not prove a complete run in the app.",
+          "These results do not pass the acceptance checks for the current increment and code version."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "dac7762828e24dc91a661e751464853a48b40e20551662bfce13ba503d48ca4c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saved Studio assets retain whether edits came from AI, a person or both.",
+          "Tests checked saving, later edits, review and publication through the original asset workflow.",
+          "The existing defaults and access rules stay in force."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1cbd1a4f8664e599b65b9ca6eb4615f6a5c2ee98c2e884d99a6d39be76034d26",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Only saved authorship is checked here.",
+          "Saving custom drafts through AI chat is still pending.",
+          "These results do not pass the acceptance checks for the current increment and code version."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "6a22e837b30149311a406d7e79cdbb841569a01cd2845e32501a880c0904d4ea",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record does not approve code for use.",
+          "It grants no permission to publish assets, run a system or model, or use a provider.",
+          "It grants no window control.",
+          "These checks do not prove a complete run in the app.",
+          "These results do not pass the acceptance checks for the current increment and code version."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d6cdefc2ca712ac36988ab890d223c3697f2a948a5d0fa549a5eb8dec9266f64",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "When an agent changes an existing asset, saved records keep the original asset version and the origin of the edits.",
+          "Edits can be recorded as AI, human or both.",
+          "Unknown authorship stays unknown.",
+          "Existing reviewed records remain compatible."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "72a3d804e67db1eaed350429b71c08c8caf36227eba27ae6ba06b21b15c574be",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Only saved authorship and the original asset version are checked here.",
+          "Saving custom drafts through AI chat is still pending.",
+          "These results do not pass the acceptance checks for the current increment and code version."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7b316adb166e6c7533a8c470ee55f7a364ac5d53799a68098fc9db565f1a7a08",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record does not approve code for use.",
+          "It grants no permission to publish assets, run a system or model, or use a provider.",
+          "It grants no window control.",
+          "These checks do not prove a complete run in the app.",
+          "These results do not pass the acceptance checks for the current increment and code version."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "91b20af82f25a37a29216c83aee80ee4f102287badf0278e688391e137c62ff9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent can prepare a request to create or edit a custom asset draft.",
+          "Requests can create a new draft or customize an exact version of an existing asset.",
+          "Tests checked permission changes, stale data and protection of saved content.",
+          "Existing files and private settings stay protected.",
+          "Preparation does not save the change."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a41de2ec2c40a2ccbd43a4925cb408679b0b0aa38faec37f2a2030ad06e9d5cf",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Preparing a request saves nothing and grants no approval.",
+          "Saving the requested change through AI chat is still pending.",
+          "These results do not pass the acceptance checks for the current increment and code version."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f999b2dad32de406d61e55ad015c0476d62d77eaa9b5daf8ba07a7328569fced",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record does not approve code for use.",
+          "It grants no permission to publish assets, run a system or model, or use a provider.",
+          "It grants no window control.",
+          "These checks do not prove a complete run in the app.",
+          "These results do not pass the acceptance checks for the current increment and code version."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5c31eccfd2b1ab6d9b4c3673c20a44fdb80ecd11b3d10790e93830b3396921cb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "New asset edits retain the source of AI contributions.",
+          "Existing reviewed records stay compatible."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "078c61b766b381a6f70e3697aeebf733054620c5ac3a71862db4594a497fb662",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests cover asset authorship.",
+          "Public chat approval and complete app workflows have separate checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ee3251f0b9447e04b0e55aa18c8d633874b632cc4ee0ab4b21f9b580c1f72215",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Existing authorship history stays unchanged.",
+          "These records grant no permission, review result, license or execution approval."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bc27773f474b4063391edc7b593d1986c98d904abd995dfb46b498371d66e0eb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The original asset workflow can save each of the four draft changes.",
+          "It preserves existing files and returns a safe draft reference."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "5375e14fdd8a2b30915d375b6bafad3b9213caec4d55f10707378fe8b15804b4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests cover the internal save workflow.",
+          "Public chat approval, its connection to the app and complete app workflows have separate checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "5028a5d214a204c7b711ddd3c75a0030bd0010579fd7244646ddee52312260bd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Files can be saved before the related database change finishes.",
+          "If a save is uncertain, the files are kept. The app does not claim that those file writes were undone."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a0467e504c1927024ad0763b115ca7093ae194394d2a94c7cc5be490a60e817c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saving a draft does not review or publish it.",
+          "It does not approve code execution or close the parent roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a58b0f8ea1e06ccc36d492c44506c737e511085b14f053ec555ca7f207113573",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Agents can create and edit Studio and customized asset drafts after your approval.",
+          "The focused chat, app connection and approval-screen tests passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2d404ddc41f8c583188a68f21855d0b2ee4d6e4724a39ad512a5ceff8607322a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Complete desktop/browser journeys and database isolation checks remain separate."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b1f66f002cff2f597369367af16020955143d8f0afa0b3f2841621db65930c1b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saving a draft does not review, publish or copy it to your library.",
+          "It does not approve code execution or close the parent roadmap."
+        ]
+      }
     }
   ]
 }

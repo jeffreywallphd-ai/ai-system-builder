@@ -622,4 +622,21 @@ credential or connector flag is needed. Check `aisb_host_describe` for each exac
 operation before use. Preserve opaque cursor query settings and returned source
 tags. Preparation also needs original Asset write permission, writes nothing
 and grants no approval. See the portable Asset guide for closed change fields,
-original limits and the separate pending public approval/save boundary.
+original limits and the separate original approval/save workflow. Use the exact
+prepared proposal and preview fingerprint with the existing plan tools. The user
+approves through the app popup or authenticated chat, for the whole plan or each
+change. Read current approval status before running a saved step. Source changes
+need new preparation and approval; an uncertain response retains its exact retry
+identity. A tool schema grants no permission. Actual app journeys and final
+roadmap qualification remain separate from controlled Root/API/SDK tests.
+
+## Custom asset drafts from chat
+
+Install the matching Asset guide and generated MCP reference. The existing
+plan-review connection can use `draft-inputs` and `prepare-draft-change` through
+`aisb_asset_metadata` when the host advertises those operations. No new connector
+flag or secret is required. Inspect finite original references, prepare one exact
+change, and request original popup/chat approval before Save. A Studio edit
+replaces complete semantics, while a derived edit replaces its patch. Files and
+overlays stay intact. Save does not review, publish, trust or execute an asset.
+Actual application journeys and parent qualification remain separate.

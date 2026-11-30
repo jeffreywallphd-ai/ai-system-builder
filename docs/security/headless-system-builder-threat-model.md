@@ -1,5 +1,56 @@
 # Headless System Builder threat model
 
+## Private original-command draft saves
+
+Disposition: `security-relevant`. Protect original draft/base metadata, private
+source and overlays, exact actor/client/workspace/host authority, immutable
+integrity and original shared receipt capacity. Connected-agent intent cannot
+supply actor, provenance, trust, status, source files, storage locators or an
+approval. The internal store still requires the original approved-step engine's
+current authorization and approval fence; it installs no new approval ledger or
+public capability.
+
+Only the supplied owned transaction creates metadata repositories. Exact source
+preparation runs again before the original AI-origin create/update commands.
+Original workspace access and current policy guard reads, artifact calls and
+final confirmation. Existing verified Studio files and derived overlays remain
+unchanged. Definition placement is the existing trusted host choice, never a
+request-selected tenant/platform fallback. Original target metadata resolves
+legitimate Foundation backing in its source workspace.
+
+Owned metadata, finite receipt and shared count commit together. Expired or
+malformed history refuses replacement, and exact causal replay performs no
+fresh write. New immutable bytes are read back and compared before success.
+External immutable writes cannot be rolled back physically with metadata;
+failed acknowledgement preserves uncertain content and grants no deletion.
+Tests cover all four commands, exact retry/reopen, stale source/base, policy and
+approval withdrawal, workspace isolation, corrupt artifacts, metadata failures
+and quota/receipt denial. Configured public Roots connect original consent,
+source-bound Save and finite transports. Real application journeys and parent
+qualification remain separate. No source execution, publication,
+model, provider, native trial or new protected storage service is enabled.
+
+## Private declarative draft preparation
+
+Disposition: `security-relevant`. Connected agents can forge draft data, submit
+active local values, reuse stale source tags or observe an ended delegation.
+Protected data includes original draft configuration, source/overlays, immutable
+base lineage and review/trust state. Original Workspace Asset access plus current
+host policy must cover Workspace read and Asset read/write. Preparation captures
+passive input and original methods before waits, rechecks actor/tenant/client/
+workspace/host and permission around reads, and compares repeated normalized
+observations including exact source descriptors and base definition body. Replies
+contain caller content and finite references/tags, never saved private content.
+Unselected backing-resource fields are not evaluated. Selected active/Proxy data,
+forged protected fields, missing/closed/stale originals and malformed replies fail
+closed. Original resources and overlays are not changed. No write/artifact,
+approval, executable, provider or runtime capability exists in this component.
+Source comparison is not approval or an atomic write guarantee: a future original
+approved-step transaction must reprepare and validate the same exact change.
+Original review retains complete semantic validation. Focused tests cover actual
+persisted original drafts/catalog and denial/drift/privacy paths; public actions,
+real-app journeys and parent qualification remain pending.
+
 ## Passive saved-plan change preparation
 
 Disposition: `security-relevant`. Lower-trust chat intents select exact original
@@ -5055,3 +5106,148 @@ official SDK clients over paired local TLS and verified Managed TLS/CA, includin
 real settlement cancellation. They assert no asset writes, model registry reads,
 provider calls or headed initialization. Public plan approval/save activation and
 actual whole-app qualification stay pending; source tags grant no approval.
+
+### Configured public asset-plan approval and save
+
+The original Desktop and Managed plan-review owners now explicitly configure
+asset-plan changes. Unconfigured library owners and ordinary connections still
+deny them. The existing popup and authenticated chat accept the same exact
+proposal, source fingerprint, revision and decision. Both display read/write
+permissions and the proposed metadata changes. Neither submission nor display
+grants permission. Whole-plan and each-change decisions reuse the original
+ledger, step order, cancellation and revocation rules.
+
+Capture request data and configured methods before waits. Repeat original
+actor/client/workspace/tenant and current permission checks before publication
+and inside the original write transaction. Validate asset sources separately
+with the original asset validator; do not send them through a legacy system-only
+validator or skip source validation. Save uses the existing atomic commands,
+finite receipt, shared quota and expiry. A confirmed replay still checks current
+approval and returns its original reference. Unknown results do not authorize
+another write.
+
+Public codecs require explicit capability and correlate exact operation, source,
+workspace, approval and step. The actual Managed route detaches asset replies
+before subsequent authority callbacks and rejects private/extra fields, active
+Node values and mismatched operations. TLS verification and existing byte/time
+limits remain. Connected asset removal requires prior approved disconnection;
+there is no implicit cascade. A planning-valid result establishes no runtime,
+publication or executable trust.
+
+Focused tests cover all closed changes, meaningful three-type asset plans, both
+decision modes and surfaces, stale source, suspended membership, revoked replay,
+private replies, post-response withdrawal and default denial. Official SDK tests
+use the original owners and actual transport routes with controlled metadata
+storage. Real packaged-app and PostgreSQL/RLS journeys remain separate. Reverting
+the additive capability wiring leaves default denial and preserves saved history.
+
+### Truthful original Studio authorship
+
+Before Headless custom-draft activation, the shared original Studio workflow can
+capture a trusted AI authoring origin. Only its own passive constructor field
+selects the origin; semantic input, caller commands, inherited fields, accessors
+or later option mutation cannot replace it. The optional stored marker accepts
+only human, AI or mixed authorship. All new creates and semantic edits record
+the captured origin, including the existing human default. Leaving the option
+absent cannot create another legacy-shaped record that hides an AI base.
+Pre-existing marker absence remains read-compatible without inventing AI history.
+
+Creation binds the original actor. Edits across origins become mixed and retain
+that history. Review and publication retain the stored origin in the original
+immutable definition instead of relabeling generated content human-authored.
+Original workspace, revision, snapshot and separately authorized publication
+controls remain. The marker is descriptive; it is no proof of identity and grants
+no permission, trust, review result or license. No new public action, provider,
+code execution or storage owner is enabled. Rollback disables new admission and
+preserves origin and immutable history.
+
+Derived customization uses the same captured-origin service without opening
+caller-controlled provenance. The original protected patch fields and exact
+base/implementation/source checks remain. The optional marker describes edits;
+the immutable definition combines it with known base authorship, preserves
+unknown bases and indicates known AI contributions. Review or publication cannot
+relabel edits with the reviewer's origin. Marker absence on unchanged stored
+legacy records retains original materialization and snapshot compatibility.
+Reopen, review and publication alone insert no marker and rewrite no old bytes.
+A new semantic edit records the captured origin and uses the original revision
+and review-invalidation controls. Old attribution is not retroactively corrected.
+Complete original permission,
+revocation, overlay, revision and atomic publication tests remain required.
+This component adds no public action, code admission or parent qualification.
+
+### Public declarative asset drafts
+
+Security-relevant assets are original Studio/derived records, exact published
+bases, immutable files, consent and causal receipts. A malicious registered client
+could attempt provenance injection, stale edits, cross-tenant reads, source
+exfiltration, repeated writes or permission withdrawal races. Closed passive DTOs
+accept only four declarative intents; finite reads exclude saved private values.
+Node owners reject active objects without evaluating them and capture original
+ports before waits. Both hosts check original current actor/client/workspace
+policy around reads, preparation, mutations and final response publication.
+
+The independent default-off draft capability requires original artifact ports
+and explicit existing definition placement. Other Asset/Model flags grant no
+draft authority. The original ledger validates exact source inside the supplied
+transaction and retains both approval modes and channels. V17 adds no executable
+source, arbitrary action tool or second permission ledger. Two independently
+prepared writes to one target or creates of the same exact definition refuse.
+
+The original approved step checks revision, causal predecessor, expiry and
+withdrawal before effect or replay. Original draft metadata, receipt and shared
+quota publish atomically. New immutable writes require exact readback; uncertain
+bytes remain, with no claim of physical rollback. Studio semantic replacement
+and derived patch replacement are explicit in popup/chat consent. Original files,
+overlays and AI authorship are preserved. Save grants no review, publication,
+code trust, license or execution readiness. Tests cover all four commands, both
+hosts/modes/channels, official SDK/local TLS/routes, rollback and hostile replies.
+Controlled SQLite evidence does not qualify PostgreSQL/RLS or packaged apps.
+Rollback disables new admission and retains history and compatible readers.
+
+### Passive exact draft transitions
+
+Disposition: `security-relevant`. Protect draft semantics, source/overlay and
+review snapshots, exact base/definition metadata and current scoped actor/client
+permissions. Four closed Studio/derived review/publication intents accept only
+saved identity/revision and finite current-host/workspace/retry fields. Source,
+actor, trust, lifecycle outputs and library commands cannot enter this contract.
+Node ingress refuses active/Proxy/accessor values without evaluation; original
+metadata methods and authority are captured before policy waits.
+
+The private compiler repeatedly observes normalized original records and the
+full existing definition body, plus selected exact eligible-base snapshot data.
+It excludes unselected backing-resource fields. A domain- and action-specific
+source tag is comparison data, never authority. Review retains original editable
+states and Studio collision rules; publication requires the original reviewed
+record/snapshot. Missing, closed, wrong-scope, drifted or revoked metadata and
+ended permissions refuse. Replies contain caller intent and finite IDs/hashes,
+not saved semantic/default/source values, actor identity or artifact locators.
+
+Preparation has no write, approval, publication, promotion or runtime capability.
+Metadata checks cannot establish semantic validity, verified source bytes or
+code trust. Original separately approved effect owners must reprepare in their
+owned transaction and verify immutable source. Tests exercise original reviewed
+and published records, zero writes after setup, stale source/review/base/body,
+currentness, passive inputs, malformed scope and non-disclosure. Rollback removes
+additive private admission while preserving all original records and history.
+
+### Private original draft transition effects
+
+Separate exact review and publication requests bind their original private source
+and expected revision. The existing consent owner must supply authorization,
+approval fence and current lifetime to the owned transaction. Reprepare before
+fresh mutation; replay checks current authority before returning an old causal
+result. Keep the original 24-hour lifetime and shared 2,048 receipt quota.
+
+The composer uses original workspace access, Studio/derived semantic review,
+immutable source verification, pinned-base checks and publication owner. Capture
+artifact methods before waits, check policy around every call and confirm new
+bytes and saved snapshot/definition linkage. All metadata, original publication,
+causal receipt and quota use the same transaction. A late fence/count/receipt
+failure rolls back metadata; preserve uncertain external immutable bytes.
+
+Focused evidence covers all four original commands, byte corruption, source
+drift, base revocation, withdrawal, nested publication rollback and SQLite reopen
+and replay. Finite output exposes only exact saved references and review digest;
+it grants no code trust, implementation release, runtime or library permission.
+Public consent and actual host qualification are still separate.

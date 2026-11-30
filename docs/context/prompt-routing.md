@@ -290,3 +290,7 @@ with the Headless, Asset Composition Planning, Effective Asset Projections and
 Security packs. Consult canonical ADR0019/0020 and original metadata/authorization
 owners. Preserve the distinction between safe input/preparation reads and
 separately approved saved-step activation.
+For public asset-plan saves, reuse the original plan review, popup/chat consent,
+metadata transaction and typed step result owners. Load their existing security
+model and original Asset commands. Keep static composition planning separate
+from custom asset publication, System builds and runtime execution.

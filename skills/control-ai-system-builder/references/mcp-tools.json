@@ -539,6 +539,519 @@
                 "properties": {
                   "kind": {
                     "type": "string",
+                    "const": "draft-inputs"
+                  },
+                  "query": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "studio-drafts"
+                          },
+                          "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 32
+                          },
+                          "cursor": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "derived-drafts"
+                          },
+                          "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 32
+                          },
+                          "cursor": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "bases"
+                          },
+                          "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 32
+                          },
+                          "cursor": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "studio-draft"
+                          },
+                          "draftId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "draftId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "derived-draft"
+                          },
+                          "customizationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "customizationId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "query"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "prepare-draft-change"
+                  },
+                  "idempotencyKey": {
+                    "type": "string"
+                  },
+                  "change": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "create-studio"
+                          },
+                          "definitionRef": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "asset-definition-version"
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 96
+                              },
+                              "version": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "semanticDefinition": {
+                            "type": "object",
+                            "properties": {
+                              "assetType": {
+                                "type": "string",
+                                "enum": [
+                                  "ui-component",
+                                  "page",
+                                  "tool",
+                                  "workflow",
+                                  "workflow-step",
+                                  "schema",
+                                  "prompt-template",
+                                  "data-source",
+                                  "runtime-binding",
+                                  "adapter-binding",
+                                  "model",
+                                  "dataset",
+                                  "image",
+                                  "document",
+                                  "feature",
+                                  "subsystem",
+                                  "system",
+                                  "policy",
+                                  "test"
+                                ]
+                              },
+                              "assetFamily": {
+                                "type": "string",
+                                "enum": [
+                                  "structural",
+                                  "behavioral",
+                                  "resource-backed",
+                                  "context",
+                                  "composition"
+                                ]
+                              },
+                              "displayName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "description": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000
+                              },
+                              "configurationSchema": {},
+                              "defaultConfiguration": {},
+                              "configurationExamples": {},
+                              "aiContext": {},
+                              "requirements": {},
+                              "requirementRefs": {},
+                              "portRefs": {},
+                              "ports": {},
+                              "compositionRuleRefs": {},
+                              "compositionRules": {},
+                              "dependencies": {},
+                              "metadata": {}
+                            },
+                            "required": [
+                              "assetType",
+                              "assetFamily",
+                              "displayName",
+                              "description"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "definitionRef",
+                          "semanticDefinition"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "edit-studio"
+                          },
+                          "draftId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                          },
+                          "expectedRevision": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "semanticDefinition": {
+                            "type": "object",
+                            "properties": {
+                              "assetType": {
+                                "type": "string",
+                                "enum": [
+                                  "ui-component",
+                                  "page",
+                                  "tool",
+                                  "workflow",
+                                  "workflow-step",
+                                  "schema",
+                                  "prompt-template",
+                                  "data-source",
+                                  "runtime-binding",
+                                  "adapter-binding",
+                                  "model",
+                                  "dataset",
+                                  "image",
+                                  "document",
+                                  "feature",
+                                  "subsystem",
+                                  "system",
+                                  "policy",
+                                  "test"
+                                ]
+                              },
+                              "assetFamily": {
+                                "type": "string",
+                                "enum": [
+                                  "structural",
+                                  "behavioral",
+                                  "resource-backed",
+                                  "context",
+                                  "composition"
+                                ]
+                              },
+                              "displayName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "description": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000
+                              },
+                              "configurationSchema": {},
+                              "defaultConfiguration": {},
+                              "configurationExamples": {},
+                              "aiContext": {},
+                              "requirements": {},
+                              "requirementRefs": {},
+                              "portRefs": {},
+                              "ports": {},
+                              "compositionRuleRefs": {},
+                              "compositionRules": {},
+                              "dependencies": {},
+                              "metadata": {}
+                            },
+                            "required": [
+                              "assetType",
+                              "assetFamily",
+                              "displayName",
+                              "description"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "draftId",
+                          "expectedRevision",
+                          "semanticDefinition"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "create-derived"
+                          },
+                          "baseDefinitionRef": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "asset-definition-version"
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 96
+                              },
+                              "version": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "baseImplementationReleaseId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "derivedDefinitionRef": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "asset-definition-version"
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 96
+                              },
+                              "version": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "semanticPatch": {
+                            "type": "object",
+                            "properties": {
+                              "display-name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "summary": {
+                                "type": "string",
+                                "maxLength": 2048
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 2048
+                              },
+                              "tags": {},
+                              "classification": {},
+                              "safe-metadata": {},
+                              "configuration-schema": {},
+                              "default-configuration": {},
+                              "ports": {},
+                              "ai-context": {},
+                              "requirements": {},
+                              "composition-rules": {},
+                              "dependencies": {}
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "baseDefinitionRef",
+                          "baseImplementationReleaseId",
+                          "derivedDefinitionRef",
+                          "semanticPatch"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "edit-derived"
+                          },
+                          "customizationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                          },
+                          "expectedRevision": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "semanticPatch": {
+                            "type": "object",
+                            "properties": {
+                              "display-name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "summary": {
+                                "type": "string",
+                                "maxLength": 2048
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 2048
+                              },
+                              "tags": {},
+                              "classification": {},
+                              "safe-metadata": {},
+                              "configuration-schema": {},
+                              "default-configuration": {},
+                              "ports": {},
+                              "ai-context": {},
+                              "requirements": {},
+                              "composition-rules": {},
+                              "dependencies": {}
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "customizationId",
+                          "expectedRevision",
+                          "semanticPatch"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "sourceFingerprint": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "idempotencyKey",
+                  "change"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
                     "const": "list"
                   },
                   "limit": {
@@ -4621,6 +5134,790 @@
                     "idempotencyKey"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "assets.change-draft"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "change": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "create-studio"
+                            },
+                            "definitionRef": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "asset-definition-version"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 96
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "semanticDefinition": {
+                              "type": "object",
+                              "properties": {
+                                "assetType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ui-component",
+                                    "page",
+                                    "tool",
+                                    "workflow",
+                                    "workflow-step",
+                                    "schema",
+                                    "prompt-template",
+                                    "data-source",
+                                    "runtime-binding",
+                                    "adapter-binding",
+                                    "model",
+                                    "dataset",
+                                    "image",
+                                    "document",
+                                    "feature",
+                                    "subsystem",
+                                    "system",
+                                    "policy",
+                                    "test"
+                                  ]
+                                },
+                                "assetFamily": {
+                                  "type": "string",
+                                  "enum": [
+                                    "structural",
+                                    "behavioral",
+                                    "resource-backed",
+                                    "context",
+                                    "composition"
+                                  ]
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4000
+                                },
+                                "configurationSchema": {},
+                                "defaultConfiguration": {},
+                                "configurationExamples": {},
+                                "aiContext": {},
+                                "requirements": {},
+                                "requirementRefs": {},
+                                "portRefs": {},
+                                "ports": {},
+                                "compositionRuleRefs": {},
+                                "compositionRules": {},
+                                "dependencies": {},
+                                "metadata": {}
+                              },
+                              "required": [
+                                "assetType",
+                                "assetFamily",
+                                "displayName",
+                                "description"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "definitionRef",
+                            "semanticDefinition"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "edit-studio"
+                            },
+                            "draftId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "expectedRevision": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "semanticDefinition": {
+                              "type": "object",
+                              "properties": {
+                                "assetType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ui-component",
+                                    "page",
+                                    "tool",
+                                    "workflow",
+                                    "workflow-step",
+                                    "schema",
+                                    "prompt-template",
+                                    "data-source",
+                                    "runtime-binding",
+                                    "adapter-binding",
+                                    "model",
+                                    "dataset",
+                                    "image",
+                                    "document",
+                                    "feature",
+                                    "subsystem",
+                                    "system",
+                                    "policy",
+                                    "test"
+                                  ]
+                                },
+                                "assetFamily": {
+                                  "type": "string",
+                                  "enum": [
+                                    "structural",
+                                    "behavioral",
+                                    "resource-backed",
+                                    "context",
+                                    "composition"
+                                  ]
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4000
+                                },
+                                "configurationSchema": {},
+                                "defaultConfiguration": {},
+                                "configurationExamples": {},
+                                "aiContext": {},
+                                "requirements": {},
+                                "requirementRefs": {},
+                                "portRefs": {},
+                                "ports": {},
+                                "compositionRuleRefs": {},
+                                "compositionRules": {},
+                                "dependencies": {},
+                                "metadata": {}
+                              },
+                              "required": [
+                                "assetType",
+                                "assetFamily",
+                                "displayName",
+                                "description"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "draftId",
+                            "expectedRevision",
+                            "semanticDefinition"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "create-derived"
+                            },
+                            "baseDefinitionRef": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "asset-definition-version"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 96
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "baseImplementationReleaseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "derivedDefinitionRef": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "asset-definition-version"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 96
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "semanticPatch": {
+                              "type": "object",
+                              "properties": {
+                                "display-name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "tags": {},
+                                "classification": {},
+                                "safe-metadata": {},
+                                "configuration-schema": {},
+                                "default-configuration": {},
+                                "ports": {},
+                                "ai-context": {},
+                                "requirements": {},
+                                "composition-rules": {},
+                                "dependencies": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "baseDefinitionRef",
+                            "baseImplementationReleaseId",
+                            "derivedDefinitionRef",
+                            "semanticPatch"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "edit-derived"
+                            },
+                            "customizationId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "expectedRevision": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "semanticPatch": {
+                              "type": "object",
+                              "properties": {
+                                "display-name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "tags": {},
+                                "classification": {},
+                                "safe-metadata": {},
+                                "configuration-schema": {},
+                                "default-configuration": {},
+                                "ports": {},
+                                "ai-context": {},
+                                "requirements": {},
+                                "composition-rules": {},
+                                "dependencies": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "customizationId",
+                            "expectedRevision",
+                            "semanticPatch"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "sourceFingerprint": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "change",
+                    "sourceFingerprint"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "assets.change-plan"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "change": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "create"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "build"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "assets": {
+                              "minItems": 1,
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "projectionId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 96,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "input",
+                                      "data-source",
+                                      "processor",
+                                      "model",
+                                      "prompt-template",
+                                      "configuration",
+                                      "output",
+                                      "ui-surface",
+                                      "runtime-capability-placeholder",
+                                      "supporting-asset"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  }
+                                },
+                                "required": [
+                                  "projectionId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "connections": {
+                              "maxItems": 128,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "sourceProjectionId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 96,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "targetProjectionId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 96,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "relationshipKind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "depends-on",
+                                      "feeds-into",
+                                      "configures",
+                                      "uses-model",
+                                      "uses-data",
+                                      "produces-output",
+                                      "requires-capability",
+                                      "supports"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "sourceProjectionId",
+                                  "targetProjectionId",
+                                  "relationshipKind"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "assets",
+                            "connections"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "rename"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "select-projection"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "projectionId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "input",
+                                "data-source",
+                                "processor",
+                                "model",
+                                "prompt-template",
+                                "configuration",
+                                "output",
+                                "ui-surface",
+                                "runtime-capability-placeholder",
+                                "supporting-asset"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "projectionId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "remove-projection"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "projectionId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "projectionId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "set-role"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "nodeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "input",
+                                "data-source",
+                                "processor",
+                                "model",
+                                "prompt-template",
+                                "configuration",
+                                "output",
+                                "ui-surface",
+                                "runtime-capability-placeholder",
+                                "supporting-asset"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "nodeId",
+                            "role"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "connect"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "sourceNodeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "targetNodeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "relationshipKind": {
+                              "type": "string",
+                              "enum": [
+                                "depends-on",
+                                "feeds-into",
+                                "configures",
+                                "uses-model",
+                                "uses-data",
+                                "produces-output",
+                                "requires-capability",
+                                "supports"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "sourceNodeId",
+                            "targetNodeId",
+                            "relationshipKind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "disconnect"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "relationshipId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "relationshipId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "validate"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "sourceFingerprint": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "change",
+                    "sourceFingerprint"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             }
@@ -7472,6 +8769,790 @@
                     "reportFingerprint",
                     "outputBaseName",
                     "idempotencyKey"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "assets.change-draft"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "change": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "create-studio"
+                            },
+                            "definitionRef": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "asset-definition-version"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 96
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "semanticDefinition": {
+                              "type": "object",
+                              "properties": {
+                                "assetType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ui-component",
+                                    "page",
+                                    "tool",
+                                    "workflow",
+                                    "workflow-step",
+                                    "schema",
+                                    "prompt-template",
+                                    "data-source",
+                                    "runtime-binding",
+                                    "adapter-binding",
+                                    "model",
+                                    "dataset",
+                                    "image",
+                                    "document",
+                                    "feature",
+                                    "subsystem",
+                                    "system",
+                                    "policy",
+                                    "test"
+                                  ]
+                                },
+                                "assetFamily": {
+                                  "type": "string",
+                                  "enum": [
+                                    "structural",
+                                    "behavioral",
+                                    "resource-backed",
+                                    "context",
+                                    "composition"
+                                  ]
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4000
+                                },
+                                "configurationSchema": {},
+                                "defaultConfiguration": {},
+                                "configurationExamples": {},
+                                "aiContext": {},
+                                "requirements": {},
+                                "requirementRefs": {},
+                                "portRefs": {},
+                                "ports": {},
+                                "compositionRuleRefs": {},
+                                "compositionRules": {},
+                                "dependencies": {},
+                                "metadata": {}
+                              },
+                              "required": [
+                                "assetType",
+                                "assetFamily",
+                                "displayName",
+                                "description"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "definitionRef",
+                            "semanticDefinition"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "edit-studio"
+                            },
+                            "draftId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "expectedRevision": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "semanticDefinition": {
+                              "type": "object",
+                              "properties": {
+                                "assetType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ui-component",
+                                    "page",
+                                    "tool",
+                                    "workflow",
+                                    "workflow-step",
+                                    "schema",
+                                    "prompt-template",
+                                    "data-source",
+                                    "runtime-binding",
+                                    "adapter-binding",
+                                    "model",
+                                    "dataset",
+                                    "image",
+                                    "document",
+                                    "feature",
+                                    "subsystem",
+                                    "system",
+                                    "policy",
+                                    "test"
+                                  ]
+                                },
+                                "assetFamily": {
+                                  "type": "string",
+                                  "enum": [
+                                    "structural",
+                                    "behavioral",
+                                    "resource-backed",
+                                    "context",
+                                    "composition"
+                                  ]
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4000
+                                },
+                                "configurationSchema": {},
+                                "defaultConfiguration": {},
+                                "configurationExamples": {},
+                                "aiContext": {},
+                                "requirements": {},
+                                "requirementRefs": {},
+                                "portRefs": {},
+                                "ports": {},
+                                "compositionRuleRefs": {},
+                                "compositionRules": {},
+                                "dependencies": {},
+                                "metadata": {}
+                              },
+                              "required": [
+                                "assetType",
+                                "assetFamily",
+                                "displayName",
+                                "description"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "draftId",
+                            "expectedRevision",
+                            "semanticDefinition"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "create-derived"
+                            },
+                            "baseDefinitionRef": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "asset-definition-version"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 96
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "baseImplementationReleaseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "derivedDefinitionRef": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "asset-definition-version"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 96
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "semanticPatch": {
+                              "type": "object",
+                              "properties": {
+                                "display-name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "tags": {},
+                                "classification": {},
+                                "safe-metadata": {},
+                                "configuration-schema": {},
+                                "default-configuration": {},
+                                "ports": {},
+                                "ai-context": {},
+                                "requirements": {},
+                                "composition-rules": {},
+                                "dependencies": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "baseDefinitionRef",
+                            "baseImplementationReleaseId",
+                            "derivedDefinitionRef",
+                            "semanticPatch"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "edit-derived"
+                            },
+                            "customizationId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "expectedRevision": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "semanticPatch": {
+                              "type": "object",
+                              "properties": {
+                                "display-name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "maxLength": 2048
+                                },
+                                "tags": {},
+                                "classification": {},
+                                "safe-metadata": {},
+                                "configuration-schema": {},
+                                "default-configuration": {},
+                                "ports": {},
+                                "ai-context": {},
+                                "requirements": {},
+                                "composition-rules": {},
+                                "dependencies": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "customizationId",
+                            "expectedRevision",
+                            "semanticPatch"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "sourceFingerprint": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "change",
+                    "sourceFingerprint"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "assets.change-plan"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "change": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "create"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "build"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "assets": {
+                              "minItems": 1,
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "projectionId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 96,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "input",
+                                      "data-source",
+                                      "processor",
+                                      "model",
+                                      "prompt-template",
+                                      "configuration",
+                                      "output",
+                                      "ui-surface",
+                                      "runtime-capability-placeholder",
+                                      "supporting-asset"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  }
+                                },
+                                "required": [
+                                  "projectionId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "connections": {
+                              "maxItems": 128,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "sourceProjectionId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 96,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "targetProjectionId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 96,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "relationshipKind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "depends-on",
+                                      "feeds-into",
+                                      "configures",
+                                      "uses-model",
+                                      "uses-data",
+                                      "produces-output",
+                                      "requires-capability",
+                                      "supports"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "sourceProjectionId",
+                                  "targetProjectionId",
+                                  "relationshipKind"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "assets",
+                            "connections"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "rename"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "select-projection"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "projectionId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "input",
+                                "data-source",
+                                "processor",
+                                "model",
+                                "prompt-template",
+                                "configuration",
+                                "output",
+                                "ui-surface",
+                                "runtime-capability-placeholder",
+                                "supporting-asset"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "projectionId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "remove-projection"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "projectionId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "projectionId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "set-role"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "nodeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "input",
+                                "data-source",
+                                "processor",
+                                "model",
+                                "prompt-template",
+                                "configuration",
+                                "output",
+                                "ui-surface",
+                                "runtime-capability-placeholder",
+                                "supporting-asset"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "nodeId",
+                            "role"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "connect"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "sourceNodeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "targetNodeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "relationshipKind": {
+                              "type": "string",
+                              "enum": [
+                                "depends-on",
+                                "feeds-into",
+                                "configures",
+                                "uses-model",
+                                "uses-data",
+                                "produces-output",
+                                "requires-capability",
+                                "supports"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "sourceNodeId",
+                            "targetNodeId",
+                            "relationshipKind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "disconnect"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            },
+                            "relationshipId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId",
+                            "relationshipId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "validate"
+                            },
+                            "planId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 96,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "planId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "sourceFingerprint": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "change",
+                    "sourceFingerprint"
                   ],
                   "additionalProperties": false
                 }

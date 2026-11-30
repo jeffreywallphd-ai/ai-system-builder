@@ -1,5 +1,25 @@
 # Saved System Builder and Headless plan persistence
 
+## Private custom-draft saves
+
+`createStructuredHeadlessAssetDraftChangeStore` requires the original owned
+transaction, current authorization and approval fence. Four closed original
+Studio/derived create/edit intents commit metadata with one finite causal
+receipt and the existing shared System Builder quota. Exact replay precedes
+fresh source checks because successful creation changes its source. Expired,
+altered, malformed, future-revision and foreign receipts refuse replacement.
+No public operation or second approval ledger is installed here.
+
+The private original-owner composer reparses source inside the transaction,
+preserves existing Studio resources and derived overlays, and confirms the saved
+record. New immutable writes are verified and compared byte for byte. Metadata
+and receipt rollback does not undo immutable blob writes. Unknown or shared
+bytes remain intact, with no deletion authority. Returned references state that
+review is required, publication has not happened and execution is unchecked.
+Public custom-draft approval/transport, Task 5 and parent qualification remain
+pending. Keep receipts and immutable history on rollback; disable later public
+activation if this component is unavailable.
+
 Trained-model Save uses a separate version-5 stored review, with independent
 trusted new/stored flags. It requires a Save operation and all corresponding
 training/download/Context bindings in mixed plans. Older formats stay unchanged;
@@ -265,7 +285,7 @@ fence inside the same transaction. Metadata cannot independently prove copied
 bytes, IO closure, runtime readiness, quality, rights or protected storage. These
 private helpers activate no product route or Root and grant no parent pass.
 
-## Private asset plan approval and causal saves
+## Original asset plan approval and causal saves
 
 Asset changes use the existing immutable plan-review ledger and decision modes.
 An additive v16 preview carries exact change data and expected source tags.
@@ -274,7 +294,8 @@ ledger transaction; stored reads require their own explicit capability. Existing
 record versions and public defaults remain unchanged. All legacy step wrappers
 discard the asset owner and refuse asset-containing plans.
 
-`prepareStructuredHeadlessPlanStepWithAssetPlans` is a private opt-in. It checks
+`prepareStructuredHeadlessPlanStepWithAssetPlans` is an explicit original-owner
+opt-in used by configured Headless Roots. It checks
 original approval revision, host, actor, client, tenant, workspace, deadline,
 predecessor receipts and live permission in the owning transaction. Fresh changes
 recompile original metadata. Confirmed replay checks current approval first and
@@ -287,3 +308,37 @@ quota per client/workspace. Exceptions, uncertain commit, source mismatch, bad
 receipts, permission withdrawal and write/fence failures never claim a pass.
 The outward reference contains only workspace, plan ID, timestamp, planning status
 and execution readiness `not-checked`. No private plan content is returned.
+
+## Original custom-draft consent and saves
+
+An additive v17 preview carries `assets.change-draft`; unchanged older plans
+retain their original encodings. The independent `allowAssetDraftChanges` gate
+requires the original draft owner. Model or composition-plan flags do not enable
+it. New and stored ledger admission remain separate, default-off capabilities.
+The configured ledger validator reparses source in its supplied transaction.
+
+`prepareStructuredHeadlessPlanStepWithAssetDrafts` reuses original step order,
+approval revision, deadline, current actor/client/workspace permission, receipt
+TTL and shared quota. Legacy wrappers refuse a draft-containing plan as a whole.
+The original immutable writes are verified separately from atomic metadata and
+receipt publication. Uncertain bytes stay preserved. The confirmed outward draft
+reference grants no review, publication, trust or runtime authority.
+
+## Original asset review and publication effects
+
+The private transition store reuses the original approved-step owner's supplied
+authorization and fence. Review and publication have distinct exact intents and
+source tags. Each fresh operation rechecks original metadata; causal replay
+checks current authority before returning its original finite result.
+
+Original snapshot/draft/definition metadata, the transition receipt and the
+existing System Builder counter commit in one owned transaction. Original
+publication joins that supplied transaction. Preserve the 24-hour receipt
+lifetime and shared 2,048 quota. Late denial or receipt/count failure rolls back
+metadata, including nested publication. Immutable artifact writes stay external;
+uncertain bytes remain preserved. Results expose only exact saved lifecycle,
+definition and review snapshot identities/digest, with execution not checked.
+
+This component registers no public operation or approval capability. The owning
+public consent integration, User Library promotion and host qualification remain
+separate. A published definition is not an implementation release or code trust.

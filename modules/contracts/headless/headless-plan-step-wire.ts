@@ -1,3 +1,4 @@
+import {readHeadlessSavedAssetDraftReference, type HeadlessSavedAssetDraftReference} from "./headless-asset-draft-change";
 import { copyBoundedPassiveData, readStrictPassiveRecord } from "../shared";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
 import { isDesktopHeadlessFingerprint } from "./desktop-headless-pairing";
@@ -10,6 +11,7 @@ import {readHeadlessSavedContextReference, type HeadlessSavedContextReference} f
 import {isHeadlessContextQuestion} from "./headless-context-query-preview";
 import {readHeadlessSavedModelReference, type HeadlessSavedModelReference} from "./headless-model-download-plan";
 import {readHeadlessSavedTrainingModelReference, type HeadlessSavedTrainingModelReference} from "./headless-model-training-plan";
+import {readHeadlessSavedAssetPlanReference, type HeadlessSavedAssetPlanReference} from "./headless-asset-plan-change";
 
 export const HEADLESS_PLAN_STEP_PATH = "/aisb-headless/v1/plan-step";
 export const MANAGED_HEADLESS_PLAN_STEP_PATH = "/api/headless/agent/plan-step";
@@ -52,9 +54,12 @@ type SavedModelReferenceEffect = {readonly kind: "committed" | "replayed"; reado
   readonly reference: HeadlessSavedModelReference};
 type SavedTrainingModelEffect = {readonly kind: "committed" | "replayed"; readonly operation: "models.save-training";
   readonly reference: HeadlessSavedTrainingModelReference};
+type SavedAssetPlanEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.change-plan";
+  readonly reference: HeadlessSavedAssetPlanReference};
+type SavedAssetDraftEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.change-draft"; readonly reference: HeadlessSavedAssetDraftReference};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -103,6 +108,18 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
         !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if (operation === "assets.change-draft") {
+        if (options?.allowAssetDraftChanges !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
+        const saved = readHeadlessSavedAssetDraftReference(reference);
+        return saved.workspaceId === exact.workspaceId ? {ok: true, value: {kind, operation, fingerprint, step, approvalRevision,
+          expiresAt, reference: saved}} : unavailable;
+      }
+      if (operation === "assets.change-plan") {
+        if (options?.allowAssetPlanChanges !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
+        const saved = readHeadlessSavedAssetPlanReference(reference);
+        return saved.workspaceId === exact.workspaceId ? {ok: true, value: {kind, operation, fingerprint, step, approvalRevision,
+          expiresAt, reference: saved}} : unavailable;
+      }
       if (operation === "models.save-training") {
         if (options?.allowModelTrainingSave !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
         const saved = readHeadlessSavedTrainingModelReference(reference, exact.workspaceId);

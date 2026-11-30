@@ -197,6 +197,8 @@ function addSystemBuilderTools(server: McpServer) {
   const allowModelReferenceSave = enablePlanReview;
   const allowModelTraining = enablePlanReview;
   const allowModelTrainingSave = enablePlanReview;
+  const allowAssetPlanChanges = enablePlanReview;
+  const allowAssetDraftChanges = enablePlanReview;
   const ingestionId = z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
   const localFileTarget = { taskId: ingestionId, fileId: ingestionId,
     taskRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) };
@@ -247,6 +249,40 @@ function addSystemBuilderTools(server: McpServer) {
     memoryBytes: positiveInteger, maximumModelBytes: positiveInteger, maximumResultBytes: positiveInteger,
     maximumDurationSeconds: z.number().int().min(1).max(86400), minimumFreeDiskBytes: positiveInteger,
     policyDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/)}).refine(value => Boolean(headless.readHeadlessTrainingResourcePolicy(value)), "Invalid resource limits.");
+  const planId = z.string().min(1).max(96).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
+  const planRole = z.enum(headless.HEADLESS_ASSET_PLAN_ROLES);
+  const planRelationship = z.enum(headless.HEADLESS_ASSET_PLAN_RELATIONSHIP_KINDS);
+  const assetPlanChange = z.discriminatedUnion("kind", [
+    z.strictObject({kind: z.literal("create"), name: z.string().min(1).max(120), description: z.string().max(1000).optional()}),
+    z.strictObject({kind: z.literal("build"), name: z.string().min(1).max(120), description: z.string().max(1000).optional(),
+      assets: z.array(z.strictObject({projectionId: planId, role: planRole.optional(), label: z.string().min(1).max(120).optional()})).min(1).max(64),
+      connections: z.array(z.strictObject({sourceProjectionId: planId, targetProjectionId: planId, relationshipKind: planRelationship})).max(128)}),
+    z.strictObject({kind: z.literal("rename"), planId, name: z.string().min(1).max(120), description: z.string().max(1000).optional()}),
+    z.strictObject({kind: z.literal("select-projection"), planId, projectionId: planId, role: planRole.optional(), label: z.string().min(1).max(120).optional()}),
+    z.strictObject({kind: z.literal("remove-projection"), planId, projectionId: planId}),
+    z.strictObject({kind: z.literal("set-role"), planId, nodeId: planId, role: planRole}),
+    z.strictObject({kind: z.literal("connect"), planId, sourceNodeId: planId, targetNodeId: planId, relationshipKind: planRelationship}),
+    z.strictObject({kind: z.literal("disconnect"), planId, relationshipId: planId}),
+    z.strictObject({kind: z.literal("validate"), planId}),
+  ]);
+  const draftId = z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
+  const draftDefinitionRef = z.strictObject({kind: z.literal("asset-definition-version"), id: z.string().min(1).max(96), version: z.string().min(1).max(128)});
+  const draftSemantics = z.strictObject({assetType: z.enum(asset.ASSET_TYPES), assetFamily: z.enum(asset.ASSET_FAMILIES),
+    displayName: z.string().min(1).max(160), description: z.string().min(1).max(4000),
+    configurationSchema: z.unknown().optional(), defaultConfiguration: z.unknown().optional(), configurationExamples: z.unknown().optional(), aiContext: z.unknown().optional(),
+    requirements: z.unknown().optional(), requirementRefs: z.unknown().optional(), portRefs: z.unknown().optional(), ports: z.unknown().optional(),
+    compositionRuleRefs: z.unknown().optional(), compositionRules: z.unknown().optional(), dependencies: z.unknown().optional(), metadata: z.unknown().optional()});
+  const draftPatch = z.strictObject({"display-name": z.string().min(1).max(160).optional(), summary: z.string().max(2048).optional(), description: z.string().max(2048).optional(),
+    tags: z.unknown().optional(), classification: z.unknown().optional(), "safe-metadata": z.unknown().optional(), "configuration-schema": z.unknown().optional(),
+    "default-configuration": z.unknown().optional(), ports: z.unknown().optional(), "ai-context": z.unknown().optional(), requirements: z.unknown().optional(),
+    "composition-rules": z.unknown().optional(), dependencies: z.unknown().optional()});
+  const assetDraftChange = z.discriminatedUnion("kind", [
+    z.strictObject({kind: z.literal("create-studio"), definitionRef: draftDefinitionRef, semanticDefinition: draftSemantics}),
+    z.strictObject({kind: z.literal("edit-studio"), draftId, expectedRevision: positiveInteger, semanticDefinition: draftSemantics}),
+    z.strictObject({kind: z.literal("create-derived"), baseDefinitionRef: draftDefinitionRef, baseImplementationReleaseId: z.string().min(1).max(200), derivedDefinitionRef: draftDefinitionRef, semanticPatch: draftPatch}),
+    z.strictObject({kind: z.literal("edit-derived"), customizationId: draftId, expectedRevision: positiveInteger, semanticPatch: draftPatch}),
+  ]);
+
   if (enablePlanReview) {
     const ownedModelSelection = z.discriminatedUnion("kind", [
       z.strictObject({kind: z.literal("task"), taskId: hostIncarnationId}),
@@ -336,28 +372,20 @@ function addSystemBuilderTools(server: McpServer) {
       z.strictObject({kind: z.literal("candidate"), candidate: previewCandidate}),
       z.strictObject({kind: z.literal("saved-plan"), planId: previewId}),
     ]);
-    const planId = z.string().min(1).max(96).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
-    const planRole = z.enum(headless.HEADLESS_ASSET_PLAN_ROLES);
-    const planRelationship = z.enum(headless.HEADLESS_ASSET_PLAN_RELATIONSHIP_KINDS);
-    const assetPlanChange = z.discriminatedUnion("kind", [
-      z.strictObject({kind: z.literal("create"), name: z.string().min(1).max(120), description: z.string().max(1000).optional()}),
-      z.strictObject({kind: z.literal("build"), name: z.string().min(1).max(120), description: z.string().max(1000).optional(),
-        assets: z.array(z.strictObject({projectionId: planId, role: planRole.optional(), label: z.string().min(1).max(120).optional()})).min(1).max(64),
-        connections: z.array(z.strictObject({sourceProjectionId: planId, targetProjectionId: planId, relationshipKind: planRelationship})).max(128)}),
-      z.strictObject({kind: z.literal("rename"), planId, name: z.string().min(1).max(120), description: z.string().max(1000).optional()}),
-      z.strictObject({kind: z.literal("select-projection"), planId, projectionId: planId, role: planRole.optional(), label: z.string().min(1).max(120).optional()}),
-      z.strictObject({kind: z.literal("remove-projection"), planId, projectionId: planId}),
-      z.strictObject({kind: z.literal("set-role"), planId, nodeId: planId, role: planRole}),
-      z.strictObject({kind: z.literal("connect"), planId, sourceNodeId: planId, targetNodeId: planId, relationshipKind: planRelationship}),
-      z.strictObject({kind: z.literal("disconnect"), planId, relationshipId: planId}),
-      z.strictObject({kind: z.literal("validate"), planId}),
-    ]);
     const planInputs = z.discriminatedUnion("kind", [
       z.strictObject({kind: z.literal("plans"), limit: z.number().int().min(1).max(headless.HEADLESS_ASSET_PLAN_INPUT_LIMIT).optional(), cursor: z.string().min(1).max(8192).optional()}),
       z.strictObject({kind: z.literal("projections"), limit: z.number().int().min(1).max(headless.HEADLESS_ASSET_PLAN_INPUT_LIMIT).optional(), cursor: z.string().min(1).max(8192).optional()}),
       z.strictObject({kind: z.literal("plan"), planId}),
     ]);
+    const draftInputs = z.discriminatedUnion("kind", [
+      z.strictObject({kind: z.literal("studio-drafts"), limit: z.number().int().min(1).max(headless.HEADLESS_ASSET_DRAFT_INPUT_LIMIT).optional(), cursor: z.string().min(1).max(2048).optional()}),
+      z.strictObject({kind: z.literal("derived-drafts"), limit: z.number().int().min(1).max(headless.HEADLESS_ASSET_DRAFT_INPUT_LIMIT).optional(), cursor: z.string().min(1).max(2048).optional()}),
+      z.strictObject({kind: z.literal("bases"), limit: z.number().int().min(1).max(headless.HEADLESS_ASSET_DRAFT_INPUT_LIMIT).optional(), cursor: z.string().min(1).max(2048).optional()}),
+      z.strictObject({kind: z.literal("studio-draft"), draftId}), z.strictObject({kind: z.literal("derived-draft"), customizationId: draftId}),
+    ]);
     const assetSelection = z.discriminatedUnion("kind", [
+      z.strictObject({kind: z.literal("draft-inputs"), query: draftInputs}),
+      z.strictObject({kind: z.literal("prepare-draft-change"), idempotencyKey, change: assetDraftChange, sourceFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/).optional()}),
       z.strictObject({kind: z.literal("list"), limit: z.number().int().min(1).max(headless.HEADLESS_ASSET_METADATA_LIMIT).optional(),
         cursor: z.string().min(1).max(8192).optional(), searchText: z.string().min(1).max(160).optional()}),
       z.strictObject({kind: z.literal("definition"), definitionRef: assetDefinitionRef}),
@@ -367,9 +395,16 @@ function addSystemBuilderTools(server: McpServer) {
         sourceFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/).optional()}),
     ]);
     server.registerTool("aisb_asset_metadata", {
-      description: "Read exact workspace-effective asset metadata, find saved plan/projection IDs, prepare an exact asset-plan change, or preview a proposed composition without saving. List at most 32 cards per page, read one exact definition version, or use composition-preview with a version-pinned candidate or an exact saved-plan ID. Preview checks original configuration, ports, slots and form rules and explains proposed substitutions with finite codes. Model bindings require original Model read permission. Stored/default values, private source and resource bytes stay excluded. Installs, activates and executes nothing; executionReadiness remains not-checked. Keep opaque cursors unchanged. Use plan-inputs with query kind plans, projections or plan. Use prepare-plan-change with a fresh retry key and a closed change to obtain exact proposal data and its source fingerprint. Preparation also requires Asset write permission, performs no write and grants no approval. Public approval/execution activation remains separate. Existing whole-request byte limits also apply.",
+      description: "Read exact workspace-effective asset metadata, find saved plan/projection/draft IDs, prepare an exact asset-plan or declarative draft change, or preview a proposed composition without saving. List at most 32 cards per page, read one exact definition version, or use composition-preview with a version-pinned candidate or an exact saved-plan ID. Preview checks original configuration, ports, slots and form rules and explains proposed substitutions with finite codes. Model bindings require original Model read permission. Stored/default values, private source and resource bytes stay excluded. Installs, activates and executes nothing; executionReadiness remains not-checked. Keep opaque cursors unchanged. Use plan-inputs with query kind plans, projections or plan. Use prepare-plan-change with a fresh retry key and a closed change to obtain exact proposal data and its source fingerprint. Preparation also requires Asset write permission, performs no write and grants no approval. Use the existing plan tools with the exact prepared source tag to request approval and save on a configured host. Use draft-inputs to list/read finite Studio/derived references or exact eligible bases. Use prepare-draft-change for create-studio, edit-studio, create-derived or edit-derived and pass its exact source tag to existing plan tools. Studio edits replace the complete semantic definition; derived edits replace the semantic patch. Existing source files and overlays stay intact. Draft Save does not review, publish, trust or run an asset. No source files, actor, provenance or permission fields are accepted. Existing whole-request byte limits also apply.",
       inputSchema: z.strictObject({...workspaceTarget, selection: assetSelection}), annotations: queryHints,
     }, ({selection, ...target}, context) => {
+      if (selection.kind === "draft-inputs" || selection.kind === "prepare-draft-change") {
+        const {kind, ...fields} = selection;
+        const parsed = headless.readHeadlessAssetDraftReadRequest({version,
+          operation: kind === "draft-inputs" ? "assets.draft-inputs" : "assets.prepare-draft-change",
+          input: {...target, ...(selection.kind === "draft-inputs" ? {selection: selection.query} : fields)}}, target.hostIncarnationId as HeadlessHostIncarnationId);
+        return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+      }
       if (selection.kind === "plan-inputs" || selection.kind === "prepare-plan-change") {
         const {kind, ...fields} = selection;
         const parsed = headless.readHeadlessAssetPlanningReadRequest({version,
@@ -543,6 +578,9 @@ function addSystemBuilderTools(server: McpServer) {
     z.strictObject({ operation: z.literal("data.prepare-local-dataset"), ...datasetPreparation, idempotencyKey }),
     z.strictObject({ operation: z.literal("data.save-prepared-dataset"), taskId: z.string().uuid(),
       reportFingerprint: z.string().regex(/^[a-f0-9]{64}$/), outputBaseName: z.string().min(1).max(160), idempotencyKey }),
+    z.strictObject({operation: z.literal("assets.change-draft"), idempotencyKey, change: assetDraftChange, sourceFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/)}),
+    z.strictObject({operation: z.literal("assets.change-plan"), idempotencyKey, change: assetPlanChange,
+      sourceFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/)}),
   ]);
   server.registerTool("aisb_plan_capabilities", {
     description: "Check which saved-system operations can be proposed in one current workspace. Use the corresponding template or saved revision as input. Plan execution requires approval.",
@@ -556,13 +594,13 @@ function addSystemBuilderTools(server: McpServer) {
   });
   server.registerTool("aisb_preview_build_plan", {
     description: allowLocalFileSave
-      ? "Check proposed system changes, selected file saves, provided-row dataset preparation, reviewed dataset saves, Context generation/rebuild and separately reviewed Context saves. Sources must already be saved. A rebuildOf reference binds the original saved Context sources/settings/model and needs new approval; it replaces no saved artifact. RAG requires an approved installed embedding model. The preview identifies exact permissions and limits. Execution requires separate approval."
+      ? "Check proposed system changes, selected file saves, provided-row dataset preparation, reviewed dataset saves, Context generation/rebuild, separately reviewed Context saves and exact prepared asset-plan changes. Sources must already be saved. Asset changes require their prepared source fingerprint and a configured original owner; saving affects planning metadata only. A rebuildOf reference binds the original saved Context sources/settings/model and needs new approval; it replaces no saved artifact. RAG requires an approved installed embedding model. The preview identifies exact permissions and limits. Execution requires separate approval."
       : "Check proposed create, rename, and clone steps in order against current workspace data. Preview requires separate approval before execution.",
     inputSchema: z.strictObject({ ...workspaceTarget, steps: z.array(step).min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS) }),
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -572,6 +610,26 @@ function addSystemBuilderTools(server: McpServer) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "assets.change-draft") {
+        const selected = {...request, operation: "assets.prepare-draft-change" as const};
+        const response = await forward?.(selected, signal);
+        if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)
+          return toolResult(signal.aborted || response?.ok ? unavailable : response ?? unavailable);
+        try {
+          headless.readHeadlessPreparedAssetDraftChange(response.value, selected);
+        } catch {return toolResult({ok: false, code: "headless.stale"});}
+        continue;
+      }
+      if (request.operation === "assets.change-plan") {
+        const selected = {...request, operation: "assets.prepare-plan-change" as const};
+        const response = await forward?.(selected, signal);
+        if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)
+          return toolResult(signal.aborted || response?.ok ? unavailable : response ?? unavailable);
+        try {
+          headless.readHeadlessPreparedAssetPlanChange(response.value, selected);
+        } catch {return toolResult({ok: false, code: "headless.stale"});}
+        continue;
+      }
       if (request.operation === "models.train") {
         const selected = {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId,
           model: request.input.model, dataset: request.input.dataset};
@@ -751,7 +809,7 @@ function addSystemBuilderTools(server: McpServer) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {

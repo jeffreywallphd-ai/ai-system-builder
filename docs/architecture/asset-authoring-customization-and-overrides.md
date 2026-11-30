@@ -5,6 +5,36 @@
 - Related decisions: `docs/adr/ADR-0018-asset-authoring-customization-and-overrides.md`, `docs/adr/ADR-0035-layered-derived-asset-customization.md`
 - Verification: `docs/architecture/architecture-verification.md`
 
+## Private Headless draft preparation
+
+The additive `PrepareHeadlessAssetDraftChangeUseCase` reuses original Studio and
+derived record readers, normalizers, Workspace Asset access and exact-base target
+catalog. Four closed declarative create/edit intents bind revisions and private
+source observations without writes. The response returns caller-provided content
+and finite target/source references; saved values and backing resources stay
+private. Source tags grant no permission. Existing files and derived overlays are
+preserved. Original review remains responsible for complete semantic validity.
+No source/code admission, trust or publication is added. Original approved-step
+transaction integration now has a private original-command save component;
+configured public Roots connect it to the original approval and Save workflow.
+Preparation alone grants no write authority or parent qualification. See the owning
+Asset use-case README and Headless threat model for currentness and denial rules.
+
+The private save composer uses only repositories from the supplied owning
+transaction, explicit existing host definition placement and original workspace
+policy. It reparses the exact source-bound intent before original AI-origin
+Studio/derived create or update. Studio edits retain the original verified files;
+derived edits retain overlays and exact base lineage. New Studio drafts receive
+one passive generated declaration resource. Full semantic validation, review,
+publication and executable admission stay with their original separate owners.
+
+The save store shares the existing receipt lifetime and client/workspace quota.
+Current authority and approval fences surround metadata commit; exact retry
+replays its causal finite reference without another effect. Artifact writes are
+immutable external effects, verified before acknowledgement but not physically
+atomic with metadata. Failure preserves uncertain content. There is no new
+storage service, cleanup authority or public tool in this component.
+
 - Effective asset projections: `docs/architecture/effective-asset-projections.md` and ADR-0019 define how authored/customized records become workspace-scoped effective projections with explicit status/blockers.
 
 ## Purpose
@@ -490,3 +520,104 @@ Focused shared-renderer journeys use synthetic typed clients and verify command
 identity, semantic/source payloads, unchanged base bytes, denial, retry, pending
 edits and owner replacement. They do not qualify actual app transports, storage,
 source execution, native resources or the final combined roadmap suite.
+
+## Studio authorship through review and publication
+
+The original Studio workflow accepts an optional trusted `authoringOrigin`
+composition field. It captures an own data value before policy or storage waits;
+request commands and semantic data cannot override it. Existing callers retain
+their human authoring default, now recorded explicitly on new creates and edits.
+Legacy records without the optional provenance marker remain readable without
+inventing AI origin. An absent constructor option must not create another
+legacy-shaped record for a new human customization of AI-authored content.
+
+New generated drafts can retain `ai-generated` authorship through persisted
+reopen, immutable review and publication. An edit across human and AI origins
+records `mixed`, which later edits retain. Reviewing or approving content does
+not reattribute it to the reviewer. Published definitions use the existing Asset
+provenance enums; mixed content keeps its explicit mixed authorship and an AI
+source indication. Original actor, workspace, revision and publication guards
+remain authoritative. Invalid marker values deny. Authorship is descriptive and
+grants no trust, approval, permission or license.
+
+This shared component does not enable public Headless custom-draft actions.
+Their original owner must explicitly select the AI origin when it is composed.
+Rollback disables new admission while retaining saved origin and source history.
+
+The same captured-origin and mixed-edit service supports the original derived
+customization owner. Its optional provenance marker describes the changes to an
+exact base, not all inherited content. Explicit-origin review combines known
+base authorship with the changes: human plus AI is mixed; unknown base authorship
+remains unknown. A known AI contribution still sets the existing AI source
+indication. Review does not adopt the reviewer's origin. Original base,
+implementation and source references remain immutable. Legacy marker absence
+retains its existing materialization and field order for unchanged stored records
+so old reviewed snapshots remain publishable. Reopen, review and publication do
+not insert a marker or change old reviewed bytes. A new edit of a legacy draft
+records the current change origin, invalidates review and computes new combined
+authorship through the original workflow. No historical attribution is corrected
+in place. The marker grants no permission, trust, review or license.
+
+## Headless declarative draft workflow
+
+The original Studio and derived workflows own four Headless actions: create or
+edit a Studio draft, and create or edit a derived customization. Closed inputs
+accept semantic data and exact references/revisions, never executable source,
+actor, provenance, status or trust. Studio edit replaces the complete semantic
+definition; derived edit replaces the complete semantic patch. The original
+source files and overlays are preserved. Trusted composition records AI origin.
+
+Finite draft/base reads exclude saved semantic values and private source. Passive
+preparation reuses original validation and source snapshots; it grants no approval.
+The original scoped plan broker and consent ledger bind the exact source and
+three scopes (Workspace read, Asset read/write). Both consent modes and channels
+remain available. Separate default-off draft capability requires actual original
+artifact and transaction owners; unrelated flags cannot activate it. V17 extends
+the preview without changing older proposal fingerprints.
+
+The original approved step owns causal order, deadlines, replay and current
+permission. Metadata, receipt and shared quota commit together; immutable writes
+remain outside that metadata transaction and are verified by readback. Failure
+preserves uncertain bytes, without claiming a physical rollback. The finite saved
+reference remains a draft requiring review. Asset publication, code admission,
+execution and actual host qualification are separate duties. Rollback disables
+new draft capability while retaining compatible readers and all saved history.
+
+## Passive review and publication transition preparation
+
+The closed `HeadlessAssetDraftTransitionRequest` describes only original Studio
+or derived review/publication of an exact saved draft revision. This private
+contract alone registers no public read, plan action or tool capability.
+`PrepareHeadlessAssetDraftTransitionUseCase` reuses original readonly records,
+workspace access and exact eligible-base services. It captures ports before
+permission waits and surrounds reads/reply with current actor/client/host/
+organization/workspace authorization. Repeated observations bind the complete
+private draft/review, existing definition content and selected base snapshot.
+The source fingerprint has a distinct transition domain and action kind.
+
+Metadata preparation grants no semantic review result, verified source bytes,
+approval, immutable publication, promotion, trust or execution. Publication needs
+an original reviewed record and snapshot; the original workflow owns full source
+validation, immutable materialization and publication equality. Any configured
+effect path must reprepare in its supplied transaction and retain separate exact
+consent, causal replay and current authorization. Existing source, overlays,
+review/publication history and author origin stay intact. Rollback removes the
+additive private admission and preserves original history and compatible readers.
+
+### Original Headless review and publication effects
+
+The private transition owner composes the existing Studio and derived commands
+inside the original approved-step transaction. Review materializes the original
+immutable snapshot; publication needs its own exact intent and current reviewed
+source. Captured artifact methods retain the original receiver and current
+Workspace/Asset policy. Confirm new bytes, saved metadata, snapshot linkage and
+published definition equality before acknowledging a result. Metadata, causal
+receipt and the existing shared counter commit together; nested publication
+does not commit independently. Uncertain immutable bytes remain preserved.
+
+Finite output contains exact target/revision, definition reference, saved
+lifecycle and review snapshot identity/digest. It excludes source/overlay bytes,
+artifact locators and actor identity. Definition publication grants no executable
+implementation release, trust or activation. This private component opens no
+public operation; original public consent, library promotion and host
+qualification remain distinct obligations.

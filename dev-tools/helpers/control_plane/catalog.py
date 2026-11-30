@@ -2264,6 +2264,410 @@ ASSET_PLAN_INPUTS_PUBLIC_SCOPE = (
 ASSET_PLAN_INPUTS_PUBLIC_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_plan_inputs.py"
 ASSET_PLAN_INPUTS_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_INPUTS_PUBLIC_SCOPE + ASSET_PLAN_EXECUTION_REQUIRED + ASSET_PREVIEW_PUBLIC_REQUIRED + ASSET_PLAN_INPUTS_PUBLIC_TESTS + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
 
+
+# Approved asset metadata writes through the original consent and transaction owners.
+ASSET_PLAN_PUBLIC_CODE = ('modules/contracts/headless/desktop-headless-plan-approval.ts',
+ 'modules/contracts/headless/managed-browser-plan-approval.ts',
+ 'modules/contracts/headless/headless-plan-review-wire.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/hosts/shared/composition/headlessPlanReview.ts',
+ 'modules/hosts/shared/composition/headlessAssetPlanChanges.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+ 'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'apps/server/src/createServer.ts')
+ASSET_PLAN_PUBLIC_TESTS = ('modules/contracts/headless/tests/headless-asset-plan-public-wire.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-plan-public-owners.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-asset-plan-public.unit.test.ts',
+ 'modules/ui/shared/headless/tests/HeadlessAssetPlanApproval.interaction.ui.test.tsx',
+ 'modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx',
+ 'modules/ui/shared/headless/tests/HeadlessModelTrainingApproval.interaction.ui.test.tsx',
+ 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts')
+ASSET_PLAN_PUBLIC_CONSUMERS = ('modules/hosts/shared/composition/tests/headless-context-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-context-query-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-authoring.unit.test.ts',
+ 'modules/adapters/persistence/ingestion/tests/headless-approved-dataset-hosts.integration.test.ts',
+ 'modules/adapters/persistence/ingestion/tests/headless-reviewed-dataset-hosts.integration.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts')
+ASSET_PLAN_PUBLIC_SCOPE = ('modules/contracts/headless/desktop-headless-plan-approval.ts',
+ 'modules/contracts/headless/managed-browser-plan-approval.ts',
+ 'modules/contracts/headless/headless-plan-review-wire.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-asset-plan-public-wire.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-management.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessPlanReview.ts',
+ 'modules/hosts/shared/composition/headlessAssetPlanChanges.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-plan-public-owners.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+ 'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-asset-plan-public.unit.test.ts',
+ 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+ 'modules/ui/shared/headless/tests/HeadlessAssetPlanApproval.interaction.ui.test.tsx',
+ 'modules/hosts/README.md',
+ 'modules/adapters/persistence/system-builder/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'skills/control-ai-system-builder/SKILL.md',
+ 'skills/control-ai-system-builder/references/assets.md',
+ 'skills/control-ai-system-builder/references/mcp-tools.json',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'docs/context/prompt-routing.md',
+ 'docs/diagnostics/headless-client-skill.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/architecture/asset-composition-planning.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_asset_plan_public.py',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0012.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'apps/server/src/createServer.ts',
+ 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts')
+ASSET_PLAN_PUBLIC_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_plan_public.py"
+ASSET_PLAN_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_PUBLIC_SCOPE + ASSET_PLAN_PUBLIC_TESTS + ASSET_PLAN_PUBLIC_CONSUMERS + ASSET_PLAN_INPUTS_PUBLIC_REQUIRED + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED + ("dev-tools/helpers/run_vitest_checks.mjs",)))
+# Automatic related checks do not prove ownership of a whole shared Root,
+# transport or barrel. Only the exact complete-scope guard below can replace
+# generic coverage for those files. Explicit commands still run whole files.
+ASSET_PLAN_PUBLIC_COVERAGE = ASSET_PLAN_PUBLIC_TESTS[:4] + (ASSET_PLAN_PUBLIC_ROUTING,)
+
+# Original Studio authorship only: no public Headless or runtime activation.
+STUDIO_AUTHORSHIP_SCOPE = ('modules/contracts/asset-studio/asset-studio-asset-drafts.ts',
+ 'modules/contracts/asset-studio/asset-studio-asset-draft-normalization.ts',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py')
+STUDIO_AUTHORSHIP_CODE = ('modules/contracts/asset-studio/asset-studio-asset-drafts.ts',
+ 'modules/contracts/asset-studio/asset-studio-asset-draft-normalization.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts')
+STUDIO_AUTHORSHIP_TESTS = ('modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts')
+STUDIO_AUTHORSHIP_ROUTING = 'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py'
+STUDIO_AUTHORSHIP_REQUIRED = ('modules/contracts/asset-studio/asset-studio-asset-drafts.ts',
+ 'modules/contracts/asset-studio/asset-studio-asset-draft-normalization.ts',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts',
+ 'modules/testing/node-test.ts')
+
+# Original derived/Studio origin only; private component, no runtime activation.
+DERIVED_AUTHORSHIP_SCOPE = ('modules/application/services/asset/asset-authoring-origin.service.ts',
+ 'modules/application/services/asset/index.ts',
+ 'modules/application/services/asset/tests/asset-authoring-origin.service.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization-normalization.ts',
+ 'modules/contracts/asset-authoring/tests/asset-derived-customization-contracts.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/README.md',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_derived_asset_authorship.py')
+DERIVED_AUTHORSHIP_CODE = ('modules/application/services/asset/asset-authoring-origin.service.ts',
+ 'modules/application/services/asset/index.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization-normalization.ts',
+ 'modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts')
+DERIVED_AUTHORSHIP_TESTS = ('modules/application/services/asset/tests/asset-authoring-origin.service.unit.test.ts',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/contracts/asset-authoring/tests/asset-derived-customization-contracts.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/tests/derived-workspace-authorization-and-capture.unit.test.ts',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts')
+DERIVED_AUTHORSHIP_ROUTING = 'dev-tools/helpers/tests/test_control_plane_derived_asset_authorship.py'
+DERIVED_AUTHORSHIP_REQUIRED = ('modules/application/services/asset/asset-authoring-origin.service.ts',
+ 'modules/application/services/asset/index.ts',
+ 'modules/application/services/asset/tests/asset-authoring-origin.service.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization.ts',
+ 'modules/contracts/asset-authoring/asset-derived-customization-normalization.ts',
+ 'modules/contracts/asset-authoring/tests/asset-derived-customization-contracts.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/README.md',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_derived_asset_authorship.py',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-authoring/tests/derived-workspace-authorization-and-capture.unit.test.ts',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts',
+ 'modules/testing/node-test.ts')
+DERIVED_AUTHORSHIP_COVERAGE = (DERIVED_AUTHORSHIP_CODE[0], DERIVED_AUTHORSHIP_TESTS[0], DERIVED_AUTHORSHIP_ROUTING)
+
+# Private declarative custom-draft preparation; public effects remain separate.
+ASSET_DRAFT_CHANGE_CODE = (
+    "modules/contracts/headless/headless-asset-draft-change.ts",
+    "modules/application/use-cases/asset/headless-asset-draft-change.use-case.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftChangeStore.ts",
+    "modules/hosts/shared/composition/headlessAssetDraftChanges.ts",
+)
+ASSET_DRAFT_CHANGE_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-draft-change.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-draft-change.unit.test.ts",
+    *DERIVED_AUTHORSHIP_TESTS[1:],
+    "modules/contracts/tests/contracts-public-surface-discipline.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-change.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts",
+    "modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts",
+
+)
+ASSET_DRAFT_CHANGE_TESTS = tuple(dict.fromkeys(ASSET_DRAFT_CHANGE_TESTS))
+ASSET_DRAFT_CHANGE_NEW_TESTS = ASSET_DRAFT_CHANGE_TESTS[:2] + (
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-change.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts",
+)
+ASSET_DRAFT_CHANGE_FIXTURE = "modules/application/use-cases/asset/tests/headless-asset-draft-fixture.ts"
+ASSET_DRAFT_CHANGE_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_draft_change.py"
+ASSET_DRAFT_CHANGE_SCOPE = ASSET_DRAFT_CHANGE_CODE[:2] + ASSET_DRAFT_CHANGE_TESTS[:2] + (
+    "modules/contracts/headless/index.ts", "modules/application/use-cases/asset/README.md",
+    "docs/architecture/asset-authoring-customization-and-overrides.md", "docs/context/packs/asset-authoring.pack.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", ASSET_DRAFT_CHANGE_ROUTING,
+)
+ASSET_DRAFT_SAVE_SCOPE = (
+    'modules/contracts/headless/headless-asset-draft-change.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-change.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-fixture.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftChangeStore.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-change.unit.test.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftChanges.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts',
+    'modules/application/use-cases/asset/README.md',
+    'modules/adapters/persistence/system-builder/README.md',
+    'modules/hosts/shared/README.md',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/context/packs/asset-authoring.pack.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_change.py',
+)
+ASSET_DRAFT_CHANGE_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_CHANGE_SCOPE + ASSET_DRAFT_SAVE_SCOPE + ASSET_DRAFT_CHANGE_TESTS + (
+    "modules/application/use-cases/asset/headless-asset-planning-data.ts",
+    "modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts",
+    "modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts",
+    "modules/application/services/asset/asset-derived-customization-target-catalog.service.ts",
+    "modules/testing/node-test.ts", "dev-tools/helpers/tests/test_control_plane_focused.py",
+)))
+ASSET_DRAFT_CHANGE_COVERAGE = ASSET_DRAFT_CHANGE_CODE + ASSET_DRAFT_CHANGE_NEW_TESTS + (ASSET_DRAFT_CHANGE_FIXTURE, ASSET_DRAFT_CHANGE_ROUTING,)
+
+ASSET_DRAFT_PUBLIC_SCOPE = (
+    'modules/contracts/headless/desktop-headless-plan-approval.ts',
+    'modules/contracts/headless/managed-browser-plan-approval.ts',
+    'modules/contracts/headless/headless-plan-review-wire.ts',
+    'modules/contracts/headless/headless-plan-step-wire.ts',
+    'modules/contracts/headless/headless-system-management.ts',
+    'modules/hosts/shared/composition/headlessPlanReview.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+    'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+    'modules/hosts/README.md',
+    'modules/adapters/persistence/system-builder/README.md',
+    'modules/adapters/transport/headless-mcp/README.md',
+    'skills/control-ai-system-builder/SKILL.md',
+    'skills/control-ai-system-builder/references/assets.md',
+    'skills/control-ai-system-builder/references/mcp-tools.json',
+    'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+    'docs/context/prompt-routing.md',
+    'docs/diagnostics/headless-client-skill.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'docs/operations/roadmap-supporting-work.json',
+    'docs/operations/roadmap-user-support-descriptions.json',
+    'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+    'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+    'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+    'apps/server/src/createServer.ts',
+    'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+    'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+    'modules/contracts/headless/headless-asset-draft-change.ts',
+    'modules/contracts/headless/headless-asset-draft-inputs.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/headless/headless-read-request.ts',
+    'modules/contracts/headless/headless-read-result.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-inputs.use-case.ts',
+    'modules/application/use-cases/asset/README.md',
+    'modules/hosts/shared/composition/headlessAssetDraftInputs.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftChanges.ts',
+    'modules/hosts/shared/README.md',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+    'modules/hosts/server/composition/composeManagedAgentReads.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-public-wire.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-inputs.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-public-owners.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-public.unit.test.ts',
+    'modules/ui/shared/headless/tests/HeadlessAssetDraftApproval.interaction.ui.test.tsx',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-public-fixture.ts',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_public.py',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/context/packs/asset-authoring.pack.md',
+    'docs/operations/roadmap-supporting-work/links-0013.json',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_plan_public.py',
+    'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py',
+)
+ASSET_DRAFT_PUBLIC_TESTS = (
+    'modules/contracts/headless/tests/headless-asset-draft-public-wire.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-inputs.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-public-owners.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-public.unit.test.ts',
+    'modules/ui/shared/headless/tests/HeadlessAssetDraftApproval.interaction.ui.test.tsx',
+)
+ASSET_DRAFT_PUBLIC_ROUTING = 'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_public.py'
+ASSET_DRAFT_PUBLIC_COVERAGE = (
+    'modules/contracts/headless/headless-asset-draft-inputs.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-inputs.use-case.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftInputs.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-public-wire.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-inputs.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-public-owners.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-public.unit.test.ts',
+    'modules/ui/shared/headless/tests/HeadlessAssetDraftApproval.interaction.ui.test.tsx',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_public.py',
+)
+ASSET_DRAFT_PUBLIC_CODE = tuple(path for path in ASSET_DRAFT_PUBLIC_SCOPE if path.endswith((".ts", ".tsx")) and "/tests/" not in path)
+ASSET_DRAFT_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_PUBLIC_SCOPE + ASSET_DRAFT_CHANGE_REQUIRED + ASSET_PLAN_PUBLIC_REQUIRED))
+
+ASSET_DRAFT_TRANSITION_SCOPE = (
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-fixture.ts',
+    'modules/application/use-cases/asset/README.md',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/context/packs/asset-authoring.pack.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py',
+    'docs/operations/roadmap-supporting-work.json',
+    'docs/operations/roadmap-supporting-work/links-0013.json',
+    'docs/operations/roadmap-user-support-descriptions.json',
+)
+ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE = (
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftTransitionStore.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts',
+    'modules/adapters/persistence/system-builder/README.md',
+    'modules/hosts/shared/composition/README.md',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/context/packs/asset-authoring.pack.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py',
+)
+ASSET_DRAFT_TRANSITION_CODE = (
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftTransitionStore.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
+)
+ASSET_DRAFT_TRANSITION_TESTS = (
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-transition.unit.test.ts',
+)
+ASSET_DRAFT_TRANSITION_COVERAGE = (
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftTransitionStore.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts',
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-transition.unit.test.ts',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py',
+)
+ASSET_DRAFT_TRANSITION_ROUTING = 'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py'
+ASSET_DRAFT_TRANSITION_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_TRANSITION_SCOPE + ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE + ASSET_DRAFT_CHANGE_REQUIRED + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
     "controller-repair-unit": {
         "interpreter": "python", "sources": CONTROLLER_REPAIR_SCOPE, "automatic_sources": (),
@@ -2273,6 +2677,95 @@ PUBLISHED_FORM_CHECKS = {
         "sources": CONTROLLER_ENVIRONMENT_SCOPE,
         "command": ("--test", "--", CONTROLLER_ENVIRONMENT_SCOPE[2]),
         "timeout": 120,
+    },
+    "headless-asset-draft-transition-unit": {
+        "sources": ASSET_DRAFT_TRANSITION_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_DRAFT_TRANSITION_TESTS), "timeout": 120,
+    },
+    "headless-asset-draft-transition-types": {
+        "companion_to": "headless-asset-draft-transition-unit", "sources": ASSET_DRAFT_TRANSITION_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            *ASSET_DRAFT_TRANSITION_CODE, *ASSET_DRAFT_TRANSITION_TESTS), "timeout": 180,
+    },
+    "headless-asset-draft-public-unit": {
+        "sources": ASSET_DRAFT_PUBLIC_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_DRAFT_PUBLIC_TESTS), "timeout": 180,
+    },
+    "headless-asset-draft-public-types": {
+        "companion_to": "headless-asset-draft-public-unit", "sources": ASSET_DRAFT_PUBLIC_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *ASSET_DRAFT_PUBLIC_CODE, *ASSET_DRAFT_PUBLIC_TESTS), "timeout": 180,
+    },
+    "headless-asset-draft-public-mcp-types": {
+        "companion_to": "headless-asset-draft-public-unit", "sources": ASSET_DRAFT_PUBLIC_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2022,DOM",
+            "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+            "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"), "timeout": 180,
+    },
+    "headless-asset-draft-public-server-build": {
+        "companion_to": "headless-asset-draft-public-unit", "sources": ASSET_DRAFT_PUBLIC_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-asset-draft-change-unit": {
+        "sources": ASSET_DRAFT_CHANGE_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_DRAFT_CHANGE_TESTS), "timeout": 120,
+    },
+    "headless-asset-draft-change-types": {
+        "sources": ASSET_DRAFT_CHANGE_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *ASSET_DRAFT_CHANGE_CODE, *ASSET_DRAFT_CHANGE_TESTS), "timeout": 180,
+    },
+
+    "derived-asset-authorship-unit": {
+        "sources": DERIVED_AUTHORSHIP_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *DERIVED_AUTHORSHIP_TESTS), "timeout": 120,
+    },
+    "derived-asset-authorship-types": {
+        "sources": DERIVED_AUTHORSHIP_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *DERIVED_AUTHORSHIP_CODE, *DERIVED_AUTHORSHIP_TESTS), "timeout": 180,
+    },
+
+    "asset-studio-authorship-unit": {
+        "sources": (STUDIO_AUTHORSHIP_ROUTING,),
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *STUDIO_AUTHORSHIP_TESTS), "timeout": 120,
+    },
+    "asset-studio-authorship-types": {
+        "sources": (STUDIO_AUTHORSHIP_ROUTING,),
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *STUDIO_AUTHORSHIP_CODE, *STUDIO_AUTHORSHIP_TESTS), "timeout": 180,
+    },
+    "headless-asset-plan-public-unit": {
+        "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_PUBLIC_TESTS[:-1]), "timeout": 180,
+    },
+    "headless-asset-plan-public-browser-client": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", ASSET_PLAN_PUBLIC_TESTS[-1]), "timeout": 120,
+    },
+    "headless-asset-plan-public-consumers": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_PUBLIC_CONSUMERS), "timeout": 180,
+    },
+    "headless-asset-plan-public-types": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *(name for name in ASSET_PLAN_PUBLIC_CODE if name.endswith((".ts", ".tsx"))), *ASSET_PLAN_PUBLIC_TESTS[:4]), "timeout": 180,
+    },
+    "headless-asset-plan-public-thin-types": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
+    "headless-asset-plan-public-thin-build": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
     },
     "headless-asset-plan-inputs-public-unit": {
         "sources": ASSET_PLAN_INPUTS_PUBLIC_SCOPE,
@@ -7090,9 +7583,46 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
             CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,)) and contract_family_available):
         required.add("contract-family-surface-unit")
+    asset_draft_transition_available = bool(set(paths).intersection(ASSET_DRAFT_TRANSITION_COVERAGE)) and all(
+        _automatic_files_available(root, {"automatic_required_files": ASSET_DRAFT_TRANSITION_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_DRAFT_TRANSITION_REQUIRED), 16))
+    if asset_draft_transition_available:
+        required.update(("headless-asset-draft-transition-unit", "headless-asset-draft-transition-types",
+            "headless-asset-draft-change-unit", "headless-asset-draft-change-types", "contract-family-surface-unit"))
+    asset_draft_public_available = bool(set(paths).intersection(ASSET_DRAFT_PUBLIC_COVERAGE)) and all(
+        _automatic_files_available(root, {"automatic_required_files": ASSET_DRAFT_PUBLIC_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_DRAFT_PUBLIC_REQUIRED), 16))
+    if asset_draft_public_available:
+        required.update(("headless-asset-draft-public-unit", "headless-asset-draft-public-types",
+            "headless-asset-draft-public-mcp-types", "headless-asset-draft-public-server-build",
+            "headless-asset-plan-public-unit", "headless-asset-plan-public-browser-client", "headless-asset-plan-public-consumers",
+            "headless-asset-plan-public-thin-types", "headless-asset-plan-public-thin-build",
+            "headless-asset-draft-change-unit", "headless-asset-draft-change-types"))
+    asset_draft_change_available = bool(set(paths).intersection(ASSET_DRAFT_CHANGE_COVERAGE)) and all(
+        _automatic_files_available(root, {"automatic_required_files": ASSET_DRAFT_CHANGE_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_DRAFT_CHANGE_REQUIRED), 16))
+    if asset_draft_change_available:
+        required.update(("headless-asset-draft-change-unit", "headless-asset-draft-change-types"))
+    derived_authorship_available = bool(set(paths).intersection(DERIVED_AUTHORSHIP_CODE + DERIVED_AUTHORSHIP_TESTS[:5] + (DERIVED_AUTHORSHIP_ROUTING,))) and all(
+        _automatic_files_available(root, {"automatic_required_files": DERIVED_AUTHORSHIP_REQUIRED[index:index+16]})
+        for index in range(0, len(DERIVED_AUTHORSHIP_REQUIRED), 16))
+    if derived_authorship_available:
+        required.update(("derived-asset-authorship-unit", "derived-asset-authorship-types"))
+    studio_authorship_available = bool(set(paths).intersection(STUDIO_AUTHORSHIP_CODE + STUDIO_AUTHORSHIP_TESTS[:2] + (STUDIO_AUTHORSHIP_ROUTING,))) and all(
+        _automatic_files_available(root, {"automatic_required_files": STUDIO_AUTHORSHIP_REQUIRED[index:index+16]})
+        for index in range(0, len(STUDIO_AUTHORSHIP_REQUIRED), 16))
+    if set(paths).intersection(STUDIO_AUTHORSHIP_CODE + STUDIO_AUTHORSHIP_TESTS[:2] + (STUDIO_AUTHORSHIP_ROUTING,)) and studio_authorship_available:
+        required.update(("asset-studio-authorship-unit", "asset-studio-authorship-types"))
     asset_plan_inputs_public_available = _DeferredSupport(root, ASSET_PLAN_INPUTS_PUBLIC_REQUIRED)
     if set(paths).intersection(ASSET_PLAN_INPUTS_PUBLIC_CODE + ASSET_PLAN_INPUTS_PUBLIC_TESTS + (ASSET_PLAN_INPUTS_PUBLIC_ROUTING,)) and asset_plan_inputs_public_available:
         required.update(("headless-asset-plan-inputs-public-unit", "headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit", "contract-family-surface-unit"))
+    asset_plan_public_available = _DeferredSupport(root, ASSET_PLAN_PUBLIC_REQUIRED)
+    if set(paths).intersection(ASSET_PLAN_PUBLIC_CODE + ASSET_PLAN_PUBLIC_TESTS[:4] + (ASSET_PLAN_PUBLIC_ROUTING,)) and asset_plan_public_available:
+        required.update(("headless-asset-plan-public-unit", "headless-asset-plan-public-browser-client",
+            "headless-asset-plan-public-consumers", "headless-asset-plan-public-types",
+            "headless-asset-plan-public-thin-types", "headless-asset-plan-public-thin-build",
+            "headless-asset-plan-inputs-public-unit", "headless-asset-plan-execution-unit", "headless-asset-plan-change-unit",
+            "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit", "contract-family-surface-unit"))
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -8177,6 +8707,73 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_plan_inputs.", "-k", "test_control_plane_headless_asset_plan_execution.",
                 "-k", "test_control_plane_headless_asset_plan_change.", "-k", "test_control_plane_headless_asset_composition_preview.",
                 "-k", "test_control_plane_headless_asset_composition_public.", "-k", "test_control_plane_headless_asset_public_reads.",
+                "-k", "test_control_plane_contract_family_compatibility.", "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_PLAN_PUBLIC_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_PLAN_PUBLIC_ROUTING} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required) and asset_plan_public_available
+            and any(check["id"] == "headless-asset-plan-public-unit" for check in selected)):
+        # Original whole consent/IPC/client/Root/route consumers run above.
+        # No Model worker, runtime attempt or parent qualification is selected.
+        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_plan_public.", "-k", "test_control_plane_headless_asset_plan_inputs.",
+                "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_contract_family_compatibility.",
+                "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    if (set(paths) == set(STUDIO_AUTHORSHIP_SCOPE) and studio_authorship_available
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"asset-studio-authorship-unit", "asset-studio-authorship-types"} <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_asset_studio_authorship.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(DERIVED_AUTHORSHIP_SCOPE) and derived_authorship_available
+            and {"dev-tools/helpers/control_plane/catalog.py", DERIVED_AUTHORSHIP_ROUTING} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"derived-asset-authorship-unit", "derived-asset-authorship-types"} <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_derived_asset_authorship.", "-k", "test_control_plane_asset_studio_authorship.", "-k", "test_control_plane_focused."]
+    if ((set(paths) == set(ASSET_DRAFT_CHANGE_SCOPE) or set(paths) == set(ASSET_DRAFT_SAVE_SCOPE)) and asset_draft_change_available
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-asset-draft-change-unit", "headless-asset-draft-change-types"} <= {check["id"] for check in selected}):
+        # Whole original lifecycle/access/publication and public-barrel tests run
+        # above. Only the exact preparation/save closure replaces generic expansion.
+        selected = [check for check in selected if check["id"] not in ("focused-tests", *ASSET_PUBLIC_READS_REDUNDANT) or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_draft_change.", "-k", "test_control_plane_derived_asset_authorship.",
+                "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_DRAFT_PUBLIC_SCOPE) and asset_draft_public_available
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_DRAFT_PUBLIC_ROUTING} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and any(check["id"] == "headless-asset-draft-public-unit" for check in selected)):
+        # Retain whole public/legacy consent, metadata, save, client and Root files.
+        # Shared owners are exercised, never claimed as automatic exclusive coverage.
+        selected = [check for check in selected if check["id"] not in ("focused-tests", *ASSET_PUBLIC_READS_REDUNDANT) or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_draft_public.", "-k", "test_control_plane_headless_asset_draft_change.",
+                "-k", "test_control_plane_headless_asset_plan_public.", "-k", "test_control_plane_headless_asset_plan_inputs.",
+                "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_contract_family_compatibility.",
+                "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    if (paths and (set(paths) <= set(ASSET_DRAFT_TRANSITION_SCOPE) or set(paths) <= set(ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE)) and asset_draft_transition_available
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_DRAFT_TRANSITION_ROUTING} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and any(check["id"] == "headless-asset-draft-transition-unit" for check in selected)):
+        # This private preparation/effect boundary retains whole original
+        # lifecycle/save files and contract discipline; no public route or trial.
+        selected = [check for check in selected if check["id"] not in ("focused-tests", *ASSET_PUBLIC_READS_REDUNDANT) or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_draft_transition.", "-k", "test_control_plane_headless_asset_draft_change.",
                 "-k", "test_control_plane_contract_family_compatibility.", "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
     # This explicitly requested checkpoint proves only the finite repair cohort.
     # Generic/full final qualification and mixed or partial scopes stay whole.

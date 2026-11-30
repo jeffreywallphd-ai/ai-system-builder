@@ -1,3 +1,4 @@
+import type {HeadlessAssetDraftInputs, HeadlessPreparedAssetDraftChange} from "./headless-asset-draft-inputs";
 import type {HeadlessModelTrainingInputsValue} from "./headless-model-training-inputs";
 import type { SystemBuilderRecord, SystemBuilderRevisionId, SystemBuilderSystemId, SystemBuilderTemplateId } from "../system-builder";
 import type { WorkspaceId } from "../workspace";
@@ -69,6 +70,8 @@ import type {HeadlessModelTaskValue, HeadlessModelDownloadReviewValue} from "./h
 import type {HeadlessTrainingTaskValue, HeadlessTrainingCompletionValue} from "./headless-model-training-task";
 
 export type HeadlessReadResult =
+  | {readonly ok: true; readonly operation: "assets.draft-inputs"; readonly value: HeadlessAssetDraftInputs}
+  | {readonly ok: true; readonly operation: "assets.prepare-draft-change"; readonly value: HeadlessPreparedAssetDraftChange}
   | {readonly ok: true; readonly operation: "assets.plan-inputs"; readonly value: HeadlessAssetPlanInputs}
   | {readonly ok: true; readonly operation: "assets.prepare-plan-change"; readonly value: HeadlessPreparedAssetPlanChange}
   | {readonly ok: true; readonly operation: "assets.list"; readonly value: HeadlessAssetInventory}

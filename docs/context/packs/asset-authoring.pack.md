@@ -8,6 +8,18 @@ Provide minimum-sufficient routing context for asset authoring, customization,
 override records, layered derived customizations, revisions/conflicts, and
 ownership-safe definition/source editing workflows.
 
+Private Headless custom-draft preparation uses four closed Studio/derived
+create/edit intents and original scoped read owners. It binds exact base/source
+metadata and draft revisions without effects. Caller source, actor, trust and
+lifecycle fields are refused. Saved resources/defaults stay private and unchanged.
+Original review supplies full semantic validation. A private original-command
+save component now reparses source in the owned transaction, retains source and
+overlays, verifies artifacts and shares existing receipt/quota policy. Immutable
+bytes are not physically rolled back with metadata. Configured public Roots
+reuse original approval and Save; this component alone grants neither authority
+nor parent qualification. Read the Asset use-case README and canonical
+authoring architecture before extending this component.
+
 ## Use When
 
 Include this pack when prompts materially involve:
@@ -140,3 +152,46 @@ Use conservative wording in prompts and reviews:
   atomicity remains separate from this authorization support.
 
 - Saved recovers rejected Studio/legacy listing calls independently. Legacy IPC list requests map validated `targetWorkspaceId` to the exact repository `workspaceId`; no fallback or renderer override grants another workspace.
+
+- Studio can preserve a trusted AI origin through draft, review and publication.
+  Cross-origin edits become mixed; review alone does not change authorship.
+  New creates/edits explicitly record the existing human default or trusted AI
+  origin. Unchanged legacy reviewed bytes stay compatible. Public Headless draft
+  activation is separate. Origin metadata grants no permission, trust or license.
+- Derived customization shares the captured-origin policy. Its marker describes
+  the changes; immutable output also accounts for the exact base. Known human
+  and AI contributions are mixed, while unknown base authorship stays unknown.
+  A new human edit of an AI base keeps mixed full authorship. A new edit of a
+  legacy draft records its current origin; reopen/review/publication alone do
+  not reattribute old content. Original base/trust/publication controls remain.
+
+## Headless custom draft context
+
+- Follow the canonical authoring architecture for `assets.draft-inputs`,
+  `assets.prepare-draft-change` and separately approved `assets.change-draft`.
+- Finite references exclude existing saved semantic/default/source values.
+  Studio edits replace complete semantics; derived edits replace their patch.
+  Existing files/overlays and truthful AI origin remain with original owners.
+- The original plan ledger and approved step require current scopes and exact
+  source/revision. Draft Save grants no review, publication, trust or execution.
+  Actual application journeys and parent qualification remain separate.
+
+## Review and publication preparation context
+
+- `HeadlessAssetDraftTransitionRequest` is a closed private intent for original
+  Studio/derived review or publication, using saved ID and exact revision.
+- The original metadata compiler binds private draft/review/definition and pinned
+  base observations with current permissions and an operation-specific source tag.
+  It returns finite references, no saved content, and no effect or approval.
+- Metadata preparation is not semantic validation or verified byte evidence.
+  Original review/publication, separate consent, owned effects, library promotion
+  and source/code trust keep their own controls. See the canonical authoring
+  architecture and Headless threat model before composing this component.
+
+Private Headless review/publication effects reuse the original Studio/derived
+commands and publication owner in one supplied owned transaction. Separate
+exact intent/source, current policy and original review snapshot are required.
+Metadata/receipt/shared quota commit together; uncertain immutable bytes remain
+preserved. Confirmed finite snapshot/definition references grant no implementation
+release, trust, library promotion or execution. Public consent and host evidence
+remain separate. See the canonical authoring architecture and Headless threat model.
