@@ -1753,7 +1753,41 @@ PUBLIC_TEXT_BRIDGE_REQUIRED = PUBLIC_TEXT_BRIDGE_SCOPE + (
     "modules/contracts/headless/headless-read-request.ts", "modules/contracts/headless/index.ts",
     "dev-tools/helpers/tests/test_control_plane_focused.py")
 
+PUBLIC_TEXT_HOST_DIRECTORY = "dev-tools/scripts/qualification/headless-model-hosts/"
+PUBLIC_TEXT_HOST_PROFILE = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-host-profile.ts"
+PUBLIC_TEXT_HOST_TEST = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-host-profile.unit.test.ts"
+PUBLIC_TEXT_HOST_ENTRY = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-hosts.feature.ts"
+PUBLIC_TEXT_HOST_CONFIGS = tuple(PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-" + mode + ".vitest.mts"
+    for mode in ("desktop", "managed"))
+PUBLIC_TEXT_HOST_SEEDER = "modules/hosts/server/composition/tests/managed-headless-conversation-public.fixture.ts"
+PUBLIC_TEXT_HOST_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_public_text_hosts.py"
+PUBLIC_TEXT_HOST_SCOPE = (PUBLIC_TEXT_HOST_PROFILE, PUBLIC_TEXT_HOST_TEST, PUBLIC_TEXT_HOST_ENTRY,
+    *PUBLIC_TEXT_HOST_CONFIGS, PUBLIC_TEXT_HOST_SEEDER, PUBLIC_TEXT_HOST_CONTROLLER,
+    "dev-tools/helpers/control_plane/catalog.py", PUBLIC_TEXT_HOST_DIRECTORY + "README.md",
+    "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md")
+PUBLIC_TEXT_HOST_REQUIRED = PUBLIC_TEXT_HOST_SCOPE + (PUBLIC_TEXT_BRIDGE_CODE,
+    PUBLIC_TEXT_HOST_DIRECTORY + "public-model-host-inputs.ts",
+    PUBLIC_TEXT_HOST_DIRECTORY + "managed-training-postgres-fixture.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts",
+    "dev-tools/helpers/tests/test_control_plane_focused.py")
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-public-text-host-fixture-unit": {
+        "automatic_sources": (PUBLIC_TEXT_HOST_PROFILE, PUBLIC_TEXT_HOST_TEST, PUBLIC_TEXT_HOST_ENTRY,
+            *PUBLIC_TEXT_HOST_CONFIGS, PUBLIC_TEXT_HOST_SEEDER),
+        "automatic_required_files": PUBLIC_TEXT_HOST_REQUIRED, "sources": PUBLIC_TEXT_HOST_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", PUBLIC_TEXT_HOST_TEST),
+    },
+    "headless-public-text-host-fixture-types": {
+        "companion_to": "headless-public-text-host-fixture-unit", "sources": PUBLIC_TEXT_HOST_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "ESNext", "--moduleResolution", "bundler", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            PUBLIC_TEXT_HOST_ENTRY, PUBLIC_TEXT_HOST_TEST, *PUBLIC_TEXT_HOST_CONFIGS),
+    },
+    **{"headless-public-text-" + mode: {
+        "sources": PUBLIC_TEXT_HOST_REQUIRED,
+        "command": ("node_modules/vitest/vitest.mjs", "run", "--config", config), "timeout": 360,
+    } for mode, config in zip(("desktop", "managed"), PUBLIC_TEXT_HOST_CONFIGS)},
     "headless-public-text-bridge-unit": {
         "automatic_sources": (PUBLIC_TEXT_BRIDGE_CODE, PUBLIC_TEXT_BRIDGE_TEST),
         "automatic_required_files": PUBLIC_TEXT_BRIDGE_REQUIRED, "sources": PUBLIC_TEXT_BRIDGE_REQUIRED,
@@ -6321,7 +6355,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
     managed_conversation_available = all(_automatic_files_available(root, {"automatic_required_files": MANAGED_CONVERSATION_REQUIRED[index:index+16]})
         for index in range(0, len(MANAGED_CONVERSATION_REQUIRED), 16))
-    if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS) and managed_conversation_available:
+    if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS
+            + (PUBLIC_TEXT_HOST_SEEDER,)) and managed_conversation_available:
         required.add("headless-managed-conversation-unit")
     managed_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_MANAGED_REQUIRED[index:index+16]})
         for index in range(0, len(TRAINING_PUBLIC_MANAGED_REQUIRED), 16))
@@ -7158,6 +7193,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (set(paths) == set(PUBLIC_TEXT_HOST_SCOPE) and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": PUBLIC_TEXT_HOST_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_public_text_hosts.", "-k", "test_control_plane_public_text_bridge.",
+                "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(PUBLIC_TEXT_BRIDGE_SCOPE)
             and {PUBLIC_TEXT_BRIDGE_CODE, PUBLIC_TEXT_BRIDGE_TEST, PUBLIC_TEXT_BRIDGE_CONTROLLER,
                 "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)

@@ -408,3 +408,46 @@ Future host drivers must separately prove original execution, exact saved output
 current window consent and revoke, resources, shutdown and fresh owned cleanup.
 Accepted training and accuracy checks stay closed. No actual driver or new model
 download is selected by these Source checks.
+
+## Original public text host qualification
+
+`public-conversation-hosts.feature.ts` has separate Desktop and Managed Vitest
+configurations. It is outside ordinary discovery and requires
+`ASB_RUN_PUBLIC_TEXT_HOSTS=1`. The mode is fixed by the selected configuration.
+The two actual checks are `headless-public-text-desktop` and
+`headless-public-text-managed`. Neither is automatic. Prepare a separate exact
+Work and obtain independent effect review before running either check.
+
+The trusted Vitest factory seam calls the original Python Foundation factory.
+It removes only the mutually exclusive local-training resource profile and
+supplies the existing strict native profile: 2 GiB per process, 4 GiB per Job,
+32 processes and 690 seconds. It returns that same original Foundation. Token,
+admission, installed-only startup, verification, runtime, task, status, result
+and retirement methods are not replaced. No production setting changes.
+
+The fixture reuses the existing pinned Python and six generated Tiny files.
+It creates an offline cache in a fresh owned root. That cache is synthetic; it
+does not prove supplier identity or license. It uses original Desktop pairing
+or authenticated Managed HTTPS, official MCP and real host composition. Managed
+uses the original isolated local PostgreSQL owner without pulling an image.
+The shared journey verifies one turn, replays, conflict refusal and exact result
+lineage. A bounded private observer compares original runtime output with the
+saved response. Diagnostics contain counts and allowlisted failure codes, never
+generated text, tokens, prompts, credentials or raw exceptions.
+
+Each host has one create-only consumption record and terminal outcome in the
+fixed ignored `headless-public-text-host-feature` directory. This cooperative
+developer ledger is not authorization or protection against hostile local users.
+A repeat is denied. Missing or uncertain original cleanup denies the other host.
+A failed but positively closed first host stays failed and can permit the other
+host. No old files are adopted, deleted or rearmed; training retry grants are not
+used. Original host shutdown, new-root removal and Managed database/container
+retirement are required to pass. The fresh tree is checked against 512 entries,
+8 MiB per file and 32 MiB total before original removal. A 1 GiB free-space floor
+is conservative headroom, not an OS-enforced disk quota.
+
+The Source unit and type checks start no client, worker, model or database.
+Existing controlled Managed conversation tests preserve the default seeder path;
+the new trusted `modelDirectory` option permits the actual isolated cache.
+Actual text execution proves no accuracy, real supplier acquisition, paired UI
+or parent acceptance. Keep those remaining obligations explicit.

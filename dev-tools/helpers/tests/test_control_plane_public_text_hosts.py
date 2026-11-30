@@ -1,0 +1,59 @@
+"""Actual host journeys are explicit; Source preparation is inert and bounded."""
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+HELPERS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HELPERS))
+from control_plane import catalog
+
+ROOT = HELPERS.parents[1]
+
+
+class PublicTextHostRoutingTests(unittest.TestCase):
+    def plan(self, paths, required=("control-plane",)):
+        return {row["id"]: row for row in catalog.plan(ROOT, list(paths), list(required), "a" * 64)["selected"]}
+
+    def test_complete_scope_selects_only_inert_preparation_and_original_regressions(self):
+        rows = self.plan(catalog.PUBLIC_TEXT_HOST_SCOPE)
+        self.assertEqual(rows["headless-public-text-host-fixture-unit"]["argv"][-1], catalog.PUBLIC_TEXT_HOST_TEST)
+        self.assertIn("headless-public-text-host-fixture-types", rows)
+        self.assertIn("headless-managed-conversation-unit", rows)
+        self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
+        self.assertNotIn("focused-tests", rows)
+        for name in ("headless-public-text-desktop", "headless-public-text-managed", "completion-all", "completion-standardande2e"):
+            self.assertNotIn(name, rows)
+        self.assertLessEqual(len(catalog.PUBLIC_TEXT_HOST_REQUIRED), 16)
+
+    def test_actual_checks_require_explicit_selection_and_fixed_separate_configs(self):
+        for mode, config in zip(("desktop", "managed"), catalog.PUBLIC_TEXT_HOST_CONFIGS):
+            identity = "headless-public-text-" + mode
+            rows = self.plan([], (identity,))
+            self.assertEqual(rows[identity]["argv"], ["node", "node_modules/vitest/vitest.mjs", "run", "--config", config])
+            self.assertNotIn("headless-public-text-" + ("managed" if mode == "desktop" else "desktop"), rows)
+            self.assertNotIn("automatic_sources", catalog.PUBLISHED_FORM_CHECKS[identity])
+            self.assertNotIn("ASB_RUN_PUBLIC_TEXT_HOSTS", (ROOT / config).read_text())
+
+    def test_partial_unknown_mixed_and_explicit_generic_keep_normal_controller_coverage(self):
+        for paths, required in [([catalog.PUBLIC_TEXT_HOST_PROFILE], ("control-plane",)),
+                (list(catalog.PUBLIC_TEXT_HOST_SCOPE) + ["modules/unrelated.ts"], ("control-plane",)),
+                (catalog.PUBLIC_TEXT_HOST_SCOPE, ("control-plane", "focused-tests"))]:
+            with self.subTest(paths=paths, required=required):
+                rows = self.plan(paths, required)
+                self.assertNotIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
+                if len(paths) > 1:
+                    self.assertIn("focused-tests", rows)
+                self.assertNotIn("headless-public-text-desktop", rows)
+                self.assertNotIn("headless-public-text-managed", rows)
+
+    def test_missing_support_and_empty_scope_never_start_actual_work(self):
+        with patch.object(catalog, "_automatic_files_available", return_value=False):
+            rows = self.plan(catalog.PUBLIC_TEXT_HOST_SCOPE)
+        self.assertNotIn("headless-public-text-host-fixture-unit", rows)
+        self.assertNotIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
+        self.assertIn("focused-tests", rows)
+        self.assertNotIn("headless-public-text-host-fixture-unit", self.plan([]))
+
+
+if __name__ == "__main__": unittest.main()

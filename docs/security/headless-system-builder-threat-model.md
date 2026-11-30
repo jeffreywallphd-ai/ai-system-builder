@@ -4800,3 +4800,35 @@ effect. They do not prove real supplier access, public-host execution, paired
 views, model quality or parent qualification. Real execution still needs its
 own reviewed finite admission, original approval/resource controls, saved-output
 association, revoke checks and positive new-only shutdown and cleanup evidence.
+
+### Original-runtime public text fixture
+
+The actual public text driver is explicit trusted test composition. Its Vitest
+factory seam calls the original Foundation factory with the existing strict
+native Job profile and returns the same Foundation unchanged. It removes only
+the incompatible local-training profile. It does not replace host admission,
+private runtime token, verification, installed-only start, runtime status, result
+or retirement. No production policy, installer or fallback is enabled.
+
+Only the existing pinned Python and six generated Tiny files enter a fresh
+offline cache. Network observation permits the original loopback worker origin
+only and returns each original response unchanged. Original response text is
+hashed in private test memory and compared with saved response lineage. Neither
+text nor its digest is written to diagnostics. Authentication uses local synthetic
+test identities, original Desktop pairing or Managed HTTPS, organization checks,
+official MCP and the original Root. Managed persistence uses the isolated
+least-privilege PostgreSQL owner. Withdrawal must refuse later public task reads.
+
+Fixed resource limits, finite request/poll/test deadlines and a create-only
+per-host ledger prohibit automatic repeats. It is a cooperative test ledger,
+not a hostile-process security boundary or execution authority. A failed outcome
+never becomes a pass. The other host requires positive original shutdown and
+fresh-only cleanup; unknown closure remains unknown. Existing training grants,
+old roots and failure history are untouched. New storage retains 8 MiB per file,
+32 MiB total and a 512-entry check before original deletion. The 1 GiB free-space
+floor provides headroom, not a protected aggregate disk quota. Managed closure
+also requires original database/role removal and owned container stop.
+
+Source checks are inert. Actual checks need separate current Work and independent
+effect review. Supplier identity/license, authentic download, paired UI, model
+quality and parent qualification are not implied by a successful Tiny text check.

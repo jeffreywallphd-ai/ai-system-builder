@@ -18,6 +18,8 @@ import type { WorkspaceId } from "../../../../contracts/workspace";
  * is loaded; the real Root's original runtime port is controlled by its test. */
 export async function seedManagedApprovedConversation(options: {
   readonly root: string; readonly documents: StructuredDocumentStore; readonly workspaceId: WorkspaceId;
+  /** Trusted qualification input only; callers separately verify the exact files. */
+  readonly modelDirectory?: string;
 }) {
   const { root, documents, workspaceId } = options;
   const at = "2026-11-28T00:00:00.000Z";
@@ -56,7 +58,7 @@ export async function seedManagedApprovedConversation(options: {
     modelId: "qualification/controlled-text", displayName: "Controlled text model", inferenceMode: "chat", taskTags: ["text-generation"], artifactForm: "full-model" });
   await models.registerDownloadedModel({ workspaceId, modelRecordId: model.model.modelRecordId, provider: "huggingface",
     modelId: "qualification/controlled-text", displayName: "Controlled text model", source: "local", artifactForm: "full-model",
-    inferenceMode: "chat", taskTags: ["text-generation"], localPath: join(root, "unused-controlled-model") });
+    inferenceMode: "chat", taskTags: ["text-generation"], localPath: options.modelDirectory ?? join(root, "unused-controlled-model") });
   const execution = createLocalExecutionRunRepositoryAdapters(repositoryOptions);
   const conversations = createLocalConversationRepositoryAdapters(repositoryOptions);
   await execution.executionRuntimeReferenceRepository.saveExecutionRuntimeReference({ id: runtimeId, workspaceId,

@@ -4163,3 +4163,28 @@ their normal coverage. Neither check creates a client or starts a model, network
 browser or database. Actual public-host generation, exact saved output, paired
 window consent/revoke and original cleanup still need separate current evidence.
 These preparation checks grant no retry, supplier or parent qualification.
+
+### Original-runtime public text checks
+
+`headless-public-text-host-fixture-unit` tests only inert mode, native-profile
+configuration and create-only evidence helpers. Its companion type check includes
+both explicit Vitest configurations and the real-host driver. The complete known
+Source set selects focused controller regressions and the existing controlled
+Managed conversation tests. Partial, unknown, mixed, missing-support and explicit
+generic changes keep normal coverage. Source verification starts no actual model.
+
+`headless-public-text-desktop` and `headless-public-text-managed` are explicit-only
+actual checks. Each needs its own Work and independent pre-effect review. The
+fixed opt-in, configuration, pinned installed inputs, original runtime, one-use
+per-host ledger and positive cleanup facts bound execution. The strict native
+limits are 2 GiB per process, 4 GiB per Job, 32 processes and 690 seconds. The
+conversation helper retains its two-minute budget; the outer test has five
+minutes. No download, training, accuracy score or automatic retry is included.
+Source preparation cannot borrow successful training grants.
+
+The ledger is cooperative developer bookkeeping, not a permission grant or a
+hostile-user fence. It preserves failures and permits the other host only after
+positive original shutdown and fresh-root cleanup, including Managed database
+and container retirement. Fixed diagnostics expose counts and allowlisted error
+categories only. A generated Tiny cache is not authentic provider qualification.
+Actual public text and paired UI outcomes, and Task79 closure, remain separate.
