@@ -4195,3 +4195,11 @@ positive original shutdown and fresh-root cleanup, including Managed database
 and container retirement. Fixed diagnostics expose counts and allowlisted error
 categories only. A generated Tiny cache is not authentic provider qualification.
 Actual public text and paired UI outcomes, and Task79 closure, remain separate.
+
+Generic text-task status uses the original flat HTTP status contract, unlike
+the wrapped approved-training session record. The private observer reuses the
+original mapper, exact task identity/family and known-state checks. Wrong or
+malformed envelopes make observation unavailable. Inert tests verify both wire
+shape and bounded text. The collector's first Desktop failure stays failed even
+though the public turn settled; its positive cleanup does not grant a repeat or
+an exact saved-output pass. Correcting the observer starts no actual model.

@@ -3,6 +3,7 @@ import {lstat, mkdir, open, readdir, realpath} from "node:fs/promises";
 import path from "node:path";
 import type {CreatePythonRuntimePortOptions} from "../../../../modules/adapters/runtime/python";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
+import {mapTaskStatusResponse} from "../../../../modules/adapters/runtime/python/protocol/pythonRuntimeHttpProtocol";
 
 const GiB = 1024 ** 3;
 export const PUBLIC_TEXT_NATIVE_PROFILE = Object.freeze({schema: "windows-original-worker-job-v1" as const,
@@ -30,6 +31,23 @@ export function requirePublicTextHostMode(environment: NodeJS.ProcessEnv): Publi
  * a different task family. The identifier stays in private fixture memory. */
 export function publicTextTaskPathId(pathname: string): string | undefined {
   return /^\/tasks\/(conversation-text-generation-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/.exec(pathname)?.[1];
+}
+
+/** Generic task GET is flat. Only approved-training endpoints wrap a record.
+ * The normalized text is private comparison input, never diagnostic output. */
+export function readPublicTextWorkerStatus(raw: unknown, expectedId: string) {
+  try {
+    need(publicTextTaskPathId("/tasks/" + expectedId) === expectedId);
+    const value = mapTaskStatusResponse(readStrictPassiveRecord(raw, ["requestId", "taskType", "status", "progress",
+      "data", "error", "startedAt", "updatedAt", "completedAt", "metadata"]));
+    const status = (["queued", "running", "succeeded", "failed", "cancelled"] as const).find(status => status === value.status);
+    need(value.requestId === expectedId && value.taskType === "conversation-text-generation" && status !== undefined);
+    const data = value.data === null || value.data === undefined ? undefined
+      : readStrictPassiveRecord(value.data, ["assistantResponseText"]);
+    if (value.status === "succeeded") need(data !== undefined && typeof data.assistantResponseText === "string"
+      && data.assistantResponseText.length > 0 && data.assistantResponseText.length <= 8_000);
+    return Object.freeze({...value, status, data: data ? Object.freeze({...data}) : undefined});
+  } catch {throw unavailable();}
 }
 
 /** Trusted Vitest factory configuration only. The driver must call the original

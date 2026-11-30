@@ -5,7 +5,8 @@ import path from "node:path";
 import test, {type TestContext} from "node:test";
 import type {CreatePythonRuntimePortOptions} from "../../../../modules/adapters/runtime/python";
 import {boundedPublicTextRuntimeOptions, preparePublicTextHostObservation, PUBLIC_TEXT_NATIVE_PROFILE,
-  readPublicTextHostOutcome, requirePublicTextHostMode, publicTextTaskPathId, type PublicTextHostMode, type PublicTextHostOutcome} from "./public-conversation-host-profile";
+  readPublicTextHostOutcome, requirePublicTextHostMode, publicTextTaskPathId, readPublicTextWorkerStatus,
+  type PublicTextHostMode, type PublicTextHostOutcome} from "./public-conversation-host-profile";
 
 const entrySha256 = "a".repeat(64);
 function passed(mode: PublicTextHostMode = "Desktop"): PublicTextHostOutcome {
@@ -42,6 +43,29 @@ test("status observations recognize the original prefixed conversation task iden
   for (const name of ["/tasks/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "/tasks/model-download-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "/tasks/" + id + "/cancel", "/tasks/" + id + "?extra=1", "/other/" + id])
     assert.equal(publicTextTaskPathId(name), undefined);
+});
+
+test("original generic flat worker statuses preserve their exact text task identity", () => {
+  const requestId = "conversation-text-generation-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const base = {requestId, taskType: "conversation-text-generation", status: "running", progress: null, data: null,
+    error: null, startedAt: "synthetic", updatedAt: "synthetic", completedAt: null, metadata: {runtimeId: "python-sidecar"}};
+  for (const status of ["queued", "running", "cancelled"]) assert.equal(readPublicTextWorkerStatus({...base, status}, requestId).status, status);
+  const succeeded = readPublicTextWorkerStatus({...base, status: "succeeded", data: {assistantResponseText: "Synthetic exact reply."}}, requestId);
+  assert.deepEqual(succeeded.data, {assistantResponseText: "Synthetic exact reply."});
+  assert.ok(Object.isFrozen(succeeded) && Object.isFrozen(succeeded.data));
+  const failed = readPublicTextWorkerStatus({...base, status: "failed", error: {code: "task_failed", message: "Synthetic failure",
+    details: {diagnosticClass: "RuntimeError"}}}, requestId);
+  assert.equal(failed.status, "failed"); assert.equal(failed.error?.code, "task_failed");
+  for (const value of [{record: base}, {...base, requestId: "another"}, {...base, taskType: "train-model"},
+    {...base, status: "unknown"}, {...base, status: "unsupported"}, {...base, progress: []}, {...base, secret: "never-diagnostic"},
+    {...base, status: "succeeded"}, {...base, status: "succeeded", data: {assistantResponseText: ""}},
+    {...base, status: "succeeded", data: {assistantResponseText: "x".repeat(8_001)}},
+    {...base, status: "succeeded", data: {assistantResponseText: "Synthetic", unexpected: true}}])
+    assert.throws(() => readPublicTextWorkerStatus(value, requestId), /^Error: The fixed public text qualification is unavailable\.$/);
+  assert.throws(() => readPublicTextWorkerStatus(base, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"));
+  let reads = 0;
+  const active = Object.defineProperty({...base}, "requestId", {enumerable: true, get() {reads++; return requestId;}});
+  assert.throws(() => readPublicTextWorkerStatus(active, requestId)); assert.equal(reads, 0);
 });
 
 test("trusted native configuration retains every original option except the mutually exclusive profile", () => {

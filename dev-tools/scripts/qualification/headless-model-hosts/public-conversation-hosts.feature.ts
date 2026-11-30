@@ -31,7 +31,7 @@ import {readPinnedPublicModelHostInputs, publicModelHostEnvironment, publicModel
 import {exercisePublicConversationWorkflow} from "./public-conversation-workflow";
 import {createManagedTrainingPostgresFactory} from "./managed-training-postgres-fixture";
 import {preparePublicTextHostObservation, requirePublicTextHostMode, PUBLIC_TEXT_PUBLIC_CODES,
-  PUBLIC_TEXT_FAILURE_CLASSES, publicTextTaskPathId, type PublicTextHostOutcome} from "./public-conversation-host-profile";
+  PUBLIC_TEXT_FAILURE_CLASSES, publicTextTaskPathId, readPublicTextWorkerStatus, type PublicTextHostOutcome} from "./public-conversation-host-profile";
 
 const originals = vi.hoisted(() => ({foundations: [] as PythonRuntimeAdapterFoundation[]}));
 vi.mock("../../../../modules/adapters/runtime/python", async importOriginal => {
@@ -153,11 +153,12 @@ test(`${mode}: original public Tiny conversation, exact saved result and withdra
         const raw = await Promise.race([body, new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => reject(Error("Original text observation expired.")), 2_000);
         })]);
-        const record = JSON.parse(raw)?.record;
-        if (record?.requestId === observedId && record.taskType === "conversation-text-generation") {
-          runtimeTaskStatus = ["queued", "running", "succeeded", "failed", "cancelled"].includes(record.status) ? record.status : null;
+        const record = readPublicTextWorkerStatus(JSON.parse(raw), observedId);
+        {
+          runtimeTaskStatus = record.status;
           if (record.status === "failed") {
-            runtimeFailureCode = ["task_failed", "generation_insufficient_resources"].includes(record.error?.code) ? record.error.code : "other";
+            const code = record.error?.code;
+            runtimeFailureCode = code === "task_failed" || code === "generation_insufficient_resources" ? code : "other";
             runtimeFailureClass = PUBLIC_TEXT_FAILURE_CLASSES.find(kind => kind === record.error?.details?.diagnosticClass) ?? "other";
           }
           if (record.status === "succeeded") {

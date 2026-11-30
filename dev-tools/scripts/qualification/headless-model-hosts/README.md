@@ -442,6 +442,16 @@ lineage. A bounded private observer compares original runtime output with the
 saved response. Diagnostics contain counts and allowlisted failure codes, never
 generated text, tokens, prompts, credentials or raw exceptions.
 
+Generic worker task status is a flat response. The observer reuses the original
+`mapTaskStatusResponse` and checks the exact conversation request ID, task family
+and known status. A wrapped training response, wrong target or malformed payload
+makes observation unavailable; it cannot silently look like no completed task.
+Inert tests cover flat running, success and failure, wrong envelopes, unsafe
+fields and text bounds. The observer returns the original HTTP Response unchanged.
+The first Desktop check failed at this collector boundary after its public turn
+succeeded. Its failed record and confirmed cleanup stay intact; the collector
+fix neither passes that check nor rearms the consumed Desktop attempt.
+
 Each host has one create-only consumption record and terminal outcome in the
 fixed ignored `headless-public-text-host-feature` directory. This cooperative
 developer ledger is not authorization or protection against hostile local users.

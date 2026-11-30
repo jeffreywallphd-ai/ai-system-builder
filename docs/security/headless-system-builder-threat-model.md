@@ -4840,3 +4840,14 @@ also requires original database/role removal and owned container stop.
 Source checks are inert. Actual checks need separate current Work and independent
 effect review. Supplier identity/license, authentic download, paired UI, model
 quality and parent qualification are not implied by a successful Tiny text check.
+
+The private text observer normalizes the original flat generic task response;
+it must not interpret the wrapped approved-training envelope as that protocol.
+Passive outer fields, exact prefixed request identity, conversation task family,
+known status and bounded response text are required. Wrong or malformed replies
+make observation unavailable. The original Response is returned unchanged; raw
+text remains in private comparison memory and cannot enter the closed diagnostic
+schema. Inert regressions cover envelope/identity confusion, unknown status,
+oversized or absent output and accessor refusal. The failed first Desktop
+collector check remains failed and consumed, with its actual positive new-only
+cleanup preserved. A Source parser fix grants no repeated effect or parent pass.
