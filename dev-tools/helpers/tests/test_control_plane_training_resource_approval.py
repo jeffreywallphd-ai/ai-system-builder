@@ -15,7 +15,7 @@ class TrainingResourceApprovalRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_runs_every_original_codec_application_and_ui_file(self):
-        rows = self.select(catalog.TRAINING_RESOURCE_APPROVAL_SCOPE)
+        rows = self.select(catalog.TRAINING_RESOURCE_APPROVAL_SCOPE, ("architecture", "headless-training-resource-approval-unit"))
         for name in ("headless-training-resource-approval-unit", "headless-training-resource-approval-types"):
             self.assertIn(name, rows)
         for path in catalog.TRAINING_RESOURCE_APPROVAL_TESTS:

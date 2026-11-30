@@ -35,12 +35,18 @@ class PublicDownloadJourneyRoutingTests(unittest.TestCase):
     def test_only_complete_known_change_set_receives_related_controller_collection(self):
         profile = catalog.PUBLISHED_FORM_CHECKS[self.identity]
         paths = list(profile["sources"])
-        argv = self.select(self.root, paths, ["control-plane"])["control-plane"]["argv"]
+        argv = self.select(self.root, paths, ["architecture"])["control-plane"]["argv"]
         self.assertIn("test_control_plane_public_model_download_journeys.", argv)
         self.assertIn("test_control_plane_model_download_public_roots.", argv)
-        for paths, required in [(paths + ["modules/hosts/shared/unknown.ts"], ["control-plane"]),
-                                (paths, ["focused-tests"]),
-                                ([p for p in paths if p != profile["automatic_sources"][0]], ["control-plane"])]:
+        for paths, required in [
+            (paths + ['modules/hosts/shared/unknown.ts'], ['control-plane']),
+            (paths, ['focused-tests']),
+            ([p for p in paths if p != profile['automatic_sources'][0]], ['control-plane']),
+            (paths + ['modules/hosts/shared/unknown.ts'], ('architecture',)),
+            ([p for p in paths if p != profile['automatic_sources'][0]], ('architecture',)),
+            (paths + ['modules/hosts/shared/unknown.ts'], ['architecture']),
+            ([p for p in paths if p != profile['automatic_sources'][0]], ['architecture']),
+        ]:
             self.assertNotIn("-k", self.select(self.root, paths, required)["control-plane"]["argv"])
 
     def test_missing_or_directory_support_refuses_the_feature_profile(self):

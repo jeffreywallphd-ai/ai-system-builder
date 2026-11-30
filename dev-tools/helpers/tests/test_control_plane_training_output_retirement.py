@@ -64,28 +64,50 @@ class TrainingOutputRetirementRoutingTests(unittest.TestCase):
         expected=[sys.executable,"-B","-m","unittest","discover","-s","dev-tools/helpers/tests","-p","test_control_plane*.py",
             *[item for name in catalog.TRAINING_OUTPUT_RETIREMENT_CONTROLLER_FILTERS for item in ("-k",name)]]
         for scope in (core,core+owners,*[core+[name] for name in owners]):
-            rows=self.selected(scope,("control-plane",))
-            self.assertEqual(rows["control-plane"]["argv"],expected);self.assertEqual(rows["control-plane"]["timeout"],600)
-        rows=self.selected(core+owners,("control-plane",))
+            rows=self.selected(scope,("architecture",))
+            self.assertEqual(rows["control-plane"]["argv"],expected);self.assertEqual(rows["control-plane"]["timeout"],1200)
+        rows=self.selected(core+owners,("architecture",))
         for name in (self.check,"headless-training-result-validation-unit","headless-training-runtime-worker-unit"):
             self.assertIn(name,rows)
         definitions={row["id"]:row for row in catalog.definitions(self.root)}
-        self.assertEqual(definitions["model-training-worker-unit"]["timeout"],420)
+        self.assertEqual(definitions["model-training-worker-unit"]["timeout"],600)
         self.assertEqual(definitions["headless-training-runtime-worker-unit"]["timeout"],120)
 
     def test_unknown_mixed_incomplete_explicit_or_unavailable_scope_keeps_controller_discovery(self):
         core=list(catalog.TRAINING_OUTPUT_RETIREMENT_SCOPE);owners=list(catalog.TRAINING_OUTPUT_RETIREMENT_OWNER_SCOPE)
         default=next(row["argv"] for row in catalog.definitions(self.root) if row["id"]=="control-plane")
-        for scope,required in (([],("control-plane",)),(core[:-1],("control-plane",)),(core[1:],("control-plane",)),
-                ([owners[0]],("control-plane",)),(core+owners+["docs/unrelated.md"],("control-plane",)),
-                (core+owners,("control-plane","focused-tests"))):
-            self.assertEqual(self.selected(scope,required)["control-plane"]["argv"],default)
+        for scope,required in (
+            ([], ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            (core[1:], ('control-plane',)),
+            ([owners[0]], ('control-plane',)),
+            (core + owners + ['docs/unrelated.md'], ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture',)),
+            (core[1:], ('architecture',)),
+            ([owners[0]], ('architecture',)),
+            (core + owners + ['docs/unrelated.md'], ('architecture',)),
+        ):
+            case_rows = self.selected(scope, required)
+            if 'control-plane' not in case_rows:
+                self.assertNotIn('control-plane', required)
+                self.assertEqual(tuple(scope), (owners[0],))
+                self.assertIn(self.check, case_rows)
+            else:
+                self.assertEqual(case_rows['control-plane']['argv'], default)
         original=catalog._automatic_files_available
         for missing in self.support():
             def without(root,check):
                 return False if missing in check.get("automatic_required_files",()) else original(root,check)
             with self.subTest(missing=missing),patch.object(catalog,"_automatic_files_available",side_effect=without):
                 self.assertEqual(self.selected(core+owners,("control-plane",))["control-plane"]["argv"],default)
+
+        for missing in self.support():
+
+            def without(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=without):
+                self.assertEqual(self.selected(core + owners, ('architecture',))['control-plane']['argv'], default)
 
     def test_real_missing_and_nonregular_support_never_qualifies_closed_controller(self):
         scope=catalog.TRAINING_OUTPUT_RETIREMENT_SCOPE+catalog.TRAINING_OUTPUT_RETIREMENT_OWNER_SCOPE
@@ -103,7 +125,22 @@ class TrainingOutputRetirementRoutingTests(unittest.TestCase):
                     else:self.assertEqual(self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"],default)
                     if as_directory:target.rmdir()
                 target.write_text("# Presence only.\n")
-            self.assertIn("-k",self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"])
+
+            for name in self.support():
+                target = root / name
+                target.unlink()
+                for as_directory in (False, True):
+                    if as_directory:
+                        target.mkdir()
+                    if as_directory and Path(name).parent.as_posix() in ('dev-tools/helpers/control_plane', 'dev-tools/helpers/tests'):
+                        with self.assertRaises(OSError):
+                            self.selected(scope, ('architecture',), root=root)
+                    else:
+                        self.assertEqual(self.selected(scope, ('architecture',), root=root)['control-plane']['argv'], default)
+                    if as_directory:
+                        target.rmdir()
+                target.write_text('# Presence only.\n')
+            self.assertIn("-k",self.selected(scope,("architecture",),root=root)["control-plane"]["argv"])
 
     def test_registered_command_really_executes_all_retirement_cases(self):
         result=subprocess.run(self.selected([self.target])[self.check]["argv"],cwd=self.root,

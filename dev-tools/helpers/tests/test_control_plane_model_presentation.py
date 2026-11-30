@@ -16,7 +16,7 @@ class ModelPresentationRoutingTests(unittest.TestCase):
 
     def test_known_sources_select_original_reader_rendering_and_strict_production_types(self):
         for source in catalog.MODEL_PRESENTATION_REQUIRED:
-            checks = self.select([source])
+            checks = self.select([source], ("architecture", "headless-model-record-presentation-unit", "headless-model-record-presentation-types"))
             for name in ("headless-model-record-presentation-unit", "headless-model-record-presentation-types"):
                 self.assertIn(name, checks)
             self.assertNotIn("focused-tests", checks)
@@ -27,7 +27,7 @@ class ModelPresentationRoutingTests(unittest.TestCase):
                 self.assertIn(catalog.MODEL_PRESENTATION_REQUIRED[index], checks["headless-model-record-presentation-unit"]["argv"])
 
     def test_exact_controller_scope_preserves_unknown_and_explicit_fallback(self):
-        checks = self.select(catalog.MODEL_PRESENTATION_SCOPE)
+        checks = self.select(catalog.MODEL_PRESENTATION_SCOPE, ("architecture", "headless-model-record-presentation-unit", "headless-model-record-presentation-types"))
         self.assertIn("-k", checks["control-plane"]["argv"])
         self.assertNotIn("focused-tests", checks)
         mixed = self.select([*catalog.MODEL_PRESENTATION_SCOPE, "modules/hosts/shared/composition/unknown.ts"])

@@ -15,7 +15,7 @@ class NativeControllerDiagnosticRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_executes_only_inert_units_types_and_closed_routing_tests(self):
-        rows = self.select(catalog.NATIVE_CONTROLLER_ACK_SCOPE)
+        rows = self.select(catalog.NATIVE_CONTROLLER_ACK_SCOPE, ("architecture",))
         self.assertIn(catalog.NATIVE_CONTROLLER_ACK_TEST, rows["headless-native-controller-ack-unit"]["argv"])
         for name in (catalog.NATIVE_CONTROLLER_ACK_CODE, catalog.NATIVE_CONTROLLER_ACK_TEST):
             self.assertIn(name, rows["headless-native-controller-ack-types"]["argv"])

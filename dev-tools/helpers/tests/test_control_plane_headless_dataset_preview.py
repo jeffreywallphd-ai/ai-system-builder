@@ -59,7 +59,7 @@ class DatasetPreviewRoutingTests(unittest.TestCase):
         sources = ["modules/contracts/headless/headless-dataset-plan.ts",
                    "modules/adapters/persistence/ingestion/createStructuredHeadlessDatasetPlanTaskStore.ts",
                    "modules/hosts/shared/composition/headlessPlanReview.ts"]
-        selected = self.selected(sources)
+        selected = self.selected(sources, ["architecture", "headless-approved-dataset-task-wiring"])
         self.assertNotIn("focused-tests", selected)
         command = selected["headless-approved-dataset-task-wiring"]["argv"]
         for name in ["modules/contracts/headless/tests/headless-dataset-plan.unit.test.ts",

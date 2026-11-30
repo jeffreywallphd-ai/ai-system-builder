@@ -14,7 +14,7 @@ class HeadlessAssetMetadataRoutingTests(unittest.TestCase):
         return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_complete_closure_runs_actual_contract_application_and_original_registry_tests(self):
-        rows = self.selected(list(catalog.ASSET_METADATA_SCOPE))
+        rows = self.selected(list(catalog.ASSET_METADATA_SCOPE), ("architecture",))
         self.assertIn('headless-asset-metadata-unit', rows)
         self.assertIn('headless-asset-metadata-types', rows)
         self.assertNotIn('focused-tests', rows)

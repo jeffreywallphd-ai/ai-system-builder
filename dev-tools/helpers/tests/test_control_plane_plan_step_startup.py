@@ -14,7 +14,7 @@ class PlanStepStartupProfileTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_selects_real_transport_tests_types_and_server_build_without_a_model(self):
-        rows = self.select(catalog.PLAN_STEP_STARTUP_SCOPE)
+        rows = self.select(catalog.PLAN_STEP_STARTUP_SCOPE, ("architecture", "headless-plan-step-startup-unit"))
         for name in ("headless-plan-step-startup-unit", "headless-plan-step-startup-types",
                 "headless-plan-step-startup-mcp-types", "headless-plan-step-startup-server-build"):
             self.assertIn(name, rows)

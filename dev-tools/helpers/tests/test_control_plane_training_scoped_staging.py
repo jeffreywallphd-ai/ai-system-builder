@@ -15,7 +15,7 @@ class ScopedTrainingStagingRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_exact_scope_selects_actual_staging_factory_ordinary_and_both_host_regressions(self):
-        rows = self.select(catalog.TRAINING_STAGING_SCOPE)
+        rows = self.select(catalog.TRAINING_STAGING_SCOPE, ("architecture", "headless-approved-training-owner-unit", "headless-training-host-review-unit"))
         for name in ("headless-approved-training-owner-unit", "headless-approved-training-owner-types",
                      "headless-training-host-review-unit", "headless-training-host-review-types",
                      "model-training-lifecycle-unit", "model-training-lifecycle-types"):

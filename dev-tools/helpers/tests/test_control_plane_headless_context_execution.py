@@ -130,7 +130,7 @@ class ContextExecutionRoutingTests(unittest.TestCase):
             self.assertIn('focused-tests', self.selected(paths + [extra], ['architecture']))
         self.assertNotIn('focused-tests', self.selected(paths + ['modules/hosts/desktop/composition/composeDesktopHost.ts',
             'modules/hosts/desktop/composition/README.md', 'modules/ui/shared/README.md',
-            'modules/application/use-cases/context-management/README.md'], ['architecture', 'headless-desktop-takeover-controls']))
+            'modules/application/use-cases/context-management/README.md'], ['architecture', 'headless-desktop-takeover-controls', name]))
         self.assertIn('focused-tests', self.selected(['modules/hosts/desktop/composition/composeDesktopHost.ts'],
             ['architecture', 'headless-desktop-takeover-controls']))
         self.assertNotIn('focused-tests', self.selected(['modules/hosts/desktop/composition/composeDesktopHost.ts'],
@@ -140,7 +140,7 @@ class ContextExecutionRoutingTests(unittest.TestCase):
     def test_installed_query_worker_is_fixed_exact_python_and_shared_model_only_keeps_fallback(self):
         name = 'headless-context-installed-query-worker'
         definition = catalog.PUBLISHED_FORM_CHECKS[name]
-        selected = self.selected(list(definition['sources']), ['architecture'])
+        selected = self.selected(list(definition['sources']), ['architecture', name])
         self.assertEqual(definition['interpreter'], 'python')
         self.assertEqual(selected[name]['argv'], [sys.executable, '-B', '-u', '-m', 'unittest', '-v',
             'modules.adapters.runtime.python.worker.tests.test_context_artifact_operation',
@@ -168,7 +168,7 @@ class ContextExecutionRoutingTests(unittest.TestCase):
     def test_rebuild_inputs_bind_exact_metadata_and_real_composed_consumers_without_generic_coverage_loss(self):
         definition = catalog.PUBLISHED_FORM_CHECKS['headless-context-rebuild-inputs']
         paths = list(definition['sources'])
-        selected = self.selected(paths, ['architecture'])
+        selected = self.selected(paths, ['architecture', 'headless-context-rebuild-inputs'])
         self.assertNotIn('focused-tests', selected)
         self.assertEqual(selected['headless-context-rebuild-inputs']['argv'][1:], [
             '--import', 'tsx', '--test', '--',
@@ -214,7 +214,7 @@ class ContextExecutionRoutingTests(unittest.TestCase):
     def test_artifact_lifecycle_checks_exact_adapter_and_existing_consumer_without_masking_unknown_sources(self):
         definition = catalog.PUBLISHED_FORM_CHECKS['headless-context-artifact-lifecycle']
         paths = list(definition['sources'])
-        selected = self.selected(paths, ['architecture'])
+        selected = self.selected(paths, ['architecture', 'headless-context-artifact-lifecycle'])
         self.assertNotIn('focused-tests', selected)
         self.assertEqual(selected['headless-context-artifact-lifecycle']['argv'][1:], [
             '--import', 'tsx', '--test', '--',
@@ -273,7 +273,7 @@ class ContextExecutionRoutingTests(unittest.TestCase):
     def test_result_save_checks_bind_internal_owner_metadata_and_related_publication_only(self):
         definition = catalog.PUBLISHED_FORM_CHECKS['headless-context-result-save-owner']
         paths = list(definition['sources'])
-        selected = self.selected(paths, ['architecture'])
+        selected = self.selected(paths, ['architecture', 'headless-context-result-save-owner'])
         self.assertNotIn('focused-tests', selected)
         command = selected['headless-context-result-save-owner']['argv']
         for filename in ['context-approved-start.unit.test.ts', 'structured-headless-context-result-store.unit.test.ts',
@@ -299,7 +299,7 @@ class ContextExecutionRoutingTests(unittest.TestCase):
     def test_model_reference_checks_cover_exact_internal_sources_without_masking_unknown_work(self):
         definition = catalog.PUBLISHED_FORM_CHECKS['headless-context-model-reference']
         paths = list(definition['sources'])
-        selected = self.selected(paths, ['headless-context-owned-start'])
+        selected = self.selected(paths, ['headless-context-owned-start', 'headless-context-model-reference'])
         self.assertNotIn('focused-tests', selected)
         command = selected['headless-context-model-reference']['argv']
         self.assertTrue(any(value.endswith('/approved-context-model-reference.unit.test.ts') for value in command))

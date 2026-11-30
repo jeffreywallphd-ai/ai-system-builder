@@ -13,7 +13,7 @@ class HeadlessAssetPlanExecutionRoutingTests(unittest.TestCase):
         return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_exact_private_closure_runs_actual_transaction_and_whole_existing_consumers(self):
-        rows = self.selected(list(catalog.ASSET_PLAN_EXECUTION_SCOPE))
+        rows = self.selected(list(catalog.ASSET_PLAN_EXECUTION_SCOPE), ("architecture", "headless-asset-plan-execution-unit"))
         self.assertNotIn('focused-tests', rows)
         for check in ('headless-asset-plan-execution-unit', 'headless-asset-plan-execution-types',
                       'headless-asset-plan-change-unit', 'headless-asset-composition-preview-unit',

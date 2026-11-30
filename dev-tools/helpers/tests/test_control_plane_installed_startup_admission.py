@@ -39,13 +39,20 @@ class InstalledStartupAdmissionRoutingTests(unittest.TestCase):
 
     def test_only_complete_known_scope_selects_related_controller_modules(self):
         paths = list(catalog.PUBLISHED_FORM_CHECKS[self.identity]["sources"])
-        selected = self.selected(self.root, paths, ["control-plane"])
+        selected = self.selected(self.root, paths, ["architecture"])
         argv = selected["control-plane"]["argv"]
         for pattern in ("test_control_plane_installed_startup_admission.",
                         "test_control_plane_headless_model_source_application.", "test_control_plane_focused."):
             self.assertIn(pattern, argv)
-        for changed, required in ((paths + ["modules/hosts/shared/unknown.ts"], ["control-plane"]),
-                                  (paths, ["focused-tests"]), (paths[1:], ["control-plane"])):
+        for changed, required in (
+            (paths + ['modules/hosts/shared/unknown.ts'], ['control-plane']),
+            (paths, ['focused-tests']),
+            (paths[1:], ['control-plane']),
+            (paths + ['modules/hosts/shared/unknown.ts'], ('architecture',)),
+            (paths[1:], ('architecture',)),
+            (paths + ['modules/hosts/shared/unknown.ts'], ['architecture']),
+            (paths[1:], ['architecture']),
+        ):
             self.assertNotIn("-k", self.selected(self.root, changed, required)["control-plane"]["argv"])
 
     def test_missing_or_directory_support_refuses_automatic_profile(self):

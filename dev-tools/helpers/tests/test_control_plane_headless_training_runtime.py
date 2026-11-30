@@ -222,14 +222,19 @@ class StartupDiagnosticsRoutingTests(unittest.TestCase):
     def test_exact_routing_scope_runs_related_modules_but_mixed_or_explicit_generic_does_not(self):
         core = list(catalog.STARTUP_DIAGNOSTIC_CODE + catalog.STARTUP_DIAGNOSTIC_ROUTING)
         for paths in (core, list(catalog.STARTUP_DIAGNOSTIC_SCOPE)):
-            rows = self.select(paths, ('architecture', 'control-plane'))
+            rows = self.select(paths, ('architecture',))
             self.assertEqual(rows['control-plane']['argv'][-4:], ['-k', 'test_control_plane_headless_training_runtime.',
                                                                  '-k', 'test_control_plane_focused.'])
             self.assertNotIn('focused-tests', rows)
-        for paths, required in [(core[:-1], ('control-plane',)),
-                (core + ['docs/unrelated.md'], ('control-plane',)),
-                (core + ['modules/adapters/runtime/python/unowned.ts'], ('control-plane',)),
-                (core, ('control-plane', 'focused-tests'))]:
+        for paths, required in [
+            (core[:-1], ('control-plane',)),
+            (core + ['docs/unrelated.md'], ('control-plane',)),
+            (core + ['modules/adapters/runtime/python/unowned.ts'], ('control-plane',)),
+            (core, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture',)),
+            (core + ['docs/unrelated.md'], ('architecture',)),
+            (core + ['modules/adapters/runtime/python/unowned.ts'], ('architecture',)),
+        ]:
             with self.subTest(paths=paths, required=required):
                 self.assertNotIn('test_control_plane_headless_training_runtime.', self.select(paths, required)['control-plane']['argv'])
         original = catalog._automatic_files_available
@@ -237,6 +242,9 @@ class StartupDiagnosticsRoutingTests(unittest.TestCase):
             return False if 'dev-tools/helpers/tests/test_control_plane_focused.py' in check.get('automatic_required_files', ()) else original(root, check)
         with patch.object(catalog, '_automatic_files_available', side_effect=missing_controller):
             self.assertNotIn('test_control_plane_headless_training_runtime.', self.select(core, ('control-plane',))['control-plane']['argv'])
+
+        with patch.object(catalog, '_automatic_files_available', side_effect=missing_controller):
+            self.assertNotIn('test_control_plane_headless_training_runtime.', self.select(core, ('architecture',))['control-plane']['argv'])
 
     def test_registered_runtime_command_executes_actual_diagnostic_and_handoff_assertions(self):
         command = self.select([self.source])[self.profile]['argv']

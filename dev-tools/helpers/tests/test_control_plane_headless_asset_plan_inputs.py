@@ -15,7 +15,7 @@ class HeadlessAssetPlanInputsRoutingTests(unittest.TestCase):
     def test_full_and_adopted_source_closures_require_new_actual_owners_and_original_consumers(self):
         for paths in (list(catalog.ASSET_PLAN_INPUTS_PUBLIC_SCOPE),
                       ['dev-tools/helpers/control_plane/catalog.py', catalog.ASSET_PLAN_INPUTS_PUBLIC_ROUTING]):
-            rows = self.selected(paths)
+            rows = self.selected(paths, ("architecture", "headless-asset-plan-inputs-public-unit"))
             self.assertNotIn('focused-tests', rows)
             for name in ('headless-asset-plan-inputs-public-unit', 'headless-asset-plan-inputs-public-types',
                          'headless-asset-plan-execution-unit', 'headless-asset-composition-preview-unit',

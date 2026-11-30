@@ -12,8 +12,8 @@ test("contributor control plane passes focused behavioral qualification", () => 
   const temporary = path.resolve(".local-codex/t");
   mkdirSync(temporary, { recursive: true });
   const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
-  const result = spawnSync(python, ["-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"], {
-    encoding: "utf8", env: createControlPlaneTestEnvironment(process.env, temporary), timeout: 600000,
+  const result = spawnSync(python, ["-B", "dev-tools/helpers/run_control_plane_tests.py"], {
+    encoding: "utf8", env: createControlPlaneTestEnvironment(process.env, temporary), timeout: 1200000,
   });
   assert.equal(result.status, 0, `Contributor qualification failed.\n${result.stdout}\n${result.stderr}`);
 });
@@ -1289,7 +1289,7 @@ print(json.dumps({"controller": limits["control-plane"], "outer": limits["review
   });
   assert.equal(planned.status, 0, "The fixed controller budget plan must be readable.");
   const budgets = JSON.parse(planned.stdout);
-  const expectedArgs = ["-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"];
+  const expectedArgs = ["-B", "dev-tools/helpers/run_control_plane_tests.py"];
   function exercise(elapsedMilliseconds) {
     const calls = [], folders = [];
     const callerEnvironment = Object.freeze({ PYTHON: "fixed-python", NODE_TEST_CONTEXT: "child-v8", KEEP_SETTING: "kept" });
@@ -1310,7 +1310,7 @@ print(json.dumps({"controller": limits["control-plane"], "outer": limits["review
       .runInNewContext(sandbox, { timeout: 1_000 });
     return { calls, folders, invoke };
   }
-  for (const elapsed of [203_424, 590_000]) {
+  for (const elapsed of [203_424, 590_000, 1_190_000]) {
     const trial = exercise(elapsed); trial.invoke();
     assert.equal(trial.calls.length, 1); assert.equal(trial.folders.length, 1);
     assert.equal(trial.calls[0].command, "fixed-python");
@@ -1319,9 +1319,9 @@ print(json.dumps({"controller": limits["control-plane"], "outer": limits["review
     assert.equal(trial.calls[0].temporary, path.resolve(".local-codex/t"));
     assert.equal(trial.calls[0].tmp, trial.calls[0].temporary); assert.equal(trial.folders[0][1], true);
   }
-  const refused = exercise(600_001);
+  const refused = exercise(1_200_001);
   assert.throws(refused.invoke, /Contributor qualification failed/);
-  assert.equal(budgets.controller, 600);
+  assert.equal(budgets.controller, 1200);
   assert.equal(budgets.intermediate, budgets.controller + 30);
   assert.equal(budgets.outer, budgets.intermediate + 30);
   assert.deepEqual(budgets.ordinary, [270, 270, 270]);

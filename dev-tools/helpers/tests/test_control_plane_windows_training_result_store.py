@@ -72,7 +72,7 @@ class NativeTrainingStoreRoutingTests(unittest.TestCase):
 
     def test_native_documentation_routing_pair_runs_both_complete_regression_modules(self):
         paths=list(catalog.NATIVE_TRAINING_DOCUMENT_SCOPE + catalog.NATIVE_TRAINING_DOCUMENT_ROUTING_CORE)
-        checks=self.select(paths,required=['control-plane'])
+        checks=self.select(paths,required=["architecture"])
         self.assertEqual(checks['focused-tests']['argv'],['node',self.scope[2]])
         self.assertIn('test_control_plane_windows_training_result_store.',checks['control-plane']['argv'])
         self.assertIn('test_control_plane_focused.',checks['control-plane']['argv'])

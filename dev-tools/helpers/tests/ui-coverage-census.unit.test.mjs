@@ -1723,8 +1723,59 @@ const pendingModelSourcePreviewCensus=Object.freeze({
   candidate:"a311b9c5cb4543d42be108c506a8ab82df5cf85fba31e4dc1111e6df0bce1bdf",
   facts:"0651a719c811f92a0fc6ee663bf735459cda23275a58c9d1f0747ad36c0d301a",
 });
+// These three definitions are prospective facts, never execution evidence.
+// The live checker keeps43 source gaps; only older witness checks see the
+// authenticated prior map and its42 source gaps.
+const pendingControllerRepairCensus=Object.freeze({
+  priorCommit:"37bb0275ac3a98192821872ac566fb6522dea376",
+  priorMap:"bbee13075f2001d3ba20a36f142d733b905abdc055a660766efe67e1e416c1f8",
+  currentMap:"485dbabf463e81cdbecbf0a0e0d42498176e4cb0750a355e0d11e6acff9809e6",
+});
+const pendingControllerRepairDefinitions=Object.freeze([
+  {path:"dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+    committed:"d7e8ae80ae01a66e8503a2433cfc3007910ed048e29826d37683fad54707c070",
+    previous:"a6b2b3a4a5b31c2a970c5910e2db0e1c493dfc66c67b2d15e26201a6c394159e",
+    candidate:"45b009d80844eba7460fd0aaf8211f6eec24c6d9bb6a070eb56461b1ff735b1c",
+    facts:"b69841c81465af23cf0d3df1fabf918f20afc8e44397828fb735427c64feb723"},
+  {path:"modules/ui/shared/settings/tests/SettingField.unit.test.tsx",
+    committed:"7c1f692ee51a3a5662a103f6d2a6c1dc5fa9552d1f16b2ef44eefb200c5e988e",
+    previous:"7c1f692ee51a3a5662a103f6d2a6c1dc5fa9552d1f16b2ef44eefb200c5e988e",
+    candidate:"ab35a8b521ba0745ad089b972f38edc8281a26bc531a1f987d2a57290199f2ce",
+    facts:"4f6a92a7e68560558342d63211228374067ed772a6da984e22cfbd92e60d911e"},
+  {path:"dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless.e2e.spec.ts",
+    committed:"798835bf3f41179646d5bb79269f21ad9c7e9d116a967c0590db2d57598486dd",
+    previous:"a311b9c5cb4543d42be108c506a8ab82df5cf85fba31e4dc1111e6df0bce1bdf",
+    candidate:"0783d7427d5d881d1409715cc890c924444ccd412b4984e7d25e505993bd64ab",
+    facts:"d009c65548a3ee4003aeae1e51b19cf871b4aba31391e8dd7faf1047fa420e16"},
+].map(Object.freeze));
+function controllerRepairCensusLegacyView(map,result){
+  const pin=pendingControllerRepairCensus;
+  assert.equal(sha(JSON.stringify(map)),pin.currentMap);
+  assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
+  assert.equal(sourceDrift(map).length,43);
+  const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  assert.equal(sha(JSON.stringify(prior)),pin.priorMap);
+  const expected=structuredClone(prior);
+  for(const definition of pendingControllerRepairDefinitions){
+    const rows=map.sources.filter(row=>row.path===definition.path);
+    const old=expected.sources.filter(row=>row.path===definition.path);
+    assert.equal(rows.length,1);assert.equal(old.length,1);
+    assert.equal(rows[0].committed_sha256,definition.committed);
+    assert.equal(old[0].committed_sha256,definition.committed);
+    assert.equal(old[0].facts.sha256,definition.previous);
+    assert.equal(rows[0].facts.sha256,definition.candidate);
+    assert.equal(sha(JSON.stringify(rows[0].facts)),definition.facts);
+    old[0].facts=structuredClone(rows[0].facts);
+  }
+  assert.deepEqual(map,expected,"Only three exact facts change; all pins, scenarios, inventories and statuses remain.");
+  assert.equal(sourceDrift(prior).length,42);
+  return{map:prior,result:{...result,gaps:[...result.gaps.filter(gap=>gap.kind!=="unreviewed-source-drift"),...sourceDrift(prior)]}};
+}
 let modelSourcePreviewPriorText;
 function modelSourcePreviewCensusLegacyView(map,result){
+  if(map.sources.some(row=>pendingControllerRepairDefinitions.some(pin=>pin.path===row.path&&pin.candidate===row.facts.sha256))){
+    ({map,result}=controllerRepairCensusLegacyView(map,result));
+  }
   const pin=pendingModelSourcePreviewCensus;
   if(!map.sources.some(row=>row.path===pin.path&&row.facts.sha256===pin.candidate))return{map,result};
   assert.equal(map.source_baseline,pin.baseline);assert.equal(sha(JSON.stringify(map)),pin.currentMap);
@@ -1886,7 +1937,8 @@ function assertCompleteCurrentSourceDrift(map,result){
 }
 
 test("Model tool discovery facts preserve actual pins, prior census and qualification gaps",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),result={gaps:sourceDrift(map)},pin=pendingModelMetadataCensus;
+  const current=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const {map,result}=controllerRepairCensusLegacyView(current,{gaps:sourceDrift(current)}),pin=pendingModelMetadataCensus;
   const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   const restored=modelMetadataCensusLegacyView(map,result);
   assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,result);
@@ -1926,7 +1978,8 @@ test("paging census admits only four exact prospective facts and preserves origi
 });
 
 test("recovery observation facts retain every pending gap and reject future or altered definitions",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),result={gaps:sourceDrift(map)};
+  const current=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const {map,result}=controllerRepairCensusLegacyView(current,{gaps:sourceDrift(current)});
   const prior=JSON.parse(historicalSource(pendingReviewRecoveryCensus.priorCommit,censusDocument));
   const restored=recoveryAssertionCensusLegacyView(map,result);
   assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,result);
@@ -1942,6 +1995,51 @@ test("recovery observation facts retain every pending gap and reject future or a
   const changed=structuredClone(map);changed.scenarios[0].execution_status="passed";
   assert.throws(()=>recoveryAssertionCensusLegacyView(changed,result));
   assert.throws(()=>recoveryAssertionCensusLegacyView(map,{gaps:[...result.gaps,result.gaps.find(row=>row.source===pendingReviewRecoveryDefinitions[0].path)]}));
+});
+
+test("controller repair facts preserve all43 live gaps and authentic historical definitions",()=>{
+  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-pending.unit.test.ts"};
+  const result={gaps:[...sourceDrift(map),other],executed_tests:0,parent_qualification_granted:false};
+  const serialized=JSON.stringify({map,result});
+  const prior=JSON.parse(historicalSource(pendingControllerRepairCensus.priorCommit,censusDocument));
+  const restored=controllerRepairCensusLegacyView(map,result);
+  assert.deepEqual(restored.map,prior);
+  assert.deepEqual(restored.result,{...result,gaps:[other,...sourceDrift(prior)]});
+  assert.equal(sourceDrift(map).length,43);
+  assert.equal(map.sources.find(row=>row.path===pendingControllerRepairDefinitions[1].path).committed_sha256,
+    pendingControllerRepairDefinitions[1].committed);
+  for(const pin of pendingControllerRepairDefinitions){
+    for(const mutate of [row=>{row.facts.sha256="0".repeat(64);},row=>{row.facts.assertionCount++;},
+      row=>{row.facts.bytes++;},row=>{row.committed_sha256="0".repeat(64);}]){
+      const changed=structuredClone(map);mutate(changed.sources.find(row=>row.path===pin.path));
+      assert.throws(()=>controllerRepairCensusLegacyView(changed,result));
+    }
+    const missing=structuredClone(map);missing.sources=missing.sources.filter(row=>row.path!==pin.path);
+    assert.throws(()=>controllerRepairCensusLegacyView(missing,result));
+    const duplicate=structuredClone(map);duplicate.sources.push(structuredClone(duplicate.sources.find(row=>row.path===pin.path)));
+    assert.throws(()=>controllerRepairCensusLegacyView(duplicate,result));
+    assert.throws(()=>controllerRepairCensusLegacyView(map,{...result,gaps:result.gaps.filter(row=>row.source!==pin.path)}));
+    assert.throws(()=>controllerRepairCensusLegacyView(map,{...result,gaps:[...result.gaps,{kind:"unreviewed-source-drift",source:pin.path}]}));
+  }
+  for(const mutate of [copy=>{copy.source_baseline="0".repeat(40);},copy=>{copy.full_testing_status="passed";},
+    copy=>{copy.scenarios[0].execution_status="passed";},copy=>{copy.scenarios[0].behavior_links.pop();}]){
+    const changed=structuredClone(map);mutate(changed);assert.throws(()=>controllerRepairCensusLegacyView(changed,result));
+  }
+  assert.throws(()=>controllerRepairCensusLegacyView(map,{...result,gaps:[...result.gaps,{kind:"unreviewed-source-drift",source:"dev-tools/future.unit.test.ts"}]}));
+  const future=structuredClone(map);
+  for(const pin of pendingControllerRepairDefinitions)future.sources.find(row=>row.path===pin.path).facts.sha256="0".repeat(64);
+  assert.throws(()=>controllerRepairCensusLegacyView(future,result));
+  assert.throws(()=>assertCompleteCurrentSourceDrift(future,{gaps:sourceDrift(future)}));
+  const read=repositoryReader(process.cwd()),folder="dev-tools/scripts/qualification/visual-composer/e2e/";
+  assert.throws(()=>validateCensus({mapText:JSON.stringify(prior),
+    ledgerText:read("docs/operations/comprehensive-ui-automation-coverage.json").toString(),
+    discoveryText:read("docs/operations/comprehensive-ui-automation-discovery.json").toString(),
+    readSource:read,hostSpecPaths:fs.readdirSync(folder).filter(name=>name.endsWith(".e2e.spec.ts")).map(name=>folder+name).sort()}),
+    "An authentic historical map cannot qualify different current source bytes.");
+  restored.map.sources[0].facts.bytes++;
+  assert.deepEqual(controllerRepairCensusLegacyView(map,result).map,prior);
+  assert.equal(JSON.stringify({map,result}),serialized);
 });
 
 function assertBrowserReferenceSourceDrift(map,result){

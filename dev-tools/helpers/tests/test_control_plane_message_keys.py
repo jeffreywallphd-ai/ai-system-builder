@@ -15,7 +15,7 @@ class MessageKeyRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(requested), "a" * 64)["selected"]}
 
     def test_complete_software_scope_runs_all_key_settings_authorization_and_type_files(self):
-        rows = self.select(catalog.MESSAGE_KEY_SCOPE)
+        rows = self.select(catalog.MESSAGE_KEY_SCOPE, ("architecture", "headless-managed-message-key-unit"))
         self.assertIn("headless-managed-message-key-unit", rows)
         self.assertIn("headless-managed-message-key-types", rows)
         for path in catalog.MESSAGE_KEY_TESTS:

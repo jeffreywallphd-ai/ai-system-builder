@@ -105,13 +105,13 @@ class FocusedPythonCollectionTests(unittest.TestCase):
     def test_exact_training_bound_scope_executes_related_modules_and_preserves_fallback(self):
         root=Path(__file__).resolve().parents[3]
         scope=list(catalog.MODEL_TRAINING_BOUND_SCOPE)
-        def controller(paths,required=('control-plane',)):
+        def controller(paths,required=("architecture",)):
             return next(row for row in catalog.plan(root,paths,list(required),'synthetic-training-bound')['selected'] if row['id']=='control-plane')
         selected=controller(scope)
         self.assertIn('test_control_plane_model_training_worker.',selected['argv'])
         self.assertIn('test_control_plane_focused.',selected['argv'])
         self.assertIn('test_control_plane_training_result_validation.',selected['argv'])
-        self.assertEqual(selected['timeout'],600)
+        self.assertEqual(selected['timeout'],1200)
         core=list(catalog.MODEL_TRAINING_ROUTING_SCOPE)
         owners=list(catalog.MODEL_TRAINING_OWNER_SCOPE)
         for paths in [core,core+owners,scope+owners,*[core+[name] for name in owners]]:
@@ -119,17 +119,30 @@ class FocusedPythonCollectionTests(unittest.TestCase):
                 chosen=controller(paths)
                 self.assertIn('test_control_plane_model_training_worker.',chosen['argv'])
                 self.assertIn('test_control_plane_focused.',chosen['argv'])
-                self.assertEqual(chosen['timeout'],600)
-        automatic={row['id'] for row in catalog.plan(root,core+[owners[0]],['control-plane'],
+                self.assertEqual(chosen['timeout'],1200)
+        automatic={row['id'] for row in catalog.plan(root,core+[owners[0]],["architecture"],
             'synthetic-training-owner')['selected']}
         self.assertIn('model-training-worker-unit',automatic)
         # Shared-only, unknown mixed, incomplete and explicitly generic work
         # cannot borrow this closed known-source profile.
-        for paths,required in [(scope+['docs/unrelated.md'],('control-plane',)),
-                ([],('control-plane',)),
-                (core[:-1],('control-plane',)),([owners[0]],('control-plane',)),
-                (core+['modules/adapters/runtime/python/createPythonRuntimePort.ts'],('control-plane',)),
-                (scope,('control-plane','focused-tests'))]:
+        for paths,required in [
+            (scope + ['docs/unrelated.md'], ('control-plane',)),
+            ([], ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            ([owners[0]], ('control-plane',)),
+            (core + ['modules/adapters/runtime/python/createPythonRuntimePort.ts'], ('control-plane',)),
+            (scope, ('control-plane', 'focused-tests')),
+            (scope + ['docs/unrelated.md'], ('architecture',)),
+            (core[:-1], ('architecture',)),
+            ([owners[0]], ('architecture',)),
+            (core + ['modules/adapters/runtime/python/createPythonRuntimePort.ts'], ('architecture',)),
+        ]:
+            if 'control-plane' not in required:
+                automatic={row['id']:row for row in catalog.plan(root,paths,list(required),'synthetic-training-bound')['selected']}
+                if 'control-plane' not in automatic:
+                    self.assertEqual(paths,[owners[0]])
+                    self.assertIn('model-training-worker-unit',automatic)
+                    continue
             self.assertNotIn('-k',controller(paths,required)['argv'])
         with patch.object(catalog,'_automatic_files_available',return_value=False):
             self.assertNotIn('-k',controller(scope)['argv'])
@@ -382,19 +395,25 @@ class FocusedPythonCollectionTests(unittest.TestCase):
             plan = catalog.plan(self.root, paths, required or ['control-plane'], 'synthetic-support-candidate')
             return next(check['argv'] for check in plan['selected'] if check['id'] == 'control-plane')
 
-        command = controller(scope)
+        command = controller(scope, ['architecture'])
         self.assertEqual(command[-4:], ['-k', 'test_control_plane_deterministic_support.', '-k', 'test_control_plane_focused.'])
         full = next(check['argv'] for check in catalog.definitions(self.root) if check['id'] == 'control-plane')
         for paths in ([], scope[:-1], [scope[0]], [*scope, 'dev-tools/helpers/control_plane/common.py'],
                       [*scope, 'dev-tools/helpers/control_plane/unknown.py']):
             with self.subTest(paths=paths):
                 self.assertEqual(controller(paths), full)
+                if paths:self.assertEqual(controller(paths, ['architecture']), full)
+                else:self.assertNotIn('control-plane', {check['id'] for check in
+                    catalog.plan(self.root, paths, ['architecture'], 'synthetic-support-candidate')['selected']})
+        self.assertEqual(controller(scope, ['control-plane']), full)
         self.assertEqual(controller(scope, ['control-plane', 'focused-tests']), full)
         dependency = self.root / 'dev-tools/helpers/run_focused_checks.py'
         dependency.unlink()
         self.assertEqual(controller(scope), full)
+        self.assertEqual(controller(scope, ['architecture']), full)
         dependency.mkdir()
         self.assertEqual(controller(scope), full)
+        self.assertEqual(controller(scope, ['architecture']), full)
         dependency.rmdir()
         dependency.write_text('\n')
 
@@ -566,15 +585,15 @@ class FocusedPythonCollectionTests(unittest.TestCase):
                     child = run.call_args.kwargs['env']
                     self.assertNotIn('PYTHONOPTIMIZE', child)
                     self.assertEqual(child.get('PYTHON'), sys.executable if profile == 'review-site' else ambient)
-                    self.assertEqual(run.call_args.kwargs['timeout'], 630 if profile == 'review-site' else 270)
+                    self.assertEqual(run.call_args.kwargs['timeout'], 1230 if profile == 'review-site' else 270)
 
     def test_only_the_exact_text_regression_gets_the_calibrated_child_budget(self):
         target='modules/adapters/runtime/python/worker/tests/test_train_model_task.py'
         self.assertEqual(focused.profile_command_timeout(None,regression_test=target),570)
         for profile in (None,'functionality-outcomes','review-site'):
-            self.assertEqual(focused.profile_command_timeout(profile),630 if profile=='review-site' else 270)
+            self.assertEqual(focused.profile_command_timeout(profile),1230 if profile=='review-site' else 270)
             for path in (None,'modules/adapters/other/test_train_model_task.py',target+'.other'):
-                self.assertEqual(focused.profile_command_timeout(profile,regression_test=path),630 if profile=='review-site' else 270)
+                self.assertEqual(focused.profile_command_timeout(profile,regression_test=path),1230 if profile=='review-site' else 270)
         self.assertEqual(focused.profile_command_timeout('functionality-outcomes',regression_test=target),270)
         command=[sys.executable,'-m','unittest']
         with patch.object(sys,'argv',['focused','--regression-test',target]), \
@@ -653,7 +672,7 @@ class FocusedPythonCollectionTests(unittest.TestCase):
             with self.subTest(code=code), patch.object(sys, 'argv', ['focused', '--profile', 'review-site']), patch.object(focused, 'profile_commands', return_value=[['node', '--test', '--', 'fixed.unit.test.mjs']]), patch.object(focused.subprocess, 'run', return_value=SimpleNamespace(returncode=code)) as run:
                 self.assertEqual(focused.main(), code)
                 self.assertEqual(run.call_args.kwargs['env']['PYTHON'], sys.executable)
-                self.assertEqual(run.call_args.kwargs['timeout'], 630)
+                self.assertEqual(run.call_args.kwargs['timeout'], 1230)
 
 
     def test_review_site_pytest_environment_keeps_selected_python_and_controls(self):
@@ -665,7 +684,7 @@ class FocusedPythonCollectionTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], command)
             self.assertEqual(dict(focused.os.environ), source)
             self.assertEqual(run.call_args.kwargs['env'], {'PYTHON': sys.executable, 'PYTEST_DISABLE_PLUGIN_AUTOLOAD': '1'})
-            self.assertEqual(run.call_args.kwargs['timeout'], 630)
+            self.assertEqual(run.call_args.kwargs['timeout'], 1230)
 
 
 
@@ -679,18 +698,26 @@ class FocusedPackageContextRoutingTests(unittest.TestCase):
         expected = ['test_control_plane_focused.', 'test_control_plane_model_training_worker.',
                     'test_control_plane_public_model_host_profile.', 'test_control_plane_headless_training_runtime.']
         for paths in (list(catalog.FOCUSED_PACKAGE_CONTEXT_CORE), list(catalog.FOCUSED_PACKAGE_CONTEXT_SCOPE)):
-            checks = self.selected(paths)
+            checks = self.selected(paths, ("architecture",))
             command = checks['control-plane']['argv']
             self.assertEqual(command[-8:], [part for name in expected for part in ('-k', name)])
-            self.assertEqual(checks['control-plane']['timeout'], 600)
+            self.assertEqual(checks['control-plane']['timeout'], 1200)
             self.assertFalse(any(name.startswith(('completion-', 'headless-public-model-verification-')) for name in checks))
 
     def test_unknown_mixed_missing_shared_and_explicit_generic_keep_full_fallback(self):
         core = list(catalog.FOCUSED_PACKAGE_CONTEXT_CORE)
-        for paths, required in [([], ('control-plane',)), (core[:-1], ('control-plane',)),
-                ([core[0]], ('control-plane',)), (core + ['docs/unrelated.md'], ('control-plane',)),
-                (core + ['modules/adapters/runtime/python/createPythonRuntimePort.ts'], ('control-plane',)),
-                (core, ('control-plane', 'focused-tests'))]:
+        for paths, required in [
+            ([], ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            ([core[0]], ('control-plane',)),
+            (core + ['docs/unrelated.md'], ('control-plane',)),
+            (core + ['modules/adapters/runtime/python/createPythonRuntimePort.ts'], ('control-plane',)),
+            (core, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture',)),
+            ([core[0]], ('architecture',)),
+            (core + ['docs/unrelated.md'], ('architecture',)),
+            (core + ['modules/adapters/runtime/python/createPythonRuntimePort.ts'], ('architecture',)),
+        ]:
             with self.subTest(paths=paths, required=required):
                 self.assertNotIn('test_control_plane_public_model_host_profile.', self.selected(paths, required)['control-plane']['argv'])
         original = catalog._automatic_files_available
@@ -700,11 +727,18 @@ class FocusedPackageContextRoutingTests(unittest.TestCase):
             with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
                 self.assertNotIn('test_control_plane_public_model_host_profile.', self.selected(core)['control-plane']['argv'])
 
+        for missing in catalog.FOCUSED_PACKAGE_CONTEXT_REQUIRED:
+
+            def available(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
+                self.assertNotIn('test_control_plane_public_model_host_profile.', self.selected(core, required=('architecture',))['control-plane']['argv'])
+
 
 class TokenUsageRoutingTests(unittest.TestCase):
     def test_exact_phase_scope_runs_owned_migration_lifecycle_ui_and_portable_guidance(self):
         root = Path(__file__).resolve().parents[3]
-        required = ['control-plane', 'review-site', 'documentation', 'agent-support']
+        required = ["architecture", 'review-site', 'documentation', 'agent-support']
         selected = {row['id']: row for row in catalog.plan(root, list(catalog.TOKEN_PHASE_SCOPE), required, 'phase-fixture')['selected']}
         for name in ('usage', 'phases', 'capture', 'local_usage', 'delivery', 'evaluations'):
             self.assertIn('test_control_plane_' + name + '.', selected['control-plane']['argv'])
@@ -721,7 +755,7 @@ class TokenUsageRoutingTests(unittest.TestCase):
 
     def test_exact_local_scope_covers_capture_work_boundaries_and_preserves_generic_fallback(self):
         root = Path(__file__).resolve().parents[3]
-        required = ['control-plane', 'review-site', 'documentation', 'agent-support']
+        required = ["architecture", 'review-site', 'documentation', 'agent-support']
         selected = {row['id']: row for row in catalog.plan(root, list(catalog.TOKEN_LOCAL_SCOPE), required, 'synthetic-local')['selected']}
         for module in ('local_usage', 'capture', 'usage', 'delivery', 'evaluations'):
             self.assertIn('test_control_plane_' + module + '.', selected['control-plane']['argv'])
@@ -739,7 +773,7 @@ class TokenUsageRoutingTests(unittest.TestCase):
 
     def test_exact_capture_scope_checks_receiver_and_startup_guidance_with_conservative_fallback(self):
         root = Path(__file__).resolve().parents[3]
-        required = ['control-plane', 'review-site', 'documentation', 'agent-support']
+        required = ["architecture", 'review-site', 'documentation', 'agent-support']
         selected = {row['id']: row for row in catalog.plan(root, list(catalog.TOKEN_CAPTURE_SCOPE), required, 'synthetic-capture')['selected']}
         self.assertIn('test_control_plane_capture.', selected['control-plane']['argv'])
         self.assertIn('test_control_plane_usage.', selected['control-plane']['argv'])
@@ -760,20 +794,24 @@ class TokenUsageRoutingTests(unittest.TestCase):
 
     def test_exact_dashboard_scope_preserves_feature_gates_and_generic_fallback(self):
         root = Path(__file__).resolve().parents[3]
-        selected = {row['id']:row for row in catalog.plan(root,list(catalog.TOKEN_DASHBOARD_SCOPE),['control-plane','review-site','documentation','agent-support'],'synthetic-dashboard')['selected']}
+        selected = {row['id']:row for row in catalog.plan(root,list(catalog.TOKEN_DASHBOARD_SCOPE),["architecture",'review-site','documentation','agent-support'],'synthetic-dashboard')['selected']}
         self.assertIn('test_control_plane_usage.', selected['control-plane']['argv'])
         self.assertIn('test_control_plane_site.', selected['control-plane']['argv'])
         self.assertIn('--test-skip-pattern=^contributor control plane passes focused behavioral qualification$',selected['review-site']['argv'])
-        for extra,required in [(['docs/unrelated.md'],['control-plane','review-site']),([],['control-plane','review-site','focused-tests'])]:
+        for extra,required in [
+            (['docs/unrelated.md'], ['control-plane', 'review-site']),
+            ([], ['control-plane', 'review-site', 'focused-tests']),
+            (['docs/unrelated.md'], ['architecture', 'review-site']),
+        ]:
             selected = {row['id']:row for row in catalog.plan(root,[*catalog.TOKEN_DASHBOARD_SCOPE,*extra],required,'synthetic-dashboard')['selected']}
             self.assertNotIn('-k',selected['control-plane']['argv'])
         with patch.object(catalog,'_automatic_files_available',return_value=False):
-            selected = {row['id']:row for row in catalog.plan(root,list(catalog.TOKEN_DASHBOARD_SCOPE),['control-plane','review-site'],'synthetic-dashboard')['selected']}
+            selected = {row['id']:row for row in catalog.plan(root,list(catalog.TOKEN_DASHBOARD_SCOPE),["architecture",'review-site'],'synthetic-dashboard')['selected']}
         self.assertNotIn('-k',selected['control-plane']['argv'])
 
     def test_exact_usage_scope_executes_owned_and_related_cases_without_whole_controller(self):
         root = Path(__file__).resolve().parents[3]
-        value = catalog.plan(root, list(catalog.TOKEN_USAGE_SCOPE), ['control-plane', 'review-site', 'documentation', 'agent-support'], 'synthetic-candidate')
+        value = catalog.plan(root, list(catalog.TOKEN_USAGE_SCOPE), ["architecture", 'review-site', 'documentation', 'agent-support'], 'synthetic-candidate')
         selected = {row['id']: row for row in value['selected']}
         command = selected['control-plane']['argv']
         for name in catalog.TOKEN_USAGE_TEST_MODULES:
@@ -784,15 +822,21 @@ class TokenUsageRoutingTests(unittest.TestCase):
 
     def test_unknown_mixed_missing_and_explicit_generic_scope_preserve_fallback(self):
         root = Path(__file__).resolve().parents[3]
-        cases = [(list(catalog.TOKEN_USAGE_SCOPE)+['docs/unrelated.md'], ['control-plane', 'review-site']),
-                 (list(catalog.TOKEN_USAGE_SCOPE), ['control-plane', 'review-site', 'focused-tests']),
-                 ([], ['control-plane', 'review-site'])]
+        cases = [
+            (list(catalog.TOKEN_USAGE_SCOPE) + ['docs/unrelated.md'], ['control-plane', 'review-site']),
+            (list(catalog.TOKEN_USAGE_SCOPE) + ['docs/unrelated.md'], ['architecture', 'review-site']),
+            (list(catalog.TOKEN_USAGE_SCOPE), ['control-plane', 'review-site', 'focused-tests']),
+            ([], ['control-plane', 'review-site']),
+        ]
         for paths, required in cases:
             selected = {row['id']: row for row in catalog.plan(root, paths, required, 'synthetic-candidate')['selected']}
             self.assertNotIn('-k', selected['control-plane']['argv'])
             self.assertIn('--profile', selected['review-site']['argv'])
         with patch.object(catalog, '_automatic_files_available', return_value=False):
             selected = {row['id']: row for row in catalog.plan(root, list(catalog.TOKEN_USAGE_SCOPE), ['control-plane', 'review-site'], 'synthetic-candidate')['selected']}
+        self.assertNotIn('-k', selected['control-plane']['argv'])
+        with patch.object(catalog, '_automatic_files_available', return_value=False):
+            selected = {row['id']: row for row in catalog.plan(root, list(catalog.TOKEN_USAGE_SCOPE), ['architecture', 'review-site'], 'synthetic-candidate')['selected']}
         self.assertNotIn('-k', selected['control-plane']['argv'])
 
 

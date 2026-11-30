@@ -112,10 +112,10 @@ class TrainingResultValidationRoutingTests(unittest.TestCase):
             "-p","test_control_plane*.py",
             *[item for name in catalog.TRAINING_RESULT_CONTROLLER_FILTERS for item in ("-k",name)]]
         for scope in (core,core+owners,*[core+[name] for name in owners]):
-            selected=self.selected(scope,("control-plane",))
+            selected=self.selected(scope,("architecture",))
             self.assertEqual(selected["control-plane"]["argv"],expected)
-            self.assertEqual(selected["control-plane"]["timeout"],600)
-        selected=self.selected(core+owners,("control-plane",))
+            self.assertEqual(selected["control-plane"]["timeout"],1200)
+        selected=self.selected(core+owners,("architecture",))
         self.assertEqual(selected[self.check]["argv"][-1],self.test)
         definitions={row["id"]:row for row in catalog.definitions(self.root)}
         self.assertEqual(definitions["model-training-worker-unit"]["timeout"],600)
@@ -127,12 +127,27 @@ class TrainingResultValidationRoutingTests(unittest.TestCase):
         core=list(catalog.TRAINING_RESULT_ROUTING_SCOPE)
         owners=list(catalog.TRAINING_RESULT_OWNER_SCOPE)
         default=next(row for row in catalog.definitions(self.root) if row["id"]=="control-plane")["argv"]
-        for scope,required in (([],("control-plane",)),(core[:-1],("control-plane",)),
-                (core[1:],("control-plane",)),([owners[0]],("control-plane",)),
-                (core+owners+["docs/unrelated.md"],("control-plane",)),
-                (core+["modules/adapters/runtime/python/worker/tasks/train_model.py"],("control-plane",)),
-                (core+owners,("control-plane","focused-tests"))):
-            self.assertEqual(self.selected(scope,required)["control-plane"]["argv"],default)
+        for scope,required in (
+            ([], ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            (core[1:], ('control-plane',)),
+            ([owners[0]], ('control-plane',)),
+            (core + owners + ['docs/unrelated.md'], ('control-plane',)),
+            (core + ['modules/adapters/runtime/python/worker/tasks/train_model.py'], ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture',)),
+            (core[1:], ('architecture',)),
+            ([owners[0]], ('architecture',)),
+            (core + owners + ['docs/unrelated.md'], ('architecture',)),
+            (core + ['modules/adapters/runtime/python/worker/tasks/train_model.py'], ('architecture',)),
+        ):
+            case_rows = self.selected(scope, required)
+            if 'control-plane' not in case_rows:
+                self.assertNotIn('control-plane', required)
+                self.assertEqual(tuple(scope), (owners[0],))
+                self.assertIn(self.check, case_rows)
+            else:
+                self.assertEqual(case_rows['control-plane']['argv'], default)
         support=set(core+owners+list(catalog.TRAINING_RESULT_CONTROLLER_TESTS)+
             list(catalog.PUBLISHED_FORM_CHECKS[self.check]["automatic_required_files"]))
         original=catalog._automatic_files_available
@@ -141,6 +156,13 @@ class TrainingResultValidationRoutingTests(unittest.TestCase):
                 return False if missing in check.get("automatic_required_files",()) else original(root,check)
             with self.subTest(missing_support=missing),patch.object(catalog,"_automatic_files_available",side_effect=without_file):
                 self.assertEqual(self.selected(core+owners,("control-plane",))["control-plane"]["argv"],default)
+
+        for missing in support:
+
+            def without_file(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing_support=missing), patch.object(catalog, '_automatic_files_available', side_effect=without_file):
+                self.assertEqual(self.selected(core + owners, ('architecture',))['control-plane']['argv'], default)
         # Exercise real missing and nonregular support, not only the mock above.
         with tempfile.TemporaryDirectory(prefix="result-controller-presence-") as directory:
             root=Path(directory)
@@ -160,7 +182,22 @@ class TrainingResultValidationRoutingTests(unittest.TestCase):
                         self.assertEqual(self.selected(core+owners,("control-plane",),root=root)["control-plane"]["argv"],default)
                     if as_directory:target.rmdir()
                 target.write_text("# Presence only.\n")
-            self.assertIn("-k",self.selected(core+owners,("control-plane",),root=root)["control-plane"]["argv"])
+
+            for name in support:
+                target = root / name
+                target.unlink()
+                for as_directory in (False, True):
+                    if as_directory:
+                        target.mkdir()
+                    if as_directory and Path(name).parent.as_posix() in ('dev-tools/helpers/control_plane', 'dev-tools/helpers/tests'):
+                        with self.assertRaises(OSError):
+                            self.selected(core + owners, ('architecture',), root=root)
+                    else:
+                        self.assertEqual(self.selected(core + owners, ('architecture',), root=root)['control-plane']['argv'], default)
+                    if as_directory:
+                        target.rmdir()
+                target.write_text('# Presence only.\n')
+            self.assertIn("-k",self.selected(core+owners,("architecture",),root=root)["control-plane"]["argv"])
 
 
 if __name__ == "__main__":unittest.main()

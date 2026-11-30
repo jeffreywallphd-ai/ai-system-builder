@@ -32,7 +32,9 @@ class TrainingOutputChannelRoutingTests(unittest.TestCase):
         for source in definition["automatic_sources"]:
             rows=self.selected([source]);selected=rows[self.check]
             self.assertEqual(selected["argv"],[sys.executable,"-B","dev-tools/helpers/run_focused_checks.py","--regression-test",self.target])
-            self.assertEqual(selected["timeout"],300);self.assertNotIn("focused-tests",rows)
+            self.assertEqual(selected["timeout"],300)
+            if source in catalog._SHARED_HEADLESS_SUPPORT_SOURCES:self.assertIn("focused-tests",rows)
+            else:self.assertNotIn("focused-tests",rows)
             self.assertNotIn("model-training-worker-unit",rows)
             if source.endswith(("/app.py","/approved_local_training_session.py")):
                 # This compatibility command is explicitly required by the
@@ -71,9 +73,9 @@ class TrainingOutputChannelRoutingTests(unittest.TestCase):
         expected=[sys.executable,"-B","-m","unittest","discover","-s","dev-tools/helpers/tests","-p","test_control_plane*.py",
             *[part for name in catalog.TRAINING_OUTPUT_CHANNEL_CONTROLLER_FILTERS for part in ("-k",name)]]
         for scope in (core,core+owners,*[core+(name,) for name in owners]):
-            rows=self.selected(scope,("control-plane",))
-            self.assertEqual(rows["control-plane"]["argv"],expected);self.assertEqual(rows["control-plane"]["timeout"],600)
-        rows=self.selected(core+owners,("control-plane","headless-training-runtime-worker-unit"))
+            rows=self.selected(scope,("architecture",))
+            self.assertEqual(rows["control-plane"]["argv"],expected);self.assertEqual(rows["control-plane"]["timeout"],1200)
+        rows=self.selected(core+owners,("architecture","headless-training-runtime-worker-unit"))
         self.assertIn(self.check,rows);self.assertNotIn("-k",rows["headless-training-runtime-worker-unit"]["argv"])
         self.assertEqual(rows["headless-training-runtime-worker-unit"]["timeout"],120)
         self.assertNotIn("test_control_plane_model_training_worker.",expected)
@@ -81,15 +83,37 @@ class TrainingOutputChannelRoutingTests(unittest.TestCase):
     def test_unknown_mixed_incomplete_explicit_generic_and_unavailable_support_keep_full_controller(self):
         core=catalog.TRAINING_OUTPUT_CHANNEL_SCOPE;owners=catalog.TRAINING_OUTPUT_CHANNEL_OWNER_SCOPE
         default=next(row["argv"] for row in catalog.definitions(self.root) if row["id"]=="control-plane")
-        for scope,required in (((),("control-plane",)),(core[:-1],("control-plane",)),(core[1:],("control-plane",)),
-            ((owners[0],),("control-plane",)),(core+owners+("docs/unowned.md",),("control-plane",)),
-            (core+owners,("control-plane","focused-tests"))):
-            self.assertEqual(self.selected(scope,required)["control-plane"]["argv"],default)
+        for scope,required in (
+            ((), ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            (core[1:], ('control-plane',)),
+            ((owners[0],), ('control-plane',)),
+            (core + owners + ('docs/unowned.md',), ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture', 'headless-training-runtime-worker-unit')),
+            (core[1:], ('architecture', 'headless-training-runtime-worker-unit')),
+            ((owners[0],), ('architecture', 'headless-training-runtime-worker-unit')),
+            (core + owners + ('docs/unowned.md',), ('architecture', 'headless-training-runtime-worker-unit')),
+        ):
+            case_rows = self.selected(scope, required)
+            if 'control-plane' not in case_rows:
+                self.assertNotIn('control-plane', required)
+                self.assertEqual(tuple(scope), (owners[0],))
+                self.assertIn(self.check, case_rows)
+            else:
+                self.assertEqual(case_rows['control-plane']['argv'], default)
         original=catalog._automatic_files_available
         for missing in self.support():
             def without(root,check):return False if missing in check.get("automatic_required_files",()) else original(root,check)
             with self.subTest(missing=missing),patch.object(catalog,"_automatic_files_available",side_effect=without):
                 self.assertEqual(self.selected(core+owners,("control-plane",))["control-plane"]["argv"],default)
+
+        for missing in self.support():
+
+            def without(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=without):
+                self.assertEqual(self.selected(core + owners, ('architecture', 'headless-training-runtime-worker-unit'))['control-plane']['argv'], default)
 
     def test_real_missing_and_nonregular_support_never_gets_closed_controller_coverage(self):
         scope=catalog.TRAINING_OUTPUT_CHANNEL_SCOPE+catalog.TRAINING_OUTPUT_CHANNEL_OWNER_SCOPE
@@ -107,7 +131,22 @@ class TrainingOutputChannelRoutingTests(unittest.TestCase):
                     else:self.assertEqual(self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"],default)
                     if directory:target.rmdir()
                 target.write_text("# Presence only.\n")
-            self.assertIn("-k",self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"])
+
+            for name in self.support():
+                target = root / name
+                target.unlink()
+                for directory in (False, True):
+                    if directory:
+                        target.mkdir()
+                    if directory and Path(name).parent.as_posix() in ('dev-tools/helpers/control_plane', 'dev-tools/helpers/tests'):
+                        with self.assertRaises(OSError):
+                            self.selected(scope, ('architecture', 'headless-training-runtime-worker-unit'), root=root)
+                    else:
+                        self.assertEqual(self.selected(scope, ('architecture', 'headless-training-runtime-worker-unit'), root=root)['control-plane']['argv'], default)
+                    if directory:
+                        target.rmdir()
+                target.write_text('# Presence only.\n')
+            self.assertIn("-k",self.selected(scope,("architecture",),root=root)["control-plane"]["argv"])
 
     def test_registered_command_executes_all_owning_cases_with_no_model_or_native_effects(self):
         result=subprocess.run(self.selected([self.target])[self.check]["argv"],cwd=self.root,stdout=subprocess.PIPE,

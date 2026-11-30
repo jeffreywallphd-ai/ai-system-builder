@@ -15,7 +15,7 @@ class LocalTrainingConfigurationRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_runs_configuration_real_adapters_and_original_runtime_checks(self):
-        rows = self.select(catalog.LOCAL_TRAINING_CONFIGURATION_SCOPE)
+        rows = self.select(catalog.LOCAL_TRAINING_CONFIGURATION_SCOPE, ("architecture", "headless-training-local-configuration-unit", "headless-training-runtime-unit"))
         for name in ("headless-training-local-configuration-unit", "headless-training-local-configuration-types",
                      "headless-training-runtime-unit"):
             self.assertIn(name, rows)

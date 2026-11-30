@@ -14,7 +14,7 @@ class HeadlessAssetPublicReadsRoutingTests(unittest.TestCase):
         return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_known_closure_executes_complete_public_feature_and_original_host_regressions(self):
-        rows = self.selected(list(catalog.ASSET_PUBLIC_READS_SCOPE))
+        rows = self.selected(list(catalog.ASSET_PUBLIC_READS_SCOPE), ("architecture", "headless-asset-public-reads-unit"))
         self.assertNotIn('focused-tests', rows)
         self.assertEqual(rows['headless-asset-public-reads-unit']['argv'][-len(catalog.ASSET_PUBLIC_READS_TESTS):], list(catalog.ASSET_PUBLIC_READS_TESTS))
         self.assertIn('test_control_plane_headless_asset_public_reads.', rows['control-plane']['argv'])
@@ -29,7 +29,7 @@ class HeadlessAssetPublicReadsRoutingTests(unittest.TestCase):
 
     def test_each_public_owner_selects_units_and_both_strict_type_companions(self):
         for name in catalog.ASSET_PUBLIC_READS_CODE:
-            rows = self.selected([name], ('architecture',))
+            rows = self.selected([name], ('architecture', 'headless-asset-public-reads-unit'))
             for check in ('headless-asset-public-reads-unit', 'headless-asset-public-reads-types',
                           'headless-asset-public-mcp-types', 'headless-asset-public-server-build'):
                 self.assertIn(check, rows, name)

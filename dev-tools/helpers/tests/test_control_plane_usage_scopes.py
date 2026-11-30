@@ -224,7 +224,8 @@ class ScopedUsageTests(unittest.TestCase):
         def plan(paths, required=('documentation',)): return {row['id']: row for row in catalog.plan(root, paths, list(required), 'fixture')['selected']}
         selected = plan(source)
         self.assertIn('scoped-metrics', selected); self.assertNotIn('control-plane', selected)
-        self.assertIn('test_control_plane_planning_scopes.', selected['scoped-metrics']['argv'])
+        self.assertEqual(selected['scoped-metrics']['argv'][1:],
+                         ['-B','dev-tools/helpers/run_control_plane_tests.py','--profile','scoped-metrics'])
         for paths, required in [(source + ['dev-tools/helpers/control_plane/unrelated.py'], ('documentation',)),
                                 (source, ('control-plane',)), ([], ('control-plane',))]:
             self.assertIn('control-plane', plan(paths, required))

@@ -30,23 +30,33 @@ class PublicModelDownloadRoutingTests(unittest.TestCase):
 
     def test_only_complete_known_scope_can_use_narrow_controller_regressions(self):
         paths = list(self.profile["sources"])
-        selected = self.select(self.root, paths, ["control-plane"])
+        selected = self.select(self.root, paths, ["architecture"])
         self.assertIn("-k", selected["control-plane"]["argv"])
         self.assertIn("test_control_plane_focused.", selected["control-plane"]["argv"])
-        for changed, required in [(paths + ["modules/hosts/shared/unknown.ts"], ["control-plane"]),
-                                  (paths, ["focused-tests"]),
-                                  ([p for p in paths if p != self.profile["automatic_required_files"][0]], ["control-plane"])]:
+        for changed, required in [
+            (paths + ['modules/hosts/shared/unknown.ts'], ['control-plane']),
+            (paths, ['focused-tests']),
+            ([p for p in paths if p != self.profile['automatic_required_files'][0]], ['control-plane']),
+            (paths + ['modules/hosts/shared/unknown.ts'], ('architecture',)),
+            ([p for p in paths if p != self.profile['automatic_required_files'][0]], ('architecture',)),
+            (paths + ['modules/hosts/shared/unknown.ts'], ['architecture']),
+            ([p for p in paths if p != self.profile['automatic_required_files'][0]], ['architecture']),
+        ]:
             self.assertNotIn("-k", self.select(self.root, changed, required)["control-plane"]["argv"])
 
     def test_archive_source_changes_require_archive_and_journal_regressions(self):
         paths = list(self.profile["sources"])
-        selected = self.select(self.root, paths, ["control-plane"])
+        selected = self.select(self.root, paths, ["architecture"])
         for pattern in ("test_control_plane_archives.", "test_control_plane_journal_capacity."):
             self.assertIn(pattern, selected["control-plane"]["argv"])
         for omitted in ("dev-tools/helpers/control_plane/records.py",
                         "dev-tools/helpers/tests/test_control_plane_archives.py"):
             incomplete = [path for path in paths if path != omitted]
             self.assertNotIn("-k", self.select(self.root, incomplete, ["control-plane"])["control-plane"]["argv"])
+
+        for omitted in ('dev-tools/helpers/control_plane/records.py', 'dev-tools/helpers/tests/test_control_plane_archives.py'):
+            incomplete = [path for path in paths if path != omitted]
+            self.assertNotIn('-k', self.select(self.root, incomplete, ('architecture',))['control-plane']['argv'])
 
     def test_missing_or_directory_support_cannot_select_complete_automatic_profile(self):
         with tempfile.TemporaryDirectory(prefix="model-public-check-") as temporary:

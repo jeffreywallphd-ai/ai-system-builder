@@ -306,7 +306,8 @@ class ScopedMetricTests(unittest.TestCase):
         self.assertEqual(set(selected),{'scoped-roadmaps-view','scoped-metrics','story-task-view'})
         self.assertIn('--test-skip-pattern=^contributor control plane passes focused behavioral qualification$',selected['scoped-roadmaps-view']['argv'])
         self.assertNotIn('--test-name-pattern',selected['scoped-roadmaps-view']['argv'])
-        self.assertIn('test_control_plane_scoped_metrics.',selected['scoped-metrics']['argv'])
+        self.assertEqual(selected['scoped-metrics']['argv'][1:],
+                         ['-B','dev-tools/helpers/run_control_plane_tests.py','--profile','scoped-metrics'])
 
     def test_scoped_feature_and_exact_task_copy_do_not_duplicate_whole_controller(self):
         root=counters.HELPERS.parents[1]

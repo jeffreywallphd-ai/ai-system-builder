@@ -14,7 +14,7 @@ class HeadlessAssetCompositionPublicRoutingTests(unittest.TestCase):
 
     def test_closed_scope_runs_whole_related_files_and_types(self):
         self.assertIn('docs/operations/roadmap-user-support-descriptions.json', catalog.ASSET_PREVIEW_PUBLIC_REQUIRED)
-        rows = self.selected(list(catalog.ASSET_PREVIEW_PUBLIC_SCOPE))
+        rows = self.selected(list(catalog.ASSET_PREVIEW_PUBLIC_SCOPE), ("architecture", "headless-asset-composition-public-unit"))
         self.assertNotIn('focused-tests', rows)
         self.assertEqual(rows['headless-asset-composition-public-unit']['argv'][-3:], list(catalog.ASSET_PREVIEW_PUBLIC_TESTS))
         for check in ('headless-asset-composition-preview-unit', 'headless-asset-public-reads-unit',

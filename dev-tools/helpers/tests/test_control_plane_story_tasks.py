@@ -1,7 +1,10 @@
 """Real Work/receipt/review journeys for compatible planned-task bindings."""
 import argparse
 import copy
+import hashlib
 import json
+import subprocess
+import sys
 import threading
 import unittest
 from pathlib import Path
@@ -286,6 +289,21 @@ class StoryTaskWorkTests(Fixture):
 
     def test_exact_active_metadata_writer_can_adopt_then_verify_and_review(self):
         registry = "docs/operations/roadmap-supporting-work.json"
+        # This disposable repository owns a strict synthetic whole-controller
+        # program just as Fixture.repository owns its synthetic docs checker.
+        # Production selection still requires the real unfiltered controller.
+        expected={'schema_version':'roadmap-supporting-work-v1','agent_only_roadmaps':[],
+                  'criterion_labels':[],'successors':[],'links':[]}
+        marker=b'synthetic-registry-checked'
+        controller=self.put('dev-tools/helpers/run_control_plane_tests.py',
+            "import json,sys\nfrom pathlib import Path\n"
+            "if sys.argv[1:]:raise SystemExit(2)\n"
+            f"if json.loads(Path({registry!r}).read_text(encoding='utf8'))!={expected!r}:raise SystemExit(3)\n"
+            "if Path('docs/result.md').read_text(encoding='utf8')!='completed baseline fixture\\n':raise SystemExit(4)\n"
+            f"sys.stdout.buffer.write({marker!r})\n")
+        self.put('docs/result.md','completed baseline fixture\n');self.put(registry,'{}')
+        rejected=subprocess.run([sys.executable,'-B',str(controller)],cwd=self.root,capture_output=True,timeout=10)
+        self.assertEqual(rejected.returncode,3);self.assertNotIn(marker,rejected.stdout)
         spec, claim, event = self.unadopted_metadata(scopes=[self.engine.state["paths"]["state"], self.engine.state["paths"]["roadmap"], registry])
         self.put(registry, json.dumps({"schema_version": "roadmap-supporting-work-v1", "agent_only_roadmaps": [],
                                        "criterion_labels": [], "successors": [], "links": []}))
@@ -297,6 +315,16 @@ class StoryTaskWorkTests(Fixture):
         self.assertEqual(self.work.records.load()["work_items"][spec["work_id"]]["claim"]["claim_id"], claim)
         receipt = self.work.verify(spec["work_id"], "metadata-author", claim)
         self.assertEqual(receipt["qualification"], "passed")
+        stored=self.work.records.load()['work_items'][spec['work_id']]['receipts'][-1]
+        command=next(row['argv'] for row in stored['plan']['selected'] if row['id']=='control-plane')
+        self.assertEqual(command,[sys.executable,'-B','dev-tools/helpers/run_control_plane_tests.py'])
+        check=next(row for row in stored['attempts'] if row['check_id']=='control-plane')
+        self.assertEqual(check['status'],'passed')
+        self.assertEqual(check['output']['stdout']['sha256'],hashlib.sha256(marker).hexdigest())
+        self.assertEqual(check['output']['stdout']['bytes'],len(marker))
+        filtered=subprocess.run([sys.executable,'-B',str(controller),'--profile','controller-repair'],
+                                cwd=self.root,capture_output=True,timeout=10)
+        self.assertEqual(filtered.returncode,2);self.assertNotIn(marker,filtered.stdout)
         self.work.review({"schema_version": "technical-review-v1", "work_id": spec["work_id"],
                           "invocation_id": "metadata-independent-review", "assurance": "operator-attested", "disposition": "accepted",
                           "receipt_digest": receipt["receipt_digest"], "findings": [], "closures": [],

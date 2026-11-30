@@ -16,7 +16,7 @@ class ManagedWorkflowTransportRoutingTests(unittest.TestCase):
 
     def test_known_transport_impact_selects_exact_real_tests_and_strict_types(self):
         for source in catalog.MANAGED_WORKFLOW_TRANSPORT_REQUIRED:
-            checks = self.select([source])
+            checks = self.select([source], ("architecture", "managed-workflow-transport-unit", "managed-workflow-transport-types", "managed-workflow-mcp-types"))
             self.assertIn("managed-workflow-transport-unit", checks)
             self.assertIn("managed-workflow-transport-types", checks)
             self.assertIn("managed-workflow-mcp-types", checks)
@@ -28,7 +28,7 @@ class ManagedWorkflowTransportRoutingTests(unittest.TestCase):
                 self.assertIn(test, checks["managed-workflow-transport-unit"]["argv"])
 
     def test_controller_scope_keeps_unknown_and_explicit_generic_fallback(self):
-        checks = self.select(catalog.MANAGED_WORKFLOW_TRANSPORT_SCOPE)
+        checks = self.select(catalog.MANAGED_WORKFLOW_TRANSPORT_SCOPE, ("architecture", "managed-workflow-transport-unit", "managed-workflow-transport-types", "managed-workflow-mcp-types"))
         self.assertIn("-k", checks["control-plane"]["argv"])
         self.assertNotIn("focused-tests", checks)
         mixed = self.select([*catalog.MANAGED_WORKFLOW_TRANSPORT_SCOPE, "modules/contracts/headless/unknown.ts"])

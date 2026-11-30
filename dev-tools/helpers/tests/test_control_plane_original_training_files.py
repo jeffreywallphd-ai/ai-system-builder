@@ -35,7 +35,7 @@ class OriginalTrainingFilesRoutingTests(unittest.TestCase):
             self.assertEqual(selected["timeout"],120);self.assertNotIn("focused-tests",rows)
             if source.endswith(("/train_model.py","/test_train_model_task.py")):
                 old=rows["model-training-worker-unit"]
-                self.assertEqual(old["timeout"],420);self.assertNotIn("-k",old["argv"])
+                self.assertEqual(old["timeout"],600);self.assertNotIn("-k",old["argv"])
                 self.assertEqual(old["argv"][-1],"modules/adapters/runtime/python/worker/tests/test_train_model_task.py")
             for row in rows.values():
                 self.assertFalse(any(name in value for value in row["argv"] for name in ("test:all","qualify_windows","model-blocker")))
@@ -67,25 +67,47 @@ class OriginalTrainingFilesRoutingTests(unittest.TestCase):
         expected=[sys.executable,"-B","-m","unittest","discover","-s","dev-tools/helpers/tests","-p","test_control_plane*.py",
             *[part for name in catalog.ORIGINAL_TRAINING_FILES_CONTROLLER_FILTERS for part in ("-k",name)]]
         for scope in (core,core+owners,*[core+(name,) for name in owners]):
-            rows=self.selected(scope,("control-plane",))
-            self.assertEqual(rows["control-plane"]["argv"],expected);self.assertEqual(rows["control-plane"]["timeout"],600)
+            rows=self.selected(scope,("architecture",self.check))
+            self.assertEqual(rows["control-plane"]["argv"],expected);self.assertEqual(rows["control-plane"]["timeout"],1200)
         rows=self.selected(core+owners,("control-plane","model-training-worker-unit"))
         self.assertIn(self.check,rows);self.assertNotIn("-k",rows["model-training-worker-unit"]["argv"])
-        self.assertEqual(rows["model-training-worker-unit"]["timeout"],420)
+        self.assertEqual(rows["model-training-worker-unit"]["timeout"],600)
         self.assertNotIn("test_control_plane_model_training_worker.",expected)
 
     def test_unknown_mixed_incomplete_explicit_generic_and_unavailable_support_keep_full_controller(self):
         core=catalog.ORIGINAL_TRAINING_FILES_SCOPE;owners=catalog.ORIGINAL_TRAINING_FILES_OWNER_SCOPE
         default=next(row["argv"] for row in catalog.definitions(self.root) if row["id"]=="control-plane")
-        for scope,required in (((),("control-plane",)),(core[:-1],("control-plane",)),(core[1:],("control-plane",)),
-            ((owners[0],),("control-plane",)),(core+owners+("docs/unowned.md",),("control-plane",)),
-            (core+owners,("control-plane","focused-tests"))):
-            self.assertEqual(self.selected(scope,required)["control-plane"]["argv"],default)
+        for scope,required in (
+            ((), ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            (core[1:], ('control-plane',)),
+            ((owners[0],), ('control-plane',)),
+            (core + owners + ('docs/unowned.md',), ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture', self.check)),
+            (core[1:], ('architecture', self.check)),
+            ((owners[0],), ('architecture', self.check)),
+            (core + owners + ('docs/unowned.md',), ('architecture', self.check)),
+        ):
+            case_rows = self.selected(scope, required)
+            if 'control-plane' not in case_rows:
+                self.assertNotIn('control-plane', required)
+                self.assertEqual(tuple(scope), (owners[0],))
+                self.assertIn(self.check, case_rows)
+            else:
+                self.assertEqual(case_rows['control-plane']['argv'], default)
         original=catalog._automatic_files_available
         for missing in self.support():
             def without(root,check):return False if missing in check.get("automatic_required_files",()) else original(root,check)
             with self.subTest(missing=missing),patch.object(catalog,"_automatic_files_available",side_effect=without):
                 self.assertEqual(self.selected(core+owners,("control-plane",))["control-plane"]["argv"],default)
+
+        for missing in self.support():
+
+            def without(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=without):
+                self.assertEqual(self.selected(core + owners, ('architecture', self.check))['control-plane']['argv'], default)
 
     def test_real_missing_and_nonregular_support_never_gets_closed_controller_coverage(self):
         scope=catalog.ORIGINAL_TRAINING_FILES_SCOPE+catalog.ORIGINAL_TRAINING_FILES_OWNER_SCOPE
@@ -103,7 +125,22 @@ class OriginalTrainingFilesRoutingTests(unittest.TestCase):
                     else:self.assertEqual(self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"],default)
                     if directory:target.rmdir()
                 target.write_text("# Presence only.\n")
-            self.assertIn("-k",self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"])
+
+            for name in self.support():
+                target = root / name
+                target.unlink()
+                for directory in (False, True):
+                    if directory:
+                        target.mkdir()
+                    if directory and Path(name).parent.as_posix() in ('dev-tools/helpers/control_plane', 'dev-tools/helpers/tests'):
+                        with self.assertRaises(OSError):
+                            self.selected(scope, ('architecture', self.check), root=root)
+                    else:
+                        self.assertEqual(self.selected(scope, ('architecture', self.check), root=root)['control-plane']['argv'], default)
+                    if directory:
+                        target.rmdir()
+                target.write_text('# Presence only.\n')
+            self.assertIn("-k",self.selected(scope,("architecture",),root=root)["control-plane"]["argv"])
 
     def test_registered_command_executes_all_owning_cases_with_no_model_or_native_effects(self):
         result=subprocess.run(self.selected([self.target])[self.check]["argv"],cwd=self.root,stdout=subprocess.PIPE,

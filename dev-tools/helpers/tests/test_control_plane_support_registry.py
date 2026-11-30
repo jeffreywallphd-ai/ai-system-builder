@@ -14,13 +14,13 @@ class SupportRegistryRoutingTests(unittest.TestCase):
         return {c['id']:c for c in catalog.plan(root or self.root,paths,required or ['control-plane'],'a'*64)['selected']}
 
     def test_closed_source_scope_executes_every_registry_and_projection_consumer_module(self):
-        checks=self.select(list(catalog.SUPPORT_REGISTRY_SCOPE[:4]))
+        checks=self.select(list(catalog.SUPPORT_REGISTRY_SCOPE[:4]), required=['architecture'])
         self.assertEqual(checks['control-plane']['argv'][-2*len(catalog.SUPPORT_REGISTRY_TESTS):],
             [part for name in catalog.SUPPORT_REGISTRY_TESTS for part in ('-k',name)])
         self.assertNotIn('test:all',' '.join(checks['control-plane']['argv']))
 
     def test_fixed_part_metadata_receives_the_same_related_check(self):
-        checks=self.select(['docs/operations/roadmap-supporting-work/links-0001.json'])
+        checks=self.select(['docs/operations/roadmap-supporting-work/links-0001.json'], required=['architecture'])
         self.assertIn('test_control_plane_supporting_work.',checks['control-plane']['argv'])
 
     def test_empty_unknown_mixed_and_explicit_generic_focus_preserve_fallback(self):

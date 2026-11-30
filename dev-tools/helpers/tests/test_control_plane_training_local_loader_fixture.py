@@ -12,6 +12,7 @@ class TrainingLocalLoaderFixtureRoutingTests(training_worker_routing.ModelTraini
     unit = "training-local-loader-fixture-unit"
     other_source = training_worker_routing.ModelTrainingWorkerRoutingTests.source
     minimum_cases = 81
+    command_timeout = 120
     producer = "dev-tools/scripts/qualification/tests/training-request-producer.ts"
 
     def test_missing_or_nonregular_worker_inputs_cannot_suppress_generic_coverage(self):

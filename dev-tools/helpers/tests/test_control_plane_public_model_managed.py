@@ -147,7 +147,7 @@ class ManagedModelVerificationTests(unittest.TestCase):
                 with self.assertRaises(Exception): guard.execute(self.root, {**check, **change})
 
     def test_source_routing_never_selects_actual_model_checks(self):
-        rows = {row['id']: row for row in catalog.plan(ROOT, list(catalog.PUBLIC_MODEL_MANAGED_SCOPE), ['control-plane'], self.source)['selected']}
+        rows = {row['id']: row for row in catalog.plan(ROOT, list(catalog.PUBLIC_MODEL_MANAGED_SCOPE), ["architecture"], self.source)['selected']}
         self.assertIn(guard.UNIT_ID, rows); self.assertIn('headless-managed-owned-training-unit', rows)
         self.assertNotIn('focused-tests', rows)
         self.assertIn('test_control_plane_public_model_managed.', rows['control-plane']['argv'])
@@ -156,12 +156,24 @@ class ManagedModelVerificationTests(unittest.TestCase):
             actual = {row['id']: row for row in catalog.plan(ROOT, [], [identity], self.source)['selected']}
             self.assertEqual(actual[identity]['argv'][-2:], [catalog.PUBLIC_MODEL_MANAGED_GUARD, str(number)])
         paths = list(catalog.PUBLIC_MODEL_MANAGED_SCOPE)
-        for changed, required in ((paths + ['modules/unknown.ts'], ['control-plane']),
-            ([catalog.PUBLIC_MODEL_MANAGED_GUARD], ['control-plane']), (paths, ['control-plane', 'focused-tests'])):
+        for changed, required in (
+            (paths + ['modules/unknown.ts'], ['control-plane']),
+            ([catalog.PUBLIC_MODEL_MANAGED_GUARD], ['control-plane']),
+            (paths, ['control-plane', 'focused-tests']),
+            (paths + ['modules/unknown.ts'], ('architecture',)),
+            ([catalog.PUBLIC_MODEL_MANAGED_GUARD], ('architecture',)),
+            (paths + ['modules/unknown.ts'], ['architecture']),
+            ([catalog.PUBLIC_MODEL_MANAGED_GUARD], ['architecture']),
+        ):
             fallback = {row['id']: row for row in catalog.plan(ROOT, changed, required, self.source)['selected']}
+            if 'control-plane' not in fallback:
+                self.assertNotIn('control-plane',required)
+                self.assertEqual(changed,[catalog.PUBLIC_MODEL_MANAGED_GUARD])
+                self.assertIn(guard.UNIT_ID,fallback)
+                continue
             self.assertNotIn('test_control_plane_public_model_managed.', fallback['control-plane']['argv'])
         with patch.object(catalog, '_automatic_files_available', return_value=False):
-            fallback = {row['id']: row for row in catalog.plan(ROOT, list(catalog.PUBLIC_MODEL_MANAGED_SCOPE), ['control-plane'], self.source)['selected']}
+            fallback = {row['id']: row for row in catalog.plan(ROOT, list(catalog.PUBLIC_MODEL_MANAGED_SCOPE), ["architecture"], self.source)['selected']}
             self.assertNotIn('test_control_plane_public_model_managed.', fallback['control-plane']['argv'])
 
     def test_retained_desktop_success_is_immutable_and_never_releases_its_charge(self):
@@ -210,7 +222,7 @@ class ManagedModelVerificationTests(unittest.TestCase):
         self.assertFalse(marker['physical_quota_asserted']); self.assertEqual(marker['prior_released_bytes'], 0)
 
     def test_fresh_approval_document_source_uses_original_lifetime_checks_without_models(self):
-        def select(paths, required=('control-plane',)):
+        def select(paths, required=("architecture",)):
             return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), self.source)['selected']}
         paths = list(catalog.MANAGED_PUBLIC_APPROVAL_SCOPE); rows = select(paths)
         self.assertIn('headless-managed-public-approval-unit', rows); self.assertIn('headless-managed-public-approval-types', rows)
@@ -218,9 +230,20 @@ class ManagedModelVerificationTests(unittest.TestCase):
         self.assertEqual(rows['headless-managed-public-approval-unit']['argv'][-3:], list(catalog.MANAGED_PUBLIC_APPROVAL_NODE_TESTS))
         self.assertIn('test_control_plane_public_model_managed.', rows['control-plane']['argv'])
         for number in range(1, 4): self.assertNotIn(guard.CHECK_PREFIX + str(number), rows)
-        for changed, required in ((paths + ['modules/unknown.ts'], ('control-plane',)),
-            ([catalog.MANAGED_PUBLIC_APPROVAL_CODE], ('control-plane',)), (paths, ('control-plane', 'focused-tests'))):
-            self.assertNotIn('test_control_plane_public_model_managed.', select(changed, required)['control-plane']['argv'])
+        for changed, required in (
+            (paths + ['modules/unknown.ts'], ('control-plane',)),
+            ([catalog.MANAGED_PUBLIC_APPROVAL_CODE], ('control-plane',)),
+            (paths, ('control-plane', 'focused-tests')),
+            (paths + ['modules/unknown.ts'], ('architecture',)),
+            ([catalog.MANAGED_PUBLIC_APPROVAL_CODE], ('architecture',)),
+        ):
+            selected=select(changed,required)
+            if 'control-plane' not in selected:
+                self.assertNotIn('control-plane',required)
+                self.assertEqual(changed,[catalog.MANAGED_PUBLIC_APPROVAL_CODE])
+                self.assertIn('headless-managed-public-approval-unit',selected)
+                continue
+            self.assertNotIn('test_control_plane_public_model_managed.', selected['control-plane']['argv'])
         with patch.object(catalog, '_automatic_files_available', return_value=False):
             self.assertNotIn('test_control_plane_public_model_managed.', select(paths)['control-plane']['argv'])
 

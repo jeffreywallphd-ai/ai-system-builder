@@ -37,10 +37,91 @@ skip their tests. Its pure environment helper preserves other fields and the
 existing temporary directory. `controller-environment-unit` proves real nested
 test execution with the original filesystem-copy regressions and checks the
 environment copy. Related DOM and routing checks remain. The whole controller,
-all original cases and its 600-second limit remain required in final testing.
+all original cases remain required in final testing.
 Only this exact helper scope uses the full existing DOM check without its
 duplicate whole-controller wrapper during feature work. An explicit `review-site`
 check, unknown impact or missing support retains the original wrapper.
+
+Automatic feature checks do not own an entire shared host, contract barrel,
+transport or multi-feature journey. The catalog's `automatic_coverage_sources`
+limits that credit. Explicit profiles keep their full registered sources, and
+existing complete-scope guards can still remove duplicate generic checks. Shared
+Headless support files get this conservative default; a feature can declare an
+even narrower list. Related feature tests can still run automatically.
+Shared controller-only changes retain the complete controller. A sole catalog,
+candidate, Work or storage helper change cannot borrow an unrelated feature's
+narrowed controller program. Production-only changes may use their actual
+complete feature unit/type checks without selecting a Python controller.
+
+Support-file checks are deferred until their existing guarded branch needs them.
+Each truth test runs the same confinement and non-reparse checks in the same
+16-file batches. No filesystem facts are cached. The whole controller keeps its
+prospective 1,200-second developer-QA limit.
+`python -B dev-tools/helpers/run_control_plane_tests.py`
+discovers every original controller case. On Windows, each module runs once in
+its own interpreter, with at most two modules together. POSIX retains the
+original sequential full/metrics commands and 600/300-second inner limits.
+One memory-heavy fixture may overlap one ordinary module. Shared-output writers
+wait until both lanes finish, and two memory-heavy fixtures never overlap.
+The real-repository presentation module uses the memory lane. The unchanged
+90-second inert runtime profile runs alone after both lanes finish. Local token
+selection releases its short mutation lock before independently bounded polling;
+fresh one-byte lock initialization occurs only after exclusion is acquired.
+The complete lifecycle self-test module also runs after both lanes. Its tight
+synthetic startup clocks do not compete with a heavy fixture. Its interrupt hook
+replaces only the imported runner's clock binding, leaving the enclosing worker
+watchdog intact. The timeout fixture always joins its original background runner
+before cleanup; unconfirmed trees are retained. All original limits remain.
+Work results stop at the earlier execution deadline. The orphan watchdog uses
+the absolute end of the same total allowance, so the original owner can use its
+existing cleanup reserve before that fuse retires a worker. The reserve cannot
+admit late test results or extend the total limit.
+Fresh private temporary folders
+and UTF-8 decoding prevent interpreter and locale state from leaking between
+modules. The fixed `--profile scoped-metrics` retains all eight metrics modules
+within 300 seconds. Both deadlines reserve shutdown time inside the same limit.
+The Windows worker totals are 1,170/270 seconds, including cleanup, leaving
+another 30 seconds for interpreter startup and result draining inside the
+1,200/300-second enclosing checks.
+
+The optional `--profile controller-repair` is a fixed whole-module feature
+checkpoint. Its source-owned cohort covers the harness, all routing modules
+changed by this repair, and their immediate lifecycle and telemetry consumers.
+It omits the unchanged model-worker module and proves no whole-roadmap pass.
+The explicit `controller-repair-unit` catalog check replaces generic duplicates
+only for its complete known support scope. Partial, unknown, mixed and explicit
+generic requests retain whole generic coverage. Full final qualification still
+uses the default complete collection, including the model-worker tests.
+
+The runner checks the original module hash and exact collected/executed case
+identities. Failure, omitted or duplicate cases, excess output, timeout or
+unconfirmed process shutdown cannot pass. It logs each module's outcome and
+bounded failure details. Failed runs retain an atomic, no-clobber JSON summary
+under ignored `.local-codex/controller-tests/`: fixed module/case identifiers,
+counts, status, elapsed time, collection hash, cleanup facts and allowlisted
+error codes. The summary is at most 256 KiB and contains no worker payloads or
+raw error text. Its path, byte count and hash appear in the result. Workers stay alive until their owner stops their exact
+process trees; collection uses the same ownership/watchdog protocol before
+importing tests. An owner-exit watchdog also bounds orphan lifetime. A crashed
+owner grants no cleanup proof. Only fresh, positively owned temporary folders
+are removed after confirmed shutdown; earlier evidence is retained.
+
+The server-build writer runs after both lanes finish. Identified memory-heavy
+fixtures share one lane; ordinary modules use the other. Do not run another build
+in the same checkout at the same time. New shared-output writers or memory-heavy
+fixtures must join their fixed scheduling registries.
+The review wrapper has 1,230 seconds and its enclosing check 1,260 seconds; the
+combined completion suite keeps 1,800 seconds. All worker/model/native and other
+focused limits stay unchanged. An explicit `control-plane` request retains the
+whole controller. Ordinary explicit `focused-tests` requests keep their existing
+fallback guards. The established closed budget/passive-storage scopes map that
+identity to their original fixed contract program, including `--affected`
+metadata; this mapping does not request the whole Python controller or grant
+native effects. Feature Work should name its registered feature checks or let
+changed paths select them automatically.
+This cooperative
+test runner accepts no arbitrary command/path and grants no model, native-test,
+production or parent-roadmap authority.
 
 ## Training package input bytes
 

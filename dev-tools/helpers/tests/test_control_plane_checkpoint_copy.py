@@ -69,13 +69,20 @@ class CheckpointCopyRoutingTests(unittest.TestCase):
         expected = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
             "-k", "test_control_plane_checkpoint_copy.", "-k", "test_control_plane_focused."]
         for scope in (core, core + owners, *[core + (name,) for name in owners]):
-            rows = self.selected(scope, ("control-plane",))
+            rows = self.selected(scope, ("architecture",))
             self.assertEqual(rows["control-plane"]["argv"], expected)
-            self.assertEqual(rows["control-plane"]["timeout"], 600)
+            self.assertEqual(rows["control-plane"]["timeout"], 1200)
         default = next(row["argv"] for row in catalog.definitions(self.root) if row["id"] == "control-plane")
-        for scope, required in (((), ("control-plane",)), (core[:-1], ("control-plane",)),
-                (core[1:], ("control-plane",)), (core + owners + ("docs/unknown.md",), ("control-plane",)),
-                (core + owners, ("control-plane", "focused-tests"))):
+        for scope, required in (
+            ((), ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            (core[1:], ('control-plane',)),
+            (core + owners + ('docs/unknown.md',), ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture',)),
+            (core[1:], ('architecture',)),
+            (core + owners + ('docs/unknown.md',), ('architecture',)),
+        ):
             self.assertEqual(self.selected(scope, required)["control-plane"]["argv"], default)
 
     def test_missing_support_keeps_the_full_controller(self):
@@ -87,6 +94,14 @@ class CheckpointCopyRoutingTests(unittest.TestCase):
             with self.subTest(missing=missing), patch.object(catalog, "_automatic_files_available", side_effect=available):
                 rows = self.selected(catalog.CHECKPOINT_COPY_SCOPE + catalog.CHECKPOINT_COPY_OWNER_SCOPE, ("control-plane",))
                 self.assertEqual(rows["control-plane"]["argv"], default)
+
+        for missing in catalog.CHECKPOINT_COPY_REQUIRED:
+
+            def available(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
+                rows = self.selected(catalog.CHECKPOINT_COPY_SCOPE + catalog.CHECKPOINT_COPY_OWNER_SCOPE, ('architecture',))
+                self.assertEqual(rows['control-plane']['argv'], default)
 
     def test_existing_focused_suite_and_its_runner_are_independent_mandatory_support(self):
         # Name these independently of REQUIRED, so omitting either from that
@@ -115,6 +130,24 @@ class CheckpointCopyRoutingTests(unittest.TestCase):
                         self.assertNotIn(self.types, rows)
                     if directory: target.rmdir()
                 target.write_text("# Presence only.\n")
+
+            for name in related:
+                target = root / name
+                target.unlink()
+                for directory in (False, True):
+                    if directory:
+                        target.mkdir()
+                    if directory and Path(name).parent.as_posix() == 'dev-tools/helpers/tests':
+                        with self.assertRaises(OSError):
+                            self.selected(catalog.CHECKPOINT_COPY_SCOPE, ('architecture',), root=root)
+                    else:
+                        rows = self.selected(catalog.CHECKPOINT_COPY_SCOPE, ('architecture',), root=root)
+                        self.assertEqual(rows['control-plane']['argv'], default, name)
+                        self.assertNotIn(self.unit, rows)
+                        self.assertNotIn(self.types, rows)
+                    if directory:
+                        target.rmdir()
+                target.write_text('# Presence only.\n')
 
     def test_registered_command_executes_the_real_filesystem_regressions(self):
         row = self.selected([catalog.CHECKPOINT_COPY_OWNER_SCOPE[0]])[self.unit]

@@ -21,7 +21,7 @@ class ManagedTrainingPublicRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(requested), "a" * 64)["selected"]}
 
     def test_real_root_authenticated_sdk_and_original_compatibility_are_executed(self):
-        rows = self.select(catalog.TRAINING_PUBLIC_MANAGED_SCOPE)
+        rows = self.select(catalog.TRAINING_PUBLIC_MANAGED_SCOPE, ("architecture", "headless-training-public-managed-unit"))
         for name in ("headless-training-public-managed-unit", "headless-training-public-managed-ui", "headless-training-public-managed-types"):
             self.assertIn(name, rows)
         for path in catalog.TRAINING_PUBLIC_MANAGED_NODE_TESTS:

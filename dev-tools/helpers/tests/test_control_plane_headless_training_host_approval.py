@@ -21,7 +21,7 @@ class TrainingHostApprovalRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(root or self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_exact_fixture_selects_real_host_storage_compatibility_strict_and_server_build(self):
-        rows = self.select([self.test_file, *catalog.TRAINING_HOST_REVIEW_CODE])
+        rows = self.select([self.test_file, *catalog.TRAINING_HOST_REVIEW_CODE], required=("architecture", *self.profiles))
         for name in self.profiles:
             self.assertIn(name, rows)
         for path in catalog.TRAINING_HOST_REVIEW_TESTS:
@@ -119,7 +119,7 @@ class TrainingHostApprovalRoutingTests(unittest.TestCase):
             self.assertNotIn("-k", self.select(paths, required=required)["control-plane"]["argv"])
 
     def test_original_scope_binding_executes_both_host_and_bridge_coverage_with_conservative_fallback(self):
-        rows = self.select(catalog.TRAINING_READER_SCOPE_BINDING)
+        rows = self.select(catalog.TRAINING_READER_SCOPE_BINDING, required=("architecture", *self.profiles, "headless-training-execution-unit"))
         for name in (*self.profiles, "headless-training-execution-unit", "headless-training-execution-types"):
             self.assertIn(name, rows)
         self.assertIn("test_control_plane_headless_training_trial.", rows["control-plane"]["argv"])

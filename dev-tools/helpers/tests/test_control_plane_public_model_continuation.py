@@ -118,7 +118,7 @@ class PublicModelContinuationTests(unittest.TestCase):
                     with self.assertRaises(Exception): guard.reviewed_fix(state, manager, authorization, self.source, 2)
 
     def test_routing_is_source_only_and_unknown_partial_explicit_or_missing_keeps_fallback(self):
-        def select(paths, required=("control-plane",)):
+        def select(paths, required=("architecture",)):
             return {c["id"]: c for c in catalog.plan(ROOT, paths, list(required), self.source)["selected"]}
         paths = list(catalog.PUBLIC_MODEL_CONTINUATION_SCOPE)
         rows = select(paths)
@@ -128,9 +128,20 @@ class PublicModelContinuationTests(unittest.TestCase):
             self.assertNotIn(guard.CHECK_PREFIX + str(number), rows)
             actual = select([], (guard.CHECK_PREFIX + str(number),))
             self.assertEqual(actual[guard.CHECK_PREFIX + str(number)]["argv"][-2:], [catalog.PUBLIC_MODEL_CONTINUATION_GUARD, str(number)])
-        for changed, required in ((paths + ["modules/unknown.ts"], ("control-plane",)),
-            ([catalog.PUBLIC_MODEL_CONTINUATION_GUARD], ("control-plane",)), (paths, ("control-plane", "focused-tests"))):
-            self.assertNotIn("test_control_plane_public_model_continuation.", select(changed, required)["control-plane"]["argv"])
+        for changed, required in (
+            (paths + ['modules/unknown.ts'], ('control-plane',)),
+            ([catalog.PUBLIC_MODEL_CONTINUATION_GUARD], ('control-plane',)),
+            (paths, ('control-plane', 'focused-tests')),
+            (paths + ['modules/unknown.ts'], ('architecture',)),
+            ([catalog.PUBLIC_MODEL_CONTINUATION_GUARD], ('architecture',)),
+        ):
+            selected=select(changed,required)
+            if 'control-plane' not in selected:
+                self.assertNotIn('control-plane',required)
+                self.assertEqual(changed,[catalog.PUBLIC_MODEL_CONTINUATION_GUARD])
+                self.assertIn(guard.UNIT_ID,selected)
+                continue
+            self.assertNotIn("test_control_plane_public_model_continuation.", selected["control-plane"]["argv"])
         with patch.object(catalog, "_automatic_files_available", return_value=False):
             self.assertNotIn("test_control_plane_public_model_continuation.", select(paths)["control-plane"]["argv"])
 

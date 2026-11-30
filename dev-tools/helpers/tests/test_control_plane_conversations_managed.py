@@ -19,7 +19,7 @@ class ManagedConversationRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(requested), "a" * 64)["selected"]}
 
     def test_original_port_root_transports_types_and_server_build_are_executed(self):
-        rows = self.select(catalog.MANAGED_CONVERSATION_SCOPE)
+        rows = self.select(catalog.MANAGED_CONVERSATION_SCOPE, ("architecture", "headless-managed-conversation-unit"))
         for name in ("unit", "root-runtime", "types", "mcp-types", "server-build"):
             self.assertIn("headless-managed-conversation-" + name, rows)
         for path in catalog.MANAGED_CONVERSATION_NODE_TESTS:

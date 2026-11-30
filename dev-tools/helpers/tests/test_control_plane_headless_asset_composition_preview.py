@@ -13,7 +13,7 @@ class HeadlessAssetCompositionPreviewRoutingTests(unittest.TestCase):
         return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_known_scope_runs_whole_feature_and_original_rules_with_strict_types(self):
-        rows = self.selected(list(catalog.ASSET_COMPOSITION_PREVIEW_SCOPE))
+        rows = self.selected(list(catalog.ASSET_COMPOSITION_PREVIEW_SCOPE), ("architecture",))
         self.assertNotIn('focused-tests', rows)
         self.assertEqual(rows['headless-asset-composition-preview-unit']['argv'][-6:], list(catalog.ASSET_COMPOSITION_PREVIEW_TESTS))
         self.assertIn('--strict', rows['headless-asset-composition-preview-types']['argv'])

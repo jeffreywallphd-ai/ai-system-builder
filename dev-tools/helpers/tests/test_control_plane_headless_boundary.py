@@ -140,7 +140,9 @@ class HeadlessReadRoutingTests(unittest.TestCase):
     def test_owned_provider_and_contract_use_the_exact_check(self):
         host_test = "modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts"
         checks = self.plan([host_test, "modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts"])
-        self.assertEqual(set(checks), {"headless-desktop-read-provider", "architecture"})
+        # Shared readers now also require the feature regressions they compose.
+        self.assertTrue({"headless-desktop-read-provider", "architecture"} <= set(checks))
+        self.assertNotIn("focused-tests", checks)
         self.assertEqual(checks["headless-desktop-read-provider"]["argv"], [
             "node", "--import", "tsx", "--test", "--", host_test,
             "modules/contracts/headless/tests/headless-read-request.unit.test.ts",
@@ -180,7 +182,10 @@ class HeadlessReadRoutingTests(unittest.TestCase):
 
     def test_mcp_checks_are_exact_and_preserve_other_transport_coverage(self):
         mcp = "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"
-        self.assertEqual(set(self.plan([mcp])), {"architecture", "headless-desktop-pinned-mcp"})
+        # Keep the original transport owner while allowing related feature checks.
+        checks = self.plan([mcp])
+        self.assertTrue({"architecture", "headless-desktop-pinned-mcp"} <= set(checks))
+        self.assertNotIn("focused-tests", checks)
         other = "modules/adapters/transport/headless-loopback/other-source.ts"
         self.assertIn("focused-tests", self.plan([mcp, other], "headless-desktop-activation"))
         barrel = "modules/contracts/headless/index.ts"

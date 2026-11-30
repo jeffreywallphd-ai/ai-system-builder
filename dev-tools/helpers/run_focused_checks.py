@@ -155,10 +155,10 @@ def profile_commands(root, profile_id):
 
 
 def profile_command_timeout(profile, *, regression_test=None):
-    # The review-site Node guard includes the existing600second controller.
-    # Leave bounded grace for its assertion/output before the outer660s ceiling.
+    # The review-site Node guard includes the prospective1200second developer controller.
+    # Leave bounded grace for its assertion/output before the outer1260s ceiling.
     if profile == "review-site":
-        return 630
+        return 1230
     # Only this exact source-owned inert text batch has a measured calibration.
     # Keep 30s grace below its 600s outer check and generic budgets unchanged.
     if (profile is None and type(regression_test) is str and

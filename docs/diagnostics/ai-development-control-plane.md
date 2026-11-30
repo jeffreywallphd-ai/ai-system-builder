@@ -1,3 +1,84 @@
+## Complete controller qualification
+
+The default `control-plane` check and the standard Node controller wrapper use
+`python -B dev-tools/helpers/run_control_plane_tests.py`. The fixed
+`--profile scoped-metrics` runs the existing eight complete metrics modules.
+On Windows, each original module runs once in a fresh Python process, at most
+two at a time. POSIX keeps the original sequential full/metrics commands and
+their 600/300-second inner bounds; no new POSIX subtree-retirement claim is made.
+Module source hashes and exact discovered/executed identities prevent silent
+omissions, duplicate execution or a successful result from a different source.
+Ordinary skips remain visible and do not become qualification for skipped work.
+
+The full developer-QA and metrics outer limits are 1,200 and 300 seconds.
+The Windows worker totals are 1,170/270 seconds including cleanup, with a further
+30 seconds for startup/result draining inside the 1,200/300-second outer checks.
+Output is bounded, failure tails are reported, and timeout, missing results,
+output overflow or unconfirmed shutdown cannot pass. Each worker has a
+fresh temporary root and UTF-8 environment. The owner stops only its own process
+trees. A watchdog bounds worker lifetime after owner exit but grants no cleanup
+proof. Cleanup removes only newly created test directories after confirmed
+shutdown; it never sweeps retained evidence or model/runtime files.
+
+The known server-build writer runs after both worker lanes finish. One identified
+high-memory inert runtime fixture may overlap one ordinary conflict-free module;
+two high-memory fixtures never overlap. Keep other builds in that checkout
+separate; new shared-output writers and high-memory fixtures must enter their
+fixed scheduling registries. The unchanged inert runtime profile and lifecycle
+self-test module run only after both lanes finish; the runtime profile retains
+its 90-second nested bound. Real-repository presentation uses the memory lane.
+The lifecycle interrupt fixture replaces a local clock binding without
+changing the enclosing worker watchdog. Its timeout fixture joins the original
+background runner before cleanup and retains unconfirmed fresh storage. All
+startup, task and cleanup bounds stay unchanged. Work acceptance ends at the
+earlier execution deadline; the orphan fuse uses the absolute end of the same
+total allowance. This leaves the existing cleanup reserve to the original owner
+without accepting late results or extending the total limit. Concurrent usage-startup tests
+report only bounded states, reason codes and counts on failure; the original
+0.2-second selection-lock and two-second capture limits remain in force. The
+selection lock covers its atomic configuration update, then releases before
+numeric polling uses its own store lock. Fresh lock-byte initialization happens
+only after exclusion is acquired, using the original open handle's size. It
+does not repair or truncate malformed old lock files.
+Failed runs retain an atomic, no-clobber summary
+under ignored `.local-codex/controller-tests/`, limited to 256 KiB. It records
+fixed module/case identifiers, counts, stages, timing, collection hash, cleanup
+facts and allowlisted error codes, without raw error text or worker payloads.
+The result supplies the summary's path, byte count and SHA-256. Confirmed cleanup
+still removes only fresh fixture trees; the small failure summary remains.
+This is a cooperative repository test boundary, not native/model execution
+authority or a sandbox for untrusted commands. The public CLI accepts fixed
+profiles only. The optional `controller-repair` profile executes its source-owned
+whole-module cohort: changed routing modules plus directly affected harness,
+lifecycle and telemetry consumers. It excludes the unchanged model-worker module
+only from this feature checkpoint. The explicit `controller-repair-unit` check
+can remove duplicates only for its complete known scope and regular support.
+Unknown, partial, mixed and explicit generic requests retain their fallback.
+This checkpoint cannot qualify a roadmap; final combined coverage still executes
+the default entire controller, including the model-worker module. Collection
+publishes its manifest atomically and remains owned until confirmed retirement;
+the same watchdog protects collection imports and module execution. Exceptional
+collection and management paths also preserve bounded structured stage/error
+diagnostics without raw payloads or a cleanup assertion.
+Exact controller-repair scopes may remove duplicate generic and
+review-site wrappers only when the entire controller plus DOM check is selected
+and original support files exist. Unknown or explicitly requested generic impact
+keeps its fallback. Shared host/barrel support never becomes complete automatic
+feature ownership; explicit profiles retain their full registered scope. An
+explicit `control-plane` request keeps the whole controller after every
+feature-routing branch. Ordinary explicit `focused-tests` requests retain their
+existing generic-fallback guards. The established closed budget/passive-storage
+scopes retain their original fixed-program `focused-tests` mapping and
+`--affected` metadata; this does not request a whole Python controller or grant
+native effects. Feature Work should use the
+actual registered feature IDs or automatic changed-path selection instead.
+The fixed support-registry source and link files automatically select their
+controller owner; an explicit whole-controller request stays whole there too.
+The nested review wrapper has 1,230 seconds and its enclosing check 1,260 seconds;
+the combined completion gate stays at 1,800 seconds. The earlier 600-second
+partial attempt stays failed. These are pure developer-QA bounds, not changed
+worker/model/native limits or permission for physical effects.
+
 ## Focused private asset plan preparation
 
 `headless-asset-plan-change-unit` executes the complete closed-intent and passive

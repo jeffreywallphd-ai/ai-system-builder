@@ -36,7 +36,7 @@ class TrainingStepRoutingTests(unittest.TestCase):
             "--target", "ES2021", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM", self.source, self.test])
         self.assertNotIn("focused-tests", rows)
         self.assertNotIn("completion-all", rows)
-        paired = self.selected([self.test, self.source, "modules/adapters/persistence/system-builder/README.md"])
+        paired = self.selected([self.test, self.source, "modules/adapters/persistence/system-builder/README.md"], ("architecture", self.unit, self.types))
         self.assertNotIn("focused-tests", paired)
 
     def test_shared_source_alone_and_unknown_or_explicit_generic_impact_stay_conservative(self):

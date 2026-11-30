@@ -16,7 +16,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(ROOT, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_selects_only_inert_preparation_and_original_regressions(self):
-        rows = self.plan(catalog.PUBLIC_TEXT_HOST_SCOPE)
+        rows = self.plan(catalog.PUBLIC_TEXT_HOST_SCOPE, ("architecture",))
         self.assertEqual(rows["headless-public-text-host-fixture-unit"]["argv"][-2:], [catalog.PUBLIC_TEXT_HOST_TEST, catalog.PUBLIC_TEXT_SAVED_LINEAGE_TEST])
         self.assertIn("headless-public-text-host-fixture-types", rows)
         self.assertIn("headless-managed-conversation-unit", rows)
@@ -43,7 +43,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
 
     def test_exact_owner_startup_fix_keeps_inert_checks_and_explicit_root_regression(self):
         rows = self.plan(catalog.PUBLIC_TEXT_HOST_STARTUP_SCOPE,
-            ("control-plane", "headless-managed-conversation-root-runtime"))
+            ("architecture", "headless-managed-conversation-root-runtime"))
         for name in ("headless-public-text-host-fixture-unit", "headless-public-text-host-fixture-types",
                 "headless-managed-conversation-root-runtime"):
             self.assertIn(name, rows)
@@ -78,7 +78,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
         self.assertNotIn("headless-public-text-host-fixture-unit", self.plan([]))
 
     def test_complete_correction_scope_is_inert_and_final_support_batch_is_mandatory(self):
-        rows = self.plan(catalog.PUBLIC_TEXT_CORRECTION_SCOPE)
+        rows = self.plan(catalog.PUBLIC_TEXT_CORRECTION_SCOPE, ("architecture",))
         self.assertIn("headless-public-text-host-fixture-unit", rows)
         self.assertIn("headless-public-text-host-fixture-types", rows)
         self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
@@ -93,7 +93,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
             seen.append(files)
             return False if last in files else original(root, check)
         with patch.object(catalog, "_automatic_files_available", side_effect=available):
-            denied = self.plan(catalog.PUBLIC_TEXT_CORRECTION_SCOPE)
+            denied = self.plan(catalog.PUBLIC_TEXT_CORRECTION_SCOPE, ("architecture",))
         self.assertIn(catalog.PUBLIC_TEXT_HOST_REQUIRED[:16], seen)
         self.assertIn(catalog.PUBLIC_TEXT_HOST_REQUIRED[16:], seen)
         self.assertNotIn("headless-public-text-host-fixture-unit", denied)
@@ -101,7 +101,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
         self.assertIn("focused-tests", denied)
 
     def test_saved_lineage_source_scope_selects_original_producer_regression_without_actual_effects(self):
-        rows = self.plan(catalog.PUBLIC_TEXT_SAVED_LINEAGE_SCOPE)
+        rows = self.plan(catalog.PUBLIC_TEXT_SAVED_LINEAGE_SCOPE, ("architecture",))
         self.assertIn(catalog.PUBLIC_TEXT_SAVED_LINEAGE_TEST, rows["headless-public-text-host-fixture-unit"]["argv"])
         self.assertIn(catalog.PUBLIC_TEXT_SAVED_LINEAGE_TEST, rows["headless-public-text-host-fixture-types"]["argv"])
         self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
@@ -112,7 +112,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
 
     def test_lineage_ticket_scope_is_inert_complete_and_cannot_broaden_narrowing(self):
         scope = catalog.PUBLIC_TEXT_LINEAGE_CORRECTION_SCOPE
-        rows = self.plan(scope)
+        rows = self.plan(scope, ("architecture",))
         for name in ("headless-public-text-host-fixture-unit", "headless-public-text-host-fixture-types"):
             self.assertIn(name, rows)
         self.assertNotIn("headless-public-text-desktop-lineage", rows)
@@ -126,7 +126,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
             seen.append(files)
             return False if final in files else original(root, check)
         with patch.object(catalog, "_automatic_files_available", side_effect=available):
-            denied = self.plan(scope)
+            denied = self.plan(scope, ("architecture",))
         self.assertIn(catalog.PUBLIC_TEXT_HOST_REQUIRED[:16], seen)
         self.assertIn(catalog.PUBLIC_TEXT_HOST_REQUIRED[16:], seen)
         self.assertNotIn("headless-public-text-host-fixture-unit", denied)

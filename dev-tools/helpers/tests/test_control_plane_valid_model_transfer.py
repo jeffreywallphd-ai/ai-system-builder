@@ -16,7 +16,7 @@ class ValidModelTransferRoutingTests(unittest.TestCase):
         return {row['id']: row for row in catalog.plan(ROOT, list(paths), list(required), 'a' * 64)['selected']}
 
     def test_complete_scope_runs_original_related_modules_without_a_model_or_generic_loop(self):
-        rows = self.plan(catalog.VALID_MODEL_TRANSFER_INPUT_SCOPE)
+        rows = self.plan(catalog.VALID_MODEL_TRANSFER_INPUT_SCOPE, ("architecture",))
         check = rows['headless-valid-model-transfer-inputs-unit']
         self.assertEqual(check['argv'][2:], ['-m', 'unittest',
             'modules.adapters.runtime.python.worker.tests.test_model_source_valid_tiny_fixture',
@@ -61,7 +61,7 @@ class ValidModelTransferRoutingTests(unittest.TestCase):
         self.assertNotIn('headless-valid-public-download-journeys', rows)
 
     def test_public_valid_fixture_preparation_selects_inert_coverage_and_legacy_regression_only(self):
-        rows = self.plan(catalog.VALID_PUBLIC_DOWNLOAD_SCOPE)
+        rows = self.plan(catalog.VALID_PUBLIC_DOWNLOAD_SCOPE, ("architecture",))
         self.assertIn('headless-valid-public-download-inputs-unit', rows)
         self.assertIn('headless-valid-public-download-inputs-types', rows)
         self.assertIn('headless-public-model-download-journeys', rows)

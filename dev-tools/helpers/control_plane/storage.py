@@ -118,9 +118,6 @@ def exclusive_lock(path: Path, timeout_seconds: float = 5.0) -> Iterator[None]:
     deadline = time.monotonic() + timeout_seconds
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as stream:
-        if path.stat().st_size == 0:
-            stream.write(b"\0")
-            stream.flush()
         acquired = False
         while not acquired:
             try:
@@ -137,6 +134,11 @@ def exclusive_lock(path: Path, timeout_seconds: float = 5.0) -> Iterator[None]:
                     raise ControlError("state.lock-contended", "Another mutation owns the local lock.", {}, ["Retry after the current mutation finishes."])
                 time.sleep(0.025)
         try:
+            # Both first-use openers may observe an empty file. Initialize only
+            # while owning the lock, or append mode can publish two lock bytes.
+            if os.fstat(stream.fileno()).st_size == 0:
+                stream.write(b"\0")
+                stream.flush()
             yield
         finally:
             stream.seek(0)

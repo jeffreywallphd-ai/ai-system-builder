@@ -363,7 +363,6 @@ def _enable_locked(root: Path, *, thread_ids, destination=None, counter_epoch=No
     payload = usage._encoded(config)
     _need(len(payload) <= usage_capture.MAX_CONFIG_BYTES, "local-capture.config-cap")
     atomic_write(path, payload)
-    return poll(root, at=at)
 
 
 def enable(root: Path, *, thread_ids, destination=None, counter_epoch=None, at=None):
@@ -382,7 +381,11 @@ def enable(root: Path, *, thread_ids, destination=None, counter_epoch=None, at=N
     with exclusive_lock(lock, timeout_seconds=0.2):
         _regular(lock)
         _need(lock.stat().st_size == 1, "local-capture.lock-cap")
-        return _enable_locked(root, thread_ids=thread_ids, destination=destination, counter_epoch=counter_epoch, at=at)
+        _enable_locked(root, thread_ids=thread_ids, destination=destination, counter_epoch=counter_epoch, at=at)
+    # Selection mutation is complete. Numeric polling has its own storage lock
+    # and time bound; holding the short selection lock across it rejects other
+    # concurrently authorized additions without protecting any extra mutation.
+    return poll(root, at=at)
 
 
 def session_start(root: Path, *, session=None, at=None):

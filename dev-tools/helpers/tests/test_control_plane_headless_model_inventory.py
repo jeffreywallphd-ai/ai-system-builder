@@ -35,7 +35,7 @@ class HeadlessModelInventoryRoutingTests(unittest.TestCase):
                  "modules/hosts/desktop/composition/composeDesktopHost.ts",
                  "modules/hosts/server/composition/composeServerHost.ts",
                  "modules/hosts/README.md"]
-        self.assertNotIn("focused-tests", self.selected(paths))
+        self.assertIn("focused-tests", self.selected(paths))
         selected = self.selected(paths, ("headless-desktop-read-provider", "managed-headless-agent-server"))
         self.assertIn("headless-desktop-read-provider", selected)
         self.assertIn("managed-headless-agent-server", selected)

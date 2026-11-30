@@ -15,7 +15,7 @@ class TrainingResourceSettingsRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_executes_settings_policy_shared_ui_and_types_without_models(self):
-        rows = self.select(catalog.TRAINING_RESOURCE_SETTINGS_SCOPE)
+        rows = self.select(catalog.TRAINING_RESOURCE_SETTINGS_SCOPE, ("architecture", "headless-training-resource-settings-unit"))
         for name in ("headless-training-resource-settings-unit", "headless-training-resource-settings-types", "headless-training-resource-settings-ui"):
             self.assertIn(name, rows)
         for index in (3, 5, 7, 9, 10, 11):

@@ -16,7 +16,7 @@ class ModelWindowJourneyRoutingTests(unittest.TestCase):
 
     def test_complete_sources_select_cleanup_types_and_the_fixed_single_case_driver(self):
         for source in catalog.MODEL_WINDOW_JOURNEY_REQUIRED:
-            checks = self.select([source])
+            checks = self.select([source], ("architecture", "headless-model-window-profile-unit"))
             for name in ("headless-model-window-profile-unit", "headless-model-window-profile-types", "headless-model-window-desktop-journey"):
                 self.assertIn(name, checks)
             self.assertNotIn("focused-tests", checks)
@@ -28,7 +28,7 @@ class ModelWindowJourneyRoutingTests(unittest.TestCase):
             self.assertIn("--strict", checks["headless-model-window-profile-types"]["argv"])
 
     def test_controller_narrowing_never_borrows_unknown_or_explicit_generic_impact(self):
-        checks = self.select(catalog.MODEL_WINDOW_JOURNEY_SCOPE)
+        checks = self.select(catalog.MODEL_WINDOW_JOURNEY_SCOPE, ("architecture", "headless-model-window-profile-unit"))
         self.assertIn("-k", checks["control-plane"]["argv"])
         self.assertNotIn("focused-tests", checks)
         mixed = self.select([*catalog.MODEL_WINDOW_JOURNEY_SCOPE, "modules/ui/shared/unknown.tsx"])

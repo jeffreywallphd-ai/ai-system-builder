@@ -15,7 +15,7 @@ class DesktopTrainingPublicRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(self.root, list(paths), list(requested), "a" * 64)["selected"]}
 
     def test_public_scope_selects_real_root_sdk_contracts_and_original_compatibility(self):
-        rows = self.select(catalog.TRAINING_PUBLIC_DESKTOP_SCOPE)
+        rows = self.select(catalog.TRAINING_PUBLIC_DESKTOP_SCOPE, ("architecture", "headless-training-public-desktop-unit"))
         for name in ("headless-training-public-desktop-unit", "headless-training-public-desktop-ui", "headless-training-public-desktop-types"):
             self.assertIn(name, rows)
         for path in catalog.TRAINING_PUBLIC_DESKTOP_NODE_TESTS:

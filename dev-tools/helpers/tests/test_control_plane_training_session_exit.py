@@ -62,21 +62,41 @@ class TrainingSessionExitRoutingTests(unittest.TestCase):
         expected = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
             *[part for name in catalog.TRAINING_SESSION_EXIT_CONTROLLER_FILTERS for part in ("-k", name)]]
         for scope in (core, core+owners, *[core+(name,) for name in owners]):
-            row = self.selected(scope, ("control-plane",))["control-plane"]
-            self.assertEqual(row["argv"], expected); self.assertEqual(row["timeout"], 600)
-        rows = self.selected(core+owners, ("control-plane", "headless-training-runtime-unit", "headless-training-runtime-worker-unit", "headless-training-exit-barrier-unit"))
+            row = self.selected(scope, ("architecture",))["control-plane"]
+            self.assertEqual(row["argv"], expected); self.assertEqual(row["timeout"], 1200)
+        rows = self.selected(core+owners, ("architecture", "headless-training-runtime-unit", "headless-training-runtime-worker-unit", "headless-training-exit-barrier-unit"))
         self.assertNotIn("focused-tests", rows)
         default = next(row["argv"] for row in catalog.definitions(self.root) if row["id"] == "control-plane")
-        for scope, required in (((), ("control-plane",)), (core[:-1], ("control-plane",)),
-            ((owners[0],), ("control-plane",)), (core+owners+("docs/unknown.md",), ("control-plane",)),
-            (core+owners, ("control-plane", "focused-tests"))):
-            self.assertEqual(self.selected(scope, required)["control-plane"]["argv"], default)
+        for scope, required in (
+            ((), ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            ((owners[0],), ('control-plane',)),
+            (core + owners + ('docs/unknown.md',), ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture', 'headless-training-runtime-unit', 'headless-training-runtime-worker-unit', 'headless-training-exit-barrier-unit')),
+            ((owners[0],), ('architecture', 'headless-training-runtime-unit', 'headless-training-runtime-worker-unit', 'headless-training-exit-barrier-unit')),
+            (core + owners + ('docs/unknown.md',), ('architecture', 'headless-training-runtime-unit', 'headless-training-runtime-worker-unit', 'headless-training-exit-barrier-unit')),
+        ):
+            case_rows = self.selected(scope, required)
+            if 'control-plane' not in case_rows:
+                self.assertNotIn('control-plane', required)
+                self.assertEqual(tuple(scope), (owners[0],))
+                self.assertIn(self.check, case_rows)
+            else:
+                self.assertEqual(case_rows['control-plane']['argv'], default)
         original = catalog._automatic_files_available
         for missing in self.support():
             def available(root, check):
                 return False if missing in check.get("automatic_required_files", ()) else original(root, check)
             with self.subTest(missing=missing), patch.object(catalog, "_automatic_files_available", side_effect=available):
                 self.assertEqual(self.selected(core+owners, ("control-plane",))["control-plane"]["argv"], default)
+
+        for missing in self.support():
+
+            def available(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
+                self.assertEqual(self.selected(core + owners, ('architecture', 'headless-training-runtime-unit', 'headless-training-runtime-worker-unit', 'headless-training-exit-barrier-unit'))['control-plane']['argv'], default)
 
     def test_registered_command_executes_genuine_local_proof_and_legacy_compatibility(self):
         command = self.selected([self.target])[self.check]["argv"]

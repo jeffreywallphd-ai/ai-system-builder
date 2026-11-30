@@ -18,7 +18,7 @@ class ManagedWorkflowReadRoutingTests(unittest.TestCase):
 
     def test_component_sources_select_units_types_and_actual_server_build_without_models(self):
         for source in catalog.MANAGED_WORKFLOW_READ_REQUIRED[:2]:
-            checks = self.select([source])
+            checks = self.select([source], ("architecture", "managed-workflow-read-unit", "managed-workflow-read-types", "managed-workflow-read-server-build"))
             for name in ("managed-workflow-read-unit", "managed-workflow-read-types", "managed-workflow-read-server-build"):
                 self.assertIn(name, checks)
             self.assertNotIn("focused-tests", checks)
@@ -29,7 +29,7 @@ class ManagedWorkflowReadRoutingTests(unittest.TestCase):
             self.assertEqual(checks["managed-workflow-read-server-build"]["argv"][-2:], ["-p", "apps/server/tsconfig.json"])
 
     def test_exact_controller_scope_is_focused_and_unknown_or_requested_fallback_is_preserved(self):
-        checks = self.select(catalog.MANAGED_WORKFLOW_READ_SCOPE)
+        checks = self.select(catalog.MANAGED_WORKFLOW_READ_SCOPE, ("architecture", "managed-workflow-read-unit", "managed-workflow-read-types", "managed-workflow-read-server-build"))
         self.assertIn("-k", checks["control-plane"]["argv"])
         self.assertNotIn("focused-tests", checks)
         mixed = self.select([*catalog.MANAGED_WORKFLOW_READ_SCOPE, "modules/hosts/server/composition/other.ts"])

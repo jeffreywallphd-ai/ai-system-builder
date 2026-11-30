@@ -41,7 +41,7 @@ class TrainingExecutionRoutingTests(unittest.TestCase):
             "--target", "ES2021", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM", self.source, self.test, self.wire_test])
         for name in ("focused-tests", "completion-all", "completion-standardande2e"):
             self.assertNotIn(name, rows)
-        self.assertNotIn("focused-tests", self.selected([self.test, self.source, self.wire, self.wire_test, "modules/hosts/README.md"]))
+        self.assertNotIn("focused-tests", self.selected([self.test, self.source, self.wire, self.wire_test, "modules/hosts/README.md"], ("architecture", self.unit, self.types)))
 
     def test_shared_source_unknown_and_explicit_generic_impact_stay_conservative(self):
         for name in (self.source, self.wire, "modules/hosts/README.md"):

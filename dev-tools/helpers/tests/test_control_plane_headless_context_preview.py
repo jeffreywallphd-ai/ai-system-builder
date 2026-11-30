@@ -56,7 +56,7 @@ class ContextPreviewRoutingTests(unittest.TestCase):
     def test_installed_hosts_select_only_the_scoped_composition_and_ordinary_compatibility_cases(self):
         definition = catalog.PUBLISHED_FORM_CHECKS['headless-context-installed-host']
         paths = list(definition['sources'])
-        selected = self.selected(paths, ['headless-context-existing-runtime', 'architecture'])
+        selected = self.selected(paths, ['headless-context-existing-runtime', 'architecture', 'headless-context-installed-host'])
         self.assertNotIn('focused-tests', selected)
         command = selected['headless-context-installed-host']['argv']
         self.assertIn('--test-name-pattern', command)

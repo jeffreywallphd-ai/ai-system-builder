@@ -123,7 +123,7 @@ class RoadmapStorageConsumerTests(unittest.TestCase):
 class RoadmapStorageRoutingTests(unittest.TestCase):
     def test_storage_controller_scope_runs_actual_related_suites_and_binds_argv(self):
         paths = list(catalog.ROADMAP_STORAGE_SCOPE)
-        plan = catalog.plan(ROOT, paths, ["control-plane"], "a" * 64)
+        plan = catalog.plan(ROOT, paths, ["architecture"], "a" * 64)
         check = next(c for c in plan["selected"] if c["id"] == "control-plane")
         self.assertEqual(check["argv"], [sys.executable, "-B", "dev-tools/helpers/tests/test_control_plane_roadmap_storage.py", "--related"])
         self.assertEqual(len(catalog.ROADMAP_STORAGE_CONTROLLER_TESTS), 15)
@@ -132,7 +132,9 @@ class RoadmapStorageRoutingTests(unittest.TestCase):
         self.assertNotIn("control-plane", plan["deferred"])
         other = catalog.plan(ROOT, paths + ["dev-tools/helpers/control_plane/execution.py"], ["control-plane"], "a" * 64)
         self.assertNotEqual(plan["plan_digest"], other["plan_digest"])
-        self.assertIn("discover", next(c for c in other["selected"] if c["id"] == "control-plane")["argv"])
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py", next(c for c in other["selected"] if c["id"] == "control-plane")["argv"])
+        automatic = catalog.plan(ROOT, paths + ["dev-tools/helpers/control_plane/execution.py"], ["architecture"], "a" * 64)
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py", next(c for c in automatic["selected"] if c["id"] == "control-plane")["argv"])
 
     def test_storage_controller_missing_nonregular_empty_and_unrelated_scopes_retain_full_command(self):
         for paths in ([], ["dev-tools/helpers/control_plane/execution.py"],
@@ -140,7 +142,10 @@ class RoadmapStorageRoutingTests(unittest.TestCase):
                       ["dev-tools/helpers/control_plane/work.py"],
                       list(catalog.ROADMAP_STORAGE_SCOPE)[:-1]):
             plan = catalog.plan(ROOT, paths, ["control-plane"], "a" * 64)
-            self.assertIn("discover", next(c for c in plan["selected"] if c["id"] == "control-plane")["argv"])
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", next(c for c in plan["selected"] if c["id"] == "control-plane")["argv"])
+            if paths:
+                automatic = catalog.plan(ROOT, paths, ["architecture"], "a" * 64)
+                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", next(c for c in automatic["selected"] if c["id"] == "control-plane")["argv"])
         temporary_root = ROOT / ".local-codex/t"
         temporary_root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=temporary_root) as directory:
@@ -153,7 +158,9 @@ class RoadmapStorageRoutingTests(unittest.TestCase):
             for mode in ("missing", "directory"):
                 if mode == "directory": fixture.mkdir()
                 plan = catalog.plan(root, ["dev-tools/helpers/control_plane/candidate.py"], ["control-plane"], "a" * 64)
-                self.assertIn("discover", next(c for c in plan["selected"] if c["id"] == "control-plane")["argv"])
+                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", next(c for c in plan["selected"] if c["id"] == "control-plane")["argv"])
+                automatic = catalog.plan(root, ["dev-tools/helpers/control_plane/candidate.py"], ["architecture"], "a" * 64)
+                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", next(c for c in automatic["selected"] if c["id"] == "control-plane")["argv"])
 
     def test_node_check_is_exact_and_runs_real_cross_language_cases(self):
         source = "dev-tools/scripts/qualification/roadmap-record-storage.mjs"

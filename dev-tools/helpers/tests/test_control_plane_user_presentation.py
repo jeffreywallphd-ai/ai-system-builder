@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane.common import digest
+from control_plane import usage
 from control_plane.projection import (CHUNK_REFERENCE_FORMAT, PAGE_SIZES, REVIEW_MAX_BYTES, _planning_copy, chunk_reference,
     encode_review_projection, expanded_review_work_items, project, review_content, roadmap_chunk_work_items)
 from control_plane.records import Records
@@ -307,13 +308,21 @@ class UserPresentationTests(unittest.TestCase):
 class CurrentVersionedPresentationTests(unittest.TestCase):
     def test_current_metadata_admits_without_ignored_receipts_or_canonical_mutation(self):
         repository = Path(__file__).resolve().parents[3]
+        # Compare both renderers against one real, validated numeric input.
+        # Session telemetry can otherwise advance between two page reads.
+        # Freeze neither production reads nor the separate freshness tests.
+        usage_state = usage._load(usage.reporting_root(repository))
+        with patch('control_plane.usage._load', side_effect=lambda _: copy.deepcopy(usage_state)):
+            usage_summary = usage.report_summary(repository)
+        stable_usage = lambda: patch('control_plane.usage._load', side_effect=lambda _: copy.deepcopy(usage_state))
+        stable_summary = lambda: patch('control_plane.projection.usage_summary', side_effect=lambda *_: copy.deepcopy(usage_summary))
         for name in (REFERENCE, 'docs/operations/roadmap-supporting-work.json'):
             self.assertTrue((repository/name).is_file())
         sources = sorted((repository/'.implementation-roadmaps').glob('*/state.json'))
         self.assertTrue(0 < len(sources) <= 200)
         self.assertTrue(all(p.stat().st_size <= 2 * 1024 * 1024 for p in sources))
         before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
-        with patch('control_plane.projection.Records.load', side_effect=lambda: Records.empty()):
+        with patch('control_plane.projection.Records.load', side_effect=lambda: Records.empty()), stable_usage(), stable_summary():
             technical = review_content(repository, compact_work_items=True, paginated=True)
             user = apply_user_descriptions(repository, copy.deepcopy(technical))
             # Optional planning metrics may be omitted to fit a response. Compare
@@ -375,7 +384,7 @@ class CurrentVersionedPresentationTests(unittest.TestCase):
 
         self.assertEqual(canonical_facts(user), canonical_facts(technical))
         # Every selected record is reachable with complete technical/user facts.
-        with patch('control_plane.projection.Records.load', side_effect=lambda: Records.empty()):
+        with patch('control_plane.projection.Records.load', side_effect=lambda: Records.empty()), stable_usage(), stable_summary():
             for view, size in PAGE_SIZES.items():
                 seen = []
                 for number in range(1, max(1, (len(technical[view]) + size - 1) // size) + 1):

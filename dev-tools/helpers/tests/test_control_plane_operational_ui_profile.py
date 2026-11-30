@@ -264,6 +264,7 @@ EXPECTED_COMMANDS = [['node',
   '-p',
   'no:cacheprovider',
   '-q',
+  '--maxfail=1',
   '--',
   'modules/adapters/runtime/python/worker/tests/test_train_model_task.py']]
 

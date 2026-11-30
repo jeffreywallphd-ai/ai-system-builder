@@ -15,7 +15,7 @@ class PublicModelHostProfileTests(unittest.TestCase):
         return {c["id"]: c for c in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_runs_inert_input_tests_types_and_guard_compatibility(self):
-        rows = self.select(catalog.PUBLIC_MODEL_HOST_PROFILE_SCOPE)
+        rows = self.select(catalog.PUBLIC_MODEL_HOST_PROFILE_SCOPE, ("architecture",))
         self.assertIn("headless-public-model-host-inputs-unit", rows)
         self.assertIn("headless-public-model-host-types", rows)
         self.assertIn("headless-public-model-host-trial-unit", rows)
@@ -40,6 +40,8 @@ class PublicModelHostProfileTests(unittest.TestCase):
         self.assertIn("focused-tests", explicit)
         self.assertNotIn("test_control_plane_public_model_host_profile.", explicit["control-plane"]["argv"])
         self.assertNotIn("test_control_plane_public_model_host_profile.", self.select(["dev-tools/helpers/control_plane/catalog.py"])["control-plane"]["argv"])
+        self.assertIn("focused-tests", self.select([*scope, "modules/unknown-source.ts"], ("architecture",)))
+        self.assertNotIn("test_control_plane_public_model_host_profile.", self.select(["dev-tools/helpers/control_plane/catalog.py"], ("architecture",))["control-plane"]["argv"])
 
     def test_missing_required_file_retains_generic_coverage(self):
         original = catalog._automatic_files_available
@@ -51,12 +53,22 @@ class PublicModelHostProfileTests(unittest.TestCase):
                 self.assertIn("focused-tests", rows)
                 self.assertNotIn("test_control_plane_public_model_host_profile.", rows["control-plane"]["argv"])
 
+        for missing in catalog.PUBLIC_MODEL_HOST_PROFILE_REQUIRED:
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=lambda root, check: False if missing in check.get('automatic_required_files', ()) else original(root, check)):
+                rows = self.select(catalog.PUBLIC_MODEL_HOST_PROFILE_SCOPE, required=('architecture',))
+                self.assertNotIn('headless-public-model-host-inputs-unit', rows)
+                self.assertIn('focused-tests', rows)
+                self.assertNotIn('test_control_plane_public_model_host_profile.', rows['control-plane']['argv'])
+
     def test_exact_verification_pair_selects_inert_guard_and_bounded_controller_only(self):
-        rows = self.select([catalog.PUBLIC_MODEL_VERIFICATION_GUARD, catalog.PUBLIC_MODEL_VERIFICATION_TEST])
+        rows = self.select([catalog.PUBLIC_MODEL_VERIFICATION_GUARD, catalog.PUBLIC_MODEL_VERIFICATION_TEST], ("architecture",))
         self.assertIn("headless-public-model-verification-unit", rows)
         self.assertIn("test_control_plane_public_model_verification.", rows["control-plane"]["argv"])
         for number in range(1, 4): self.assertNotIn("headless-public-model-verification-" + str(number), rows)
-        self.assertNotIn("test_control_plane_public_model_verification.", self.select([catalog.PUBLIC_MODEL_VERIFICATION_GUARD])["control-plane"]["argv"])
+        self.assertNotIn("test_control_plane_public_model_verification.", self.select([catalog.PUBLIC_MODEL_VERIFICATION_GUARD], ("control-plane",))["control-plane"]["argv"])
+        automatic=self.select([catalog.PUBLIC_MODEL_VERIFICATION_GUARD],("architecture",))
+        self.assertNotIn("control-plane",automatic)
+        self.assertIn("headless-public-model-verification-unit",automatic)
 
 
 if __name__ == "__main__":

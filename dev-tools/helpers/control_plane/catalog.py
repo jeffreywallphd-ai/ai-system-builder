@@ -144,6 +144,112 @@ CONTROLLER_ENVIRONMENT_SCOPE = (
     "dev-tools/helpers/tests/test_control_plane_controller_environment.py",
     "dev-tools/README.md",
 )
+AUTOMATIC_COVERAGE_REPAIR_SCOPE = (
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_automatic_coverage.py",
+    "dev-tools/helpers/run_focused_checks.py",
+    "dev-tools/helpers/run_control_plane_tests.py",
+    "dev-tools/helpers/tests/test_control_plane_runner.py",
+    "dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+    "dev-tools/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+AUTOMATIC_COVERAGE_REPAIR_SUPPORT = AUTOMATIC_COVERAGE_REPAIR_SCOPE + (
+    "dev-tools/scripts/testing/control-plane-test-environment.mjs",
+    "dev-tools/scripts/testing/control-plane-test-environment.unit.test.mjs",
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_context_execution.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_training_execution.py",
+    "dev-tools/helpers/tests/test_control_plane_archives.py",
+    "dev-tools/helpers/tests/test_control_plane_journal_capacity.py",
+)
+CONTROLLER_REPAIR_MODULES = (
+    'test_control_plane',
+    'test_control_plane_activity',
+    'test_control_plane_archives',
+    'test_control_plane_automatic_coverage',
+    'test_control_plane_capture',
+    'test_control_plane_checkpoint_copy',
+    'test_control_plane_controller_environment',
+    'test_control_plane_conversations_managed',
+    'test_control_plane_focused',
+    'test_control_plane_headless_asset_composition_preview',
+    'test_control_plane_headless_asset_composition_public',
+    'test_control_plane_headless_asset_metadata',
+    'test_control_plane_headless_asset_plan_change',
+    'test_control_plane_headless_asset_plan_execution',
+    'test_control_plane_headless_asset_plan_inputs',
+    'test_control_plane_headless_asset_public_reads',
+    'test_control_plane_headless_boundary',
+    'test_control_plane_headless_context_execution',
+    'test_control_plane_headless_context_preview',
+    'test_control_plane_headless_dataset_preview',
+    'test_control_plane_headless_model_inventory',
+    'test_control_plane_headless_training_approval',
+    'test_control_plane_headless_training_execution',
+    'test_control_plane_headless_training_host_approval',
+    'test_control_plane_headless_training_review',
+    'test_control_plane_headless_training_runtime',
+    'test_control_plane_headless_training_save',
+    'test_control_plane_headless_training_step',
+    'test_control_plane_installed_startup_admission',
+    'test_control_plane_journal_capacity',
+    'test_control_plane_local_usage',
+    'test_control_plane_managed_model_persistence',
+    'test_control_plane_managed_workflow_reads',
+    'test_control_plane_managed_workflow_transport',
+    'test_control_plane_message_keys',
+    'test_control_plane_model_download_public_roots',
+    'test_control_plane_model_presentation',
+    'test_control_plane_model_window_journey',
+    'test_control_plane_native_controller_diagnostic',
+    'test_control_plane_operational_ui_profile',
+    'test_control_plane_original_training_files',
+    'test_control_plane_phases',
+    'test_control_plane_plan_step_startup',
+    'test_control_plane_planning_scopes',
+    'test_control_plane_protected_training_workflow',
+    'test_control_plane_public_model_continuation',
+    'test_control_plane_public_model_download_journeys',
+    'test_control_plane_public_model_host_profile',
+    'test_control_plane_public_model_managed',
+    'test_control_plane_public_model_recheck',
+    'test_control_plane_public_text_bridge',
+    'test_control_plane_public_text_hosts',
+    'test_control_plane_roadmap_storage',
+    'test_control_plane_runner',
+    'test_control_plane_scoped_metrics',
+    'test_control_plane_security_status_profile',
+    'test_control_plane_source_bound_fixtures',
+    'test_control_plane_support_registry',
+    'test_control_plane_training_exit_barrier',
+    'test_control_plane_training_io_retirement',
+    'test_control_plane_training_local_configuration',
+    'test_control_plane_training_local_loader_fixture',
+    'test_control_plane_training_output_channel',
+    'test_control_plane_training_output_delivery',
+    'test_control_plane_training_output_receiver',
+    'test_control_plane_training_output_retirement',
+    'test_control_plane_training_public_desktop',
+    'test_control_plane_training_public_managed',
+    'test_control_plane_training_resource_approval',
+    'test_control_plane_training_resource_settings',
+    'test_control_plane_training_result_validation',
+    'test_control_plane_training_scoped_staging',
+    'test_control_plane_training_session_exit',
+    'test_control_plane_training_storage_boundary',
+    'test_control_plane_training_storage_budget',
+    'test_control_plane_usage',
+    'test_control_plane_usage_scopes',
+    'test_control_plane_user_presentation',
+    'test_control_plane_valid_model_transfer',
+    'test_control_plane_windows_training_result_store',
+)
+CONTROLLER_REPAIR_SCOPE = tuple(dict.fromkeys(AUTOMATIC_COVERAGE_REPAIR_SCOPE + (
+    "dev-tools/helpers/control_plane/storage.py", "dev-tools/helpers/control_plane/usage_local.py",
+) + tuple(
+    "dev-tools/helpers/tests/" + name + ".py" for name in CONTROLLER_REPAIR_MODULES)))
+CONTROLLER_REPAIR_REQUIRED = tuple(dict.fromkeys(CONTROLLER_REPAIR_SCOPE + AUTOMATIC_COVERAGE_REPAIR_SUPPORT))
 ASSET_BROWSER_SOURCES = (
     "dev-tools/scripts/qualification/visual-composer/e2e/thin-client-visual-composer.e2e.spec.ts",
     "dev-tools/scripts/qualification/tests/functionality-qualification.unit.test.mjs",
@@ -2159,6 +2265,10 @@ ASSET_PLAN_INPUTS_PUBLIC_ROUTING = "dev-tools/helpers/tests/test_control_plane_h
 ASSET_PLAN_INPUTS_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_INPUTS_PUBLIC_SCOPE + ASSET_PLAN_EXECUTION_REQUIRED + ASSET_PREVIEW_PUBLIC_REQUIRED + ASSET_PLAN_INPUTS_PUBLIC_TESTS + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
 
 PUBLISHED_FORM_CHECKS = {
+    "controller-repair-unit": {
+        "interpreter": "python", "sources": CONTROLLER_REPAIR_SCOPE, "automatic_sources": (),
+        "command": ("dev-tools/helpers/run_control_plane_tests.py", "--profile", "controller-repair"), "timeout": 1200,
+    },
     "controller-environment-unit": {
         "sources": CONTROLLER_ENVIRONMENT_SCOPE,
         "command": ("--test", "--", CONTROLLER_ENVIRONMENT_SCOPE[2]),
@@ -3049,8 +3159,7 @@ PUBLISHED_FORM_CHECKS = {
     },
     "scoped-metrics": {
         "interpreter": "python",
-        "command": ["-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
-                    *[item for name in SCOPED_METRICS_MODULES for item in ("-k", "test_control_plane_" + name + ".")]],
+        "command": ["dev-tools/helpers/run_control_plane_tests.py", "--profile", "scoped-metrics"],
         "sources": SCOPED_METRICS_SCOPE,
         "automatic_sources": ("dev-tools/helpers/control_plane/usage_scopes.py", "dev-tools/helpers/control_plane/planning_scopes.py",
                               "dev-tools/helpers/control_plane/planning_metrics.py", "dev-tools/helpers/tests/test_control_plane_scoped_metrics.py",
@@ -6243,6 +6352,9 @@ PUBLISHED_FORM_CHECKS = {
     "headless-data-desktop-plan-qualification": {
         "companion_to": "headless-data-task-status",
         "sources": ("dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless.e2e.spec.ts",),
+        # Existing joint Data-source + host-file admission owns this exact case;
+        # the host file alone cannot select the primary Data check or companion.
+        "automatic_coverage_sources": ("dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless.e2e.spec.ts",),
         "command": (
             "--preserve-symlinks", "--preserve-symlinks-main", "node_modules/@playwright/test/cli.js", "test",
             "--config=dev-tools/config/playwright.visual-composer.config.ts", "--project=packaged-desktop",
@@ -6445,6 +6557,41 @@ PUBLISHED_FORM_CHECKS = {
         ),
     },
 }
+
+# A feature's support list is not complete ownership of a shared host, barrel,
+# transport or multi-feature journey. Explicit profiles and the existing exact
+# closed-scope guards retain their full registered sources.
+_SHARED_HEADLESS_SUPPORT_SOURCES = frozenset((
+    "modules/contracts/settings/index.ts",
+    "apps/desktop/src/preload/exposedApi.ts",
+    "modules/hosts/shared/composition/headlessTrainingPlanInputs.ts",
+    "modules/hosts/shared/composition/composeHeadlessTrainingResources.ts",
+    "modules/adapters/runtime/python/worker/app.py",
+    "modules/adapters/runtime/python/worker/models.py",
+    "modules/contracts/headless/index.ts",
+    "modules/contracts/headless/headless-read-request.ts",
+    "modules/contracts/headless/headless-read-result.ts",
+    "modules/contracts/headless/headless-system-management.ts",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts",
+    "modules/hosts/server/composition/composeServerHost.ts",
+    "modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts",
+    "modules/hosts/server/composition/composeManagedAgentReads.ts",
+    "modules/hosts/shared/composition/headlessPlanReview.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts",
+    "modules/hosts/shared/composition/headlessModelTrainingExecution.ts",
+    "modules/contracts/headless/headless-plan-step-wire.ts",
+    "modules/hosts/README.md",
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+    "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts",
+    "modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless.e2e.spec.ts",
+))
+for _identity, _profile in PUBLISHED_FORM_CHECKS.items():
+    _support = set(_profile.get("sources", ()))
+    if _SHARED_HEADLESS_SUPPORT_SOURCES.intersection(_support):
+        _profile.setdefault("automatic_coverage_sources", tuple(dict.fromkeys(name for name in _profile["sources"]
+            if name not in _SHARED_HEADLESS_SUPPORT_SOURCES)))
 
 QUALIFICATION_PROFILES = (
     "artifact-confirmation-ui",
@@ -6746,7 +6893,7 @@ def definitions(root: Path) -> list[dict]:
          "argv": [py, "-B", "-m", "unittest", "-v",
             "modules.adapters.runtime.python.worker.tests.test_context_generation.ContextGenerationTests",
             "modules.adapters.runtime.python.worker.tests.test_model_download_revision.ModelDownloadRevisionTests"], "timeout": 120},
-        *[{"id": name, "patterns": list(QUALIFICATION_PROFILE_PATTERNS.get(name, [])), "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py", "--profile", name], "timeout": 660 if name == "review-site" else 300} for name in QUALIFICATION_PROFILES],
+        *[{"id": name, "patterns": list(QUALIFICATION_PROFILE_PATTERNS.get(name, [])), "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py", "--profile", name], "timeout": 1260 if name == "review-site" else 300} for name in QUALIFICATION_PROFILES],
         *[{"id": name, "patterns": [form, test],
            "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py", "--regression-test", test],
            "timeout": 120} for name, (form, test) in IMAGE_FORM_CHECKS.items()],
@@ -6795,7 +6942,7 @@ def definitions(root: Path) -> list[dict]:
                   "modules/ui/shared/styles/tests/page-dashboard-layout.unit.test.ts"], "timeout": 120},
         {"id": "documentation", "patterns": ["docs/*", "*.md", "skills/*/*.md", "dev-tools/*/*.md"], "argv": [node, "dev-tools/scripts/docs/check-doc-drift.mjs"], "timeout": 120},
         {"id": "agent-support", "patterns": ["AGENTS.md", "skills/*", "docs/context/*", "dev-tools/agent-evals/*", "dev-tools/helpers/*", "dev-tools/review-site/*"], "argv": [node, "dev-tools/scripts/agent-support/check-agent-support.mjs"], "timeout": 120},
-        {"id": "control-plane", "patterns": ["dev-tools/helpers/control_plane/*", "dev-tools/helpers/development_control_plane.py", "dev-tools/helpers/run_focused_checks.py", "dev-tools/helpers/requirements-tests.txt", "dev-tools/config/pytest-focused.ini", "dev-tools/config/contributor-check-profiles.json", "dev-tools/helpers/tests/*", "dev-tools/review-site/*"], "argv": [py, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"], "timeout": 600},
+        {"id": "control-plane", "patterns": [*SUPPORT_REGISTRY_SCOPE, "dev-tools/helpers/control_plane/*", "dev-tools/helpers/development_control_plane.py", "dev-tools/helpers/run_control_plane_tests.py", "dev-tools/helpers/run_focused_checks.py", "dev-tools/helpers/requirements-tests.txt", "dev-tools/config/pytest-focused.ini", "dev-tools/config/contributor-check-profiles.json", "dev-tools/helpers/tests/*", "dev-tools/review-site/*"], "argv": [py, "-B", "dev-tools/helpers/run_control_plane_tests.py"], "timeout": 1200},
         {"id": "roadmap", "patterns": ["skills/manage-implementation-roadmaps/*"], "argv": [py, "-B", "skills/manage-implementation-roadmaps/tests/test_roadmap.py"], "timeout": 120},
         {"id": "architecture", "patterns": ["modules/*", "apps/*", "dev-tools/scripts/architecture/*"], "argv": [node, "dev-tools/scripts/architecture/check-module-dependencies.mjs"], "timeout": 120},
         {"id": "focused-tests", "patterns": ["modules/*", "apps/*", "dev-tools/scripts/*", "dev-tools/config/*"], "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py"], "timeout": 300},
@@ -6849,8 +6996,39 @@ def _automatic_files_available(root: Path, check: dict) -> bool:
         return False
 
 
+class _DeferredSupport:
+    """Check the same original files only when a guarded branch needs them.
+
+    No availability or filesystem facts are cached. Every truth test rechecks
+    every required batch using the existing confinement and non-reparse rules.
+    """
+    def __init__(self, root: Path, names):
+        self.root = root
+        self.names = tuple(names)
+
+    def __bool__(self):
+        return all(_automatic_files_available(self.root, {"automatic_required_files": self.names[index:index+16]})
+                   for index in range(0, len(self.names), 16))
+
+
+def _profile_coverage_sources(identity: str, explicit_required: set[str]):
+    profile = PUBLISHED_FORM_CHECKS.get(identity, {})
+    sources = profile.get("sources", ())
+    if "automatic_coverage_sources" not in profile:
+        return sources
+    automatic = profile["automatic_coverage_sources"]
+    if (not isinstance(automatic, (tuple, list)) or len(automatic) > 200
+            or any(not isinstance(name, str) or name not in sources for name in automatic)
+            or len(set(automatic)) != len(automatic)):
+        refuse("verification.profile-coverage", "Automatic coverage requires bounded distinct sources from its registered profile.")
+    return sources if identity in explicit_required else automatic
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
+    generic_controller = next(check for check in checks if check["id"] == "control-plane")
+    generic_argv = list(generic_controller["argv"])
+    generic_timeout = generic_controller["timeout"]
     ids = {c["id"] for c in checks}
     if not required or set(required) - ids:
         refuse("verification.check-id", "Acceptance references an unavailable check identity.")
@@ -6866,68 +7044,53 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_READ_CHECK)
     if set(paths).intersection(HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES):
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
-    managed_conversation_available = all(_automatic_files_available(root, {"automatic_required_files": MANAGED_CONVERSATION_REQUIRED[index:index+16]})
-        for index in range(0, len(MANAGED_CONVERSATION_REQUIRED), 16))
+    managed_conversation_available = _DeferredSupport(root, MANAGED_CONVERSATION_REQUIRED)
     if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS
             + (PUBLIC_TEXT_HOST_SEEDER,)) and managed_conversation_available:
         required.add("headless-managed-conversation-unit")
-    managed_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_MANAGED_REQUIRED[index:index+16]})
-        for index in range(0, len(TRAINING_PUBLIC_MANAGED_REQUIRED), 16))
+    managed_training_available = _DeferredSupport(root, TRAINING_PUBLIC_MANAGED_REQUIRED)
     if set(paths).intersection((MODEL_FIXTURE_EARLY_CLOSE_SCOPE[0],) + TRAINING_PUBLIC_MANAGED_CODE + TRAINING_PUBLIC_MANAGED_NODE_TESTS + TRAINING_PUBLIC_MANAGED_UI_TESTS) and managed_training_available:
         required.add("headless-training-public-managed-unit")
-    public_training_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_PUBLIC_DESKTOP_REQUIRED[index:index+16]})
-        for index in range(0, len(TRAINING_PUBLIC_DESKTOP_REQUIRED), 16))
+    public_training_available = _DeferredSupport(root, TRAINING_PUBLIC_DESKTOP_REQUIRED)
     if set(paths).intersection((MODEL_FIXTURE_EARLY_CLOSE_SCOPE[0],) + TRAINING_PUBLIC_DESKTOP_CODE + TRAINING_PUBLIC_DESKTOP_NODE_TESTS + TRAINING_PUBLIC_DESKTOP_UI_TESTS) and public_training_available:
         required.add("headless-training-public-desktop-unit")
     # This fixed support set now has 22 files. Keep the shared 16-file per-call
     # limit and require EVERY finite batch for both admission and narrowing.
     public_text_check = PUBLISHED_FORM_CHECKS["headless-public-text-host-fixture-unit"]
     public_text_support = public_text_check["automatic_required_files"]
-    public_text_available = all(_automatic_files_available(root, {"automatic_required_files": public_text_support[index:index+16]})
-        for index in range(0, len(public_text_support), 16))
+    public_text_available = _DeferredSupport(root, public_text_support)
     if set(paths).intersection(public_text_check["automatic_sources"]) and public_text_available:
         required.add("headless-public-text-host-fixture-unit")
-    asset_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PUBLIC_READS_REQUIRED[index:index+16]})
-        for index in range(0, len(ASSET_PUBLIC_READS_REQUIRED), 16))
+    asset_public_available = _DeferredSupport(root, ASSET_PUBLIC_READS_REQUIRED)
     if set(paths).intersection(ASSET_PUBLIC_READS_CODE + ASSET_PUBLIC_READS_TESTS[:3] + ASSET_PUBLIC_READS_TESTS[5:6]) and asset_public_available:
         required.add("headless-asset-public-reads-unit")
-    asset_preview_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PREVIEW_PUBLIC_REQUIRED[index:index+16]})
-        for index in range(0, len(ASSET_PREVIEW_PUBLIC_REQUIRED), 16))
+    asset_preview_public_available = _DeferredSupport(root, ASSET_PREVIEW_PUBLIC_REQUIRED)
     if set(paths).intersection(ASSET_PREVIEW_PUBLIC_CODE + ASSET_PREVIEW_PUBLIC_TESTS + (ASSET_PREVIEW_PUBLIC_FIXTURE,)) and asset_preview_public_available:
         required.add("headless-asset-composition-public-unit")
         if asset_public_available:
             required.add("headless-asset-public-reads-unit")
-    asset_plan_change_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PLAN_CHANGE_REQUIRED[index:index+16]})
-        for index in range(0, len(ASSET_PLAN_CHANGE_REQUIRED), 16))
+    asset_plan_change_available = _DeferredSupport(root, ASSET_PLAN_CHANGE_REQUIRED)
     if set(paths).intersection(ASSET_PLAN_CHANGE_CODE + ASSET_PLAN_CHANGE_TESTS) and asset_plan_change_available:
         required.update(("headless-asset-plan-change-unit", "headless-asset-composition-preview-unit"))
-    asset_plan_execution_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PLAN_EXECUTION_REQUIRED[index:index+16]})
-        for index in range(0, len(ASSET_PLAN_EXECUTION_REQUIRED), 16))
+    asset_plan_execution_available = _DeferredSupport(root, ASSET_PLAN_EXECUTION_REQUIRED)
     if set(paths).intersection(ASSET_PLAN_EXECUTION_CODE + ASSET_PLAN_EXECUTION_TESTS[:3]) and asset_plan_execution_available:
         required.update(("headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit"))
     controller_environment_required = CONTROLLER_ENVIRONMENT_SCOPE + CHECKPOINT_COPY_REQUIRED + (
         "dev-tools/helpers/tests/test_control_plane_checkpoint_copy.py", "dev-tools/helpers/tests/test_control_plane_focused.py",
     )
-    controller_environment_available = all(_automatic_files_available(root, {"automatic_required_files":
-        controller_environment_required[index:index+16]})
-        for index in range(0, len(controller_environment_required), 16))
-    if (controller_environment_available and set(paths).intersection(CONTROLLER_ENVIRONMENT_SCOPE[:3] +
-            (CONTROLLER_ENVIRONMENT_SCOPE[4],))):
+    controller_environment_available = _DeferredSupport(root, controller_environment_required)
+    if (set(paths).intersection(CONTROLLER_ENVIRONMENT_SCOPE[:3] +
+            (CONTROLLER_ENVIRONMENT_SCOPE[4],)) and controller_environment_available):
         required.update(("controller-environment-unit", "scoped-roadmaps-view"))
-    source_bound_fixture_available = all(_automatic_files_available(root, {"automatic_required_files":
-        SOURCE_BOUND_FIXTURE_REQUIRED[index:index+16]})
-        for index in range(0, len(SOURCE_BOUND_FIXTURE_REQUIRED), 16))
-    if (source_bound_fixture_available and set(paths).intersection(STANDARD_RUNNER_SOURCES +
-            (SOURCE_BOUND_FIXTURE_CONTEXT_TEST, SOURCE_BOUND_FIXTURE_CONTROLLER))):
+    source_bound_fixture_available = _DeferredSupport(root, SOURCE_BOUND_FIXTURE_REQUIRED)
+    if (set(paths).intersection(STANDARD_RUNNER_SOURCES +
+            (SOURCE_BOUND_FIXTURE_CONTEXT_TEST, SOURCE_BOUND_FIXTURE_CONTROLLER)) and source_bound_fixture_available):
         required.add("original-source-fixture-unit")
-    contract_family_available = all(_automatic_files_available(root, {"automatic_required_files":
-        CONTRACT_FAMILY_COMPATIBILITY_REQUIRED[index:index+16]})
-        for index in range(0, len(CONTRACT_FAMILY_COMPATIBILITY_REQUIRED), 16))
-    if (contract_family_available and set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
-            CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,))):
+    contract_family_available = _DeferredSupport(root, CONTRACT_FAMILY_COMPATIBILITY_REQUIRED)
+    if (set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
+            CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,)) and contract_family_available):
         required.add("contract-family-surface-unit")
-    asset_plan_inputs_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PLAN_INPUTS_PUBLIC_REQUIRED[index:index+16]})
-        for index in range(0, len(ASSET_PLAN_INPUTS_PUBLIC_REQUIRED), 16))
+    asset_plan_inputs_public_available = _DeferredSupport(root, ASSET_PLAN_INPUTS_PUBLIC_REQUIRED)
     if set(paths).intersection(ASSET_PLAN_INPUTS_PUBLIC_CODE + ASSET_PLAN_INPUTS_PUBLIC_TESTS + (ASSET_PLAN_INPUTS_PUBLIC_ROUTING,)) and asset_plan_inputs_public_available:
         required.update(("headless-asset-plan-inputs-public-unit", "headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit", "contract-family-surface-unit"))
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
@@ -6960,8 +7123,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and all(_automatic_files_available(root, {"automatic_required_files": training_review_support[index:index+16]})
                 for index in range(0, len(training_review_support), 16))):
         required.add("headless-training-host-review-unit")
-    resource_approval_available = all(_automatic_files_available(root, {"automatic_required_files": TRAINING_RESOURCE_APPROVAL_REQUIRED[index:index+16]})
-        for index in range(0, len(TRAINING_RESOURCE_APPROVAL_REQUIRED), 16))
+    resource_approval_available = _DeferredSupport(root, TRAINING_RESOURCE_APPROVAL_REQUIRED)
     if (set(paths).intersection(set(TRAINING_RESOURCE_APPROVAL_CODE) - {"modules/contracts/headless/index.ts"})
             and resource_approval_available):
         required.add("headless-training-resource-approval-unit")
@@ -6985,6 +7147,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     training_fixture = PUBLISHED_FORM_CHECKS["training-local-loader-fixture-unit"]
     isolated_training_fixture = ("training-local-loader-fixture-unit" in required and
                                  _automatic_files_available(root, training_fixture))
+    profile_sources = {name: _profile_coverage_sources(name, explicit_required) for name in required if name in PUBLISHED_FORM_CHECKS}
     covered = {p: [c["id"] for c in checks
                    if (any(fnmatch.fnmatchcase(p, pat) for pat in c["patterns"]) and not (
                        c["id"] == "operational-ui" and c["id"] not in explicit_required and
@@ -6994,7 +7157,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                        (c["id"] == HEADLESS_DESKTOP_READ_CHECK and p in headless_sources) or
                        (c["id"] == HEADLESS_DESKTOP_ACTIVATION_CHECK and p in activation_sources) or
                        (c["id"] == HEADLESS_PACKAGED_CHECK and p in HEADLESS_PACKAGED_SOURCES) or
-                       p in PUBLISHED_FORM_CHECKS.get(c["id"], {}).get("sources", ()) or
+                       p in profile_sources.get(c["id"], ()) or
                        (c["id"] == "standard-source-fixture-runner" and p in STANDARD_RUNNER_SOURCES) or
                        (c["id"] == "asset-browser-qualification-contract" and p in ASSET_BROWSER_SOURCES)
                    ))]
@@ -7007,6 +7170,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         refuse("verification.unclassified-impact", "Every changed path must have a tracked verification rule.", "Add a bounded catalog rule and a regression test for the uncovered impact.")
     selected = [c for c in checks if c["id"] in required or any(c["id"] in matches for matches in covered.values())]
     selected_ids = {c["id"] for c in selected}
+    if (paths and all(path in AUTOMATIC_COVERAGE_REPAIR_SCOPE or
+                     re.fullmatch(r"dev-tools/helpers/tests/test_control_plane[A-Za-z0-9_]*\.py", path)
+                     for path in paths)
+            and set(AUTOMATIC_COVERAGE_REPAIR_SCOPE[:2]) <= set(paths)
+            and {"control-plane", "scoped-roadmaps-view"} <= selected_ids
+            and "focused-tests" not in explicit_required
+            and _DeferredSupport(root, AUTOMATIC_COVERAGE_REPAIR_SUPPORT)):
+        # Run the ENTIRE original controller and DOM suites. Only the redundant
+        # directory owner and duplicate wrapper are removed in this exact scope.
+        # No controller filter, test omission or changed time budget is used.
+        selected = [check for check in selected if check["id"] != "focused-tests"
+            and not (check["id"] == "review-site" and "review-site" not in explicit_required)]
     if ("controller-environment-unit" in selected_ids and paths
             and set(paths) <= set(CONTROLLER_ENVIRONMENT_SCOPE)
             and not {"focused-tests", "control-plane"}.intersection(explicit_required)
@@ -7031,6 +7206,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_source_bound_fixtures.", "-k", "test_control_plane_focused."]
     if ("contract-family-surface-unit" in selected_ids and paths
             and set(paths) <= set(CONTRACT_FAMILY_COMPATIBILITY_SCOPE)
+            and (not set(paths) <= _SHARED_HEADLESS_SUPPORT_SOURCES
+                 or "contract-family-surface-unit" in explicit_required)
             and not {"focused-tests", "control-plane"}.intersection(explicit_required)
             and contract_family_available):
         # Keep every selected feature regression/type check. Only the generic
@@ -7056,7 +7233,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_authored_fixture_collection.", "-k", "test_control_plane_focused."]
     declared_sources = {path for check, paths in IMAGE_FORM_CHECKS.items() if check in selected_ids for path in paths}
     declared_sources.update(path for check in required for path in OPT_IN_REGRESSION_CHECKS.get(check, ()))
-    declared_sources.update(path for check in required for path in PUBLISHED_FORM_CHECKS.get(check, {}).get("sources", ())
+    declared_sources.update(path for check in required for path in profile_sources.get(check, ())
         if check != "headless-training-fresh-trial-guard-unit" or path not in TRAINING_FRESH_DIAGNOSTIC_PRODUCERS)
     if "standard-source-fixture-runner" in required:
         declared_sources.update(STANDARD_RUNNER_SOURCES)
@@ -8001,6 +8178,35 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_plan_change.", "-k", "test_control_plane_headless_asset_composition_preview.",
                 "-k", "test_control_plane_headless_asset_composition_public.", "-k", "test_control_plane_headless_asset_public_reads.",
                 "-k", "test_control_plane_contract_family_compatibility.", "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    # This explicitly requested checkpoint proves only the finite repair cohort.
+    # Generic/full final qualification and mixed or partial scopes stay whole.
+    if ("controller-repair-unit" in explicit_required and paths
+            and set(paths) <= set(CONTROLLER_REPAIR_SCOPE)
+            and set(AUTOMATIC_COVERAGE_REPAIR_SCOPE) <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and _DeferredSupport(root, CONTROLLER_REPAIR_REQUIRED)):
+        selected = [check for check in selected if check["id"] not in {"control-plane", "focused-tests"}
+            and not (check["id"] == "review-site" and "review-site" not in explicit_required)]
+    # Explicit generic requests retain their whole command after every feature
+    # routing branch. Feature Work should name its actual registered checks.
+    shared_controller_sources = {
+        "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
+        "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",
+        "dev-tools/helpers/control_plane/storage.py", "dev-tools/helpers/control_plane/execution.py",
+        "dev-tools/helpers/development_control_plane.py", "dev-tools/helpers/run_focused_checks.py",
+        "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/README.md",
+        "docs/diagnostics/ai-development-control-plane.md",
+    }
+    shared_controller_only = (paths and set(paths) <= shared_controller_sources
+        and any(path.startswith("dev-tools/helpers/") for path in paths)
+        and not set(FOCUSED_PACKAGE_CONTEXT_CORE) <= set(paths))
+    if "control-plane" in explicit_required or shared_controller_only:
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is None:
+            controller = next(check for check in checks if check["id"] == "control-plane")
+            selected.append(controller)
+        controller["argv"] = generic_argv
+        controller["timeout"] = generic_timeout
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

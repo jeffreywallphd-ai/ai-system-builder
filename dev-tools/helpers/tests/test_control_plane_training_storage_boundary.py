@@ -12,7 +12,7 @@ class TrainingStorageBoundaryTests(unittest.TestCase):
     def select(self, paths, required=("control-plane",)):
         return {r["id"]: r for r in catalog.plan(self.root, list(paths), list(required), "a" * 64)["selected"]}
     def test_complete_scope_runs_original_boundary_both_roots_and_types_without_actual_model(self):
-        rows = self.select(catalog.TRAINING_STORAGE_BOUNDARY_SCOPE)
+        rows = self.select(catalog.TRAINING_STORAGE_BOUNDARY_SCOPE, ("architecture",))
         for name in ("unit", "ui", "types"): self.assertIn("headless-training-storage-boundary-" + name, rows)
         for path in catalog.TRAINING_STORAGE_BOUNDARY_UI: self.assertIn(path, rows["headless-training-storage-boundary-ui"]["argv"])
         for path in catalog.TRAINING_STORAGE_BOUNDARY_CODE: self.assertIn(path, rows["headless-training-storage-boundary-types"]["argv"])

@@ -30,7 +30,7 @@ class TrainingSaveRoutingTests(unittest.TestCase):
         source = catalog.TRAINING_SAVE_OWNER_REQUIRED[0]
         self.assertIn('focused-tests', self.selected([source, 'modules/application/use-cases/model/unmapped-save.ts']))
         self.assertIn('focused-tests', self.selected([source], ('focused-tests',)))
-        rows = self.selected(catalog.TRAINING_SAVE_OWNER_SCOPE)
+        rows = self.selected(catalog.TRAINING_SAVE_OWNER_SCOPE, ("architecture", self.unit))
         self.assertNotIn('focused-tests', rows)
         self.assertIn('test_control_plane_headless_training_save.', rows['control-plane']['argv'])
         self.assertNotIn('test_control_plane_headless_training_save.', self.selected(

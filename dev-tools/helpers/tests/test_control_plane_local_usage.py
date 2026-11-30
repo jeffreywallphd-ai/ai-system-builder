@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from control_plane import usage, usage_local as local
+from control_plane import storage, usage, usage_local as local
 from control_plane.contracts import ControlError
 from control_plane.work import Work
 
@@ -284,11 +285,68 @@ class LocalUsageTests(unittest.TestCase):
         for identity in (PARENT,CHILD): self.write_line(identity,self.record(identity))
         with ThreadPoolExecutor(max_workers=2) as executor:
             results=list(executor.map(lambda identity:local.enable(self.root,thread_ids=[identity],at=T3),(PARENT,CHILD)))
-        self.assertTrue(all(result['state']=='baseline-only' for result in results))
+        self.assertTrue(all(result['state']=='baseline-only' for result in results),
+                        [{key:result.get(key) for key in ('state','reason_code','threads_selected',
+                          'baseline_only_threads','missing_selected_threads')} for result in results])
         config=json.loads((self.root/local.CONFIG).read_text(encoding='utf-8'))
         self.assertEqual({row['thread_id'] for row in config['threads']},{PARENT,CHILD})
         self.assertLess((self.root/local.CONFIG).stat().st_size,local.usage_capture.MAX_CONFIG_BYTES)
         self.assertEqual({path.name for path in (self.root/local.CONFIG).parent.iterdir()},{'local.json','local.lock'})
+
+    def test_selection_lock_does_not_cover_the_independently_bounded_capture(self):
+        self.source(CHILD,PARENT)
+        for identity in (PARENT,CHILD): self.write_line(identity,self.record(identity))
+        entered=threading.Event();release=threading.Event();counter_lock=threading.Lock()
+        calls=0;original_poll=local.poll
+        def capture(*args,**kwargs):
+            nonlocal calls
+            with counter_lock:
+                calls+=1;first=calls==1
+            if first:
+                entered.set()
+                if not release.wait(4): raise RuntimeError('Synthetic capture was not released.')
+            return original_poll(*args,**kwargs)
+        with patch.object(local,'poll',side_effect=capture),ThreadPoolExecutor(max_workers=2) as executor:
+            first=executor.submit(self.enable,PARENT)
+            try:
+                self.assertTrue(entered.wait(3))
+                second=executor.submit(self.enable,CHILD)
+                result=second.result(timeout=2)
+                self.assertEqual(result['state'],'baseline-only')
+                config=json.loads((self.root/local.CONFIG).read_text(encoding='utf8'))
+                self.assertEqual({row['thread_id'] for row in config['threads']},{PARENT,CHILD})
+            finally:
+                release.set()
+                first_result=first.result(timeout=3)
+            self.assertEqual(first_result['state'],'baseline-only')
+
+    def test_fresh_lock_byte_is_initialized_only_after_exclusion_is_acquired(self):
+        path=self.root/'fresh.lock';events=[];original_open=Path.open
+        if os.name=='nt':
+            import msvcrt as native_lock
+            operation='locking';acquire=native_lock.LK_NBLCK
+        else:
+            import fcntl as native_lock
+            operation='flock';acquire=native_lock.LOCK_EX|native_lock.LOCK_NB
+        original_lock=getattr(native_lock,operation)
+        def locking(*args):
+            result=original_lock(*args)
+            events.append('acquired' if args[1]==acquire else 'released')
+            return result
+        class ObservedFile:
+            def __init__(self,stream):self.stream=stream
+            def __enter__(self):self.stream.__enter__();return self
+            def __exit__(self,*args):return self.stream.__exit__(*args)
+            def __getattr__(self,name):return getattr(self.stream,name)
+            def write(self,value):events.append('initialized');return self.stream.write(value)
+        def opening(item,*args,**kwargs):
+            stream=original_open(item,*args,**kwargs)
+            return ObservedFile(stream) if item==path else stream
+        with patch.object(Path,'open',new=opening),patch.object(native_lock,operation,new=locking):
+            with storage.exclusive_lock(path,timeout_seconds=0.2):
+                self.assertEqual(path.stat().st_size,1)
+        self.assertEqual(path.read_bytes(),b'\0')
+        self.assertEqual(events,['acquired','initialized','released'])
 
     def test_concurrent_capture_uses_actual_import_receipt_and_counts_consumption_once(self):
         self.write_line(PARENT,self.record());self.enable()

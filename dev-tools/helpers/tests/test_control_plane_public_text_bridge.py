@@ -16,7 +16,7 @@ class PublicTextBridgeRoutingTests(unittest.TestCase):
         return {row["id"]: row for row in catalog.plan(ROOT, list(paths), list(required), "a" * 64)["selected"]}
 
     def test_complete_scope_selects_inert_unit_types_and_related_controller_only(self):
-        rows = self.plan(catalog.PUBLIC_TEXT_BRIDGE_SCOPE)
+        rows = self.plan(catalog.PUBLIC_TEXT_BRIDGE_SCOPE, ("architecture",))
         self.assertEqual(rows["headless-public-text-bridge-unit"]["argv"][-1], catalog.PUBLIC_TEXT_BRIDGE_TEST)
         self.assertIn("headless-public-text-bridge-types", rows)
         self.assertNotIn("focused-tests", rows)

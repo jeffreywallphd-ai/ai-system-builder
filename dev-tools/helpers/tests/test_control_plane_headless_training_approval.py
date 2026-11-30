@@ -59,10 +59,11 @@ class TrainingApprovalRoutingTests(unittest.TestCase):
         result = subprocess.run(command, cwd=self.root, env={**os.environ, "HF_HUB_OFFLINE": "1"},
                                 capture_output=True, text=True, timeout=90, check=False)
         self.assertEqual(result.returncode, 0, result.stdout[-12000:] + result.stderr[-12000:])
-        self.assertIn("tests 11", result.stdout)
-        self.assertIn("pass 11", result.stdout)
+        self.assertIn("tests 18", result.stdout)
+        self.assertIn("pass 18", result.stdout)
         self.assertIn("fail 0", result.stdout)
-        self.assertIn("both approval modes and channels", result.stdout)
+        self.assertIn("both channels reconstruct the exact preview", result.stdout)
+        self.assertIn("popup/chat and both decision modes", result.stdout)
 
 
 if __name__ == "__main__":

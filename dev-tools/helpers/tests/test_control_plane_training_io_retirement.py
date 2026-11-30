@@ -61,21 +61,41 @@ class TrainingIoRetirementRoutingTests(unittest.TestCase):
         expected = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
             *[part for name in catalog.TRAINING_IO_RETIREMENT_CONTROLLER_FILTERS for part in ("-k", name)]]
         for scope in (core, core+owners, *[core+(name,) for name in owners]):
-            row = self.select(scope, ("control-plane",))["control-plane"]
-            self.assertEqual(row["argv"], expected); self.assertEqual(row["timeout"], 600)
+            row = self.select(scope, ("architecture",))["control-plane"]
+            self.assertEqual(row["argv"], expected); self.assertEqual(row["timeout"], 1200)
         rows = self.select(core+owners, ("control-plane", "headless-context-result-bytes", "headless-training-runtime-unit"))
         self.assertNotIn("focused-tests", rows)
         default = next(row["argv"] for row in catalog.definitions(self.root) if row["id"] == "control-plane")
-        for scope, required in (((), ("control-plane",)), (core[:-1], ("control-plane",)),
-            ((owners[0],), ("control-plane",)), (core+owners+("docs/unknown.md",), ("control-plane",)),
-            (core+owners, ("control-plane", "focused-tests"))):
-            self.assertEqual(self.select(scope, required)["control-plane"]["argv"], default)
+        for scope, required in (
+            ((), ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            ((owners[0],), ('control-plane',)),
+            (core + owners + ('docs/unknown.md',), ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture',)),
+            ((owners[0],), ('architecture',)),
+            (core + owners + ('docs/unknown.md',), ('architecture',)),
+        ):
+            case_rows = self.select(scope, required)
+            if 'control-plane' not in case_rows:
+                self.assertNotIn('control-plane', required)
+                self.assertEqual(tuple(scope), (owners[0],))
+                self.assertIn(self.unit, case_rows)
+            else:
+                self.assertEqual(case_rows['control-plane']['argv'], default)
         original = catalog._automatic_files_available
         for missing in self.support():
             def available(root, check):
                 return False if missing in check.get("automatic_required_files", ()) else original(root, check)
             with self.subTest(missing=missing), patch.object(catalog, "_automatic_files_available", side_effect=available):
                 self.assertEqual(self.select(core+owners, ("control-plane",))["control-plane"]["argv"], default)
+
+        for missing in self.support():
+
+            def available(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
+                self.assertEqual(self.select(core + owners, ('architecture',))['control-plane']['argv'], default)
 
     def test_registered_command_executes_all_real_owning_feature_files(self):
         row = self.select([catalog.TRAINING_IO_RETIREMENT_OWNER_SCOPE[0]])[self.unit]
@@ -109,7 +129,7 @@ class BoundedLocalModelCopyRoutingTests(unittest.TestCase):
 
     def test_closed_mapping_pair_keeps_both_feature_owner_groups_and_focused_controller(self):
         for paths in (catalog.TRAINING_IO_RETIREMENT_SCOPE, catalog.BOUNDED_LOCAL_MODEL_COPY_SCOPE):
-            rows = self.rows(paths, ("control-plane", "documentation", "headless-training-io-retirement-unit"))
+            rows = self.rows(paths, ("architecture", "documentation", "headless-training-io-retirement-unit"))
             for name in ("headless-training-io-retirement-unit", "headless-training-io-retirement-types",
                          "headless-approved-training-owner-unit", "headless-approved-training-owner-types"):
                 self.assertIn(name, rows)
@@ -119,9 +139,13 @@ class BoundedLocalModelCopyRoutingTests(unittest.TestCase):
 
     def test_unknown_mixed_or_explicit_generic_keeps_original_fallback(self):
         default = next(row["argv"] for row in catalog.definitions(self.root) if row["id"] == "control-plane")
-        for paths, required in ((catalog.BOUNDED_LOCAL_MODEL_COPY_SCOPE+("docs/unknown.md",), ("control-plane",)),
-                                (catalog.TRAINING_IO_RETIREMENT_SCOPE[:-1], ("control-plane",)),
-                                (catalog.BOUNDED_LOCAL_MODEL_COPY_SCOPE, ("control-plane", "focused-tests"))):
+        for paths, required in (
+            (catalog.BOUNDED_LOCAL_MODEL_COPY_SCOPE + ('docs/unknown.md',), ('control-plane',)),
+            (catalog.TRAINING_IO_RETIREMENT_SCOPE[:-1], ('control-plane',)),
+            (catalog.BOUNDED_LOCAL_MODEL_COPY_SCOPE, ('control-plane', 'focused-tests')),
+            (catalog.BOUNDED_LOCAL_MODEL_COPY_SCOPE + ('docs/unknown.md',), ('architecture',)),
+            (catalog.TRAINING_IO_RETIREMENT_SCOPE[:-1], ('architecture',)),
+        ):
             self.assertEqual(self.rows(paths, required)["control-plane"]["argv"], default)
         self.assertIn("focused-tests", self.rows([catalog.BOUNDED_LOCAL_MODEL_COPY, "modules/adapters/unknown.ts"]))
 

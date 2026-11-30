@@ -13,7 +13,7 @@ class HeadlessAssetPlanChangeRoutingTests(unittest.TestCase):
         return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_exact_component_executes_actual_intents_and_original_helper_consumers(self):
-        rows = self.selected(list(catalog.ASSET_PLAN_CHANGE_SCOPE))
+        rows = self.selected(list(catalog.ASSET_PLAN_CHANGE_SCOPE), ("architecture",))
         self.assertNotIn('focused-tests', rows)
         self.assertEqual(rows['headless-asset-plan-change-unit']['argv'][-2:], list(catalog.ASSET_PLAN_CHANGE_TESTS))
         self.assertIn('--strict', rows['headless-asset-plan-change-types']['argv'])

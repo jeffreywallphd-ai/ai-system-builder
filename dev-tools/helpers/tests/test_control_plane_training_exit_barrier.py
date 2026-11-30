@@ -64,20 +64,40 @@ class TrainingExitBarrierRoutingTests(unittest.TestCase):
         expected=[sys.executable,"-B","-m","unittest","discover","-s","dev-tools/helpers/tests","-p","test_control_plane*.py",
             *[part for name in catalog.TRAINING_EXIT_BARRIER_CONTROLLER_FILTERS for part in ("-k",name)]]
         for scope in (core,core+owners,*[core+(name,) for name in owners]):
-            row=self.selected(scope,("control-plane",))["control-plane"]
-            self.assertEqual(row["argv"],expected);self.assertEqual(row["timeout"],600)
+            row=self.selected(scope,("architecture",self.check))["control-plane"]
+            self.assertEqual(row["argv"],expected);self.assertEqual(row["timeout"],1200)
         rows=self.selected(core+owners,("control-plane","headless-original-training-files-unit"))
         self.assertNotIn("focused-tests",rows)
         default=next(row["argv"] for row in catalog.definitions(self.root) if row["id"]=="control-plane")
-        for scope,required in (((),("control-plane",)),(core[:-1],("control-plane",)),
-            ((owners[0],),("control-plane",)),(core+owners+("docs/unknown.md",),("control-plane",)),
-            (core+owners,("control-plane","focused-tests"))):
-            self.assertEqual(self.selected(scope,required)["control-plane"]["argv"],default)
+        for scope,required in (
+            ((), ('control-plane',)),
+            (core[:-1], ('control-plane',)),
+            ((owners[0],), ('control-plane',)),
+            (core + owners + ('docs/unknown.md',), ('control-plane',)),
+            (core + owners, ('control-plane', 'focused-tests')),
+            (core[:-1], ('architecture', self.check)),
+            ((owners[0],), ('architecture', self.check)),
+            (core + owners + ('docs/unknown.md',), ('architecture', self.check)),
+        ):
+            case_rows = self.selected(scope, required)
+            if 'control-plane' not in case_rows:
+                self.assertNotIn('control-plane', required)
+                self.assertEqual(tuple(scope), (owners[0],))
+                self.assertIn(self.check, case_rows)
+            else:
+                self.assertEqual(case_rows['control-plane']['argv'], default)
         original=catalog._automatic_files_available
         for missing in self.support():
             def available(root,check):return False if missing in check.get("automatic_required_files",()) else original(root,check)
             with self.subTest(missing=missing),patch.object(catalog,"_automatic_files_available",side_effect=available):
                 self.assertEqual(self.selected(core+owners,("control-plane",))["control-plane"]["argv"],default)
+
+        for missing in self.support():
+
+            def available(root, check):
+                return False if missing in check.get('automatic_required_files', ()) else original(root, check)
+            with self.subTest(missing=missing), patch.object(catalog, '_automatic_files_available', side_effect=available):
+                self.assertEqual(self.selected(core + owners, ('architecture', self.check))['control-plane']['argv'], default)
 
     def test_registered_command_runs_entire_real_file_barrier_suite_without_physical_effects(self):
         result=subprocess.run(self.selected([self.source])[self.check]["argv"],cwd=self.root,
