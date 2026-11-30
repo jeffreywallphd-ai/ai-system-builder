@@ -1,4 +1,24 @@
-# Local desktop tools over MCP
+# Headless tools over MCP
+
+> AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
+
+## Read workspace assets
+
+Plan-review connections on both hosts expose `aisb_asset_metadata` with a
+closed list or exact-definition selector. Root advertises only configured
+`assets.list`/`assets.read` support. Existing workspace and Asset read permission,
+current registration/actor/host checks and bounded request lifetimes remain.
+The forwarded DTO is copied and correlated to the exact request before release.
+Unknown, private, cross-workspace or falsely ready replies stay unavailable.
+
+The inventory is bounded to 32 cards and preserves the original query-bound
+opaque cursor. Detail is a planning summary with configuration values, private
+source and resource bytes excluded; execution readiness remains not checked.
+Metadata performs no installation, definition refresh, activation or execution.
+The existing transport byte budgets still apply. The SDK-derived catalog grows
+by exactly this one read-only tool, to 34 in the largest opted-in mode; its
+single-page and 256 KiB discovery bounds remain. Install the complete portable
+skill, Asset guide and generated reference from the same revision.
 
 Approved saved-step execution can include a cold worker startup. Its HTTP
 response budget is 75 seconds; MCP permits five additional seconds for transport.

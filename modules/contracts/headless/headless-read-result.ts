@@ -61,11 +61,14 @@ import type {HeadlessContextSavedValue} from "./headless-context-result-plan";
 import type {HeadlessContextRebuildValue} from "./headless-context-rebuild";
 import type {HeadlessContextQueryPreviewValue} from "./headless-context-query-preview";
 import type {HeadlessModelInventory, HeadlessModelRecord} from "./headless-model-metadata";
+import type {HeadlessAssetInventory, HeadlessAssetRecord} from "./headless-asset-metadata";
 import type {HeadlessModelSourcePreview} from "./headless-model-source-preview";
 import type {HeadlessModelTaskValue, HeadlessModelDownloadReviewValue} from "./headless-model-task";
 import type {HeadlessTrainingTaskValue, HeadlessTrainingCompletionValue} from "./headless-model-training-task";
 
 export type HeadlessReadResult =
+  | {readonly ok: true; readonly operation: "assets.list"; readonly value: HeadlessAssetInventory}
+  | {readonly ok: true; readonly operation: "assets.read"; readonly value: HeadlessAssetRecord}
   | {readonly ok: true; readonly operation: "models.preview-training-inputs"; readonly value: HeadlessModelTrainingInputsValue}
   | {readonly ok: true; readonly operation: "models.review-training"; readonly value: HeadlessTrainingCompletionValue}
   | {readonly ok: true; readonly operation: "models.training-task"; readonly value: HeadlessTrainingTaskValue}

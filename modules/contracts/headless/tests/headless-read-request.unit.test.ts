@@ -35,6 +35,8 @@ test("accepts only the declared finite read inputs and returns a detached reques
     "plan.capabilities": scope,
     "models.inventory": {...scope, limit: 2, cursor: "model.record-1"},
     "models.record": {...scope, modelRecordId: "model.record-1"},
+    "assets.list": {...scope, limit: 2, searchText: "form"},
+    "assets.read": {...scope, definitionRef: {kind: "asset-definition-version", id: "builtin.form.field", version: "3.0.0"}},
     "models.preview-training-inputs": {...scope, model: {modelRecordId: "model.synthetic", updatedAt: "2026-11-21T00:00:00.000Z"},
       dataset: {datasetId: "dataset.synthetic", versionId: "version.synthetic", versionDigest: "sha256:" + "a".repeat(64)}},
     "models.preview-source": {...scope, modelId: "Qwen/synthetic-model", revision: "a".repeat(40)},

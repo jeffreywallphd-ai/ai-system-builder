@@ -41,9 +41,9 @@ export async function collectHeadlessMcpToolReference() {
     try {
       await client.connect(transport, { timeout: 10_000 });
       const listed = await client.listTools(undefined, { timeout: 10_000 });
-      // The opted-in control catalog adds one distinct training cancellation
-      // tool without removing any established download or planning capability.
-      if (listed.nextCursor !== undefined || listed.tools.length > 33) {
+      // The fixed catalog adds one read-only Asset tool to the existing 33
+      // control-mode entries. Keep the single-page and byte limits unchanged.
+      if (listed.nextCursor !== undefined || listed.tools.length > 34) {
         throw new Error("The finite MCP catalog exceeded its discovery bound.");
       }
       const names = new Set<string>();

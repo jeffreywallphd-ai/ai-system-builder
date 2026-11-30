@@ -1,5 +1,27 @@
 # Headless client skill
 
+## Read workspace assets
+
+Install the complete portable skill, including
+`skills/control-ai-system-builder/references/assets.md` and its generated
+`mcp-tools.json`, from the same repository revision. Keep that guide with both
+Desktop and Managed installations. A plan-review connection offers
+`aisb_asset_metadata`; the current host must separately advertise `assets.list`
+or `assets.read`. Existing workspace and `asset:read` permissions still apply.
+
+Use the exact current host, workspace and immutable definition reference. List
+up to 32 cards and reuse the original opaque `nextCursor` with the same query.
+Definition results are `planning-summary` data with stored configuration values
+excluded. They establish no implementation trust or execution readiness.
+The narrow Root assembly uses original organization repositories and the
+workspace-effective facade without the ordinary headed install/refresh path.
+It starts no provider, model, discovery, runtime or write operation.
+
+The fixed catalog has at most 34 entries: the prior 33 control-mode tools plus
+this one read-only tool. Single-page discovery, 256 KiB capture, exact names and
+closed schemas remain. Other modes keep their existing tool set. Model control
+adds no Asset permission; read discovery grants no action or approval.
+
 ## Run approved Desktop training
 
 Use the portable Model guide and generated catalog from the same revision. Read

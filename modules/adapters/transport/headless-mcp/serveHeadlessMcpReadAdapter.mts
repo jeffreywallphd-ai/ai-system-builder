@@ -314,6 +314,25 @@ function addSystemBuilderTools(server: McpServer) {
         target.hostIncarnationId as HeadlessHostIncarnationId);
       return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
     });
+    const assetDefinitionRef = z.strictObject({
+      kind: z.enum(["asset-definition", "asset-definition-version"]),
+      id: z.string().min(1).max(200), version: z.string().min(1).max(128),
+    });
+    const assetSelection = z.discriminatedUnion("kind", [
+      z.strictObject({kind: z.literal("list"), limit: z.number().int().min(1).max(headless.HEADLESS_ASSET_METADATA_LIMIT).optional(),
+        cursor: z.string().min(1).max(8192).optional(), searchText: z.string().min(1).max(160).optional()}),
+      z.strictObject({kind: z.literal("definition"), definitionRef: assetDefinitionRef}),
+    ]);
+    server.registerTool("aisb_asset_metadata", {
+      description: "Read exact workspace-effective asset metadata. List at most 32 cards per page or read one immutable definition version. Returns planning summaries of fields, ports, requirements, dependencies, slots and source labels. Stored/default values, private source and resource bytes are excluded. This read installs, activates and executes nothing; executionReadiness remains not-checked. Use the original returned opaque cursor with the same query.",
+      inputSchema: z.strictObject({...workspaceTarget, selection: assetSelection}), annotations: queryHints,
+    }, ({selection, ...target}, context) => {
+      const {kind, ...selector} = selection;
+      const parsed = headless.readHeadlessAssetMetadataRequest({version,
+        operation: kind === "list" ? "assets.list" : "assets.read", input: {...target, ...selector}},
+        target.hostIncarnationId as HeadlessHostIncarnationId);
+      return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+    });
     const modelRecordId = z.string().refine(headless.isHeadlessModelRecordId);
     const modelSelection = z.discriminatedUnion("kind", [
       z.strictObject({kind: z.literal("inventory"), limit: z.number().int().min(1).max(headless.HEADLESS_MODEL_METADATA_LIMIT).optional(),

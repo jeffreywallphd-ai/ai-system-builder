@@ -211,6 +211,7 @@ async function main() {
       }}), {timeout:10_000});
     const toolList = await client.listTools();
     assert.deepEqual(toolList.tools.map(tool => tool.name).sort(), [
+      "aisb_asset_metadata",
       "aisb_build_plan_approval_status",
       "aisb_compare_dataset_versions",
       "aisb_context_models",

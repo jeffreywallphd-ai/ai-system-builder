@@ -1,3 +1,27 @@
+# Hosts
+
+> AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
+
+## Read-only Headless assets
+
+Both Root compositions lazily assemble safe Asset metadata from the original
+organization-partitioned repositories, workspace-effective facade and original
+`WorkspaceAssetAccessPort`. Do not call the Desktop asset feature initializer
+for this request: that path installs or refreshes definitions. The metadata
+assembly does not run an installer or compose resource/runtime/provider owners.
+It can use the existing activated Foundation manifest without seeding records.
+
+Only configured plan-review clients see the read capability. Current original
+principal, organization, workspace, registration and `asset:read` checks surround
+the factory and reader waits. Capture original factory/method receivers, detach
+the exact request and reply before later policy waits, and synchronously recheck
+current authority before dispatch or release. A lost grant remains denied.
+The closed result is a planning summary; runtime readiness stays unchecked.
+
+Focused host/transport fixtures use synthetic local data and the actual original
+facade with writes denied. They do not qualify the separate app window journeys
+or final whole-host/runtime boundary.
+
 Shared training input composition requires an explicit organization partition.
 
 ## Desktop approved training

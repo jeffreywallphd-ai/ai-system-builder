@@ -2354,6 +2354,10 @@ export function composeDesktopHost(
               const {composeHeadlessModelMetadata} = await import("../../shared/composition/headlessModelMetadata");
               return composeHeadlessModelMetadata(organizationDocuments, registerOptions.storageRootDirectory);
             } : undefined,
+            getAssetMetadata: organizationDocuments ? async () => {
+              const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
+              return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
+            } : undefined,
             getModelSource: getHeadlessModelSource,
             getDatasetInputs: organizationDocuments ? async () => {
               const {createStructuredIngestionAcquisitionRepository} = await import("../../../adapters/persistence/ingestion");

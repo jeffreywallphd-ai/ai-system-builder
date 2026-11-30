@@ -479,6 +479,7 @@ test("packaged Desktop reviews an MCP plan in the app popup and reports the exac
     const workspace = { hostIncarnationId: await hostId(client), workspaceId };
     const names = (await client.listTools()).tools.map(tool => tool.name).sort();
     expect(names).toEqual([
+      "aisb_asset_metadata",
       "aisb_build_plan_approval_status",
       "aisb_compare_dataset_versions",
       "aisb_context_models",

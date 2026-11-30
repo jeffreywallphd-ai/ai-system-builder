@@ -1,5 +1,13 @@
 ## Focused Headless asset metadata checks
 
+`headless-asset-public-reads-unit` and its Root/MCP strict type companions cover
+both public read dispatchers, exact wire codecs, the original read-only assembly
+and official SDK discovery/forwarding with local synthetic assets. Related
+server build, portable skill/routing/installation checks and controller routing
+run with that exact Source closure. Preserve missing/unknown/explicit-generic
+fallback. These checks run no model, provider transfer or whole software suite;
+actual window journeys and parent/final qualification remain separate.
+
 `headless-asset-metadata-unit` runs the complete new Asset metadata contract and
 application files, shared Foundation source-classification regressions and both
 original registry test files. Its strict type

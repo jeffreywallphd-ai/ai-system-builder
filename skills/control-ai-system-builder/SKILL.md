@@ -28,6 +28,13 @@ use [Build from a written request](references/build-plans.md). It covers the
 supported plan connections, exact resources, approval choices, ordered
 execution and recovery. Open it before preparing a plan.
 
+For asset selection, read [Workspace asset metadata](references/assets.md).
+Use `aisb_asset_metadata` only when its workspace read operation is advertised
+on the current plan-review connection. Keep exact definition versions and
+opaque query-bound cursors. Metadata summaries grant no installation, change,
+publication, code execution or runtime-readiness authority. Install the complete
+guide and generated tool reference from the same repository revision.
+
 For a requested model download, read [the Model guide](references/models.md)
 before previewing its exact source, requesting transfer approval or proposing
 a separately approved result Save. Keep original task ownership and keys.

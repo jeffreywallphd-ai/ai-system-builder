@@ -19,6 +19,14 @@ recorded metadata only; it neither loads a model nor establishes runtime or supp
 qualification. Install the complete portable guide and generated tool catalog
 from the same source revision.
 
+Headless workspace asset reads use the asset-kernel and security context packs,
+the existing read broker and the portable
+`skills/control-ai-system-builder/references/assets.md` guide. Use exact
+workspace-effective definition versions and current Asset read permission.
+The dedicated metadata assembly does not invoke the headed definition installer.
+Source summaries and `executionReadiness: not-checked` grant no trust or runtime
+authority. Install the complete portable skill and SDK-derived catalog together.
+
 Requests about fixed roadmap stories, expandable tasks or their execution
 evidence use the existing implementation-roadmap skill and docs-standards pack.
 Keep execution Work separate from planned tasks, preserve compatible chunk IDs,

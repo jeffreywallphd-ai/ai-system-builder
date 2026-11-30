@@ -61,6 +61,11 @@ function preparedRequest(value: unknown) {
   }
   return {version: outer.version, operation: outer.operation, input};
 }
+/** Node ingress for hosts too: reject active local values before portable codecs. */
+export function captureHeadlessAssetMetadataRequest(request: unknown, host: HeadlessHostIncarnationId) {
+  try {return readHeadlessAssetMetadataRequest(preparedRequest(request), host);}
+  catch {return {ok: false, code: "headless.invalid-request"} as const;}
+}
 function source(value: unknown, workspaceId: string, provenance?: unknown) {
   const out = selected(value, ["sourceKind", "sourcePackId", "sourcePackVersion"]);
   const library = ownData(value, "effectiveSourceSummary");
@@ -127,9 +132,7 @@ export class ReadHeadlessAssetMetadataUseCase {
 
   async execute(request: unknown, authority: {readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly context: ApplicationRequestContext; readonly stillAllowed: () => Promise<boolean>; readonly isCurrent: () => boolean}) {
-    let prepared: unknown;
-    try {prepared = preparedRequest(request);} catch {return {ok: false, code: "headless.invalid-request"} as const;}
-    const parsed = readHeadlessAssetMetadataRequest(prepared, authority.hostIncarnationId);
+    const parsed = captureHeadlessAssetMetadataRequest(request, authority.hostIncarnationId);
     if (!parsed.ok) return parsed;
     const {operation, input} = parsed.request;
     const context = authority.context;

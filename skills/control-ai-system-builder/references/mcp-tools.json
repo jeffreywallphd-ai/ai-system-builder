@@ -132,6 +132,7 @@
     {
       "mode": "plan-review",
       "tools": [
+        "aisb_asset_metadata",
         "aisb_build_plan_approval_status",
         "aisb_compare_dataset_versions",
         "aisb_context_models",
@@ -168,6 +169,7 @@
     {
       "mode": "managed-plan-review",
       "tools": [
+        "aisb_asset_metadata",
         "aisb_build_plan_approval_status",
         "aisb_compare_dataset_versions",
         "aisb_context_models",
@@ -197,6 +199,7 @@
     {
       "mode": "model-task-control",
       "tools": [
+        "aisb_asset_metadata",
         "aisb_build_plan_approval_status",
         "aisb_cancel_model_download",
         "aisb_cancel_model_training",
@@ -235,6 +238,7 @@
     {
       "mode": "managed-model-task-control",
       "tools": [
+        "aisb_asset_metadata",
         "aisb_build_plan_approval_status",
         "aisb_cancel_model_download",
         "aisb_cancel_model_training",
@@ -512,6 +516,101 @@
           "edits",
           "previewDigest",
           "idempotencyKey"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "aisb_asset_metadata",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hostIncarnationId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "selection": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "list"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192
+                  },
+                  "searchText": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "definition"
+                  },
+                  "definitionRef": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "asset-definition",
+                          "asset-definition-version"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "definitionRef"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "hostIncarnationId",
+          "workspaceId",
+          "selection"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
