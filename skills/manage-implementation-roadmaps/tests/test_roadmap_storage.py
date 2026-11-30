@@ -1,13 +1,16 @@
 """Protocol, corruption, alias and bounded-allocation behavior; no runtime/model."""
 import copy
+import gc
 import hashlib
 import json
 import math
 from pathlib import Path
 import struct
+import sys
 import time
 import tracemalloc
 import unittest
+import weakref
 from unittest import mock
 
 from test_roadmap import roadmap
@@ -22,6 +25,36 @@ def rehash(value):
 
 
 class StorageCodecTests(unittest.TestCase):
+    def test_successful_and_failed_decodes_release_temporary_recursive_buffers(self):
+        value = {"items": [{"text": "x" * 100000}, {"text": "y" * 100000}]}
+        raw = codec.encode_record(value).encode("ascii")
+        envelope = json.loads(raw)
+        codec.preflight(envelope)
+        original_quoted = codec.quoted
+        emitters = []
+        def observe(item):
+            frame = sys._getframe(1)
+            if frame.f_code.co_name == "emit":
+                emitters.append(weakref.ref(frame.f_locals["emit"]))
+            return original_quoted(item)
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            with mock.patch.object(codec, "quoted", new=observe):
+                for _ in range(4):
+                    self.assertEqual(codec.read_record_bytes(raw), value)
+                self.assertTrue(emitters)
+                self.assertTrue(all(reference() is None for reference in emitters))
+                emitters.clear()
+                with mock.patch.object(codec.json, "loads", side_effect=ValueError("synthetic decode refusal")):
+                    with self.assertRaises(codec.StorageError):
+                        codec.reconstruct(envelope)
+                self.assertTrue(emitters)
+                self.assertTrue(all(reference() is None for reference in emitters))
+        finally:
+            if enabled:
+                gc.enable()
+
     def test_typed_values_and_protocol_vectors_roundtrip(self):
         vectors = json.loads(VECTORS.read_text(encoding="utf8"))
         self.assertEqual(vectors["schema_version"], "roadmap-storage-vectors-v1")

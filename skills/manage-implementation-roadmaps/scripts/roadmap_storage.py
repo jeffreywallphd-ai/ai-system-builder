@@ -172,12 +172,17 @@ def reconstruct(envelope):
         else:
             parts.append(canonical(atom))
 
-    emit(envelope["root"])
-    # Parsing once yields independent values even for repeated pooled containers.
     try:
-        return json.loads("".join(parts))
-    except (ValueError, RecursionError):
-        fail("logical-value")
+        emit(envelope["root"])
+        # Parsing once yields independent values even for repeated pooled containers.
+        try:
+            return json.loads("".join(parts))
+        except (ValueError, RecursionError):
+            fail("logical-value")
+    finally:
+        # Recursive closures otherwise retain nodes and expanded text until
+        # cyclic collection, accumulating across repeated bounded page reads.
+        emit = None
 
 
 def read_record_bytes(raw, *, maximum=MAX_PHYSICAL_BYTES):
