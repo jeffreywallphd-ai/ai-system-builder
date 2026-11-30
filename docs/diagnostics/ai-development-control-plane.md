@@ -1,4 +1,15 @@
+## Focused Headless asset metadata checks
 
+`headless-asset-metadata-unit` runs the complete new Asset metadata contract and
+application files, shared Foundation source-classification regressions and both
+original registry test files. Its strict type
+companion checks the same new contract and owner. They use synthetic local
+records and the real workspace-effective facade; no model, provider call,
+worker, mutation or public Headless route starts. The exact declared source
+closure selects the related routing and focused-runner controller modules.
+Unknown mixed paths, missing support and an explicitly requested generic check
+retain their conservative fallback. These component checks do not qualify the
+public host/MCP workflow or parent increment.
 
 ## Approved Tiny workflow recheck
 

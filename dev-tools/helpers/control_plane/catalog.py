@@ -1788,7 +1788,45 @@ PUBLIC_TEXT_LINEAGE_CORRECTION_SCOPE = (PUBLIC_TEXT_HOST_PROFILE, PUBLIC_TEXT_HO
     PUBLIC_TEXT_HOST_DIRECTORY + "README.md", "docs/diagnostics/ai-development-control-plane.md",
     "docs/security/headless-system-builder-threat-model.md")
 
+ASSET_METADATA_CODE = (
+    "modules/contracts/headless/headless-asset-metadata.ts",
+    "modules/application/use-cases/asset/headless-asset-metadata.use-case.ts",
+    "modules/application/services/asset/workspace-effective-asset-source-resolver.service.ts",
+)
+ASSET_METADATA_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-metadata.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-metadata.unit.test.ts",
+    "modules/application/services/asset/tests/workspace-asset-registry-read-facade.service.unit.test.ts",
+    "modules/application/services/asset/tests/asset-registry-read-facade.service.unit.test.ts",
+    "modules/application/services/asset/tests/workspace-effective-asset-source-resolver.service.unit.test.ts",
+)
+ASSET_METADATA_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_metadata.py"
+ASSET_METADATA_SCOPE = ASSET_METADATA_CODE + ASSET_METADATA_TESTS[:2] + (
+    ASSET_METADATA_TESTS[-1],
+    "modules/application/use-cases/asset/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", ASSET_METADATA_ROUTING,
+)
+ASSET_METADATA_REQUIRED = ASSET_METADATA_CODE + ASSET_METADATA_TESTS + (
+    "modules/application/use-cases/asset/README.md", ASSET_METADATA_ROUTING,
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-metadata-unit": {
+        "automatic_sources": ASSET_METADATA_CODE + ASSET_METADATA_TESTS[:2],
+        "automatic_required_files": ASSET_METADATA_REQUIRED,
+        "sources": ASSET_METADATA_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_METADATA_TESTS),
+        "timeout": 180,
+    },
+    "headless-asset-metadata-types": {
+        "companion_to": "headless-asset-metadata-unit",
+        "sources": ASSET_METADATA_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
+            "--target", "ES2021", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop",
+            "--lib", "ES2021,DOM", *ASSET_METADATA_CODE, *ASSET_METADATA_TESTS[:2], ASSET_METADATA_TESTS[-1]),
+        "timeout": 180,
+    },
     "headless-public-text-host-fixture-unit": {
         "automatic_sources": (PUBLIC_TEXT_HOST_PROFILE, PUBLIC_TEXT_HOST_TEST, PUBLIC_TEXT_HOST_ENTRY,
             PUBLIC_TEXT_SAVED_LINEAGE_CODE, PUBLIC_TEXT_SAVED_LINEAGE_TEST, PUBLIC_TEXT_SAVED_LINEAGE_FIXTURE,
@@ -7350,6 +7388,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 *[part for name in FOCUSED_PACKAGE_CONTEXT_TESTS for part in ("-k", name)]]
+    if (paths and set(paths) <= set(ASSET_METADATA_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_METADATA_ROUTING} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and any(check["id"] == "headless-asset-metadata-unit" for check in selected)
+            and _automatic_files_available(root, {"automatic_required_files": ASSET_METADATA_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_metadata.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

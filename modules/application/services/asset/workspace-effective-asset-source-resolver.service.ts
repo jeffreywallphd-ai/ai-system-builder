@@ -6,6 +6,10 @@ import type {
   WorkspaceUserLibraryLinkRecord,
 } from "../../../contracts/user-library";
 import type { WorkspaceId } from "../../../contracts/workspace";
+import {
+  SYSTEM_FOUNDATION_PACK_VERSION,
+  SYSTEM_FOUNDATION_CURRENT_PACK_VERSION,
+} from "../asset-packs/system-packs/system-foundation-pack.constants";
 import type {
   UserLibraryAssetRepositoryPort,
   WorkspaceToWorkspaceImportRecord,
@@ -46,7 +50,9 @@ export class WorkspaceEffectiveAssetSourceResolver {
   }
 
   private resolveSystemActivated(workspaceId: WorkspaceId, card: { definitionRef: AssetReference; sourcePackId?: string; sourcePackVersion?: string; sourceKind?: string; sourceLayer?: string; trustStatus?: string; systemDefault?: boolean; }): UserLibraryEffectiveSourceSummary | undefined {
-    if (card.sourcePackId === "system.foundation" && card.sourcePackVersion === "1.0.0" && card.sourceKind === "system" && card.sourceLayer === "system-default" && card.trustStatus === "system-trusted" && card.systemDefault === true) {
+    if (card.sourcePackId === "system.foundation" &&
+        [SYSTEM_FOUNDATION_PACK_VERSION, SYSTEM_FOUNDATION_CURRENT_PACK_VERSION].some(version => version === card.sourcePackVersion) &&
+        card.sourceKind === "system" && card.sourceLayer === "system-default" && card.trustStatus === "system-trusted" && card.systemDefault === true) {
       return { effectiveSourceKind: "system-activated", targetWorkspaceId: workspaceId, assetReference: card.definitionRef };
     }
     return undefined;
