@@ -592,3 +592,14 @@ test("portable download guidance preserves source consent, approved start and in
     assert.ok(guide.includes(text), `Missing public download boundary: ${text}`);
   assert.ok(!guide.includes("fresh current-file proof"), "Historical reference Save cannot promise fresh byte inspection.");
 });
+
+
+test("portable custom-draft guidance requires full semantics, original consent and separate trust", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/assets.md", "utf8").replace(/\s+/g, " ");
+  const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8");
+  for (const value of ["assets.draft-inputs", "assets.prepare-draft-change", "create-studio", "edit-studio", "create-derived", "edit-derived",
+    "complete semantic definition", "complete semantic patch", "Existing files and overlays", "never", "expectedRevision",
+    "whole-plan or each-change", "source fingerprint", "Revocation denies replay", "no publication, code trust", "same definition/version"])
+    assert.ok(guide.toLowerCase().includes(value.toLowerCase()), "Missing custom draft constraint: " + value);
+  assert.ok(skill.includes("prepare-draft-change"));
+});

@@ -1,5 +1,8 @@
+import type {AssetDraftChangeReviewOptions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
+import type {prepareStructuredHeadlessPlanStepWithAssetDrafts} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
+import {readHeadlessPlanStepResult, type HeadlessPlanStepRequest} from "../../../contracts/headless";
 import {createHash} from "node:crypto";
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
 import {cloneStructuredJson, type StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
 import {createLocalAssetDefinitionRepositoryAdapter} from "../../../adapters/persistence/asset";
@@ -17,6 +20,19 @@ import {PrepareHeadlessAssetDraftChangeUseCase} from "../../../application/use-c
 import {captureHeadlessAssetPlanningMethod as capture} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {headlessAssetDraftChangeTarget, readHeadlessSavedAssetDraftReference} from "../../../contracts/headless";
 import {normalizeSha256Digest} from "../../../contracts/asset-implementation";
+
+/** Capture trusted host configuration and original method receivers before any
+ * permission continuation. A flag or another Asset capability alone is inert. */
+export function captureHeadlessAssetDraftConfiguration(options: unknown) {
+  if (!options || typeof options !== "object" || types.isProxy(options)) return;
+  const own = (key: string) => {const field = Object.getOwnPropertyDescriptor(options, key); return field && "value" in field ? field.value as unknown : undefined;};
+  if (own("allowAssetDraftChanges") !== true) return;
+  const definitionScope = own("assetDraftDefinitionScope"), original = own("assetDraftArtifacts");
+  if (definitionScope !== "organization" && definitionScope !== "platform") return;
+  const putImmutable = capture<AssetImplementationArtifactPort["putImmutable"]>(original, "putImmutable"),
+    readVerified = capture<AssetImplementationArtifactPort["readVerified"]>(original, "readVerified");
+  return putImmutable && readVerified ? Object.freeze({definitionScope, artifacts: Object.freeze({putImmutable, readVerified})}) : undefined;
+}
 
 /** Internal composition only. The existing approved-step engine must supply its
  * exact original authorization and approval fence before calling the store.
@@ -145,3 +161,33 @@ export function composeOwnedHeadlessAssetDraftChanges(rootDirectory: string,
   };
 }
 function invalid(): never {throw new Error("Asset draft identity is unavailable.");}
+
+/** Metadata-only validation in the existing proposal ledger's actual owner. */
+export function createOwnedAssetDraftReviewValidation(changes: OwnedAssetDraftChanges, isCurrent: () => boolean): NonNullable<AssetDraftChangeReviewOptions["validate"]> {
+  return async (partition, target, requests, owner) => {
+    if (owner.organizationId !== undefined || partition.organizationId !== target.scope.organizationId || !isCurrent()) return false;
+    for (let index = 0; index < requests.length; index++) {
+      const request = requests[index]; if (request.operation !== "assets.change-draft") continue;
+      if (!await changes.validate(owner, {target, request, step: index + 1, approvalRevision: 1}, isCurrent) || !isCurrent()) return "stale";
+    }
+    return true;
+  };
+}
+type PreparedDraftStep = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStepWithAssetDrafts>>>, {kind: "asset-draft"}>;
+export async function runPreparedHeadlessAssetDraftChange(options: {
+  readonly prepared: PreparedDraftStep; readonly request: HeadlessPlanStepRequest; readonly canUse: () => Promise<boolean>;
+}) {
+  const {prepared, request, canUse} = options, forbidden = {result: {ok: false, code: "headless.forbidden"}} as const;
+  if (!prepared.isCurrent() || !await canUse() || !prepared.isCurrent()) return forbidden;
+  const outcome = await prepared.run();
+  if (!prepared.isCurrent() || !await canUse() || !prepared.isCurrent()) return forbidden;
+  if (outcome.kind !== "committed" && outcome.kind !== "replayed") {
+    const code = outcome.kind === "denied" ? "headless.forbidden" : outcome.kind === "stale" ? "headless.stale-revision"
+      : outcome.kind === "capacity" ? "headless.operation-capacity" : outcome.kind === "key-expired" ? "headless.idempotency-expired" : "headless.operation-unconfirmed";
+    return {result: {ok: false, code}} as const;
+  }
+  const {fingerprint, approvalRevision, step} = request.input;
+  const result = readHeadlessPlanStepResult({ok: true, value: {kind: outcome.kind, operation: "assets.change-draft", reference: outcome.reference,
+    fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt}}, request.input, {allowLocalFileSave: false, allowAssetDraftChanges: true});
+  return result.ok ? {result, publishIfCurrent: prepared.publishIfCurrent} : {result};
+}

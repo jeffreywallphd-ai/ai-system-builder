@@ -687,6 +687,7 @@ export interface ServerHostComposition {
       readonly allowModelDownload?: true; readonly allowModelReferenceSave?: true;
       readonly allowModelTraining?: true; readonly allowModelTrainingSave?: true;
       readonly allowAssetPlanChanges?: boolean;
+      readonly allowAssetDraftChanges?: boolean;
     };
   } | undefined;
   closeRuntimeDatabases: () => Promise<void>;
@@ -1809,7 +1810,7 @@ export function composeServerHost(
           ? ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) : undefined;
         const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
-            allowAssetPlanChanges: true,
+            allowAssetPlanChanges: true, allowAssetDraftChanges: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
             placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
             enableFilePreview: Boolean(ingestionTasks && options.managedHeadlessAgent.browserObservationAuthorizer),
             finalizeApprovedLocalFile: localFileSave, finalizeApprovedProviderFile: providerFileSave,
@@ -1900,6 +1901,12 @@ export function composeServerHost(
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
               return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
             } : undefined,
+            getAssetDraftInputs: organizationDocuments && options.persistence ? async () => {
+              const {composeHeadlessAssetDraftInputs} = await import("../../shared/composition/headlessAssetDraftInputs");
+              return composeHeadlessAssetDraftInputs({documents: options.persistence!.documents, organizationId: organizationDocuments.organizationId!,
+                definitionScope: "platform", rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess,
+                artifacts: createAssetImplementationArtifactAdapter(storage)});
+            } : undefined,
             getAssetPlanInputs: organizationDocuments ? async () => {
               const {composeHeadlessAssetPlanInputs} = await import("../../shared/composition/headlessAssetPlanInputs");
               return composeHeadlessAssetPlanInputs(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
@@ -1961,6 +1968,7 @@ export function composeServerHost(
             allowContextResultSave: Boolean(managedDocuments.publishWithStableReads),
             allowContextQuery: Boolean(managedDocuments.publishWithStableReads),
             allowAssetPlanChanges: originalPlanReview?.allowAssetPlanChanges === true,
+            allowAssetDraftChanges: originalPlanReview?.allowAssetDraftChanges === true,
             allowModelDownloadReview: options.managedHeadlessAgent.modelSourceRead === true,
             allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
             ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,

@@ -1,3 +1,4 @@
+import {readHeadlessSavedAssetDraftReference, type HeadlessSavedAssetDraftReference} from "./headless-asset-draft-change";
 import { copyBoundedPassiveData, readStrictPassiveRecord } from "../shared";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
 import { isDesktopHeadlessFingerprint } from "./desktop-headless-pairing";
@@ -55,9 +56,10 @@ type SavedTrainingModelEffect = {readonly kind: "committed" | "replayed"; readon
   readonly reference: HeadlessSavedTrainingModelReference};
 type SavedAssetPlanEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.change-plan";
   readonly reference: HeadlessSavedAssetPlanReference};
+type SavedAssetDraftEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.change-draft"; readonly reference: HeadlessSavedAssetDraftReference};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -106,6 +108,12 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
         !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if (operation === "assets.change-draft") {
+        if (options?.allowAssetDraftChanges !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
+        const saved = readHeadlessSavedAssetDraftReference(reference);
+        return saved.workspaceId === exact.workspaceId ? {ok: true, value: {kind, operation, fingerprint, step, approvalRevision,
+          expiresAt, reference: saved}} : unavailable;
+      }
       if (operation === "assets.change-plan") {
         if (options?.allowAssetPlanChanges !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
         const saved = readHeadlessSavedAssetPlanReference(reference);

@@ -1,3 +1,6 @@
+import type {AssetImplementationArtifactPort} from "../../../application/ports/asset-implementation";
+import {captureHeadlessAssetDraftConfiguration, composeOwnedHeadlessAssetDraftChanges, createOwnedAssetDraftReviewValidation,
+  runPreparedHeadlessAssetDraftChange} from "../../shared/composition/headlessAssetDraftChanges";
 import {readHeadlessTrainingTaskReadResult, readHeadlessTrainingCancellationResult, readHeadlessTrainingCompletionResult} from "../../../contracts/headless";
 import type {HeadlessOperationScope} from "../../../application/ports/system-builder";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -23,7 +26,7 @@ import {
 } from "../../../adapters/persistence/ingestion/createStructuredHeadlessLocalFileSelectionRepository";
 import type { HeadlessFileSelectionResult, HeadlessLocalFileSelection } from "../../../application/ports/ingestion/headless-local-file-selection.port";
 import { prepareStructuredHeadlessPlanStep, prepareStructuredHeadlessPlanStepWithModels, prepareStructuredHeadlessPlanStepWithTraining,
-  prepareStructuredHeadlessPlanStepWithTrainingSave, prepareStructuredHeadlessPlanStepWithAssetPlans } from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
+  prepareStructuredHeadlessPlanStepWithTrainingSave, prepareStructuredHeadlessPlanStepWithAssetPlans, prepareStructuredHeadlessPlanStepWithAssetDrafts } from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import {composeOwnedHeadlessAssetPlanChanges, createOwnedAssetPlanReviewValidation, runPreparedHeadlessAssetPlanChange} from "../../shared/composition/headlessAssetPlanChanges";
 import type {HeadlessPlanReviewTarget} from "../../../application/ports/system-builder/headless-build-plan-review.port";
 import {runPreparedHeadlessModelDownload, composeOwnedHeadlessModelDownloadPolicy, type StartHeadlessModelDownload}
@@ -94,6 +97,9 @@ export function composeManagedHeadlessPlanReview(options: {
   /** Separate private Save admission. Training consent never enables this. */
   readonly allowModelTrainingSave?: boolean;
   readonly allowAssetPlanChanges?: boolean;
+  readonly allowAssetDraftChanges?: boolean;
+  readonly assetDraftArtifacts?: AssetImplementationArtifactPort;
+  readonly assetDraftDefinitionScope?: "organization" | "platform";
   /** Private opt-in. Both callbacks are required; host lifetime is not an HTTP lifetime. */
   readonly getModelDownloadStart?: () => Promise<StartHeadlessModelDownload | undefined>;
   readonly isModelHostCurrent?: () => boolean;
@@ -117,7 +123,9 @@ export function composeManagedHeadlessPlanReview(options: {
   const getModelTrainingInputs = platform.publishWithStableReads && readTrainingContext
     ? captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getModelTrainingInputs") : undefined;
   const allowAssetPlanChanges = options.allowAssetPlanChanges === true && Boolean(platform.publishWithStableReads) && Boolean(readTrainingContext);
-  const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges;
+  const draftConfiguration = captureHeadlessAssetDraftConfiguration(options);
+  const allowAssetDraftChanges = Boolean(draftConfiguration) && Boolean(platform.publishWithStableReads) && Boolean(readTrainingContext);
+  const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges || allowAssetDraftChanges;
   const contexts = strictPlans ? Object.freeze({getCurrentOrganizationContext: readTrainingContext!}) : configuredContexts;
   const placement = strictPlans ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const trainingPlacement = placement;
@@ -280,6 +288,19 @@ export function composeManagedHeadlessPlanReview(options: {
       await authorizeOwned(owner) && current());
   }
 
+  function assetDraftOwner(target: HeadlessPlanReviewTarget, current: () => boolean,
+    authorizeOwned: (owner: StructuredDocumentStore) => Promise<boolean>) {
+    if (!allowAssetDraftChanges || !draftConfiguration) return;
+    return composeOwnedHeadlessAssetDraftChanges(rootDirectory, draftConfiguration.artifacts, draftConfiguration.definitionScope, async (owner, effect) => {
+      const {target: actual, request: selected} = effect;
+      return current() && actual.hostIncarnationId === target.hostIncarnationId && actual.fingerprint === target.fingerprint &&
+        actual.scope.organizationId === target.scope.organizationId && actual.scope.principalId === target.scope.principalId &&
+        actual.scope.registeredClientId === target.scope.registeredClientId && actual.scope.workspaceId === target.scope.workspaceId &&
+        selected.input.hostIncarnationId === hostIncarnationId && selected.input.workspaceId === target.scope.workspaceId &&
+        await authorizeOwned(owner) && current();
+    });
+  }
+
   const handlers = {
     async execute(incoming: HeadlessPlanReviewAgentRequest, registration: ManagedPlanReviewRegistration,
       isOpen: () => boolean): Promise<HeadlessPlanReviewAgentResult> {
@@ -297,7 +318,8 @@ export function composeManagedHeadlessPlanReview(options: {
           step.operation === "context.generate-pack" || step.operation === "context.generate-rag" || step.operation === "context.save-result");
       const usesModel = request.operation === "plan.submit" && request.proposal.requests.some(step => step.operation === "context.generate-rag" || step.operation === "context.query");
       if (request.operation === "plan.submit" && request.proposal.requests.some(step =>
-        step.operation === "assets.change-plan" ? !allowAssetPlanChanges :
+        step.operation === "assets.change-draft" ? !allowAssetDraftChanges :
+          step.operation === "assets.change-plan" ? !allowAssetPlanChanges :
         step.operation === "models.train" ? !getModelTrainingInputs :
         step.operation === "models.save-training" ? !reviewTrainingSaveCandidate :
         step.operation === "models.save-download" ? !peekModelReferenceSave || registration.modelSourceRead !== true :
@@ -329,7 +351,7 @@ export function composeManagedHeadlessPlanReview(options: {
       const current = () => access.current() && (!(preparesModel || preparesModelSave || readsModel) || registration.modelSourceRead === true) &&
         (!(preparesModel || readsModel || preparesModelSave) || (isModelHostCurrent === undefined && !preparesModelSave || isHeadlessReadCurrent(isModelHostCurrent))) && (!(preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave) || trainingCurrent()) &&
         (!(preparesTrainingSave || readsTrainingSave) || isHeadlessReadCurrent(trainingHostCurrent)) &&
-        (!allowAssetPlanChanges || trainingCurrent());
+        (!(allowAssetPlanChanges || allowAssetDraftChanges) || trainingCurrent());
       const canUse = async () => current() && await access.authorizeCurrent() &&
         (!readsModel || await modelReviewAccess?.authorizeCurrent() === true) &&
         (!(readsTraining || readsTrainingSave) || await trainingReviewAccess?.authorizeCurrent() === true) && current();
@@ -338,6 +360,7 @@ export function composeManagedHeadlessPlanReview(options: {
       try {
         if (!await canUse()) return forbidden;
         const assets = assetOwner(target, current, authorizeOwned);
+        const drafts = assetDraftOwner(target, current, authorizeOwned);
         const trainingPreparation = preparesTraining ? await prepareHeadlessModelTrainingReviews({target,
           requests: request.operation === "plan.submit" ? request.proposal.requests : [], getInputs: getModelTrainingInputs!,
           isCurrent: current, stillAllowed: canUse}) : undefined;
@@ -378,7 +401,7 @@ export function composeManagedHeadlessPlanReview(options: {
             await authorizeOwned(owner))) return false;
           if (requested === "read") {
             const partition = owner.forOrganization(organizationId);
-            const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target);
+            const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges);
             const savePermissions = !modelPermissions && allowTrainingSave
               ? await readStructuredHeadlessTrainingSavePlanPermission(partition, target, async () => current()) : undefined;
             const trainingPermissions = !modelPermissions && (!savePermissions || savePermissions.requiresTrainingInputs) && getModelTrainingInputs
@@ -403,7 +426,7 @@ export function composeManagedHeadlessPlanReview(options: {
           return current() && (!readsModel || await modelReviewAccess?.authorizeOwned(owner) === true) &&
             (!(readsTraining || readsTrainingSave) || await trainingReviewAccess?.authorizeOwned(owner) === true) && current();
         }, Date.now, async documents => request.operation === "plan.submit" &&
-          validateHeadlessPlanSavedSources(documents, scope.workspaceId, assets ? request.proposal.requests.filter(step => step.operation !== "assets.change-plan") : request.proposal.requests, current, async step => {
+          validateHeadlessPlanSavedSources(documents, scope.workspaceId, request.proposal.requests.filter(step => !(assets && step.operation === "assets.change-plan") && !(drafts && step.operation === "assets.change-draft")), current, async step => {
             if (!finalize || !current()) return false;
             const { idempotencyKey: _key, ...selected } = step.input;
             const observed = await readStructuredHeadlessLocalFileSelection(documents, {
@@ -444,7 +467,8 @@ export function composeManagedHeadlessPlanReview(options: {
           getContextStart ? (partition, requests) => compileHeadlessContextModelBindings(rootDirectory, partition, requests, scope, async () => current()) : undefined,
           Boolean(peekContextResults), Boolean(getContextQueryOwner), preparedModels?.bind, Boolean(getModelSourcePreview), Boolean(peekModelReferenceSave),
           {bind: bindTraining, allowStored: Boolean(getModelTrainingInputs)}, {allowNew: allowTrainingSave, allowStored: allowTrainingSave},
-          assets ? {allowNew: true, allowStored: true, validate: createOwnedAssetPlanReviewValidation(assets, current)} : undefined);
+          assets ? {allowNew: true, allowStored: true, validate: createOwnedAssetPlanReviewValidation(assets, current)} : undefined,
+          drafts ? {allowNew: true, allowStored: true, validate: createOwnedAssetDraftReviewValidation(drafts, current)} : undefined);
         const outcome = request.operation === "plan.submit"
           ? await reviews.propose({ target, isCurrent: () => current() && (preparedSaves?.isCurrent() ?? true) && (preparedTrainedSaves?.isCurrent() ?? true), proposal: {
               ...request.proposal.scope,
@@ -468,7 +492,7 @@ export function composeManagedHeadlessPlanReview(options: {
       const question = captured.transient?.contextQuery;
       const request = trainingTasks ? captured : {version: captured.version, operation: captured.operation, input: {...captured.input}};
       const access = admit(request.input, request.operation, registration, isOpen);
-      if (!access || (!systems && !allowAssetPlanChanges) || !platform.publishWithStableReads) return { result: forbidden };
+      if (!access || (!systems && !allowAssetPlanChanges && !allowAssetDraftChanges) || !platform.publishWithStableReads) return { result: forbidden };
       const { target, scope, authorizeOwned } = access;
       let isModelStep = false;
       let isTrainingStep = false;
@@ -484,7 +508,8 @@ export function composeManagedHeadlessPlanReview(options: {
       try {
         if (!await access.authorizeCurrent()) return { result: forbidden };
         const assets = assetOwner(target, current, authorizeOwned);
-        const prepare = assets ? prepareStructuredHeadlessPlanStepWithAssetPlans : allowTrainingSave ? prepareStructuredHeadlessPlanStepWithTrainingSave : trainingTasks ? prepareStructuredHeadlessPlanStepWithTraining
+        const drafts = assetDraftOwner(target, current, authorizeOwned);
+        const prepare = drafts ? prepareStructuredHeadlessPlanStepWithAssetDrafts : assets ? prepareStructuredHeadlessPlanStepWithAssetPlans : allowTrainingSave ? prepareStructuredHeadlessPlanStepWithTrainingSave : trainingTasks ? prepareStructuredHeadlessPlanStepWithTraining
           : getModelDownloadStart || peekModelReferenceSave ? prepareStructuredHeadlessPlanStepWithModels : prepareStructuredHeadlessPlanStep;
         const prepared = await prepare(platform, {
           target, approvalRevision, step, isCurrent: current,
@@ -515,8 +540,10 @@ export function composeManagedHeadlessPlanReview(options: {
             compileHeadlessContextQueryInputs(owner.forOrganization(scope.organizationId), rootDirectory, selected, scope,
               async () => current() && await queryAccess.authorizeOwned(owner)) : undefined, Boolean(getModelDownloadStart), Boolean(peekModelReferenceSave),
           trainingTasks ? (owner, selected, taskScope) => compileHeadlessTrainingStepMetadata({owner, rootDirectory, placement, resourcePolicy: trainingResourcePolicy,
-            target: {...target, scope: taskScope}, request: selected, isCurrent: current}) : undefined, allowTrainingSave, assets);
+            target: {...target, scope: taskScope}, request: selected, isCurrent: current}) : undefined, allowTrainingSave, assets, drafts);
         if (!prepared || !prepared.isCurrent() || question !== undefined && prepared.kind !== "context-query") return { result: forbidden };
+        if (prepared.kind === "asset-draft") return runPreparedHeadlessAssetDraftChange({prepared, request,
+          canUse: async () => current() && await access.authorizeCurrent() && current()});
         if (prepared.kind === "asset-plan") return runPreparedHeadlessAssetPlanChange({prepared, request,
           canUse: async () => current() && await access.authorizeCurrent() && current()});
         if (prepared.kind === "model-training-save") {
@@ -694,7 +721,8 @@ export function composeManagedHeadlessPlanReview(options: {
     allowContextQuery: Boolean(getContextQueryOwner),
     allowContextRagGeneration: Boolean(getContextStart),
     allowAssetPlanChanges,
-    runStep: (systems || allowAssetPlanChanges) && platform.publishWithStableReads ? handlers.runStep : undefined,
+    allowAssetDraftChanges,
+    runStep: (systems || allowAssetPlanChanges || allowAssetDraftChanges) && platform.publishWithStableReads ? handlers.runStep : undefined,
     cancelModelDownload,
     readTrainingTask: trainingTasks ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>
       controlTraining(request, registration, current, "read") : undefined,

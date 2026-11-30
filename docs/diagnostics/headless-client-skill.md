@@ -629,3 +629,14 @@ change. Read current approval status before running a saved step. Source changes
 need new preparation and approval; an uncertain response retains its exact retry
 identity. A tool schema grants no permission. Actual app journeys and final
 roadmap qualification remain separate from controlled Root/API/SDK tests.
+
+## Custom asset drafts from chat
+
+Install the matching Asset guide and generated MCP reference. The existing
+plan-review connection can use `draft-inputs` and `prepare-draft-change` through
+`aisb_asset_metadata` when the host advertises those operations. No new connector
+flag or secret is required. Inspect finite original references, prepare one exact
+change, and request original popup/chat approval before Save. A Studio edit
+replaces complete semantics, while a derived edit replaces its patch. Files and
+overlays stay intact. Save does not review, publish, trust or execute an asset.
+Actual application journeys and parent qualification remain separate.

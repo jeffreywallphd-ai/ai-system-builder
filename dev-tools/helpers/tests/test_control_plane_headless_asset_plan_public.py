@@ -10,7 +10,7 @@ from control_plane import catalog
 
 
 class HeadlessAssetPlanPublicRoutingTests(unittest.TestCase):
-    def selected(self, paths, required=('control-plane',)):
+    def selected(self, paths, required=('architecture',)):
         return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_closed_scope_executes_whole_consent_clients_routes_and_original_root_consumers(self):

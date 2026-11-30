@@ -542,3 +542,16 @@ provider and runtime owners independent. Popup and authenticated-chat approval
 use the existing whole-plan/each-change ledger. Library compositions remain
 default-off without the explicit asset-plan owner. Actual paired application
 journeys and parent qualification remain separate from Root/route feature checks.
+
+## Custom declarative drafts through Headless
+
+Configured Desktop and Managed host assemblies provide finite draft/base reads,
+exact four-intent preparation and the original owned draft-save workflow under
+an independent default-off library capability. Desktop selects organization
+placement; Managed selects its existing platform definition placement explicitly.
+Both reuse original artifacts, current identity and the original approval ledger.
+No metadata read installs Foundation, initializes a headed Asset feature, starts
+a model or contacts a provider. Whole-plan and each-change consent work through
+the existing popup or authenticated chat. A prepared source tag grants no write.
+Controlled Root/route/SDK checks remain separate from actual application journeys,
+PostgreSQL/RLS qualification and final roadmap acceptance.

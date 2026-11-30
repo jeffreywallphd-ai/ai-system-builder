@@ -36,6 +36,10 @@ Use the Asset guide's original plan tools for approved composition-plan saves.
 The user approves through the existing popup or authenticated chat; a tool schema
 or source fingerprint cannot grant that permission. Preserve current approval,
 original source checks and exact replay identity.
+For custom asset drafts, use the same guide's `draft-inputs` and
+`prepare-draft-change` selections only when advertised. Preserve complete
+replacement semantics and exact source/revision. Use original popup/chat consent
+before Save; Save grants no asset review, publication, code trust or execution.
 For compatibility checks, use its bounded `composition-preview` selection only
 when the host advertises `assets.preview-composition`. The preview has no effects;
 stored-plan changes, publication and execution keep their own approval rules.

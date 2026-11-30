@@ -92,6 +92,7 @@ export function readManagedBrowserPlanApprovalValue(request: ManagedBrowserPlanA
         allowModelTraining: options?.allowModelTraining === true,
         allowModelTrainingSave: options?.allowModelTrainingSave === true,
         allowAssetPlanChanges: options?.allowAssetPlanChanges === true,
+        allowAssetDraftChanges: options?.allowAssetDraftChanges === true,
       });
       return view?.preview.hostIncarnationId === request.document.hostIncarnationId ? view : undefined;
     }

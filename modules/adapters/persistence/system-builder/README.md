@@ -308,3 +308,18 @@ quota per client/workspace. Exceptions, uncertain commit, source mismatch, bad
 receipts, permission withdrawal and write/fence failures never claim a pass.
 The outward reference contains only workspace, plan ID, timestamp, planning status
 and execution readiness `not-checked`. No private plan content is returned.
+
+## Original custom-draft consent and saves
+
+An additive v17 preview carries `assets.change-draft`; unchanged older plans
+retain their original encodings. The independent `allowAssetDraftChanges` gate
+requires the original draft owner. Model or composition-plan flags do not enable
+it. New and stored ledger admission remain separate, default-off capabilities.
+The configured ledger validator reparses source in its supplied transaction.
+
+`prepareStructuredHeadlessPlanStepWithAssetDrafts` reuses original step order,
+approval revision, deadline, current actor/client/workspace permission, receipt
+TTL and shared quota. Legacy wrappers refuse a draft-containing plan as a whole.
+The original immutable writes are verified separately from atomic metadata and
+receipt publication. Uncertain bytes stay preserved. The confirmed outward draft
+reference grants no review, publication, trust or runtime authority.

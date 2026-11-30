@@ -502,3 +502,17 @@ and the actual Managed agent route over verified local TLS. Their controlled
 metadata stores do not qualify packaged applications or PostgreSQL/RLS. Saving
 a plan grants no runtime, custom-asset trust or publication authority. Those
 journeys and final roadmap qualification remain separate.
+
+## Declarative draft selections
+
+The existing metadata tool adds `draft-inputs` and `prepare-draft-change` for the
+four original Studio/derived create/edit intents. Tool names and mode lists stay
+unchanged. Both Desktop loopback and Managed TLS enforce finite correlated
+responses, current plan-review purpose and existing authorization. Missing
+original owners remain unavailable. Preparation grants no write; the original
+plan tools request consent and execute only an exact approved draft step.
+Install the matching portable Asset guide and generated reference together.
+Studio edits replace complete semantics; derived edits replace complete patches.
+Original files and overlays remain intact. Save grants no review, publication,
+trust or model/runtime operation. Synthetic SDK evidence is not whole-host or
+PostgreSQL/RLS qualification.

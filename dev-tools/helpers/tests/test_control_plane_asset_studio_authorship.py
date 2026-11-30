@@ -10,7 +10,7 @@ from control_plane import catalog
 
 
 class StudioAuthorshipRoutingTests(unittest.TestCase):
-    def selected(self, paths, required=('control-plane',)):
+    def selected(self, paths, required=('architecture',)):
         return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_exact_scope_keeps_whole_original_workflow_publication_and_access_tests(self):

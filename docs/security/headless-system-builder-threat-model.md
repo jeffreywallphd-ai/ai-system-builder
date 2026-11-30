@@ -25,8 +25,9 @@ External immutable writes cannot be rolled back physically with metadata;
 failed acknowledgement preserves uncertain content and grants no deletion.
 Tests cover all four commands, exact retry/reopen, stale source/base, policy and
 approval withdrawal, workspace isolation, corrupt artifacts, metadata failures
-and quota/receipt denial. Public approval/transport, real application journeys,
-Task 5 and parent qualification remain pending. No source execution, publication,
+and quota/receipt denial. Configured public Roots connect original consent,
+source-bound Save and finite transports. Real application journeys and parent
+qualification remain separate. No source execution, publication,
 model, provider, native trial or new protected storage service is enabled.
 
 ## Private declarative draft preparation
@@ -5173,3 +5174,32 @@ and review-invalidation controls. Old attribution is not retroactively corrected
 Complete original permission,
 revocation, overlay, revision and atomic publication tests remain required.
 This component adds no public action, code admission or parent qualification.
+
+### Public declarative asset drafts
+
+Security-relevant assets are original Studio/derived records, exact published
+bases, immutable files, consent and causal receipts. A malicious registered client
+could attempt provenance injection, stale edits, cross-tenant reads, source
+exfiltration, repeated writes or permission withdrawal races. Closed passive DTOs
+accept only four declarative intents; finite reads exclude saved private values.
+Node owners reject active objects without evaluating them and capture original
+ports before waits. Both hosts check original current actor/client/workspace
+policy around reads, preparation, mutations and final response publication.
+
+The independent default-off draft capability requires original artifact ports
+and explicit existing definition placement. Other Asset/Model flags grant no
+draft authority. The original ledger validates exact source inside the supplied
+transaction and retains both approval modes and channels. V17 adds no executable
+source, arbitrary action tool or second permission ledger. Two independently
+prepared writes to one target or creates of the same exact definition refuse.
+
+The original approved step checks revision, causal predecessor, expiry and
+withdrawal before effect or replay. Original draft metadata, receipt and shared
+quota publish atomically. New immutable writes require exact readback; uncertain
+bytes remain, with no claim of physical rollback. Studio semantic replacement
+and derived patch replacement are explicit in popup/chat consent. Original files,
+overlays and AI authorship are preserved. Save grants no review, publication,
+code trust, license or execution readiness. Tests cover all four commands, both
+hosts/modes/channels, official SDK/local TLS/routes, rollback and hostile replies.
+Controlled SQLite evidence does not qualify PostgreSQL/RLS or packaged apps.
+Rollback disables new admission and retains history and compatible readers.

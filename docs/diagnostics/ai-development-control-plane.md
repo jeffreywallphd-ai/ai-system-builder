@@ -4438,3 +4438,14 @@ application, public Headless action or full-system qualification is supplied.
 Use the automatically selected feature checks for this Source closure. An
 explicit generic `control-plane` or `focused-tests` request retains whole
 generic execution; do not request that mode merely to name a feature gate.
+
+## Focused public draft checks
+
+`headless-asset-draft-public-unit` runs complete draft contract, application,
+original host, official MCP and approval UI files. Companion checks cover strict
+production/client/NodeNext types, server/thin-client builds, original public plan
+consumers and the private four-command owners. Automatic exclusive coverage
+belongs only to dedicated sources and tests, not shared host or transport files.
+The bounded known-scope controller selection retains whole related modules.
+Unknown/partial/missing support and explicit generic requests retain conservative
+coverage. No model, download, native or parent qualification is inferred.

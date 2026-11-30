@@ -15,8 +15,9 @@ lifecycle fields are refused. Saved resources/defaults stay private and unchange
 Original review supplies full semantic validation. A private original-command
 save component now reparses source in the owned transaction, retains source and
 overlays, verifies artifacts and shares existing receipt/quota policy. Immutable
-bytes are not physically rolled back with metadata. Approval/public wiring
-and Task 5 completion remain pending. Read the Asset use-case README and canonical
+bytes are not physically rolled back with metadata. Configured public Roots
+reuse original approval and Save; this component alone grants neither authority
+nor parent qualification. Read the Asset use-case README and canonical
 authoring architecture before extending this component.
 
 ## Use When
@@ -163,3 +164,14 @@ Use conservative wording in prompts and reviews:
   A new human edit of an AI base keeps mixed full authorship. A new edit of a
   legacy draft records its current origin; reopen/review/publication alone do
   not reattribute old content. Original base/trust/publication controls remain.
+
+## Headless custom draft context
+
+- Follow the canonical authoring architecture for `assets.draft-inputs`,
+  `assets.prepare-draft-change` and separately approved `assets.change-draft`.
+- Finite references exclude existing saved semantic/default/source values.
+  Studio edits replace complete semantics; derived edits replace their patch.
+  Existing files/overlays and truthful AI origin remain with original owners.
+- The original plan ledger and approved step require current scopes and exact
+  source/revision. Draft Save grants no review, publication, trust or execution.
+  Actual application journeys and parent qualification remain separate.

@@ -5,7 +5,7 @@ import type {
 } from "../../../contracts/headless";
 import type { WorkspaceId } from "../../../contracts/workspace";
 import { ModalDialog } from "../components/ModalDialog";
-import type {HeadlessModelTrainingSettings, HeadlessAssetPlanChange} from "../../../contracts/headless";
+import type {HeadlessModelTrainingSettings, HeadlessAssetPlanChange, HeadlessAssetDraftChange} from "../../../contracts/headless";
 
 
 type Screen =
@@ -205,6 +205,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const modelTraining = view.preview.steps.some(step => step.operation === "models.train");
   const trainedModelSaving = view.preview.steps.some(step => step.operation === "models.save-training");
   const assetPlanChanges = view.preview.steps.some(step => step.operation === "assets.change-plan");
+  const assetDraftChanges = view.preview.steps.some(step => step.operation === "assets.change-draft");
   const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
     : { kind: "approve", mode, step: state.approvedSteps + 1 } as const;
@@ -216,6 +217,13 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
         <li>Read the selected assets and saved composition plan in this workspace. Save only the listed plan changes.</li>
         <li>Recheck your permissions and the exact source before each new save. Repeating a saved change returns its existing result.</li>
         <li>Validation checks the plan structure. Building, running, publishing and changing asset definitions need separate permission.</li>
+      </> : null}
+      {assetDraftChanges ? <>
+        <li>Read the selected asset drafts and base assets in this workspace. Save only the listed draft changes.</li>
+        <li>Studio edits replace the complete semantic definition. Derived edits replace the complete semantic patch.</li>
+        <li>Keep existing source files and overlays. Record these changes as AI-assisted work.</li>
+        <li>Recheck your permissions and the exact source before each new save. Repeating a saved change returns its existing result.</li>
+        <li>Save creates a draft. Asset review, publication, code trust and execution need separate permission.</li>
       </> : null}
       {view.preview.steps.some(step => step.operation === "data.save-local-source" || step.operation === "data.save-provider-source") ? (
         <li>Save the listed files in this workspace’s Data area.</li>
@@ -288,7 +296,8 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
     </time>.</p>
     <ol aria-label="Requested changes">
       {view.preview.steps.map((step, index) => <li key={step.input.idempotencyKey}>
-        {step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.save-training" ? <>
+        {step.operation === "assets.change-draft" ? <AssetDraftChangeSummary change={step.input.change} />
+        : step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.save-training" ? <>
           <strong>Save reviewed trained model: {step.input.name}</strong>
           <div style={{overflowWrap: "anywhere"}}>Original training task: <code>{step.input.taskId}</code></div>
           <div style={{overflowWrap: "anywhere"}}>Candidate fingerprint: <code>{step.input.candidateDigest}</code></div>
@@ -430,6 +439,28 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
       Withdraw approval
     </button> : null}
     <button type="button" disabled={busy} onClick={onBack}>Back to requests</button>
+  </>;
+}
+
+function AssetDraftChangeSummary({change}: {change: HeadlessAssetDraftChange}) {
+  const title = change.kind === "create-studio" ? "Create a Studio asset draft"
+    : change.kind === "edit-studio" ? "Replace a Studio draft’s semantic definition"
+    : change.kind === "create-derived" ? "Create a customized asset draft" : "Replace a customized draft’s semantic patch";
+  const definitionRef = change.kind === "create-studio" ? change.definitionRef
+    : change.kind === "create-derived" ? change.derivedDefinitionRef : undefined;
+  return <>
+    <strong>{title}</strong>
+    {definitionRef ? <div>New asset: {definitionRef.id}. Version: {definitionRef.version}.</div> : null}
+    {change.kind === "edit-studio" ? <div>Studio draft: {change.draftId}. Saved revision: {change.expectedRevision}.</div> : null}
+    {change.kind === "edit-derived" ? <div>Customized draft: {change.customizationId}. Saved revision: {change.expectedRevision}.</div> : null}
+    {change.kind === "create-derived" ? <>
+      <div>Base asset: {change.baseDefinitionRef.id}. Version: {change.baseDefinitionRef.version}.</div>
+      <div>Base implementation: {change.baseImplementationReleaseId}.</div>
+    </> : null}
+    <details><summary>{"semanticDefinition" in change ? "Proposed semantic definition" : "Proposed semantic patch"}</summary>
+      <pre style={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>{JSON.stringify(
+        "semanticDefinition" in change ? change.semanticDefinition : change.semanticPatch, null, 2)}</pre>
+    </details>
   </>;
 }
 

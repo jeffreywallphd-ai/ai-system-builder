@@ -154,6 +154,84 @@
         "Preparation saves nothing and grants no approval. The public approval/effect action and Task 5 completion remain pending.",
         "These focused checks do not qualify actual application journeys, the current parent, publication, executable trust, models, providers, runtime or window control."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-fresh-asset-origin-20261130-r1",
+      "work_criteria": [
+        "fresh-human-and-ai-origin",
+        "legacy-reviewed-snapshot-compatibility",
+        "original-owner-regressions",
+        "documented-non-authority"
+      ],
+      "receipt_digest": "13fdfad9d086c0552df5d56f03651b091e497198a6ac949a021aade29e73a243",
+      "review_digest": "c71a0a38a8d422266589f04936fde0c4b4d70881bf6b595c8f969937a4d9383b",
+      "scope": "Original Studio and derived authoring records new human or trusted AI origin and retains mixed authorship, with unchanged legacy review compatibility.",
+      "limitations": [
+        "This is shared authoring support, not public approval or transport qualification.",
+        "Original legacy authorship is not inferred or rewritten; no permission, review, license or execution grant follows."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-fresh-asset-origin-20261130-r1",
+      "work_criteria": [
+        "fresh-human-and-ai-origin",
+        "legacy-reviewed-snapshot-compatibility",
+        "original-owner-regressions",
+        "documented-non-authority"
+      ],
+      "receipt_digest": "13fdfad9d086c0552df5d56f03651b091e497198a6ac949a021aade29e73a243",
+      "review_digest": "c71a0a38a8d422266589f04936fde0c4b4d70881bf6b595c8f969937a4d9383b",
+      "scope": "Original Studio and derived authoring records new human or trusted AI origin and retains mixed authorship, with unchanged legacy review compatibility.",
+      "limitations": [
+        "This is shared authoring support, not public approval or transport qualification.",
+        "Original legacy authorship is not inferred or rewritten; no permission, review, license or execution grant follows."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-custom-draft-save-owner-20261130-r2",
+      "work_criteria": [
+        "original-four-draft-saves",
+        "owned-save-and-causal-replay",
+        "authority-integrity-and-nondisclosure",
+        "focused-regressions-and-limits"
+      ],
+      "receipt_digest": "bf787740cf6f3f364e1d67c72728089b9de6c7aad665e7e2f2fa961104044bc7",
+      "review_digest": "8cf26476824a934b6a383cd35d1843f0bd63490d1392c5dd37800403ac7f0c34",
+      "scope": "Private original four-command draft saves preserve files and overlays, verify immutable writes, and commit finite causal receipts with original owned metadata and shared quota.",
+      "limitations": [
+        "This private owner support does not qualify public approval, tool transport or actual application journeys.",
+        "Immutable artifact writes are outside metadata atomicity; uncertain bytes are preserved, with no claim of physical rollback.",
+        "Draft Save grants no asset review, publication, trust, runtime or parent qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-custom-draft-save-owner-20261130-r2",
+      "work_criteria": [
+        "original-four-draft-saves",
+        "owned-save-and-causal-replay",
+        "authority-integrity-and-nondisclosure",
+        "focused-regressions-and-limits"
+      ],
+      "receipt_digest": "bf787740cf6f3f364e1d67c72728089b9de6c7aad665e7e2f2fa961104044bc7",
+      "review_digest": "8cf26476824a934b6a383cd35d1843f0bd63490d1392c5dd37800403ac7f0c34",
+      "scope": "Private original four-command draft saves preserve files and overlays, verify immutable writes, and commit finite causal receipts with original owned metadata and shared quota.",
+      "limitations": [
+        "This private owner support does not qualify public approval, tool transport or actual application journeys.",
+        "Immutable artifact writes are outside metadata atomicity; uncertain bytes are preserved, with no claim of physical rollback.",
+        "Draft Save grants no asset review, publication, trust, runtime or parent qualification."
+      ]
     }
   ]
 }

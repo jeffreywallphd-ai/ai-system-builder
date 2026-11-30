@@ -32,8 +32,9 @@ Every successful result states `effects: none`, `approval: required` and
 `executionReadiness: not-checked`. A private owned-save component now connects
 the original AI-origin create/update workflows, preserves Studio resources and
 derived overlays, and rechecks this preparation inside its metadata transaction.
-It does not supply approval. Public approval/effect and transport integration
-remain separate pending Task 5 work.
+It does not supply approval. Configured public Roots connect this component to
+the original consent ledger, exact approved step and finite public transports.
+Actual app journeys and separate review/publication/trust duties remain distinct.
 There is no model, runtime, package admission, publication or parent qualification.
 Rollback removes additive preparation while retaining original saved data.
 
@@ -208,3 +209,17 @@ original factories/methods are captured before policy waits, local active values
 are refused without evaluation, replies are detached before later waits and
 current identity/permission is checked before release. This component opens no
 saved-step owner, headed feature, installer, model, provider or window lease.
+
+## Headless custom draft inputs
+
+`ReadHeadlessAssetDraftInputsUseCase` lists finite Studio/derived draft references
+and exact eligible bases, or reads one exact draft summary. It never returns
+saved semantic values, defaults, source files or overlays. Pages have at most
+32 entries and keep the original query-bound cursor and current workspace policy.
+
+`assets.prepare-draft-change` reuses the original four-intent compiler with
+Asset read/write permission. Preparation has no effects or approval. Its exact
+source tag and normalized intent must reach the original plan approval and Save.
+Studio edits replace the complete semantic definition; derived edits replace
+the complete semantic patch. Original files and overlays remain intact.
+Captured ports, passive inputs and final permission checks govern both hosts.

@@ -2153,7 +2153,7 @@ function planApprovalControls(ipc: IpcRendererInvokePort,
         if (result.ok === true) return readDesktopPlanApprovalView(result.view, selection, {allowLocalFileSave: true,
           allowProviderFileSave: true, allowLocalDatasetPreparation: true, allowDatasetResultSave: true,
           allowContextPackGeneration: true, allowContextRagGeneration: true, allowContextResultSave: true,
-          allowContextQuery: true, allowModelDownload: true, allowModelReferenceSave: true, allowModelTraining: true, allowModelTrainingSave: true, allowAssetPlanChanges: true});
+          allowContextQuery: true, allowModelDownload: true, allowModelReferenceSave: true, allowModelTraining: true, allowModelTrainingSave: true, allowAssetPlanChanges: true, allowAssetDraftChanges: true});
       } catch { return undefined; }
     },
     async decide(rawDecision: DesktopPlanApprovalDecision) {

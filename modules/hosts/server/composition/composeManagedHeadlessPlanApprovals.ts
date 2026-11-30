@@ -78,6 +78,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
   readonly allowModelReferenceSaveReview?: boolean;
   readonly allowModelTrainingReview?: boolean;
   readonly allowAssetPlanChanges?: boolean;
+  readonly allowAssetDraftChanges?: boolean;
   readonly trainingResourcePolicy?: HeadlessTrainingResourcePolicy;
   readonly reviewTrainingSaveCandidate?: HeadlessTrainingSaveOriginalReviewer;
   readonly now?: () => number;
@@ -93,7 +94,8 @@ export function composeManagedHeadlessPlanApprovals(options: {
   const reviewTrainingSaveCandidate = stableReads && originalTrainingContext
     ? captureHeadlessTrainingMethod<HeadlessTrainingSaveOriginalReviewer>(options, "reviewTrainingSaveCandidate") : undefined;
   const allowAssetPlanChanges = options.allowAssetPlanChanges === true && stableReads !== undefined && originalTrainingContext !== undefined;
-  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave || allowAssetPlanChanges;
+  const allowAssetDraftChanges = options.allowAssetDraftChanges === true && stableReads !== undefined && originalTrainingContext !== undefined;
+  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave || allowAssetPlanChanges || allowAssetDraftChanges;
   const contexts = strictCapture ? Object.freeze({getCurrentOrganizationContext: originalTrainingContext!}) : configuredContexts;
   const placement = strictCapture ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const allowLocalFileSave = options.allowLocalFileSave === true && stableReads !== undefined;
@@ -272,14 +274,14 @@ export function composeManagedHeadlessPlanApprovals(options: {
         }
         return active();
       }
-      if (!allowModelTraining) return (await readStructuredHeadlessPlanModelPermission(partition, target)) !== undefined && active();
+      if (!allowModelTraining) return (await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges)) !== undefined && active();
       const permission = await readStructuredHeadlessTrainingPlanPermission(owner.forOrganization(organizationId), target,
         async () => active() && await authorize(owner, identity, workspaceId, active));
       if (!permission) {
         // An unknown/failed private lookup must not borrow ordinary approval.
         // This older reader positively proves a nontraining record and still
         // refuses every training record, even with the new opt-in configured.
-        return (await readStructuredHeadlessPlanModelPermission(owner.forOrganization(organizationId), target)) !== undefined && active();
+        return (await readStructuredHeadlessPlanModelPermission(owner.forOrganization(organizationId), target, allowAssetDraftChanges)) !== undefined && active();
       }
       if (!await authorize(owner, identity, workspaceId, active, HEADLESS_TRAINING_REVIEW_SCOPES) || !active()) return false;
       if (!freshMetadata) return true;
@@ -300,7 +302,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
       await prepareSave(active, true);
       const store = createStructuredHeadlessStoredPlanReviewRepository(platform, async (owner, actual, action) =>
         exact(actual) && action === "read" && await authorize(owner, identity, workspaceId, active) &&
-        await trainingPolicy(owner, active, true), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave, allowAssetPlanChanges);
+        await trainingPolicy(owner, active, true), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges);
       try {
         const outcome = await store.read({target, isCurrent:active});
         if (!outcome.ok || !active()) return forbidden;
@@ -310,7 +312,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
         const ready = readDesktopPlanApprovalView({selection, viewId:view.viewId, preview:outcome.snapshot.preview, state:summary.value},
           selection, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave,
             allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave,
-            allowModelTraining, allowModelTrainingSave: allowTrainingSave, allowAssetPlanChanges });
+            allowModelTraining, allowModelTrainingSave: allowTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges });
         if (!ready || createHash("sha256").update(JSON.stringify(ready.preview), "utf8").digest("hex") !== selection.fingerprint)
           return unconfirmed;
         const fileSave = ready.preview.steps.some(step => step.operation === "data.save-local-source" || step.operation === "data.save-provider-source" ||
@@ -358,7 +360,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
       ...(view.writesModel ? ["model:read", "model:write"] as const : []), ...(view.training || view.trainingSave ? HEADLESS_TRAINING_REVIEW_SCOPES : [])];
     const store = createStructuredHeadlessStoredPlanReviewRepository(platform, async (owner, actual, action) =>
       exact(actual) && action === "decide" && await authorize(owner, identity, workspaceId, active, requiredScopes) &&
-      await trainingPolicy(owner, active, freshTrainingMetadata), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave, allowAssetPlanChanges);
+      await trainingPolicy(owner, active, freshTrainingMetadata), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges);
     try {
       const outcome = await new HeadlessBuildPlanReviewUseCase(store, now).decide({
         fingerprint:selection.fingerprint, expectedRevision:request.decision.expectedRevision, decision:request.decision.decision,

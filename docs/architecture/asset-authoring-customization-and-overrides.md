@@ -16,8 +16,8 @@ private. Source tags grant no permission. Existing files and derived overlays ar
 preserved. Original review remains responsible for complete semantic validity.
 No source/code admission, trust or publication is added. Original approved-step
 transaction integration now has a private original-command save component;
-public approval and host integration remain pending. Preparation alone does
-not complete the custom-draft task or qualify the parent roadmap. See the owning
+configured public Roots connect it to the original approval and Save workflow.
+Preparation alone grants no write authority or parent qualification. See the owning
 Asset use-case README and Headless threat model for currentness and denial rules.
 
 The private save composer uses only repositories from the supplied owning
@@ -557,3 +557,28 @@ not insert a marker or change old reviewed bytes. A new edit of a legacy draft
 records the current change origin, invalidates review and computes new combined
 authorship through the original workflow. No historical attribution is corrected
 in place. The marker grants no permission, trust, review or license.
+
+## Headless declarative draft workflow
+
+The original Studio and derived workflows own four Headless actions: create or
+edit a Studio draft, and create or edit a derived customization. Closed inputs
+accept semantic data and exact references/revisions, never executable source,
+actor, provenance, status or trust. Studio edit replaces the complete semantic
+definition; derived edit replaces the complete semantic patch. The original
+source files and overlays are preserved. Trusted composition records AI origin.
+
+Finite draft/base reads exclude saved semantic values and private source. Passive
+preparation reuses original validation and source snapshots; it grants no approval.
+The original scoped plan broker and consent ledger bind the exact source and
+three scopes (Workspace read, Asset read/write). Both consent modes and channels
+remain available. Separate default-off draft capability requires actual original
+artifact and transaction owners; unrelated flags cannot activate it. V17 extends
+the preview without changing older proposal fingerprints.
+
+The original approved step owns causal order, deadlines, replay and current
+permission. Metadata, receipt and shared quota commit together; immutable writes
+remain outside that metadata transaction and are verified by readback. Failure
+preserves uncertain bytes, without claiming a physical rollback. The finite saved
+reference remains a draft requiring review. Asset publication, code admission,
+execution and actual host qualification are separate duties. Rollback disables
+new draft capability while retaining compatible readers and all saved history.

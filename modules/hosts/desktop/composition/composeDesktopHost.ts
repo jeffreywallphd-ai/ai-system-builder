@@ -2358,6 +2358,13 @@ export function composeDesktopHost(
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
               return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
             } : undefined,
+            getAssetDraftInputs: organizationDocuments && platformDocuments ? async () => {
+              const {composeHeadlessAssetDraftInputs} = await import("../../shared/composition/headlessAssetDraftInputs");
+              const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");
+              return composeHeadlessAssetDraftInputs({documents: platformDocuments, organizationId: organizationDocuments.organizationId!,
+                definitionScope: "organization", rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess,
+                artifacts: createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)});
+            } : undefined,
             getAssetPlanInputs: organizationDocuments ? async () => {
               const {composeHeadlessAssetPlanInputs} = await import("../../shared/composition/headlessAssetPlanInputs");
               return composeHeadlessAssetPlanInputs(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
@@ -2521,9 +2528,12 @@ export function composeDesktopHost(
               if (!planReviewOwner || headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
               const resources = await getHeadlessTrainingResources?.();
               if (headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
+              const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");
+              const draftArtifacts = createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage);
+              if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
               return composeDesktopHeadlessPlanReview({
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
-                allowAssetPlanChanges: true,
+                allowAssetPlanChanges: true, allowAssetDraftChanges: true, assetDraftArtifacts: draftArtifacts, assetDraftDefinitionScope: "organization",
                 getModelSourcePreview: getHeadlessModelSource,
                 ...(resources ? {trainingResourcePolicy: resources.policy, getModelTrainingInputs: getTrainingInputs,
                   getModelTrainingStart: resolveTrainingStart,
@@ -2561,7 +2571,7 @@ export function composeDesktopHost(
             const headlessPlanReview = planReviewOwner ? {
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
               allowModelTraining: true, allowModelTrainingSave: true,
-              allowAssetPlanChanges: true,
+              allowAssetPlanChanges: true, allowAssetDraftChanges: true,
               allowLocalFileSave: true as const, allowProviderFileSave: true as const,
               allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
               allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
@@ -2613,6 +2623,7 @@ export function composeDesktopHost(
                 return composeDesktopHeadlessPlanApprovals({...planReviewOwner,
                   capturePlanReviewClients: headlessConnection.capturePlanReviewClients,
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
+                  allowAssetDraftChanges: original.allowAssetDraftChanges === true,
                   allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
                   ...(resources ? {allowModelTrainingReview: true, trainingResourcePolicy: resources.policy,
                     reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate} : {})});

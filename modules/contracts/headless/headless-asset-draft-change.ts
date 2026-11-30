@@ -30,6 +30,14 @@ function identity(value: unknown): string {
   if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/.test(value) || value.includes("..") || hasKnownPassiveCredential(value)) fail();
   return value;
 }
+export function readHeadlessAssetDraftTarget(value: unknown): ReturnType<typeof headlessAssetDraftChangeTarget> {
+  const row = readStrictPassiveRecord(value, ["kind", "draftId", "customizationId"]);
+  if (row.kind === "studio" && Object.keys(row).length === 2 && !Object.prototype.hasOwnProperty.call(row, "customizationId"))
+    return {kind: "studio", draftId: normalizeAssetStudioAssetDraftId(identity(row.draftId))};
+  if (row.kind === "derived" && Object.keys(row).length === 2 && !Object.prototype.hasOwnProperty.call(row, "draftId"))
+    return {kind: "derived", customizationId: normalizeAssetCustomizationId(identity(row.customizationId))};
+  return fail();
+}
 function exact(value: unknown): AssetReference {
   const ref = readHeadlessAssetReference(value, true);
   if (ref.kind !== "asset-definition-version") fail();
