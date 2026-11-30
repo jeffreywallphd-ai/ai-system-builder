@@ -1608,6 +1608,19 @@ PUBLIC_MODEL_MANAGED_REQUIRED = (PUBLIC_MODEL_MANAGED_GUARD, PUBLIC_MODEL_MANAGE
     PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_RECHECK_GUARD, PUBLIC_MODEL_CONTINUATION_GUARD, PUBLIC_MODEL_HOST_TRIAL_GUARD,
     "dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs",
     "dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs")
+VALID_MODEL_TRANSFER_INPUT_CODE = "modules/adapters/runtime/python/worker/tests/model_source_valid_tiny_fixture.py"
+VALID_MODEL_TRANSFER_INPUT_TEST = "modules/adapters/runtime/python/worker/tests/test_model_source_valid_tiny_fixture.py"
+VALID_MODEL_TRANSFER_FIXTURE = "modules/adapters/runtime/python/worker/tests/model_source_identity_fixture.py"
+VALID_MODEL_TRANSFER_FIXTURE_TEST = "modules/adapters/runtime/python/worker/tests/test_model_source_identity_fixture.py"
+VALID_MODEL_TRANSFER_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_valid_model_transfer.py"
+VALID_MODEL_TRANSFER_INPUT_SCOPE = (VALID_MODEL_TRANSFER_INPUT_CODE, VALID_MODEL_TRANSFER_INPUT_TEST,
+    VALID_MODEL_TRANSFER_FIXTURE, VALID_MODEL_TRANSFER_FIXTURE_TEST, VALID_MODEL_TRANSFER_ROUTING_TEST,
+    "dev-tools/helpers/control_plane/catalog.py", "modules/adapters/runtime/python/worker/README.md",
+    "dev-tools/scripts/qualification/headless-model-download/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md")
+VALID_MODEL_TRANSFER_INPUT_REQUIRED = VALID_MODEL_TRANSFER_INPUT_SCOPE + (
+    "dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts",
+    "dev-tools/helpers/tests/test_control_plane_focused.py")
 MANAGED_PUBLIC_APPROVAL_CODE = "dev-tools/scripts/qualification/headless-model-hosts/managed-public-plan-approval.ts"
 MANAGED_PUBLIC_APPROVAL_TEST = "dev-tools/scripts/qualification/headless-model-hosts/managed-public-plan-approval.unit.test.ts"
 MANAGED_PUBLIC_APPROVAL_NODE_TESTS = (MANAGED_PUBLIC_APPROVAL_TEST,
@@ -1716,6 +1729,14 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-valid-model-transfer-inputs-unit": {
+        "automatic_sources": (VALID_MODEL_TRANSFER_INPUT_CODE, VALID_MODEL_TRANSFER_INPUT_TEST,
+            VALID_MODEL_TRANSFER_FIXTURE, VALID_MODEL_TRANSFER_FIXTURE_TEST),
+        "automatic_required_files": VALID_MODEL_TRANSFER_INPUT_REQUIRED, "sources": VALID_MODEL_TRANSFER_INPUT_REQUIRED,
+        "interpreter": "python", "command": ("-m", "unittest",
+            "modules.adapters.runtime.python.worker.tests.test_model_source_valid_tiny_fixture",
+            "modules.adapters.runtime.python.worker.tests.test_model_source_identity_fixture"),
+    },
     "headless-managed-public-approval-unit": {
         "automatic_sources": (MANAGED_PUBLIC_APPROVAL_CODE, MANAGED_PUBLIC_APPROVAL_TEST),
         "automatic_required_files": MANAGED_PUBLIC_APPROVAL_REQUIRED, "sources": MANAGED_PUBLIC_APPROVAL_REQUIRED,
@@ -7084,6 +7105,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(VALID_MODEL_TRANSFER_INPUT_SCOPE)
+            and {VALID_MODEL_TRANSFER_INPUT_CODE, VALID_MODEL_TRANSFER_INPUT_TEST, VALID_MODEL_TRANSFER_FIXTURE,
+                VALID_MODEL_TRANSFER_FIXTURE_TEST, VALID_MODEL_TRANSFER_ROUTING_TEST,
+                "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": VALID_MODEL_TRANSFER_INPUT_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_valid_model_transfer.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(MANAGED_PUBLIC_APPROVAL_SCOPE)
             and {MANAGED_PUBLIC_APPROVAL_CODE, MANAGED_PUBLIC_APPROVAL_TEST, MANAGED_MODEL_PERSISTENCE_CODE[1],
                 PUBLIC_MODEL_MANAGED_TEST, "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)

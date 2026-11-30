@@ -4727,6 +4727,28 @@ charge and the existing 128 MiB reserve. This is not protected global capacity.
 No historical cleanup or credit, new supplier, accuracy test, old-tree action,
 arbitrary caller command/profile, automatic retry or parent pass is authorized.
 
+## Controlled transfer input boundary
+
+The test-only valid Tiny input reader admits only the existing six fixed file
+hashes and sizes under an explicit local absolute directory and original owned
+test host mode. It rejects lexical/remote aliases, reparse points, hardlinks,
+nonregular or unexpected files, excessive bytes and before/after identity or
+content changes. Windows path and handle ctime are compared within their own
+APIs; device/inode/size/mtime/link identity must agree across both. Captured bytes
+are immutable values. Read handles close before use, and no original input is
+written, adopted, moved or deleted. This cooperative file check does not claim
+isolation from another process using the same account or grant old-tree cleanup.
+
+Production entry points and default source fixtures are unchanged. The original
+test transfer/staging/cache owners still perform their work; their provider
+metadata and connection remain synthetic. Correct Tiny bytes cannot be counted
+as authenticated supplier provenance, successful transfer, runtime compatibility,
+model execution, accuracy or parent completion. Input refusal precedes app import
+and private staging. Model/runtime/transfer execution is not a side effect of
+imports or source validation, and source-only checks grant no new effect or retry.
+
+## Existing retained-failure qualification policy
+
 The qualification-only retained-failure policy uses the user's explicit
 conditional-retry authority for one exact slot2 case. It requires content-addressed
 original failed grant/auth/consumption/result/receipt, the completed separate fix

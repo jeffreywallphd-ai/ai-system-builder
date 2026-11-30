@@ -4106,6 +4106,26 @@ A success ends the sequence; the remaining allowance is not additional test work
 No loop, model scoring, Managed run, rearmed marker or historical-tree cleanup is
 authorized by these checks. Source preparation runs inert admission tests only.
 
+### Valid Tiny inputs for controlled Model transfer
+
+`headless-valid-model-transfer-inputs-unit` runs only the fixed test input reader
+and related controlled source-fixture modules. It starts no model, runtime,
+container or network transfer. The existing generated six-file Tiny profile is
+checked against the original TypeScript pins; portable tests use inert content
+through a private test seam. The public selector cannot accept replacement pins.
+Path, reparse, link, size, hash, change and handle-lifetime denials are covered.
+
+The source child can use those bytes only with its exact original owned host
+mode. Default synthetic/stdin behavior and production worker entry points are
+unchanged. Source changes select only the inert check. Its complete closed scope
+uses related controller tests; mixed/unknown scope, missing support or explicit
+generic checks retain fallback. Actual public transfer, authenticated supplier
+provenance, paired views and Task79/parent qualification remain separate. No
+download, model execution, accuracy rerun, extra attempt or cleanup authority is
+granted by preparing this fixture.
+
+### Existing retained-failure Desktop profile
+
 The separately reviewed retained-failure profile permits only the exact slot2
 post-fix case under the existing conditional-retry authority. It pins the failed
 slot1 ledger and canonical receipt, completed fix proof and unchanged production

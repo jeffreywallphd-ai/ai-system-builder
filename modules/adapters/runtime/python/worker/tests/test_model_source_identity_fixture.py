@@ -1,6 +1,8 @@
 """Closed test-launch validation and bounded queue controls; no runtime/model."""
 import unittest
+from unittest.mock import patch
 from concurrent.futures import Future
+from modules.adapters.runtime.python.worker.tests import model_source_identity_fixture as subject
 
 from modules.adapters.runtime.python.worker.tests.model_source_identity_fixture import (
     ControlledSubmissions, host_configuration,
@@ -29,6 +31,13 @@ class ControlledSourceFixtureTests(unittest.TestCase):
             with self.subTest(key=key, value=value):
                 with self.assertRaises(ValueError):
                     host_configuration({**self.environment(), key: value})
+
+    def test_refused_optional_inputs_precede_application_import_or_staging(self):
+        with patch.dict(subject.os.environ, self.environment(), clear=True), \
+                patch.object(subject, "valid_tiny_fixture_contents", side_effect=ValueError("Controlled input refusal.")) as read, \
+                patch("builtins.__import__", side_effect=AssertionError("No app imports before input refusal.")):
+            with self.assertRaises(ValueError): subject.main()
+            read.assert_called_once_with(subject.os.environ, ("127.0.0.1", 43111))
 
     def test_original_callbacks_and_futures_survive_the_single_bounded_queue_hold(self):
         calls, observations = [], []

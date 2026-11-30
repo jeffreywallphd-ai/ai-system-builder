@@ -1,3 +1,19 @@
+## Fixed valid-model inputs for the controlled source fixture
+
+The test-only `model_source_valid_tiny_fixture` reader captures the existing six
+hash-pinned generated Tiny files. Only the original owned test host mode can
+select it through `AISB_MODEL_SOURCE_FIXTURE_PINNED_INPUT`. Default synthetic
+and stdin fixtures are unchanged. Production entry points do not read this flag.
+Path, link, identity, size and hash checks precede app imports or fresh staging;
+all read handles close and original inputs remain unchanged. This is bounded
+cooperative input verification, not a new operating-system storage boundary.
+
+The original source test child may use these captured bytes in its existing
+controlled provider connection. Provider metadata and transport remain synthetic:
+this preparation does not prove supplier provenance, an actual completed transfer,
+runtime compatibility, model execution, accuracy or parent qualification.
+See `dev-tools/scripts/qualification/headless-model-download/README.md`.
+
 ## Single-prompt causal generation
 
 Single-prompt causal generation asks the tokenizer to omit segment token IDs.

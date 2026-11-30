@@ -13,6 +13,7 @@ import sys
 import tempfile
 from threading import Event, Lock, Thread
 from unittest.mock import patch
+from modules.adapters.runtime.python.worker.tests.model_source_valid_tiny_fixture import valid_tiny_fixture_contents
 
 
 def host_configuration(environment):
@@ -56,6 +57,9 @@ class ControlledSubmissions:
 
 def main():
     selected_host = host_configuration(os.environ)
+    # Capture fixed, read-only bytes before importing/starting an app or creating
+    # private staging. Absent input preserves the original synthetic fixture.
+    valid_contents = valid_tiny_fixture_contents(os.environ, selected_host)
     from fastapi.testclient import TestClient
     from modules.adapters.runtime.python.worker import app as worker
     from modules.adapters.runtime.python.worker.tasks import model_source_task as task
@@ -70,6 +74,13 @@ def main():
         fixture.setUp()
     stack = ExitStack()
     try:
+        if valid_contents is not None:
+            # The original transfer connection reads this dictionary. Its task,
+            # staging, integrity, recipient and cleanup code is not replaced.
+            fixture.data = valid_contents
+            from modules.adapters.runtime.python.worker.tasks.model_download_manifest import capture_manifest
+            from modules.adapters.runtime.python.worker.tests.test_model_download_manifest import fixture_manifest, REVISION
+            fixture.manifest = capture_manifest(fixture_manifest(valid_contents), "fixture/model", REVISION)
         stack.enter_context(patch.object(task, "_resolve_huggingface_cache_root", return_value=root))
         stack.enter_context(patch.object(identity, "_resolve_huggingface_cache_root", return_value=root))
         if selected_host is not None:
