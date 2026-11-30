@@ -41,7 +41,8 @@ test("portable asset guidance uses bounded workspace reads without implying inst
   for (const text of ["aisb_host_describe", "assets.list", "assets.read", "1 to 32", "exact", "version", "nextCursor",
     "fresh first page", "request and response byte limits", "planning-summary", "not-included", "not-checked",
     "defaults and examples", "license rights", "no installation", "generic HTTP, shell or filesystem",
-    "same repository revision", "whole-host qualification"])
+    "same repository revision", "whole-host qualification", "assets.preview-composition", "composition-preview",
+    "8 KiB", "64 nodes", "four proposed substitutions", "Model read permission", "issueCodes", "effects: none", "canceled preview"])
     assert.ok(guide.includes(text), `Missing portable Asset boundary: ${text}`);
 });
 

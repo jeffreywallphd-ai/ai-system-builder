@@ -1,13 +1,14 @@
 import {ASSET_BINDING_KINDS, ASSET_VALIDATION_ISSUE_CATEGORIES, ASSET_VALIDATION_ISSUE_SEVERITIES,
   type AssetBindingKind, type AssetConfigurationValues, type AssetValidationIssueCategory, type AssetValidationIssueSeverity} from "../asset";
 import {ASSET_COMPOSITION_PLAN_STATUSES, ASSET_COMPOSITION_NODE_STATUSES, ASSET_COMPOSITION_DIAGNOSTIC_CODES, isAssetCompositionPlanId, type AssetCompositionPlanId} from "../asset-composition";
-import {isSystemBuilderProfile, type SystemBuilderProfile} from "../system-builder";
+import {isSystemBuilderProfile, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID, type SystemBuilderProfile} from "../system-builder";
 import {copyBoundedPassiveData, hasKnownPassiveCredential, readStrictPassiveRecord} from "../shared";
 import {isWorkspaceId, type WorkspaceId} from "../workspace";
 import {readHeadlessAssetReference, type HeadlessAssetReference, type HeadlessAssetDefinitionReference} from "./headless-asset-metadata";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "./headless-protocol";
 
 export const HEADLESS_ASSET_PREVIEW_NODE_LIMIT = 64;
+export const HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION = "assets.preview-composition" as const;
 export const HEADLESS_ASSET_PREVIEW_EDGE_LIMIT = 128;
 export const HEADLESS_ASSET_PREVIEW_STATUSES = [...ASSET_COMPOSITION_PLAN_STATUSES, "valid-with-warnings", "unknown"] as const;
 const nodeStatuses = [...ASSET_COMPOSITION_NODE_STATUSES, "selected", "missing-definition"] as const;
@@ -34,6 +35,12 @@ export type HeadlessAssetPreviewSelection = {readonly kind: "candidate"; readonl
 export type HeadlessAssetCompositionPreviewRequest = {readonly version: typeof HEADLESS_CONTRACT_VERSION;
   readonly operation: "assets.preview-composition"; readonly input: {readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly workspaceId: WorkspaceId; readonly selection: HeadlessAssetPreviewSelection}};
+/** Denial-only scope addition; this never grants Model metadata authority. */
+export function headlessAssetPreviewNeedsModelRead(selection: HeadlessAssetPreviewSelection): boolean {
+  return selection.kind === "candidate" && (selection.candidate.nodes.some(node =>
+    node.definitionRef.id === "conversation.message-composer" || node.configuration?.[SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID] !== undefined)
+    || selection.candidate.substitutions?.some(replacement => replacement.definitionRef.id === "conversation.message-composer") === true);
+}
 export interface HeadlessAssetPreviewIssue {
   readonly severity: AssetValidationIssueSeverity; readonly category: AssetValidationIssueCategory;
   readonly code: string; readonly nodeId?: string; readonly fieldId?: string;

@@ -5,6 +5,9 @@ import {types} from "node:util";
 import {captureHeadlessAssetMetadataRequest, type ReadHeadlessAssetMetadataUseCase} from "../../../application/use-cases/asset/headless-asset-metadata.use-case";
 import {isHeadlessAssetReadOperation} from "../../../contracts/headless";
 import {readHeadlessAssetMetadataResult} from "../../shared/composition/headlessAssetMetadata";
+import {captureHeadlessAssetCompositionPreviewRequest, type PreviewHeadlessAssetCompositionUseCase} from "../../../application/use-cases/asset/headless-asset-composition-preview.use-case";
+import {HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, headlessAssetPreviewNeedsModelRead} from "../../../contracts/headless";
+import {readHeadlessAssetCompositionPreviewResult} from "../../shared/composition/headlessAssetCompositionPreview";
 import type {PreviewHeadlessContextInputsUseCase} from "../../../application/use-cases/context-management/headless-context-preview.use-case";
 import type {ReadHeadlessContextTaskUseCase} from "../../../application/use-cases/context-management";
 import type {ReadHeadlessContextSavedUseCase} from "../../../application/use-cases/context-management";
@@ -96,6 +99,7 @@ export function composeDesktopHeadlessReads(dependencies: {
   readonly getTrainingInputs?: GetHeadlessModelTrainingInputs;
   readonly getModelMetadata?: () => Promise<Pick<ReadHeadlessModelMetadataUseCase, "execute">>;
   readonly getAssetMetadata?: () => Promise<Pick<ReadHeadlessAssetMetadataUseCase, "execute">>;
+  readonly getAssetCompositionPreview?: () => Promise<Pick<PreviewHeadlessAssetCompositionUseCase, "execute">>;
   /** Bound to the original accepted ledger and an already loaded source owner. */
   readonly readModelTask?: OwnedHeadlessModelTaskReader;
   readonly readModelCompletion?: OwnedHeadlessModelCompletionReader;
@@ -115,6 +119,7 @@ export function composeDesktopHeadlessReads(dependencies: {
     workflows, readWorkflowRole, conversationStatus, getIngestionTasks, getDatasetQueries, getDatasetInputs, isOpen, readModelTask, readModelCompletion } = dependencies;
   const getTrainingInputs = captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(dependencies, "getTrainingInputs");
   const getAssetMetadata = captureHeadlessTrainingMethod<NonNullable<typeof dependencies.getAssetMetadata>>(dependencies, "getAssetMetadata");
+  const getAssetCompositionPreview = captureHeadlessTrainingMethod<NonNullable<typeof dependencies.getAssetCompositionPreview>>(dependencies, "getAssetCompositionPreview");
   const trainingReader = dependencies.readTrainingTask;
   const readTrainingTask = trainingReader?.bind(dependencies);
   const completionReader = dependencies.readTrainingReview;
@@ -123,6 +128,7 @@ export function composeDesktopHeadlessReads(dependencies: {
   const sameIdentity = () => suppliedIdentity.organizationId === identity.organizationId && suppliedIdentity.principalId === identity.principalId;
 
   const supports = (operation: HeadlessReadOperation) => {
+    if (operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION) return Boolean(getAssetCompositionPreview);
     if (isHeadlessAssetReadOperation(operation)) return Boolean(getAssetMetadata);
     if (operation === "models.preview-training-inputs") return Boolean(getTrainingInputs);
     if (operation === "models.task") return Boolean(readModelTask);
@@ -148,7 +154,7 @@ export function composeDesktopHeadlessReads(dependencies: {
   };
 
   async function authorizedWorkspace(workspaceId: WorkspaceId,
-    operation: HeadlessReadOperation | HeadlessSystemManagementRequest["operation"], requiresEdit = false, queryModel = false) {
+    operation: HeadlessReadOperation | HeadlessSystemManagementRequest["operation"], requiresEdit = false, queryModel = false, assetModelRead = false) {
     const workspace = await workspaceRepository.readWorkspace(workspaceId);
     if (workspace?.workspaceId !== workspaceId || workspace.status !== "active" ||
         workspace.organizationId !== identity.organizationId) return undefined;
@@ -156,7 +162,7 @@ export function composeDesktopHeadlessReads(dependencies: {
       await authorization.authorizeWorkspaceOperation({
         workspace,
         operation: `headless.${operation}`,
-        requiredScopes: operation === "models.preview-training-inputs" ? ["workspace:read", "artifact:read", "model:read"] : operation === "models.preview-source" ? ["workspace:read", "model:read", "provider-credential:use"] : queryModel ? ["workspace:read", "artifact:read", "model:read"] : requiresEdit
+        requiredScopes: assetModelRead ? ["workspace:read", "asset:read", "model:read"] : operation === "models.preview-training-inputs" ? ["workspace:read", "artifact:read", "model:read"] : operation === "models.preview-source" ? ["workspace:read", "model:read", "provider-credential:use"] : queryModel ? ["workspace:read", "artifact:read", "model:read"] : requiresEdit
           ? ["workspace:read", "asset:read", "asset:write"]
           : operation === "context.models" || isHeadlessModelTaskReadOperation(operation) || isHeadlessModelReadOperation(operation) ? ["workspace:read", "model:read"]
           : operation === "context.preview-generation" || operation === "context.preview-query" || operation === "context.preview-rebuild" ? ["workspace:read", "artifact:read", "model:read"]
@@ -176,7 +182,7 @@ export function composeDesktopHeadlessReads(dependencies: {
     try {
       if (types.isProxy(request)) return {ok: false, code: "headless.invalid-request"};
       const requestedOperation = request && typeof request === "object" ? Object.getOwnPropertyDescriptor(request, "operation")?.value : undefined;
-      const parsed = isHeadlessAssetReadOperation(requestedOperation)
+      const parsed = requestedOperation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION ? captureHeadlessAssetCompositionPreviewRequest(request, hostIncarnationId) : isHeadlessAssetReadOperation(requestedOperation)
         ? captureHeadlessAssetMetadataRequest(request, hostIncarnationId) : parseHeadlessReadRequest(request, hostIncarnationId);
       const trainingTarget = parsed.ok && (parsed.request.operation === "models.preview-training-inputs" || parsed.request.operation === "models.training-task" || parsed.request.operation === "models.review-training") ? parsed.request.input : undefined;
       // Input review performs Model/Dataset/Model metadata reads and their nested
@@ -247,7 +253,7 @@ export function composeDesktopHeadlessReads(dependencies: {
       if (!parsed.ok) return parsed;
       const { operation, input } = parsed.request;
       const modelRead = (isHeadlessModelReadOperation(operation) || operation === "models.preview-training-inputs") || operation === "models.preview-source" || isHeadlessModelTaskReadOperation(operation), modelFence = grant.isCurrent;
-      const assetRead = isHeadlessAssetReadOperation(operation);
+      const assetRead = isHeadlessAssetReadOperation(operation) || operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION;
       const sourceFence = grant.isReadCurrent;
       if (operation === "models.preview-source" && (grant.modelSourceRead !== true || !isHeadlessReadCurrent(sourceFence))) return forbidden;
       if (isHeadlessModelTaskReadOperation(operation) && !(trainingTarget ? trainingGrantsLive() : isHeadlessReadCurrent(sourceFence))) return forbidden;
@@ -412,6 +418,24 @@ export function composeDesktopHeadlessReads(dependencies: {
           if (result.operation !== operation) return unavailable;
           const value = readVerifiedHeadlessModelSourcePreview(result.value, input);
           return value ? {ok: true, operation, value} : unavailable;
+        }
+        case "assets.preview-composition": {
+          if (!getAssetCompositionPreview) return {ok: false, code: "headless.unsupported-operation"};
+          const needsModel = headlessAssetPreviewNeedsModelRead(parsed.request.input.selection);
+          let live = true;
+          const current = () => (live = live && isOpen() && sameIdentity() && isHeadlessReadCurrent(modelFence));
+          const allowed = async () => (live = current() && Boolean(await currentScopedGrant([workspaceId]) &&
+            await authorizedWorkspace(workspaceId, operation, false, false, needsModel) && await currentScopedGrant([workspaceId])) && current());
+          if (!await allowed() || !current()) return forbidden;
+          const owner = await getAssetCompositionPreview();
+          const execute = captureHeadlessTrainingMethod<PreviewHeadlessAssetCompositionUseCase["execute"]>(owner, "execute");
+          if (!await allowed() || !current()) return forbidden;
+          if (!execute) return unavailable;
+          const raw = await execute(parsed.request, {hostIncarnationId, context: Object.freeze({...identity, workspaceId}), stillAllowed: allowed, isCurrent: current});
+          if (!current()) return forbidden;
+          const result = readHeadlessAssetCompositionPreviewResult(raw, parsed.request);
+          if (!await allowed() || !current()) return forbidden;
+          return current() ? result : forbidden;
         }
         case "assets.list":
         case "assets.read": {

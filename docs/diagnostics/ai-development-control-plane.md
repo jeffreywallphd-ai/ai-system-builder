@@ -1,3 +1,16 @@
+## Focused public Headless preview checks
+
+The finite `headless-asset-composition-public-unit` check executes the complete
+public contract, original readonly host and official MCP preview tests. Its
+strict companion checks production Roots and the shared synthetic fixture;
+existing original preview rules, host reads, MCP, NodeNext types and server build
+remain selected. Every required support batch must be present. Only the exact
+Asset preview closure may replace overlapping automatic execution-owner checks
+and narrow the controller to related routing, support-record and focused-runner
+modules. Explicit checks and unknown, mixed, partial or missing-support scopes
+retain conservative fallback. These tests start no models, runtime workers or
+accuracy checks and grant no stored-plan, publication or parent qualification.
+
 ## Focused Headless composition preview checks
 
 `headless-asset-composition-preview-unit` runs the complete new contract and

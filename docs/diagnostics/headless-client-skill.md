@@ -2,6 +2,14 @@
 
 ## Read workspace assets
 
+For an asset compatibility preview, the same tool accepts `composition-preview`
+and the host must advertise `assets.preview-composition`. It checks a bounded
+candidate or reads an existing saved plan without changing it. Original rules
+cover configuration, connections and form placement. Model-bound candidates also
+need Model read permission. Saved-plan status and preview status are separate.
+Limits, safe issue codes and next steps are in the portable Asset guide. No
+configuration/source/model values, installation or execution leave this path.
+
 Install the complete portable skill, including
 `skills/control-ai-system-builder/references/assets.md` and its generated
 `mcp-tools.json`, from the same repository revision. Keep that guide with both

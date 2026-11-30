@@ -3,8 +3,9 @@
 ## Read-only asset composition preview
 
 The additive preview component consumes a bounded version-pinned candidate or
-a current workspace plan and original effective projections. It exposes no
-public route itself. Original workspace access and current principal,
+a current workspace plan and original effective projections. Both original host
+read dispatchers expose it as `assets.preview-composition`, and plan-review MCP
+connections use one selector on the existing read-only Asset tool. Original workspace access and current principal,
 organization, workspace, host and request fences guard reads and async
 handoffs. Original registry, plan, projection and access methods retain their
 receivers. The headed installer, global fallback and write-capable saved-plan
@@ -30,10 +31,21 @@ resolve-only facade. Scope policy guards every actual metadata call and reply;
 the host must retain original Model read authority for requested bindings.
 Invalid or mismatched records fail closed. Substitution replies preserve only
 bounded, deduplicated known diagnostic codes for the exact proposed reference.
-Public wiring and application qualification remain pending their own work.
+The original host operation authorizer adds Model read permission for composer
+defaults, proposed replacement composers or explicit Model bindings before opening the owner and around every
+metadata check. Root assembly pins the organization partition, disables Model
+discovery and uses only original recorded metadata. Exact factories/methods are
+captured; closed correlated replies are detached before final policy awaits.
+The forwarder checks cancellation after real HTTPS response settlement. The
+8 KiB body and all existing TLS, framing and catalog bounds remain unchanged.
+Application presentation and whole-roadmap qualification remain pending.
 Focused tests cover multi-asset planning, real Foundation form containment,
 queued withdrawal, changed records, foreign context, unsafe input/replies and
-zero writes. Rollback removes only this additive component.
+zero writes. Official SDK tests exercise paired Desktop and verified-TLS Managed
+reads through the original readonly composition and preserve saved-plan bytes.
+Synthetic published metadata is setup, not publication or executable-trust evidence.
+Rollback removes the additive public selector/operation and component together;
+it never substitutes a global, headed or less protected reader.
 
 ## Paused controller diagnostic
 

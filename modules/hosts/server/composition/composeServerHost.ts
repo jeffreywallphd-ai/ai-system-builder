@@ -1898,6 +1898,10 @@ export function composeServerHost(
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
               return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
             } : undefined,
+            getAssetCompositionPreview: organizationDocuments ? async () => {
+              const {composeHeadlessAssetCompositionPreview} = await import("../../shared/composition/headlessAssetCompositionPreview");
+              return composeHeadlessAssetCompositionPreview(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
+            } : undefined,
             getModelSource: organizationDocuments && options.managedHeadlessAgent.modelSourceRead === true ? async () => {
               const {composeHeadlessModelSourcePreview} = await import("../../shared/composition/headlessModelSourcePreview");
               // Deferred until host initialization is complete; reuse its credential-aware provider.

@@ -4235,6 +4235,63 @@
           "These records grant no new permissions."
         ]
       }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "395ad3ff3e0ee9bbddb303552942afc0a3d5d234780caf81a5619e6718f63324",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These records grant no permission to create or publish assets, run code or open a window.",
+          "They do not grant provider or model access.",
+          "The remaining tasks and final roadmap checks stay pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0e213bd83d6099988949e1ad6a3bcbaa7fead5018599708f97fbe4001bec99b7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These records cover the exact reviewed local components.",
+          "They do not complete the public preview task or qualify the current increment.",
+          "Application journeys remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ae00e01800a6b50c9a01818dc30bdf815af19677806e6c52d380f9b7a7b85bcd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reviewed asset reader returns safe workspace asset lists and details for exact versions.",
+          "The tests checked permissions and kept private data out of the results."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a1802e368387ea2ba44de24c0fac3639a1dcebb0b000dca6e5c8f1b82d8ee87a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reviewed preview checks proposed asset combinations and saved plans with the existing asset and form rules.",
+          "It preserves saved data and returns no private values."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "485e63ff90de80597c9bbb632a56a79e0f5c9da7ac65adf5ecab37b3c08cbf96",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reviewed read feature passed on both hosts through the official chat tool client.",
+          "The tests checked permissions and cancellation."
+        ]
+      }
     }
   ]
 }

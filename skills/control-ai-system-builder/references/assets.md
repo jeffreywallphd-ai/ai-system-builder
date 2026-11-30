@@ -11,6 +11,7 @@ Use `aisb_asset_metadata` with one of these selections:
 | --- | --- | --- |
 | `kind: list` | Current host and workspace IDs | `limit` from 1 to 32, `searchText`, `cursor` |
 | `kind: definition` | Current host and workspace IDs; `definitionRef` with exact `kind`, `id` and `version` | None |
+| `kind: composition-preview` | Current host and workspace IDs; `preview` selection below | None |
 
 For an exact definition, use the reference returned by the inventory. Keep its
 version. Do not guess a version or substitute an unversioned reference. Both
@@ -43,6 +44,38 @@ or license rights. This read performs no installation, definition refresh,
 activation, validation write, publication, model/provider call or code execution.
 Use only the preview and change operations the host currently advertises.
 Those operations retain their own original validation and approval rules.
+
+## Preview an asset combination
+
+The host must advertise `assets.preview-composition`. Send `preview` as either
+`{kind: saved-plan, planId}` for an existing workspace composition plan, or
+`{kind: candidate, candidate}` for proposed nodes, placements and bindings.
+Candidate definitions need exact `asset-definition-version` references. Choose
+an existing `interactive`, `service` or `workflow` profile. Keep at most 64 nodes,
+64 roots, 128 placements, 128 bindings and four proposed substitutions. The
+existing 8 KiB request limit can require a smaller candidate. Send the exact
+IDs and ports from the current workspace inventory; do not infer compatibility
+from names or labels.
+
+The preview applies the original configuration, default, connection, dependency,
+form containment and Model-binding rules. Original defaults are used privately;
+they are not returned. A candidate with a Model binding or message composer
+also requires current Model read permission. This includes a proposed replacement
+composer and its original stored default binding. A pure saved-plan preview does not
+resolve models. It reads the original selected projections and preserves the
+saved status, timestamps and provenance. No read starts model discovery or loads
+a model.
+
+Inspect `planningStatus`, `planningReadiness`, node statuses and finite issue
+codes. Proposed substitutions include their own status and `issueCodes`; they
+are not applied. `sourcePlan.status` is the saved status, separate from the new
+preview result. A missing or changed definition or projection makes the read
+unavailable. Configuration values, defaults, examples, source and model metadata
+remain private. Every preview reports `effects: none` and
+`executionReadiness: not-checked`. It does not save or validate a stored plan,
+create a draft, publish an asset, authorize execution or prove implementation
+trust. Request any later changes through their separately advertised and
+approved operations. A canceled preview cannot release a result.
 
 Stop using data when the host reports lost permission, a changed host or an
 unavailable owner. Use the app's existing pairing and permission controls when

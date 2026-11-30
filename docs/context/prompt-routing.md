@@ -20,8 +20,11 @@ qualification. Install the complete portable guide and generated tool catalog
 from the same source revision.
 
 Headless workspace asset reads use the asset-kernel and security context packs,
-the existing read broker and the portable
-`skills/control-ai-system-builder/references/assets.md` guide. Use exact
+the existing read broker and the portable Asset guide linked below.
+Compatibility previews add only the owning asset-composition planning and
+System Builder validator sources. Use `assets.preview-composition` through the
+existing read-only tool; original Model read policy applies to Model bindings.
+Read `skills/control-ai-system-builder/references/assets.md`. Use exact
 workspace-effective definition versions and current Asset read permission.
 The dedicated metadata assembly does not invoke the headed definition installer.
 Source summaries and `executionReadiness: not-checked` grant no trust or runtime

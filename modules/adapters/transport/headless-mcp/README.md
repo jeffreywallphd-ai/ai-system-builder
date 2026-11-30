@@ -4,6 +4,16 @@
 
 ## Read workspace assets
 
+The same read-only tool accepts `selection.kind: composition-preview` when the
+host advertises `assets.preview-composition`. `preview` selects a bounded
+candidate or exact saved plan. Original workspace/Asset scopes apply; candidates
+using Model bindings add original Model read permission. Node/edge limits do not
+override the existing 8 KiB request bound. Replies contain finite compatibility
+results, never configuration values or source. Keep `effects: none` and
+`executionReadiness: not-checked`; no saved validation, installation or execution
+is performed. Cancellation is checked again after the actual HTTPS response
+settles. This selector adds no tool or catalog-capacity change.
+
 Plan-review connections on both hosts expose `aisb_asset_metadata` with a
 closed list or exact-definition selector. Root advertises only configured
 `assets.list`/`assets.read` support. Existing workspace and Asset read permission,

@@ -960,6 +960,118 @@
         "These links report exact completed local components. Source-only checks do not prove an actual model run. Actual text tests use generated Tiny files and score no model accuracy. Provider transport in the separate six-file transfer is synthetic, with historical-reference Save and runtime readiness not-checked. This authorized-fixture evidence does not claim real supplier identity, licensing or availability. Real supplier access is not an extra requirement added to Task79. Paired UI has separate accepted app evidence. Links alone do not grant Task79, increment or parent qualification.",
         "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. The successful Managed text correction is closed and must not repeat. Supporting records grant no new execution, transfer, credential, retry, cleanup, release or parent approval."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-asset-metadata-20261130-r2",
+      "work_criteria": [
+        "safe-effective-asset-reads",
+        "current-authority-and-private-data-denial",
+        "focused-checks-and-boundary-documentation"
+      ],
+      "receipt_digest": "68e086008dbbde89503514b5cac943d1a71fe6658bfcb8ff2f3b7b5c8a77993e",
+      "review_digest": "b8cca4053f2a030484854cb54c2dfc7b8f817f2e6cc4edb72a574e78f5ba0e6a",
+      "scope": "The reviewed local asset reader returns safe workspace inventory and versioned details. Permission checks and private-data tests passed.",
+      "limitations": [
+        "These are exact reviewed local snapshots. They do not qualify the current parent, complete the public preview task, or replace actual application journeys.",
+        "No asset draft, publication, executable trust, provider, runtime or window operation is authorized by these links. The remaining tasks and final roadmap qualification stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-metadata-20261130-r2",
+      "work_criteria": [
+        "safe-effective-asset-reads",
+        "current-authority-and-private-data-denial",
+        "focused-checks-and-boundary-documentation"
+      ],
+      "receipt_digest": "68e086008dbbde89503514b5cac943d1a71fe6658bfcb8ff2f3b7b5c8a77993e",
+      "review_digest": "b8cca4053f2a030484854cb54c2dfc7b8f817f2e6cc4edb72a574e78f5ba0e6a",
+      "scope": "The reviewed local asset reader returns safe workspace inventory and versioned details. Permission checks and private-data tests passed.",
+      "limitations": [
+        "These are exact reviewed local snapshots. They do not qualify the current parent, complete the public preview task, or replace actual application journeys.",
+        "No asset draft, publication, executable trust, provider, runtime or window operation is authorized by these links. The remaining tasks and final roadmap qualification stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-asset-public-reads-20261130-r2",
+      "work_criteria": [
+        "public-scoped-asset-reads",
+        "read-only-root-and-async-lifecycle",
+        "official-mcp-and-portable-guidance",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "7f3d6eaa48f98c5701fd29109bf46aba3cca05579a41240354e8178644ce2e1a",
+      "review_digest": "676eaa4fc78f3f9a1c87dae27083934cd8442556826f336a22e8271eab86d077",
+      "scope": "The reviewed local public read path passed through both original hosts and the official MCP client. Cancellation and permission checks passed.",
+      "limitations": [
+        "These are exact reviewed local snapshots. They do not qualify the current parent, complete the public preview task, or replace actual application journeys.",
+        "No asset draft, publication, executable trust, provider, runtime or window operation is authorized by these links. The remaining tasks and final roadmap qualification stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-public-reads-20261130-r2",
+      "work_criteria": [
+        "public-scoped-asset-reads",
+        "read-only-root-and-async-lifecycle",
+        "official-mcp-and-portable-guidance",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "7f3d6eaa48f98c5701fd29109bf46aba3cca05579a41240354e8178644ce2e1a",
+      "review_digest": "676eaa4fc78f3f9a1c87dae27083934cd8442556826f336a22e8271eab86d077",
+      "scope": "The reviewed local public read path passed through both original hosts and the official MCP client. Cancellation and permission checks passed.",
+      "limitations": [
+        "These are exact reviewed local snapshots. They do not qualify the current parent, complete the public preview task, or replace actual application journeys.",
+        "No asset draft, publication, executable trust, provider, runtime or window operation is authorized by these links. The remaining tasks and final roadmap qualification stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-asset-preview-component-20261130-r1",
+      "work_criteria": [
+        "bounded-nonexecuting-preview",
+        "original-composition-and-form-rules",
+        "current-authority-and-private-data-denial",
+        "focused-checks-and-security-impact-reviewed"
+      ],
+      "receipt_digest": "5e3deb53c83381fd5acf5b9051f72d1478058deaa6f08cbfe7ddc8b19a5db2dd",
+      "review_digest": "53a427cef1f84ac1d8bed9674b497a76b81d6be805f199d80b9553608fbe0b59",
+      "scope": "The reviewed local preview component checks proposed combinations and saved plans with the original asset and form rules. It preserves stored data and returns no private values.",
+      "limitations": [
+        "These are exact reviewed local snapshots. They do not qualify the current parent, complete the public preview task, or replace actual application journeys.",
+        "No asset draft, publication, executable trust, provider, runtime or window operation is authorized by these links. The remaining tasks and final roadmap qualification stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-preview-component-20261130-r1",
+      "work_criteria": [
+        "bounded-nonexecuting-preview",
+        "original-composition-and-form-rules",
+        "current-authority-and-private-data-denial",
+        "focused-checks-and-security-impact-reviewed"
+      ],
+      "receipt_digest": "5e3deb53c83381fd5acf5b9051f72d1478058deaa6f08cbfe7ddc8b19a5db2dd",
+      "review_digest": "53a427cef1f84ac1d8bed9674b497a76b81d6be805f199d80b9553608fbe0b59",
+      "scope": "The reviewed local preview component checks proposed combinations and saved plans with the original asset and form rules. It preserves stored data and returns no private values.",
+      "limitations": [
+        "These are exact reviewed local snapshots. They do not qualify the current parent, complete the public preview task, or replace actual application journeys.",
+        "No asset draft, publication, executable trust, provider, runtime or window operation is authorized by these links. The remaining tasks and final roadmap qualification stay pending."
+      ]
     }
   ]
 }

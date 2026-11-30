@@ -16,6 +16,7 @@ export {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHos
 import {readHeadlessContextReadRequest, type HeadlessContextReadRequest} from "./headless-context-preview";
 import {HEADLESS_MODEL_READ_OPERATIONS, isHeadlessModelReadOperation, readHeadlessModelMetadataRequest, type HeadlessModelMetadataRequest} from "./headless-model-metadata";
 import {HEADLESS_ASSET_READ_OPERATIONS, isHeadlessAssetReadOperation, readHeadlessAssetMetadataRequest, type HeadlessAssetMetadataRequest} from "./headless-asset-metadata";
+import {HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, readHeadlessAssetCompositionPreviewRequest, type HeadlessAssetCompositionPreviewRequest} from "./headless-asset-composition-preview";
 import {readHeadlessContextTaskRequest, type HeadlessContextTaskRequest} from "./headless-context-task";
 import {readHeadlessContextSavedRequest, type HeadlessContextSavedRequest} from "./headless-context-result-plan";
 import {readHeadlessContextRebuildRequest, type HeadlessContextRebuildRequest} from "./headless-context-rebuild";
@@ -47,6 +48,7 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   ...HEADLESS_DATA_READ_OPERATIONS,
   ...HEADLESS_MODEL_READ_OPERATIONS,
   ...HEADLESS_ASSET_READ_OPERATIONS,
+  HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION,
   "models.preview-source",
   "models.preview-training-inputs",
   ...HEADLESS_MODEL_TASK_READ_OPERATIONS,
@@ -81,6 +83,7 @@ type ReadRequest<Operation extends HeadlessReadOperation, Input> = {
 };
 
 export type HeadlessReadRequest =
+  | HeadlessAssetCompositionPreviewRequest
   | HeadlessAssetMetadataRequest
   | HeadlessModelTrainingInputsRequest
   | HeadlessTrainingCompletionRequest
@@ -193,6 +196,7 @@ export function parseHeadlessReadRequest(
   if (!isHeadlessReadOperation(operation)) return { ok: false, code: "headless.unsupported-operation" };
 
   const version = HEADLESS_CONTRACT_VERSION;
+  if (operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION) return readHeadlessAssetCompositionPreviewRequest(value, currentHost);
   if (isHeadlessAssetReadOperation(operation)) return readHeadlessAssetMetadataRequest(value, currentHost);
   if (isHeadlessModelReadOperation(operation)) return readHeadlessModelMetadataRequest(value, currentHost);
   if (operation === "models.preview-training-inputs") return readHeadlessModelTrainingInputsRequest(value, currentHost);

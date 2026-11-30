@@ -1890,7 +1890,35 @@ ASSET_COMPOSITION_PREVIEW_REQUIRED = ASSET_COMPOSITION_PREVIEW_SCOPE + ASSET_COM
     "dev-tools/helpers/tests/test_control_plane_focused.py",
 )
 
+ASSET_PREVIEW_PUBLIC_CODE = (
+    "modules/hosts/shared/composition/headlessAssetCompositionPreview.ts",
+    *ASSET_COMPOSITION_PREVIEW_CODE, *ASSET_PUBLIC_READS_CODE[:2], *ASSET_PUBLIC_READS_CODE[3:9],
+)
+ASSET_PREVIEW_PUBLIC_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-composition-public-read.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-composition-preview.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-asset-composition-public-reads.unit.test.ts",
+)
+ASSET_PREVIEW_PUBLIC_FIXTURE = "modules/hosts/shared/composition/tests/headless-asset-composition-fixture.ts"
+ASSET_PREVIEW_PUBLIC_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_composition_public.py"
+ASSET_PREVIEW_PUBLIC_SCOPE = tuple(dict.fromkeys(ASSET_PUBLIC_READS_SCOPE + ASSET_COMPOSITION_PREVIEW_SCOPE
+    + ASSET_PREVIEW_PUBLIC_CODE + ASSET_PREVIEW_PUBLIC_TESTS + (ASSET_PREVIEW_PUBLIC_FIXTURE, ASSET_PREVIEW_PUBLIC_ROUTING,
+        "docs/operations/roadmap-supporting-work.json", "docs/operations/roadmap-supporting-work/links-0012.json",
+        "docs/operations/roadmap-user-support-descriptions.json")))
+ASSET_PREVIEW_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PREVIEW_PUBLIC_SCOPE + ASSET_COMPOSITION_PREVIEW_TESTS
+    + ("dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_supporting_work.py")))
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-composition-public-unit": {
+        "sources": ASSET_PREVIEW_PUBLIC_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PREVIEW_PUBLIC_TESTS), "timeout": 180,
+    },
+    "headless-asset-composition-public-types": {
+        "companion_to": "headless-asset-composition-public-unit", "sources": ASSET_PREVIEW_PUBLIC_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *ASSET_PREVIEW_PUBLIC_CODE[:9], ASSET_PREVIEW_PUBLIC_FIXTURE, *ASSET_PREVIEW_PUBLIC_TESTS), "timeout": 180,
+    },
     "headless-asset-composition-preview-unit": {
         "automatic_sources": ASSET_COMPOSITION_PREVIEW_CODE + ASSET_COMPOSITION_PREVIEW_TESTS[:2],
         "automatic_required_files": ASSET_COMPOSITION_PREVIEW_REQUIRED, "sources": ASSET_COMPOSITION_PREVIEW_SCOPE,
@@ -6557,6 +6585,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for index in range(0, len(ASSET_PUBLIC_READS_REQUIRED), 16))
     if set(paths).intersection(ASSET_PUBLIC_READS_CODE + ASSET_PUBLIC_READS_TESTS[:3] + ASSET_PUBLIC_READS_TESTS[5:6]) and asset_public_available:
         required.add("headless-asset-public-reads-unit")
+    asset_preview_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PREVIEW_PUBLIC_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_PREVIEW_PUBLIC_REQUIRED), 16))
+    if set(paths).intersection(ASSET_PREVIEW_PUBLIC_CODE + ASSET_PREVIEW_PUBLIC_TESTS + (ASSET_PREVIEW_PUBLIC_FIXTURE,)) and asset_preview_public_available:
+        required.add("headless-asset-composition-public-unit")
+        if asset_public_available:
+            required.add("headless-asset-public-reads-unit")
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -7536,6 +7570,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_headless_asset_composition_preview.", "-k", "test_control_plane_headless_asset_metadata.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_PREVIEW_PUBLIC_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_PREVIEW_PUBLIC_ROUTING} <= set(paths)
+            and "focused-tests" not in explicit_required and asset_preview_public_available
+            and any(check["id"] == "headless-asset-composition-public-unit" for check in selected)):
+        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_composition_public.", "-k", "test_control_plane_headless_asset_composition_preview.",
+                "-k", "test_control_plane_headless_asset_public_reads.", "-k", "test_control_plane_headless_asset_metadata.",
+                "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

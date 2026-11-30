@@ -4,6 +4,15 @@
 
 ## Read-only Headless assets
 
+Both Roots also compose `assets.preview-composition` directly from those original
+organization-pinned adapters. The preview uses read-only composition/projection
+repositories and the original revision/form rules. Model binding checks add
+original `model:read` authorization and resolve only recorded Model metadata,
+with discovery disabled. Capture original factories and methods; recheck current
+identity, purpose, grant and permissions around awaits. Detach closed results
+before the final policy wait. No headed initializer, installer, resource/runtime
+factory, saved validation write or provider call belongs on this read path.
+
 Both Root compositions lazily assemble safe Asset metadata from the original
 organization-partitioned repositories, workspace-effective facade and original
 `WorkspaceAssetAccessPort`. Do not call the Desktop asset feature initializer

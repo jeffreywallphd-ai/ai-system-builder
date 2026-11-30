@@ -4,6 +4,9 @@ import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {captureHeadlessAssetMetadataRequest, type ReadHeadlessAssetMetadataUseCase} from "../../../application/use-cases/asset/headless-asset-metadata.use-case";
 import {isHeadlessAssetReadOperation} from "../../../contracts/headless";
 import {readHeadlessAssetMetadataResult} from "../../shared/composition/headlessAssetMetadata";
+import {captureHeadlessAssetCompositionPreviewRequest, type PreviewHeadlessAssetCompositionUseCase} from "../../../application/use-cases/asset/headless-asset-composition-preview.use-case";
+import {HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, headlessAssetPreviewNeedsModelRead} from "../../../contracts/headless";
+import {readHeadlessAssetCompositionPreviewResult} from "../../shared/composition/headlessAssetCompositionPreview";
 import {captureHeadlessTrainingMethod} from "../../shared/composition/headlessTrainingPlanInputs";
 import {readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult} from "../../../contracts/headless";
 import type {PreviewHeadlessContextInputsUseCase} from "../../../application/use-cases/context-management/headless-context-preview.use-case";
@@ -67,6 +70,7 @@ export function composeManagedAgentReads(options: {
   readonly getContextInputs?: () => Promise<Pick<PreviewHeadlessContextInputsUseCase, "execute">>;
   readonly getModelMetadata?: () => Promise<Pick<ReadHeadlessModelMetadataUseCase, "execute">>;
   readonly getAssetMetadata?: () => Promise<Pick<ReadHeadlessAssetMetadataUseCase, "execute">>;
+  readonly getAssetCompositionPreview?: () => Promise<Pick<PreviewHeadlessAssetCompositionUseCase, "execute">>;
   readonly readModelTask?: OwnedHeadlessModelTaskReader;
   readonly readModelCompletion?: OwnedHeadlessModelCompletionReader;
   readonly getTrainingInputs?: GetHeadlessModelTrainingInputs;
@@ -83,6 +87,7 @@ export function composeManagedAgentReads(options: {
 }) {
   const getTrainingInputs = captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getTrainingInputs");
   const getAssetMetadata = captureHeadlessTrainingMethod<NonNullable<typeof options.getAssetMetadata>>(options, "getAssetMetadata");
+  const getAssetCompositionPreview = captureHeadlessTrainingMethod<NonNullable<typeof options.getAssetCompositionPreview>>(options, "getAssetCompositionPreview");
   const trainingContext = captureHeadlessTrainingMethod<OrganizationRequestContextProviderPort["getCurrentOrganizationContext"]>(options.contexts, "getCurrentOrganizationContext");
   const readModelTask = options.readModelTask;
   const readModelCompletion = options.readModelCompletion;
@@ -100,7 +105,11 @@ export function composeManagedAgentReads(options: {
     try {
       if (types.isProxy(request)) return {ok: false, code: "headless.invalid-request"};
       const envelope = readStrictPassiveRecord(request, ["version", "operation", "input"]);
-      if (isHeadlessAssetReadOperation(envelope.operation)) {
+      if (envelope.operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION) {
+        const parsed = captureHeadlessAssetCompositionPreviewRequest(request, options.hostIncarnationId);
+        if (!parsed.ok) return parsed;
+        request = parsed.request;
+      } else if (isHeadlessAssetReadOperation(envelope.operation)) {
         const parsed = captureHeadlessAssetMetadataRequest(request, options.hostIncarnationId);
         if (!parsed.ok) return parsed;
         request = parsed.request;
@@ -154,6 +163,7 @@ export function composeManagedAgentReads(options: {
     }
     const capturedRequest = trainingInputsRequest?.ok ? trainingInputsRequest.request : workflowRequest?.ok ? workflowRequest.request : trainingRequest?.ok ? trainingRequest.request : reviewRequest?.ok ? reviewRequest.request : taskRequest?.ok ? taskRequest.request : sourceRequest?.ok ? sourceRequest.request : modelRequest?.ok ? modelRequest.request : request;
     const {operation, input} = capturedRequest;
+    const previewNeedsModel = capturedRequest.operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION && headlessAssetPreviewNeedsModelRead(capturedRequest.input.selection);
     if (operation === "host.describe") {
       // Discovery gives the host identity only. Operator configuration supplies
       // the exact workspace for later requests without enumerating tenant data.
@@ -163,6 +173,7 @@ export function composeManagedAgentReads(options: {
           ...(identity.purpose === "agent" && isDesktopHeadlessClientId(identity.registeredClientId) && getConversationStatus ? ["conversation-tasks.read"] as const : []),
           ...(identity.purpose === "plan-review" && options.getModelMetadata ? ["models.inventory", "models.record"] as const : []),
           ...(identity.purpose === "plan-review" && getAssetMetadata ? ["assets.list", "assets.read"] as const : []),
+          ...(identity.purpose === "plan-review" && getAssetCompositionPreview ? [HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION] : []),
           ...(identity.purpose === "plan-review" && readModelTask ? ["models.task"] as const : []),
           ...(identity.purpose === "plan-review" && getTrainingInputs && trainingContext ? ["models.preview-training-inputs"] as const : []),
           ...(identity.purpose === "plan-review" && readTrainingTask ? ["models.training-task"] as const : []),
@@ -180,12 +191,12 @@ export function composeManagedAgentReads(options: {
           ...(identity.purpose === "plan-review" && options.getDatasetTaskStatus ? ["data.dataset-task-status"] as const : []),
           ...(identity.purpose === "plan-review" && options.getDatasetTaskReview ? ["data.dataset-task-review"] as const : [])]}};
     }
-    if (operation !== "assets.list" && operation !== "assets.read" && operation !== "models.preview-training-inputs" && operation !== "workflows.list" && operation !== "workflows.prepare" && operation !== "conversation-tasks.read" && operation !== "models.review-training" && operation !== "models.training-task" && operation !== "models.task" && operation !== "models.review-download" && operation !== "models.preview-source" && operation !== "models.inventory" && operation !== "models.record" && operation !== "context.preview-query" && operation !== "context.preview-rebuild" && operation !== "context.saved" && operation !== "context.task" && operation !== "context.models" && operation !== "context.preview-generation" && operation !== "templates.list" && operation !== "systems.read" && operation !== "plan.capabilities" &&
+    if (operation !== HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION && operation !== "assets.list" && operation !== "assets.read" && operation !== "models.preview-training-inputs" && operation !== "workflows.list" && operation !== "workflows.prepare" && operation !== "conversation-tasks.read" && operation !== "models.review-training" && operation !== "models.training-task" && operation !== "models.task" && operation !== "models.review-download" && operation !== "models.preview-source" && operation !== "models.inventory" && operation !== "models.record" && operation !== "context.preview-query" && operation !== "context.preview-rebuild" && operation !== "context.saved" && operation !== "context.task" && operation !== "context.models" && operation !== "context.preview-generation" && operation !== "templates.list" && operation !== "systems.read" && operation !== "plan.capabilities" &&
         operation !== "data.ingestion-status" && operation !== "data.dataset-versions" && operation !== "data.compare-dataset-versions" &&
         operation !== "data.preview-dataset-preparation" && operation !== "data.dataset-task-status" && operation !== "data.dataset-task-review")
       return {ok: false, code: "headless.unsupported-operation"};
     if (isWorkflowRead(operation) && (identity.purpose !== "agent" || !isDesktopHeadlessClientId(identity.registeredClientId))) return denied;
-    if ((isHeadlessAssetReadOperation(operation) || operation === "models.preview-training-inputs" || isHeadlessModelTaskReadOperation(operation) || operation === "models.preview-source" || isHeadlessModelReadOperation(operation) || isHeadlessDataReadOperation(operation) || isHeadlessContextReadOperation(operation) || operation === "context.task" || operation === "context.saved" || operation === "context.preview-query" || operation === "context.preview-rebuild") && identity.purpose !== "plan-review") return denied;
+    if ((operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || isHeadlessAssetReadOperation(operation) || operation === "models.preview-training-inputs" || isHeadlessModelTaskReadOperation(operation) || operation === "models.preview-source" || isHeadlessModelReadOperation(operation) || isHeadlessDataReadOperation(operation) || isHeadlessContextReadOperation(operation) || operation === "context.task" || operation === "context.saved" || operation === "context.preview-query" || operation === "context.preview-rebuild") && identity.purpose !== "plan-review") return denied;
     if (operation === "models.preview-source" && identity.modelSourceRead !== true) return denied;
     if (input.hostIncarnationId !== options.hostIncarnationId) return {ok: false, code: "headless.host-changed"};
     const authorized = async (workspaceId: WorkspaceId,
@@ -198,7 +209,7 @@ export function composeManagedAgentReads(options: {
       try {
         await options.authorization.authorizeWorkspaceOperation({
           workspace, operation: `headless.${requestedOperation}`,
-          requiredScopes: operation === "models.preview-training-inputs" ? ["workspace:read", "artifact:read", "model:read"] : isWorkflowRead(operation) ? ["workspace:read", "asset:read", "runtime:read"] : operation === "models.preview-source" ? ["workspace:read", "model:read", "provider-credential:use"] : queryModel ? ["workspace:read", "artifact:read", "model:read"] : requiresEdit ? ["workspace:read", "asset:read", "asset:write"]
+          requiredScopes: previewNeedsModel ? ["workspace:read", "asset:read", "model:read"] : operation === "models.preview-training-inputs" ? ["workspace:read", "artifact:read", "model:read"] : isWorkflowRead(operation) ? ["workspace:read", "asset:read", "runtime:read"] : operation === "models.preview-source" ? ["workspace:read", "model:read", "provider-credential:use"] : queryModel ? ["workspace:read", "artifact:read", "model:read"] : requiresEdit ? ["workspace:read", "asset:read", "asset:write"]
             : operation === "context.models" || isHeadlessModelTaskReadOperation(operation) || isHeadlessModelReadOperation(operation) ? ["workspace:read", "model:read"]
             : operation === "context.preview-generation" || operation === "context.preview-query" || operation === "context.preview-rebuild" ? ["workspace:read", "artifact:read", "model:read"]
             : operation === "context.task" || operation === "context.saved" ? ["workspace:read", "artifact:read"]
@@ -317,6 +328,25 @@ export function composeManagedAgentReads(options: {
         if (result.operation !== operation || capturedRequest.operation !== operation) return unavailable;
         const value = readVerifiedHeadlessModelSourcePreview(result.value, capturedRequest.input);
         return value ? {ok: true, operation, value} : unavailable;
+      }
+      if (operation === "assets.preview-composition" && capturedRequest.operation === operation) {
+        if (identity.purpose !== "plan-review") return denied;
+        if (!getAssetCompositionPreview) return {ok: false, code: "headless.unsupported-operation"};
+        let live = true;
+        const currentPreview = () => (live = live && current());
+        const allowed = async () => (live = currentPreview() && await authorized(input.workspaceId) && currentPreview());
+        if (!await allowed() || !currentPreview()) return denied;
+        const owner = await getAssetCompositionPreview();
+        const execute = captureHeadlessTrainingMethod<PreviewHeadlessAssetCompositionUseCase["execute"]>(owner, "execute");
+        if (!await allowed() || !currentPreview()) return denied;
+        if (!execute) return unavailable;
+        const raw = await execute(capturedRequest, {hostIncarnationId: options.hostIncarnationId,
+          context: Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId, workspaceId: input.workspaceId}),
+          stillAllowed: allowed, isCurrent: currentPreview});
+        if (!currentPreview()) return denied;
+        const result = readHeadlessAssetCompositionPreviewResult(raw, capturedRequest);
+        if (!await allowed() || !currentPreview()) return denied;
+        return currentPreview() ? result : denied;
       }
       if (operation === "assets.list" || operation === "assets.read") {
         if (identity.purpose !== "plan-review") return denied;

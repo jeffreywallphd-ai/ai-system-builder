@@ -58,7 +58,7 @@ function method<T extends (...args: any[]) => any>(owner: unknown, key: string):
   return undefined;
 }
 export function captureHeadlessAssetCompositionPreviewRequest(value: unknown, host: HeadlessHostIncarnationId) {
-  try {return readHeadlessAssetCompositionPreviewRequest(nodeCopy(value), host);}
+  try {const parsed = readHeadlessAssetCompositionPreviewRequest(nodeCopy(value), host); if (parsed.ok) freeze(parsed.request); return parsed;}
   catch {return {ok: false, code: "headless.invalid-request"} as const;}
 }
 function freeze(value: unknown): void {
