@@ -2252,7 +2252,55 @@ ASSET_PLAN_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_PUBLIC_SCOPE + ASSET
 # generic coverage for those files. Explicit commands still run whole files.
 ASSET_PLAN_PUBLIC_COVERAGE = ASSET_PLAN_PUBLIC_TESTS[:4] + (ASSET_PLAN_PUBLIC_ROUTING,)
 
+# Original Studio authorship only: no public Headless or runtime activation.
+STUDIO_AUTHORSHIP_SCOPE = ('modules/contracts/asset-studio/asset-studio-asset-drafts.ts',
+ 'modules/contracts/asset-studio/asset-studio-asset-draft-normalization.ts',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py')
+STUDIO_AUTHORSHIP_CODE = ('modules/contracts/asset-studio/asset-studio-asset-drafts.ts',
+ 'modules/contracts/asset-studio/asset-studio-asset-draft-normalization.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts')
+STUDIO_AUTHORSHIP_TESTS = ('modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts')
+STUDIO_AUTHORSHIP_ROUTING = 'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py'
+STUDIO_AUTHORSHIP_REQUIRED = ('modules/contracts/asset-studio/asset-studio-asset-drafts.ts',
+ 'modules/contracts/asset-studio/asset-studio-asset-draft-normalization.ts',
+ 'modules/contracts/asset-studio/tests/asset-studio-asset-drafts.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts',
+ 'modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts',
+ 'modules/application/use-cases/asset-studio/README.md',
+ 'docs/architecture/asset-authoring-customization-and-overrides.md',
+ 'docs/context/packs/asset-authoring.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py',
+ 'modules/adapters/persistence/asset-publication/tests/asset-definition-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/assets-workspace-authorization.unit.test.ts',
+ 'modules/testing/node-test.ts')
+
 PUBLISHED_FORM_CHECKS = {
+
+    "asset-studio-authorship-unit": {
+        "sources": (STUDIO_AUTHORSHIP_ROUTING,),
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *STUDIO_AUTHORSHIP_TESTS), "timeout": 120,
+    },
+    "asset-studio-authorship-types": {
+        "sources": (STUDIO_AUTHORSHIP_ROUTING,),
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *STUDIO_AUTHORSHIP_CODE, *STUDIO_AUTHORSHIP_TESTS), "timeout": 180,
+    },
     "headless-asset-plan-public-unit": {
         "sources": ASSET_PLAN_PUBLIC_COVERAGE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_PUBLIC_TESTS[:-1]), "timeout": 180,
@@ -7032,6 +7080,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (contract_family_available and set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
             CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,))):
         required.add("contract-family-surface-unit")
+    studio_authorship_available = bool(set(paths).intersection(STUDIO_AUTHORSHIP_CODE + STUDIO_AUTHORSHIP_TESTS[:2] + (STUDIO_AUTHORSHIP_ROUTING,))) and all(
+        _automatic_files_available(root, {"automatic_required_files": STUDIO_AUTHORSHIP_REQUIRED[index:index+16]})
+        for index in range(0, len(STUDIO_AUTHORSHIP_REQUIRED), 16))
+    if set(paths).intersection(STUDIO_AUTHORSHIP_CODE + STUDIO_AUTHORSHIP_TESTS[:2] + (STUDIO_AUTHORSHIP_ROUTING,)) and studio_authorship_available:
+        required.update(("asset-studio-authorship-unit", "asset-studio-authorship-types"))
     asset_plan_inputs_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PLAN_INPUTS_PUBLIC_REQUIRED[index:index+16]})
         for index in range(0, len(ASSET_PLAN_INPUTS_PUBLIC_REQUIRED), 16))
     if set(paths).intersection(ASSET_PLAN_INPUTS_PUBLIC_CODE + ASSET_PLAN_INPUTS_PUBLIC_TESTS + (ASSET_PLAN_INPUTS_PUBLIC_ROUTING,)) and asset_plan_inputs_public_available:
@@ -8116,6 +8169,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_plan_public.", "-k", "test_control_plane_headless_asset_plan_inputs.",
                 "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_contract_family_compatibility.",
                 "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    if (set(paths) == set(STUDIO_AUTHORSHIP_SCOPE) and studio_authorship_available
+            and "focused-tests" not in explicit_required
+            and {"asset-studio-authorship-unit", "asset-studio-authorship-types"} <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_asset_studio_authorship.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

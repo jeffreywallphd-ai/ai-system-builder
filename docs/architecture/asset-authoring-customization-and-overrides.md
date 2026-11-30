@@ -490,3 +490,24 @@ Focused shared-renderer journeys use synthetic typed clients and verify command
 identity, semantic/source payloads, unchanged base bytes, denial, retry, pending
 edits and owner replacement. They do not qualify actual app transports, storage,
 source execution, native resources or the final combined roadmap suite.
+
+## Studio authorship through review and publication
+
+The original Studio workflow accepts an optional trusted `authoringOrigin`
+composition field. It captures an own data value before policy or storage waits;
+request commands and semantic data cannot override it. Existing callers retain
+their human authoring default. Legacy records without the optional provenance
+marker remain readable without inventing AI origin.
+
+New generated drafts can retain `ai-generated` authorship through persisted
+reopen, immutable review and publication. An edit across human and AI origins
+records `mixed`, which later edits retain. Reviewing or approving content does
+not reattribute it to the reviewer. Published definitions use the existing Asset
+provenance enums; mixed content keeps its explicit mixed authorship and an AI
+source indication. Original actor, workspace, revision and publication guards
+remain authoritative. Invalid marker values deny. Authorship is descriptive and
+grants no trust, approval, permission or license.
+
+This shared component does not enable public Headless custom-draft actions.
+Their original owner must explicitly select the AI origin when it is composed.
+Rollback disables new admission while retaining saved origin and source history.

@@ -4392,3 +4392,15 @@ asset read replies at the actual Managed route. Controlled SQLite and metadata
 fixtures grant no PostgreSQL/RLS, packaged-app, model or full-system pass. Complete
 only the exact reviewed task outcome; actual Desktop/Managed application journeys,
 custom-asset trust/publication and parent/final qualification stay separate.
+
+### Original Studio authorship component checks
+
+The authorship profile runs complete original Studio contract, lifecycle,
+definition-publication and workspace-authorization files, plus strict changed
+production/test types. Automatic coverage claims only its dedicated routing file;
+exact complete Source and all support files are required before replacing generic
+coverage. Partial, unknown, explicitly requested or missing-support cases keep
+fallback. The controller subset exercises the new routing and original focused
+policy. No model, public Headless activation, actual app or whole-system test is
+part of this component. Reviewed origin support alone does not complete the
+custom-draft task or its parent criteria.

@@ -17,6 +17,82 @@ import type { AssetImplementationBackingResourceFile } from "../../../../contrac
 import { AssetStudioAssetDraftWorkflowUseCase } from "..";
 
 describe("Studio asset draft workflow", () => {
+  it("retains trusted AI origin through reopen, review and immutable publication", async () => {
+    const f = createFixture("ai-generated");
+    const created = await f.workflow.create({workspaceId: f.workspaceA, definitionRef: f.definitionRef,
+      semanticDefinition: {...semanticDefinition("Generated tool"), provenance: {sourceKind: "human-authored", authorship: "human-authored"}} as never,
+      resources: resources("generated"), actorId: "author-a", authoringOrigin: "human-authored"} as never);
+    expect(created.ok).toBe(true); if (!created.ok) return;
+    expect(created.value.provenance.authorship).toBe("ai-generated");
+    expect(created.value.createdBy).toBe("author-a");
+    const opened = await f.workflow.read({workspaceId: f.workspaceA, draftId: created.value.draftId});
+    expect(opened.ok).toBe(true); if (!opened.ok) return;
+    expect(opened.value.record.provenance.authorship).toBe("ai-generated");
+    // Reviewing generated content does not reattribute it to the reviewer.
+    const human = f.createWorkflow("human-authored");
+    const reviewed = await human.review({workspaceId: f.workspaceA, draftId: created.value.draftId,
+      expectedRevision: created.value.revision, actorId: "reviewer-a"});
+    expect(reviewed.ok).toBe(true); if (!reviewed.ok) return;
+    expect(reviewed.value.provenance.authorship).toBe("ai-generated");
+    const published = await human.publish({workspaceId: f.workspaceA, draftId: created.value.draftId,
+      expectedRevision: reviewed.value.revision, actorId: "publisher-a"});
+    expect(published.ok).toBe(true);
+    const definition = await f.definitions.getDefinition(f.definitionRef);
+    expect(definition?.provenance?.sourceKind).toBe("ai-generated");
+    expect(definition?.provenance?.authorship).toBe("ai-generated");
+    expect(definition?.provenance?.createdBy).toBe("author-a");
+  });
+
+  for (const [first, second] of [["human-authored", "ai-generated"], ["ai-generated", "human-authored"],
+    ["ai-generated", "ai-generated"], ["human-authored", "human-authored"], [undefined, "ai-generated"]] as const)
+    it(`keeps ${first ?? "legacy human"} then ${second} edits truthful`, async () => {
+    const f = createFixture(first);
+    const created = await f.workflow.create({workspaceId: f.workspaceA, definitionRef: f.definitionRef,
+      semanticDefinition: semanticDefinition("Original"), resources: resources("first"), actorId: "author-a"});
+    expect(created.ok).toBe(true); if (!created.ok) return;
+    const editing = f.createWorkflow(second);
+    const updated = await editing.update({workspaceId: f.workspaceA, draftId: created.value.draftId,
+      expectedRevision: created.value.revision, semanticDefinition: semanticDefinition("Edited"), resources: resources("second"), actorId: "editor-a"});
+    expect(updated.ok).toBe(true); if (!updated.ok) return;
+    const authorship = first === second ? first : "mixed";
+    expect(updated.value.provenance.authorship).toBe(authorship);
+    let current = updated.value;
+    if (authorship === "mixed") {
+      const continued = await editing.update({workspaceId: f.workspaceA, draftId: created.value.draftId,
+        expectedRevision: current.revision, semanticDefinition: semanticDefinition("Again"), resources: resources("again"), actorId: "editor-a"});
+      expect(continued.ok).toBe(true); if (!continued.ok) return;
+      expect(continued.value.provenance.authorship).toBe("mixed");
+      current = continued.value;
+    }
+    const reviewed = await editing.review({workspaceId: f.workspaceA, draftId: created.value.draftId,
+      expectedRevision: current.revision, actorId: "reviewer-a"});
+    expect(reviewed.ok).toBe(true); if (!reviewed.ok) return;
+    const published = await editing.publish({workspaceId: f.workspaceA, draftId: created.value.draftId,
+      expectedRevision: reviewed.value.revision, actorId: "publisher-a"});
+    expect(published.ok).toBe(true);
+    expect((await f.definitions.getDefinition(f.definitionRef))?.provenance).toMatchObject({
+      sourceKind: authorship === "human-authored" ? "human-authored" : "ai-generated", authorship});
+  });
+
+  it("captures trusted origin before policy waits and rejects active or invalid options", async () => {
+    const f = createFixture("ai-generated");
+    f.constructorOptions.workspaceAccess = {async authorize() {f.constructorOptions.authoringOrigin = "human-authored";}};
+    const created = await f.workflow.create({workspaceId: f.workspaceA, definitionRef: f.definitionRef,
+      semanticDefinition: semanticDefinition("Captured"), resources: resources("captured"), actorId: "author-a"});
+    expect(created.ok).toBe(true); if (created.ok) expect(created.value.provenance.authorship).toBe("ai-generated");
+    expect(() => f.createWorkflow("trusted" as never)).toThrow(/origin/i);
+    let reads = 0;
+    const active = {...f.constructorOptions};
+    Object.defineProperty(active, "authoringOrigin", {get() {reads++; return "ai-generated";}});
+    expect(() => new AssetStudioAssetDraftWorkflowUseCase(active)).toThrow(/origin/i);
+    expect(reads).toBe(0);
+    const inherited = {...f.constructorOptions};
+    Reflect.deleteProperty(inherited, "authoringOrigin");
+    Object.setPrototypeOf(inherited, {get authoringOrigin() {reads++; return "ai-generated";}});
+    expect(() => new AssetStudioAssetDraftWorkflowUseCase(inherited)).toThrow(/origin/i);
+    expect(reads).toBe(0);
+  });
+
   it("persists, reopens, reviews, and publishes complete resource-backed assets", async () => {
     const fixture = createFixture();
     const created = await fixture.workflow.create({
@@ -30,6 +106,7 @@ describe("Studio asset draft workflow", () => {
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     expect(created.value.status).toBe("draft");
+    expect("authorship" in created.value.provenance).toBe(false);
     expect(JSON.stringify(created.value)).not.toContain("initial backend");
     const repeatedLegacyUpgrade = await fixture.workflow.create({
       workspaceId: fixture.workspaceA,
@@ -294,7 +371,7 @@ describe("Studio asset draft workflow", () => {
   });
 });
 
-function createFixture() {
+function createFixture(authoringOrigin?: "human-authored" | "ai-generated") {
   const documents = createInMemoryStructuredDocumentStore().forOrganization(createOrganizationId("asset-publication.fixture"));
   const implementations =
     createStructuredAssetImplementationRepository(documents);
@@ -310,20 +387,25 @@ function createFixture() {
     version: "1.0.0" as never,
   };
   let tick = 0;
-  const workflow = new AssetStudioAssetDraftWorkflowUseCase({ publication, workspaceAccess,
+  const constructorOptions = { publication, workspaceAccess: {...workspaceAccess}, authoringOrigin,
     drafts,
     definitions,
     implementations,
     artifacts,
     nextDraftId: () => "studio-asset-draft.test-1",
     now: () => new Date(Date.UTC(2026, 6, 18, 13, 0, tick++)).toISOString(),
-  });
+  };
+  const workflow = new AssetStudioAssetDraftWorkflowUseCase(constructorOptions);
   return {
     documents,
     implementations,
     artifacts,
     definitions,
     workflow,
+    constructorOptions,
+    createWorkflow(origin?: "human-authored" | "ai-generated") {
+      return new AssetStudioAssetDraftWorkflowUseCase({...constructorOptions, authoringOrigin: origin});
+    },
     workspaceA,
     workspaceB,
     definitionRef,

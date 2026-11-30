@@ -5089,3 +5089,21 @@ private replies, post-response withdrawal and default denial. Official SDK tests
 use the original owners and actual transport routes with controlled metadata
 storage. Real packaged-app and PostgreSQL/RLS journeys remain separate. Reverting
 the additive capability wiring leaves default denial and preserves saved history.
+
+### Truthful original Studio authorship
+
+Before Headless custom-draft activation, the shared original Studio workflow can
+capture a trusted AI authoring origin. Only its own passive constructor field
+selects the origin; semantic input, caller commands, inherited fields, accessors
+or later option mutation cannot replace it. The optional stored marker accepts
+only human, AI or mixed authorship. Legacy absence preserves the original human
+default rather than inventing an AI history.
+
+Creation binds the original actor. Edits across origins become mixed and retain
+that history. Review and publication retain the stored origin in the original
+immutable definition instead of relabeling generated content human-authored.
+Original workspace, revision, snapshot and separately authorized publication
+controls remain. The marker is descriptive; it is no proof of identity and grants
+no permission, trust, review result or license. No new public action, provider,
+code execution or storage owner is enabled. Rollback disables new admission and
+preserves origin and immutable history.

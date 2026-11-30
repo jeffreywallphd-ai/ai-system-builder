@@ -140,3 +140,8 @@ Use conservative wording in prompts and reviews:
   atomicity remains separate from this authorization support.
 
 - Saved recovers rejected Studio/legacy listing calls independently. Legacy IPC list requests map validated `targetWorkspaceId` to the exact repository `workspaceId`; no fallback or renderer override grants another workspace.
+
+- Studio can preserve a trusted AI origin through draft, review and publication.
+  Cross-origin edits become mixed; review alone does not change authorship.
+  Ordinary defaults and legacy records stay compatible. Public Headless draft
+  activation is separate. Origin metadata grants no permission, trust or license.

@@ -63,6 +63,8 @@ export interface AssetStudioAssetDraftSource {
 
 export interface AssetStudioAssetDraftProvenance {
   readonly kind: "studio-from-scratch";
+  /** Descriptive origin only; never permission, review, trust or a license. */
+  readonly authorship?: "human-authored" | "ai-generated" | "mixed";
   readonly sourceLegacyDraftId?: AssetDraftId;
   readonly createdAt: string;
   readonly createdBy: string;

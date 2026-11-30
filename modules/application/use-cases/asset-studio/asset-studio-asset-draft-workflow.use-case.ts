@@ -48,6 +48,7 @@ const DEFINITION_RESOURCE_PATH = "other/definition.json";
 export class AssetStudioAssetDraftWorkflowUseCase {
   private readonly createImplementationDraft: CreateAssetImplementationDraftUseCase;
   private readonly snapshotImplementationSource: SnapshotAssetImplementationSourceUseCase;
+  private readonly authoringOrigin?: "human-authored" | "ai-generated";
 
   public constructor(
     private readonly dependencies: {
@@ -59,8 +60,18 @@ export class AssetStudioAssetDraftWorkflowUseCase {
       readonly artifacts: AssetImplementationArtifactPort;
       readonly nextDraftId: () => string;
       readonly now: () => string;
+      /** Trusted composition option, never a caller command or permission. */
+      readonly authoringOrigin?: "human-authored" | "ai-generated";
     },
   ) {
+    const originField = Object.getOwnPropertyDescriptor(dependencies, "authoringOrigin");
+    if (!originField && "authoringOrigin" in dependencies) throw new Error("Studio authoring origin must be an own field.");
+    if (originField && !("value" in originField)) throw new Error("Studio authoring origin must be passive.");
+    const origin: unknown = originField?.value;
+    if (origin !== undefined && origin !== "human-authored" && origin !== "ai-generated") {
+      throw new Error("Studio authoring origin is invalid.");
+    }
+    this.authoringOrigin = origin;
     this.createImplementationDraft = new CreateAssetImplementationDraftUseCase(
       dependencies.implementations,
       dependencies.now,
@@ -134,6 +145,7 @@ export class AssetStudioAssetDraftWorkflowUseCase {
         revision: 1,
         provenance: {
           kind: "studio-from-scratch",
+          ...(this.authoringOrigin !== undefined ? {authorship: this.authoringOrigin} : {}),
           ...(command.sourceLegacyDraftId
             ? { sourceLegacyDraftId: command.sourceLegacyDraftId }
             : {}),
@@ -168,12 +180,14 @@ export class AssetStudioAssetDraftWorkflowUseCase {
       const semanticDefinition = normalizeAssetStudioSemanticDefinitionInput(
         command.semanticDefinition,
       );
+      const authorship = mergeDraftAuthorship(checked.value.provenance.authorship, this.authoringOrigin);
       const source = await this.storeResources(
         command.workspaceId,
         command.resources,
       );
       const next = normalizeAssetStudioAssetDraftRecord({
         ...checked.value,
+        provenance: {...checked.value.provenance, ...(authorship !== undefined ? {authorship} : {})},
         semanticDefinition,
         source,
         status: "draft",
@@ -616,9 +630,20 @@ function materializeReviewBundle(
   });
 }
 
+function mergeDraftAuthorship(
+  previous: AssetStudioAssetDraftRecord["provenance"]["authorship"],
+  current: "human-authored" | "ai-generated" | undefined,
+): AssetStudioAssetDraftRecord["provenance"]["authorship"] {
+  if (previous === undefined && current === undefined) return undefined;
+  const before = previous ?? "human-authored";
+  const after = current ?? "human-authored";
+  return before === after ? before : "mixed";
+}
+
 function materializeDefinition(
   record: AssetStudioAssetDraftRecord,
 ): AssetDefinition {
+  const authorship = record.provenance.authorship ?? "human-authored";
   return {
     definitionId: record.definitionRef.id,
     version: record.definitionRef.version!,
@@ -626,8 +651,8 @@ function materializeDefinition(
     lifecycleStatus: "published",
     reviewStatus: "reviewed",
     provenance: {
-      sourceKind: "human-authored",
-      authorship: "human-authored",
+      sourceKind: authorship === "human-authored" ? "human-authored" : "ai-generated",
+      authorship,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
       createdBy: record.createdBy,
