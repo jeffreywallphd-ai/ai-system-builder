@@ -452,6 +452,16 @@ The first Desktop check failed at this collector boundary after its public turn
 succeeded. Its failed record and confirmed cleanup stay intact; the collector
 fix neither passes that check nor rearms the consumed Desktop attempt.
 
+Host discovery also differs by mode. Desktop must advertise its paired workspace.
+Managed deliberately returns an empty workspace list to avoid tenant enumeration.
+The fixture validates its original identity and advertised preparation/status
+read operations, then proves the configured workspace through the unchanged
+exact `workflows.prepare` request. An inert test calls the original Managed
+reader and confirms that discovery opens no workspace or runtime services.
+The first Managed attempt failed at the old Desktop-only assertion before any
+model task. Its original worker, root, database and container cleanup facts stay
+intact; correcting the fixture grants no repeat and weakens no privacy control.
+
 Each host has one create-only consumption record and terminal outcome in the
 fixed ignored `headless-public-text-host-feature` directory. This cooperative
 developer ledger is not authorization or protection against hostile local users.

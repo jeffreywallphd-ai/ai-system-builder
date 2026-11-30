@@ -4,8 +4,12 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import test, {type TestContext} from "node:test";
 import type {CreatePythonRuntimePortOptions} from "../../../../modules/adapters/runtime/python";
+import {HEADLESS_CONTRACT_VERSION, type HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
+import {createOrganizationId} from "../../../../modules/contracts/organization";
+import {createWorkspaceId} from "../../../../modules/contracts/workspace";
+import {composeManagedAgentReads} from "../../../../modules/hosts/server/composition/composeManagedAgentReads";
 import {boundedPublicTextRuntimeOptions, preparePublicTextHostObservation, PUBLIC_TEXT_NATIVE_PROFILE,
-  readPublicTextHostOutcome, requirePublicTextHostMode, publicTextTaskPathId, readPublicTextWorkerStatus,
+  readPublicTextHostOutcome, requirePublicTextHostMode, publicTextTaskPathId, readPublicTextWorkerStatus, readPublicTextHostDescription,
   type PublicTextHostMode, type PublicTextHostOutcome} from "./public-conversation-host-profile";
 
 const entrySha256 = "a".repeat(64);
@@ -66,6 +70,35 @@ test("original generic flat worker statuses preserve their exact text task ident
   let reads = 0;
   const active = Object.defineProperty({...base}, "requestId", {enumerable: true, get() {reads++; return requestId;}});
   assert.throws(() => readPublicTextWorkerStatus(active, requestId)); assert.equal(reads, 0);
+});
+
+test("original Managed discovery stays identity-only while scoped Desktop discovery includes its workspace", async () => {
+  const hostIncarnationId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as HeadlessHostIncarnationId;
+  const workspaceId = createWorkspaceId("public-text-fixture-workspace");
+  const identity = {organizationId: createOrganizationId("public-text-fixture-org"), principalId: "public-text-fixture-principal",
+    registeredClientId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", purpose: "agent" as const};
+  let openings = 0;
+  const unused = async (): Promise<never> => {openings++; throw Error("Discovery must not open workspace or runtime work.");};
+  const original = composeManagedAgentReads({hostIncarnationId, contexts: {getCurrentOrganizationContext: () => identity},
+    workspaces: {readWorkspace: unused}, authorization: {authorizeWorkspaceOperation: unused},
+    systems: {read: {execute: unused}, listTemplates: {execute: unused}},
+    getWorkflowMetadata: unused, readWorkflowRole: unused, getConversationStatus: unused});
+  const described = await original({version: HEADLESS_CONTRACT_VERSION, operation: "host.describe", input: {}}, identity, () => true);
+  assert.ok(described.ok && described.operation === "host.describe");
+  assert.deepEqual(described.value.workspaces, []); assert.equal(openings, 0);
+  assert.equal(readPublicTextHostDescription(described, "Managed", workspaceId), hostIncarnationId);
+  assert.throws(() => readPublicTextHostDescription(described, "Desktop", workspaceId));
+  const scoped = {...described, value: {...described.value, workspaces: [workspaceId]}};
+  assert.equal(readPublicTextHostDescription(scoped, "Desktop", workspaceId), hostIncarnationId);
+  assert.throws(() => readPublicTextHostDescription(scoped, "Managed", workspaceId));
+  for (const change of [{version: "wrong"}, {hostIncarnationId: "wrong"}, {workspaces: ["foreign"]},
+    {operations: ["host.describe"]}, {operations: [...described.value.operations, "conversation.send-approved-turn"]},
+    {operations: [...described.value.operations, "host.describe"]}, {secret: "never-public"}])
+    assert.throws(() => readPublicTextHostDescription({...described, value: {...described.value, ...change}}, "Managed", workspaceId));
+  assert.throws(() => readPublicTextHostDescription({...described, operation: "workflows.prepare"}, "Managed", workspaceId));
+  assert.throws(() => readPublicTextHostDescription({ok: false, code: "headless.forbidden"}, "Managed", workspaceId));
+  assert.throws(() => readPublicTextHostDescription(described, "Other" as PublicTextHostMode, workspaceId));
+  assert.equal(openings, 0);
 });
 
 test("trusted native configuration retains every original option except the mutually exclusive profile", () => {

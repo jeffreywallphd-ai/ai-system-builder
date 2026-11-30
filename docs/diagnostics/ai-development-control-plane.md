@@ -4203,3 +4203,12 @@ malformed envelopes make observation unavailable. Inert tests verify both wire
 shape and bounded text. The collector's first Desktop failure stays failed even
 though the public turn settled; its positive cleanup does not grant a repeat or
 an exact saved-output pass. Correcting the observer starts no actual model.
+
+The public text fixture respects each original host-description contract.
+Desktop discovery includes its paired workspace. Managed discovery remains
+identity-only with an empty workspace list. The fixture validates advertised
+existing read operations and uses the exact scoped preparation to prove access;
+it cannot require or enable Managed tenant enumeration. An inert regression
+calls the original Managed reader without opening workspace/runtime work. The
+first Managed failure at that fixture assertion remains failed and consumed,
+with its original worker/root/database/container cleanup positively confirmed.

@@ -4851,3 +4851,13 @@ schema. Inert regressions cover envelope/identity confusion, unknown status,
 oversized or absent output and accessor refusal. The failed first Desktop
 collector check remains failed and consumed, with its actual positive new-only
 cleanup preserved. A Source parser fix grants no repeated effect or parent pass.
+
+Qualification must preserve Managed identity-only discovery. Its empty workspace
+list is a privacy control, not missing authority to repair. Desktop's paired
+workspace-list check cannot be applied to Managed. The fixture validates the
+original host identity and existing advertised read operations, then relies on
+the exact scoped preparation and its original authorization. Inert producer
+regression confirms Managed discovery performs no workspace enumeration or
+runtime work. The failed first Managed assertion remains failed/consumed; zero
+task starts does not claim that no original worker was constructed. Positive
+worker/root/database/container cleanup grants no test repeat or parent pass.

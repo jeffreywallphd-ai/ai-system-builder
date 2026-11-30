@@ -4,6 +4,8 @@ import path from "node:path";
 import type {CreatePythonRuntimePortOptions} from "../../../../modules/adapters/runtime/python";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {mapTaskStatusResponse} from "../../../../modules/adapters/runtime/python/protocol/pythonRuntimeHttpProtocol";
+import {HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
+import {isWorkspaceId} from "../../../../modules/contracts/workspace";
 
 const GiB = 1024 ** 3;
 export const PUBLIC_TEXT_NATIVE_PROFILE = Object.freeze({schema: "windows-original-worker-job-v1" as const,
@@ -47,6 +49,28 @@ export function readPublicTextWorkerStatus(raw: unknown, expectedId: string) {
     if (value.status === "succeeded") need(data !== undefined && typeof data.assistantResponseText === "string"
       && data.assistantResponseText.length > 0 && data.assistantResponseText.length <= 8_000);
     return Object.freeze({...value, status, data: data ? Object.freeze({...data}) : undefined});
+  } catch {throw unavailable();}
+}
+
+/** Discovery is identity/capabilities, not permission to enumerate Managed
+ * tenant workspaces. The real scoped prepare request must still authorize one. */
+export function readPublicTextHostDescription(raw: unknown, mode: PublicTextHostMode, workspaceId: string) {
+  try {
+    need(validMode(mode) && isWorkspaceId(workspaceId));
+    const result = readStrictPassiveRecord(raw, ["ok", "operation", "value"]);
+    need(result.ok === true && result.operation === "host.describe");
+    const value = readStrictPassiveRecord(result.value, ["version", "hostIncarnationId", "workspaces", "operations"]);
+    const hostId = value.hostIncarnationId;
+    need(value.version === HEADLESS_CONTRACT_VERSION && isHeadlessHostIncarnationId(hostId));
+    const workspaces = value.workspaces, operations = value.operations;
+    need(Array.isArray(workspaces) && workspaces.length <= 100 && workspaces.every(isWorkspaceId)
+      && new Set(workspaces).size === workspaces.length);
+    need(mode === "Managed" ? workspaces.length === 0 : workspaces.includes(workspaceId));
+    need(Array.isArray(operations) && operations.length > 0 && operations.length <= HEADLESS_READ_OPERATIONS.length
+      && operations.every(operation => HEADLESS_READ_OPERATIONS.some(known => operation === known))
+      && new Set(operations).size === operations.length
+      && ["host.describe", "workflows.prepare", "conversation-tasks.read"].every(operation => operations.includes(operation)));
+    return hostId;
   } catch {throw unavailable();}
 }
 

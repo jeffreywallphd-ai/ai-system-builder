@@ -20,7 +20,7 @@ import {createLocalConversationRepositoryAdapters} from "../../../../modules/ada
 import {createLocalExecutionRunRepositoryAdapters} from "../../../../modules/adapters/persistence/execution-runs";
 import {normalizeConversationTurnId} from "../../../../modules/contracts/conversations";
 import {normalizeExecutionRunId} from "../../../../modules/contracts/execution-runs";
-import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
+import type {HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {AuthorizeOperationService, createOrganizationAuthorizationPolicy} from "../../../../modules/application/services/security";
 import {createTenantPlacementConfig} from "../../../../modules/contracts/config";
 import {registerManagedHeadlessAgentRoutes} from "../../../../modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes";
@@ -31,7 +31,8 @@ import {readPinnedPublicModelHostInputs, publicModelHostEnvironment, publicModel
 import {exercisePublicConversationWorkflow} from "./public-conversation-workflow";
 import {createManagedTrainingPostgresFactory} from "./managed-training-postgres-fixture";
 import {preparePublicTextHostObservation, requirePublicTextHostMode, PUBLIC_TEXT_PUBLIC_CODES,
-  PUBLIC_TEXT_FAILURE_CLASSES, publicTextTaskPathId, readPublicTextWorkerStatus, type PublicTextHostOutcome} from "./public-conversation-host-profile";
+  PUBLIC_TEXT_FAILURE_CLASSES, publicTextTaskPathId, readPublicTextWorkerStatus, readPublicTextHostDescription,
+  type PublicTextHostOutcome} from "./public-conversation-host-profile";
 
 const originals = vi.hoisted(() => ({foundations: [] as PythonRuntimeAdapterFoundation[]}));
 vi.mock("../../../../modules/adapters/runtime/python", async importOriginal => {
@@ -275,9 +276,7 @@ test(`${mode}: original public Tiny conversation, exact saved result and withdra
       return result;
     };
     const described = await call("aisb_host_describe", {});
-    assert.ok(described.ok === true && isHeadlessHostIncarnationId(described.value?.hostIncarnationId)
-      && described.value.workspaces?.includes(f.workspaceId), "Original public text host is unavailable.");
-    hostId = described.value.hostIncarnationId; stage = "conversation";
+    hostId = readPublicTextHostDescription(described, mode, f.workspaceId); stage = "conversation";
     const completed = await exercisePublicConversationWorkflow({hostIncarnationId: hostId!, workspaceId: f.workspaceId,
       planId: saved.planId, planRevision: saved.planRevision, sessionId: saved.sessionId, key: randomUUID(), call});
     statusObservations = completed.observations; stage = "saved-result";
