@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `ready`
-- Updated: `2026-11-30T06:57:53Z`
+- Updated: `2026-11-30T07:12:33Z`
 
 ## Objective
 
@@ -143,8 +143,10 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `completed` |
 | 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `pending` |
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `pending` |
-| 10: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
-| 11: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, image-generation-and-output-import | `pending` |
+| 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `pending` |
+| 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `pending` |
+| 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
+| 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
 
 ## Increment 1: Use chat tools to author systems and keep saved data synchronized
 
@@ -649,7 +651,117 @@ Disable new delegated lifecycle entry points and end their presentation. Retain 
 - Production/public deployment without an approved target and qualified release
 - Underlying shell, source execution, and any bypass of immutable release approval
 
-## Increment 10: Generate images and import reviewed outputs
+## Increment 10: Use a frontier assistant from a right-side chat drawer
+
+- Id: `in-app-frontier-assistant`
+- Status: `pending`
+- Dependencies: `compose-build-test-publish`
+
+Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time.
+
+### Stories
+
+- **Configure provider keys and a default model** (`provider-settings`): Extend the existing settings/secret ports and current host credential policies for OpenAI, Anthropic and Google Gemini. Settings show configured status, key replacement/removal and explicit default provider/model. No secret readback or key enters general settings, browser storage, chat, diagnostics or model tools.
+- **Reuse the headless tool and skill execution path** (`shared-chat-agent`): Use provider-specific adapters behind shared application ports with bounded streaming/tool-call loops and one normalized capability catalog. Reuse finite contracts, original application owners, approval/retry/result semantics, current authorization and portable skill source; no alternate privileged action path.
+- **Open the assistant from the top-right menu** (`drawer-and-approval`): Add an accessible labelled chat icon near existing top-right actions. Toggle a styled resizable/adaptive right-side drawer with conversation, request progress, Stop and close. Missing/default-invalid keys provide a link into the relevant Settings section; return without losing the draft. Existing popup and trusted chat actions approve exact scoped plans or individual changes with listed permissions.
+- **Run one automation at a time** (`exclusive-automation`): Enforce one original automation owner per running app host across supported external clients and in-app sessions. Serialize app-controlled model requests and tool dispatch; no parallel provider/model/tool calls. A competing automation receives a fixed actionable busy response, without taking over or borrowing approval. Unknown dispatch/cancellation retains ownership until trusted settlement; closing/revoking a drawer/window cannot erase accepted backend custody. A start-tool return or ended assistant turn does not settle accepted background model work. Its original owner may poll/cancel/ACK/review/revoke the same work to reach trusted settlement; no second model/task or competing owner starts.
+
+### Deliverables
+
+- Secure supported-provider Settings and explicit default provider/model on Desktop and Managed browser
+- Shared application chat/session/provider ports and adapters with finite headless broker/skill reuse
+- Top-right chat toggle and responsive accessible right drawer with Settings handoff and current task status
+- Host-owned single-automation/model-call admission shared with external-client execution and existing owned runtime admission
+- Feature-focused and real host/UI qualification, privacy/security/resource/refusal/concurrency coverage, documentation and reusable skill updates
+
+### Acceptance criteria
+
+| Criterion | Qualification | Latest evidence |
+| --- | --- | --- |
+| `provider-keys-and-default`: Users can save, replace and remove OpenAI, Anthropic and Google Gemini keys through the existing host-owned secret seam and current host credential/organization policy. Keys never enter general settings, readback, renderer persistence, chat, tool output, URLs, logs, fixtures, source or evidence artifacts. Controlled authorized live checks may obtain keys through the existing host-managed secret seam without readback. Users choose the exact default provider/model and see configuration status. Unsupported credential storage fails closed without plaintext fallback. | local | not recorded |
+| `drawer-settings-and-usability`: A labelled top-right icon opens and closes a right-side chat drawer on Desktop and Managed browser. Keyboard focus, Escape, focus return, screen-reader names, scrolling, responsive layout, draft preservation and current takeover controls work without disruptive layout jumps. Missing, cleared or invalid default credentials link to the correct Settings area and permit return to the draft. Show model/provider and user-safe progress; use existing notifications for actionable failures. | local | not recorded |
+| `shared-headless-actions-and-approvals`: Written requests are handled through normalized provider adapters, existing finite headless contracts/broker and shared portable skills. Capability discovery reflects the current host. The user chooses full scoped-plan or per-change approval through existing popup or trusted chat actions listing exact permissions, provider/data transfers, limits and effects. Model output, credential configuration, a forged approval string or drawer state cannot approve tools or grant window control. Apply the same current actor/workspace/revision/resource, retry, audit, result-review/save and separate revoke-gated presentation rules as external clients. | local | not recorded |
+| `one-automation-one-call`: The running app host admits one original automation owner across external clients and in-app sessions. All app-controlled model/provider requests and tool dispatch run serially under that owner. Duplicate, competing and parallel calls are denied before new effects with a clear busy status. Cancellation/timeout/connection loss, replay and restart cannot release or reuse an uncertain slot or adopt another task. Trusted terminal settlement permits the next automation. Normal independent accepted backend custody, runtime memory guards and window revocation remain intact. Do not claim control of unrelated model calls inside external services. An accepted background model task keeps the automation/model slot occupied until trusted terminal settlement, even after its start tool returns or the assistant turn ends. Its original owner may perform bounded status/cancel/ACK/review/revoke operations needed to settle that same work; those control reads do not admit a second model call or another automation. | local | not recorded |
+| `bounded-provider-and-chat-lifecycle`: Capture the selected provider/model/key authority for each exact request, check current authorization and withdrawal, and bound input/output/context bytes, tool steps, token/spend policy, duration, history and retries. No secret/token/system-private data or unapproved source payload reaches a provider. Parse and validate streamed/tool arguments before effects. Unsupported models, malformed/refused output, auth/rate-limit/network errors, disconnect and Stop have sanitized recoverable outcomes, no hidden provider switch and no repeated side effects. Closing the drawer stops presentation without claiming cancellation of accepted backend work. | local | not recorded |
+| `frontier-assistant-host-qualification`: Automated real Desktop and Managed/browser journeys prove Settings, drawer, written build plans, both approval modes/channels, a meaningful multi-component system build and revoke behavior through the actual shared broker. Controlled real provider checks verify each supported adapter against an authorized account/key within predeclared limits; no paid or private transfer occurs without separate authority. Injected negative/protocol cases are labelled separately from real-provider evidence. Final combined roadmap testing includes the new increment after all implementation is done. | controlled-environment | not recorded |
+| `security-assistant-reviewed`: Independently review and remediate host credential isolation, trusted user approval provenance, current actor/workspace and provider-call authority, prompt injection/tool-output handling, external-client/in-app mutual exclusion, safe cancellation/unknown outcomes, audit/redaction and resource/spend limits. No key is requested in chat. Provider adapters and SDK/dependency choices require source/provenance and existing dependency checks. Rollback disables the assistant/provider route while preserving saved data, original approvals/task custody, credentials and existing headless controls. | local | not recorded |
+
+### Verification
+
+- Focused settings/secret-port/provider-parser/application-agent/broker/mutex/approval/privacy/refusal/timeout tests while implementing each work package.
+- Automated drawer and Settings interactions, keyboard/accessibility, return-to-draft, provider default change, key deletion and active-turn behavior on both renderers.
+- Actual shared-broker external-client versus in-app concurrent contention, held/lost/late responses, cancel/unknown settlement and exact ownership tests; use no real paid model for deterministic denial cases.
+- Real bounded authorized provider checks and actual Desktop/Managed stdio/browser journeys; preserve actual environment/provider/native gaps rather than passing stubs.
+- Run full combined standard/end-to-end/AI completion checks only after all roadmap increments and their feature checks are implemented.
+
+### Rollback
+
+Disable new assistant/provider advertisement and drawer entry without changing ordinary headless features or discarding saved work/keys/accepted task custody. Retain uncertain original automation ownership until trusted cleanup; do not weaken admission or automatically switch providers.
+
+### Excluded
+
+- Copying or embedding proprietary external chatbot applications or their private source
+- Arbitrary browser/shell/code execution, provider-managed computer-use bypass, unapproved tool/MCP servers or browser-stored API keys
+- Silent provider fallback, automatic purchase, unlimited spending or parallel automation/model/tool dispatch
+- Cloud-to-local relay, work after host exit, unapproved synchronization and new model-loader/native authority
+- Controlling unrelated provider calls inside external chatbot services that do not go through this app
+
+## Increment 11: Answer chatbot questions with buttons and short forms
+
+- Id: `structured-chat-user-input`
+- Status: `pending`
+- Dependencies: `in-app-frontier-assistant`
+
+Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation.
+
+### Stories
+
+- **Define and own structured input requests** (`interaction-contract-owner`): Version bounded input/decision/approval-reference schemas and application ports; bind requests and responses to exact original session, workspace, human action and lifecycle. Keep policy independent of A2UI/provider types.
+- **Make questions simple in the chatbot drawer** (`drawer-request-cards`): Build prominent accessible request cards with familiar bounded controls, clear validation and submission status. Reuse current app styles and existing approval popup/chat paths; no whole-response typing for supported forms.
+- **Render through a replaceable A2UI adapter** (`a2ui-and-fallback`): Review/pin A2UI, translate only validated internal requests into the fixed safe catalog and implement an equivalent adapter using existing app controls. Prove both with the same contract and behavior cases.
+- **Return answers through the original workflow** (`broker-response-and-recovery`): Integrate exact response validation, approval references, expiry/replay/reconnect, one-call ownership and supported external-client capabilities. Route secrets to Settings and unsupported interaction displays to the exact app request.
+- **Qualify the full input-request journey** (`interaction-host-qualification`): Run focused contract/owner/adapter/security cases and real automated Desktop/browser drawer journeys, then include this feature in final roadmap-wide qualification.
+
+### Deliverables
+
+- Versioned internal interaction contracts and application owner independent of any UI or model supplier
+- Primary internal drawer cards for bounded questions/forms and trusted approval decisions
+- Reviewed/pinned replaceable A2UI adapter plus equivalent existing-control fallback
+- Shared broker/client capability mapping, secure setup handoffs and bounded response/recovery lifecycle
+- Automated feature/UI/security/accessibility evidence, skill guidance and canonical architecture/threat updates
+
+### Acceptance criteria
+
+| Criterion | Qualification | Latest evidence |
+| --- | --- | --- |
+| `internal-interaction-contract`: Define one versioned provider/renderer-neutral internal request and response contract for bounded questions, decisions, forms and references to existing approvals. Include exact request/revision, host/workspace, originating client/session/plan step, purpose, safe explanation, field constraints and expiry. Validate requests and responses at owning boundaries. A2UI types, provider-native messages and renderer state must not enter domain/application policy. Reject unknown or oversized content and unsupported controls before display or action. | local | not recorded |
+| `drawer-first-bounded-input`: Make the internal chatbot drawer the primary input surface on Desktop and Managed browser. Show clear inline request cards with a short explanation of what is needed and why, labelled choice/approval buttons, single/multiple selections, booleans, bounded text/numbers and approved resource pickers as relevant. Reuse existing accessible controls/styles. Show required fields, defaults and limits before submission, field-specific validation, Submit/Cancel and submitted/pending status. Preserve the draft and keyboard focus without disruptive layout movement. Do not require a prose reply for a supported bounded decision or form. | local | not recorded |
+| `replaceable-a2ui-renderer`: Implement A2UI behind a replaceable UI adapter to the internal contract. Select and record a supported exact version and reviewed source/package provenance at implementation. Use a fixed app-owned component catalog and bounded validated data. No arbitrary HTML, script, executable expressions, dynamic imports, model-chosen functions, remote catalog/assets or navigation. Existing app controls must render the same internal requests when A2UI is disabled, unsupported or refuses a request. Prove replacement using the same contract/lifecycle tests; never weaken request validation or approval semantics in fallback. | local | not recorded |
+| `trusted-response-and-approval`: Capture the current authenticated human action, exact immutable request/revision and current actor/workspace authority before accepting answers. An ordinary form submission supplies values only. Approval buttons must reference the existing scoped-plan/per-change approval record and show exact permissions, effects, destinations, limits and expiry; reuse the same trusted popup/chat decision path. Model text, A2UI events, userMessage strings, a selected default or a forged response cannot grant authority. Input that changes the approved scope requires a new preview/approval. Keys, passwords and access tokens must use existing secure Settings, never a chat form. | local | not recorded |
+| `input-lifecycle-and-exclusivity`: Support pending, validation-rejected, submitted, declined, cancelled, expired and superseded requests with exact correlation and bounded retention. Revalidate every response on the host; reject stale, duplicate/foreign and conflicting cross-channel submissions. Exact replay may recover the same recorded result without repeating a side effect. Reconnect resumes only the authoritative original request. Waiting for an answer starts no extra model call; preserve the one-automation/one-call owner and accepted backend custody. Dismissing a form/drawer cannot silently approve, extend expiry or cancel independent accepted work. | local | not recorded |
+| `shared-broker-and-external-clients`: Reuse the same application interaction owner, headless broker, skills and approval contracts across in-app and supported external clients. Discover current client interaction capabilities; map a compatible bounded subset to MCP form elicitation only when the installed protocol/client supports it. Do not require A2UI support from external chat clients. An unsupported client must receive a safe exact handoff to the app request/popup rather than a fabricated approval or a requirement to type a full structured payload. Secret setup remains an app-owned Settings handoff. | local | not recorded |
+| `structured-input-host-qualification`: Create and run feature tests and automated real Desktop/Managed browser journeys that request, display, fill, validate, submit and resume meaningful system-building decisions in the chatbot drawer. Cover workspace/source selection, data license preferences, bounded training settings and exact publication approval using synthetic fixtures. Exercise both approval modes/channels and both A2UI/fallback renderers, keyboard/focus, missing/invalid inputs, cancellation, expiry, disconnect, stale revisions, injection and concurrency. Label protocol fixtures separately from actual host/provider evidence. Full roadmap aggregate qualification remains last; no model accuracy reruns are required for this interaction feature. | controlled-environment | not recorded |
+| `security-structured-input-reviewed`: Independently review and remediate prompt/UI injection, untrusted labels/defaults/options, request ownership, human action provenance, cross-workspace/session substitution, replay, secret/private-input disclosure, catalog/function restrictions, response validation, dependency integrity and bounded history/resource consumption. Use fixed user-safe errors and redacted audit records. UI rendering supplies no execution, file, provider transfer, credential, publication or takeover authority. Rollback disables A2UI and uses the validated app-control adapter without losing pending requests, recorded answers, approvals or accepted task ownership. Preserve any genuinely missing technical evidence. | local | not recorded |
+
+### Verification
+
+- Run narrow contract validation, original request/response owner, approval provenance, lifecycle, adapter parity and negative security tests while implementing each coherent chunk.
+- Automate real Desktop and Managed browser drawer interactions with deterministic synthetic workflows; verify controls, validation, reentry, replay, expiry/reconnect and unchanged accepted task ownership.
+- Review exact dependency/source provenance and run security:dependencies if A2UI changes manifests/lockfiles. Run affected docs, architecture, agent and build checks.
+- After all roadmap implementation, run the configured combined/all-suite qualification once, covering this increment and all other revised increments.
+
+### Rollback
+
+Disable only the A2UI adapter and render the same validated internal requests through existing app controls. Retain original pending requests, recorded answers, exact approval records and accepted backend custody; never convert an unanswered request into approval.
+
+### Excluded
+
+- Arbitrary generated app screens, HTML/JavaScript/CSS, custom model-supplied executable controls or remote catalogs
+- Secret entry through chat forms, new credentials or provider/publication authority, automatic approval or a second model executor
+- A2UI requirements for third-party chat clients, cloud relay, post-host-exit execution and manual human acceptance criteria
+- Changes to the working Canvas/Form Composer or accepted model accuracy requirements
+
+## Increment 12: Generate images and import reviewed outputs
 
 - Id: `image-generation-and-output-import`
 - Status: `pending`
@@ -692,11 +804,11 @@ Disable delegated image tools/presentation while preserving headed functionality
 - New arbitrary model loaders, provider/runtime engines or automatic supplier/model downloads.
 - Image aesthetics or model-quality scoring and automatic publication of generated images.
 
-## Increment 11: Qualify coverage across the app
+## Increment 13: Qualify coverage across the app
 
 - Id: `workspace-controls-and-product-qualification`
 - Status: `pending`
-- Dependencies: `plan-from-written-request`, `data-acquisition-and-datasets`, `rag-and-context`, `models-training-and-generation`, `asset-selection-and-custom-creation`, `compose-build-test-publish`, `image-generation-and-output-import`
+- Dependencies: `plan-from-written-request`, `data-acquisition-and-datasets`, `rag-and-context`, `models-training-and-generation`, `asset-selection-and-custom-creation`, `compose-build-test-publish`, `structured-chat-user-input`, `image-generation-and-output-import`
 
 Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests.
 
