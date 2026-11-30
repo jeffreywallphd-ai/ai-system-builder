@@ -3,12 +3,14 @@ import {link, lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile}
 import {tmpdir} from "node:os";
 import path from "node:path";
 import test, {type TestContext} from "node:test";
+import {pathToFileURL} from "node:url";
 import type {CreatePythonRuntimePortOptions} from "../../../../modules/adapters/runtime/python";
 import {HEADLESS_CONTRACT_VERSION, type HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {createOrganizationId} from "../../../../modules/contracts/organization";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {composeManagedAgentReads} from "../../../../modules/hosts/server/composition/composeManagedAgentReads";
-import {boundedPublicTextRuntimeOptions, preparePublicTextHostObservation, PUBLIC_TEXT_NATIVE_PROFILE,
+import {boundedPublicTextRuntimeOptions, preparePublicTextHostObservation, prepareCorrectedPublicTextHostObservation,
+  requirePublicTextTrial, PUBLIC_TEXT_NATIVE_PROFILE,
   readPublicTextHostOutcome, requirePublicTextHostMode, publicTextTaskPathId, readPublicTextWorkerStatus, readPublicTextHostDescription,
   type PublicTextHostMode, type PublicTextHostOutcome} from "./public-conversation-host-profile";
 
@@ -32,6 +34,81 @@ async function fixture(t: TestContext) {
   });
   return {root, directory: path.join(root, ".local-codex/headless-public-text-host-feature")};
 }
+
+async function closedOriginalHistory(t: TestContext) {
+  const f = await fixture(t);
+  const desktopEntry = "e51f8685b61c212d7d505812cf1d2815c44fe1132088ea26ef8e108e5d98f521";
+  const managedEntry = "158db8bfd2f3608778d2b44176af1804cde95d35fa35ca9343dd94909fd2f187";
+  const desktop = await preparePublicTextHostObservation(f.root, "Desktop", desktopEntry);
+  await desktop.write({...passed(), entrySha256: desktopEntry, status: "failed", stage: "saved-result",
+    statusObservations: 191, responseCharacters: 0, exactSavedResponse: false, runtimeTaskStatus: null, errorKind: "AssertionError"});
+  const managed = await preparePublicTextHostObservation(f.root, "Managed", managedEntry);
+  await managed.write({...passed("Managed"), entrySha256: managedEntry, status: "failed", stage: "pair",
+    statusObservations: 0, runtimeStarts: 0, responseCharacters: 0, exactSavedResponse: false, runtimeTaskStatus: null, errorKind: "AssertionError"});
+  return {...f, correction: path.join(f.root, ".local-codex/headless-public-text-correction-feature")};
+}
+
+test("each actual config fixes its host and trial without enabling execution or inheriting the other trial", async () => {
+  for (const [name, mode, trial] of [
+    ["desktop", "Desktop", "initial"], ["managed", "Managed", "initial"],
+    ["desktop-correction", "Desktop", "correction"], ["managed-correction", "Managed", "correction"],
+  ] as const) {
+    const url = pathToFileURL(path.resolve("dev-tools/scripts/qualification/headless-model-hosts/public-conversation-" + name + ".vitest.mts"));
+    const config = (await import(url.href)).default;
+    assert.equal(config.test.env.ASB_RUN_PUBLIC_TEXT_HOSTS, undefined);
+    const configured = {ASB_RUN_PUBLIC_TEXT_HOSTS: "1", ASB_PUBLIC_TEXT_TRIAL: trial === "initial" ? "correction" : "initial",
+      ASB_PUBLIC_TEXT_HOST: mode === "Desktop" ? "Managed" : "Desktop", ...config.test.env};
+    assert.equal(requirePublicTextHostMode(configured), mode); assert.equal(requirePublicTextTrial(configured), trial);
+    assert.equal(config.test.maxWorkers, 1); assert.equal(config.test.fileParallelism, false);
+    assert.equal(config.test.testTimeout, 300_000);
+  }
+  for (const value of [undefined, "", "unknown", "0", "1"]) assert.throws(() => requirePublicTextTrial({ASB_RUN_PUBLIC_TEXT_HOSTS: "1", ASB_PUBLIC_TEXT_TRIAL: value}));
+  assert.throws(() => requirePublicTextTrial({ASB_PUBLIC_TEXT_TRIAL: "correction"}));
+});
+
+test("one correction per host retains the exact old failures and requires positive corrected-peer closure", async t => {
+  const f = await closedOriginalHistory(t), names = ["desktop.consumed.json", "desktop.json", "managed.consumed.json", "managed.json"];
+  const before = await Promise.all(names.map(name => readFile(path.join(f.directory, name))));
+  const desktop = await prepareCorrectedPublicTextHostObservation(f.root, "Desktop", entrySha256);
+  await assert.rejects(prepareCorrectedPublicTextHostObservation(f.root, "Managed", entrySha256));
+  await desktop.write(passed());
+  await assert.rejects(desktop.write(passed()));
+  await assert.rejects(prepareCorrectedPublicTextHostObservation(f.root, "Desktop", entrySha256));
+  await assert.rejects(preparePublicTextHostObservation(f.root, "Desktop", entrySha256));
+  const managed = await prepareCorrectedPublicTextHostObservation(f.root, "Managed", entrySha256); await managed.write(passed("Managed"));
+  await assert.rejects(prepareCorrectedPublicTextHostObservation(f.root, "Managed", entrySha256));
+  assert.deepEqual(await Promise.all(names.map(name => readFile(path.join(f.directory, name)))), before);
+});
+
+test("correction admission refuses missing, changed, uncertain, extra or linked original audit evidence", async t => {
+  const missing = await fixture(t);
+  await assert.rejects(prepareCorrectedPublicTextHostObservation(missing.root, "Desktop", entrySha256));
+  await assert.rejects(lstat(path.join(missing.root, ".local-codex/headless-public-text-correction-feature")), {code: "ENOENT"});
+  for (const name of ["desktop.consumed.json", "desktop.json", "managed.consumed.json", "managed.json"]) {
+    const f = await closedOriginalHistory(t), file = path.join(f.directory, name);
+    const value = JSON.parse((await readFile(file)).toString());
+    if (name.endsWith("consumed.json")) value.entrySha256 = "b".repeat(64);
+    else if (name === "managed.json") value.managedContainerStopped = false;
+    else value.originalHostShutdownConfirmed = false;
+    await writeFile(file, JSON.stringify(value) + "\n");
+    await assert.rejects(prepareCorrectedPublicTextHostObservation(f.root, "Desktop", entrySha256));
+    await assert.rejects(lstat(f.correction), {code: "ENOENT"});
+  }
+  const extra = await closedOriginalHistory(t); await writeFile(path.join(extra.directory, "extra.json"), "{}\n", {flag: "wx"});
+  await assert.rejects(prepareCorrectedPublicTextHostObservation(extra.root, "Desktop", entrySha256));
+  const linked = await closedOriginalHistory(t); await link(path.join(linked.directory, "desktop.json"), path.join(linked.root, "linked.json"));
+  await assert.rejects(prepareCorrectedPublicTextHostObservation(linked.root, "Desktop", entrySha256));
+});
+
+test("correction outcome refuses changed original history or an aliased correction namespace", async t => {
+  const f = await closedOriginalHistory(t), ticket = await prepareCorrectedPublicTextHostObservation(f.root, "Desktop", entrySha256);
+  await writeFile(path.join(f.directory, "desktop.json"), "{}\n");
+  await assert.rejects(ticket.write(passed()));
+  const g = await closedOriginalHistory(t), target = path.join(g.root, "target"); await mkdir(target);
+  await symlink(target, g.correction, "junction");
+  await assert.rejects(prepareCorrectedPublicTextHostObservation(g.root, "Desktop", entrySha256));
+  await assert.rejects(lstat(path.join(target, "desktop.consumed.json")), {code: "ENOENT"});
+});
 
 test("only the exact explicit flag and two fixed host modes select a feature", () => {
   for (const mode of ["Desktop", "Managed"] as const)

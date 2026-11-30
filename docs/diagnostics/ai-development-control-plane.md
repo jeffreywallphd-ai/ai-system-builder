@@ -4212,3 +4212,29 @@ it cannot require or enable Managed tenant enumeration. An inert regression
 calls the original Managed reader without opening workspace/runtime work. The
 first Managed failure at that fixture assertion remains failed and consumed,
 with its original worker/root/database/container cleanup positively confirmed.
+
+### Finite corrected text verification
+
+The existing approved fix-and-qualify scope includes one routine fresh post-fix
+verification per affected host. The two initial public text checks stay failed
+and consumed. Completed causal Source fixes/current candidate/input pins and
+independent pre-effect review are required before each separate actual Work.
+No permission or parent acceptance comes from the cooperative ledger itself.
+
+The two `headless-public-text-*-corrected` checks are explicit-only. Their fixed
+configs select the correction trial; initial configs explicitly select initial,
+so ambient inheritance cannot switch namespaces. Unknown selectors refuse.
+The second fixed namespace uses create-only per-host tickets, after validating
+all four exact original audit hashes and their positive original worker/root
+and Managed database/container closure. The old records remain untouched and
+are checked again before the new outcome. Missing or changed evidence, aliases,
+uncertain closure, spent tickets and unclosed peers deny admission. There are no
+further slots, automatic retries, success repeats, altered runtime limits,
+downloads, training or accuracy tests. Only exact known audit records are read.
+
+The registered inert unit/type checks cover all four configs. The fixed support
+set now contains 18 files, so both automatic unit admission and exact controller
+narrowing require every finite batch while preserving the shared 16-file
+per-call limit. Missing last-batch support, unknown/mixed paths and explicit
+generic requests retain fallback. Actual checks are never selected by Source
+preparation; current-candidate Task79 and paired-view duties remain open.

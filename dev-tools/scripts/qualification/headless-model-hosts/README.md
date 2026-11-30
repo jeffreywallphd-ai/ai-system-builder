@@ -478,3 +478,37 @@ Existing controlled Managed conversation tests preserve the default seeder path;
 the new trusted `modelDirectory` option permits the actual isolated cache.
 Actual text execution proves no accuracy, real supplier acquisition, paired UI
 or parent acceptance. Keep those remaining obligations explicit.
+
+## Finite post-fix text verification
+
+The two initial public text checks remain consumed and failed. Their original
+workers and fresh roots stopped and were removed; Managed also confirmed its
+database/role removal and owned container stop. A correction does not rewrite
+those outcomes. The existing approved fix-and-qualify scope permits one routine
+fresh verification per affected host after the causal fixture fixes qualify.
+
+`headless-public-text-desktop-corrected` and
+`headless-public-text-managed-corrected` use separate explicit configurations.
+All four configurations pin `ASB_PUBLIC_TEXT_TRIAL` to `initial` or `correction`;
+an inherited variable cannot move an initial check into the correction path.
+Unknown or missing selectors refuse. No configuration enables the execution flag.
+
+Correction admission requires the four exact original canonical audit hashes,
+matching consumed/outcome identities, both positive original worker/root closure
+facts and Managed database/container closure. Only those known audit files are
+read; no old runtime tree is inspected. The new fixed ignored
+`headless-public-text-correction-feature` namespace permits one create-only
+ticket and outcome per host. Original audit hashes are checked again before
+the new outcome. Changed, missing, malformed, aliased or uncertain evidence
+refuses; a repeated consumed ticket or unclosed peer refuses. No reset, deletion,
+extra slot, success repeat, arbitrary path or retry loop exists.
+
+The ledger remains cooperative bookkeeping. A current exact Work, completed
+accepted causal Source fixes, current source/input pins and independent pre-effect
+review separately bind each serial invocation. Keep the same original Foundation,
+startup, approval, privacy, native/time/file/disk limits and cleanup owners. No
+training, accuracy scoring, download or parent qualification is added. Inert
+tests reconstruct only public synthetic audit facts in owned temporary folders;
+they start no model or database. The 18-file known support set is checked in
+complete batches of at most 16 at both automatic admission and controller
+narrowing. Missing final-batch support retains the normal fallback.

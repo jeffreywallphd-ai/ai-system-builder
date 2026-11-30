@@ -22,16 +22,21 @@ class PublicTextHostRoutingTests(unittest.TestCase):
         self.assertIn("headless-managed-conversation-unit", rows)
         self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
         self.assertNotIn("focused-tests", rows)
-        for name in ("headless-public-text-desktop", "headless-public-text-managed", "completion-all", "completion-standardande2e"):
+        for name in ("headless-public-text-desktop", "headless-public-text-managed", "headless-public-text-desktop-corrected",
+                "headless-public-text-managed-corrected", "completion-all", "completion-standardande2e"):
             self.assertNotIn(name, rows)
-        self.assertLessEqual(len(catalog.PUBLIC_TEXT_HOST_REQUIRED), 16)
+        self.assertEqual(len(catalog.PUBLIC_TEXT_HOST_REQUIRED), 18)
+        self.assertFalse(catalog._automatic_files_available(ROOT, {"automatic_required_files": catalog.PUBLIC_TEXT_HOST_REQUIRED}))
 
     def test_actual_checks_require_explicit_selection_and_fixed_separate_configs(self):
-        for mode, config in zip(("desktop", "managed"), catalog.PUBLIC_TEXT_HOST_CONFIGS):
-            identity = "headless-public-text-" + mode
+        cases = [("headless-public-text-" + mode, config)
+            for mode, config in zip(("desktop", "managed"), catalog.PUBLIC_TEXT_HOST_CONFIGS)]
+        cases += [("headless-public-text-" + mode + "-corrected", config)
+            for mode, config in zip(("desktop", "managed"), catalog.PUBLIC_TEXT_CORRECTION_CONFIGS)]
+        for identity, config in cases:
             rows = self.plan([], (identity,))
             self.assertEqual(rows[identity]["argv"], ["node", "node_modules/vitest/vitest.mjs", "run", "--config", config])
-            self.assertNotIn("headless-public-text-" + ("managed" if mode == "desktop" else "desktop"), rows)
+            self.assertEqual([name for name in rows if name.startswith("headless-public-text-")], [identity])
             self.assertNotIn("automatic_sources", catalog.PUBLISHED_FORM_CHECKS[identity])
             self.assertNotIn("ASB_RUN_PUBLIC_TEXT_HOSTS", (ROOT / config).read_text())
 
@@ -70,6 +75,29 @@ class PublicTextHostRoutingTests(unittest.TestCase):
         self.assertNotIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
         self.assertIn("focused-tests", rows)
         self.assertNotIn("headless-public-text-host-fixture-unit", self.plan([]))
+
+    def test_complete_correction_scope_is_inert_and_final_support_batch_is_mandatory(self):
+        rows = self.plan(catalog.PUBLIC_TEXT_CORRECTION_SCOPE)
+        self.assertIn("headless-public-text-host-fixture-unit", rows)
+        self.assertIn("headless-public-text-host-fixture-types", rows)
+        self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
+        self.assertNotIn("focused-tests", rows)
+        self.assertNotIn("headless-public-text-desktop-corrected", rows)
+        self.assertNotIn("headless-public-text-managed-corrected", rows)
+        original = catalog._automatic_files_available
+        seen = []
+        last = catalog.PUBLIC_TEXT_HOST_REQUIRED[-1]
+        def available(root, check):
+            files = tuple(check.get("automatic_required_files", ()))
+            seen.append(files)
+            return False if last in files else original(root, check)
+        with patch.object(catalog, "_automatic_files_available", side_effect=available):
+            denied = self.plan(catalog.PUBLIC_TEXT_CORRECTION_SCOPE)
+        self.assertIn(catalog.PUBLIC_TEXT_HOST_REQUIRED[:16], seen)
+        self.assertIn(catalog.PUBLIC_TEXT_HOST_REQUIRED[16:], seen)
+        self.assertNotIn("headless-public-text-host-fixture-unit", denied)
+        self.assertNotIn("test_control_plane_public_text_hosts.", denied["control-plane"]["argv"])
+        self.assertIn("focused-tests", denied)
 
 
 if __name__ == "__main__": unittest.main()

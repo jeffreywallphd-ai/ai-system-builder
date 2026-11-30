@@ -30,7 +30,8 @@ import {readPinnedPublicModelHostInputs, publicModelHostEnvironment, publicModel
   PUBLIC_MODEL_HOST_WORKER_ARGS, closePublicModelHostFixture} from "./public-model-host-inputs";
 import {exercisePublicConversationWorkflow} from "./public-conversation-workflow";
 import {createManagedTrainingPostgresFactory} from "./managed-training-postgres-fixture";
-import {preparePublicTextHostObservation, requirePublicTextHostMode, PUBLIC_TEXT_PUBLIC_CODES,
+import {preparePublicTextHostObservation, prepareCorrectedPublicTextHostObservation, requirePublicTextHostMode,
+  requirePublicTextTrial, PUBLIC_TEXT_PUBLIC_CODES,
   PUBLIC_TEXT_FAILURE_CLASSES, publicTextTaskPathId, readPublicTextWorkerStatus, readPublicTextHostDescription,
   type PublicTextHostOutcome} from "./public-conversation-host-profile";
 
@@ -46,6 +47,7 @@ vi.mock("../../../../modules/adapters/runtime/python", async importOriginal => {
 });
 
 const mode = requirePublicTextHostMode(process.env);
+const trial = requirePublicTextTrial(process.env);
 const MiB = 1024 ** 2;
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 async function unusedPort() {
@@ -75,11 +77,12 @@ async function assertFreshTreeBudget(root: string) {
   assert.ok(current.dev === original.dev && current.ino === original.ino && await realpath(root) === root);
 }
 
-test(`${mode}: original public Tiny conversation, exact saved result and withdrawal`, async () => {
+test(`${mode} ${trial}: original public Tiny conversation, exact saved result and withdrawal`, async () => {
   assert.ok(process.platform === "win32" && process.arch === "x64", "The fixed native text fixture requires Windows x64.");
   const selected = await readPinnedPublicModelHostInputs(process.env);
   const entryFile = await realpath(fileURLToPath(import.meta.url)), entrySha256 = digest(await readFile(entryFile));
-  const ticket = await preparePublicTextHostObservation(path.resolve("."), mode, entrySha256);
+  const prepareObservation = trial === "initial" ? preparePublicTextHostObservation : prepareCorrectedPublicTextHostObservation;
+  const ticket = await prepareObservation(path.resolve("."), mode, entrySha256);
   let stage: PublicTextHostOutcome["stage"] = "fixture", failed = false;
   let errorKind: PublicTextHostOutcome["errorKind"] = null, publicCode: string | null = null;
   let runtimeTaskStatus: PublicTextHostOutcome["runtimeTaskStatus"] = null;

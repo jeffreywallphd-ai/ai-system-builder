@@ -4861,3 +4861,31 @@ regression confirms Managed discovery performs no workspace enumeration or
 runtime work. The failed first Managed assertion remains failed/consumed; zero
 task starts does not claim that no original worker was constructed. Positive
 worker/root/database/container cleanup grants no test repeat or parent pass.
+
+### Finite post-fix public text tickets
+
+The approved implementation/qualification scope permits one routine fresh
+verification per affected host after the causal fixture fixes qualify. The
+spent cooperative initial ledger is not additional human authorization and
+must not be reset or ignored. A separate fixed namespace preserves both failed
+initial checks and provides only one create-only correction ticket per host.
+Admission checks the exact four original canonical audit hashes, matching
+identities and positive original worker/root/Managed database/container closure;
+the same old audit bytes are checked before writing the new outcome. No old
+runtime tree is read, adopted, deleted or granted custody.
+
+All actual configs bind their initial/correction selector explicitly. Ambient
+values, unknown selectors and missing flags cannot redirect an initial check.
+Missing, altered, malformed, aliased or uncertain audit evidence refuses. A
+consumed ticket or unclosed corrected peer refuses; no third slot, automatic
+retry, success repeat, arbitrary command/path or changed resource limit exists.
+Canonical exact Work/current Source and completed causal-fix proof, pinned safe
+inputs and independent pre-effect review separately bind a serial invocation.
+The ledger grants no permission and supplies no hostile-user protection or
+aggregate OS quota. Original host approval/privacy/ownership/cleanup remain.
+
+Source tests use inert temporary audit replicas and imported configuration
+metadata, not models or databases. The known 18-file support set uses complete
+bounded 16-file batches at both admission and controller narrowing. An absent
+final-batch file cannot silently retain the narrow path. All initial failures,
+actual qualification gaps and parent duties remain until genuine new proof.

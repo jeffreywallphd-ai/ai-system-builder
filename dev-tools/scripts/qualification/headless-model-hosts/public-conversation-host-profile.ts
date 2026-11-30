@@ -1,6 +1,7 @@
 /** Qualification configuration and bookkeeping. This module starts no process. */
 import {lstat, mkdir, open, readdir, realpath} from "node:fs/promises";
 import path from "node:path";
+import {createHash} from "node:crypto";
 import type {CreatePythonRuntimePortOptions} from "../../../../modules/adapters/runtime/python";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {mapTaskStatusResponse} from "../../../../modules/adapters/runtime/python/protocol/pythonRuntimeHttpProtocol";
@@ -27,6 +28,14 @@ export function requirePublicTextHostMode(environment: NodeJS.ProcessEnv): Publi
   need(environment.ASB_RUN_PUBLIC_TEXT_HOSTS === "1");
   const mode = environment.ASB_PUBLIC_TEXT_HOST;
   need(mode === "Desktop" || mode === "Managed"); return mode;
+}
+
+/** The selected fixed Vitest config supplies this field, overriding ambient
+ * values. A missing or unknown selector never chooses a fresh namespace. */
+export function requirePublicTextTrial(environment: NodeJS.ProcessEnv): "initial" | "correction" {
+  need(environment.ASB_RUN_PUBLIC_TEXT_HOSTS === "1");
+  const trial = environment.ASB_PUBLIC_TEXT_TRIAL;
+  need(trial === "initial" || trial === "correction"); return trial;
 }
 
 /** Match the original conversation adapter's task prefix, not a bare UUID or
@@ -174,11 +183,41 @@ async function writeExclusive(file: string, value: unknown) {
 /** Cooperative one-use developer ledger, not a permission grant or hostile-user
  * fence. Missing/failed closure stays unconfirmed. It never deletes or adopts
  * an old root, rearms a trial or touches a successful training grant. */
-export async function preparePublicTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string) {
+const originalAuditHashes: Readonly<Record<string, string>> = Object.freeze({
+  "desktop.consumed.json": "a00df38a92822edc67004546e0f3de5959f0a6d53b464d9979dba6408c65ef1b",
+  "desktop.json": "de3837e5d98fab3e8b0be17075a6af4ca121da3003c1f2294a4ddfea75f531c9",
+  "managed.consumed.json": "c2cdaf5a0f736e54615a1cba86cdaa1dc1068dd7994f628e9bd21c766998d035",
+  "managed.json": "a64f96615bd95d63732554a511821721ff7c67bebe0dfe1a7bc24a3024dccff7",
+});
+
+async function requireOriginalCorrectionHistory(local: string) {
+  const directory = path.join(local, "headless-public-text-host-feature"); await plainDirectory(directory);
+  const names = Object.keys(originalAuditHashes);
+  need(JSON.stringify((await readdir(directory)).sort()) === JSON.stringify([...names].sort()));
+  const records = new Map<string, unknown>();
+  for (const name of names) {
+    const value = await readOwnedJson(path.join(directory, name));
+    need(createHash("sha256").update(JSON.stringify(value) + "\n").digest("hex") === originalAuditHashes[name]);
+    records.set(name, value);
+  }
+  for (const [prefix, mode] of [["desktop", "Desktop"], ["managed", "Managed"]] as const) {
+    const consumed = readStrictPassiveRecord(records.get(prefix + ".consumed.json"),
+      ["schema", "mode", "entrySha256", "attempt", "modelQualityTested"]);
+    const result = readPublicTextHostOutcome(records.get(prefix + ".json"));
+    need(Object.keys(consumed).length === 5 && consumed.schema === "public-text-host-consumed-v1"
+      && consumed.mode === mode && consumed.entrySha256 === result.entrySha256 && consumed.attempt === 1
+      && consumed.modelQualityTested === false && result.mode === mode && result.status === "failed"
+      && result.originalHostShutdownConfirmed && result.freshRootRemoved
+      && (mode === "Desktop" || result.managedDatabaseRemoved && result.managedContainerStopped));
+  }
+}
+
+async function prepareTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string, correction: boolean) {
   try {
     need(validMode(mode) && sha(entrySha256)); await plainDirectory(repositoryRoot);
     const local = path.join(repositoryRoot, ".local-codex"); await plainDirectory(local);
-    const directory = path.join(local, "headless-public-text-host-feature");
+    if (correction) await requireOriginalCorrectionHistory(local);
+    const directory = path.join(local, correction ? "headless-public-text-correction-feature" : "headless-public-text-host-feature");
     try {await mkdir(directory);} catch (error) {need((error as NodeJS.ErrnoException).code === "EEXIST");}
     const original = await plainDirectory(directory);
     const allowed = ["desktop.consumed.json", "desktop.json", "managed.consumed.json", "managed.json"];
@@ -203,6 +242,7 @@ export async function preparePublicTextHostObservation(repositoryRoot: string, m
     return Object.freeze({async write(raw: PublicTextHostOutcome) {
       try {
         need(!finished); const result = readPublicTextHostOutcome(raw);
+        if (correction) await requireOriginalCorrectionHistory(local);
         need(result.mode === mode && result.entrySha256 === entrySha256);
         const current = await plainDirectory(directory);
         need(current.dev === original.dev && current.ino === original.ino);
@@ -211,4 +251,15 @@ export async function preparePublicTextHostObservation(repositoryRoot: string, m
       } catch {throw unavailable();}
     }});
   } catch {throw unavailable();}
+}
+
+export function preparePublicTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string) {
+  return prepareTextHostObservation(repositoryRoot, mode, entrySha256, false);
+}
+
+/** One fresh post-fix ticket per host. The exact canonical Work, completed
+ * causal fix/current-source proofs and independent pre-effect review still own
+ * admission; these immutable audit checks are cooperative bookkeeping only. */
+export function prepareCorrectedPublicTextHostObservation(repositoryRoot: string, mode: PublicTextHostMode, entrySha256: string) {
+  return prepareTextHostObservation(repositoryRoot, mode, entrySha256, true);
 }
