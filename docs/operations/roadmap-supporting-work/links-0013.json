@@ -1,0 +1,159 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-asset-plan-activation-20261130-r2",
+      "work_criteria": [
+        "exact-public-plan-consent",
+        "original-public-plan-execution",
+        "typed-original-hosts-and-mcp",
+        "feature-regression-and-original-defaults",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "81a75a6c9532267da20ef39b10cf2b03d65d2ef6ef0700a4ab803384d65b84db",
+      "review_digest": "e3cfab39507d17cf8ced6664ce2e41845520dab89ab2af2a0ad2502b39c4ece4",
+      "scope": "Reviewed approved saved-plan changes through original Headless owners, both approval modes and channels, original atomic metadata/receipt publication, replay and current permissions.",
+      "limitations": [
+        "These checks cover the exact reviewed saved-plan component. Actual application journeys and current parent qualification remain separate.",
+        "No custom draft, executable trust, asset publication, model, provider, runtime or window authority follows from this support."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-plan-activation-20261130-r2",
+      "work_criteria": [
+        "exact-public-plan-consent",
+        "original-public-plan-execution",
+        "typed-original-hosts-and-mcp",
+        "feature-regression-and-original-defaults",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "81a75a6c9532267da20ef39b10cf2b03d65d2ef6ef0700a4ab803384d65b84db",
+      "review_digest": "e3cfab39507d17cf8ced6664ce2e41845520dab89ab2af2a0ad2502b39c4ece4",
+      "scope": "Reviewed approved saved-plan changes through original Headless owners, both approval modes and channels, original atomic metadata/receipt publication, replay and current permissions.",
+      "limitations": [
+        "These checks cover the exact reviewed saved-plan component. Actual application journeys and current parent qualification remain separate.",
+        "No custom draft, executable trust, asset publication, model, provider, runtime or window authority follows from this support."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-asset-studio-origin-20261130-r1",
+      "work_criteria": [
+        "trusted-origin-capture",
+        "retained-origin-lifecycle",
+        "original-records-and-permissions",
+        "focused-regression-and-security"
+      ],
+      "receipt_digest": "ce41f137bd025d9223fcec8dea45b53cb4506d7eab2b9d4455a93666d7b5d553",
+      "review_digest": "91e6e4e97dc864ae20decbb274003c1e568d06905e80cd4ed1b39f4041b70ac7",
+      "scope": "Reviewed original Studio AI and mixed authorship through saved drafts, edits, review and immutable publication while preserving legacy defaults and original permissions.",
+      "limitations": [
+        "This is original authorship support. The public custom-draft action and current task and parent qualification remain pending.",
+        "These checks grant no publication, executable trust, runtime, model, provider or window authority and are not actual application journeys."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-studio-origin-20261130-r1",
+      "work_criteria": [
+        "trusted-origin-capture",
+        "retained-origin-lifecycle",
+        "original-records-and-permissions",
+        "focused-regression-and-security"
+      ],
+      "receipt_digest": "ce41f137bd025d9223fcec8dea45b53cb4506d7eab2b9d4455a93666d7b5d553",
+      "review_digest": "91e6e4e97dc864ae20decbb274003c1e568d06905e80cd4ed1b39f4041b70ac7",
+      "scope": "Reviewed original Studio AI and mixed authorship through saved drafts, edits, review and immutable publication while preserving legacy defaults and original permissions.",
+      "limitations": [
+        "This is original authorship support. The public custom-draft action and current task and parent qualification remain pending.",
+        "These checks grant no publication, executable trust, runtime, model, provider or window authority and are not actual application journeys."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-derived-asset-origin-20261130-r2",
+      "work_criteria": [
+        "trusted-derived-origin",
+        "pinned-base-and-immutable-origin",
+        "original-lifecycle-regressions",
+        "focused-security-and-truthfulness"
+      ],
+      "receipt_digest": "6f4d0bcbdb9b3f399af162458eb2a78133ad86c47265f75920cfb6412d7c59f0",
+      "review_digest": "6a0147a9d1adb283944f92748b718b29631991182de7ef77ffbd18ec8b769fec",
+      "scope": "Reviewed original derived customization AI/mixed edit attribution, exact immutable base/source lineage, unknown base authorship and legacy reviewed-snapshot compatibility.",
+      "limitations": [
+        "This is original attribution and base-lineage support. Public custom-draft activation and current task and parent qualification remain pending.",
+        "No source/code admission, trust, publication, runtime, model, provider, window or actual application qualification is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-derived-asset-origin-20261130-r2",
+      "work_criteria": [
+        "trusted-derived-origin",
+        "pinned-base-and-immutable-origin",
+        "original-lifecycle-regressions",
+        "focused-security-and-truthfulness"
+      ],
+      "receipt_digest": "6f4d0bcbdb9b3f399af162458eb2a78133ad86c47265f75920cfb6412d7c59f0",
+      "review_digest": "6a0147a9d1adb283944f92748b718b29631991182de7ef77ffbd18ec8b769fec",
+      "scope": "Reviewed original derived customization AI/mixed edit attribution, exact immutable base/source lineage, unknown base authorship and legacy reviewed-snapshot compatibility.",
+      "limitations": [
+        "This is original attribution and base-lineage support. Public custom-draft activation and current task and parent qualification remain pending.",
+        "No source/code admission, trust, publication, runtime, model, provider, window or actual application qualification is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-custom-draft-preparation-20261130-r1",
+      "work_criteria": [
+        "closed-original-draft-intents",
+        "current-original-record-preparation",
+        "private-replies-and-resource-preservation",
+        "focused-regressions-and-security-review"
+      ],
+      "receipt_digest": "4813586b2c1af47aeff72a3311c93a864088571ffbe316df966d70bc10d8815f",
+      "review_digest": "401f0d0c7186607aca8a897856f89f6c2832010abf1513e4364d45d76c820f34",
+      "scope": "Reviewed four closed declarative Studio/derived create/edit intents and original scoped record preparation, exact source/revision checks, current permissions, private replies and preservation of original files/overlays.",
+      "limitations": [
+        "Preparation saves nothing and grants no approval. The public approval/effect action and Task 5 completion remain pending.",
+        "These focused checks do not qualify actual application journeys, the current parent, publication, executable trust, models, providers, runtime or window control."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-custom-draft-preparation-20261130-r1",
+      "work_criteria": [
+        "closed-original-draft-intents",
+        "current-original-record-preparation",
+        "private-replies-and-resource-preservation",
+        "focused-regressions-and-security-review"
+      ],
+      "receipt_digest": "4813586b2c1af47aeff72a3311c93a864088571ffbe316df966d70bc10d8815f",
+      "review_digest": "401f0d0c7186607aca8a897856f89f6c2832010abf1513e4364d45d76c820f34",
+      "scope": "Reviewed four closed declarative Studio/derived create/edit intents and original scoped record preparation, exact source/revision checks, current permissions, private replies and preservation of original files/overlays.",
+      "limitations": [
+        "Preparation saves nothing and grants no approval. The public approval/effect action and Task 5 completion remain pending.",
+        "These focused checks do not qualify actual application journeys, the current parent, publication, executable trust, models, providers, runtime or window control."
+      ]
+    }
+  ]
+}
