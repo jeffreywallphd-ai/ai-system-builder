@@ -1,5 +1,25 @@
 # Saved System Builder and Headless plan persistence
 
+## Private custom-draft saves
+
+`createStructuredHeadlessAssetDraftChangeStore` requires the original owned
+transaction, current authorization and approval fence. Four closed original
+Studio/derived create/edit intents commit metadata with one finite causal
+receipt and the existing shared System Builder quota. Exact replay precedes
+fresh source checks because successful creation changes its source. Expired,
+altered, malformed, future-revision and foreign receipts refuse replacement.
+No public operation or second approval ledger is installed here.
+
+The private original-owner composer reparses source inside the transaction,
+preserves existing Studio resources and derived overlays, and confirms the saved
+record. New immutable writes are verified and compared byte for byte. Metadata
+and receipt rollback does not undo immutable blob writes. Unknown or shared
+bytes remain intact, with no deletion authority. Returned references state that
+review is required, publication has not happened and execution is unchecked.
+Public custom-draft approval/transport, Task 5 and parent qualification remain
+pending. Keep receipts and immutable history on rollback; disable later public
+activation if this component is unavailable.
+
 Trained-model Save uses a separate version-5 stored review, with independent
 trusted new/stored flags. It requires a Save operation and all corresponding
 training/download/Context bindings in mixed plans. Older formats stay unchanged;

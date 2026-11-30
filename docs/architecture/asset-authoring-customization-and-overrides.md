@@ -15,9 +15,25 @@ and finite target/source references; saved values and backing resources stay
 private. Source tags grant no permission. Existing files and derived overlays are
 preserved. Original review remains responsible for complete semantic validity.
 No source/code admission, trust or publication is added. Original approved-step
-transaction and public host integration remain pending; preparation alone does
+transaction integration now has a private original-command save component;
+public approval and host integration remain pending. Preparation alone does
 not complete the custom-draft task or qualify the parent roadmap. See the owning
 Asset use-case README and Headless threat model for currentness and denial rules.
+
+The private save composer uses only repositories from the supplied owning
+transaction, explicit existing host definition placement and original workspace
+policy. It reparses the exact source-bound intent before original AI-origin
+Studio/derived create or update. Studio edits retain the original verified files;
+derived edits retain overlays and exact base lineage. New Studio drafts receive
+one passive generated declaration resource. Full semantic validation, review,
+publication and executable admission stay with their original separate owners.
+
+The save store shares the existing receipt lifetime and client/workspace quota.
+Current authority and approval fences surround metadata commit; exact retry
+replays its causal finite reference without another effect. Artifact writes are
+immutable external effects, verified before acknowledgement but not physically
+atomic with metadata. Failure preserves uncertain content. There is no new
+storage service, cleanup authority or public tool in this component.
 
 - Effective asset projections: `docs/architecture/effective-asset-projections.md` and ADR-0019 define how authored/customized records become workspace-scoped effective projections with explicit status/blockers.
 

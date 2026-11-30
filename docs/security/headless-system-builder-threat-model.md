@@ -1,5 +1,34 @@
 # Headless System Builder threat model
 
+## Private original-command draft saves
+
+Disposition: `security-relevant`. Protect original draft/base metadata, private
+source and overlays, exact actor/client/workspace/host authority, immutable
+integrity and original shared receipt capacity. Connected-agent intent cannot
+supply actor, provenance, trust, status, source files, storage locators or an
+approval. The internal store still requires the original approved-step engine's
+current authorization and approval fence; it installs no new approval ledger or
+public capability.
+
+Only the supplied owned transaction creates metadata repositories. Exact source
+preparation runs again before the original AI-origin create/update commands.
+Original workspace access and current policy guard reads, artifact calls and
+final confirmation. Existing verified Studio files and derived overlays remain
+unchanged. Definition placement is the existing trusted host choice, never a
+request-selected tenant/platform fallback. Original target metadata resolves
+legitimate Foundation backing in its source workspace.
+
+Owned metadata, finite receipt and shared count commit together. Expired or
+malformed history refuses replacement, and exact causal replay performs no
+fresh write. New immutable bytes are read back and compared before success.
+External immutable writes cannot be rolled back physically with metadata;
+failed acknowledgement preserves uncertain content and grants no deletion.
+Tests cover all four commands, exact retry/reopen, stale source/base, policy and
+approval withdrawal, workspace isolation, corrupt artifacts, metadata failures
+and quota/receipt denial. Public approval/transport, real application journeys,
+Task 5 and parent qualification remain pending. No source execution, publication,
+model, provider, native trial or new protected storage service is enabled.
+
 ## Private declarative draft preparation
 
 Disposition: `security-relevant`. Connected agents can forge draft data, submit

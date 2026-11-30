@@ -108,3 +108,27 @@ export function headlessAssetDraftChangeTarget(request: HeadlessAssetDraftChange
     case "edit-derived": return {kind: "derived", customizationId: change.customizationId};
   }
 }
+
+/** A confirmed private draft reference, never source, review or execution authority. */
+export type HeadlessSavedAssetDraftReference = {
+  readonly workspaceId: WorkspaceId; readonly definitionRef: AssetReference;
+  readonly revision: number; readonly updatedAt: string; readonly draftStatus: "draft";
+  readonly review: "required"; readonly publication: "not-published"; readonly executionReadiness: "not-checked";
+} & ({readonly kind: "studio"; readonly draftId: AssetStudioAssetDraftId} |
+  {readonly kind: "derived"; readonly customizationId: AssetCustomizationId});
+export function readHeadlessSavedAssetDraftReference(value: unknown): HeadlessSavedAssetDraftReference {
+  const row = readStrictPassiveRecord(copyBoundedPassiveData(value), ["workspaceId", "definitionRef", "revision", "updatedAt", "draftStatus",
+    "review", "publication", "executionReadiness", "kind", "draftId", "customizationId"]);
+  if (!isWorkspaceId(row.workspaceId) || typeof row.updatedAt !== "string" ||
+      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(row.updatedAt) ||
+      !Number.isFinite(Date.parse(row.updatedAt)) || new Date(row.updatedAt).toISOString() !== row.updatedAt ||
+      row.draftStatus !== "draft" || row.review !== "required" || row.publication !== "not-published" || row.executionReadiness !== "not-checked") fail();
+  const common = {workspaceId: row.workspaceId as WorkspaceId, definitionRef: exact(row.definitionRef), revision: revision(row.revision),
+    updatedAt: row.updatedAt as string, draftStatus: "draft" as const, review: "required" as const,
+    publication: "not-published" as const, executionReadiness: "not-checked" as const};
+  if (row.kind === "studio" && Object.keys(row).length === 10 && !Object.prototype.hasOwnProperty.call(row, "customizationId"))
+    return {...common, kind: "studio", draftId: normalizeAssetStudioAssetDraftId(identity(row.draftId))};
+  if (row.kind === "derived" && Object.keys(row).length === 10 && !Object.prototype.hasOwnProperty.call(row, "draftId"))
+    return {...common, kind: "derived", customizationId: normalizeAssetCustomizationId(identity(row.customizationId))};
+  return fail();
+}

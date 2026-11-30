@@ -12,7 +12,10 @@ Private Headless custom-draft preparation uses four closed Studio/derived
 create/edit intents and original scoped read owners. It binds exact base/source
 metadata and draft revisions without effects. Caller source, actor, trust and
 lifecycle fields are refused. Saved resources/defaults stay private and unchanged.
-Original review supplies full semantic validation. Approval/effect/public wiring
+Original review supplies full semantic validation. A private original-command
+save component now reparses source in the owned transaction, retains source and
+overlays, verifies artifacts and shares existing receipt/quota policy. Immutable
+bytes are not physically rolled back with metadata. Approval/public wiring
 and Task 5 completion remain pending. Read the Asset use-case README and canonical
 authoring architecture before extending this component.
 

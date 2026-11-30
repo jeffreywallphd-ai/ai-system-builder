@@ -32,6 +32,18 @@ class AssetDraftChangeRoutingTests(unittest.TestCase):
         rows = self.selected(['modules/contracts/headless/index.ts'])
         self.assertNotIn('headless-asset-draft-change-unit', rows)
 
+    def test_original_save_and_store_are_whole_files_with_shared_fixture_and_no_public_admission(self):
+        rows = self.selected(list(catalog.ASSET_DRAFT_SAVE_SCOPE))
+        self.assertNotIn("focused-tests", rows)
+        for filename in catalog.ASSET_DRAFT_CHANGE_NEW_TESTS:
+            self.assertIn(filename, rows['headless-asset-draft-change-unit']['argv'])
+        self.assertEqual(len(catalog.ASSET_DRAFT_CHANGE_TESTS), len(set(catalog.ASSET_DRAFT_CHANGE_TESTS)))
+        self.assertIn(catalog.ASSET_DRAFT_CHANGE_FIXTURE, catalog.ASSET_DRAFT_CHANGE_REQUIRED)
+        for filename in catalog.ASSET_DRAFT_CHANGE_CODE[2:] + (catalog.ASSET_DRAFT_CHANGE_FIXTURE,):
+            owner = self.selected([filename])
+            self.assertIn('headless-asset-draft-change-unit', owner)
+        self.assertNotIn('--test-name-pattern', rows['headless-asset-draft-change-unit']['argv'])
+
     def test_explicit_generic_unknown_partial_and_each_missing_support_keep_fallback(self):
         full = list(catalog.ASSET_DRAFT_CHANGE_SCOPE)
         for paths, required in ((full, ('architecture', 'control-plane')), (full, ('architecture', 'focused-tests')),
@@ -44,6 +56,14 @@ class AssetDraftChangeRoutingTests(unittest.TestCase):
             self.assertEqual(rows, fallback)
             if 'focused-tests' in required or paths[-1] == 'modules/unrelated.ts':
                 self.assertIn('focused-tests', rows)
+            self.assertNotIn('test_control_plane_headless_asset_draft_change.', rows['control-plane']['argv'])
+        save = list(catalog.ASSET_DRAFT_SAVE_SCOPE)
+        for paths, required in ((save, ('architecture', 'control-plane')), (save, ('architecture', 'focused-tests')),
+                                (save + ['modules/unrelated.ts'], ('architecture',)), (save[:-1], ('architecture',))):
+            rows = self.selected(paths, required)
+            with patch.object(catalog, 'ASSET_DRAFT_SAVE_SCOPE', ()):
+                fallback = self.selected(paths, required)
+            self.assertEqual(rows, fallback)
             self.assertNotIn('test_control_plane_headless_asset_draft_change.', rows['control-plane']['argv'])
         original = catalog._automatic_files_available
         for missing in catalog.ASSET_DRAFT_CHANGE_REQUIRED:

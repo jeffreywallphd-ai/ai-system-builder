@@ -29,8 +29,11 @@ Node Proxy/accessor ingress is refused without evaluation. Callers cannot supply
 source files, actor, provenance, trust, review, status or permission flags.
 
 Every successful result states `effects: none`, `approval: required` and
-`executionReadiness: not-checked`. Original AI-origin workflows, approval/effect
-ownership and public transport integration remain separate pending Task 5 work.
+`executionReadiness: not-checked`. A private owned-save component now connects
+the original AI-origin create/update workflows, preserves Studio resources and
+derived overlays, and rechecks this preparation inside its metadata transaction.
+It does not supply approval. Public approval/effect and transport integration
+remain separate pending Task 5 work.
 There is no model, runtime, package admission, publication or parent qualification.
 Rollback removes additive preparation while retaining original saved data.
 

@@ -2351,28 +2351,59 @@ DERIVED_AUTHORSHIP_COVERAGE = (DERIVED_AUTHORSHIP_CODE[0], DERIVED_AUTHORSHIP_TE
 ASSET_DRAFT_CHANGE_CODE = (
     "modules/contracts/headless/headless-asset-draft-change.ts",
     "modules/application/use-cases/asset/headless-asset-draft-change.use-case.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftChangeStore.ts",
+    "modules/hosts/shared/composition/headlessAssetDraftChanges.ts",
 )
 ASSET_DRAFT_CHANGE_TESTS = (
     "modules/contracts/headless/tests/headless-asset-draft-change.unit.test.ts",
     "modules/application/use-cases/asset/tests/headless-asset-draft-change.unit.test.ts",
     *DERIVED_AUTHORSHIP_TESTS[1:],
     "modules/contracts/tests/contracts-public-surface-discipline.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-change.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts",
+    "modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts",
+
 )
+ASSET_DRAFT_CHANGE_TESTS = tuple(dict.fromkeys(ASSET_DRAFT_CHANGE_TESTS))
+ASSET_DRAFT_CHANGE_NEW_TESTS = ASSET_DRAFT_CHANGE_TESTS[:2] + (
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-change.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts",
+)
+ASSET_DRAFT_CHANGE_FIXTURE = "modules/application/use-cases/asset/tests/headless-asset-draft-fixture.ts"
 ASSET_DRAFT_CHANGE_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_draft_change.py"
-ASSET_DRAFT_CHANGE_SCOPE = ASSET_DRAFT_CHANGE_CODE + ASSET_DRAFT_CHANGE_TESTS[:2] + (
+ASSET_DRAFT_CHANGE_SCOPE = ASSET_DRAFT_CHANGE_CODE[:2] + ASSET_DRAFT_CHANGE_TESTS[:2] + (
     "modules/contracts/headless/index.ts", "modules/application/use-cases/asset/README.md",
     "docs/architecture/asset-authoring-customization-and-overrides.md", "docs/context/packs/asset-authoring.pack.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
     "dev-tools/helpers/control_plane/catalog.py", ASSET_DRAFT_CHANGE_ROUTING,
 )
-ASSET_DRAFT_CHANGE_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_CHANGE_SCOPE + ASSET_DRAFT_CHANGE_TESTS + (
+ASSET_DRAFT_SAVE_SCOPE = (
+    'modules/contracts/headless/headless-asset-draft-change.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-change.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-fixture.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftChangeStore.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-change.unit.test.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftChanges.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts',
+    'modules/application/use-cases/asset/README.md',
+    'modules/adapters/persistence/system-builder/README.md',
+    'modules/hosts/shared/README.md',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/context/packs/asset-authoring.pack.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_change.py',
+)
+ASSET_DRAFT_CHANGE_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_CHANGE_SCOPE + ASSET_DRAFT_SAVE_SCOPE + ASSET_DRAFT_CHANGE_TESTS + (
     "modules/application/use-cases/asset/headless-asset-planning-data.ts",
     "modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts",
     "modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts",
     "modules/application/services/asset/asset-derived-customization-target-catalog.service.ts",
     "modules/testing/node-test.ts", "dev-tools/helpers/tests/test_control_plane_focused.py",
 )))
-ASSET_DRAFT_CHANGE_COVERAGE = ASSET_DRAFT_CHANGE_CODE + ASSET_DRAFT_CHANGE_TESTS[:2] + (ASSET_DRAFT_CHANGE_ROUTING,)
+ASSET_DRAFT_CHANGE_COVERAGE = ASSET_DRAFT_CHANGE_CODE + ASSET_DRAFT_CHANGE_NEW_TESTS + (ASSET_DRAFT_CHANGE_FIXTURE, ASSET_DRAFT_CHANGE_ROUTING,)
 
 PUBLISHED_FORM_CHECKS = {
     "headless-asset-draft-change-unit": {
@@ -8302,12 +8333,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_derived_asset_authorship.", "-k", "test_control_plane_asset_studio_authorship.", "-k", "test_control_plane_focused."]
-    if (set(paths) == set(ASSET_DRAFT_CHANGE_SCOPE) and asset_draft_change_available
+    if ((set(paths) == set(ASSET_DRAFT_CHANGE_SCOPE) or set(paths) == set(ASSET_DRAFT_SAVE_SCOPE)) and asset_draft_change_available
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and {"headless-asset-draft-change-unit", "headless-asset-draft-change-types"} <= {check["id"] for check in selected}):
         # Whole original lifecycle/access/publication and public-barrel tests run
-        # above. Only exact additive preparation replaces generic expansion.
-        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        # above. Only the exact preparation/save closure replaces generic expansion.
+        selected = [check for check in selected if check["id"] not in ("focused-tests", *ASSET_PUBLIC_READS_REDUNDANT) or check["id"] in explicit_required]
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",

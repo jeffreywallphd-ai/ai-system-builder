@@ -1,5 +1,14 @@
 ## Focused private custom-draft preparation
 
+The same finite profile also covers the private original-command save component.
+It runs whole draft store/owner files, original saved-plan store and approval
+regressions, and the shared original authoring fixture. Exact complete save or
+preparation closures require every support file before narrowing. Unknown,
+partial, missing-support and explicitly generic requests keep fallback. No
+generic controller policy, resource bound or effect grant changes. A private
+save pass does not activate public draft approval/transport, complete Task 5 or
+qualify the parent; immutable bytes remain outside metadata rollback.
+
 `headless-asset-draft-change-unit` executes whole new request/preparation files,
 original Studio/derived contract and workflow consumers, original access and
 publication regressions, and the contract-family public-surface discipline test.
