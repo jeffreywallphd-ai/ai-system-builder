@@ -996,7 +996,8 @@ class PortableNativePolicyTests(unittest.TestCase):
     @contextlib.contextmanager
     def training_policy_fixture(self):
         """Inert reference bytes only; no interpreter, model or command runs."""
-        with tempfile.TemporaryDirectory(prefix="training policy with spaces ") as directory:
+        # Retain real spaces while keeping nested owned evidence below MAX_PATH.
+        with tempfile.TemporaryDirectory(prefix="t p ") as directory:
             root=Path(directory).resolve();run=root/".local-codex/native-training-host-v1/runs"/("a"*32)
             short=root/".local-codex/q"/("a"*8);base=root/"installed/Python312/python.exe"
             node=root/"tools/node.exe";prefix=root/"artifacts/tmp/lancedb-python312-ai-runtime"
