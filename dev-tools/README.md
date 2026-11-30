@@ -22,6 +22,14 @@ bounded support batch must be present before automatic generic owner coverage
 can narrow. Missing support, unknown changes and explicit generic requests keep
 their fallback. This check changes no contract rule, operation or runtime limit.
 
+Source-dependent tests use one fixed private path classifier in the Node runner
+core. The original 18 cases remain; sixteen regressions that need CommonJS globals
+or original fixtures use the same source lane. Unknown neighbors keep the normal
+lane. `original-source-fixture-unit` runs every affected full file, core boundaries
+and Context fixture assertions with the real lane's Node options. Native effects
+retain their existing explicit opt-in. Full-suite and controller limits stay the
+same; unavailable or unknown impact retains generic verification.
+
 ## Training package input bytes
 
 The generated-Tiny training fixture captures the original private local training

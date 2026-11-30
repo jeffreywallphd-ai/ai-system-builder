@@ -19,6 +19,7 @@ import {
   createTestTimingTracker,
   formatNonBrowserFailureSummary,
   isNonBrowserAssetSource,
+  isSourceBoundNonBrowserTest,
   isVitestOwnedTestSource,
   isSuccessfulNonBrowserRun,
   mergeNonBrowserSummary,
@@ -70,29 +71,6 @@ const ignoredDirectories = new Set([
 ]);
 const transpileEligiblePattern = /\.[cm]?[jt]sx?$/i;
 const declarationFilePattern = /\.d\.[cm]?ts$/i;
-// These tests resolve real sources or fixtures beside the importing module.
-// Keep the list fixed; discovery and suite ownership still decide what runs.
-const sourceBoundTests = new Set([
-  "apps/desktop/src/renderer/tests/app-lazy-pages.ui.test.tsx",
-  "apps/thin-client/src/features/system-builder/api/thinClientSystemPublishedFormClient.unit.test.ts",
-  "modules/adapters/model/local/tests/windows-model-file-identity.native.integration.test.ts",
-  "modules/adapters/runtime/python/tests/windows-training-result-store.unit.test.mjs",
-  "modules/adapters/runtime/python/tests/windows-training-result-store.native.integration.test.mjs",
-  "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
-  "dev-tools/scripts/qualification/tests/asset-authoring-journey-oracles.unit.test.ts",
-  "dev-tools/scripts/qualification/tests/form-composer-host-definitions.unit.test.mjs",
-  "dev-tools/scripts/qualification/tests/managed-assets-restart-loader.unit.test.mjs",
-  "dev-tools/scripts/qualification/tests/manual-context-host-journey.unit.test.ts",
-  "dev-tools/scripts/qualification/tests/model-training-oracles.unit.test.ts",
-  "dev-tools/scripts/qualification/tests/provided-dataset-host-launch-plan.unit.test.mjs",
-  "dev-tools/scripts/qualification/tests/saved-row-review-host-journey.unit.test.ts",
-  "dev-tools/scripts/qualification/tests/settings-host-launch-plan.unit.test.mjs",
-  "dev-tools/scripts/qualification/tests/source-context-host-journey.unit.test.ts",
-  "dev-tools/scripts/qualification/tests/training-host-launch-plan.unit.test.mjs",
-  "dev-tools/scripts/qualification/visual-composer/tests/composer-protocol-evidence.unit.test.ts",
-  "modules/contracts/runtime/python-runtime-startup-diagnostics.unit.test.ts",
-]);
-
 const discoveredRuntimeTestFiles = [];
 const discoveredOriginalTestFiles = [];
 const discoveredSourceTestFiles = [];
@@ -444,7 +422,7 @@ const walkAndBuildRuntime = (startPath) => {
       });
       if (!isOwnedByVitest && isSelected) {
         discoveredSourceTestFiles.push(normalizedSourcePath);
-        if (sourceBoundTests.has(normalizedSourcePath)) {
+        if (isSourceBoundNonBrowserTest(normalizedSourcePath)) {
           discoveredOriginalTestFiles.push(absolutePath);
         } else {
           discoveredRuntimeTestFiles.push(runtimeAbsolutePath);

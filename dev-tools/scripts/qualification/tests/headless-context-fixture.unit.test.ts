@@ -92,7 +92,7 @@ test("Desktop Context journey retains real package, approvals, pinned model and 
   for (const forbidden of ["saveExecutionApproval", "saveHeadless", "saveContext", "getContextStart"]) assert.ok(!seed.includes(forbidden));
   // Guard default helpers against a new context mode that accidentally changes old roots/runtime.
   const shared = await readFile("dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts", "utf8");
-  assert.ok(shared.includes('mode: HeadlessFixturePairing | "window-isolation" = "author"'));
+  assert.ok(shared.includes('mode: HeadlessFixturePairing | "window-isolation" | "model-reveal" = "author"'));
   assert.ok(shared.includes('mode === "conversation" ? "controlled-model-cache" : "unused-model-cache"'));
 });
 

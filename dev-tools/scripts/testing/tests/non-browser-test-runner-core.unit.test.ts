@@ -16,12 +16,37 @@ import {
   isVitestOwnedTestSource,
   isSuccessfulNonBrowserRun,
   isNonBrowserAssetSource,
+  isSourceBoundNonBrowserTest,
   mergeNonBrowserSummary,
   parseTestSuiteArgument,
   shouldIncludeTestFileForSuite,
 } from "../non-browser-test-runner-core.mjs";
 
 describe("non-browser test runner core helpers", () => {
+  it("keeps source-dependent regressions in their original lane without broad matching", () => {
+    const paths = [
+      "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+      "modules/adapters/runtime/python/tests/windows-training-result-store.unit.test.mjs",
+      "modules/adapters/runtime/python/tests/approved-training-runtime-session.unit.test.ts",
+      "modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-context-default-port.unit.test.mjs",
+      "modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts",
+    ];
+    for (const source of paths) {
+      assert.equal(isSourceBoundNonBrowserTest(source), true);
+      for (const variant of ["copies/" + source, "../" + source, source + ".js",
+        source.replaceAll("/", "\\"), source.replace(".unit.", ".new-unit.")]) {
+        assert.equal(isSourceBoundNonBrowserTest(variant), false, variant);
+      }
+    }
+    for (const value of [undefined, null, {}, "modules/unknown.unit.test.ts"]) {
+      assert.equal(isSourceBoundNonBrowserTest(value), false);
+    }
+    const options = buildNonBrowserNodeTestRunOptions({files: paths, cwd: process.cwd(), originalSource: true});
+    assert.deepEqual(options.files, paths);
+    assert.deepEqual(options.execArgv, ["--no-preserve-symlinks", "--no-preserve-symlinks-main", "--import", "tsx"]);
+    assert.equal(options.execArgv.some(value => value.startsWith("--native")), false);
+  });
   it("creates inert ESM modules only for supported visual test assets", () => {
     assert.equal(isNonBrowserAssetSource("assets/branding/logo.svg"), true);
     assert.equal(isNonBrowserAssetSource("assets/page-art.PNG"), true);

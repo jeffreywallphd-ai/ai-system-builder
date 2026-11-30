@@ -14,6 +14,48 @@ const endToEndTestFilePattern = /\.(?:e2e|integration)\.test\.[cm]?[jt]sx?$/i;
 const endToEndTestMarkerPattern = /^\s*\/\/\s*@test-duration\s+long\s*$/m;
 const aiTestMarkerPattern = /^\s*\/\/\s*@test-suite\s+ai\s*$/m;
 const nonBrowserAssetSourcePattern = /\.(?:png|svg)$/i;
+// These existing fixtures need CommonJS globals or read original source files.
+// Discovery and suite ownership remain authoritative; unknown paths stay on the
+// generated lane. Keep this exact allowlist private to the classifier.
+const originalSourceTestPaths = new Set([
+  "apps/desktop/src/renderer/tests/app-lazy-pages.ui.test.tsx",
+  "apps/thin-client/src/features/system-builder/api/thinClientSystemPublishedFormClient.unit.test.ts",
+  "modules/adapters/model/local/tests/windows-model-file-identity.native.integration.test.ts",
+  "modules/adapters/runtime/python/tests/windows-training-result-store.unit.test.mjs",
+  "modules/adapters/runtime/python/tests/windows-training-result-store.native.integration.test.mjs",
+  "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/asset-authoring-journey-oracles.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/form-composer-host-definitions.unit.test.mjs",
+  "dev-tools/scripts/qualification/tests/managed-assets-restart-loader.unit.test.mjs",
+  "dev-tools/scripts/qualification/tests/manual-context-host-journey.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/model-training-oracles.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/provided-dataset-host-launch-plan.unit.test.mjs",
+  "dev-tools/scripts/qualification/tests/saved-row-review-host-journey.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/settings-host-launch-plan.unit.test.mjs",
+  "dev-tools/scripts/qualification/tests/source-context-host-journey.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/training-host-launch-plan.unit.test.mjs",
+  "dev-tools/scripts/qualification/visual-composer/tests/composer-protocol-evidence.unit.test.ts",
+  "modules/contracts/runtime/python-runtime-startup-diagnostics.unit.test.ts",
+  "dev-tools/scripts/qualification/headless-model-download/public-model-download-inputs.unit.test.ts",
+  "dev-tools/scripts/qualification/headless-model-hosts/managed-owned-training-feature.unit.test.ts",
+  "dev-tools/scripts/qualification/headless-model-hosts/managed-postgres-feature.unit.test.ts",
+  "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts",
+  "dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-context-default-port.unit.test.mjs",
+  "dev-tools/scripts/qualification/tests/headless-model-window-profile.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/managed-headless-model-window.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs",
+  "modules/adapters/runtime/python/tests/approved-training-runtime-session.unit.test.ts",
+  "modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts",
+  "modules/adapters/transport/headless-loopback/tests/desktop-headless-loopback.unit.test.ts",
+  "modules/adapters/transport/headless-mcp/tests/headless-asset-composition-public-reads.unit.test.ts",
+  "modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts",
+  "modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts",
+  "modules/application/use-cases/model/tests/headless-approved-training-owner.unit.test.ts",
+]);
+
+export const isSourceBoundNonBrowserTest = (sourcePath) =>
+  typeof sourcePath === "string" && originalSourceTestPaths.has(sourcePath);
 
 export const isVitestOwnedTestSource = (sourceText) => {
   if (typeof sourceText !== "string") return false;
