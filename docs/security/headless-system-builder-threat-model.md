@@ -5230,3 +5230,24 @@ owned transaction and verify immutable source. Tests exercise original reviewed
 and published records, zero writes after setup, stale source/review/base/body,
 currentness, passive inputs, malformed scope and non-disclosure. Rollback removes
 additive private admission while preserving all original records and history.
+
+### Private original draft transition effects
+
+Separate exact review and publication requests bind their original private source
+and expected revision. The existing consent owner must supply authorization,
+approval fence and current lifetime to the owned transaction. Reprepare before
+fresh mutation; replay checks current authority before returning an old causal
+result. Keep the original 24-hour lifetime and shared 2,048 receipt quota.
+
+The composer uses original workspace access, Studio/derived semantic review,
+immutable source verification, pinned-base checks and publication owner. Capture
+artifact methods before waits, check policy around every call and confirm new
+bytes and saved snapshot/definition linkage. All metadata, original publication,
+causal receipt and quota use the same transaction. A late fence/count/receipt
+failure rolls back metadata; preserve uncertain external immutable bytes.
+
+Focused evidence covers all four original commands, byte corruption, source
+drift, base revocation, withdrawal, nested publication rollback and SQLite reopen
+and replay. Finite output exposes only exact saved references and review digest;
+it grants no code trust, implementation release, runtime or library permission.
+Public consent and actual host qualification are still separate.

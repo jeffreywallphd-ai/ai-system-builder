@@ -1,7 +1,10 @@
-import {copyBoundedPassiveData, readStrictPassiveRecord} from "../shared";
+import {copyBoundedPassiveData, hasKnownPassiveCredential, readStrictPassiveRecord} from "../shared";
 import {isWorkspaceId, type WorkspaceId} from "../workspace";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "./headless-protocol";
 import {readHeadlessAssetDraftTarget} from "./headless-asset-draft-change";
+import {readHeadlessSavedAssetDraftReference} from "./headless-asset-draft-change";
+import {normalizeAssetSourceSnapshotId, normalizeSha256Digest, type AssetSourceSnapshotId, type Sha256Digest} from "../asset-implementation";
+import type {AssetReference} from "../asset";
 
 /** Original review/publication transitions only. No source, identity, trust or
  * library-promotion command can be supplied through this private contract. */
@@ -48,4 +51,29 @@ export function readHeadlessAssetDraftTransitionRequest(value: unknown, host: He
         ...(input.sourceFingerprint === undefined ? {} : {sourceFingerprint: input.sourceFingerprint as string})}};
     return {ok: true, request} as const;
   } catch {return invalid;}
+}
+
+/** Confirmed original snapshot/definition metadata, never executable admission. */
+export type HeadlessAssetDraftTransitionReference = {
+  readonly workspaceId: WorkspaceId; readonly definitionRef: AssetReference;
+  readonly revision: number; readonly updatedAt: string; readonly draftStatus: "reviewed" | "published";
+  readonly sourceSnapshotId: AssetSourceSnapshotId; readonly reviewDigest: Sha256Digest;
+  readonly executionReadiness: "not-checked";
+} & ReturnType<typeof readHeadlessAssetDraftTarget>;
+export function readHeadlessAssetDraftTransitionReference(value: unknown): HeadlessAssetDraftTransitionReference {
+  const row = readStrictPassiveRecord(copyBoundedPassiveData(value), ["workspaceId", "definitionRef", "revision", "updatedAt", "draftStatus",
+    "sourceSnapshotId", "reviewDigest", "executionReadiness", "kind", "draftId", "customizationId"]);
+  if (Object.keys(row).length !== 10 || (row.draftStatus !== "reviewed" && row.draftStatus !== "published") ||
+      row.executionReadiness !== "not-checked" || typeof row.sourceSnapshotId !== "string" ||
+      normalizeAssetSourceSnapshotId(row.sourceSnapshotId) !== row.sourceSnapshotId || hasKnownPassiveCredential(row.sourceSnapshotId) ||
+      typeof row.reviewDigest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(row.reviewDigest)) throw new Error("Asset transition reference is invalid.");
+  const identity = row.kind === "studio" ? {kind: row.kind, draftId: row.draftId} : {kind: row.kind, customizationId: row.customizationId};
+  // Reuse the established exact target, timestamp, revision and definition parser.
+  const saved = readHeadlessSavedAssetDraftReference({...identity, workspaceId: row.workspaceId, definitionRef: row.definitionRef,
+    revision: row.revision, updatedAt: row.updatedAt, draftStatus: "draft", review: "required", publication: "not-published", executionReadiness: row.executionReadiness});
+  if ((saved.kind === "studio" && Object.prototype.hasOwnProperty.call(row, "customizationId")) ||
+      (saved.kind === "derived" && Object.prototype.hasOwnProperty.call(row, "draftId"))) throw new Error("Asset transition target is invalid.");
+  return {...readHeadlessAssetDraftTarget(identity), workspaceId: saved.workspaceId, definitionRef: saved.definitionRef,
+    revision: saved.revision, updatedAt: saved.updatedAt, draftStatus: row.draftStatus,
+    sourceSnapshotId: normalizeAssetSourceSnapshotId(row.sourceSnapshotId), reviewDigest: normalizeSha256Digest(row.reviewDigest), executionReadiness: "not-checked"};
 }

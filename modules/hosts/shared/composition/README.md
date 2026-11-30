@@ -29,3 +29,18 @@ host shutdown, database close and identity-checked root removal in order; failur
 is retained rather than restarting the close. A late host cannot attach after
 cleanup begins. Controlled tests cover acquired-owner setup failure and opening
 failure without an owner. They start no model or PostgreSQL container.
+
+## Original Headless draft transitions
+
+The private transition composer assembles original Studio/derived review and
+publication commands using only the supplied root transaction and its exact
+organization. Definition placement is explicit trusted host configuration.
+Workspace/Asset policy and lifetime checks surround immutable artifact calls;
+new source bundles require exact byte readback. Confirm original metadata,
+snapshot identity and published definition before returning finite references.
+
+Source preparation repeats inside the original owned effect. Original review
+and publication rules remain authoritative, including pinned-base eligibility,
+verified snapshots, semantic validation, revision conflicts and AI provenance.
+Nested publication uses the same transaction. No public flag, source admission,
+implementation release, library promotion, provider or runtime is enabled here.

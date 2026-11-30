@@ -4460,3 +4460,15 @@ barrel and fixture do not. Exact known-scope routing retains whole related
 controller modules. Unknown/partial/missing support and explicit generic requests
 keep conservative coverage. No public effect, model/native trial or parent pass
 is selected by this private boundary.
+
+## Focused original asset transition effects
+
+The existing private transition profile also executes the complete causal-store
+and original command-composer tests, with strict types for all new owners.
+Whole original authoring, publication, saved-plan and contract-family regression
+files remain selected. Both exact preparation and effect closures require every
+bounded support batch. Shared owners/barrels do not receive exclusive coverage.
+Unknown, partial, missing-support and explicit generic requests keep conservative
+fallback. Tests use synthetic artifacts and original memory/SQLite owners; no
+model, provider, runtime trial or full-system command runs. A private effect pass
+does not activate public consent or qualify its task, increment or roadmap.

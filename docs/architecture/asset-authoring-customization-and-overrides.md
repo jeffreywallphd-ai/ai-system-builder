@@ -603,3 +603,21 @@ effect path must reprepare in its supplied transaction and retain separate exact
 consent, causal replay and current authorization. Existing source, overlays,
 review/publication history and author origin stay intact. Rollback removes the
 additive private admission and preserves original history and compatible readers.
+
+### Original Headless review and publication effects
+
+The private transition owner composes the existing Studio and derived commands
+inside the original approved-step transaction. Review materializes the original
+immutable snapshot; publication needs its own exact intent and current reviewed
+source. Captured artifact methods retain the original receiver and current
+Workspace/Asset policy. Confirm new bytes, saved metadata, snapshot linkage and
+published definition equality before acknowledging a result. Metadata, causal
+receipt and the existing shared counter commit together; nested publication
+does not commit independently. Uncertain immutable bytes remain preserved.
+
+Finite output contains exact target/revision, definition reference, saved
+lifecycle and review snapshot identity/digest. It excludes source/overlay bytes,
+artifact locators and actor identity. Definition publication grants no executable
+implementation release, trust or activation. This private component opens no
+public operation; original public consent, library promotion and host
+qualification remain distinct obligations.

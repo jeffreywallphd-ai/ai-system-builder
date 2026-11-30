@@ -2511,15 +2511,39 @@ ASSET_DRAFT_TRANSITION_SCOPE = (
     'docs/operations/roadmap-supporting-work/links-0013.json',
     'docs/operations/roadmap-user-support-descriptions.json',
 )
+ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE = (
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftTransitionStore.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts',
+    'modules/adapters/persistence/system-builder/README.md',
+    'modules/hosts/shared/composition/README.md',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/context/packs/asset-authoring.pack.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py',
+)
 ASSET_DRAFT_TRANSITION_CODE = (
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftTransitionStore.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
     'modules/contracts/headless/headless-asset-draft-transition.ts',
     'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
 )
 ASSET_DRAFT_TRANSITION_TESTS = (
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts',
     'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
     'modules/application/use-cases/asset/tests/headless-asset-draft-transition.unit.test.ts',
 )
 ASSET_DRAFT_TRANSITION_COVERAGE = (
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetDraftTransitionStore.ts',
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts',
     'modules/contracts/headless/headless-asset-draft-transition.ts',
     'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
     'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
@@ -2527,7 +2551,7 @@ ASSET_DRAFT_TRANSITION_COVERAGE = (
     'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py',
 )
 ASSET_DRAFT_TRANSITION_ROUTING = 'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py'
-ASSET_DRAFT_TRANSITION_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_TRANSITION_SCOPE + ASSET_DRAFT_CHANGE_REQUIRED + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
+ASSET_DRAFT_TRANSITION_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_TRANSITION_SCOPE + ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE + ASSET_DRAFT_CHANGE_REQUIRED + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
 
 PUBLISHED_FORM_CHECKS = {
     "headless-asset-draft-transition-unit": {
@@ -8528,12 +8552,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_plan_public.", "-k", "test_control_plane_headless_asset_plan_inputs.",
                 "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_contract_family_compatibility.",
                 "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
-    if (paths and set(paths) <= set(ASSET_DRAFT_TRANSITION_SCOPE) and asset_draft_transition_available
+    if (paths and (set(paths) <= set(ASSET_DRAFT_TRANSITION_SCOPE) or set(paths) <= set(ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE)) and asset_draft_transition_available
             and {"dev-tools/helpers/control_plane/catalog.py", ASSET_DRAFT_TRANSITION_ROUTING} <= set(paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and any(check["id"] == "headless-asset-draft-transition-unit" for check in selected)):
-        # This private metadata boundary retains whole original lifecycle/save
-        # files and contract discipline; it activates no public effect or trial.
+        # This private preparation/effect boundary retains whole original
+        # lifecycle/save files and contract discipline; no public route or trial.
         selected = [check for check in selected if check["id"] not in ("focused-tests", *ASSET_PUBLIC_READS_REDUNDANT) or check["id"] in explicit_required]
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:

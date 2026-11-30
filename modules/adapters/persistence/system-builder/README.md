@@ -323,3 +323,22 @@ TTL and shared quota. Legacy wrappers refuse a draft-containing plan as a whole.
 The original immutable writes are verified separately from atomic metadata and
 receipt publication. Uncertain bytes stay preserved. The confirmed outward draft
 reference grants no review, publication, trust or runtime authority.
+
+## Original asset review and publication effects
+
+The private transition store reuses the original approved-step owner's supplied
+authorization and fence. Review and publication have distinct exact intents and
+source tags. Each fresh operation rechecks original metadata; causal replay
+checks current authority before returning its original finite result.
+
+Original snapshot/draft/definition metadata, the transition receipt and the
+existing System Builder counter commit in one owned transaction. Original
+publication joins that supplied transaction. Preserve the 24-hour receipt
+lifetime and shared 2,048 quota. Late denial or receipt/count failure rolls back
+metadata, including nested publication. Immutable artifact writes stay external;
+uncertain bytes remain preserved. Results expose only exact saved lifecycle,
+definition and review snapshot identities/digest, with execution not checked.
+
+This component registers no public operation or approval capability. The owning
+public consent integration, User Library promotion and host qualification remain
+separate. A published definition is not an implementation release or code trust.

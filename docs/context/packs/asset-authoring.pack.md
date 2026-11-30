@@ -187,3 +187,11 @@ Use conservative wording in prompts and reviews:
   Original review/publication, separate consent, owned effects, library promotion
   and source/code trust keep their own controls. See the canonical authoring
   architecture and Headless threat model before composing this component.
+
+Private Headless review/publication effects reuse the original Studio/derived
+commands and publication owner in one supplied owned transaction. Separate
+exact intent/source, current policy and original review snapshot are required.
+Metadata/receipt/shared quota commit together; uncertain immutable bytes remain
+preserved. Confirmed finite snapshot/definition references grant no implementation
+release, trust, library promotion or execution. Public consent and host evidence
+remain separate. See the canonical authoring architecture and Headless threat model.

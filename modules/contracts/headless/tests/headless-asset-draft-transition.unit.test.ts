@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {HEADLESS_CONTRACT_VERSION as version, readHeadlessAssetDraftTransitionRequest, headlessAssetDraftTransitionTarget,
-  parseHeadlessReadRequest, parseHeadlessBuildPlanProposal} from "../index";
+  parseHeadlessReadRequest, parseHeadlessBuildPlanProposal, readHeadlessAssetDraftTransitionReference} from "../index";
 import {host, workspaceId, key} from "../../../application/use-cases/asset/tests/headless-asset-draft-fixture";
 
 const input = {hostIncarnationId: host, workspaceId, idempotencyKey: key};
@@ -46,4 +46,22 @@ test("transition parsing preserves fixed version and current-host failures", () 
   assert.deepEqual(readHeadlessAssetDraftTransitionRequest({...request, version: "future"}, host), {ok: false, code: "headless.unsupported-version"});
   assert.deepEqual(readHeadlessAssetDraftTransitionRequest({...request, input: {...request.input, hostIncarnationId: "3bf65111-160a-4ab6-93f2-d7f4c8c83277"}}, host),
     {ok: false, code: "headless.host-changed"});
+});
+
+test("confirmed references contain only exact original lifecycle and snapshot metadata", () => {
+  const common = {workspaceId, definitionRef: {kind: "asset-definition-version", id: "asset.report", version: "1.0.0"}, revision: 2,
+    updatedAt: "2026-11-30T00:00:00.000Z", sourceSnapshotId: "source-snapshot.reviewed", reviewDigest: "sha256:" + "a".repeat(64), executionReadiness: "not-checked"};
+  for (const identity of [{kind: "studio", draftId: "studio.existing"}, {kind: "derived", customizationId: "customization.existing"}]) {
+    for (const draftStatus of ["reviewed", "published"]) {
+      const reference = {...identity, ...common, draftStatus};
+      const parsed = readHeadlessAssetDraftTransitionReference(reference); assert.deepEqual(parsed, reference); assert.notEqual(parsed.definitionRef, reference.definitionRef);
+      for (const fault of [{draftStatus: "draft"}, {executionReadiness: "ready"}, {revision: 0}, {sourceSnapshotId: "../private"},
+        {reviewDigest: "forged"}, {updatedAt: "2026-02-31T00:00:00.000Z"}, {definitionRef: {...common.definitionRef, version: ""}},
+        {sourceArtifact: {}}, {materializedBy: "private-actor"}, {trustLevel: "approved"}, {content: "Private"}])
+        assert.throws(() => readHeadlessAssetDraftTransitionReference({...reference, ...fault}));
+      let active = 0;
+      assert.throws(() => readHeadlessAssetDraftTransitionReference({...reference, get reviewDigest() {active++; return common.reviewDigest;}}));
+      assert.equal(active, 0);
+    }
+  }
 });

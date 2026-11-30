@@ -21,19 +21,29 @@ class HeadlessDraftTransitionRoutingTests(unittest.TestCase):
             return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_exact_scope_executes_whole_new_and_original_files_without_effect_trials(self):
-        rows = self.selected(list(catalog.ASSET_DRAFT_TRANSITION_SCOPE))
+        rows = self.selected(list(catalog.ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE))
         for name in ('headless-asset-draft-transition-unit', 'headless-asset-draft-transition-types',
                      'headless-asset-draft-change-unit', 'headless-asset-draft-change-types', 'contract-family-surface-unit'):
             self.assertIn(name, rows)
-        self.assertEqual(rows['headless-asset-draft-transition-unit']['argv'][-2:], list(catalog.ASSET_DRAFT_TRANSITION_TESTS))
+        self.assertEqual(rows['headless-asset-draft-transition-unit']['argv'][-len(catalog.ASSET_DRAFT_TRANSITION_TESTS):], list(catalog.ASSET_DRAFT_TRANSITION_TESTS))
         self.assertEqual(rows['headless-asset-draft-change-unit']['argv'][-len(catalog.ASSET_DRAFT_CHANGE_TESTS):], list(catalog.ASSET_DRAFT_CHANGE_TESTS))
         for name in ('headless_asset_draft_transition', 'headless_asset_draft_change', 'contract_family_compatibility', 'supporting_work', 'focused'):
             self.assertIn('test_control_plane_' + name + '.', rows['control-plane']['argv'])
         self.assertNotIn('focused-tests', rows)
         self.assertIn('--strict', rows['headless-asset-draft-transition-types']['argv'])
+        self.assertIn('modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts', catalog.ASSET_DRAFT_TRANSITION_TESTS)
+        self.assertIn('modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts', catalog.ASSET_DRAFT_TRANSITION_TESTS)
         for row in rows.values():
             self.assertNotIn('--test-name-pattern', row['argv'])
             self.assertFalse(any(arg in ('test:all', 'test:ai', 'test:standardande2e') or 'public-training-feature' in arg for arg in row['argv']))
+
+    def test_preparation_scope_keeps_the_complete_extended_effect_profile(self):
+        rows = self.selected(list(catalog.ASSET_DRAFT_TRANSITION_SCOPE))
+        self.assertIn('headless-asset-draft-transition-unit', rows)
+        self.assertIn('test_control_plane_headless_asset_draft_transition.', rows['control-plane']['argv'])
+        self.assertEqual(rows['headless-asset-draft-transition-unit']['argv'][-len(catalog.ASSET_DRAFT_TRANSITION_TESTS):], list(catalog.ASSET_DRAFT_TRANSITION_TESTS))
+        for path in catalog.ASSET_DRAFT_TRANSITION_CODE + catalog.ASSET_DRAFT_TRANSITION_TESTS:
+            self.assertIn(path, rows['headless-asset-draft-transition-types']['argv'])
 
     def test_dedicated_sources_alone_claim_automatic_coverage(self):
         for name in ('headless-asset-draft-transition-unit', 'headless-asset-draft-transition-types'):
