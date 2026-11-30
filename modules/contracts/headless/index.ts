@@ -136,3 +136,4 @@ export * from "./headless-asset-metadata";
 export * from "./headless-asset-composition-preview";
 export * from "./headless-asset-plan-change";
 export * from "./headless-asset-plan-inputs";
+export * from "./headless-asset-draft-change";

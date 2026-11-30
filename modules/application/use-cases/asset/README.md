@@ -2,6 +2,38 @@
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Prepare a custom declarative draft
+
+`PrepareHeadlessAssetDraftChangeUseCase` prepares four closed intents: create or
+edit an original Studio draft, and create or edit an original derived draft.
+This private component registers no public operation or tool. The new contract
+uses original semantic fields, exact definition/base references and optimistic
+revisions. Original version labels remain literal identities; no latest-version
+lookup is introduced. Schema, port, dependency, default and AI-context data are
+untrusted draft content. Original review still validates the complete definition.
+
+Preparation has only original read capabilities. It requires current Workspace
+and Asset read/write permission, captures methods and request data before waits,
+and surrounds each original read and outward reply with current actor, tenant,
+client, workspace and host checks. Repeated observations bind the entire private
+draft and exact base metadata, including source descriptors and definition body.
+Same-revision or same-time data drift refuses preparation. Source fingerprints
+are comparison data, not authority. Future approved effects must reprepare under
+their original owned transaction.
+
+The response includes the caller's detached intent, finite target references,
+revision and source tags. Saved defaults, private source, overlays, attribution
+and artifacts never enter the reply. Preparation neither replaces Studio files
+nor clears derived overlays. Unselected backing-resource fields are not read.
+Node Proxy/accessor ingress is refused without evaluation. Callers cannot supply
+source files, actor, provenance, trust, review, status or permission flags.
+
+Every successful result states `effects: none`, `approval: required` and
+`executionReadiness: not-checked`. Original AI-origin workflows, approval/effect
+ownership and public transport integration remain separate pending Task 5 work.
+There is no model, runtime, package admission, publication or parent qualification.
+Rollback removes additive preparation while retaining original saved data.
+
 ## Prepare an exact saved-plan change
 
 `PrepareHeadlessAssetPlanChangeUseCase` is private, passive preparation for the

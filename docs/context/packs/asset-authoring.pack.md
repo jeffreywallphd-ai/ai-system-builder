@@ -8,6 +8,14 @@ Provide minimum-sufficient routing context for asset authoring, customization,
 override records, layered derived customizations, revisions/conflicts, and
 ownership-safe definition/source editing workflows.
 
+Private Headless custom-draft preparation uses four closed Studio/derived
+create/edit intents and original scoped read owners. It binds exact base/source
+metadata and draft revisions without effects. Caller source, actor, trust and
+lifecycle fields are refused. Saved resources/defaults stay private and unchanged.
+Original review supplies full semantic validation. Approval/effect/public wiring
+and Task 5 completion remain pending. Read the Asset use-case README and canonical
+authoring architecture before extending this component.
+
 ## Use When
 
 Include this pack when prompts materially involve:

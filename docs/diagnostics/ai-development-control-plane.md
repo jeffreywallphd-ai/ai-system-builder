@@ -1,3 +1,16 @@
+## Focused private custom-draft preparation
+
+`headless-asset-draft-change-unit` executes whole new request/preparation files,
+original Studio/derived contract and workflow consumers, original access and
+publication regressions, and the contract-family public-surface discipline test.
+Its strict type companion checks those files and both new production owners.
+All required support files must exist. Only the complete closed draft component
+with its routing test uses the related controller suites. Unknown, partial,
+unavailable and explicit generic scopes retain conservative coverage; ownership
+credit excludes shared barrels and original owners. These checks start no model,
+worker, provider, app or full-system suite. A pass qualifies private preparation
+only, not public approval/effect activation, Task 5 or parent qualification.
+
 ## Focused private asset plan preparation
 
 `headless-asset-plan-change-unit` executes the complete closed-intent and passive

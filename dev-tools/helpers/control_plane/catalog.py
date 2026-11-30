@@ -2347,7 +2347,44 @@ DERIVED_AUTHORSHIP_REQUIRED = ('modules/application/services/asset/asset-authori
  'modules/testing/node-test.ts')
 DERIVED_AUTHORSHIP_COVERAGE = (DERIVED_AUTHORSHIP_CODE[0], DERIVED_AUTHORSHIP_TESTS[0], DERIVED_AUTHORSHIP_ROUTING)
 
+# Private declarative custom-draft preparation; public effects remain separate.
+ASSET_DRAFT_CHANGE_CODE = (
+    "modules/contracts/headless/headless-asset-draft-change.ts",
+    "modules/application/use-cases/asset/headless-asset-draft-change.use-case.ts",
+)
+ASSET_DRAFT_CHANGE_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-draft-change.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-draft-change.unit.test.ts",
+    *DERIVED_AUTHORSHIP_TESTS[1:],
+    "modules/contracts/tests/contracts-public-surface-discipline.unit.test.ts",
+)
+ASSET_DRAFT_CHANGE_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_draft_change.py"
+ASSET_DRAFT_CHANGE_SCOPE = ASSET_DRAFT_CHANGE_CODE + ASSET_DRAFT_CHANGE_TESTS[:2] + (
+    "modules/contracts/headless/index.ts", "modules/application/use-cases/asset/README.md",
+    "docs/architecture/asset-authoring-customization-and-overrides.md", "docs/context/packs/asset-authoring.pack.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", ASSET_DRAFT_CHANGE_ROUTING,
+)
+ASSET_DRAFT_CHANGE_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_CHANGE_SCOPE + ASSET_DRAFT_CHANGE_TESTS + (
+    "modules/application/use-cases/asset/headless-asset-planning-data.ts",
+    "modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts",
+    "modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts",
+    "modules/application/services/asset/asset-derived-customization-target-catalog.service.ts",
+    "modules/testing/node-test.ts", "dev-tools/helpers/tests/test_control_plane_focused.py",
+)))
+ASSET_DRAFT_CHANGE_COVERAGE = ASSET_DRAFT_CHANGE_CODE + ASSET_DRAFT_CHANGE_TESTS[:2] + (ASSET_DRAFT_CHANGE_ROUTING,)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-draft-change-unit": {
+        "sources": ASSET_DRAFT_CHANGE_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_DRAFT_CHANGE_TESTS), "timeout": 120,
+    },
+    "headless-asset-draft-change-types": {
+        "sources": ASSET_DRAFT_CHANGE_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *ASSET_DRAFT_CHANGE_CODE, *ASSET_DRAFT_CHANGE_TESTS), "timeout": 180,
+    },
 
     "derived-asset-authorship-unit": {
         "sources": DERIVED_AUTHORSHIP_COVERAGE,
@@ -7149,6 +7186,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (contract_family_available and set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
             CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,))):
         required.add("contract-family-surface-unit")
+    asset_draft_change_available = bool(set(paths).intersection(ASSET_DRAFT_CHANGE_COVERAGE)) and all(
+        _automatic_files_available(root, {"automatic_required_files": ASSET_DRAFT_CHANGE_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_DRAFT_CHANGE_REQUIRED), 16))
+    if asset_draft_change_available:
+        required.update(("headless-asset-draft-change-unit", "headless-asset-draft-change-types"))
     derived_authorship_available = bool(set(paths).intersection(DERIVED_AUTHORSHIP_CODE + DERIVED_AUTHORSHIP_TESTS[:5] + (DERIVED_AUTHORSHIP_ROUTING,))) and all(
         _automatic_files_available(root, {"automatic_required_files": DERIVED_AUTHORSHIP_REQUIRED[index:index+16]})
         for index in range(0, len(DERIVED_AUTHORSHIP_REQUIRED), 16))
@@ -8260,6 +8302,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_derived_asset_authorship.", "-k", "test_control_plane_asset_studio_authorship.", "-k", "test_control_plane_focused."]
+    if (set(paths) == set(ASSET_DRAFT_CHANGE_SCOPE) and asset_draft_change_available
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-asset-draft-change-unit", "headless-asset-draft-change-types"} <= {check["id"] for check in selected}):
+        # Whole original lifecycle/access/publication and public-barrel tests run
+        # above. Only exact additive preparation replaces generic expansion.
+        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_draft_change.", "-k", "test_control_plane_derived_asset_authorship.",
+                "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

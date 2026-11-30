@@ -1,5 +1,26 @@
 # Headless System Builder threat model
 
+## Private declarative draft preparation
+
+Disposition: `security-relevant`. Connected agents can forge draft data, submit
+active local values, reuse stale source tags or observe an ended delegation.
+Protected data includes original draft configuration, source/overlays, immutable
+base lineage and review/trust state. Original Workspace Asset access plus current
+host policy must cover Workspace read and Asset read/write. Preparation captures
+passive input and original methods before waits, rechecks actor/tenant/client/
+workspace/host and permission around reads, and compares repeated normalized
+observations including exact source descriptors and base definition body. Replies
+contain caller content and finite references/tags, never saved private content.
+Unselected backing-resource fields are not evaluated. Selected active/Proxy data,
+forged protected fields, missing/closed/stale originals and malformed replies fail
+closed. Original resources and overlays are not changed. No write/artifact,
+approval, executable, provider or runtime capability exists in this component.
+Source comparison is not approval or an atomic write guarantee: a future original
+approved-step transaction must reprepare and validate the same exact change.
+Original review retains complete semantic validation. Focused tests cover actual
+persisted original drafts/catalog and denial/drift/privacy paths; public actions,
+real-app journeys and parent qualification remain pending.
+
 ## Passive saved-plan change preparation
 
 Disposition: `security-relevant`. Lower-trust chat intents select exact original

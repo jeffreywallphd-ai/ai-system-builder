@@ -5,6 +5,20 @@
 - Related decisions: `docs/adr/ADR-0018-asset-authoring-customization-and-overrides.md`, `docs/adr/ADR-0035-layered-derived-asset-customization.md`
 - Verification: `docs/architecture/architecture-verification.md`
 
+## Private Headless draft preparation
+
+The additive `PrepareHeadlessAssetDraftChangeUseCase` reuses original Studio and
+derived record readers, normalizers, Workspace Asset access and exact-base target
+catalog. Four closed declarative create/edit intents bind revisions and private
+source observations without writes. The response returns caller-provided content
+and finite target/source references; saved values and backing resources stay
+private. Source tags grant no permission. Existing files and derived overlays are
+preserved. Original review remains responsible for complete semantic validity.
+No source/code admission, trust or publication is added. Original approved-step
+transaction and public host integration remain pending; preparation alone does
+not complete the custom-draft task or qualify the parent roadmap. See the owning
+Asset use-case README and Headless threat model for currentness and denial rules.
+
 - Effective asset projections: `docs/architecture/effective-asset-projections.md` and ADR-0019 define how authored/customized records become workspace-scoped effective projections with explicit status/blockers.
 
 ## Purpose
