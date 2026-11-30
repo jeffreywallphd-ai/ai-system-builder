@@ -582,3 +582,24 @@ preserves uncertain bytes, without claiming a physical rollback. The finite save
 reference remains a draft requiring review. Asset publication, code admission,
 execution and actual host qualification are separate duties. Rollback disables
 new draft capability while retaining compatible readers and all saved history.
+
+## Passive review and publication transition preparation
+
+The closed `HeadlessAssetDraftTransitionRequest` describes only original Studio
+or derived review/publication of an exact saved draft revision. This private
+contract alone registers no public read, plan action or tool capability.
+`PrepareHeadlessAssetDraftTransitionUseCase` reuses original readonly records,
+workspace access and exact eligible-base services. It captures ports before
+permission waits and surrounds reads/reply with current actor/client/host/
+organization/workspace authorization. Repeated observations bind the complete
+private draft/review, existing definition content and selected base snapshot.
+The source fingerprint has a distinct transition domain and action kind.
+
+Metadata preparation grants no semantic review result, verified source bytes,
+approval, immutable publication, promotion, trust or execution. Publication needs
+an original reviewed record and snapshot; the original workflow owns full source
+validation, immutable materialization and publication equality. Any configured
+effect path must reprepare in its supplied transaction and retain separate exact
+consent, causal replay and current authorization. Existing source, overlays,
+review/publication history and author origin stay intact. Rollback removes the
+additive private admission and preserves original history and compatible readers.

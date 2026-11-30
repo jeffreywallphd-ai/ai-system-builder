@@ -223,3 +223,24 @@ source tag and normalized intent must reach the original plan approval and Save.
 Studio edits replace the complete semantic definition; derived edits replace
 the complete semantic patch. Original files and overlays remain intact.
 Captured ports, passive inputs and final permission checks govern both hosts.
+
+## Exact review and publication preparation
+
+`PrepareHeadlessAssetDraftTransitionUseCase` prepares the original Studio/derived
+review or publication transition. The closed input carries only an existing ID,
+expected revision, current host/workspace, retry nonce and optional source tag.
+It accepts no source files, actor, trust, publication result or library command.
+
+Preparation captures original read methods and authority before waits, checks
+original Asset read/write scope, and samples current records twice. A separate
+operation-domain fingerprint binds the full private draft/review, existing exact
+definition body and selected eligible pinned-base metadata. Studio review keeps
+its original definition-collision rule; publication requires the original
+reviewed record and snapshot. Closed/missing/stale/revoked states refuse.
+
+Only caller intent and finite target/source references leave the compiler.
+`effects: none`, `approval: required`, `reviewValidation: not-checked` and
+`executionReadiness: not-checked` remain explicit. The compiler materializes no
+snapshot and publishes nothing. The original consent/effect owner must reprepare
+inside its transaction and verify source before any separately approved change.
+User Library promotion and executable admission retain their own original owners.

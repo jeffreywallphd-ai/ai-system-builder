@@ -138,3 +138,4 @@ export * from "./headless-asset-plan-change";
 export * from "./headless-asset-plan-inputs";
 export * from "./headless-asset-draft-change";
 export * from "./headless-asset-draft-inputs";
+export * from "./headless-asset-draft-transition";

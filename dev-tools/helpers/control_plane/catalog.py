@@ -2493,7 +2493,53 @@ ASSET_DRAFT_PUBLIC_COVERAGE = (
 ASSET_DRAFT_PUBLIC_CODE = tuple(path for path in ASSET_DRAFT_PUBLIC_SCOPE if path.endswith((".ts", ".tsx")) and "/tests/" not in path)
 ASSET_DRAFT_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_PUBLIC_SCOPE + ASSET_DRAFT_CHANGE_REQUIRED + ASSET_PLAN_PUBLIC_REQUIRED))
 
+ASSET_DRAFT_TRANSITION_SCOPE = (
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-fixture.ts',
+    'modules/application/use-cases/asset/README.md',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/context/packs/asset-authoring.pack.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py',
+    'docs/operations/roadmap-supporting-work.json',
+    'docs/operations/roadmap-supporting-work/links-0013.json',
+    'docs/operations/roadmap-user-support-descriptions.json',
+)
+ASSET_DRAFT_TRANSITION_CODE = (
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
+)
+ASSET_DRAFT_TRANSITION_TESTS = (
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-transition.unit.test.ts',
+)
+ASSET_DRAFT_TRANSITION_COVERAGE = (
+    'modules/contracts/headless/headless-asset-draft-transition.ts',
+    'modules/application/use-cases/asset/headless-asset-draft-transition.use-case.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition.unit.test.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-draft-transition.unit.test.ts',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py',
+)
+ASSET_DRAFT_TRANSITION_ROUTING = 'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py'
+ASSET_DRAFT_TRANSITION_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_TRANSITION_SCOPE + ASSET_DRAFT_CHANGE_REQUIRED + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-draft-transition-unit": {
+        "sources": ASSET_DRAFT_TRANSITION_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_DRAFT_TRANSITION_TESTS), "timeout": 120,
+    },
+    "headless-asset-draft-transition-types": {
+        "companion_to": "headless-asset-draft-transition-unit", "sources": ASSET_DRAFT_TRANSITION_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            *ASSET_DRAFT_TRANSITION_CODE, *ASSET_DRAFT_TRANSITION_TESTS), "timeout": 180,
+    },
     "headless-asset-draft-public-unit": {
         "sources": ASSET_DRAFT_PUBLIC_COVERAGE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_DRAFT_PUBLIC_TESTS), "timeout": 180,
@@ -7326,6 +7372,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (contract_family_available and set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
             CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,))):
         required.add("contract-family-surface-unit")
+    asset_draft_transition_available = bool(set(paths).intersection(ASSET_DRAFT_TRANSITION_COVERAGE)) and all(
+        _automatic_files_available(root, {"automatic_required_files": ASSET_DRAFT_TRANSITION_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_DRAFT_TRANSITION_REQUIRED), 16))
+    if asset_draft_transition_available:
+        required.update(("headless-asset-draft-transition-unit", "headless-asset-draft-transition-types",
+            "headless-asset-draft-change-unit", "headless-asset-draft-change-types", "contract-family-surface-unit"))
     asset_draft_public_available = bool(set(paths).intersection(ASSET_DRAFT_PUBLIC_COVERAGE)) and all(
         _automatic_files_available(root, {"automatic_required_files": ASSET_DRAFT_PUBLIC_REQUIRED[index:index+16]})
         for index in range(0, len(ASSET_DRAFT_PUBLIC_REQUIRED), 16))
@@ -8476,6 +8528,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_plan_public.", "-k", "test_control_plane_headless_asset_plan_inputs.",
                 "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_contract_family_compatibility.",
                 "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_DRAFT_TRANSITION_SCOPE) and asset_draft_transition_available
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_DRAFT_TRANSITION_ROUTING} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and any(check["id"] == "headless-asset-draft-transition-unit" for check in selected)):
+        # This private metadata boundary retains whole original lifecycle/save
+        # files and contract discipline; it activates no public effect or trial.
+        selected = [check for check in selected if check["id"] not in ("focused-tests", *ASSET_PUBLIC_READS_REDUNDANT) or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_draft_transition.", "-k", "test_control_plane_headless_asset_draft_change.",
+                "-k", "test_control_plane_contract_family_compatibility.", "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

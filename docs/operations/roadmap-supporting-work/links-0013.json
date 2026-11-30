@@ -232,6 +232,46 @@
         "Immutable artifact writes are outside metadata atomicity; uncertain bytes are preserved, with no claim of physical rollback.",
         "Draft Save grants no asset review, publication, trust, runtime or parent qualification."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-custom-draft-public-20261130-r2",
+      "work_criteria": [
+        "finite-public-draft-inputs",
+        "original-public-draft-consent",
+        "original-public-draft-save",
+        "typed-tool-host-ui-parity",
+        "focused-public-regressions-and-security"
+      ],
+      "receipt_digest": "cfd2f5a7fe30550bea648bb604207f70044db2fad147f64bd7ace537b86abbbe",
+      "review_digest": "bf9fa32e042c70bd2dab37c7aff1f207d9fbfb2ad7b2031df2b22fc67191409e",
+      "scope": "Reviewed public four-command declarative draft discovery, preparation, original scoped consent and causal Save across Desktop/Managed Roots, official transports and existing approval UI.",
+      "limitations": [
+        "This controlled feature evidence does not qualify actual packaged applications or PostgreSQL/RLS.",
+        "Draft Save grants no asset review, publication, library promotion, executable trust, runtime or parent qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-custom-draft-public-20261130-r2",
+      "work_criteria": [
+        "finite-public-draft-inputs",
+        "original-public-draft-consent",
+        "original-public-draft-save",
+        "typed-tool-host-ui-parity",
+        "focused-public-regressions-and-security"
+      ],
+      "receipt_digest": "cfd2f5a7fe30550bea648bb604207f70044db2fad147f64bd7ace537b86abbbe",
+      "review_digest": "bf9fa32e042c70bd2dab37c7aff1f207d9fbfb2ad7b2031df2b22fc67191409e",
+      "scope": "Reviewed public four-command declarative draft discovery, preparation, original scoped consent and causal Save across Desktop/Managed Roots, official transports and existing approval UI.",
+      "limitations": [
+        "This controlled feature evidence does not qualify actual packaged applications or PostgreSQL/RLS.",
+        "Draft Save grants no asset review, publication, library promotion, executable trust, runtime or parent qualification."
+      ]
     }
   ]
 }

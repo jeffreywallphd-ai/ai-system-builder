@@ -175,3 +175,15 @@ Use conservative wording in prompts and reviews:
 - The original plan ledger and approved step require current scopes and exact
   source/revision. Draft Save grants no review, publication, trust or execution.
   Actual application journeys and parent qualification remain separate.
+
+## Review and publication preparation context
+
+- `HeadlessAssetDraftTransitionRequest` is a closed private intent for original
+  Studio/derived review or publication, using saved ID and exact revision.
+- The original metadata compiler binds private draft/review/definition and pinned
+  base observations with current permissions and an operation-specific source tag.
+  It returns finite references, no saved content, and no effect or approval.
+- Metadata preparation is not semantic validation or verified byte evidence.
+  Original review/publication, separate consent, owned effects, library promotion
+  and source/code trust keep their own controls. See the canonical authoring
+  architecture and Headless threat model before composing this component.

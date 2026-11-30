@@ -94,5 +94,5 @@ export async function draftFixture(rootDocuments = createInMemoryStructuredDocum
     {kind: "edit-derived", customizationId: "customization.existing" as never, expectedRevision: 1, semanticPatch: {"display-name": "Changed report"}}];
   const request = (change: unknown) => ({version, operation: "assets.change-draft", input: {hostIncarnationId: host, workspaceId, idempotencyKey: key, change}});
   state.permissionCalls = 0;
-  return {compiler, dependencies, state, authority, changes, request, studio, customizations, definitions, targets, createdStudio, createdDerived, bytes, documents, rootDocuments, artifacts, publication, implementations, backingResources, workspaceAccess};
+  return {compiler, dependencies, state, authority, changes, request, studio, customizations, definitions, targets, createdStudio, createdDerived, bytes, documents, rootDocuments, artifacts, publication, implementations, backingResources, workspaceAccess, studioOwner, derivedOwner};
 }

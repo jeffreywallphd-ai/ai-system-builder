@@ -5203,3 +5203,30 @@ code trust, license or execution readiness. Tests cover all four commands, both
 hosts/modes/channels, official SDK/local TLS/routes, rollback and hostile replies.
 Controlled SQLite evidence does not qualify PostgreSQL/RLS or packaged apps.
 Rollback disables new admission and retains history and compatible readers.
+
+### Passive exact draft transitions
+
+Disposition: `security-relevant`. Protect draft semantics, source/overlay and
+review snapshots, exact base/definition metadata and current scoped actor/client
+permissions. Four closed Studio/derived review/publication intents accept only
+saved identity/revision and finite current-host/workspace/retry fields. Source,
+actor, trust, lifecycle outputs and library commands cannot enter this contract.
+Node ingress refuses active/Proxy/accessor values without evaluation; original
+metadata methods and authority are captured before policy waits.
+
+The private compiler repeatedly observes normalized original records and the
+full existing definition body, plus selected exact eligible-base snapshot data.
+It excludes unselected backing-resource fields. A domain- and action-specific
+source tag is comparison data, never authority. Review retains original editable
+states and Studio collision rules; publication requires the original reviewed
+record/snapshot. Missing, closed, wrong-scope, drifted or revoked metadata and
+ended permissions refuse. Replies contain caller intent and finite IDs/hashes,
+not saved semantic/default/source values, actor identity or artifact locators.
+
+Preparation has no write, approval, publication, promotion or runtime capability.
+Metadata checks cannot establish semantic validity, verified source bytes or
+code trust. Original separately approved effect owners must reprepare in their
+owned transaction and verify immutable source. Tests exercise original reviewed
+and published records, zero writes after setup, stale source/review/base/body,
+currentness, passive inputs, malformed scope and non-disclosure. Rollback removes
+additive private admission while preserving all original records and history.

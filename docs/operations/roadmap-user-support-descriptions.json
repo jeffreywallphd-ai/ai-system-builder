@@ -4632,6 +4632,38 @@
           "It does not approve code execution or close the parent roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a58b0f8ea1e06ccc36d492c44506c737e511085b14f053ec555ca7f207113573",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Agents can create and edit Studio and customized asset drafts after your approval.",
+          "The focused chat, app connection and approval-screen tests passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2d404ddc41f8c583188a68f21855d0b2ee4d6e4724a39ad512a5ceff8607322a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Complete desktop/browser journeys and database isolation checks remain separate."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b1f66f002cff2f597369367af16020955143d8f0afa0b3f2841621db65930c1b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saving a draft does not review, publish or copy it to your library.",
+          "It does not approve code execution or close the parent roadmap."
+        ]
+      }
     }
   ]
 }

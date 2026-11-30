@@ -4449,3 +4449,14 @@ belongs only to dedicated sources and tests, not shared host or transport files.
 The bounded known-scope controller selection retains whole related modules.
 Unknown/partial/missing support and explicit generic requests retain conservative
 coverage. No model, download, native or parent qualification is inferred.
+
+## Focused private draft-transition checks
+
+`headless-asset-draft-transition-unit` runs complete private transition contract
+and original-record preparation files. Its strict types and original whole draft,
+lifecycle, private-save and contract-surface consumers stay separate checks.
+Only dedicated new sources/tests claim automatic coverage; the shared family
+barrel and fixture do not. Exact known-scope routing retains whole related
+controller modules. Unknown/partial/missing support and explicit generic requests
+keep conservative coverage. No public effect, model/native trial or parent pass
+is selected by this private boundary.
