@@ -2,6 +2,51 @@
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Nonexecuting composition preview
+
+`PreviewHeadlessAssetCompositionUseCase` is an additive application component.
+Its closed contract is `headless-asset-composition-preview.ts`. It registers no
+public operation, tool or host. Public wiring and application journeys remain
+separate qualification work.
+
+Candidates contain at most 64 version-pinned nodes, 128 placements and 128
+connections. The original System Builder validator checks configuration, ports,
+cardinality, cycles, slots, model bindings and form rules. Defaults stay internal.
+Mixed versions of one definition ID are refused because the original validator
+indexes by ID. Up to four caller-proposed substitutions are checked against the
+whole candidate and never applied. Missing original Model authority remains a
+refusal in the original validator; no model is loaded for this preview.
+Each proposed alternative retains bounded, deduplicated `issueCodes` from its
+whole-candidate result so the caller can correct a rejected choice.
+
+Both definition-read passes request original schema/defaults, ports/slots and
+requirements explicitly. Private AI context, resources and validation output
+stay disabled; no raw examples or values enter preview results. Tests store
+ordinary custom definitions and pass them through both actual read facades.
+The optional Model resolver is captured with its original receiver before any
+await and exposed to the validator through a frozen resolve-only facade.
+Current policy surrounds each actual call and reply. Its host-supplied policy
+must include original Model read permission when bindings are requested; Asset
+read permission grants no Model read or runtime authority. Replies reject
+missing or inconsistent Model ownership and never expose registry records.
+
+Saved-plan previews read the current workspace plan and effective projections,
+then use the original pure compatibility, dependency, selection and readiness
+helpers. They never call `ValidateAssetCompositionPlanUseCase`, which writes
+status and provenance. Saved status and computed status stay distinct. Archived,
+missing, stale, conflicted, disabled or unsupported sources cannot gain runtime
+readiness. Repeated original reads detect changed records.
+
+Both paths require original workspace `asset:read` authority and current tenant,
+actor, workspace, host and request context. Passive input is detached before
+awaits; currentness is checked after permission continuations and before release.
+Output contains exact references, finite codes and safe field IDs, never raw
+messages, selected/default values, author context, source, metadata or locators.
+Every reply states `effects: none` and `executionReadiness: not-checked`.
+Rollback removes this additive component while retaining original validators,
+plans, reads and authorization. Focused unit/type checks cover original rules
+and real Foundation form structure, not public host/MCP or parent qualification.
+
 `ReadHeadlessAssetMetadataUseCase` is a read-only application component. Its
 closed request and result contracts are in
 `modules/contracts/headless/headless-asset-metadata.ts`. This component alone

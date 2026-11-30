@@ -1,5 +1,40 @@
 # Headless System Builder threat model
 
+## Read-only asset composition preview
+
+The additive preview component consumes a bounded version-pinned candidate or
+a current workspace plan and original effective projections. It exposes no
+public route itself. Original workspace access and current principal,
+organization, workspace, host and request fences guard reads and async
+handoffs. Original registry, plan, projection and access methods retain their
+receivers. The headed installer, global fallback and write-capable saved-plan
+validator are outside this boundary.
+
+Lower-trust candidates and stored records can contain active objects, unsafe
+values, malformed edges, stale references or hostile text. Node ingress rejects
+proxies/accessors before portable reflection. Passive bounds, exact versions,
+repeated original reads, original revision/slot/form/port and pure planning
+validators, strict context checks and finite output prevent stale release and
+overread. Defaults stay internal. Original validation fields are explicitly
+requested on both read passes; private context/resource options stay disabled.
+The preview does not project author context or examples. Output contains codes
+and safe field IDs, never raw messages,
+configuration values, provenance/source payloads, locators or exceptions.
+
+No persistence, installation, activation, provider, worker, task or runtime
+capability is accepted. Substitutions are checked only; saved status/provenance
+stay intact. Planning validity grants no execution, trust, release or publication
+authority. Original Model authority remains necessary in the shared validator.
+Its exact resolver and receiver are captured before awaits behind a frozen
+resolve-only facade. Scope policy guards every actual metadata call and reply;
+the host must retain original Model read authority for requested bindings.
+Invalid or mismatched records fail closed. Substitution replies preserve only
+bounded, deduplicated known diagnostic codes for the exact proposed reference.
+Public wiring and application qualification remain pending their own work.
+Focused tests cover multi-asset planning, real Foundation form containment,
+queued withdrawal, changed records, foreign context, unsafe input/replies and
+zero writes. Rollback removes only this additive component.
+
 ## Paused controller diagnostic
 
 Disposition: `security-relevant`. The developer-only entry uses the exact pinned

@@ -1,3 +1,19 @@
+## Focused Headless composition preview checks
+
+`headless-asset-composition-preview-unit` runs the complete new contract and
+application preview files plus the original Asset validator, saved-plan
+validation, projection contracts and composition contracts. It exercises
+synthetic multi-asset workflows, current Foundation form structure, proposed
+substitutions, original dependency/port/configuration rules and zero-write plan
+analysis. Actual persisted custom definitions pass through both original read
+facades, and inert original Model metadata resolution covers capture, scoped
+withdrawal and result ownership. No model is loaded. Its strict type companion
+covers both new Source owners and tests.
+The exact known scope runs related controller/fallback suites; unknown, missing
+or explicitly requested generic impact retains conservative coverage. No model,
+provider, physical runtime or full-system suite runs. Public tools, application
+journeys, task completion and parent qualification remain separate.
+
 ## Focused Headless asset metadata checks
 
 `headless-asset-public-reads-unit` and its Root/MCP strict type companions cover

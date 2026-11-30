@@ -1869,7 +1869,39 @@ ASSET_PUBLIC_READS_REDUNDANT = (
     "headless-desktop-read-provider",
 )
 
+ASSET_COMPOSITION_PREVIEW_CODE = (
+    "modules/contracts/headless/headless-asset-composition-preview.ts",
+    "modules/application/use-cases/asset/headless-asset-composition-preview.use-case.ts",
+)
+ASSET_COMPOSITION_PREVIEW_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-composition-preview.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-composition-preview.unit.test.ts",
+    "modules/application/use-cases/asset-composition/tests/asset-composition-validation.use-case.unit.test.ts",
+    "modules/application/services/asset/tests/asset-validation.service.unit.test.ts",
+    "modules/contracts/effective-asset-projections/tests/effective-asset-projections-contracts.unit.test.ts",
+    "modules/contracts/asset-composition/tests/asset-composition-contracts.unit.test.ts",
+)
+ASSET_COMPOSITION_PREVIEW_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_composition_preview.py"
+ASSET_COMPOSITION_PREVIEW_SCOPE = ASSET_COMPOSITION_PREVIEW_CODE + ASSET_COMPOSITION_PREVIEW_TESTS[:2] + (
+    "modules/application/use-cases/asset/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md", "dev-tools/helpers/control_plane/catalog.py", ASSET_COMPOSITION_PREVIEW_ROUTING,
+)
+ASSET_COMPOSITION_PREVIEW_REQUIRED = ASSET_COMPOSITION_PREVIEW_SCOPE + ASSET_COMPOSITION_PREVIEW_TESTS[2:] + (
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-composition-preview-unit": {
+        "automatic_sources": ASSET_COMPOSITION_PREVIEW_CODE + ASSET_COMPOSITION_PREVIEW_TESTS[:2],
+        "automatic_required_files": ASSET_COMPOSITION_PREVIEW_REQUIRED, "sources": ASSET_COMPOSITION_PREVIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_COMPOSITION_PREVIEW_TESTS), "timeout": 180,
+    },
+    "headless-asset-composition-preview-types": {
+        "companion_to": "headless-asset-composition-preview-unit", "sources": ASSET_COMPOSITION_PREVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            *ASSET_COMPOSITION_PREVIEW_CODE, *ASSET_COMPOSITION_PREVIEW_TESTS[:2]), "timeout": 180,
+    },
     "headless-asset-public-reads-unit": {
         "sources": ASSET_PUBLIC_READS_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PUBLIC_READS_TESTS),
@@ -7495,6 +7527,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_headless_asset_public_reads.", "-k", "test_control_plane_headless_asset_metadata.",
                 "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_COMPOSITION_PREVIEW_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_COMPOSITION_PREVIEW_ROUTING} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and any(check["id"] == "headless-asset-composition-preview-unit" for check in selected)
+            and _automatic_files_available(root, {"automatic_required_files": ASSET_COMPOSITION_PREVIEW_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_composition_preview.", "-k", "test_control_plane_headless_asset_metadata.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value
