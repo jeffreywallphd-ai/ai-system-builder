@@ -135,6 +135,14 @@ SOURCE_BOUND_FIXTURE_SCOPE = STANDARD_RUNNER_SOURCES + (
 SOURCE_BOUND_FIXTURE_REQUIRED = tuple(dict.fromkeys(SOURCE_BOUND_FIXTURE_SCOPE + SOURCE_BOUND_FIXTURE_TESTS + (
     "dev-tools/helpers/tests/test_control_plane_focused.py",
 )))
+CONTROLLER_ENVIRONMENT_SCOPE = (
+    "dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+    "dev-tools/scripts/testing/control-plane-test-environment.mjs",
+    "dev-tools/scripts/testing/control-plane-test-environment.unit.test.mjs",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_controller_environment.py",
+    "dev-tools/README.md",
+)
 ASSET_BROWSER_SOURCES = (
     "dev-tools/scripts/qualification/visual-composer/e2e/thin-client-visual-composer.e2e.spec.ts",
     "dev-tools/scripts/qualification/tests/functionality-qualification.unit.test.mjs",
@@ -2150,6 +2158,11 @@ ASSET_PLAN_INPUTS_PUBLIC_ROUTING = "dev-tools/helpers/tests/test_control_plane_h
 ASSET_PLAN_INPUTS_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_INPUTS_PUBLIC_SCOPE + ASSET_PLAN_EXECUTION_REQUIRED + ASSET_PREVIEW_PUBLIC_REQUIRED + ASSET_PLAN_INPUTS_PUBLIC_TESTS + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
 
 PUBLISHED_FORM_CHECKS = {
+    "controller-environment-unit": {
+        "sources": CONTROLLER_ENVIRONMENT_SCOPE,
+        "command": ("--test", "--", CONTROLLER_ENVIRONMENT_SCOPE[2]),
+        "timeout": 120,
+    },
     "headless-asset-plan-inputs-public-unit": {
         "sources": ASSET_PLAN_INPUTS_PUBLIC_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_INPUTS_PUBLIC_TESTS), "timeout": 180,
@@ -6891,6 +6904,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for index in range(0, len(ASSET_PLAN_EXECUTION_REQUIRED), 16))
     if set(paths).intersection(ASSET_PLAN_EXECUTION_CODE + ASSET_PLAN_EXECUTION_TESTS[:3]) and asset_plan_execution_available:
         required.update(("headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit"))
+    controller_environment_required = CONTROLLER_ENVIRONMENT_SCOPE + CHECKPOINT_COPY_REQUIRED + (
+        "dev-tools/helpers/tests/test_control_plane_checkpoint_copy.py", "dev-tools/helpers/tests/test_control_plane_focused.py",
+    )
+    controller_environment_available = all(_automatic_files_available(root, {"automatic_required_files":
+        controller_environment_required[index:index+16]})
+        for index in range(0, len(controller_environment_required), 16))
+    if (controller_environment_available and set(paths).intersection(CONTROLLER_ENVIRONMENT_SCOPE[:3] +
+            (CONTROLLER_ENVIRONMENT_SCOPE[4],))):
+        required.update(("controller-environment-unit", "scoped-roadmaps-view"))
     source_bound_fixture_available = all(_automatic_files_available(root, {"automatic_required_files":
         SOURCE_BOUND_FIXTURE_REQUIRED[index:index+16]})
         for index in range(0, len(SOURCE_BOUND_FIXTURE_REQUIRED), 16))
@@ -6984,6 +7006,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         refuse("verification.unclassified-impact", "Every changed path must have a tracked verification rule.", "Add a bounded catalog rule and a regression test for the uncovered impact.")
     selected = [c for c in checks if c["id"] in required or any(c["id"] in matches for matches in covered.values())]
     selected_ids = {c["id"] for c in selected}
+    if ("controller-environment-unit" in selected_ids and paths
+            and set(paths) <= set(CONTROLLER_ENVIRONMENT_SCOPE)
+            and not {"focused-tests", "control-plane"}.intersection(explicit_required)
+            and controller_environment_available):
+        selected = [check for check in selected if check["id"] != "focused-tests"
+            and not (check["id"] == "review-site" and "review-site" not in explicit_required
+                     and "scoped-roadmaps-view" in selected_ids)]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_controller_environment.", "-k", "test_control_plane_focused."]
     if ("original-source-fixture-unit" in selected_ids and paths
             and set(paths) <= set(SOURCE_BOUND_FIXTURE_SCOPE)
             and not {"focused-tests", "control-plane"}.intersection(explicit_required)

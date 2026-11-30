@@ -6,13 +6,14 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import { JSDOM } from "jsdom";
+import { createControlPlaneTestEnvironment } from "./control-plane-test-environment.mjs";
 
 test("contributor control plane passes focused behavioral qualification", () => {
   const temporary = path.resolve(".local-codex/t");
   mkdirSync(temporary, { recursive: true });
   const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
   const result = spawnSync(python, ["-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"], {
-    encoding: "utf8", env: { ...process.env, TEMP: temporary, TMP: temporary }, timeout: 600000,
+    encoding: "utf8", env: createControlPlaneTestEnvironment(process.env, temporary), timeout: 600000,
   });
   assert.equal(result.status, 0, `Contributor qualification failed.\n${result.stdout}\n${result.stderr}`);
 });
@@ -1291,11 +1292,16 @@ print(json.dumps({"controller": limits["control-plane"], "outer": limits["review
   const expectedArgs = ["-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"];
   function exercise(elapsedMilliseconds) {
     const calls = [], folders = [];
+    const callerEnvironment = Object.freeze({ PYTHON: "fixed-python", NODE_TEST_CONTEXT: "child-v8", KEEP_SETTING: "kept" });
     const sandbox = {
-      assert, path, process: { env: { PYTHON: "fixed-python" }, platform: "win32" },
+      assert, path, process: { env: callerEnvironment, platform: "win32" },
+      createControlPlaneTestEnvironment,
       mkdirSync: (folder, options) => folders.push([folder, options.recursive]),
       spawnSync: (command, args, options) => {
         assert(Number.isSafeInteger(options.timeout) && options.timeout > 0);
+        assert.equal(Object.hasOwn(options.env, "NODE_TEST_CONTEXT"), false);
+        assert.equal(options.env.KEEP_SETTING, "kept");
+        assert.equal(callerEnvironment.NODE_TEST_CONTEXT, "child-v8");
         calls.push({ command, args, timeout: options.timeout, temporary: options.env.TEMP, tmp: options.env.TMP });
         return { status: elapsedMilliseconds <= options.timeout ? 0 : null, stdout: "", stderr: "synthetic bounded timeout" };
       },

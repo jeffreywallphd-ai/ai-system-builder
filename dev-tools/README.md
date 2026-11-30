@@ -30,6 +30,17 @@ and Context fixture assertions with the real lane's Node options. Native effects
 retain their existing explicit opt-in. Full-suite and controller limits stay the
 same; unavailable or unknown impact retains generic verification.
 
+The Node control-plane wrapper removes the internal `NODE_TEST_CONTEXT` marker
+before it starts Python. Otherwise, Python's nested Node regression commands can
+skip their tests. Its pure environment helper preserves other fields and the
+existing temporary directory. `controller-environment-unit` proves real nested
+test execution with the original filesystem-copy regressions and checks the
+environment copy. Related DOM and routing checks remain. The whole controller,
+all original cases and its 600-second limit remain required in final testing.
+Only this exact helper scope uses the full existing DOM check without its
+duplicate whole-controller wrapper during feature work. An explicit `review-site`
+check, unknown impact or missing support retains the original wrapper.
+
 ## Training package input bytes
 
 The generated-Tiny training fixture captures the original private local training
