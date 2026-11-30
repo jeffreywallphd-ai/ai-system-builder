@@ -77,6 +77,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
   readonly allowModelDownloadReview?: boolean;
   readonly allowModelReferenceSaveReview?: boolean;
   readonly allowModelTrainingReview?: boolean;
+  readonly allowAssetPlanChanges?: boolean;
   readonly trainingResourcePolicy?: HeadlessTrainingResourcePolicy;
   readonly reviewTrainingSaveCandidate?: HeadlessTrainingSaveOriginalReviewer;
   readonly now?: () => number;
@@ -91,7 +92,8 @@ export function composeManagedHeadlessPlanApprovals(options: {
   const allowModelTraining = options.allowModelTrainingReview === true && stableReads !== undefined && originalTrainingContext !== undefined;
   const reviewTrainingSaveCandidate = stableReads && originalTrainingContext
     ? captureHeadlessTrainingMethod<HeadlessTrainingSaveOriginalReviewer>(options, "reviewTrainingSaveCandidate") : undefined;
-  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave;
+  const allowAssetPlanChanges = options.allowAssetPlanChanges === true && stableReads !== undefined && originalTrainingContext !== undefined;
+  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave || allowAssetPlanChanges;
   const contexts = strictCapture ? Object.freeze({getCurrentOrganizationContext: originalTrainingContext!}) : configuredContexts;
   const placement = strictCapture ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const allowLocalFileSave = options.allowLocalFileSave === true && stableReads !== undefined;
@@ -298,7 +300,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
       await prepareSave(active, true);
       const store = createStructuredHeadlessStoredPlanReviewRepository(platform, async (owner, actual, action) =>
         exact(actual) && action === "read" && await authorize(owner, identity, workspaceId, active) &&
-        await trainingPolicy(owner, active, true), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave);
+        await trainingPolicy(owner, active, true), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave, allowAssetPlanChanges);
       try {
         const outcome = await store.read({target, isCurrent:active});
         if (!outcome.ok || !active()) return forbidden;
@@ -308,7 +310,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
         const ready = readDesktopPlanApprovalView({selection, viewId:view.viewId, preview:outcome.snapshot.preview, state:summary.value},
           selection, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave,
             allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave,
-            allowModelTraining, allowModelTrainingSave: allowTrainingSave });
+            allowModelTraining, allowModelTrainingSave: allowTrainingSave, allowAssetPlanChanges });
         if (!ready || createHash("sha256").update(JSON.stringify(ready.preview), "utf8").digest("hex") !== selection.fingerprint)
           return unconfirmed;
         const fileSave = ready.preview.steps.some(step => step.operation === "data.save-local-source" || step.operation === "data.save-provider-source" ||
@@ -356,7 +358,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
       ...(view.writesModel ? ["model:read", "model:write"] as const : []), ...(view.training || view.trainingSave ? HEADLESS_TRAINING_REVIEW_SCOPES : [])];
     const store = createStructuredHeadlessStoredPlanReviewRepository(platform, async (owner, actual, action) =>
       exact(actual) && action === "decide" && await authorize(owner, identity, workspaceId, active, requiredScopes) &&
-      await trainingPolicy(owner, active, freshTrainingMetadata), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave);
+      await trainingPolicy(owner, active, freshTrainingMetadata), now, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowTrainingSave, allowAssetPlanChanges);
     try {
       const outcome = await new HeadlessBuildPlanReviewUseCase(store, now).decide({
         fingerprint:selection.fingerprint, expectedRevision:request.decision.expectedRevision, decision:request.decision.decision,

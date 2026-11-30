@@ -5,7 +5,7 @@ import type {
 } from "../../../contracts/headless";
 import type { WorkspaceId } from "../../../contracts/workspace";
 import { ModalDialog } from "../components/ModalDialog";
-import type {HeadlessModelTrainingSettings} from "../../../contracts/headless";
+import type {HeadlessModelTrainingSettings, HeadlessAssetPlanChange} from "../../../contracts/headless";
 
 
 type Screen =
@@ -204,6 +204,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const modelSaving = view.preview.steps.some(step => step.operation === "models.save-download");
   const modelTraining = view.preview.steps.some(step => step.operation === "models.train");
   const trainedModelSaving = view.preview.steps.some(step => step.operation === "models.save-training");
+  const assetPlanChanges = view.preview.steps.some(step => step.operation === "assets.change-plan");
   const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
     : { kind: "approve", mode, step: state.approvedSteps + 1 } as const;
@@ -211,6 +212,11 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
       <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      {assetPlanChanges ? <>
+        <li>Read the selected assets and saved composition plan in this workspace. Save only the listed plan changes.</li>
+        <li>Recheck your permissions and the exact source before each new save. Repeating a saved change returns its existing result.</li>
+        <li>Validation checks the plan structure. Building, running, publishing and changing asset definitions need separate permission.</li>
+      </> : null}
       {view.preview.steps.some(step => step.operation === "data.save-local-source" || step.operation === "data.save-provider-source") ? (
         <li>Save the listed files in this workspace’s Data area.</li>
       ) : null}
@@ -282,7 +288,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
     </time>.</p>
     <ol aria-label="Requested changes">
       {view.preview.steps.map((step, index) => <li key={step.input.idempotencyKey}>
-        {step.operation === "models.save-training" ? <>
+        {step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.save-training" ? <>
           <strong>Save reviewed trained model: {step.input.name}</strong>
           <div style={{overflowWrap: "anywhere"}}>Original training task: <code>{step.input.taskId}</code></div>
           <div style={{overflowWrap: "anywhere"}}>Candidate fingerprint: <code>{step.input.candidateDigest}</code></div>
@@ -424,6 +430,36 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
       Withdraw approval
     </button> : null}
     <button type="button" disabled={busy} onClick={onBack}>Back to requests</button>
+  </>;
+}
+
+function AssetPlanChangeSummary({change}: {change: HeadlessAssetPlanChange}) {
+  const title = change.kind === "create" ? "Create an asset composition plan" : change.kind === "build" ? "Create a plan with the listed assets and connections"
+    : change.kind === "rename" ? "Update the plan name and description" : change.kind === "select-projection" ? "Add an asset to the plan"
+    : change.kind === "remove-projection" ? "Remove an asset from the plan" : change.kind === "set-role" ? "Change an asset’s role in the plan"
+    : change.kind === "connect" ? "Connect two assets in the plan" : change.kind === "disconnect" ? "Remove a connection from the plan"
+    : "Validate the saved plan and save its planning status";
+  return <>
+    <strong>{title}</strong>
+    {"planId" in change ? <div>Saved plan: {change.planId}</div> : null}
+    {"name" in change ? <div>Name: {change.name}</div> : null}
+    {"description" in change && change.description !== undefined ? <div>Description: {change.description || "Empty"}</div> : null}
+    {"projectionId" in change ? <div>Asset projection: {change.projectionId}</div> : null}
+    {change.kind === "remove-projection" ? <div>Remove its connections in separate changes first. Connected assets cannot be removed.</div> : null}
+    {"role" in change ? <div>Plan role: {change.role ?? "Default role"}</div> : null}
+    {"label" in change && change.label !== undefined ? <div>Plan label: {change.label}</div> : null}
+    {change.kind === "set-role" ? <div>Plan element: {change.nodeId}</div> : null}
+    {change.kind === "connect" ? <div>From {change.sourceNodeId} to {change.targetNodeId}. Relationship: {change.relationshipKind}.</div> : null}
+    {change.kind === "disconnect" ? <div>Connection: {change.relationshipId}</div> : null}
+    {change.kind === "build" ? <>
+      <ul aria-label="Assets in the new plan">{change.assets.map(asset => <li key={asset.projectionId}>
+        {asset.projectionId}. Role: {asset.role ?? "Default role"}.{asset.label !== undefined ? ` Label: ${asset.label}.` : ""}
+      </li>)}</ul>
+      {change.connections.length ? <ul aria-label="Connections in the new plan">{change.connections.map(edge => <li
+        key={edge.sourceProjectionId + ":" + edge.targetProjectionId + ":" + edge.relationshipKind}>
+        From {edge.sourceProjectionId} to {edge.targetProjectionId}. Relationship: {edge.relationshipKind}.
+      </li>)}</ul> : <div>No connections requested.</div>}
+    </> : null}
   </>;
 }
 

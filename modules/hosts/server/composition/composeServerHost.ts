@@ -686,6 +686,7 @@ export interface ServerHostComposition {
     readonly planReview?: ReturnType<typeof composeManagedHeadlessPlanReview> & {
       readonly allowModelDownload?: true; readonly allowModelReferenceSave?: true;
       readonly allowModelTraining?: true; readonly allowModelTrainingSave?: true;
+      readonly allowAssetPlanChanges?: boolean;
     };
   } | undefined;
   closeRuntimeDatabases: () => Promise<void>;
@@ -1808,6 +1809,7 @@ export function composeServerHost(
           ? ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) : undefined;
         const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
+            allowAssetPlanChanges: true,
             placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
             enableFilePreview: Boolean(ingestionTasks && options.managedHeadlessAgent.browserObservationAuthorizer),
             finalizeApprovedLocalFile: localFileSave, finalizeApprovedProviderFile: providerFileSave,
@@ -1958,6 +1960,7 @@ export function composeServerHost(
             allowContextRagGeneration: Boolean(managedDocuments.publishWithStableReads),
             allowContextResultSave: Boolean(managedDocuments.publishWithStableReads),
             allowContextQuery: Boolean(managedDocuments.publishWithStableReads),
+            allowAssetPlanChanges: originalPlanReview?.allowAssetPlanChanges === true,
             allowModelDownloadReview: options.managedHeadlessAgent.modelSourceRead === true,
             allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
             ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,

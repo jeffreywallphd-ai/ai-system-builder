@@ -4362,6 +4362,42 @@
           "The remaining tasks and final roadmap checks stay pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8fb2b31de5de21e8106dc28e77a8747e7230d136f1b02c83cbcac38d5624a87f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reviewed tools find safe plan and asset references and prepare an exact change.",
+          "They check permissions and source data.",
+          "Preparation saves nothing."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b018052ed1c75c45eee84fcc381f314fb3e733e9ebb12c39edd6fd701ab08d73",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record covers the reviewed input and preparation tools.",
+          "Approval and save need separate checks.",
+          "It does not close the task, application tests or increment."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2951200d0a80398a5efa211d43c671723baaf0cae97e816e2443c4f1c681732f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record grants no permission to create drafts, publish assets, run code or use providers or models.",
+          "It grants no window control.",
+          "The remaining tasks and final roadmap checks stay pending."
+        ]
+      }
     }
   ]
 }

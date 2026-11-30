@@ -44,7 +44,10 @@ test("portable asset guidance uses bounded workspace reads without implying inst
     "same repository revision", "whole-host qualification", "assets.preview-composition", "composition-preview",
     "8 KiB", "64 nodes", "four proposed substitutions", "Model read permission", "issueCodes", "effects: none", "canceled preview",
     "assets.plan-inputs", "assets.prepare-plan-change", "registered client", "query kind and limit", "source fingerprint",
-    "saves no record", "grants no approval", "Public saved-plan approval and execution wiring remain pending"])
+    "saves no record", "grants no approval", "aisb_preview_build_plan", "aisb_request_build_plan_approval",
+    "aisb_build_plan_approval_status", "aisb_run_approved_build_step", "eight changes", "one change per existing plan",
+    "app popup", "authenticated chat", "whole plan or each change", "Revocation denies replay", "new preparation and approval",
+    "Disconnect an asset's connections", "status, provenance or whole records"])
     assert.ok(guide.includes(text), `Missing portable Asset boundary: ${text}`);
 });
 

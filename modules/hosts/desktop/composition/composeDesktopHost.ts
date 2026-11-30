@@ -2523,6 +2523,7 @@ export function composeDesktopHost(
               if (headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
               return composeDesktopHeadlessPlanReview({
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
+                allowAssetPlanChanges: true,
                 getModelSourcePreview: getHeadlessModelSource,
                 ...(resources ? {trainingResourcePolicy: resources.policy, getModelTrainingInputs: getTrainingInputs,
                   getModelTrainingStart: resolveTrainingStart,
@@ -2560,6 +2561,7 @@ export function composeDesktopHost(
             const headlessPlanReview = planReviewOwner ? {
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
               allowModelTraining: true, allowModelTrainingSave: true,
+              allowAssetPlanChanges: true,
               allowLocalFileSave: true as const, allowProviderFileSave: true as const,
               allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
               allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
@@ -2610,6 +2612,7 @@ export function composeDesktopHost(
                 if (headlessReadAdmissionClosed || !headlessConnection) throw new Error("Headless approval host is unavailable.");
                 return composeDesktopHeadlessPlanApprovals({...planReviewOwner,
                   capturePlanReviewClients: headlessConnection.capturePlanReviewClients,
+                  allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
                   ...(resources ? {allowModelTrainingReview: true, trainingResourcePolicy: resources.policy,
                     reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate} : {})});

@@ -265,7 +265,7 @@ fence inside the same transaction. Metadata cannot independently prove copied
 bytes, IO closure, runtime readiness, quality, rights or protected storage. These
 private helpers activate no product route or Root and grant no parent pass.
 
-## Private asset plan approval and causal saves
+## Original asset plan approval and causal saves
 
 Asset changes use the existing immutable plan-review ledger and decision modes.
 An additive v16 preview carries exact change data and expected source tags.
@@ -274,7 +274,8 @@ ledger transaction; stored reads require their own explicit capability. Existing
 record versions and public defaults remain unchanged. All legacy step wrappers
 discard the asset owner and refuse asset-containing plans.
 
-`prepareStructuredHeadlessPlanStepWithAssetPlans` is a private opt-in. It checks
+`prepareStructuredHeadlessPlanStepWithAssetPlans` is an explicit original-owner
+opt-in used by configured Headless Roots. It checks
 original approval revision, host, actor, client, tenant, workspace, deadline,
 predecessor receipts and live permission in the owning transaction. Fresh changes
 recompile original metadata. Confirmed replay checks current approval first and

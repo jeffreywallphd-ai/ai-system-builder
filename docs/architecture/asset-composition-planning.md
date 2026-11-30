@@ -337,9 +337,11 @@ contract; clients cannot replace status, provenance or whole records. Independen
 changes to the same plan need a fresh source snapshot and approval.
 
 The original permission and approval owners govern both proposal and execution.
-Both existing approval channels/modes retain their contracts. Public hosts, tools
-and approval presentation stay disabled until their own qualification. Rollback
-can remove the private activation while preserving saved plans, generic proposal
+Both existing approval channels/modes retain their contracts. Configured public
+hosts use those same approval and step owners; unconfigured library compositions
+remain disabled. Popup and authenticated chat disclose exact changes and Asset
+read/write permissions. A static build is a metadata plan save, not runtime
+execution. Rollback can remove the additive activation while preserving saved plans, generic proposal
 history and receipts; it must never delete history or relax existing controls.
 
 ## Public read-only plan preparation

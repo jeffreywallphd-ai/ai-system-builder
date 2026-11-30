@@ -4368,3 +4368,27 @@ Reviewed private saved-plan execution is displayed as exact local support with
 its actual receipt/review and plain scope limits. Public input/preparation checks
 do not complete public approval/save activation or qualify the whole task,
 increment or roadmap.
+
+### Public asset-plan approval and save feature checks
+
+The public approval profile runs complete contract, original-owner, official SDK,
+popup/chat, IPC and browser-consent client files. Its consumer profile keeps the
+original Context, Model, Dataset, connection and Managed route regressions. Strict
+production/test checks for Desktop and server, the server build and thin-client
+type/build checks remain selected. The browser-consent client uses the existing
+exact Vitest adapter; Node test files keep their original runner. The finite
+controller closure requires every declared
+support file in bounded batches. Missing support, unknown or partial scope and
+explicit generic/runtime requests keep their conservative fallback.
+
+The new public profiles claim automatic ownership only of their dedicated test
+and routing files. Related checks do not by themselves replace coverage of shared
+host roots or transports. Only the exact complete-source guard can remove that
+overlap. The separate whole-controller qualification owns older profile coverage
+defects; this feature does not claim to resolve them.
+
+These tests exercise original approval, save, replay and revocation, plus finite
+asset read replies at the actual Managed route. Controlled SQLite and metadata
+fixtures grant no PostgreSQL/RLS, packaged-app, model or full-system pass. Complete
+only the exact reviewed task outcome; actual Desktop/Managed application journeys,
+custom-asset trust/publication and parent/final qualification stay separate.

@@ -5,14 +5,15 @@ import {createLocalEffectiveAssetProjectionRepositoryAdapter} from "../../../ada
 import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
 import type {AssetPlanChangeEffect, OwnedAssetPlanChanges} from "../../../adapters/persistence/system-builder/createStructuredHeadlessAssetPlanChangeStore";
 import type {AssetPlanChangeReviewOptions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
+import type {prepareStructuredHeadlessPlanStepWithAssetPlans} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import type {HeadlessPlanReviewTarget} from "../../../application/ports/system-builder/headless-build-plan-review.port";
 import {PrepareHeadlessAssetPlanChangeUseCase, UpdateHeadlessCompositionNodeRoleUseCase} from "../../../application/use-cases/asset/headless-asset-plan-change.use-case";
 import {WorkspaceAssetAccessService} from "../../../application/services/asset/workspace-asset-access.service";
 import {CreateAssetCompositionPlanUseCase, UpdateAssetCompositionPlanUseCase, AddProjectionToCompositionPlanUseCase,
   RemoveProjectionFromCompositionPlanUseCase, ConnectCompositionNodesUseCase, DisconnectCompositionNodesUseCase,
   ValidateAssetCompositionPlanUseCase} from "../../../application/use-cases/asset-composition";
-import {headlessAssetPlanChangeTarget, readHeadlessSavedAssetPlanReference,
-  type HeadlessAssetPlanChangeRequest} from "../../../contracts/headless";
+import {headlessAssetPlanChangeTarget, readHeadlessSavedAssetPlanReference, readHeadlessPlanStepResult,
+  type HeadlessAssetPlanChangeRequest, type HeadlessPlanStepRequest} from "../../../contracts/headless";
 import {normalizeAssetCompositionPlan, type AssetCompositionPlan, type AssetCompositionNodeId} from "../../../contracts/asset-composition";
 
 /** Trusted policy runs through the same owner as original metadata commands.
@@ -113,4 +114,29 @@ export function createOwnedAssetPlanReviewValidation(changes: OwnedAssetPlanChan
     }
     return true;
   };
+}
+
+type PreparedAssetStep = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStepWithAssetPlans>>>, {kind: "asset-plan"}>;
+/** Only the original prepared transaction can write. This helper projects its
+ * finite confirmed result and retains the original publication fence. */
+export async function runPreparedHeadlessAssetPlanChange(options: {
+  readonly prepared: PreparedAssetStep; readonly request: HeadlessPlanStepRequest;
+  readonly canUse: () => Promise<boolean>;
+}) {
+  const {prepared, request, canUse} = options;
+  const forbidden = {result: {ok: false, code: "headless.forbidden"}} as const;
+  if (!prepared.isCurrent() || !await canUse() || !prepared.isCurrent()) return forbidden;
+  const outcome = await prepared.run();
+  if (!prepared.isCurrent() || !await canUse() || !prepared.isCurrent()) return forbidden;
+  if (outcome.kind !== "committed" && outcome.kind !== "replayed") {
+    const code = outcome.kind === "denied" ? "headless.forbidden" : outcome.kind === "stale" ? "headless.stale-revision"
+      : outcome.kind === "capacity" ? "headless.operation-capacity" : outcome.kind === "key-expired" ? "headless.idempotency-expired"
+      : "headless.operation-unconfirmed";
+    return {result: {ok: false, code}} as const;
+  }
+  const {fingerprint, approvalRevision, step} = request.input;
+  const result = readHeadlessPlanStepResult({ok: true, value: {kind: outcome.kind, operation: "assets.change-plan",
+    reference: outcome.reference, fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt}}, request.input,
+    {allowLocalFileSave: false, allowAssetPlanChanges: true});
+  return result.ok ? {result, publishIfCurrent: prepared.publishIfCurrent} : {result};
 }

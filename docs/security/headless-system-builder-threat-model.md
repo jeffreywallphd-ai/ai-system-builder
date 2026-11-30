@@ -5055,3 +5055,37 @@ official SDK clients over paired local TLS and verified Managed TLS/CA, includin
 real settlement cancellation. They assert no asset writes, model registry reads,
 provider calls or headed initialization. Public plan approval/save activation and
 actual whole-app qualification stay pending; source tags grant no approval.
+
+### Configured public asset-plan approval and save
+
+The original Desktop and Managed plan-review owners now explicitly configure
+asset-plan changes. Unconfigured library owners and ordinary connections still
+deny them. The existing popup and authenticated chat accept the same exact
+proposal, source fingerprint, revision and decision. Both display read/write
+permissions and the proposed metadata changes. Neither submission nor display
+grants permission. Whole-plan and each-change decisions reuse the original
+ledger, step order, cancellation and revocation rules.
+
+Capture request data and configured methods before waits. Repeat original
+actor/client/workspace/tenant and current permission checks before publication
+and inside the original write transaction. Validate asset sources separately
+with the original asset validator; do not send them through a legacy system-only
+validator or skip source validation. Save uses the existing atomic commands,
+finite receipt, shared quota and expiry. A confirmed replay still checks current
+approval and returns its original reference. Unknown results do not authorize
+another write.
+
+Public codecs require explicit capability and correlate exact operation, source,
+workspace, approval and step. The actual Managed route detaches asset replies
+before subsequent authority callbacks and rejects private/extra fields, active
+Node values and mismatched operations. TLS verification and existing byte/time
+limits remain. Connected asset removal requires prior approved disconnection;
+there is no implicit cascade. A planning-valid result establishes no runtime,
+publication or executable trust.
+
+Focused tests cover all closed changes, meaningful three-type asset plans, both
+decision modes and surfaces, stale source, suspended membership, revoked replay,
+private replies, post-response withdrawal and default denial. Official SDK tests
+use the original owners and actual transport routes with controlled metadata
+storage. Real packaged-app and PostgreSQL/RLS journeys remain separate. Reverting
+the additive capability wiring leaves default denial and preserves saved history.

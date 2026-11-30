@@ -476,3 +476,29 @@ Strict portable decoders bind returned fields to the exact request; live
 cancellation after HTTPS settlement still prevents release. Keep the existing
 8KiB request limit and response/TLS rules. Preparation grants no approval,
 persistence, asset execution, publication or model authority.
+
+## Approve and save an asset composition plan
+
+Configured plan-review connections also accept `assets.change-plan` through the
+existing preview, approval, status and approved-step tools. Prepare the exact
+change first. Carry its source fingerprint unchanged into the proposal. The
+original popup or authenticated chat shows the requested change and Asset read
+and write permissions; the user can approve the whole plan or each change.
+Requesting a decision does not grant permission.
+
+The original owner saves create, rename, selection, removal, role, connection,
+validation and bounded static-plan changes. A connected asset must have its
+connections removed in separately approved changes before removal. Current
+source, approval revision, step order, caller and workspace checks still apply.
+Confirmed replay returns the original saved reference without another write,
+but still requires current authority. Defaults deny asset changes unless the
+original owner is explicitly configured. The shared schema does not enable an
+unconfigured host or connection.
+
+Both production transports copy finite asset replies before later permission
+callbacks and reject private fields, mismatched operations and foreign records.
+Feature tests use official SDK clients, original host owners, paired Desktop TLS
+and the actual Managed agent route over verified local TLS. Their controlled
+metadata stores do not qualify packaged applications or PostgreSQL/RLS. Saving
+a plan grants no runtime, custom-asset trust or publication authority. Those
+journeys and final roadmap qualification remain separate.

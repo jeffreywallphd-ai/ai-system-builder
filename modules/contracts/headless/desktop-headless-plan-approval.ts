@@ -41,10 +41,7 @@ export interface DesktopPlanApprovalListEntry extends DesktopPlanApprovalSelecti
   readonly expiresAt: number;
 }
 
-// The private asset owner has no public approval presentation yet. Keep that
-// variant outside the existing UI contract until its own wiring is qualified.
-type PlanPreview = Exclude<Extract<ReturnType<typeof parseHeadlessBuildPlanProposal>, { ok: true }>["preview"],
-  {readonly version: "aisb-build-plan-preview-v16"}>;
+type PlanPreview = Extract<ReturnType<typeof parseHeadlessBuildPlanProposal>, { ok: true }>["preview"];
 type PlanState = Extract<HeadlessPlanReviewAgentResult, { ok: true }>["value"];
 export interface DesktopPlanApprovalView {
   readonly selection: DesktopPlanApprovalSelection;
@@ -110,6 +107,19 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      // A separately enabled asset owner supplies this exact metadata-only
+      // effect. Keep every older family's allowed fields unchanged below.
+      if (step && typeof step === "object" && !Array.isArray(step) &&
+          Object.getOwnPropertyDescriptor(step, "operation")?.value === "assets.change-plan") {
+        const asset = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls",
+          "requiredScopes", "executionReadiness"]);
+        if (asset.effect !== "saved-asset-plan-write" || asset.externalProviderCalls !== 0 || asset.modelCalls !== 0 ||
+            asset.executionReadiness !== "not-checked" ||
+            JSON.stringify(asset.requiredScopes) !== JSON.stringify(["workspace:read", "asset:read", "asset:write"]))
+          throw new Error("Invalid asset plan approval.");
+        const input = readStrictPassiveRecord(asset.input, ["idempotencyKey", "change", "sourceFingerprint"]);
+        return {operation: "assets.change-plan", ...input};
+      }
       const { operation, input, effect, externalProviderCalls, ...limits } = readStrictPassiveRecord(step,
         ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "maximumSourceBytes", "maximumTotalBytes",
           "maximumRowsPerSource", "outputFormat", "reviewRequired", "immutableVersion", "maximumSources", "maximumChunks",
@@ -191,7 +201,7 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         ["idempotencyKey", "name", "templateId", "systemId", "baseRecordRevision", "baseRevisionId", "description"]);
       return { operation, ...fields };
     }) }, hostIncarnationId, options);
-    if (!decoded.ok || decoded.preview.version === "aisb-build-plan-preview-v16" || decoded.preview.version !== version) return;
+    if (!decoded.ok || decoded.preview.version !== version) return;
     const state = readHeadlessPlanReviewAgentResult({ ok: true, value: raw.state }, selection.fingerprint, decoded.requests.length);
     if (state.ok) return { selection: actual, viewId: raw.viewId, preview: decoded.preview, state: state.value };
   } catch { return undefined; }

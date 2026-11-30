@@ -2149,7 +2149,136 @@ ASSET_PLAN_INPUTS_PUBLIC_SCOPE = (
 ASSET_PLAN_INPUTS_PUBLIC_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_plan_inputs.py"
 ASSET_PLAN_INPUTS_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_INPUTS_PUBLIC_SCOPE + ASSET_PLAN_EXECUTION_REQUIRED + ASSET_PREVIEW_PUBLIC_REQUIRED + ASSET_PLAN_INPUTS_PUBLIC_TESTS + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
 
+
+# Approved asset metadata writes through the original consent and transaction owners.
+ASSET_PLAN_PUBLIC_CODE = ('modules/contracts/headless/desktop-headless-plan-approval.ts',
+ 'modules/contracts/headless/managed-browser-plan-approval.ts',
+ 'modules/contracts/headless/headless-plan-review-wire.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/hosts/shared/composition/headlessPlanReview.ts',
+ 'modules/hosts/shared/composition/headlessAssetPlanChanges.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+ 'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'apps/server/src/createServer.ts')
+ASSET_PLAN_PUBLIC_TESTS = ('modules/contracts/headless/tests/headless-asset-plan-public-wire.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-plan-public-owners.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-asset-plan-public.unit.test.ts',
+ 'modules/ui/shared/headless/tests/HeadlessAssetPlanApproval.interaction.ui.test.tsx',
+ 'modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx',
+ 'modules/ui/shared/headless/tests/HeadlessModelTrainingApproval.interaction.ui.test.tsx',
+ 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts')
+ASSET_PLAN_PUBLIC_CONSUMERS = ('modules/hosts/shared/composition/tests/headless-context-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-context-query-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-authoring.unit.test.ts',
+ 'modules/adapters/persistence/ingestion/tests/headless-approved-dataset-hosts.integration.test.ts',
+ 'modules/adapters/persistence/ingestion/tests/headless-reviewed-dataset-hosts.integration.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts')
+ASSET_PLAN_PUBLIC_SCOPE = ('modules/contracts/headless/desktop-headless-plan-approval.ts',
+ 'modules/contracts/headless/managed-browser-plan-approval.ts',
+ 'modules/contracts/headless/headless-plan-review-wire.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-asset-plan-public-wire.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-management.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessPlanReview.ts',
+ 'modules/hosts/shared/composition/headlessAssetPlanChanges.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-plan-public-owners.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+ 'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-asset-plan-public.unit.test.ts',
+ 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+ 'modules/ui/shared/headless/tests/HeadlessAssetPlanApproval.interaction.ui.test.tsx',
+ 'modules/hosts/README.md',
+ 'modules/adapters/persistence/system-builder/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'skills/control-ai-system-builder/SKILL.md',
+ 'skills/control-ai-system-builder/references/assets.md',
+ 'skills/control-ai-system-builder/references/mcp-tools.json',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'docs/context/prompt-routing.md',
+ 'docs/diagnostics/headless-client-skill.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/architecture/asset-composition-planning.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_asset_plan_public.py',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0012.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'apps/server/src/createServer.ts',
+ 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts')
+ASSET_PLAN_PUBLIC_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_plan_public.py"
+ASSET_PLAN_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_PUBLIC_SCOPE + ASSET_PLAN_PUBLIC_TESTS + ASSET_PLAN_PUBLIC_CONSUMERS + ASSET_PLAN_INPUTS_PUBLIC_REQUIRED + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED + ("dev-tools/helpers/run_vitest_checks.mjs",)))
+# Automatic related checks do not prove ownership of a whole shared Root,
+# transport or barrel. Only the exact complete-scope guard below can replace
+# generic coverage for those files. Explicit commands still run whole files.
+ASSET_PLAN_PUBLIC_COVERAGE = ASSET_PLAN_PUBLIC_TESTS[:4] + (ASSET_PLAN_PUBLIC_ROUTING,)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-plan-public-unit": {
+        "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_PUBLIC_TESTS[:-1]), "timeout": 180,
+    },
+    "headless-asset-plan-public-browser-client": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", ASSET_PLAN_PUBLIC_TESTS[-1]), "timeout": 120,
+    },
+    "headless-asset-plan-public-consumers": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_PUBLIC_CONSUMERS), "timeout": 180,
+    },
+    "headless-asset-plan-public-types": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *(name for name in ASSET_PLAN_PUBLIC_CODE if name.endswith((".ts", ".tsx"))), *ASSET_PLAN_PUBLIC_TESTS[:4]), "timeout": 180,
+    },
+    "headless-asset-plan-public-thin-types": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
+    "headless-asset-plan-public-thin-build": {
+        "companion_to": "headless-asset-plan-public-unit", "sources": ASSET_PLAN_PUBLIC_COVERAGE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
+    },
     "headless-asset-plan-inputs-public-unit": {
         "sources": ASSET_PLAN_INPUTS_PUBLIC_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_INPUTS_PUBLIC_TESTS), "timeout": 180,
@@ -6907,6 +7036,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for index in range(0, len(ASSET_PLAN_INPUTS_PUBLIC_REQUIRED), 16))
     if set(paths).intersection(ASSET_PLAN_INPUTS_PUBLIC_CODE + ASSET_PLAN_INPUTS_PUBLIC_TESTS + (ASSET_PLAN_INPUTS_PUBLIC_ROUTING,)) and asset_plan_inputs_public_available:
         required.update(("headless-asset-plan-inputs-public-unit", "headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit", "contract-family-surface-unit"))
+    asset_plan_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PLAN_PUBLIC_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_PLAN_PUBLIC_REQUIRED), 16))
+    if set(paths).intersection(ASSET_PLAN_PUBLIC_CODE + ASSET_PLAN_PUBLIC_TESTS[:4] + (ASSET_PLAN_PUBLIC_ROUTING,)) and asset_plan_public_available:
+        required.update(("headless-asset-plan-public-unit", "headless-asset-plan-public-browser-client",
+            "headless-asset-plan-public-consumers", "headless-asset-plan-public-types",
+            "headless-asset-plan-public-thin-types", "headless-asset-plan-public-thin-build",
+            "headless-asset-plan-inputs-public-unit", "headless-asset-plan-execution-unit", "headless-asset-plan-change-unit",
+            "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit", "contract-family-surface-unit"))
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -7966,6 +8103,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_plan_change.", "-k", "test_control_plane_headless_asset_composition_preview.",
                 "-k", "test_control_plane_headless_asset_composition_public.", "-k", "test_control_plane_headless_asset_public_reads.",
                 "-k", "test_control_plane_contract_family_compatibility.", "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_PLAN_PUBLIC_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_PLAN_PUBLIC_ROUTING} <= set(paths)
+            and "focused-tests" not in explicit_required and asset_plan_public_available
+            and any(check["id"] == "headless-asset-plan-public-unit" for check in selected)):
+        # Original whole consent/IPC/client/Root/route consumers run above.
+        # No Model worker, runtime attempt or parent qualification is selected.
+        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_plan_public.", "-k", "test_control_plane_headless_asset_plan_inputs.",
+                "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_contract_family_compatibility.",
+                "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

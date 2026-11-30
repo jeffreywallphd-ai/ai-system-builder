@@ -1152,6 +1152,46 @@
         "This support covers the exact reviewed private component. Public approval and saved-step wiring, actual paired application journeys, the full approved-plan task and current parent qualification remain pending.",
         "These links grant no permission to create drafts, publish assets, execute code, use providers or models, change native storage or control windows. The remaining tasks and final roadmap checks stay pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-asset-plan-inputs-public-20261130-r2",
+      "work_criteria": [
+        "safe-original-plan-inputs",
+        "exact-nonexecuting-preparation",
+        "public-host-mcp-reads",
+        "current-authority-and-private-data-denial",
+        "focused-checks-and-security-impact-reviewed"
+      ],
+      "receipt_digest": "b4495f2c00e100ba003a5853927a51b3facfc81ebfaa2e05284ef69e3efed2a7",
+      "review_digest": "49c0639ea25da640525b71946545799f6f8d642ef9d991783c2dff4c10ee486f",
+      "scope": "The reviewed public input tools list safe plan and asset references and prepare an exact proposed change. Original host permissions, source checks, bounded replies and cancellation remain in force. Preparation saves nothing.",
+      "limitations": [
+        "This record covers the exact reviewed input and preparation feature. It does not qualify public approval or save, complete the task or replace actual application journeys and current parent qualification.",
+        "No custom asset draft, publication, executable trust, provider, model, runtime or window authority is granted. Remaining tasks and final roadmap checks stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-plan-inputs-public-20261130-r2",
+      "work_criteria": [
+        "safe-original-plan-inputs",
+        "exact-nonexecuting-preparation",
+        "public-host-mcp-reads",
+        "current-authority-and-private-data-denial",
+        "focused-checks-and-security-impact-reviewed"
+      ],
+      "receipt_digest": "b4495f2c00e100ba003a5853927a51b3facfc81ebfaa2e05284ef69e3efed2a7",
+      "review_digest": "49c0639ea25da640525b71946545799f6f8d642ef9d991783c2dff4c10ee486f",
+      "scope": "The reviewed public input tools list safe plan and asset references and prepare an exact proposed change. Original host permissions, source checks, bounded replies and cancellation remain in force. Preparation saves nothing.",
+      "limitations": [
+        "This record covers the exact reviewed input and preparation feature. It does not qualify public approval or save, complete the task or replace actual application journeys and current parent qualification.",
+        "No custom asset draft, publication, executable trust, provider, model, runtime or window authority is granted. Remaining tasks and final roadmap checks stay pending."
+      ]
     }
   ]
 }

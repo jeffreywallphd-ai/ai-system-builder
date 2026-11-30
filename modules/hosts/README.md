@@ -535,4 +535,10 @@ owner and planning connection. Preparation requires Asset write scope while
 performing no write. Preserve captured factories, original current context,
 request lifetime and permission checks through reply publication. No headed
 asset initializer, installer, model registry, provider or saved-step owner is
-opened by these reads. Public saved-plan activation remains separately pending.
+opened by these reads. Configured planning connections separately enable original
+asset-plan approval and saved-step execution. Their Roots select the qualified
+metadata transaction owner, require current original permission, and keep Model,
+provider and runtime owners independent. Popup and authenticated-chat approval
+use the existing whole-plan/each-change ledger. Library compositions remain
+default-off without the explicit asset-plan owner. Actual paired application
+journeys and parent qualification remain separate from Root/route feature checks.
