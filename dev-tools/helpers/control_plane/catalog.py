@@ -108,6 +108,33 @@ CONTRACT_FAMILY_COMPATIBILITY_REQUIRED = tuple(dict.fromkeys(
         "dev-tools/helpers/tests/test_control_plane_focused.py",
     )
 ))
+SOURCE_BOUND_FIXTURE_TESTS = (
+    "dev-tools/scripts/qualification/headless-model-download/public-model-download-inputs.unit.test.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/managed-owned-training-feature.unit.test.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/managed-postgres-feature.unit.test.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/headless-context-default-port.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/headless-model-window-profile.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/managed-headless-model-window.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs",
+    "modules/adapters/runtime/python/tests/approved-training-runtime-session.unit.test.ts",
+    "modules/adapters/runtime/python/tests/createPythonRuntimeSupervisor.unit.test.ts",
+    "modules/adapters/transport/headless-loopback/tests/desktop-headless-loopback.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-asset-composition-public-reads.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts",
+    "modules/application/use-cases/model/tests/headless-approved-training-owner.unit.test.ts",
+)
+SOURCE_BOUND_FIXTURE_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_source_bound_fixtures.py"
+SOURCE_BOUND_FIXTURE_CONTEXT_TEST = "dev-tools/scripts/qualification/tests/headless-context-fixture.unit.test.ts"
+SOURCE_BOUND_FIXTURE_SCOPE = STANDARD_RUNNER_SOURCES + (
+    SOURCE_BOUND_FIXTURE_CONTEXT_TEST, "dev-tools/helpers/control_plane/catalog.py",
+    SOURCE_BOUND_FIXTURE_CONTROLLER, "dev-tools/README.md",
+)
+SOURCE_BOUND_FIXTURE_REQUIRED = tuple(dict.fromkeys(SOURCE_BOUND_FIXTURE_SCOPE + SOURCE_BOUND_FIXTURE_TESTS + (
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+)))
 ASSET_BROWSER_SOURCES = (
     "dev-tools/scripts/qualification/visual-composer/e2e/thin-client-visual-composer.e2e.spec.ts",
     "dev-tools/scripts/qualification/tests/functionality-qualification.unit.test.mjs",
@@ -2053,6 +2080,13 @@ ASSET_PLAN_EXECUTION_ROUTING = "dev-tools/helpers/tests/test_control_plane_headl
 ASSET_PLAN_EXECUTION_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_EXECUTION_SCOPE + ASSET_PLAN_CHANGE_REQUIRED + ASSET_PREVIEW_PUBLIC_REQUIRED + ASSET_PLAN_EXECUTION_TESTS))
 
 PUBLISHED_FORM_CHECKS = {
+    "original-source-fixture-unit": {
+        "sources": SOURCE_BOUND_FIXTURE_SCOPE,
+        "command": ("--no-preserve-symlinks", "--no-preserve-symlinks-main", "--import", "tsx",
+            "--test", "--test-concurrency=1", "--", *SOURCE_BOUND_FIXTURE_TESTS,
+            STANDARD_RUNNER_CORE_TEST, SOURCE_BOUND_FIXTURE_CONTEXT_TEST),
+        "timeout": 180,
+    },
     "contract-family-surface-unit": {
         "sources": CONTRACT_FAMILY_COMPATIBILITY_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *CONTRACT_FAMILY_COMPATIBILITY_TESTS),
@@ -6776,6 +6810,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for index in range(0, len(ASSET_PLAN_EXECUTION_REQUIRED), 16))
     if set(paths).intersection(ASSET_PLAN_EXECUTION_CODE + ASSET_PLAN_EXECUTION_TESTS[:3]) and asset_plan_execution_available:
         required.update(("headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit"))
+    source_bound_fixture_available = all(_automatic_files_available(root, {"automatic_required_files":
+        SOURCE_BOUND_FIXTURE_REQUIRED[index:index+16]})
+        for index in range(0, len(SOURCE_BOUND_FIXTURE_REQUIRED), 16))
+    if (source_bound_fixture_available and set(paths).intersection(STANDARD_RUNNER_SOURCES +
+            (SOURCE_BOUND_FIXTURE_CONTEXT_TEST, SOURCE_BOUND_FIXTURE_CONTROLLER))):
+        required.add("original-source-fixture-unit")
     contract_family_available = all(_automatic_files_available(root, {"automatic_required_files":
         CONTRACT_FAMILY_COMPATIBILITY_REQUIRED[index:index+16]})
         for index in range(0, len(CONTRACT_FAMILY_COMPATIBILITY_REQUIRED), 16))
@@ -6859,6 +6899,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         refuse("verification.unclassified-impact", "Every changed path must have a tracked verification rule.", "Add a bounded catalog rule and a regression test for the uncovered impact.")
     selected = [c for c in checks if c["id"] in required or any(c["id"] in matches for matches in covered.values())]
     selected_ids = {c["id"] for c in selected}
+    if ("original-source-fixture-unit" in selected_ids and paths
+            and set(paths) <= set(SOURCE_BOUND_FIXTURE_SCOPE)
+            and not {"focused-tests", "control-plane"}.intersection(explicit_required)
+            and source_bound_fixture_available):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_source_bound_fixtures.", "-k", "test_control_plane_focused."]
     if ("contract-family-surface-unit" in selected_ids and paths
             and set(paths) <= set(CONTRACT_FAMILY_COMPATIBILITY_SCOPE)
             and not {"focused-tests", "control-plane"}.intersection(explicit_required)
