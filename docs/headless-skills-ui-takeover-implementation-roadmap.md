@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-11-28T22:18:31Z`
+- Status: `ready`
+- Updated: `2026-11-30T06:57:53Z`
 
 ## Objective
 
@@ -140,7 +140,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 4: Turn a written request into a build plan | Let the frontier model discover what the running app can do and propose a complete system plan with required resources, cost, effects, alternatives and user decisions. | server-browser-and-delivery-qualification | `completed` |
 | 5: Acquire source material and build training datasets | Turn user-approved local and supported provider material into reviewed, versioned datasets that can be used for fine-tuning or handed to Context. | plan-from-written-request | `completed` |
 | 6: Build and test RAG databases and context packs | Use authorized source items to create queryable RAG databases or reusable context packs with measured retrieval quality and traceable results. | data-acquisition-and-datasets | `completed` |
-| 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `implementing` |
+| 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `completed` |
 | 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `pending` |
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `pending` |
 | 10: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
@@ -430,7 +430,7 @@ Disable agent Context admission and revoke related presentation. Retain saved an
 ## Increment 7: Manage models, fine-tune and generate outputs
 
 - Id: `models-training-and-generation`
-- Status: `implementing`
+- Status: `completed`
 - Dependencies: `rag-and-context`
 
 Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits.
@@ -523,10 +523,10 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Evaluate and review the trained candidate (`evaluate-trained-model-candidate`): complete
   - Connect approved training in Desktop (`connect-desktop-approved-training`): complete
   - Connect approved training in the Managed browser (`connect-managed-approved-training`): complete
-- **Generate and show results**: 2 of 3 tasks complete
+- **Generate and show results**: 3 of 3 tasks complete
   - Generate and review supported text outputs (`generate-and-import-model-output`): complete
   - Connect approved conversations in the Managed browser (`connect-managed-approved-conversations`): complete
-  - Show and qualify exact model outcomes (`qualify-model-workflows-on-hosts`): planned
+  - Show and qualify exact model outcomes (`qualify-model-workflows-on-hosts`): complete
 
 ### Deliverables
 
@@ -537,10 +537,10 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `compatible-download`: Resolve permitted model revision, provenance, format, license and compatible runtime. Follow memory and storage guards, show the amount of memory needed if refused, and surface durable status for retry and existing supported cancellation. | local | not recorded |
-| `training-and-generation-quality`: An approved dataset and pinned model feed the available fine-tuning task profile. Record base, recipe, data hash, hardware, task and output artifact. Run evaluation against a fixed baseline and separate training, readiness and quality results. Include supported text generation and exact saved output review in scoped capability coverage. Image generation and image-output import remain pending in image-generation-and-output-import. | local | not recorded |
-| `model-runtime-hosts`: Exercise actual supported small model download on an authorized fixture, bounded local fine-tuning, generated output and task recovery, resource guard refusal and owned cleanup. Prove paired Desktop/browser status and revoke-gated reveals. Verify evaluation software with deterministic controlled metrics, including fixed-baseline calculation, result shape, lineage and current permissions. Model accuracy, real output-quality scoring and before/after model-quality measurements are excluded from this increment's tests. Document supported hardware profiles and unavailable methods instead of passing a stand-in. | controlled-environment | pending (review) |
-| `security-model-supply-and-limits`: Use existing host-managed providers, safe formats, integrity/allowlist controls and fail-closed executable model policy. Deny hidden new suppliers, unauthorized paid or external effects, unbounded resource reservations and unsafe retries. Keep tokens, protected sample data and raw worker output out of model tool responses. | local | not recorded |
+| `compatible-download`: Resolve permitted model revision, provenance, format, license and compatible runtime. Follow memory and storage guards, show the amount of memory needed if refused, and surface durable status for retry and existing supported cancellation. | local | passed (test) |
+| `training-and-generation-quality`: An approved dataset and pinned model feed the available fine-tuning task profile. Record base, recipe, data hash, hardware, task and output artifact. Run evaluation against a fixed baseline and separate training, readiness and quality results. Include supported text generation and exact saved output review in scoped capability coverage. Image generation and image-output import remain pending in image-generation-and-output-import. | local | passed (test) |
+| `model-runtime-hosts`: Exercise actual supported small model download on an authorized fixture, bounded local fine-tuning, generated output and task recovery, resource guard refusal and owned cleanup. Prove paired Desktop/browser status and revoke-gated reveals. Verify evaluation software with deterministic controlled metrics, including fixed-baseline calculation, result shape, lineage and current permissions. Model accuracy, real output-quality scoring and before/after model-quality measurements are excluded from this increment's tests. Document supported hardware profiles and unavailable methods instead of passing a stand-in. | controlled-environment | passed (test) |
+| `security-model-supply-and-limits`: Use existing host-managed providers, safe formats, integrity/allowlist controls and fail-closed executable model policy. Deny hidden new suppliers, unauthorized paid or external effects, unbounded resource reservations and unsafe retries. Keep tokens, protected sample data and raw worker output out of model tool responses. | local | passed (test) |
 
 ### Technical policy amendment history
 
