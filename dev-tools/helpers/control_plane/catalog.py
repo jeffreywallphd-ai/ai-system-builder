@@ -1621,6 +1621,20 @@ VALID_MODEL_TRANSFER_INPUT_SCOPE = (VALID_MODEL_TRANSFER_INPUT_CODE, VALID_MODEL
 VALID_MODEL_TRANSFER_INPUT_REQUIRED = VALID_MODEL_TRANSFER_INPUT_SCOPE + (
     "dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts",
     "dev-tools/helpers/tests/test_control_plane_focused.py")
+VALID_PUBLIC_DOWNLOAD_DRIVER = "dev-tools/scripts/qualification/headless-model-download/public-model-download-feature.ts"
+VALID_PUBLIC_DOWNLOAD_HELPER = "dev-tools/scripts/qualification/headless-model-download/public-model-download-inputs.ts"
+VALID_PUBLIC_DOWNLOAD_ENTRY = "dev-tools/scripts/qualification/headless-model-download/valid-tiny-model-download-feature.ts"
+VALID_PUBLIC_DOWNLOAD_NODE_TESTS = ("dev-tools/scripts/qualification/headless-model-download/public-model-download-inputs.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-download-root-fixture.unit.test.ts")
+VALID_PUBLIC_DOWNLOAD_SCOPE = (VALID_PUBLIC_DOWNLOAD_DRIVER, VALID_PUBLIC_DOWNLOAD_HELPER, VALID_PUBLIC_DOWNLOAD_ENTRY,
+    *VALID_PUBLIC_DOWNLOAD_NODE_TESTS, "modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts",
+    "dev-tools/helpers/control_plane/catalog.py", VALID_MODEL_TRANSFER_ROUTING_TEST,
+    "dev-tools/scripts/qualification/headless-model-download/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md")
+VALID_PUBLIC_DOWNLOAD_REQUIRED = VALID_PUBLIC_DOWNLOAD_SCOPE + (VALID_MODEL_TRANSFER_INPUT_CODE,
+    VALID_MODEL_TRANSFER_FIXTURE, "dev-tools/scripts/qualification/headless-training/bounded-training-feature-profile.ts",
+    "dev-tools/scripts/qualification/headless-model-hosts/public-model-host-inputs.ts",
+    "dev-tools/helpers/tests/test_control_plane_focused.py")
 MANAGED_PUBLIC_APPROVAL_CODE = "dev-tools/scripts/qualification/headless-model-hosts/managed-public-plan-approval.ts"
 MANAGED_PUBLIC_APPROVAL_TEST = "dev-tools/scripts/qualification/headless-model-hosts/managed-public-plan-approval.unit.test.ts"
 MANAGED_PUBLIC_APPROVAL_NODE_TESTS = (MANAGED_PUBLIC_APPROVAL_TEST,
@@ -1729,9 +1743,26 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-valid-public-download-inputs-unit": {
+        "automatic_sources": (VALID_PUBLIC_DOWNLOAD_DRIVER, VALID_PUBLIC_DOWNLOAD_HELPER, VALID_PUBLIC_DOWNLOAD_ENTRY,
+            *VALID_PUBLIC_DOWNLOAD_NODE_TESTS, "modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts"),
+        "automatic_required_files": VALID_PUBLIC_DOWNLOAD_REQUIRED, "sources": VALID_PUBLIC_DOWNLOAD_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + VALID_PUBLIC_DOWNLOAD_NODE_TESTS,
+    },
+    "headless-valid-public-download-inputs-types": {
+        "companion_to": "headless-valid-public-download-inputs-unit", "sources": VALID_PUBLIC_DOWNLOAD_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            VALID_PUBLIC_DOWNLOAD_DRIVER, VALID_PUBLIC_DOWNLOAD_HELPER, VALID_PUBLIC_DOWNLOAD_ENTRY, *VALID_PUBLIC_DOWNLOAD_NODE_TESTS),
+    },
+    "headless-valid-public-download-journeys": {
+        "sources": VALID_PUBLIC_DOWNLOAD_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", VALID_PUBLIC_DOWNLOAD_ENTRY), "timeout": 360,
+    },
     "headless-valid-model-transfer-inputs-unit": {
         "automatic_sources": (VALID_MODEL_TRANSFER_INPUT_CODE, VALID_MODEL_TRANSFER_INPUT_TEST,
-            VALID_MODEL_TRANSFER_FIXTURE, VALID_MODEL_TRANSFER_FIXTURE_TEST),
+            VALID_MODEL_TRANSFER_FIXTURE, VALID_MODEL_TRANSFER_FIXTURE_TEST,
+            "dev-tools/scripts/qualification/headless-model-download/README.md"),
         "automatic_required_files": VALID_MODEL_TRANSFER_INPUT_REQUIRED, "sources": VALID_MODEL_TRANSFER_INPUT_REQUIRED,
         "interpreter": "python", "command": ("-m", "unittest",
             "modules.adapters.runtime.python.worker.tests.test_model_source_valid_tiny_fixture",
@@ -7105,6 +7136,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(VALID_PUBLIC_DOWNLOAD_SCOPE)
+            and {VALID_PUBLIC_DOWNLOAD_DRIVER, VALID_PUBLIC_DOWNLOAD_HELPER, VALID_PUBLIC_DOWNLOAD_ENTRY,
+                *VALID_PUBLIC_DOWNLOAD_NODE_TESTS, "dev-tools/helpers/control_plane/catalog.py",
+                VALID_MODEL_TRANSFER_ROUTING_TEST} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": VALID_PUBLIC_DOWNLOAD_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_valid_model_transfer.", "-k", "test_control_plane_public_model_download_journeys.",
+                "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(VALID_MODEL_TRANSFER_INPUT_SCOPE)
             and {VALID_MODEL_TRANSFER_INPUT_CODE, VALID_MODEL_TRANSFER_INPUT_TEST, VALID_MODEL_TRANSFER_FIXTURE,
                 VALID_MODEL_TRANSFER_FIXTURE_TEST, VALID_MODEL_TRANSFER_ROUTING_TEST,

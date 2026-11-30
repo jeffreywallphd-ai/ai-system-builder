@@ -54,5 +54,35 @@ class ValidModelTransferRoutingTests(unittest.TestCase):
         self.assertNotIn('headless-valid-model-transfer-inputs-unit', rows)
         self.assertNotIn('test_control_plane_valid_model_transfer.', rows['control-plane']['argv'])
 
+    def test_known_readme_uses_its_input_owner_without_the_broad_qualification_folder(self):
+        rows = self.plan(['dev-tools/scripts/qualification/headless-model-download/README.md'], ('documentation',))
+        self.assertIn('headless-valid-model-transfer-inputs-unit', rows)
+        self.assertNotIn('focused-tests', rows)
+        self.assertNotIn('headless-valid-public-download-journeys', rows)
+
+    def test_public_valid_fixture_preparation_selects_inert_coverage_and_legacy_regression_only(self):
+        rows = self.plan(catalog.VALID_PUBLIC_DOWNLOAD_SCOPE)
+        self.assertIn('headless-valid-public-download-inputs-unit', rows)
+        self.assertIn('headless-valid-public-download-inputs-types', rows)
+        self.assertIn('headless-public-model-download-journeys', rows)
+        self.assertNotIn('headless-valid-public-download-journeys', rows)
+        self.assertNotIn('focused-tests', rows)
+        self.assertEqual(len(catalog.VALID_PUBLIC_DOWNLOAD_REQUIRED), 16)
+        self.assertIn('test_control_plane_valid_model_transfer.', rows['control-plane']['argv'])
+        self.assertEqual(rows['headless-valid-public-download-inputs-unit']['argv'][-2:], list(catalog.VALID_PUBLIC_DOWNLOAD_NODE_TESTS))
+        explicit = self.plan([], ('headless-valid-public-download-journeys',))
+        self.assertEqual(explicit['headless-valid-public-download-journeys']['argv'][-1], catalog.VALID_PUBLIC_DOWNLOAD_ENTRY)
+
+    def test_public_fixture_shortcuts_do_not_cover_partial_mixed_missing_or_generic_changes(self):
+        scope = list(catalog.VALID_PUBLIC_DOWNLOAD_SCOPE)
+        for paths, required in [([catalog.VALID_PUBLIC_DOWNLOAD_HELPER], ('control-plane',)),
+                (scope + ['modules/unrelated.ts'], ('control-plane',)), (scope, ('control-plane', 'focused-tests'))]:
+            with self.subTest(partial=len(paths) == 1):
+                self.assertNotIn('test_control_plane_valid_model_transfer.', self.plan(paths, required)['control-plane']['argv'])
+        with patch.object(catalog, '_automatic_files_available', return_value=False):
+            rows = self.plan(scope)
+        self.assertNotIn('headless-valid-public-download-inputs-unit', rows)
+        self.assertNotIn('test_control_plane_valid_model_transfer.', rows['control-plane']['argv'])
+
 
 if __name__ == '__main__': unittest.main()

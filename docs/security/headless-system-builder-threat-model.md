@@ -4747,6 +4747,20 @@ model execution, accuracy or parent completion. Input refusal precedes app impor
 and private staging. Model/runtime/transfer execution is not a side effect of
 imports or source validation, and source-only checks grant no new effect or retry.
 
+The public controlled test selector captures six buffers and the original
+verifier's canonical directory/Python result. It does not accept a new supplier,
+pins, process command or model through an application request. Only trusted
+inert unit tests inject a verifier. Default buffers are fresh per case; valid
+buffers are copied before use. The child input flag is set only for the valid
+profile, explicitly removed for the default profile and restored afterward.
+Supplemental provider metadata uses the actual captured bytes, while preserving
+the legacy tree. Connection/identity metadata remain synthetic. Separate approval,
+current policy, lineage, replay/cancellation and original shutdown assertions are
+retained; runtime readiness and authentic provider qualification are not claimed.
+The argument-closed valid entry is opt-in and explicit-only. Importing entries or
+source validation cannot execute it. This adds no ML training/generation/scoring,
+supplier effect, retry, new process security policy or parent authority.
+
 ## Existing retained-failure qualification policy
 
 The qualification-only retained-failure policy uses the user's explicit

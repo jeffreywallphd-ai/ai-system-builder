@@ -20,6 +20,19 @@ export type ModelQualificationDatabase = Pick<Awaited<ReturnType<typeof openLoca
 };
 export type ModelQualificationDatabaseFactory = (folder: string) => Promise<ModelQualificationDatabase>;
 
+/** Synthetic provider tree only. Preserve legacy order and expose additional
+ * captured files so a valid model test cannot silently transfer just three. */
+export function controlledModelDownloadTree(contents?: Readonly<Record<string, Uint8Array>>) {
+  const legacy = ["config.json", "tokenizer.json", "model.safetensors"];
+  const names = [...legacy, ...Object.keys(contents ?? {}).filter(name => !legacy.includes(name)).sort()];
+  return names.map(name => {
+    const bytes = contents?.[name], size = bytes?.byteLength ?? 10;
+    const oid = bytes ? createHash("sha1").update(`blob ${size}\0`).update(bytes).digest("hex") : "b".repeat(40);
+    return {type: "file", path: name, size, oid, ...(name.endsWith("safetensors") ? {lfs: {
+      oid: bytes ? createHash("sha256").update(bytes).digest("hex") : "c".repeat(64), size, pointerSize: 120}} : {})};
+  });
+}
+
 export async function fixture(t: TestContext, options: {
   contents?: Readonly<Record<string, Uint8Array>>;
   runtimeOrigin?: string;
@@ -43,13 +56,7 @@ export async function fixture(t: TestContext, options: {
     if (url.pathname === `/api/models/${modelId}/revision/${selectedRevision}`)
       return Response.json({id: modelId, sha: selectedRevision, cardData: {license: "apache-2.0"}});
     assert.equal(url.pathname, `/api/models/${modelId}/tree/${selectedRevision}`);
-    const files = ["config.json", "tokenizer.json", "model.safetensors"].map(name => {
-      const bytes = options.contents?.[name];
-      const size = bytes?.byteLength ?? 10;
-      const oid = bytes ? createHash("sha1").update(`blob ${size}\0`).update(bytes).digest("hex") : "b".repeat(40);
-      return {type: "file", path: name, size, oid, ...(name.endsWith("safetensors") ? {lfs: {
-        oid: bytes ? createHash("sha256").update(bytes).digest("hex") : "c".repeat(64), size, pointerSize: 120}} : {})};
-    });
+    const files = controlledModelDownloadTree(options.contents);
     return Response.json(options.contents ? [...files, {type: "file", path: "README.md", size: 12, oid: "d".repeat(40)}] : files);
   };
   t.after(async () => {

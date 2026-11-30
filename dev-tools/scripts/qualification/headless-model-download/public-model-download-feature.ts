@@ -21,9 +21,8 @@ import {createExpressSecurityMiddleware} from "../../../../modules/adapters/tran
 import {setExpressOrganizationContext} from "../../../../modules/adapters/transport/api-express/security/expressOrganizationContext";
 import {MANAGED_HEADLESS_AGENT_PATHS} from "../../../../modules/adapters/transport/api-express/security/apiRouteSecurityPolicy";
 import {identifyManagedHeadlessRouteCaller} from "../../../../apps/server/src/createServer";
+import {CONTROLLED_DOWNLOAD_INPUT_SETTING, readControlledDownloadInputs, type ControlledDownloadInputProfile} from "./public-model-download-inputs";
 
-const contents = {"config.json": Buffer.from('{"model_type":"synthetic"}'), "tokenizer.json": Buffer.from('{"version":1}'),
-  "model.safetensors": Buffer.from("synthetic; not model weights")};
 const workerModule = "modules.adapters.runtime.python.worker.tests.model_source_identity_fixture";
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -73,13 +72,16 @@ async function httpPost(endpoint: string, route: string, body: unknown, credenti
   });
 }
 
-for (const profile of ["Desktop", "Managed"] as const) test(`${profile}: original public download, separate Save and queued cancellation`, {timeout: 150_000}, async t => {
+export function registerPublicModelDownloadTests(inputProfile: ControlledDownloadInputProfile = "synthetic") {
+assert.ok(inputProfile === "synthetic" || inputProfile === "generated-tiny");
+for (const profile of ["Desktop", "Managed"] as const) test(`${profile}: ${inputProfile === "synthetic" ? "original public download" : "valid Tiny file download"}, separate Save and queued cancellation`, {timeout: 150_000}, async t => {
   const diagnostics = path.resolve(".local-codex/headless-public-model-download-feature");
   await mkdir(diagnostics, {recursive: true});
   assert.equal(await realpath(diagnostics), diagnostics);
   const diagnosticDirectory = await lstat(diagnostics); assert.ok(diagnosticDirectory.isDirectory() && !diagnosticDirectory.isSymbolicLink());
   assert.ok((await readdir(diagnostics)).length < 64, "Preserve and archive bounded feature diagnostics before another run.");
-  const python = process.env.ASB_HEADLESS_MODEL_DOWNLOAD_TEST_PYTHON;
+  const selectedInputs = await readControlledDownloadInputs(inputProfile, process.env);
+  const {python, contents} = selectedInputs;
   assert.ok(python && path.isAbsolute(python), "Select the existing installed Python for this explicit feature profile.");
   assert.equal(await realpath(python), path.resolve(python));
   const executable = await lstat(python); assert.ok(executable.isFile() && !executable.isSymbolicLink());
@@ -91,7 +93,9 @@ for (const profile of ["Desktop", "Managed"] as const) test(`${profile}: origina
     AISB_MODEL_SOURCE_FIXTURE_HOST: "owned-runtime-v1", AISB_MODEL_SOURCE_FIXTURE_CACHE: cache,
     HF_HUB_CACHE: cache, HF_HOME: path.join(f.folder, "hf"), TRANSFORMERS_CACHE: cache,
     TEMP: f.folder, TMP: f.folder, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", PIP_NO_INDEX: "1"};
-  const previous = new Map(Object.keys(selectedEnvironment).map(key => [key, process.env[key]]));
+  const previous = new Map([...Object.keys(selectedEnvironment), CONTROLLED_DOWNLOAD_INPUT_SETTING].map(key => [key, process.env[key]]));
+  if (selectedInputs.fixtureInput === undefined) delete process.env[CONTROLLED_DOWNLOAD_INPUT_SETTING];
+  else process.env[CONTROLLED_DOWNLOAD_INPUT_SETTING] = selectedInputs.fixtureInput;
   Object.assign(process.env, selectedEnvironment);
   let closeHost: (() => Promise<void>) | undefined, closeHttp: (() => Promise<void>) | undefined;
   let phase = "compose", bodyPassed = false, failure = "none", bodyThrew = false, bodyFailure: unknown;
@@ -201,6 +205,13 @@ for (const profile of ["Desktop", "Managed"] as const) test(`${profile}: origina
     phase = "source-preview";
     const source = value(await call!("models.preview-source", {...scope, modelId, revision}));
     const first = proposal(hostId!, source.source);
+    if (inputProfile === "generated-tiny") {
+      const selected = readModelDownloadSource(first.steps[0].sourceManifest.source, {provider: "huggingface", modelId, revision});
+      assert.ok(selected);
+      assert.deepEqual(selected.files.map(file => file.path).sort(), Object.keys(contents).sort());
+      assert.equal(selected.totalBytes, Object.values(contents).reduce((sum, bytes) => sum + bytes.length, 0));
+      for (const file of selected.files) assert.equal(file.sizeBytes, contents[file.path]!.byteLength);
+    }
     const submitted = value(await call!("plan.submit", first));
     const approved = await approve!(first, submitted.revision);
     const run = { ...scope, fingerprint: first.fingerprint, approvalRevision: approved, step: 1};
@@ -275,7 +286,9 @@ for (const profile of ["Desktop", "Managed"] as const) test(`${profile}: origina
     await f.repositories.memberships.saveMembership({...f.membership, status: "suspended"});
     assert.equal((await call!("plan.run-step", saveRun)).ok, false);
     assert.equal((await call!("models.cancel-download", cancelTarget)).ok, false);
-    t.diagnostic(JSON.stringify({profile, provider: "controlled-synthetic-bytes", acceptedDownloads: 2, savedReferences: 1,
+    t.diagnostic(JSON.stringify({profile, ...(inputProfile === "generated-tiny" ? {inputProfile, selectedFiles: Object.keys(contents).length,
+      selectedBytes: Object.values(contents).reduce((sum, bytes) => sum + bytes.length, 0)} : {}),
+      provider: inputProfile === "synthetic" ? "controlled-synthetic-bytes" : "controlled-synthetic-transport", acceptedDownloads: 2, savedReferences: 1,
       cancellation: "original-queued-task", exactReplay: true, freshPolicyDenial: true, sourceMismatchDenial: true,
       saveSemantics: "historical-reference-only", actualProviderQualification: "pending", modelQualityTested: false}));
     bodyPassed = true;
@@ -290,7 +303,9 @@ for (const profile of ["Desktop", "Managed"] as const) test(`${profile}: origina
     catch (error) {closeThrew = true; closeFailure = error;}
     finally {
       for (const [key, old] of previous) {if (old === undefined) delete process.env[key]; else process.env[key] = old;}
-      const evidence = JSON.stringify({schema: "controlled-public-download-diagnostic-v1", profile, stage: phase, failure,
+      const evidence = JSON.stringify({schema: inputProfile === "synthetic" ? "controlled-public-download-diagnostic-v1" : "controlled-valid-file-download-diagnostic-v1",
+        profile, ...(inputProfile === "generated-tiny" ? {inputProfile, selectedFiles: Object.keys(contents).length,
+          selectedBytes: Object.values(contents).reduce((sum, bytes) => sum + bytes.length, 0)} : {}), stage: phase, failure,
         bodyPassed, originalHostShutdownConfirmed: shutdownConfirmed, cleanup: "verified-separately-by-test-hook",
         root: {name: path.basename(f.folder), ...f.rootIdentity},
         ...(bodyThrew ? {bodyFailure: describeFailure(bodyFailure)} : {}),
@@ -305,3 +320,6 @@ for (const profile of ["Desktop", "Managed"] as const) test(`${profile}: origina
     }
   }
 });
+}
+
+if (require.main === module) registerPublicModelDownloadTests();

@@ -4124,6 +4124,17 @@ provenance, paired views and Task79/parent qualification remain separate. No
 download, model execution, accuracy rerun, extra attempt or cleanup authority is
 granted by preparing this fixture.
 
+The public controlled workflow also has a separate explicit valid-file entry.
+Its helper and pure provider-tree tests check exact selection, supplemental file
+metadata, default preservation and argument/opt-in refusal. Strict types include
+both entries. The existing three-file integration remains the source regression;
+`headless-valid-public-download-journeys` is never automatically selected. Valid
+results use a separate bounded diagnostic schema with file/byte counts. Synthetic
+provider identity, runtime-not-checked/reference-only Save and controlled Managed
+persistence limits remain explicit. Source preparation grants no authentic
+provider, real host, model or parent qualification. Standalone changes to this
+known README select the input owner instead of all qualification helper batches.
+
 ### Existing retained-failure Desktop profile
 
 The separately reviewed retained-failure profile permits only the exact slot2
