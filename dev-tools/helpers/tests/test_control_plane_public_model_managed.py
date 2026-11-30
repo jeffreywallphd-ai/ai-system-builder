@@ -209,5 +209,20 @@ class ManagedModelVerificationTests(unittest.TestCase):
         self.assertEqual(marker['new_logical_reservation_bytes'], guard.initial.FRESH_BYTES)
         self.assertFalse(marker['physical_quota_asserted']); self.assertEqual(marker['prior_released_bytes'], 0)
 
+    def test_fresh_approval_document_source_uses_original_lifetime_checks_without_models(self):
+        def select(paths, required=('control-plane',)):
+            return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), self.source)['selected']}
+        paths = list(catalog.MANAGED_PUBLIC_APPROVAL_SCOPE); rows = select(paths)
+        self.assertIn('headless-managed-public-approval-unit', rows); self.assertIn('headless-managed-public-approval-types', rows)
+        self.assertNotIn('focused-tests', rows)
+        self.assertEqual(rows['headless-managed-public-approval-unit']['argv'][-3:], list(catalog.MANAGED_PUBLIC_APPROVAL_NODE_TESTS))
+        self.assertIn('test_control_plane_public_model_managed.', rows['control-plane']['argv'])
+        for number in range(1, 4): self.assertNotIn(guard.CHECK_PREFIX + str(number), rows)
+        for changed, required in ((paths + ['modules/unknown.ts'], ('control-plane',)),
+            ([catalog.MANAGED_PUBLIC_APPROVAL_CODE], ('control-plane',)), (paths, ('control-plane', 'focused-tests'))):
+            self.assertNotIn('test_control_plane_public_model_managed.', select(changed, required)['control-plane']['argv'])
+        with patch.object(catalog, '_automatic_files_available', return_value=False):
+            self.assertNotIn('test_control_plane_public_model_managed.', select(paths)['control-plane']['argv'])
+
 
 if __name__ == '__main__': unittest.main()

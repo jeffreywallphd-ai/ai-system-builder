@@ -4699,6 +4699,19 @@ payloads. Source-only tests start no model, container, download or accuracy test
 Preparation creates no actual user grant, historical cleanup credit or parent
 qualification, and cannot spend the successful Desktop grant's fallback slots.
 
+The Managed qualification fixture creates a fresh original browser document for
+each independent approval, rather than carrying a 12-second document proof
+through a longer model task. It decodes the original opened view and uses that
+view's revision, preserves both original publication gates, and finally retires
+only its new document. Registration establishes document identity, not plan or
+model authority; the original role/credential/workspace/currentness and separate
+decision checks still apply. Production expiry is unchanged, and expired proofs
+are never renewed or adopted. Real document-owner fake-clock tests verify expiry
+before a second approval, fresh registration, role/request withdrawal, malformed
+views, failed publication/decision and retirement. Controlled plan replies start
+no model, database or worker. The actual failed first Save remains failed; new
+runtime evidence still requires the finite admitted retry and separate review.
+
 The separate Tiny recheck grant preserves the spent continuation and every
 older failure. Its fixed isolated validator pins all three previous audit
 envelopes and canonical failed receipts, and retains fourteen 32 MiB charges.

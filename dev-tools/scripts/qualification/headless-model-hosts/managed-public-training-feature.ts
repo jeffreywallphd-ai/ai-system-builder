@@ -24,6 +24,7 @@ import {PUBLIC_MODEL_HOST_CPU_LIMITS as limits, PUBLIC_MODEL_HOST_WORKER_ARGS, c
   preparePublicModelHostObservation, readPinnedPublicModelHostInputs, requirePublicModelHostExecution, type PublicModelHostStage} from "./public-model-host-inputs";
 import {exercisePublicTrainingWorkflow} from "./public-training-workflow";
 import {createManagedTrainingPostgresFactory} from "./managed-training-postgres-fixture";
+import {approveManagedPublicPlan} from "./managed-public-plan-approval";
 
 let stage: PublicModelHostStage = "admission", publicCode: string | undefined;
 const facts = {originalShutdownConfirmed: false, freshFixtureRemoved: false, observations: 0, progressObservations: 0};
@@ -120,8 +121,6 @@ async function main() {
     const consent = host.getManagedBrowserConsent(); assert.ok(consent?.planApproval);
     const binding = {sameCredential(value: unknown) {return value === binding;}};
     const browser = {...f.identity, purpose: "browser" as const, registeredClientId: randomUUID(), credentialBinding: binding, isCurrent: () => open};
-    const registered = await consent.register(browser, f.workspaceId, () => open); assert.ok(registered?.target && registered.proof);
-    const tab = {identity: browser, target: registered.target, proof: registered.proof};
     const call = async (name: string, input: Record<string, unknown>) => {
       const response = await client!.callTool({name, arguments: input}, {timeout: name === "aisb_run_approved_build_step" ? HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS : 10_000});
       const block = response.content?.[0]; assert.ok(block?.type === "text" && typeof block.text === "string" && block.text.length <= 128 * 1024);
@@ -132,14 +131,8 @@ async function main() {
     await exercisePublicTrainingWorkflow({call, facts, workspaceId: f.workspaceId, modelRecordId: "model.actual-public-tiny",
       dataset: {datasetId: f.dataset.datasetId, versionId: f.dataset.versionId, versionDigest: f.dataset.versionDigest}, phase(value) {stage = value;},
       async approve(fingerprint) {
-        const selection = {workspaceId: f.workspaceId, registeredClientId: clientId, fingerprint};
-        const opened = await consent.planApproval!(tab, {operation: "open", document: tab.target, selection}, () => open, "app-popup");
-        assert.ok(opened && opened.canPublish() && opened.value && typeof opened.value === "object" && "viewId" in opened.value);
-        if (opened.publishIfCurrent) assert.equal(await opened.publishIfCurrent(() => true), true);
-        const decision = await consent.planApproval!(tab, {operation: "decide", document: tab.target,
-          decision: {selection, viewId: opened.value.viewId, expectedRevision: 1, decision: {kind: "approve", mode: "whole-plan"}}}, () => open, "app-popup");
-        assert.ok(decision && decision.canPublish());
-        if (decision.publishIfCurrent) assert.equal(await decision.publishIfCurrent(() => true), true);
+        await approveManagedPublicPlan({consent, browser, workspaceId: f.workspaceId,
+          registeredClientId: clientId, fingerprint, isCurrent: () => open});
       }});
     await readPinnedPublicModelHostInputs(process.env); assert.equal(f.reads(), 0); stage = "shutdown";
   } finally {

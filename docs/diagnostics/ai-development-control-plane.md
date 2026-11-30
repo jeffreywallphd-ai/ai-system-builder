@@ -4077,6 +4077,16 @@ PostgreSQL retains its separate original container limits. This creates no new
 download, accuracy-test, old-tree or parent qualification authority. See the
 qualification fixture README for precise scope and bounds.
 
+`headless-managed-public-approval-unit`/types verify the qualification driver's
+fresh original browser document per independent approval. Fake-clock checks
+retain production 12-second expiry, reject stale/currentness/role failures, use
+the decoded view revision and retire the new document on failure or success.
+The profile includes the original browser-document and consent test modules.
+Only its complete known source scope selects related routing/runner checks;
+unknown, partial, unavailable and explicitly generic impact retain fallback.
+These source checks start no model/container and do not qualify the earlier
+failed Save or authorize another attempt.
+
 The initial public Desktop trial uses one current-source authorization and a
 create-only consumed marker. It verifies the completed independent admission
 review, exact active Task79 Work, retained historical receipt declarations and

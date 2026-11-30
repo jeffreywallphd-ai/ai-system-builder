@@ -1608,6 +1608,19 @@ PUBLIC_MODEL_MANAGED_REQUIRED = (PUBLIC_MODEL_MANAGED_GUARD, PUBLIC_MODEL_MANAGE
     PUBLIC_MODEL_VERIFICATION_GUARD, PUBLIC_MODEL_RECHECK_GUARD, PUBLIC_MODEL_CONTINUATION_GUARD, PUBLIC_MODEL_HOST_TRIAL_GUARD,
     "dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs",
     "dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs")
+MANAGED_PUBLIC_APPROVAL_CODE = "dev-tools/scripts/qualification/headless-model-hosts/managed-public-plan-approval.ts"
+MANAGED_PUBLIC_APPROVAL_TEST = "dev-tools/scripts/qualification/headless-model-hosts/managed-public-plan-approval.unit.test.ts"
+MANAGED_PUBLIC_APPROVAL_NODE_TESTS = (MANAGED_PUBLIC_APPROVAL_TEST,
+    "modules/hosts/server/composition/tests/managed-headless-browser-documents.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts")
+MANAGED_PUBLIC_APPROVAL_SCOPE = (MANAGED_PUBLIC_APPROVAL_CODE, MANAGED_PUBLIC_APPROVAL_TEST,
+    MANAGED_MODEL_PERSISTENCE_CODE[1], "dev-tools/helpers/control_plane/catalog.py", PUBLIC_MODEL_MANAGED_TEST,
+    "dev-tools/scripts/qualification/headless-model-hosts/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md")
+MANAGED_PUBLIC_APPROVAL_REQUIRED = (MANAGED_PUBLIC_APPROVAL_CODE, MANAGED_MODEL_PERSISTENCE_CODE[1]) + MANAGED_PUBLIC_APPROVAL_NODE_TESTS + (
+    "modules/hosts/server/composition/composeManagedBrowserConsent.ts",
+    "modules/hosts/server/composition/createManagedHeadlessBrowserDocuments.ts", PUBLIC_MODEL_MANAGED_TEST,
+    "dev-tools/helpers/tests/test_control_plane_focused.py", "modules/contracts/headless/desktop-headless-plan-approval.ts")
 NATIVE_CONTROLLER_ACK_CODE = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.ts"
 NATIVE_CONTROLLER_ACK_TEST = "dev-tools/scripts/qualification/headless-model-hosts/native-controller-ack-diagnostic.unit.test.ts"
 NATIVE_CONTROLLER_ACK_ROUTING_TEST = "dev-tools/helpers/tests/test_control_plane_native_controller_diagnostic.py"
@@ -1703,6 +1716,17 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
 )
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-managed-public-approval-unit": {
+        "automatic_sources": (MANAGED_PUBLIC_APPROVAL_CODE, MANAGED_PUBLIC_APPROVAL_TEST),
+        "automatic_required_files": MANAGED_PUBLIC_APPROVAL_REQUIRED, "sources": MANAGED_PUBLIC_APPROVAL_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + MANAGED_PUBLIC_APPROVAL_NODE_TESTS,
+    },
+    "headless-managed-public-approval-types": {
+        "companion_to": "headless-managed-public-approval-unit", "sources": MANAGED_PUBLIC_APPROVAL_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            MANAGED_PUBLIC_APPROVAL_CODE, MANAGED_PUBLIC_APPROVAL_TEST),
+    },
     **{"headless-public-model-managed-" + str(number): {
         "sources": PUBLIC_MODEL_MANAGED_REQUIRED, "interpreter": "python",
         "command": (PUBLIC_MODEL_MANAGED_GUARD, str(number)), "timeout": 720,
@@ -7059,6 +7083,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
                 "-k", "test_control_plane_public_model_verification.",
+                "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(MANAGED_PUBLIC_APPROVAL_SCOPE)
+            and {MANAGED_PUBLIC_APPROVAL_CODE, MANAGED_PUBLIC_APPROVAL_TEST, MANAGED_MODEL_PERSISTENCE_CODE[1],
+                PUBLIC_MODEL_MANAGED_TEST, "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": MANAGED_PUBLIC_APPROVAL_REQUIRED})):
+        if {"headless-managed-public-approval-unit", "headless-managed-public-approval-types"} <= {check["id"] for check in selected}:
+            selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_public_model_managed.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(TRAINING_STORAGE_BOUNDARY_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_training_storage_boundary.py"} <= set(paths)

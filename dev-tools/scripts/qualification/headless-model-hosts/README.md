@@ -112,6 +112,19 @@ only that returned container. It accepts no arguments or caller database
 reference. The original driver also remains directly importable without running.
 Its standalone entry behavior is unchanged.
 
+The driver obtains a fresh original browser document for each independent
+training/Save approval, decodes the original opened view and uses its returned
+revision. It retires that document in `finally`. It does not reuse a proof across
+model execution, renew an expired proof or extend the production 12-second
+document lifetime. Original role, credential, workspace, publication and request
+currentness checks remain. The focused approval profile runs fake-clock helper
+regressions with the original document/consent owners and their existing tests;
+plan replies are controlled, and no model or container starts.
+The first real Managed run passed training and current result review but failed
+Save approval because the fixture reused an expired document. That failure and
+its positive new-only shutdown/root/database-stop evidence remain unchanged.
+This source correction is not a retroactive Save pass or a retry grant.
+
 The wrapper writes a separate create-only paired database outcome named by the
 guard's consumed-attempt digest. It names and hashes the original bounded model
 observation; it contains no credentials, SQL, raw error, prompt, model output or
