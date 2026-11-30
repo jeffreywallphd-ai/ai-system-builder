@@ -41,7 +41,10 @@ export interface DesktopPlanApprovalListEntry extends DesktopPlanApprovalSelecti
   readonly expiresAt: number;
 }
 
-type PlanPreview = Extract<ReturnType<typeof parseHeadlessBuildPlanProposal>, { ok: true }>["preview"];
+// The private asset owner has no public approval presentation yet. Keep that
+// variant outside the existing UI contract until its own wiring is qualified.
+type PlanPreview = Exclude<Extract<ReturnType<typeof parseHeadlessBuildPlanProposal>, { ok: true }>["preview"],
+  {readonly version: "aisb-build-plan-preview-v16"}>;
 type PlanState = Extract<HeadlessPlanReviewAgentResult, { ok: true }>["value"];
 export interface DesktopPlanApprovalView {
   readonly selection: DesktopPlanApprovalSelection;
@@ -188,7 +191,7 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         ["idempotencyKey", "name", "templateId", "systemId", "baseRecordRevision", "baseRevisionId", "description"]);
       return { operation, ...fields };
     }) }, hostIncarnationId, options);
-    if (!decoded.ok || decoded.preview.version !== version) return;
+    if (!decoded.ok || decoded.preview.version === "aisb-build-plan-preview-v16" || decoded.preview.version !== version) return;
     const state = readHeadlessPlanReviewAgentResult({ ok: true, value: raw.state }, selection.fingerprint, decoded.requests.length);
     if (state.ok) return { selection: actual, viewId: raw.viewId, preview: decoded.preview, state: state.value };
   } catch { return undefined; }

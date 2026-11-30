@@ -5007,3 +5007,26 @@ and a separate independent effect review still govern actual execution. All
 original native/time/storage, authentication, approval, privacy, result and
 cleanup controls remain. Inert positive and denial tests use only fresh synthetic
 audit files; they do not start a worker/model/database or pass parent criteria.
+
+### Private asset plan approval and atomic execution
+
+Threats include forged approval or source tags, cross-tenant/client/host replay,
+metadata drift with unchanged timestamps, approval revocation, duplicate saves,
+partial compound builds, stored-receipt corruption and private configuration
+disclosure. A source digest supplies no authority. The actual ledger transaction
+must validate it against original metadata before admitting a new proposal. A
+fresh effect repeats that check under the actual original transaction owner.
+
+Execution uses original plan commands and exact current approval, actor, workspace,
+client, host and deadline checks. Original execution fencing serializes writes
+against decisions. Business data, a closed finite causal receipt and the existing
+shared quota counter commit together. Confirmed replay precedes source compilation
+because a successful create changes its own source; current authority and original
+approval still apply. No corrupt, expired or uncertain receipt grants a new write.
+
+Focused metadata tests cover compound selection/connections, stale inputs, both
+approval modes, revocation, default-off wrappers, concurrent replay, original quota,
+SQLite reopen and rollback on business/receipt/counter/fence failures. They use
+synthetic records only. Public activation, actual paired app journeys, executable
+trust, publication and parent qualification remain separate. There are no model,
+provider, native-storage or runtime effects in this private path.

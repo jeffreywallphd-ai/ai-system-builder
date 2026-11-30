@@ -4292,6 +4292,41 @@
           "The tests checked permissions and cancellation."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4058137965732f4b469b5f769ed606d134445a5e77b30112077e923ec816a3ba",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reviewed preparation component checks an exact plan change against saved workspace data.",
+          "It does not save the change or grant permission."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f4b793a3b9f8a663672bb84f2ccc32d851b3bb4318655973a407dd045dff3eeb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record covers the reviewed local component.",
+          "Saving approved changes, public tools and application tests still need separate checks.",
+          "The task and increment stay open."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e10ba8fb754a446211d77c323d3c865161369a49d3846b1a8365e3ad9025e914",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record grants no permission to publish assets, run code or use providers or models.",
+          "It grants no window control.",
+          "The remaining tasks stay pending."
+        ]
+      }
     }
   ]
 }

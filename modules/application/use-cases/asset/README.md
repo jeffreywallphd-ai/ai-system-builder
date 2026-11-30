@@ -128,3 +128,25 @@ classification regressions and both original registry test files through
 companion, related controller routing, architecture and documentation checks.
 These are component results. Public MCP/host wiring and real paired-host
 qualification remain separate tasks; no model or full-system run is included.
+
+## Private approved composition-plan changes
+
+`PrepareHeadlessAssetPlanChangeUseCase` binds a closed intent to the complete
+original saved plan and required projections. An optional expected source tag is
+data, never authority. The original approval owner requires the exact tag and
+repeats preparation before a fresh write. Creation and static compound builds
+use deterministic identifiers from the approved nonce. A build selects known
+projections, connects their returned nodes and runs original plan validation.
+It never resolves unknown outputs, replaces records from a caller or executes
+assets. A caller must prepare a fresh proposal after editing the same plan.
+
+Create, rename, selection, removal, connection, disconnection and validation use
+the original application commands. `UpdateHeadlessCompositionNodeRoleUseCase`
+implements the existing narrow role command contract, with original workspace
+access, ID/role/plan normalization and archived/missing-node refusal. It accepts
+no replacement status, provenance or configuration. A saved planning status is
+never execution readiness. Existing removal-with-connections guards remain.
+
+This private vertical slice activates no public host, MCP tool or approval UI.
+Focused tests cover original metadata and commands, source drift, both approval
+modes, replay, SQLite reopen and transaction failure. No model runs are needed.

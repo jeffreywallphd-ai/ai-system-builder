@@ -277,6 +277,8 @@ export async function validateHeadlessPlanSavedSources(
   for (const request of requests) {
     const { operation, input } = request;
     if (!isCurrent() || input.workspaceId !== workspaceId) return false;
+    // Private asset ownership is not enabled by any existing public validator.
+    if (operation === "assets.change-plan") return false;
     if (operation === "models.save-training") {
       if (typeof validateTrainingSave !== "function") return false;
       const eligible = await validateTrainingSave(request);

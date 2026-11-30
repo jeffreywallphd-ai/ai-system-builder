@@ -4337,3 +4337,19 @@ fix/current candidate, pinned inputs and independent pre-effect review. Keep the
 same native/time/file/disk limits and original lifecycle/cleanup owners. Inert
 Source tests grant no run, paired UI or parent pass. All 22 support files must be
 available through complete batches of at most 16 for admission and narrowing.
+
+### Private approved asset-plan component checks
+
+`headless-asset-plan-execution-unit` runs the complete new approval/owned-save
+files and original proposal, plan command and operation-store test files. Its
+strict type companion covers the new owners and shared union consumers. Original
+read/preview host, MCP and server checks remain selected. The exact known closure
+with its routing tests can replace overlapping runtime profiles with these
+metadata regressions. Explicit requests, unknown/mixed files and missing support
+retain the normal fallback. No model accuracy, training, provider or full-system
+run is part of this private component.
+
+Completed private preparation is shown as reviewed support with exact receipt,
+review and plain-language scope limits. A support record does not complete public
+plan execution or qualify the parent increment. Keep those pending until their
+actual tests and independent review pass.

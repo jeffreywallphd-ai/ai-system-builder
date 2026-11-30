@@ -17,6 +17,7 @@ import type { StructuredDocumentStore } from "../shared";
 import { HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE } from "./createStructuredHeadlessOperationStore";
 import {readModelDownloadReviewBindings, type ModelDownloadReviewBinding} from "./headlessModelDownloadReviewBindings";
 import {readModelTrainingReviewBindings, type ModelTrainingReviewBinding} from "./headlessModelTrainingReviewBindings";
+import {captureHeadlessAssetPlanningMethod} from "../../../application/use-cases/asset/headless-asset-planning-data";
 
 const REVIEWS = "headless/system-builder/plan-reviews";
 const COUNTS = "headless/system-builder/plan-review-counts";
@@ -79,6 +80,15 @@ function readContextModels(value: unknown, requests: readonly HeadlessBuildPlanR
 
 class ReviewWriteRetired extends Error {}
 
+/** Private opt-in. The expected fingerprint is data, never an approval grant.
+ * Validate current original metadata through the supplied owning transaction. */
+export interface AssetPlanChangeReviewOptions {
+  readonly allowNew?: boolean;
+  readonly allowStored?: boolean;
+  readonly validate?: (partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget,
+    requests: readonly HeadlessBuildPlanRequest[], owningTransaction: StructuredDocumentStore) => Promise<boolean | "stale">;
+}
+
 export function createStructuredHeadlessPlanReviewRepository(
   documents: StructuredDocumentStore,
   policy: (owner: StructuredDocumentStore, target: HeadlessPlanReviewTarget, action: Action) => Promise<boolean>,
@@ -99,11 +109,22 @@ export function createStructuredHeadlessPlanReviewRepository(
   allowModelReferenceSave = false,
   training?: ModelTrainingReviewOptions,
   trainingSave?: ModelTrainingSaveReviewOptions,
+  assets?: AssetPlanChangeReviewOptions,
 ): HeadlessPlanReviewRepository {
   const proposedTrainingBinder = training?.bind;
   const bindModelTrainings = typeof proposedTrainingBinder === "function" ? proposedTrainingBinder : undefined;
   const allowStoredModelTraining = training?.allowStored === true;
   const allowNewTrainingSave = trainingSave?.allowNew === true, allowStoredTrainingSave = trainingSave?.allowStored === true;
+  let allowNewAssetPlans = false, allowStoredAssetPlans = false;
+  let validateAssetPlans: AssetPlanChangeReviewOptions["validate"];
+  try {
+    if (assets && !types.isProxy(assets)) {
+      const values = readStrictPassiveRecord(assets, ["allowNew", "allowStored", "validate"]);
+      validateAssetPlans = captureHeadlessAssetPlanningMethod<NonNullable<AssetPlanChangeReviewOptions["validate"]>>(assets, "validate");
+      allowNewAssetPlans = values.allowNew === true && Boolean(validateAssetPlans);
+      allowStoredAssetPlans = values.allowStored === true;
+    }
+  } catch {allowNewAssetPlans = false; allowStoredAssetPlans = false; validateAssetPlans = undefined;}
   if (documents.organizationId !== undefined || !documents.runInOwnedTransaction)
     throw new Error("Headless plan reviews require the platform transaction owner.");
   const runInOwnedTransaction = documents.runInOwnedTransaction.bind(documents);
@@ -153,7 +174,7 @@ export function createStructuredHeadlessPlanReviewRepository(
         allowContextRagGeneration && Boolean(validateNewProposal), allowContextResultSave && Boolean(validateNewProposal),
         allowContextQuery && Boolean(validateNewProposal), Boolean(bindModelDownloads && validateNewProposal),
         allowModelReferenceSave && Boolean(validateNewProposal), Boolean(bindModelTrainings && validateNewProposal),
-        allowNewTrainingSave && Boolean(validateNewProposal));
+        allowNewTrainingSave && Boolean(validateNewProposal), allowNewAssetPlans);
       if (!proposal) return { ok: false, code: "invalid" };
       return run(input, "propose", async (store, target, key, requireFresh, owningTransaction) => {
         const existing = await readReview(store, target, key);
@@ -161,7 +182,14 @@ export function createStructuredHeadlessPlanReviewRepository(
         if (existing?.requests.some(request => request.operation === "models.train") && !bindModelTrainings) return denied;
         if (existing?.requests.some(request => request.operation === "models.save-download") && !allowModelReferenceSave) return denied;
         if (existing?.requests.some(request => request.operation === "models.save-training") && !allowNewTrainingSave) return denied;
+        if (existing?.requests.some(request => request.operation === "assets.change-plan") && !allowNewAssetPlans) return denied;
         if (existing) return requireFresh(existing.state.expiresAt) ? snapshot(existing) : expired;
+        if (proposal.requests.some(request => request.operation === "assets.change-plan")) {
+          if (!validateAssetPlans || !allowNewAssetPlans) return denied;
+          const eligible = await validateAssetPlans(store, structuredClone(target), structuredClone(proposal.requests), owningTransaction);
+          if (eligible === "stale") return {ok: false, code: "stale"} as const;
+          if (eligible !== true || !input.isCurrent()) return denied;
+        }
         const eligible = validateNewProposal ? await validateNewProposal(store) : true;
         if (eligible === "stale") return { ok: false, code: "stale" } as const;
         if (!eligible || !input.isCurrent()) return denied;
@@ -210,6 +238,7 @@ export function createStructuredHeadlessPlanReviewRepository(
       return run(input, "read", async (store, target, key, requireFresh) => {
         const review = await readReview(store, target, key);
         if (!review) return denied;
+        if (review.requests.some(request => request.operation === "assets.change-plan") && !allowStoredAssetPlans) return denied;
         if (review.requests.some(request => request.operation === "models.download") && !bindModelDownloads && allowStoredModelDownloads !== true) return denied;
         if (review.requests.some(request => request.operation === "models.train") && !bindModelTrainings && !allowStoredModelTraining) return denied;
         if (review.requests.some(request => request.operation === "models.save-download") && !allowModelReferenceSave) return denied;
@@ -221,6 +250,7 @@ export function createStructuredHeadlessPlanReviewRepository(
       return run(input, "decide", async (store, target, key, requireFresh) => {
         const review = await readReview(store, target, key);
         if (!review) return denied;
+        if (review.requests.some(request => request.operation === "assets.change-plan") && !allowStoredAssetPlans) return denied;
         if (review.requests.some(request => request.operation === "models.download") && !bindModelDownloads && allowStoredModelDownloads !== true) return denied;
         if (review.requests.some(request => request.operation === "models.train") && !bindModelTrainings && !allowStoredModelTraining) return denied;
         if (review.requests.some(request => request.operation === "models.save-download") && !allowModelReferenceSave) return denied;
@@ -258,10 +288,11 @@ export function createStructuredHeadlessStoredPlanReviewRepository(
   allowModelReferenceSave = false,
   allowModelTraining = false,
   allowModelTrainingSave = false,
+  allowAssetPlanChanges = false,
 ): Pick<HeadlessPlanReviewRepository, "read" | "decide"> {
   const store = createStructuredHeadlessPlanReviewRepository(documents, policy, now, undefined,
     false, false, false, false, false, false, undefined, false, false, undefined, allowModelDownloads === true, allowModelReferenceSave === true,
-    {allowStored: allowModelTraining === true}, {allowStored: allowModelTrainingSave === true});
+    {allowStored: allowModelTraining === true}, {allowStored: allowModelTrainingSave === true}, {allowStored: allowAssetPlanChanges === true});
   return {read: store.read, decide: store.decide};
 }
 
@@ -282,10 +313,10 @@ function sha256(value: string) { return createHash("sha256").update(value, "utf8
 function decodeProposal(value: unknown, target: HeadlessPlanReviewTarget, allowLocalFileSave: boolean, allowProviderFileSave = false,
   allowLocalDatasetPreparation = false, allowDatasetResultSave = false, allowContextPackGeneration = false, allowContextRagGeneration = false,
   allowContextResultSave = false, allowContextQuery = false, allowModelDownload = false, allowModelReferenceSave = false, allowModelTraining = false,
-  allowModelTrainingSave = false) {
+  allowModelTrainingSave = false, allowAssetPlanChanges = false) {
   const proposal = parseHeadlessBuildPlanProposal(value, target.hostIncarnationId,
     { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration,
-      allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave });
+      allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges });
   if (proposal.ok && proposal.scope.workspaceId === target.scope.workspaceId &&
       sha256(JSON.stringify(proposal.preview)) === target.fingerprint) return proposal;
 }
@@ -296,7 +327,7 @@ async function readReview(store: StructuredDocumentStore, target: HeadlessPlanRe
   const raw = readStrictPassiveRecord(document.value, ["version", "proposal", "state", "contextModels", "modelDownloads", "modelTrainings"]);
   const {version, proposal, state} = raw;
   const parsed = decodeProposal(proposal, target, true, true, true, true, true, true, true, true,
-    version === 3 || version === 4 || version === 5, true, version === 4 || version === 5, version === 5);
+    version === 3 || version === 4 || version === 5, true, version === 4 || version === 5, version === 5, true);
   if (!parsed) throw new Error("Stored plan review is unavailable.");
   const normalizedState = readState(state, document.revision, parsed.requests.length);
   const hasRag = parsed.requests.some(request => request.operation === "context.generate-rag");

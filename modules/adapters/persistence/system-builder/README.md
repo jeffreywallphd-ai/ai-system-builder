@@ -264,3 +264,26 @@ and ModelWrite, the original app candidate/copy capability and its final lifetim
 fence inside the same transaction. Metadata cannot independently prove copied
 bytes, IO closure, runtime readiness, quality, rights or protected storage. These
 private helpers activate no product route or Root and grant no parent pass.
+
+## Private asset plan approval and causal saves
+
+Asset changes use the existing immutable plan-review ledger and decision modes.
+An additive v16 preview carries exact change data and expected source tags.
+Opt-in proposal admission requires an original-owner validator in the actual
+ledger transaction; stored reads require their own explicit capability. Existing
+record versions and public defaults remain unchanged. All legacy step wrappers
+discard the asset owner and refuse asset-containing plans.
+
+`prepareStructuredHeadlessPlanStepWithAssetPlans` is a private opt-in. It checks
+original approval revision, host, actor, client, tenant, workspace, deadline,
+predecessor receipts and live permission in the owning transaction. Fresh changes
+recompile original metadata. Confirmed replay checks current approval first and
+returns the original finite saved-plan reference without recompilation or another
+write. Each-change approval advances can recognize a prior causal receipt.
+
+The original metadata save, asset receipt and shared System Builder counter
+commit together. Keep the existing 24-hour receipt lifetime and 2,048 receipt
+quota per client/workspace. Exceptions, uncertain commit, source mismatch, bad
+receipts, permission withdrawal and write/fence failures never claim a pass.
+The outward reference contains only workspace, plan ID, timestamp, planning status
+and execution readiness `not-checked`. No private plan content is returned.

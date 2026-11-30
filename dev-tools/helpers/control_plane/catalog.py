@@ -1927,7 +1927,91 @@ ASSET_PLAN_CHANGE_REQUIRED = ASSET_PLAN_CHANGE_SCOPE + ASSET_COMPOSITION_PREVIEW
     ASSET_COMPOSITION_PREVIEW_ROUTING, "dev-tools/helpers/tests/test_control_plane_focused.py",
 )
 
+# Private Asset approval/effect closure. No public or Model/runtime activation.
+ASSET_PLAN_EXECUTION_CODE = (
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/headless/headless-asset-plan-change.ts',
+    'modules/contracts/headless/headless-system-management.ts',
+    'modules/application/use-cases/asset/headless-asset-plan-change.use-case.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetPlanChangeStore.ts',
+    'modules/hosts/shared/composition/headlessAssetPlanChanges.ts',
+    'modules/hosts/shared/composition/headlessPlanReview.ts',
+)
+ASSET_PLAN_EXECUTION_TESTS = (
+    'modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-plan-change-owners.unit.test.ts',
+    'modules/contracts/headless/tests/headless-system-management.unit.test.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-operation-store.unit.test.ts',
+    'modules/application/use-cases/asset-composition/tests/asset-composition-plan.use-cases.unit.test.ts',
+    'modules/application/use-cases/asset-composition/tests/asset-composition-projection-selection.use-cases.unit.test.ts',
+    'modules/application/use-cases/asset-composition/tests/asset-composition-relationship.use-cases.unit.test.ts',
+)
+ASSET_PLAN_EXECUTION_SCOPE = (
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/headless/headless-asset-plan-change.ts',
+    'modules/contracts/headless/headless-system-management.ts',
+    'modules/contracts/headless/headless-plan-step-wire.ts',
+    'modules/contracts/headless/headless-plan-review-wire.ts',
+    'modules/contracts/headless/desktop-headless-plan-approval.ts',
+    'modules/contracts/headless/managed-browser-plan-approval.ts',
+    'modules/contracts/headless/tests/headless-asset-plan-change.unit.test.ts',
+    'modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts',
+    'modules/contracts/headless/tests/headless-system-management.unit.test.ts',
+    'modules/application/use-cases/asset/headless-asset-plan-change.use-case.ts',
+    'modules/application/use-cases/asset/tests/headless-asset-plan-change.unit.test.ts',
+    'modules/application/use-cases/asset/README.md',
+    'modules/application/ports/system-builder/headless-build-plan-review.port.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessAssetPlanChangeStore.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-operation-store.unit.test.ts',
+    'modules/adapters/persistence/system-builder/README.md',
+    'modules/hosts/shared/composition/headlessAssetPlanChanges.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-plan-change-owners.unit.test.ts',
+    'modules/hosts/shared/composition/headlessPlanReview.ts',
+    'modules/hosts/shared/composition/headlessTrainingPlanInputs.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingReview.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingExecution.ts',
+    'modules/hosts/shared/composition/headlessModelReferenceSave.ts',
+    'modules/hosts/shared/composition/headlessModelDownloadReview.ts',
+    'modules/hosts/shared/composition/headlessModelDownloadExecution.ts',
+    'modules/hosts/shared/composition/headlessContextResults.ts',
+    'modules/hosts/shared/composition/headlessContextQueryExecution.ts',
+    'modules/hosts/shared/composition/headlessContextExecution.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+    'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'docs/architecture/asset-composition-planning.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_headless_asset_plan_execution.py',
+    'docs/operations/roadmap-supporting-work.json',
+    'docs/operations/roadmap-supporting-work/links-0012.json',
+    'docs/operations/roadmap-user-support-descriptions.json',
+)
+ASSET_PLAN_EXECUTION_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_plan_execution.py"
+ASSET_PLAN_EXECUTION_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_EXECUTION_SCOPE + ASSET_PLAN_CHANGE_REQUIRED + ASSET_PREVIEW_PUBLIC_REQUIRED + ASSET_PLAN_EXECUTION_TESTS))
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-plan-execution-unit": {
+        "sources": ASSET_PLAN_EXECUTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_EXECUTION_TESTS), "timeout": 180,
+    },
+    "headless-asset-plan-execution-types": {
+        "companion_to": "headless-asset-plan-execution-unit", "sources": ASSET_PLAN_EXECUTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
+            *ASSET_PLAN_EXECUTION_CODE, *ASSET_PLAN_EXECUTION_TESTS[:3]), "timeout": 180,
+    },
+
     "headless-asset-plan-change-unit": {
         "sources": ASSET_PLAN_CHANGE_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_CHANGE_TESTS), "timeout": 180,
@@ -6624,6 +6708,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for index in range(0, len(ASSET_PLAN_CHANGE_REQUIRED), 16))
     if set(paths).intersection(ASSET_PLAN_CHANGE_CODE + ASSET_PLAN_CHANGE_TESTS) and asset_plan_change_available:
         required.update(("headless-asset-plan-change-unit", "headless-asset-composition-preview-unit"))
+    asset_plan_execution_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PLAN_EXECUTION_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_PLAN_EXECUTION_REQUIRED), 16))
+    if set(paths).intersection(ASSET_PLAN_EXECUTION_CODE + ASSET_PLAN_EXECUTION_TESTS[:3]) and asset_plan_execution_available:
+        required.update(("headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit"))
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -7625,6 +7713,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_plan_change.", "-k", "test_control_plane_headless_asset_composition_preview.",
                 "-k", "test_control_plane_headless_asset_composition_public.", "-k", "test_control_plane_headless_asset_public_reads.",
                 "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_PLAN_EXECUTION_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_PLAN_EXECUTION_ROUTING} <= set(paths)
+            and "focused-tests" not in explicit_required and asset_plan_execution_available
+            and any(check["id"] == "headless-asset-plan-execution-unit" for check in selected)):
+        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_headless_asset_plan_change.",
+                "-k", "test_control_plane_headless_asset_composition_preview.", "-k", "test_control_plane_headless_asset_composition_public.",
+                "-k", "test_control_plane_headless_asset_public_reads.", "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

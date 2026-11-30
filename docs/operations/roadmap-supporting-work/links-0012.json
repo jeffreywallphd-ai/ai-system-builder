@@ -1072,6 +1072,46 @@
         "These are exact reviewed local snapshots. They do not qualify the current parent, complete the public preview task, or replace actual application journeys.",
         "No asset draft, publication, executable trust, provider, runtime or window operation is authorized by these links. The remaining tasks and final roadmap qualification stay pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-asset-plan-component-20261130-r1",
+      "work_criteria": [
+        "closed-original-plan-intents",
+        "current-owned-metadata-binding",
+        "nonexecuting-safe-proposal",
+        "original-helpers-regression",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "1d32a4e22c3642332fb25fd1f1e4de52afb2b056d07d4533a24a516e69a9bc7e",
+      "review_digest": "cfb1980f1dfa0e4c2baded9fd9cd3da0b3c2540dd4a2a736eddff0d2aa843146",
+      "scope": "The reviewed private preparation component binds an exact asset plan change to original workspace metadata. It performs no write and grants no approval.",
+      "limitations": [
+        "This support describes an exact reviewed local component. It does not complete approved plan execution, public tools, application journeys or current parent qualification.",
+        "No asset publication, executable trust, provider, model, runtime or window authority is granted. Remaining tasks stay pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-plan-component-20261130-r1",
+      "work_criteria": [
+        "closed-original-plan-intents",
+        "current-owned-metadata-binding",
+        "nonexecuting-safe-proposal",
+        "original-helpers-regression",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "1d32a4e22c3642332fb25fd1f1e4de52afb2b056d07d4533a24a516e69a9bc7e",
+      "review_digest": "cfb1980f1dfa0e4c2baded9fd9cd3da0b3c2540dd4a2a736eddff0d2aa843146",
+      "scope": "The reviewed private preparation component binds an exact asset plan change to original workspace metadata. It performs no write and grants no approval.",
+      "limitations": [
+        "This support describes an exact reviewed local component. It does not complete approved plan execution, public tools, application journeys or current parent qualification.",
+        "No asset publication, executable trust, provider, model, runtime or window authority is granted. Remaining tasks stay pending."
+      ]
     }
   ]
 }

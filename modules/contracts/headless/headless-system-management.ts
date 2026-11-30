@@ -23,6 +23,7 @@ import {readHeadlessModelDownloadPlanRequest, readHeadlessModelReferenceSavePlan
 import {readHeadlessModelTrainingPlanRequest, readHeadlessModelTrainingSavePlanRequest,
   type HeadlessModelTrainingPlanRequest, type HeadlessModelTrainingSavePlanRequest} from "./headless-model-training-plan";
 import {projectHeadlessModelTrainingBuildPlanStep, projectHeadlessModelTrainingSaveBuildPlanStep} from "./headless-model-training-build-plan";
+import {readHeadlessAssetPlanChangeRequest, headlessAssetPlanChangeTarget, type HeadlessAssetPlanChangeRequest} from "./headless-asset-plan-change";
 
 interface ManagementTarget {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -50,7 +51,8 @@ type PreModelBuildPlanRequest = PreQueryBuildPlanRequest | HeadlessContextQueryP
 type PreReferenceBuildPlanRequest = PreModelBuildPlanRequest | HeadlessModelDownloadPlanRequest;
 type PreTrainingBuildPlanRequest = PreReferenceBuildPlanRequest | HeadlessModelReferenceSavePlanRequest;
 type PreTrainingSaveBuildPlanRequest = PreTrainingBuildPlanRequest | HeadlessModelTrainingPlanRequest;
-export type HeadlessBuildPlanRequest = PreTrainingSaveBuildPlanRequest | HeadlessModelTrainingSavePlanRequest;
+type PreAssetBuildPlanRequest = PreTrainingSaveBuildPlanRequest | HeadlessModelTrainingSavePlanRequest;
+export type HeadlessBuildPlanRequest = PreAssetBuildPlanRequest | HeadlessAssetPlanChangeRequest;
 type PreContextResultBuildPlanRequest = Exclude<PreQueryBuildPlanRequest, HeadlessContextResultSavePlanRequest>;
 type LegacyBuildPlanRequest = Exclude<PreContextResultBuildPlanRequest, HeadlessContextGenerationPlanRequest>;
 export interface HeadlessBuildPlanCapabilities {
@@ -68,6 +70,8 @@ export interface HeadlessBuildPlanCapabilities {
   readonly allowModelTraining?: boolean;
   /** Separate exact Save permission; training/download capabilities do not enable it. */
   readonly allowModelTrainingSave?: boolean;
+  /** Exact original-owner metadata validation is separately mandatory. */
+  readonly allowAssetPlanChanges?: boolean;
 }
 
 /** Serialize the saved effect without the connection identity or its receipt key. */
@@ -101,10 +105,11 @@ const MODEL_REFERENCE_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v12";
 const MODEL_TRAINING_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v13";
 const MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v14";
 const MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v15";
+const ASSET_PLAN_PREVIEW_VERSION = "aisb-build-plan-preview-v16";
 const proposalFields = ["operation", "idempotencyKey", "name", "templateId", "systemId",
   "baseRecordRevision", "baseRevisionId", "description", "taskId", "fileId", "taskRevision", "sources", "recipe", "split", "qualityPreset",
   "reportFingerprint", "outputBaseName", "settings", "rebuildOf", "reference", "queryDigest", "modelRecordId", "modelUpdatedAt", "maximumResults", "embeddingDevice",
-  "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode", "model", "dataset", "training", "candidateDigest", "resourcePolicy"];
+  "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode", "model", "dataset", "training", "candidateDigest", "resourcePolicy", "change", "sourceFingerprint"];
 
 /** A decoded request carries data only. The running host supplies and checks identity. */
 export function parseHeadlessSystemManagementRequest(value: unknown, host: HeadlessHostIncarnationId):
@@ -242,8 +247,14 @@ function projectFullBuildPlanStep(request: PreTrainingBuildPlanRequest) {
 function projectTrainingOrExistingPlanStep(request: PreTrainingSaveBuildPlanRequest) {
   return request.operation === "models.train" ? projectHeadlessModelTrainingBuildPlanStep(request) : projectFullBuildPlanStep(request);
 }
-function projectTrainingSaveOrExistingPlanStep(request: HeadlessBuildPlanRequest) {
+function projectTrainingSaveOrExistingPlanStep(request: PreAssetBuildPlanRequest) {
   return request.operation === "models.save-training" ? projectHeadlessModelTrainingSaveBuildPlanStep(request) : projectTrainingOrExistingPlanStep(request);
+}
+function projectAssetOrExistingPlanStep(request: HeadlessBuildPlanRequest) {
+  if (request.operation !== "assets.change-plan") return projectTrainingSaveOrExistingPlanStep(request);
+  const {hostIncarnationId: _host, workspaceId: _workspace, ...input} = request.input;
+  return {operation: request.operation, input, effect: "saved-asset-plan-write" as const, externalProviderCalls: 0 as const, modelCalls: 0 as const,
+    requiredScopes: ["workspace:read", "asset:read", "asset:write"] as const, executionReadiness: "not-checked" as const};
 }
 
 type PlanScope = { readonly hostIncarnationId: HeadlessHostIncarnationId; readonly workspaceId: WorkspaceId };
@@ -273,7 +284,8 @@ type MixedPreview = PlanPreview<typeof LOCAL_FILE_PLAN_PREVIEW_VERSION, SystemSt
   PlanPreview<typeof MODEL_REFERENCE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectFullBuildPlanStep>> |
   PlanPreview<typeof MODEL_TRAINING_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingOrExistingPlanStep>> |
   PlanPreview<typeof MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingSaveOrExistingPlanStep>> |
-  PlanPreview<typeof MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingSaveOrExistingPlanStep>>;
+  PlanPreview<typeof MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingSaveOrExistingPlanStep>> |
+  PlanPreview<typeof ASSET_PLAN_PREVIEW_VERSION, ReturnType<typeof projectAssetOrExistingPlanStep>>;
 type PlanSuccess<Request, Preview> = { readonly ok: true; readonly scope: PlanScope; readonly requests: readonly Request[];
   readonly preview: Preview };
 type PlanFailure = typeof invalid | { readonly ok: false; readonly code: "headless.host-changed" };
@@ -304,10 +316,13 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
     const savedContexts = new Set<string>();
     const selectedModels = new Set<string>();
     const savedModels = new Set<string>();
+    const changedAssetPlans = new Set<string>();
     for (const step of steps) {
       const { operation, ...fields } = readStrictPassiveRecord(step, proposalFields);
       const input = { version: HEADLESS_CONTRACT_VERSION, operation, input: { ...scope, ...fields } };
-      const decoded = operation === "models.save-training" && options?.allowModelTrainingSave === true
+      const decoded = operation === "assets.change-plan" && options?.allowAssetPlanChanges === true
+        ? readHeadlessAssetPlanChangeRequest(input, host)
+        : operation === "models.save-training" && options?.allowModelTrainingSave === true
         ? readHeadlessModelTrainingSavePlanRequest(input, host)
         : operation === "models.train" && options?.allowModelTraining === true
         ? readHeadlessModelTrainingPlanRequest(input, host)
@@ -366,6 +381,13 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
         const key = selected.modelId + "@" + selected.revision;
         if (selectedModels.has(key)) return invalid;
         selectedModels.add(key);
+      } else if (request.operation === "assets.change-plan") {
+        if (!request.input.sourceFingerprint) return invalid;
+        const target = headlessAssetPlanChangeTarget(request);
+        // Independent exact snapshots cannot survive an earlier write to the
+        // same plan. A static compound build is one atomic approved change.
+        if (changedAssetPlans.has(target)) return invalid;
+        changedAssetPlans.add(target);
       } else if (request.operation !== "systems.create" && request.operation !== "context.query" && request.operation !== "models.train") {
         // A saved revision cannot be reused after a previous change to that system.
         if (renamedSystems.has(request.input.systemId)) return invalid;
@@ -374,11 +396,14 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
       proposed.push(request);
     }
     const previewScope = { ...scope, approval: "required" as const };
-    if (proposed.some(request => request.operation === "models.train" && request.input.resourcePolicy)) return {ok: true, scope, requests: proposed,
-      preview: {version: MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectTrainingSaveOrExistingPlanStep)}};
-    if (proposed.some(request => request.operation === "models.save-training")) return {ok: true, scope, requests: proposed,
-      preview: {version: MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectTrainingSaveOrExistingPlanStep)}};
-    const trainingRequests = proposed.filter((request): request is PreTrainingSaveBuildPlanRequest => request.operation !== "models.save-training");
+    if (changedAssetPlans.size) return {ok: true, scope, requests: proposed,
+      preview: {version: ASSET_PLAN_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectAssetOrExistingPlanStep)}};
+    const legacyProposed = proposed.filter((request): request is PreAssetBuildPlanRequest => request.operation !== "assets.change-plan");
+    if (legacyProposed.some(request => request.operation === "models.train" && request.input.resourcePolicy)) return {ok: true, scope, requests: legacyProposed,
+      preview: {version: MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION, ...previewScope, steps: legacyProposed.map(projectTrainingSaveOrExistingPlanStep)}};
+    if (legacyProposed.some(request => request.operation === "models.save-training")) return {ok: true, scope, requests: legacyProposed,
+      preview: {version: MODEL_TRAINING_SAVE_PLAN_PREVIEW_VERSION, ...previewScope, steps: legacyProposed.map(projectTrainingSaveOrExistingPlanStep)}};
+    const trainingRequests = legacyProposed.filter((request): request is PreTrainingSaveBuildPlanRequest => request.operation !== "models.save-training");
     if (trainingRequests.some(request => request.operation === "models.train")) return {ok: true, scope, requests: trainingRequests,
       preview: {version: MODEL_TRAINING_PLAN_PREVIEW_VERSION, ...previewScope, steps: trainingRequests.map(projectTrainingOrExistingPlanStep)}};
     const existingRequests = trainingRequests.filter((request): request is PreTrainingBuildPlanRequest => request.operation !== "models.train");

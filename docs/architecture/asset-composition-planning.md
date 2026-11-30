@@ -320,3 +320,24 @@ Diagnostic code, severity and identity inputs must be primitive strings before
 any schema string method runs; nested trim/toString getters cannot execute.
 Windows root-relative and drive-relative forms are rejected in metadata and
 redacted from composition messages alongside Unix, UNC and drive-absolute paths.
+
+## Headless approved plan changes
+
+The private Headless adapter extends the original plan-review ledger with a
+closed change intent and an expected source fingerprint. The host composition
+root builds original plan/projection repositories and workspace access from the
+actual supplied transaction. It must not initialize the headed asset feature,
+install definitions, perform model discovery or open an ambient/nested owner.
+
+A static build is one original scoped operation: create a plan, select known
+projections, connect returned nodes and validate planning compatibility. Every
+command shares the transaction with its causal receipt. Individual changes remain
+available. A narrow application command implements the existing node-role
+contract; clients cannot replace status, provenance or whole records. Independent
+changes to the same plan need a fresh source snapshot and approval.
+
+The original permission and approval owners govern both proposal and execution.
+Both existing approval channels/modes retain their contracts. Public hosts, tools
+and approval presentation stay disabled until their own qualification. Rollback
+can remove the private activation while preserving saved plans, generic proposal
+history and receipts; it must never delete history or relax existing controls.

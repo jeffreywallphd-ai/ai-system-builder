@@ -5,7 +5,8 @@ import {isOrganizationId, type OrganizationId} from "../../../contracts/organiza
 import {isDesktopHeadlessClientId} from "../../../contracts/headless/desktop-headless-pairing";
 import {readHeadlessAssetReference} from "../../../contracts/headless/headless-asset-metadata";
 import {readHeadlessAssetPlanChangeRequest, headlessAssetPlanChangeTarget} from "../../../contracts/headless/headless-asset-plan-change";
-import {normalizeAssetCompositionPlan, type AssetCompositionPlan} from "../../../contracts/asset-composition";
+import {normalizeAssetCompositionPlan, normalizeUpdateCompositionNodeRoleCommand, type AssetCompositionPlan,
+  type UpdateCompositionNodeRoleCommand} from "../../../contracts/asset-composition";
 import {normalizeEffectiveAssetProjectionRecord, type EffectiveAssetProjectionRecord, type EffectiveAssetProjectionId} from "../../../contracts/effective-asset-projections";
 import type {HeadlessHostIncarnationId} from "../../../contracts/headless/headless-protocol";
 import type {ApplicationRequestContext} from "../../ports/application-request-context";
@@ -23,6 +24,24 @@ interface Authority {
   readonly isCurrent: () => boolean;
   /** Original live host policy must cover Workspace read and Asset read/write. */
   readonly stillAllowed: () => Promise<boolean>;
+}
+
+/** Narrow application command for the existing role contract. It cannot accept
+ * replacement plan records, status, provenance or runtime configuration. */
+export class UpdateHeadlessCompositionNodeRoleUseCase {
+  constructor(private readonly d: {readonly repository: AssetCompositionPlanRepositoryPort;
+    readonly workspaceAccess: WorkspaceAssetAccessPort; readonly now: () => string}) {}
+  async execute(raw: UpdateCompositionNodeRoleCommand): Promise<AssetCompositionPlan | undefined> {
+    try {
+      const c = normalizeUpdateCompositionNodeRoleCommand(raw);
+      await this.d.workspaceAccess.authorize(c.targetWorkspaceId, "asset-composition:update-node-role", "asset:write");
+      const saved = await this.d.repository.readAssetCompositionPlanRecord(c.targetWorkspaceId, c.planId);
+      if (!saved || saved.status === "archived" || !saved.nodes.some(node => node.nodeId === c.nodeId)) return;
+      const at = this.d.now();
+      return await this.d.repository.updateAssetCompositionPlanRecord(normalizeAssetCompositionPlan({...saved,
+        nodes: saved.nodes.map(node => node.nodeId === c.nodeId ? {...node, role: c.role, updatedAt: at} : node), updatedAt: at}));
+    } catch {return;}
+  }
 }
 const forbidden = {ok: false, code: "headless.forbidden"} as const, unavailable = {ok: false, code: "headless.unavailable"} as const;
 const stale = {ok: false, code: "headless.stale"} as const, notFound = {ok: false, code: "headless.not-found"} as const;
@@ -105,7 +124,8 @@ export class PrepareHeadlessAssetPlanChangeUseCase {
       if (!current()) return forbidden;
       const saved = original === undefined ? undefined : plan(original, workspaceId, targetPlanId);
       if (!await permitted() || !current()) return forbidden;
-      if (change.kind === "create" ? saved !== undefined : saved === undefined) return change.kind === "create" ? stale : notFound;
+      const creates = change.kind === "create" || change.kind === "build";
+      if (creates ? saved !== undefined : saved === undefined) return creates ? stale : notFound;
       if (saved?.status === "archived") return stale;
       if (saved) {
         if (change.kind === "select-projection" && saved.selectedProjections.some(value => value.projectionId === change.projectionId)) return stale;
@@ -118,7 +138,7 @@ export class PrepareHeadlessAssetPlanChangeUseCase {
           if (!guardSimpleCompositionRelationship({plan: saved, sourceNode, targetNode, relationshipKind: change.relationshipKind}).ok) return stale;
         }
       }
-      const ids: readonly EffectiveAssetProjectionId[] = change.kind === "select-projection" ? [change.projectionId]
+      const ids: readonly EffectiveAssetProjectionId[] = change.kind === "build" ? change.assets.map(asset => asset.projectionId) : change.kind === "select-projection" ? [change.projectionId]
         : change.kind === "validate" ? [...new Set(saved!.selectedProjections.map(value => value.projectionId))] : [];
       const observed: {projectionId: EffectiveAssetProjectionId; record: EffectiveAssetProjectionRecord | null}[] = [];
       for (const projectionId of ids) {
@@ -127,11 +147,12 @@ export class PrepareHeadlessAssetPlanChangeUseCase {
         if (!current()) return forbidden;
         const value = rawProjection === undefined ? null : projection(rawProjection, workspaceId, projectionId);
         if (!await permitted() || !current()) return forbidden;
-        if (change.kind === "select-projection" && (!value || validateProjectionForSelection(value))) return stale;
+        if ((change.kind === "select-projection" || change.kind === "build") && (!value || validateProjectionForSelection(value))) return stale;
         observed.push({projectionId, record: value});
       }
       const source = {organizationId, principalId: actor.principalId, clientId, hostIncarnationId, workspaceId, targetPlanId, plan: saved ?? null, projections: observed};
       const sourceFingerprint = fingerprint(source);
+      if (request.input.sourceFingerprint !== undefined && request.input.sourceFingerprint !== sourceFingerprint) return stale;
       // Original rereads catch adapter/state drift; transaction/commit qualification
       // remains with the later approved-step owner, not this passive component.
       if (!await permitted() || !current()) return forbidden;
