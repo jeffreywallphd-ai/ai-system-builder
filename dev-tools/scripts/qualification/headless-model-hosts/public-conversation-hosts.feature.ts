@@ -189,6 +189,9 @@ test(`${mode}: original public Tiny conversation, exact saved result and withdra
       }});
       host.registerDesktopIpc({ipcMain: {handle() {}}, senderTrust: {isTrustedSender: () => true},
         storageRootDirectory: f.folder, runtimeRootDirectory: path.join(f.folder, "runtime")});
+      // Model the app's explicit owner startup. Passive discovery must stay
+      // read-only and must not claim that a stopped worker is ready.
+      await host.startPythonRuntime();
       const connector = host.getHeadlessConnection(); assert.ok(connector); stage = "pair";
       const pending = await connector.beginPairing(f.workspaceId, () => current, "conversation");
       assert.ok(pending.status === "ready", "The original conversation pairing is unavailable.");
@@ -221,6 +224,12 @@ test(`${mode}: original public Tiny conversation, exact saved result and withdra
       }});
       host.registerApi({app: {get() {}, post() {}, patch() {}, delete() {}}, storageRootDirectory: f.folder, runtimeRootDirectory: path.join(f.folder, "runtime")});
       await host.waitForAssetFoundation();
+      // This is the SAME original Foundation returned to the registered Root.
+      // Its bound installed-only start retains the original lifecycle checks.
+      assert.equal(originals.foundations.length, 1, "The original Managed worker owner is unavailable.");
+      const originalFoundation = originals.foundations[0]!;
+      assert.ok(originalFoundation.supervisor.startWithoutInstalling);
+      await originalFoundation.supervisor.startWithoutInstalling();
       const owner = host.getManagedHeadlessAgent(); assert.ok(owner?.conversation);
       const registration = {...f.identity, registeredClientId: clientId, purpose: "agent" as const, isCurrent: () => current && clientCurrent};
       const app = express(); app.enable("case sensitive routing");

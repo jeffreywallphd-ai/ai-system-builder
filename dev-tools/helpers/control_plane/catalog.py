@@ -1770,6 +1770,9 @@ PUBLIC_TEXT_HOST_REQUIRED = PUBLIC_TEXT_HOST_SCOPE + (PUBLIC_TEXT_BRIDGE_CODE,
     PUBLIC_TEXT_HOST_DIRECTORY + "managed-training-postgres-fixture.ts",
     "modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts",
     "dev-tools/helpers/tests/test_control_plane_focused.py")
+PUBLIC_TEXT_HOST_STARTUP_SCOPE = (PUBLIC_TEXT_HOST_ENTRY, PUBLIC_TEXT_HOST_CONTROLLER,
+    "dev-tools/helpers/control_plane/catalog.py", PUBLIC_TEXT_HOST_DIRECTORY + "README.md",
+    "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md")
 
 PUBLISHED_FORM_CHECKS = {
     "headless-public-text-host-fixture-unit": {
@@ -7193,7 +7196,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
-    if (set(paths) == set(PUBLIC_TEXT_HOST_SCOPE) and "focused-tests" not in explicit_required
+    if (set(paths) in (set(PUBLIC_TEXT_HOST_SCOPE), set(PUBLIC_TEXT_HOST_STARTUP_SCOPE))
+            and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": PUBLIC_TEXT_HOST_REQUIRED})):
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:

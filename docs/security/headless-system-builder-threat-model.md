@@ -4810,6 +4810,14 @@ the incompatible local-training profile. It does not replace host admission,
 private runtime token, verification, installed-only start, runtime status, result
 or retirement. No production policy, installer or fallback is enabled.
 
+Explicit fixture setup starts only that original owner before passive metadata
+discovery. Desktop uses the public host start method; Managed uses the same
+captured Foundation's Root-bound installed-only method after original host
+attachment and registration. The strict native profile preserves installed-only
+verification and limits. Read-only discovery must not start a worker or bypass
+its existing readiness refusal. This setup proves no cold-start automation by
+the public metadata tools.
+
 Only the existing pinned Python and six generated Tiny files enter a fresh
 offline cache. Network observation permits the original loopback worker origin
 only and returns each original response unchanged. Original response text is

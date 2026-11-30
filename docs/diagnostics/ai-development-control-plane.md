@@ -4182,6 +4182,13 @@ conversation helper retains its two-minute budget; the outer test has five
 minutes. No download, training, accuracy score or automatic retry is included.
 Source preparation cannot borrow successful training grants.
 
+The fixture explicitly starts its original owner before passive preparation:
+the Desktop public host startup method, or the same Managed Foundation's
+Root-bound installed-only startup after registration and host attachment.
+Passive discovery keeps its original stopped-runtime refusal. The exact
+startup-fix Source set retains focused inert/type checks and an explicitly
+selected controlled Root regression; it never selects actual model checks.
+
 The ledger is cooperative developer bookkeeping, not a permission grant or a
 hostile-user fence. It preserves failures and permits the other host only after
 positive original shutdown and fresh-root cleanup, including Managed database

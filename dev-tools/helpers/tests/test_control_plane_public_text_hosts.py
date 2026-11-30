@@ -35,6 +35,22 @@ class PublicTextHostRoutingTests(unittest.TestCase):
             self.assertNotIn("automatic_sources", catalog.PUBLISHED_FORM_CHECKS[identity])
             self.assertNotIn("ASB_RUN_PUBLIC_TEXT_HOSTS", (ROOT / config).read_text())
 
+    def test_exact_owner_startup_fix_keeps_inert_checks_and_explicit_root_regression(self):
+        rows = self.plan(catalog.PUBLIC_TEXT_HOST_STARTUP_SCOPE,
+            ("control-plane", "headless-managed-conversation-root-runtime"))
+        for name in ("headless-public-text-host-fixture-unit", "headless-public-text-host-fixture-types",
+                "headless-managed-conversation-root-runtime"):
+            self.assertIn(name, rows)
+        self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
+        self.assertNotIn("focused-tests", rows)
+        self.assertNotIn("headless-public-text-desktop", rows)
+        self.assertNotIn("headless-public-text-managed", rows)
+        for paths, required in [(list(catalog.PUBLIC_TEXT_HOST_STARTUP_SCOPE) + ["modules/unrelated.ts"], ("control-plane",)),
+                (catalog.PUBLIC_TEXT_HOST_STARTUP_SCOPE, ("control-plane", "focused-tests"))]:
+            other = self.plan(paths, required)
+            self.assertIn("focused-tests", other)
+            self.assertNotIn("test_control_plane_public_text_hosts.", other["control-plane"]["argv"])
+
     def test_partial_unknown_mixed_and_explicit_generic_keep_normal_controller_coverage(self):
         for paths, required in [([catalog.PUBLIC_TEXT_HOST_PROFILE], ("control-plane",)),
                 (list(catalog.PUBLIC_TEXT_HOST_SCOPE) + ["modules/unrelated.ts"], ("control-plane",)),

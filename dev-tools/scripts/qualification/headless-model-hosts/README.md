@@ -425,6 +425,13 @@ supplies the existing strict native profile: 2 GiB per process, 4 GiB per Job,
 admission, installed-only startup, verification, runtime, task, status, result
 and retirement methods are not replaced. No production setting changes.
 
+Before passive discovery, the fixture performs explicit original owner startup.
+Desktop uses its public `host.startPythonRuntime()`. Managed uses the same
+captured Foundation's Root-bound `startWithoutInstalling()` after registration
+and host attachment. The strict native profile makes startup installed-only.
+Passive preparation still starts nothing and still excludes a stopped runtime.
+This setup must not be described as automatic startup by a read-only tool.
+
 The fixture reuses the existing pinned Python and six generated Tiny files.
 It creates an offline cache in a fresh owned root. That cache is synthetic; it
 does not prove supplier identity or license. It uses original Desktop pairing
