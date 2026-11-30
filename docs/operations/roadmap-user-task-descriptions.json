@@ -219,7 +219,7 @@
       "source_definition_digest": "236331c5e6371d409e54ec29954cd27267ca5b23b88d9232f1ae2a7d7ee6c5a9",
       "user_description": {
         "title": "Connect downloads and owned task controls",
-        "purpose": "Recheck provider facts outside the approval transaction and bind the exact source in both real hosts. Connect approved download execution, show progress and stop only the original assistant\u2019s download. Support lookup by task or approved plan step. Missing or uncertain replies must not start another download or claim another task. Keep new public capability disabled until its complete status and save paths are qualified.",
+        "purpose": "Recheck provider facts outside the approval transaction and bind the exact source in both real hosts. Connect approved download execution, show progress and stop only the original assistant’s download. Support lookup by task or approved plan step. Missing or uncertain replies must not start another download or claim another task. Keep new public capability disabled until its complete status and save paths are qualified.",
         "scope": [
           "Implementation progress and required parent technical checks remain separate."
         ]
@@ -1444,7 +1444,7 @@
         "title": "Connect approved conversations in the Managed browser",
         "purpose": "Let a connected AI client run an already approved conversation on a Managed server.",
         "scope": [
-          "The user must first choose how to provide the server\u2019s private retry-protection key. Answer the open setup question in this chat. Do not send a key in chat.",
+          "The user must first choose how to provide the server’s private retry-protection key. Answer the open setup question in this chat. Do not send a key in chat.",
           "The agent will then connect and test submission, progress, saved replies and retry protection.",
           "Keep permissions and text private. Other model tasks can continue while this decision is pending.",
           "No completed model accuracy test will be repeated."
@@ -1610,6 +1610,214 @@
           "Check replay, lost replies, refused resources, separate Save approval and original worker, I/O, app and profile cleanup.",
           "Use only the already authorized fixtures and limits. Do not run model accuracy tests or image models.",
           "Agent work. No action needed. The real execution checks remain pending under the Headless final qualification task."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "select-plan",
+      "source_definition_digest": "8390427aae23cc0dd3304770614e2fe23f8afc8f940a2489b5271fa0c62feb61",
+      "user_description": {
+        "title": "Select assets and check that they fit",
+        "purpose": "The agent will find available assets and check how they can work together.",
+        "scope": [
+          "Read only assets available in the selected workspace.",
+          "Show the exact asset versions and any missing requirements.",
+          "Ask for the required permission before saving or validating a plan."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "create-custom",
+      "source_definition_digest": "579ca688a1b046a5dbd9500b2881e28f80260a97b0fa8740487ed7eb15824b29",
+      "user_description": {
+        "title": "Create and review a custom asset",
+        "purpose": "The agent will create a draft when the available assets do not meet the system requirements.",
+        "scope": [
+          "Keep the original asset and its source unchanged.",
+          "Review the exact draft before publishing it.",
+          "Keep executable code subject to the existing security checks and separate permission."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "show-asset-work",
+      "source_definition_digest": "eea944eeb960cca900af6c7297a6602c2ccf753deb5dc6de1ce8098352c26f26",
+      "user_description": {
+        "title": "Show the asset work in the app",
+        "purpose": "The agent will open the exact asset or plan for review, with the user in control.",
+        "scope": [
+          "Ask for separate permission to control the app view.",
+          "Stop view control when the user withdraws permission.",
+          "Test the complete workflow in the Desktop app and the server-based app."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "safe-asset-metadata",
+      "source_definition_digest": "c409e85d1f2083a39b64a4d2e420b033e5df8f862c760ae403de76616a626f1e",
+      "user_description": {
+        "title": "Read safe workspace asset details",
+        "purpose": "The agent will add a safe application interface for reading the assets available in one workspace.",
+        "scope": [
+          "Return exact versions, configuration fields, connection ports and requirements.",
+          "Keep private source files, credentials and unrelated workspace data out of the response.",
+          "Test permission changes, invalid inputs, size limits and safe error messages."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "public-asset-metadata",
+      "source_definition_digest": "138ea4c6fb518fc5e4d46d1b3fdb5cef794448559d3624a0968e7d41e0a97810",
+      "user_description": {
+        "title": "Read assets through connected chat tools",
+        "purpose": "The agent will connect safe asset reads to the existing chat tools on both supported hosts.",
+        "scope": [
+          "Use the same workspace and account permissions as the app.",
+          "Test tool requests, result pages and unavailable features.",
+          "Reject a request when its session or permission is no longer valid."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "compatible-composition-preview",
+      "source_definition_digest": "2dbd17c4704ee075a00f61a1283aa979e554f04e60cf60db9a01d0c3a66785bf",
+      "user_description": {
+        "title": "Preview compatible asset choices",
+        "purpose": "The agent will show which assets fit together before making changes.",
+        "scope": [
+          "Reuse the existing rules for connections, containers, form fields and dependencies.",
+          "Show missing inputs and the exact versions of suggested alternatives.",
+          "Do not save, activate or run anything during the preview."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "approved-composition-plan-actions",
+      "source_definition_digest": "3200db0495dcfcb71ce3621ed89fd1a4d00b486f2262e3c9b2def88853c5aec1",
+      "user_description": {
+        "title": "Save and validate an approved asset plan",
+        "purpose": "The agent will save or validate a composition plan only within the permission the user granted.",
+        "scope": [
+          "Use the original plan editor and validation rules.",
+          "Reject stale versions and prevent the same approved change from running twice.",
+          "Make clear that a valid plan is not permission to build, publish or run a system."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "custom-declarative-drafts",
+      "source_definition_digest": "29ac662d1c2d4b70cb6c2ba705fb2b7ce6d3fe2d51c067d1c241dbe18b78dfd3",
+      "user_description": {
+        "title": "Create a missing asset as a saved draft",
+        "purpose": "The agent will use Asset Studio to create and edit a reusable asset draft.",
+        "scope": [
+          "Keep exact references to its base asset and version.",
+          "Include its configuration fields, connection ports and supported behavior.",
+          "Test invalid definitions, stale edits and attempts to change another workspace."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "custom-declarative-review-release",
+      "source_definition_digest": "f1fc3ec9457723c512088852a6703bbe701de8598e96f617df8d5c823a4b6658",
+      "user_description": {
+        "title": "Review and publish a custom asset separately",
+        "purpose": "The agent will prepare the exact draft for review and require separate permission to publish it.",
+        "scope": [
+          "Keep the reviewed source unchanged after review.",
+          "Reject publication if the draft or its permissions changed.",
+          "Do not activate or execute an asset as a side effect of publication."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "executable-customization-trust",
+      "source_definition_digest": "b550c50974894d36c2968b17ffefff2d1f7682957b4f4e14e6e4205f10fa1e27",
+      "user_description": {
+        "title": "Keep advanced custom assets under the existing security rules",
+        "purpose": "The agent will connect supported customization and package review without granting itself permission to run code.",
+        "scope": [
+          "Use exact source, review, package and release references.",
+          "Reject unsupported, withdrawn or untrusted implementations.",
+          "Keep code execution, package admission and publication behind their existing checks and separate permissions."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "asset-window-reveal",
+      "source_definition_digest": "169a12ef66bce168d47ca3306b21b491885b76e7f97c303fef59437a61480830",
+      "user_description": {
+        "title": "Show the exact asset or plan in the app",
+        "purpose": "The agent will open the correct asset, draft, customization or validation view after the user grants view control.",
+        "scope": [
+          "Keep the current app tabs and editing behavior.",
+          "Reject unavailable targets or expired permission.",
+          "Return control to the user when permission is withdrawn."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "desktop-asset-workflow",
+      "source_definition_digest": "3db5b87a6b4bd5a9423a5d7480e605b65799cc75618b0d602b35ccfa96e88945",
+      "user_description": {
+        "title": "Test a complete Desktop asset workflow",
+        "purpose": "The agent will test the real Desktop app through its connected chat tools and interface.",
+        "scope": [
+          "Select versioned assets and create a missing custom asset.",
+          "Review and publish it with separate permission, then use it in a meaningful composition plan.",
+          "Show the exact review and validation screens, test denied requests and clean up the test files."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "record_id": "managed-asset-workflow",
+      "source_definition_digest": "ebe03f329e7368c0acb4b493af486299799a44614bf168875e0a89f54753b777",
+      "user_description": {
+        "title": "Test the same workflow in the server-based app",
+        "purpose": "The agent will test the authenticated server-based app and browser interface with the same asset workflow.",
+        "scope": [
+          "Verify selection, draft creation, review, separate publication and composition planning.",
+          "Check account and workspace separation, repeated requests and withdrawn permission.",
+          "Clean up the owned test resources. Save the full software test run for the final roadmap increment."
         ]
       }
     }

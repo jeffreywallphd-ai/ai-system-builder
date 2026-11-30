@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-11-30T07:12:33Z`
+- Status: `executing`
+- Updated: `2026-11-30T07:51:03Z`
 
 ## Objective
 
@@ -141,7 +141,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 5: Acquire source material and build training datasets | Turn user-approved local and supported provider material into reviewed, versioned datasets that can be used for fine-tuning or handed to Context. | plan-from-written-request | `completed` |
 | 6: Build and test RAG databases and context packs | Use authorized source items to create queryable RAG databases or reusable context packs with measured retrieval quality and traceable results. | data-acquisition-and-datasets | `completed` |
 | 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `completed` |
-| 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `pending` |
+| 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `implementing` |
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `pending` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `pending` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `pending` |
@@ -572,7 +572,7 @@ Turn off model and generation delegation, end related presentation and preserve 
 ## Increment 8: Select, plan and create reusable assets
 
 - Id: `asset-selection-and-custom-creation`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: `models-training-and-generation`
 
 Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component.
@@ -582,6 +582,24 @@ Let the agent inspect the Catalog and User Library, select compatible exact asse
 - **Select assets and check fit** (`select-plan`): Search exact released definitions, dependencies, placements, ports and capabilities. Preview a compatible composition and explain substitutions.
 - **Create custom assets in a reviewable draft** (`create-custom`): Use existing declarative and layered customization contracts, immutable base/source references, proposal/review, package inspection and approved promotion.
 - **Reveal assets and plans** (`show-asset-work`): Open exact catalog, User Library, Studio draft/customization, composition plan, setup or validation results under a current window lease.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Select assets and check fit**: 0 of 4 tasks complete
+  - Read safe workspace asset details (`safe-asset-metadata`): planned
+  - Read assets through both Headless hosts (`public-asset-metadata`): planned
+  - Preview compatible asset choices (`compatible-composition-preview`): planned
+  - Create and validate an approved asset plan (`approved-composition-plan-actions`): planned
+- **Create custom assets in a reviewable draft**: 0 of 3 tasks complete
+  - Create a missing asset as a saved draft (`custom-declarative-drafts`): planned
+  - Review and publish a custom asset separately (`custom-declarative-review-release`): planned
+  - Keep advanced custom assets under existing trust rules (`executable-customization-trust`): planned
+- **Reveal assets and plans**: 0 of 3 tasks complete
+  - Show the exact asset or plan in the app (`asset-window-reveal`): planned
+  - Qualify a complete Desktop asset workflow (`desktop-asset-workflow`): planned
+  - Qualify the same workflow on the Managed host (`managed-asset-workflow`): planned
 
 ### Deliverables
 
