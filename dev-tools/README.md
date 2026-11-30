@@ -15,6 +15,13 @@ uses related routing checks instead of automatic folder-wide coverage. Unknown
 or mixed changes, missing support and explicit generic checks keep conservative
 coverage. The final combined suite remains required for roadmap qualification.
 
+`contract-family-surface-unit` runs the complete public-import discipline and
+Settings/Storage family inventories for the fixed compatibility-repair scope.
+Existing Asset, Context and Dataset feature/type checks stay selected. Every
+bounded support batch must be present before automatic generic owner coverage
+can narrow. Missing support, unknown changes and explicit generic requests keep
+their fallback. This check changes no contract rule, operation or runtime limit.
+
 ## Training package input bytes
 
 The generated-Tiny training fixture captures the original private local training

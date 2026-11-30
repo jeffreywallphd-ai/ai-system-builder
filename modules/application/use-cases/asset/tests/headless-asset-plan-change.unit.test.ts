@@ -8,8 +8,8 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {normalizeAssetCompositionPlan, type AssetCompositionPlan} from "../../../../contracts/asset-composition";
 import {normalizeEffectiveAssetProjectionRecord} from "../../../../contracts/effective-asset-projections";
-import {HEADLESS_CONTRACT_VERSION as version, type HeadlessHostIncarnationId} from "../../../../contracts/headless/headless-protocol";
-import type {HeadlessAssetPlanChange} from "../../../../contracts/headless/headless-asset-plan-change";
+import {HEADLESS_CONTRACT_VERSION as version, type HeadlessHostIncarnationId} from "../../../../contracts/headless";
+import type {HeadlessAssetPlanChange} from "../../../../contracts/headless";
 import {PrepareHeadlessAssetPlanChangeUseCase} from "../headless-asset-plan-change.use-case";
 
 const organizationId = createOrganizationId("plan-org"), workspaceId = createWorkspaceId("plan-workspace"), planId = "plan.report" as never;

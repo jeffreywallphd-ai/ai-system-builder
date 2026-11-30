@@ -6,7 +6,7 @@ import {HEADLESS_MAX_BUILD_PLAN_STEPS, isDesktopHeadlessClientId, isHeadlessHost
   readHeadlessDatasetResultSavePlanRequest, readHeadlessSavedDatasetReference, serializeHeadlessMutationInput,
   type HeadlessDatasetResultSavePlanRequest, type HeadlessSavedDatasetReference} from "../../../contracts/headless";
 import {HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE} from "../system-builder/createStructuredHeadlessOperationStore";
-import {HEADLESS_DATASET_MAX_ROWS_PER_SOURCE, HEADLESS_DATASET_MAX_SOURCES} from "../../../contracts/headless/headless-dataset-preparation";
+import {HEADLESS_DATASET_MAX_ROWS_PER_SOURCE, HEADLESS_DATASET_MAX_SOURCES} from "../../../contracts/headless";
 import {normalizeDatasetVersionRecord, type DatasetVersionRecord} from "../../../contracts/dataset";
 import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
 import {isWorkspaceId} from "../../../contracts/workspace";

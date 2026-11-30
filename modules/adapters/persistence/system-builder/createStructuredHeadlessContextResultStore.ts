@@ -3,8 +3,8 @@ import type {PreparedContextResultReview} from "../../../application/ports/conte
 import type {HeadlessPlanReviewTarget} from "../../../application/ports/system-builder/headless-build-plan-review.port";
 import type {ContextSavedArtifactReference} from "../../../contracts/context-management";
 import {CONTEXT_GENERATION_LIMITS, CONTEXT_MARKDOWN_PACK_MEDIA_TYPE, CONTEXT_RAG_DATABASE_MEDIA_TYPE} from "../../../contracts/context-management";
-import {readHeadlessContextTaskValue} from "../../../contracts/headless/headless-context-task";
-import {readHeadlessContextSavedValue} from "../../../contracts/headless/headless-context-result-plan";
+import {readHeadlessContextTaskValue} from "../../../contracts/headless";
+import {readHeadlessContextSavedValue} from "../../../contracts/headless";
 import {HEADLESS_MAX_BUILD_PLAN_STEPS, isDesktopHeadlessClientId, isHeadlessHostIncarnationId} from "../../../contracts/headless";
 import {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";
 import {isOrganizationId} from "../../../contracts/organization";

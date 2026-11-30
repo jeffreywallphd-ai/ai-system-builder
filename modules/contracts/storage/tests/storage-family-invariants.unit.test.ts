@@ -6,6 +6,7 @@ describe("storage family invariants", () => {
   it("exports shared foundation plus specialized artifact-object and artifact-repo surfaces", () => {
     expect(Object.keys(storageContracts).sort()).toEqual([
       "ARTIFACT_STORAGE_BINDING_ROLES",
+      "MAX_HUGGING_FACE_DATASET_LICENSE_IDS",
       "RETRIEVE_ARTIFACT_MAXIMUM_BYTES",
       "STORAGE_ARTIFACT_KEY_FORMAT_DESCRIPTION",
       "STORAGE_INSTANCE_KINDS",
@@ -33,8 +34,10 @@ describe("storage family invariants", () => {
       "createStoreArtifactRequest",
       "createStoreArtifactSuccessResult",
       "decodeArtifactRepoBackingLocator",
+      "describeHuggingFaceDatasetLicense",
       "encodeArtifactRepoBackingLocator",
       "isArtifactStorageBindingRole",
+      "isHuggingFaceDatasetCommit",
       "isStorageArtifactKey",
       "isStorageInstanceKind",
       "isStorageKind",
@@ -53,6 +56,7 @@ describe("storage family invariants", () => {
       "normalizeStoragePlacementDescriptor",
       "normalizeStorageProviderId",
       "normalizeStorageZoneKind",
+      "readHuggingFaceDatasetLicenseIds",
       "resolveArtifactRepoBackingTarget",
     ]);
   });

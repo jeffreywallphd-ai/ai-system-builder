@@ -2,13 +2,13 @@ import {createHash} from "node:crypto";
 import {types} from "node:util";
 import {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";
 import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
-import {isDesktopHeadlessClientId} from "../../../contracts/headless/desktop-headless-pairing";
-import {readHeadlessAssetReference} from "../../../contracts/headless/headless-asset-metadata";
-import {readHeadlessAssetPlanChangeRequest, headlessAssetPlanChangeTarget} from "../../../contracts/headless/headless-asset-plan-change";
+import {isDesktopHeadlessClientId} from "../../../contracts/headless";
+import {readHeadlessAssetReference} from "../../../contracts/headless";
+import {readHeadlessAssetPlanChangeRequest, headlessAssetPlanChangeTarget} from "../../../contracts/headless";
 import {normalizeAssetCompositionPlan, normalizeUpdateCompositionNodeRoleCommand, type AssetCompositionPlan,
   type UpdateCompositionNodeRoleCommand} from "../../../contracts/asset-composition";
 import {normalizeEffectiveAssetProjectionRecord, type EffectiveAssetProjectionRecord, type EffectiveAssetProjectionId} from "../../../contracts/effective-asset-projections";
-import type {HeadlessHostIncarnationId} from "../../../contracts/headless/headless-protocol";
+import type {HeadlessHostIncarnationId} from "../../../contracts/headless";
 import type {ApplicationRequestContext} from "../../ports/application-request-context";
 import type {WorkspaceAssetAccessPort} from "../../ports/asset/workspace-asset-access.port";
 import type {AssetCompositionPlanRepositoryPort} from "../../ports/asset-composition";

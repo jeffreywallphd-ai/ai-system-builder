@@ -18,7 +18,7 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {normalizeEffectiveAssetProjectionRecord} from "../../../../contracts/effective-asset-projections";
 import {HEADLESS_CONTRACT_VERSION as version, parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId} from "../../../../contracts/headless";
-import type {HeadlessAssetPlanChange, HeadlessAssetPlanChangeRequest} from "../../../../contracts/headless/headless-asset-plan-change";
+import type {HeadlessAssetPlanChange, HeadlessAssetPlanChangeRequest} from "../../../../contracts/headless";
 import type {HeadlessPlanReviewTarget} from "../../../../application/ports/system-builder/headless-build-plan-review.port";
 import {composeOwnedHeadlessAssetPlanChanges, createOwnedAssetPlanReviewValidation} from "../headlessAssetPlanChanges";
 

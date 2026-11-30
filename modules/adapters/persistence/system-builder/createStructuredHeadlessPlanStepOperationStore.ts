@@ -50,7 +50,7 @@ import {copyHeadlessModelWorkflowData} from "../../../application/use-cases/mode
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {createStructuredHeadlessAssetPlanChangeStore, inspectStructuredHeadlessAssetPlanChange,
   type OwnedAssetPlanChanges, type AssetPlanChangeEffect} from "./createStructuredHeadlessAssetPlanChangeStore";
-import type {HeadlessAssetPlanChangeRequest} from "../../../contracts/headless/headless-asset-plan-change";
+import type {HeadlessAssetPlanChangeRequest} from "../../../contracts/headless";
 
 const denied = { kind: "denied" } as const;
 

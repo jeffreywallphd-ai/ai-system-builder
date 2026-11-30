@@ -7,8 +7,8 @@ import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {
   HEADLESS_ASSET_METADATA_LIMIT, readHeadlessAssetMetadataRequest, readHeadlessAssetInventory,
   readHeadlessAssetRecord, type HeadlessAssetDefinitionReference,
-} from "../../../contracts/headless/headless-asset-metadata";
-import type {HeadlessHostIncarnationId} from "../../../contracts/headless/headless-protocol";
+} from "../../../contracts/headless";
+import type {HeadlessHostIncarnationId} from "../../../contracts/headless";
 
 const forbidden = {ok: false, code: "headless.forbidden"} as const;
 const unavailable = {ok: false, code: "headless.unavailable"} as const;

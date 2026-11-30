@@ -8,10 +8,10 @@ import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {copyHeadlessAssetPlanningData as nodeCopy, captureHeadlessAssetPlanningMethod as method,
   freezeHeadlessAssetPlanningData as freeze} from "./headless-asset-planning-data";
 import {SYSTEM_BUILDER_STRUCTURE_SCHEMA_VERSION} from "../../../contracts/system-builder";
-import type {HeadlessHostIncarnationId} from "../../../contracts/headless/headless-protocol";
+import type {HeadlessHostIncarnationId} from "../../../contracts/headless";
 import {readHeadlessAssetCompositionPreviewRequest, readHeadlessAssetCompositionPreview, headlessAssetPreviewId,
   type HeadlessAssetCompositionPreview, type HeadlessAssetCandidate,
-  type HeadlessAssetPreviewIssue} from "../../../contracts/headless/headless-asset-composition-preview";
+  type HeadlessAssetPreviewIssue} from "../../../contracts/headless";
 import type {ApplicationRequestContext} from "../../ports/application-request-context";
 import type {AssetRegistryDefinitionReadPort} from "../../ports/asset/asset-registry-read.port";
 import type {WorkspaceAssetAccessPort} from "../../ports/asset/workspace-asset-access.port";

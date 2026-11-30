@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import type {HeadlessPlanReviewTarget} from "../../../application/ports/system-builder/headless-build-plan-review.port";
 import {headlessAssetPlanChangeTarget, readHeadlessAssetPlanChangeRequest, readHeadlessSavedAssetPlanReference,
-  type HeadlessAssetPlanChangeRequest, type HeadlessSavedAssetPlanReference} from "../../../contracts/headless/headless-asset-plan-change";
+  type HeadlessAssetPlanChangeRequest, type HeadlessSavedAssetPlanReference} from "../../../contracts/headless";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {copyHeadlessAssetPlanningData as copy, captureHeadlessAssetPlanningMethod as capture,
   freezeHeadlessAssetPlanningData as freeze} from "../../../application/use-cases/asset/headless-asset-planning-data";

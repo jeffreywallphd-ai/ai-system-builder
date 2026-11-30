@@ -75,7 +75,7 @@ import {APPROVED_CONTEXT_MAX_PENDING, APPROVED_CONTEXT_MAX_SOURCE_BYTES, APPROVE
   type ApprovedContextResultSaveAdmission, type ContextResultByteStoragePort,
   type ContextResultOutputSourcePort, type PreparedContextResultReview} from "../../ports/context-management";
 import {approvedContextAdmissionCurrent, contextCommandDigest, readApprovedContextAdmission} from "./approved-context-generation-admission";
-import {readHeadlessContextTaskValue, type HeadlessContextTaskReview, type HeadlessContextTaskValue} from "../../../contracts/headless/headless-context-task";
+import {readHeadlessContextTaskValue, type HeadlessContextTaskReview, type HeadlessContextTaskValue} from "../../../contracts/headless";
 
 type ContextArtifactCatalogPort = ArtifactCatalogReadPort &
   ArtifactCatalogAppendPort &

@@ -12,7 +12,7 @@ import {CreateAssetCompositionPlanUseCase, UpdateAssetCompositionPlanUseCase, Ad
   RemoveProjectionFromCompositionPlanUseCase, ConnectCompositionNodesUseCase, DisconnectCompositionNodesUseCase,
   ValidateAssetCompositionPlanUseCase} from "../../../application/use-cases/asset-composition";
 import {headlessAssetPlanChangeTarget, readHeadlessSavedAssetPlanReference,
-  type HeadlessAssetPlanChangeRequest} from "../../../contracts/headless/headless-asset-plan-change";
+  type HeadlessAssetPlanChangeRequest} from "../../../contracts/headless";
 import {normalizeAssetCompositionPlan, type AssetCompositionPlan, type AssetCompositionNodeId} from "../../../contracts/asset-composition";
 
 /** Trusted policy runs through the same owner as original metadata commands.

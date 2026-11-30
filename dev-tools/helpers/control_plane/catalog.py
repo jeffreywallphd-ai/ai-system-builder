@@ -78,6 +78,36 @@ AUTHORED_FIXTURE_COLLECTION_REQUIRED = tuple(dict.fromkeys(
         "dev-tools/helpers/tests/test_control_plane_focused.py",
     )
 ))
+CONTRACT_FAMILY_COMPATIBILITY_CODE = (
+    "modules/application/use-cases/asset/headless-asset-composition-preview.use-case.ts",
+    "modules/application/use-cases/asset/headless-asset-metadata.use-case.ts",
+    "modules/application/use-cases/asset/headless-asset-plan-change.use-case.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-composition-preview.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-metadata.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-plan-change.unit.test.ts",
+    "modules/application/use-cases/context-management/context-generation.use-case.ts",
+    "modules/application/use-cases/ingestion-acquisition/tests/headless-dataset-preparation.unit.test.ts",
+    "modules/adapters/persistence/ingestion/createStructuredHeadlessDatasetResultStore.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessAssetPlanChangeStore.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessContextResultStore.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts",
+    "modules/hosts/shared/composition/headlessAssetPlanChanges.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-plan-change-owners.unit.test.ts",
+)
+CONTRACT_FAMILY_COMPATIBILITY_TESTS = (
+    "modules/contracts/settings/tests/settings-family-invariants.unit.test.ts",
+    "modules/contracts/storage/tests/storage-family-invariants.unit.test.ts",
+    "modules/contracts/tests/contracts-public-surface-discipline.unit.test.ts",
+)
+CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_contract_family_compatibility.py"
+CONTRACT_FAMILY_COMPATIBILITY_SCOPE = CONTRACT_FAMILY_COMPATIBILITY_CODE + CONTRACT_FAMILY_COMPATIBILITY_TESTS[:2] + (
+    "dev-tools/README.md", "dev-tools/helpers/control_plane/catalog.py", CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,
+)
+CONTRACT_FAMILY_COMPATIBILITY_REQUIRED = tuple(dict.fromkeys(
+    CONTRACT_FAMILY_COMPATIBILITY_SCOPE + CONTRACT_FAMILY_COMPATIBILITY_TESTS + (
+        "dev-tools/helpers/tests/test_control_plane_focused.py",
+    )
+))
 ASSET_BROWSER_SOURCES = (
     "dev-tools/scripts/qualification/visual-composer/e2e/thin-client-visual-composer.e2e.spec.ts",
     "dev-tools/scripts/qualification/tests/functionality-qualification.unit.test.mjs",
@@ -2023,6 +2053,11 @@ ASSET_PLAN_EXECUTION_ROUTING = "dev-tools/helpers/tests/test_control_plane_headl
 ASSET_PLAN_EXECUTION_REQUIRED = tuple(dict.fromkeys(ASSET_PLAN_EXECUTION_SCOPE + ASSET_PLAN_CHANGE_REQUIRED + ASSET_PREVIEW_PUBLIC_REQUIRED + ASSET_PLAN_EXECUTION_TESTS))
 
 PUBLISHED_FORM_CHECKS = {
+    "contract-family-surface-unit": {
+        "sources": CONTRACT_FAMILY_COMPATIBILITY_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *CONTRACT_FAMILY_COMPATIBILITY_TESTS),
+        "timeout": 120,
+    },
     "headless-asset-plan-execution-unit": {
         "sources": ASSET_PLAN_EXECUTION_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_EXECUTION_TESTS), "timeout": 180,
@@ -6741,6 +6776,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for index in range(0, len(ASSET_PLAN_EXECUTION_REQUIRED), 16))
     if set(paths).intersection(ASSET_PLAN_EXECUTION_CODE + ASSET_PLAN_EXECUTION_TESTS[:3]) and asset_plan_execution_available:
         required.update(("headless-asset-plan-execution-unit", "headless-asset-plan-change-unit", "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit"))
+    contract_family_available = all(_automatic_files_available(root, {"automatic_required_files":
+        CONTRACT_FAMILY_COMPATIBILITY_REQUIRED[index:index+16]})
+        for index in range(0, len(CONTRACT_FAMILY_COMPATIBILITY_REQUIRED), 16))
+    if (contract_family_available and set(paths).intersection(CONTRACT_FAMILY_COMPATIBILITY_CODE +
+            CONTRACT_FAMILY_COMPATIBILITY_TESTS + (CONTRACT_FAMILY_COMPATIBILITY_CONTROLLER,))):
+        required.add("contract-family-surface-unit")
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -6818,6 +6859,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         refuse("verification.unclassified-impact", "Every changed path must have a tracked verification rule.", "Add a bounded catalog rule and a regression test for the uncovered impact.")
     selected = [c for c in checks if c["id"] in required or any(c["id"] in matches for matches in covered.values())]
     selected_ids = {c["id"] for c in selected}
+    if ("contract-family-surface-unit" in selected_ids and paths
+            and set(paths) <= set(CONTRACT_FAMILY_COMPATIBILITY_SCOPE)
+            and not {"focused-tests", "control-plane"}.intersection(explicit_required)
+            and contract_family_available):
+        # Keep every selected feature regression/type check. Only the generic
+        # directory expansion is replaced by the complete contract surfaces.
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_contract_family_compatibility.", "-k", "test_control_plane_focused."]
     # Exact authored-fixture collection runs the complete guard/core fixtures.
     # Keep explicit generic coverage, missing support and every unknown neighbor.
     authored = PUBLISHED_FORM_CHECKS["authored-fixture-collection"]

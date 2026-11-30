@@ -11,7 +11,7 @@ import {HEADLESS_CONTRACT_VERSION, HEADLESS_DATASET_MAX_SOURCE_BYTES, type Headl
   type HeadlessDatasetPreparationRequest} from "../../../../contracts/headless";
 import {PrepareHeadlessDatasetInputsUseCase} from "../headless-dataset-preparation.use-case";
 import {PrepareTrainingDatasetFromArtifactsUseCase} from "../../prepare-training-dataset-from-artifacts.use-case";
-import {readProvidedInstructionColumnMapping} from "../../../../contracts/runtime/dataset-preparation";
+import {readProvidedInstructionColumnMapping} from "../../../../contracts/runtime";
 
 const organizationId = createOrganizationId("dataset-source-fixture"), workspaceId = createWorkspaceId("workspace.synthetic");
 const hostIncarnationId = "ca353bdd-7793-44c6-8c36-c470be8c537c" as HeadlessHostIncarnationId;
