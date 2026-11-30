@@ -1,3 +1,17 @@
+## Focused private asset plan preparation
+
+`headless-asset-plan-change-unit` executes the complete closed-intent and passive
+compiler tests against original readonly plan/projection records. Its strict
+type companion includes the shared Asset Node helper. The original preview and
+composition/projection rule files remain mandatory; affected public preview
+consumers retain their host/MCP/type/build checks. Every bounded support batch
+must be present before selection or controller narrowing. Only the exact
+component closure with its routing test selects related controller modules.
+Missing, unknown, mixed and explicit generic impact keeps conservative fallback.
+No model, physical runtime, accuracy or full-system command is selected. A pass
+is private preparation support, never public write, approval, replay, owned
+transaction, app journey or parent qualification.
+
 ## Focused public Headless preview checks
 
 The finite `headless-asset-composition-public-unit` check executes the complete

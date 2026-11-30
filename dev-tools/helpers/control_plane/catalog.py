@@ -1908,7 +1908,36 @@ ASSET_PREVIEW_PUBLIC_SCOPE = tuple(dict.fromkeys(ASSET_PUBLIC_READS_SCOPE + ASSE
 ASSET_PREVIEW_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_PREVIEW_PUBLIC_SCOPE + ASSET_COMPOSITION_PREVIEW_TESTS
     + ("dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_supporting_work.py")))
 
+ASSET_PLAN_CHANGE_CODE = (
+    "modules/contracts/headless/headless-asset-plan-change.ts",
+    "modules/application/use-cases/asset/headless-asset-plan-change.use-case.ts",
+    "modules/application/use-cases/asset/headless-asset-planning-data.ts",
+)
+ASSET_PLAN_CHANGE_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-plan-change.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-plan-change.unit.test.ts",
+)
+ASSET_PLAN_CHANGE_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_plan_change.py"
+ASSET_PLAN_CHANGE_SCOPE = ASSET_PLAN_CHANGE_CODE + ASSET_PLAN_CHANGE_TESTS + (
+    ASSET_COMPOSITION_PREVIEW_CODE[1], "modules/application/use-cases/asset/README.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", ASSET_PLAN_CHANGE_ROUTING,
+)
+ASSET_PLAN_CHANGE_REQUIRED = ASSET_PLAN_CHANGE_SCOPE + ASSET_COMPOSITION_PREVIEW_CODE + ASSET_COMPOSITION_PREVIEW_TESTS + (
+    ASSET_COMPOSITION_PREVIEW_ROUTING, "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-asset-plan-change-unit": {
+        "sources": ASSET_PLAN_CHANGE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PLAN_CHANGE_TESTS), "timeout": 180,
+    },
+    "headless-asset-plan-change-types": {
+        "companion_to": "headless-asset-plan-change-unit", "sources": ASSET_PLAN_CHANGE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            *ASSET_PLAN_CHANGE_CODE, ASSET_COMPOSITION_PREVIEW_CODE[1], *ASSET_PLAN_CHANGE_TESTS), "timeout": 180,
+    },
     "headless-asset-composition-public-unit": {
         "sources": ASSET_PREVIEW_PUBLIC_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_PREVIEW_PUBLIC_TESTS), "timeout": 180,
@@ -6591,6 +6620,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add("headless-asset-composition-public-unit")
         if asset_public_available:
             required.add("headless-asset-public-reads-unit")
+    asset_plan_change_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PLAN_CHANGE_REQUIRED[index:index+16]})
+        for index in range(0, len(ASSET_PLAN_CHANGE_REQUIRED), 16))
+    if set(paths).intersection(ASSET_PLAN_CHANGE_CODE + ASSET_PLAN_CHANGE_TESTS) and asset_plan_change_available:
+        required.update(("headless-asset-plan-change-unit", "headless-asset-composition-preview-unit"))
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -7581,6 +7614,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_headless_asset_composition_public.", "-k", "test_control_plane_headless_asset_composition_preview.",
                 "-k", "test_control_plane_headless_asset_public_reads.", "-k", "test_control_plane_headless_asset_metadata.",
                 "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_PLAN_CHANGE_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_PLAN_CHANGE_ROUTING} <= set(paths)
+            and "focused-tests" not in explicit_required and asset_plan_change_available
+            and any(check["id"] == "headless-asset-plan-change-unit" for check in selected)):
+        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_headless_asset_plan_change.", "-k", "test_control_plane_headless_asset_composition_preview.",
+                "-k", "test_control_plane_headless_asset_composition_public.", "-k", "test_control_plane_headless_asset_public_reads.",
+                "-k", "test_control_plane_focused."]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

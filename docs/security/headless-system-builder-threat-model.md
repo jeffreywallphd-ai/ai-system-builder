@@ -1,5 +1,35 @@
 # Headless System Builder threat model
 
+## Passive saved-plan change preparation
+
+Disposition: `security-relevant`. Lower-trust chat intents select exact original
+plan operations; saved plan names, projection provenance and projected fields
+are protected data. Original WorkspaceAssetAccessPort and the live host policy
+must authorize Asset read/write under the exact organization, principal, client,
+workspace and host. Closed per-operation fields deny forged approvals, arbitrary
+status/provenance changes and whole-record replacement. Original roles, IDs and
+relationship rules remain authoritative.
+
+Preparation captures original readonly methods, rejects active Node objects,
+freezes detached requests and captures stored replies before later policy waits.
+Original read/write policy and strict current checks surround metadata reads,
+rereads and output. Source hashes bind whole current records without exposing
+private values; canonical object ordering is stable and timestamps alone are
+insufficient. Public references omit private labels and metadata. Original
+selection and relationship guards reject unavailable or contradictory choices.
+Missing validation projections remain explicit, without a readiness claim.
+
+There is no effect or transaction port. The result requires approval and cannot
+write, install, publish, call a provider or run a model. The later original ledger
+and owned-step store must independently bind and recompile these inputs and
+prove approval, replay, cancellation and commit before public execution is
+enabled. Those duties and actual host/app qualification remain pending.
+Focused tests use original readonly structured repositories and preserve their
+records. They cover identity/permission loss, asynchronous replacement, active
+objects, foreign records, same-timestamp changes and finite private output.
+Rollback removes only additive preparation; the shared Node helper must retain
+its original preview consumer and guards.
+
 ## Read-only asset composition preview
 
 The additive preview component consumes a bounded version-pinned candidate or

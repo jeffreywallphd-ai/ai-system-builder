@@ -4,7 +4,9 @@ import {ASSET_PLACEMENT_SCHEMA_VERSION, ASSET_TYPES, ASSET_FAMILIES, ASSET_LIFEC
 import {normalizeAssetCompositionPlan, type AssetCompositionPlan} from "../../../contracts/asset-composition";
 import {normalizeEffectiveAssetProjectionRecord, type EffectiveAssetProjectionRecord, type EffectiveAssetProjectionId} from "../../../contracts/effective-asset-projections";
 import type {OrganizationId} from "../../../contracts/organization";
-import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {copyHeadlessAssetPlanningData as nodeCopy, captureHeadlessAssetPlanningMethod as method,
+  freezeHeadlessAssetPlanningData as freeze} from "./headless-asset-planning-data";
 import {SYSTEM_BUILDER_STRUCTURE_SCHEMA_VERSION} from "../../../contracts/system-builder";
 import type {HeadlessHostIncarnationId} from "../../../contracts/headless/headless-protocol";
 import {readHeadlessAssetCompositionPreviewRequest, readHeadlessAssetCompositionPreview, headlessAssetPreviewId,
@@ -26,43 +28,9 @@ import {validateProjectionForSelection} from "../asset-composition/asset-composi
 const denied = {ok: false, code: "headless.forbidden"} as const, unavailable = {ok: false, code: "headless.unavailable"} as const;
 const at = "2000-01-01T00:00:00.000Z", compositionId = "asset-preview.composition";
 function invalid(): never {throw new Error("Asset preview is unavailable.");}
-/** Node-only ingress guard. Portable reflection never receives a local Proxy. */
-function nodeCopy(input: unknown): unknown {
-  let count = 0; const ancestors = new Set<object>();
-  const visit = (value: unknown, depth: number): void => {
-    if (++count > 4096 || depth > 12 || types.isProxy(value)) invalid();
-    if (value === null || typeof value !== "object") return;
-    const array = Array.isArray(value), proto = Object.getPrototypeOf(value);
-    if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) invalid();
-    if (ancestors.has(value)) invalid(); ancestors.add(value);
-    try {
-      const keys = Reflect.ownKeys(value); if (keys.length > (array ? 1025 : 128)) invalid();
-      for (const key of keys) {
-        const descriptor = Object.getOwnPropertyDescriptor(value, key);
-        if (!descriptor || !("value" in descriptor) || (!descriptor.enumerable && !(array && key === "length"))) invalid();
-        visit(descriptor.value, depth + 1);
-      }
-    } finally {ancestors.delete(value);}
-  };
-  visit(input, 0); return copyBoundedPassiveData(input);
-}
-function method<T extends (...args: any[]) => any>(owner: unknown, key: string): T | undefined {
-  const receiver = owner; let depth = 0;
-  while (owner && typeof owner === "object" && owner !== Object.prototype && ++depth < 8) {
-    if (types.isProxy(owner)) return undefined;
-    const descriptor = Object.getOwnPropertyDescriptor(owner, key);
-    if (descriptor) return "value" in descriptor && typeof descriptor.value === "function" && !types.isProxy(descriptor.value)
-      ? ((...args: unknown[]) => Reflect.apply(descriptor.value, receiver, args)) as T : undefined;
-    owner = Object.getPrototypeOf(owner);
-  }
-  return undefined;
-}
 export function captureHeadlessAssetCompositionPreviewRequest(value: unknown, host: HeadlessHostIncarnationId) {
   try {const parsed = readHeadlessAssetCompositionPreviewRequest(nodeCopy(value), host); if (parsed.ok) freeze(parsed.request); return parsed;}
   catch {return {ok: false, code: "headless.invalid-request"} as const;}
-}
-function freeze(value: unknown): void {
-  if (value && typeof value === "object") {for (const child of Object.values(value)) freeze(child); Object.freeze(value);}
 }
 function projectedIssue(issue: AssetValidationIssue, candidate: HeadlessAssetCandidate): HeadlessAssetPreviewIssue {
   const path = issue.path ?? [], index = path[0] === "instances" && /^\d+$/.test(path[1] ?? "") ? Number(path[1]) : -1;

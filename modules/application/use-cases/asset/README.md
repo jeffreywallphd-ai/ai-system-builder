@@ -2,6 +2,32 @@
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Prepare an exact saved-plan change
+
+`PrepareHeadlessAssetPlanChangeUseCase` is private, passive preparation for the
+existing approval ledger. Its closed `headless-asset-plan-change.ts` intent uses
+original plan IDs, node roles, projection IDs and relationship kinds. It supports
+create, rename, select/remove projection, set role, connect/disconnect and
+validate. It accepts no whole-plan replacement, arbitrary status, provenance,
+approval flag or executable payload.
+
+The original workspace Asset read/write policies and current organization,
+actor, client, workspace and host guard the original readonly plan/projection
+ports. Original method receivers and request data are captured before awaits.
+Stored replies are detached before later permission waits. Repeated reads
+detect changed metadata; a stable canonical fingerprint also detects changes
+with unchanged timestamps. Safe references exclude labels and private payloads.
+Validation can bind a missing projection so the original validator can later
+report the planning problem. Selection still requires the original ready check.
+
+The result reports `approval: required`, `effects: none` and runtime readiness
+not checked. It grants no approval or mutation authority. A later approved-step
+owner must recompile through its owned transaction, compare exact fingerprints,
+execute original use cases and record causal replay/commit evidence. This
+component advertises no operation or tool and supplies no public host, window,
+publication, runtime or parent qualification. The shared Asset planning-data
+helper preserves the original preview's Node guards, method capture and freeze.
+
 ## Nonexecuting composition preview
 
 `PreviewHeadlessAssetCompositionUseCase` is an additive application component.
