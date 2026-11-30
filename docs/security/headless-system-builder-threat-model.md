@@ -4774,3 +4774,29 @@ bounds and new cleanup-to-pass stay in force; no automatic run, arbitrary comman
 reset or slot3 exception is available. Possible old-owner coexistence is residual
 risk under ADR49, not a protected aggregate quota. No old runtime tree is read,
 adopted or removed. Actual execution requires separate effect review.
+
+### Public conversation qualification bridge
+
+The shared public conversation test is trusted developer composition, not an
+application capability or permission grant. Existing contract readers reject
+malformed, extra-field, wrong-source and cross-session replies before they can
+qualify an outcome. The accepted turn and execution run are captured once;
+later status and exact-key replays must retain those identities. A changed
+request must be refused. Failed or unavailable status cannot become success.
+The turn and run can settle in separate writes. A temporary same-owner completion
+disagreement keeps polling within the unchanged budget; both must succeed.
+Preparation and status targets are frozen before the caller sees them, so a
+mutable argument cannot change the expected source, session or turn after a wait.
+
+Only fixed synthetic input is sent. Status observers receive frozen bounded
+metadata, never generated text, prompts, paths or credentials. Assertions use
+fixed messages and do not stringify raw replies. Polling has time and count
+limits; each real caller must retain the original bounded client requests,
+runtime owner and cleanup. The test cannot cancel or restart a task, grant
+window control, or reinterpret a Python task as an execution run.
+
+Source checks use inert replies and create no client, process or external
+effect. They do not prove real supplier access, public-host execution, paired
+views, model quality or parent qualification. Real execution still needs its
+own reviewed finite admission, original approval/resource controls, saved-output
+association, revoke checks and positive new-only shutdown and cleanup evidence.

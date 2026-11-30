@@ -1742,7 +1742,29 @@ PLAN_STEP_STARTUP_REQUIRED = PLAN_STEP_STARTUP_CODE + PLAN_STEP_STARTUP_TESTS + 
     "dev-tools/helpers/tests/test_control_plane_focused.py",
 )
 
+PUBLIC_TEXT_BRIDGE_CODE = "dev-tools/scripts/qualification/headless-model-hosts/public-conversation-workflow.ts"
+PUBLIC_TEXT_BRIDGE_TEST = "dev-tools/scripts/qualification/headless-model-hosts/public-conversation-workflow.unit.test.ts"
+PUBLIC_TEXT_BRIDGE_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_public_text_bridge.py"
+PUBLIC_TEXT_BRIDGE_SCOPE = (PUBLIC_TEXT_BRIDGE_CODE, PUBLIC_TEXT_BRIDGE_TEST, PUBLIC_TEXT_BRIDGE_CONTROLLER,
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/scripts/qualification/headless-model-hosts/README.md",
+    "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md")
+PUBLIC_TEXT_BRIDGE_REQUIRED = PUBLIC_TEXT_BRIDGE_SCOPE + (
+    "modules/contracts/headless/headless-approved-turn.ts", "modules/contracts/headless/headless-workflow-read-result.ts",
+    "modules/contracts/headless/headless-read-request.ts", "modules/contracts/headless/index.ts",
+    "dev-tools/helpers/tests/test_control_plane_focused.py")
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-public-text-bridge-unit": {
+        "automatic_sources": (PUBLIC_TEXT_BRIDGE_CODE, PUBLIC_TEXT_BRIDGE_TEST),
+        "automatic_required_files": PUBLIC_TEXT_BRIDGE_REQUIRED, "sources": PUBLIC_TEXT_BRIDGE_REQUIRED,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", PUBLIC_TEXT_BRIDGE_TEST),
+    },
+    "headless-public-text-bridge-types": {
+        "companion_to": "headless-public-text-bridge-unit", "sources": PUBLIC_TEXT_BRIDGE_REQUIRED,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            PUBLIC_TEXT_BRIDGE_CODE, PUBLIC_TEXT_BRIDGE_TEST),
+    },
     "headless-valid-public-download-inputs-unit": {
         "automatic_sources": (VALID_PUBLIC_DOWNLOAD_DRIVER, VALID_PUBLIC_DOWNLOAD_HELPER, VALID_PUBLIC_DOWNLOAD_ENTRY,
             *VALID_PUBLIC_DOWNLOAD_NODE_TESTS, "modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts"),
@@ -7136,6 +7158,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(PUBLIC_TEXT_BRIDGE_SCOPE)
+            and {PUBLIC_TEXT_BRIDGE_CODE, PUBLIC_TEXT_BRIDGE_TEST, PUBLIC_TEXT_BRIDGE_CONTROLLER,
+                "dev-tools/helpers/control_plane/catalog.py"} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and _automatic_files_available(root, {"automatic_required_files": PUBLIC_TEXT_BRIDGE_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_public_text_bridge.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(VALID_PUBLIC_DOWNLOAD_SCOPE)
             and {VALID_PUBLIC_DOWNLOAD_DRIVER, VALID_PUBLIC_DOWNLOAD_HELPER, VALID_PUBLIC_DOWNLOAD_ENTRY,
                 *VALID_PUBLIC_DOWNLOAD_NODE_TESTS, "dev-tools/helpers/control_plane/catalog.py",

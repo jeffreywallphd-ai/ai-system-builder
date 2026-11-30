@@ -381,3 +381,30 @@ permits no old-tree query, adoption or cleanup. The coexistence risk and lack of
 protected aggregate quota remain. There is no fourth attempt, new grant or
 automatic retry. The separate actual execution must still confirm its own new
 task, result, approved Save, shutdown and cleanup. Source checks run no model.
+
+## Public conversation test preparation
+
+`public-conversation-workflow.ts` is an inert shared journey for the existing
+public conversation tools. The caller owns its bounded client calls, original
+host and cleanup. The helper does not create a client, approval or worker.
+It checks the exact preparation source and approved session before sending one
+fixed synthetic request. Both replays must return the original turn and run.
+Changed input with the same key must be refused.
+
+Every status reply must name that same session, turn and execution run. Polling
+has a two-minute budget and a finite observation cap. Failed, cancelled or
+unavailable results fail the check. The original turn and run settle in separate
+writes, so temporary completion disagreement keeps polling the same owner.
+Both records must succeed before the budget ends. Frozen request targets keep
+caller argument changes from changing the expected source, session or turn.
+A trusted paired-view
+observer can inspect frozen status metadata; it receives no response text and
+gains no window authority. Existing `show-run` can present a genuine execution
+run. It cannot be used to relabel a Python download or training task.
+
+The `headless-public-text-bridge-unit` and companion type check use inert replies
+only. They prove no actual public-host generation or paired application outcome.
+Future host drivers must separately prove original execution, exact saved output,
+current window consent and revoke, resources, shutdown and fresh owned cleanup.
+Accepted training and accuracy checks stay closed. No actual driver or new model
+download is selected by these Source checks.

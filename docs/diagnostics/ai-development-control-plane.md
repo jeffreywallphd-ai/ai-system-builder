@@ -4147,3 +4147,19 @@ possible earlier-owner coexistence is not an aggregate OS-quota guarantee.
 Slot3 keeps its normal gate. Actual slot2 execution still needs separate review,
 and its success still requires actual new original shutdown/cleanup. This is
 admission for a new independently bounded test, not qualification of old evidence.
+
+### Public conversation bridge checks
+
+`headless-public-text-bridge-unit` runs the shared public conversation test with
+inert tool replies. Its companion type check compiles that helper and its tests.
+The helper validates the original preparation, approved-turn and retained-status
+contracts. It binds the exact source, session, key, accepted turn and execution
+run, checks both replays and changed-input refusal, and bounds status polling.
+The original client remains responsible for each request deadline.
+
+Only the complete known Source set selects the narrow controller profile.
+Partial, unknown, mixed, missing-support and explicit generic cases preserve
+their normal coverage. Neither check creates a client or starts a model, network,
+browser or database. Actual public-host generation, exact saved output, paired
+window consent/revoke and original cleanup still need separate current evidence.
+These preparation checks grant no retry, supplier or parent qualification.
