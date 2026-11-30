@@ -4023,6 +4023,71 @@
           "These records grant no new permissions."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2db37a257c8500630a9b8e188feda57fc3f0e1054fbf6b7400cb55d1658c12eb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test can now use all six existing Tiny files.",
+          "It checks exact file sizes and hashes without changing the originals.",
+          "Focused tests and independent review passed.",
+          "This preparation did not transfer or run a model."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "533be422d5091bb0c84c9dff16a18b15176848299edefceffa83005610198447",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The public download test can select all six Tiny files.",
+          "It checks that the app keeps each filename, size and total byte count.",
+          "All eleven focused check groups passed.",
+          "Independent review found no issues."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5a7ea312141efec1dec7b08510cae6d7df2875a6dde3f6c96b5f03631539b6de",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Both controlled download paths passed with six files and 24,240 bytes.",
+          "The tests checked file integrity, repeat requests, cancellation and separate Save approval.",
+          "They confirmed shutdown and cleanup of their new files.",
+          "No model was downloaded from a supplier, loaded or scored."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7d0f967cab6377ad9351eb92179a0c98085ba0293ef0f76068a787a8fa5874e1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests cover local software transfer, not a real provider download.",
+          "The download test uses controlled provider replies and a controlled Managed database.",
+          "Save records a reference; it does not show that a model can run.",
+          "Real provider access, public-host text and paired application checks still need their own evidence.",
+          "Task 79 and increment 7 remain open."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2d11565dc41dc9c28e75ea06472843a0405aa484f4913af30b168ece36c787d9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "All earlier failures and incomplete checks stay recorded.",
+          "Successful training and accepted accuracy checks were not repeated.",
+          "These records grant no new permissions."
+        ]
+      }
     }
   ]
 }

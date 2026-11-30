@@ -258,6 +258,168 @@
         "These are reviewed local snapshots, not a pass on the current parent candidate. Actual download and paired Desktop/Managed Model views and generated-text workflows still need their owning evidence. Task79 and increment7 remain open; popup clicks, external-chat approval, image work and final whole-system qualification are not proven by these records.",
         "The first failed Managed Save attempt, earlier failures, uncertain historical cleanup and all logical reservations are preserved. The optional full control-plane collection reached its 600-second limit in readiness-r1; that broader check remains pending final framework qualification. Focused readiness-r2 passed on the same reviewed source. Accepted model accuracy checks and the passed Desktop training workflow were not repeated. This record grants no authority or cleanup credit."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "compatible-download",
+      "work_id": "headless-valid-model-transfer-inputs-20261129-r1",
+      "work_criteria": [
+        "fixed-valid-input-boundary",
+        "default-fixture-and-routing-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "6b77e03f463179454732d5a6ab7de09228b3489a5d3fe02000e9ae752edde924",
+      "review_digest": "2f7feb894e705a746571c4545125688958c239beb320f1bdde80ac150c4b731c",
+      "scope": "Added a fixed read-only six-file Tiny input profile for the existing Python Model test worker. Exact byte pins, path and link checks, bounded enumeration and immutable input handling passed focused tests and independent review. The default synthetic and stdin paths are preserved. No model, transfer or supplier access ran in this preparation.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-valid-model-transfer-inputs-20261129-r1",
+      "work_criteria": [
+        "fixed-valid-input-boundary",
+        "default-fixture-and-routing-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "6b77e03f463179454732d5a6ab7de09228b3489a5d3fe02000e9ae752edde924",
+      "review_digest": "2f7feb894e705a746571c4545125688958c239beb320f1bdde80ac150c4b731c",
+      "scope": "Added a fixed read-only six-file Tiny input profile for the existing Python Model test worker. Exact byte pins, path and link checks, bounded enumeration and immutable input handling passed focused tests and independent review. The default synthetic and stdin paths are preserved. No model, transfer or supplier access ran in this preparation.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-valid-model-transfer-inputs-20261129-r1",
+      "work_criteria": [
+        "fixed-valid-input-boundary",
+        "default-fixture-and-routing-preserved",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "6b77e03f463179454732d5a6ab7de09228b3489a5d3fe02000e9ae752edde924",
+      "review_digest": "2f7feb894e705a746571c4545125688958c239beb320f1bdde80ac150c4b731c",
+      "scope": "Added a fixed read-only six-file Tiny input profile for the existing Python Model test worker. Exact byte pins, path and link checks, bounded enumeration and immutable input handling passed focused tests and independent review. The default synthetic and stdin paths are preserved. No model, transfer or supplier access ran in this preparation.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "compatible-download",
+      "work_id": "headless-valid-public-download-fixture-20261129-r2",
+      "work_criteria": [
+        "valid-profile-and-legacy-preserved",
+        "bounded-explicit-test-and-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "14391172eac9cc9613024abaa71524b933fcd7fd0ad7403b2547fd36dfed48e2",
+      "review_digest": "310a7f06c8ef4506c981eed8e1cf5cffe332b8ef4fa72228e12d76272a0f3a19",
+      "scope": "Connected the six-file input profile to a separate explicit public download test. Production preview must retain every filename, size and total byte count. Eleven focused check groups and independent review passed, including both original three-file regressions. Default behavior and original task, permission, Save, cancellation and cleanup controls remain.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-valid-public-download-fixture-20261129-r2",
+      "work_criteria": [
+        "valid-profile-and-legacy-preserved",
+        "bounded-explicit-test-and-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "14391172eac9cc9613024abaa71524b933fcd7fd0ad7403b2547fd36dfed48e2",
+      "review_digest": "310a7f06c8ef4506c981eed8e1cf5cffe332b8ef4fa72228e12d76272a0f3a19",
+      "scope": "Connected the six-file input profile to a separate explicit public download test. Production preview must retain every filename, size and total byte count. Eleven focused check groups and independent review passed, including both original three-file regressions. Default behavior and original task, permission, Save, cancellation and cleanup controls remain.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-valid-public-download-fixture-20261129-r2",
+      "work_criteria": [
+        "valid-profile-and-legacy-preserved",
+        "bounded-explicit-test-and-evidence",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "14391172eac9cc9613024abaa71524b933fcd7fd0ad7403b2547fd36dfed48e2",
+      "review_digest": "310a7f06c8ef4506c981eed8e1cf5cffe332b8ef4fa72228e12d76272a0f3a19",
+      "scope": "Connected the six-file input profile to a separate explicit public download test. Production preview must retain every filename, size and total byte count. Eleven focused check groups and independent review passed, including both original three-file regressions. Default behavior and original task, permission, Save, cancellation and cleanup controls remain.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "compatible-download",
+      "work_id": "headless-valid-public-download-execution-20261129-r1",
+      "work_criteria": [
+        "complete-valid-file-transfer",
+        "original-save-cancel-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "f8fa2501ab228a6cd56b3a9e3d64e9196ccab2edf7703a3cebeed2a7a4501f52",
+      "review_digest": "60cf77aa078ad9b8b233a39533f21be759fb4919620833a9f859fe85195d8cbf",
+      "scope": "The explicit controlled Desktop and Managed software journeys both transferred and verified all six existing Tiny files, totaling 24,240 bytes. Exact replay, changed-source and permission denial, original queued cancellation and separately approved historical-reference Save passed. Original shutdown and new-only test cleanup passed. Independent review accepted; no model was downloaded from a supplier, loaded or scored.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "model-runtime-hosts",
+      "work_id": "headless-valid-public-download-execution-20261129-r1",
+      "work_criteria": [
+        "complete-valid-file-transfer",
+        "original-save-cancel-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "f8fa2501ab228a6cd56b3a9e3d64e9196ccab2edf7703a3cebeed2a7a4501f52",
+      "review_digest": "60cf77aa078ad9b8b233a39533f21be759fb4919620833a9f859fe85195d8cbf",
+      "scope": "The explicit controlled Desktop and Managed software journeys both transferred and verified all six existing Tiny files, totaling 24,240 bytes. Exact replay, changed-source and permission denial, original queued cancellation and separately approved historical-reference Save passed. Original shutdown and new-only test cleanup passed. Independent review accepted; no model was downloaded from a supplier, loaded or scored.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "models-training-and-generation",
+      "criterion_id": "security-model-supply-and-limits",
+      "work_id": "headless-valid-public-download-execution-20261129-r1",
+      "work_criteria": [
+        "complete-valid-file-transfer",
+        "original-save-cancel-and-cleanup",
+        "security-impact-reviewed"
+      ],
+      "receipt_digest": "f8fa2501ab228a6cd56b3a9e3d64e9196ccab2edf7703a3cebeed2a7a4501f52",
+      "review_digest": "60cf77aa078ad9b8b233a39533f21be759fb4919620833a9f859fe85195d8cbf",
+      "scope": "The explicit controlled Desktop and Managed software journeys both transferred and verified all six existing Tiny files, totaling 24,240 bytes. Exact replay, changed-source and permission denial, original queued cancellation and separately approved historical-reference Save passed. Original shutdown and new-only test cleanup passed. Independent review accepted; no model was downloaded from a supplier, loaded or scored.",
+      "limitations": [
+        "These records qualify local input preparation and controlled software transfer only. Provider metadata and transport are synthetic. Managed persistence in the download fixture is controlled, not the separately qualified real Managed database. Save retains a historical reference and runtime readiness remains not-checked. Authentic provider acquisition, public-host text execution and paired app integration remain pending. Task 79, increment 7 and parent completion are not asserted.",
+        "Preserve every earlier failure, source snapshot and uncertain historical cleanup record. The broad controller timeout and helper assertion failures remain pending their owning qualification. Successful Desktop and Managed training and accepted model accuracy checks were not repeated. This publication grants no new execution, transfer, credential, retry, cleanup or release authority."
+      ]
     }
   ]
 }
