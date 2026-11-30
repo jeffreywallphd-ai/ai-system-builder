@@ -509,6 +509,30 @@ review separately bind each serial invocation. Keep the same original Foundation
 startup, approval, privacy, native/time/file/disk limits and cleanup owners. No
 training, accuracy scoring, download or parent qualification is added. Inert
 tests reconstruct only public synthetic audit facts in owned temporary folders;
-they start no model or database. The 18-file known support set is checked in
+they start no model or database. The 21-file known support set is checked in
 complete batches of at most 16 at both automatic admission and controller
 narrowing. Missing final-batch support retains the normal fallback.
+
+## Original saved-text associations
+
+`public-conversation-saved-lineage.ts` reads fresh original turn, response,
+result, run, attempt, session and approval repositories. It compares the saved
+text with the original privately observed worker output. Runtime belongs to the
+execution attempt; approval belongs to the session and original approval record.
+Optional runtime/approval copies on the generic run record are not required.
+The qualifier retains the real cross-record, model-runtime and grant checks.
+
+The inert regression invokes the original Core conversation producer through
+an optional trusted saved-record hook. It validates the actual produced records,
+including a run without optional authority copies, then denies wrong output,
+result/run, attempt/runtime, session and approval links through read-only test
+overlays. The default Core path still runs without the hook. No actual model,
+SQLite/PostgreSQL database, network or container is started by these tests.
+
+Finite diagnostic stages now separate original output, saved turn/response/
+result/run/attempt/session/approval, replay count, withdrawal and source checks.
+An observed character count and exact private text match become positive only
+when established. A later failure remains failed. Old v1 outcomes remain valid;
+no raw text, its digest, private locator or raw exception is published. The
+consumed failed Desktop correction remains untouched and supplies no exact
+saved-result pass or new ticket. Actual Managed and paired duties remain open.

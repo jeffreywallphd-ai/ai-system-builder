@@ -14,7 +14,8 @@ export const PUBLIC_TEXT_NATIVE_PROFILE = Object.freeze({schema: "windows-origin
   maximumActiveProcesses: 32, maximumDurationMs: 690_000, observationMs: 5_000});
 export type PublicTextHostMode = "Desktop" | "Managed";
 export const PUBLIC_TEXT_HOST_STAGES = ["input", "fixture", "cache", "root", "pair", "prepare", "conversation",
-  "saved-result", "presentation", "shutdown", "complete"] as const;
+  "original-output", "saved-turn", "saved-response", "saved-result", "saved-run", "saved-attempt", "saved-session",
+  "saved-approval", "replay-count", "presentation", "withdrawal", "source-stability", "shutdown", "complete"] as const;
 export const PUBLIC_TEXT_PUBLIC_CODES = ["headless.invalid-request", "headless.host-changed", "headless.forbidden", "headless.not-found",
   "headless.unavailable", "headless.operation-unconfirmed", "headless.idempotency-conflict", "headless.unsupported-operation"] as const;
 export const PUBLIC_TEXT_FAILURE_CLASSES = ["RuntimeError", "ValueError", "TypeError", "IndexError", "OSError", "MemoryError",

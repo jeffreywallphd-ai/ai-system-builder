@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import type { TestContext } from "node:test";
 import { createInMemoryStructuredDocumentStore } from "../../../../adapters/persistence/shared";
 import { createLocalWorkspaceRepository } from "../../../../adapters/persistence/workspace";
@@ -45,6 +45,14 @@ export type ComposedTextWorkflowOptions = {
     "client-access-withdrawn" | "original-recording-settled" | "shutdown-drained" | "saved-turn-read" |
     "saved-response-read" | "result-associated" | "transcript-verified" | "replay-verified") => void;
   readonly onRuntimeObservation?: (observation: TextRuntimeObservation) => void;
+  /** Trusted inert regression hook. It is never exposed by a production host. */
+  readonly onSavedRecords?: (value: {
+    readonly conversations: ReturnType<typeof createLocalConversationRepositoryAdapters>;
+    readonly execution: ReturnType<typeof createLocalExecutionRunRepositoryAdapters>;
+    readonly target: Readonly<{workspaceId: string; sessionId: string; turnId: string; runId: string;
+      planId: string; planRevision: string; runtimeId: string; approvalId: string}>;
+    readonly expected: Readonly<{sha256: string; characters: number}>;
+  }) => void | Promise<void>;
 };
 type RuntimeStatus = Awaited<ReturnType<PythonRuntimePort["readTaskStatus"]>>;
 const failureCodes = ["task_failed", "generation_insufficient_resources", "model_download_interrupted",
@@ -296,6 +304,10 @@ export async function exerciseComposedTextWorkflow(t: TestContext, engine: "Core
     assert.equal(result?.assistantResponseId, response!.id); assert.equal(result?.conversationTurnId, handle.turnId);
     assert.equal(result?.executionRunId, handle.runId);
     options.onCheckpoint?.("result-associated");
+    await options.onSavedRecords?.({conversations: saved, execution: runs,
+      target: {workspaceId, sessionId, turnId: handle.turnId, runId: handle.runId, planId,
+        planRevision: at, runtimeId, approvalId},
+      expected: {sha256: createHash("sha256").update(originalResponseText).digest("hex"), characters: originalResponseText.length}});
     const transcript = await services.readTranscript.readTranscript({ workspaceId, conversationSessionId: sessionId });
     assert.ok(transcript.ok);
     if (!transcript.ok) throw new Error("Saved transcript is unavailable.");

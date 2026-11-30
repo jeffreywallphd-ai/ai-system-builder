@@ -17,7 +17,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
 
     def test_complete_scope_selects_only_inert_preparation_and_original_regressions(self):
         rows = self.plan(catalog.PUBLIC_TEXT_HOST_SCOPE)
-        self.assertEqual(rows["headless-public-text-host-fixture-unit"]["argv"][-1], catalog.PUBLIC_TEXT_HOST_TEST)
+        self.assertEqual(rows["headless-public-text-host-fixture-unit"]["argv"][-2:], [catalog.PUBLIC_TEXT_HOST_TEST, catalog.PUBLIC_TEXT_SAVED_LINEAGE_TEST])
         self.assertIn("headless-public-text-host-fixture-types", rows)
         self.assertIn("headless-managed-conversation-unit", rows)
         self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
@@ -25,7 +25,7 @@ class PublicTextHostRoutingTests(unittest.TestCase):
         for name in ("headless-public-text-desktop", "headless-public-text-managed", "headless-public-text-desktop-corrected",
                 "headless-public-text-managed-corrected", "completion-all", "completion-standardande2e"):
             self.assertNotIn(name, rows)
-        self.assertEqual(len(catalog.PUBLIC_TEXT_HOST_REQUIRED), 18)
+        self.assertEqual(len(catalog.PUBLIC_TEXT_HOST_REQUIRED), 21)
         self.assertFalse(catalog._automatic_files_available(ROOT, {"automatic_required_files": catalog.PUBLIC_TEXT_HOST_REQUIRED}))
 
     def test_actual_checks_require_explicit_selection_and_fixed_separate_configs(self):
@@ -98,6 +98,16 @@ class PublicTextHostRoutingTests(unittest.TestCase):
         self.assertNotIn("headless-public-text-host-fixture-unit", denied)
         self.assertNotIn("test_control_plane_public_text_hosts.", denied["control-plane"]["argv"])
         self.assertIn("focused-tests", denied)
+
+    def test_saved_lineage_source_scope_selects_original_producer_regression_without_actual_effects(self):
+        rows = self.plan(catalog.PUBLIC_TEXT_SAVED_LINEAGE_SCOPE)
+        self.assertIn(catalog.PUBLIC_TEXT_SAVED_LINEAGE_TEST, rows["headless-public-text-host-fixture-unit"]["argv"])
+        self.assertIn(catalog.PUBLIC_TEXT_SAVED_LINEAGE_TEST, rows["headless-public-text-host-fixture-types"]["argv"])
+        self.assertIn("test_control_plane_public_text_hosts.", rows["control-plane"]["argv"])
+        self.assertNotIn("focused-tests", rows)
+        for name in ("headless-public-text-desktop", "headless-public-text-managed",
+                "headless-public-text-desktop-corrected", "headless-public-text-managed-corrected"):
+            self.assertNotIn(name, rows)
 
 
 if __name__ == "__main__": unittest.main()

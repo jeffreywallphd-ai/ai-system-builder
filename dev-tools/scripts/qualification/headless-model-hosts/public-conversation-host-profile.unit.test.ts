@@ -206,6 +206,9 @@ test("closed outcomes require real completion facts and reject sensitive or unsu
     {runtimeFailureCode: "private raw error"}, {runtimeFailureClass: "private raw error"}, {runtimeTaskStatus: "other"}])
     assert.throws(() => readPublicTextHostOutcome({...passed(), ...change}));
   assert.throws(() => readPublicTextHostOutcome({...passed("Managed"), managedContainerStopped: false}));
+  const laterFailure = {...passed(), status: "failed" as const, stage: "saved-attempt" as const, errorKind: "AssertionError" as const};
+  assert.equal(readPublicTextHostOutcome(laterFailure).exactSavedResponse, true);
+  assert.equal(readPublicTextHostOutcome(laterFailure).status, "failed", "A positive text comparison does not pass later failed associations.");
 });
 
 test("each host consumes once, writes once and preserves the earlier host records", async t => {

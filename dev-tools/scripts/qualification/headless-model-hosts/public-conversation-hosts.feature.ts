@@ -18,8 +18,6 @@ import {trainingPublicFixture} from "../../../../modules/hosts/shared/compositio
 import {seedManagedApprovedConversation} from "../../../../modules/hosts/server/composition/tests/managed-headless-conversation-public.fixture";
 import {createLocalConversationRepositoryAdapters} from "../../../../modules/adapters/persistence/conversations";
 import {createLocalExecutionRunRepositoryAdapters} from "../../../../modules/adapters/persistence/execution-runs";
-import {normalizeConversationTurnId} from "../../../../modules/contracts/conversations";
-import {normalizeExecutionRunId} from "../../../../modules/contracts/execution-runs";
 import type {HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {AuthorizeOperationService, createOrganizationAuthorizationPolicy} from "../../../../modules/application/services/security";
 import {createTenantPlacementConfig} from "../../../../modules/contracts/config";
@@ -29,6 +27,7 @@ import {setExpressOrganizationContext} from "../../../../modules/adapters/transp
 import {readPinnedPublicModelHostInputs, publicModelHostEnvironment, publicModelHostTemporaryParent,
   PUBLIC_MODEL_HOST_WORKER_ARGS, closePublicModelHostFixture} from "./public-model-host-inputs";
 import {exercisePublicConversationWorkflow} from "./public-conversation-workflow";
+import {verifyPublicTextSavedLineage} from "./public-conversation-saved-lineage";
 import {createManagedTrainingPostgresFactory} from "./managed-training-postgres-fixture";
 import {preparePublicTextHostObservation, prepareCorrectedPublicTextHostObservation, requirePublicTextHostMode,
   requirePublicTextTrial, PUBLIC_TEXT_PUBLIC_CODES,
@@ -282,32 +281,24 @@ test(`${mode} ${trial}: original public Tiny conversation, exact saved result an
     hostId = readPublicTextHostDescription(described, mode, f.workspaceId); stage = "conversation";
     const completed = await exercisePublicConversationWorkflow({hostIncarnationId: hostId!, workspaceId: f.workspaceId,
       planId: saved.planId, planRevision: saved.planRevision, sessionId: saved.sessionId, key: randomUUID(), call});
-    statusObservations = completed.observations; stage = "saved-result";
+    statusObservations = completed.observations; stage = "original-output";
     assert.ok(runtimeStarts === 1 && results.size === 1 && !observationUnavailable, "The original text producer is unconfirmed.");
     const expected = [...results.values()][0]!;
+    responseCharacters = expected.characters;
     const repositoryOptions = {rootDir: f.folder, documents: f.organizationDocuments};
     const conversations = createLocalConversationRepositoryAdapters(repositoryOptions), execution = createLocalExecutionRunRepositoryAdapters(repositoryOptions);
-    const turn = await conversations.conversationTurnRepository.getConversationTurnById(f.workspaceId, normalizeConversationTurnId(completed.turnId));
-    assert.ok(turn?.status === "succeeded" && turn.conversationSessionId === saved.sessionId && turn.executionRunId === completed.runId
-      && turn.sourceExecutionPlanId === saved.planId && turn.assistantResponseId, "The original saved turn is unavailable.");
-    const response = await conversations.assistantResponseRepository.getAssistantResponseById(f.workspaceId, turn.assistantResponseId);
-    assert.ok(response?.status === "completed" && response.conversationTurnId === completed.turnId && response.executionRunId === completed.runId
-      && response.conversationSessionId === saved.sessionId && digest(response.text) === expected.sha256
-      && response.text.length === expected.characters, "The saved response differs from the original runtime output.");
-    const result = await execution.executionResultRepository.getExecutionResultById(f.workspaceId, response.executionResultId);
-    const run = await execution.executionRunRepository.getExecutionRunById(f.workspaceId, normalizeExecutionRunId(completed.runId));
-    assert.ok(result?.assistantResponseId === response.id && result.conversationTurnId === completed.turnId && result.executionRunId === completed.runId
-      && run?.status === "succeeded" && run.sourceContextId === completed.turnId && run.runtimeReferenceId === saved.runtimeId
-      && run.approvalId === saved.approvalId && run.resultIds.includes(result.id), "The original result lineage is unavailable.");
-    assert.ok((await conversations.conversationTurnRepository.listConversationTurnsBySession(f.workspaceId, saved.sessionId)).length === 1,
-      "Replay created another saved turn.");
-    responseCharacters = expected.characters; exactSavedResponse = true;
+    await verifyPublicTextSavedLineage({conversations, execution, expected,
+      target: {workspaceId: f.workspaceId, sessionId: saved.sessionId, turnId: completed.turnId, runId: completed.runId,
+        planId: saved.planId, planRevision: saved.planRevision, runtimeId: saved.runtimeId, approvalId: saved.approvalId},
+      onCheckpoint(value) {stage = value;}, onResponseVerified() {exactSavedResponse = true;}});
+    stage = "withdrawal";
     await revoke!();
     const withdrawn = await call("aisb_read_conversation_task", {hostIncarnationId: hostId!, workspaceId: f.workspaceId,
       sessionId: saved.sessionId, turnId: completed.turnId});
     assert.ok(withdrawn.ok === false, "Withdrawn conversation authority still exposes task state.");
     publicCode = null; // Expected withdrawal is evidence, not an unexplained failure cause.
     assert.ok(originals.foundations.length === 1, "More than one Python Foundation was created.");
+    stage = "source-stability";
     await readPinnedPublicModelHostInputs(process.env);
     assert.ok(digest(await readFile(entryFile)) === entrySha256, "The actual text driver changed during execution.");
     stage = "shutdown";

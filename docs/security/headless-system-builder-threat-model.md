@@ -4885,7 +4885,29 @@ The ledger grants no permission and supplies no hostile-user protection or
 aggregate OS quota. Original host approval/privacy/ownership/cleanup remain.
 
 Source tests use inert temporary audit replicas and imported configuration
-metadata, not models or databases. The known 18-file support set uses complete
+metadata, not models or databases. The known 21-file support set uses complete
 bounded 16-file batches at both admission and controller narrowing. An absent
 final-batch file cannot silently retain the narrow path. All initial failures,
 actual qualification gaps and parent duties remain until genuine new proof.
+
+### Original private text lineage
+
+Qualification traverses original turn/response/result/run/attempt/session/approval
+records and compares privately observed original worker text exactly. Runtime
+authority is checked on the succeeded attempt and original session; approval is
+checked on that session's granted original approval and source-plan revision.
+Optional generic-run copies do not replace or define those associations. No
+production record is extended to make an assumed fixture shape pass.
+
+Expected identities, byte-count/hash summary and repository methods are captured
+before waits or trusted callbacks. Inert original-Core-producer regression and
+wrong output/result/runtime/session/approval overlays exercise the actual record
+shape without executing a model. The internal optional test hook is not a host
+capability and changes no default production or fixture authority.
+
+Finite diagnostic stages identify each read/assertion group without exposing raw
+text, its digest, locators or exceptions. Positive count/comparison facts reflect
+only checks actually reached; a later failed association cannot become a pass.
+Old v1 outcomes and all consumed failed attempts remain intact. Source proof is
+not actual saved-result evidence or a fresh ticket. Runtime, resource, privacy,
+original shutdown, owned cleanup and parent qualification duties remain.

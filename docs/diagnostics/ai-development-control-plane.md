@@ -4233,8 +4233,25 @@ further slots, automatic retries, success repeats, altered runtime limits,
 downloads, training or accuracy tests. Only exact known audit records are read.
 
 The registered inert unit/type checks cover all four configs. The fixed support
-set now contains 18 files, so both automatic unit admission and exact controller
+set now contains 21 files, so both automatic unit admission and exact controller
 narrowing require every finite batch while preserving the shared 16-file
 per-call limit. Missing last-batch support, unknown/mixed paths and explicit
 generic requests retain fallback. Actual checks are never selected by Source
 preparation; current-candidate Task79 and paired-view duties remain open.
+
+### Original saved-text lineage and precise failure stages
+
+The private saved-lineage qualifier follows original result-to-attempt-to-run
+associations and session-to-approval/runtime associations. It must not require
+optional authority copies on a generic run. Exact saved worker text, source,
+session, turn, result, runtime and granted-approval checks remain. Inert tests
+use the original Core producer and fresh repositories through an optional trusted
+test-only hook, plus wrong-link/output denial overlays. Defaults remain covered.
+
+Finite stage labels locate each saved record group, original-output observation,
+withdrawal and source stability. Existing character-count and exact-comparison
+facts are recorded only after observation; later failures stay failed. Old v1
+outcomes remain readable, and no raw output, output digest, locator or exception
+enters diagnostic records. Both initial failures and the failed Desktop
+correction remain consumed. These Source checks grant no new actual ticket or
+Task79/parent pass, and start no model, network or database.

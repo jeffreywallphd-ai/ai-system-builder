@@ -1757,6 +1757,9 @@ PUBLIC_TEXT_HOST_DIRECTORY = "dev-tools/scripts/qualification/headless-model-hos
 PUBLIC_TEXT_HOST_PROFILE = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-host-profile.ts"
 PUBLIC_TEXT_HOST_TEST = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-host-profile.unit.test.ts"
 PUBLIC_TEXT_HOST_ENTRY = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-hosts.feature.ts"
+PUBLIC_TEXT_SAVED_LINEAGE_CODE = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-saved-lineage.ts"
+PUBLIC_TEXT_SAVED_LINEAGE_TEST = PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-saved-lineage.unit.test.ts"
+PUBLIC_TEXT_SAVED_LINEAGE_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 PUBLIC_TEXT_HOST_CONFIGS = tuple(PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-" + mode + ".vitest.mts"
     for mode in ("desktop", "managed"))
 PUBLIC_TEXT_CORRECTION_CONFIGS = tuple(PUBLIC_TEXT_HOST_DIRECTORY + "public-conversation-" + mode + "-correction.vitest.mts"
@@ -1764,6 +1767,7 @@ PUBLIC_TEXT_CORRECTION_CONFIGS = tuple(PUBLIC_TEXT_HOST_DIRECTORY + "public-conv
 PUBLIC_TEXT_HOST_SEEDER = "modules/hosts/server/composition/tests/managed-headless-conversation-public.fixture.ts"
 PUBLIC_TEXT_HOST_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_public_text_hosts.py"
 PUBLIC_TEXT_HOST_SCOPE = (PUBLIC_TEXT_HOST_PROFILE, PUBLIC_TEXT_HOST_TEST, PUBLIC_TEXT_HOST_ENTRY,
+    PUBLIC_TEXT_SAVED_LINEAGE_CODE, PUBLIC_TEXT_SAVED_LINEAGE_TEST, PUBLIC_TEXT_SAVED_LINEAGE_FIXTURE,
     *PUBLIC_TEXT_HOST_CONFIGS, *PUBLIC_TEXT_CORRECTION_CONFIGS, PUBLIC_TEXT_HOST_SEEDER, PUBLIC_TEXT_HOST_CONTROLLER,
     "dev-tools/helpers/control_plane/catalog.py", PUBLIC_TEXT_HOST_DIRECTORY + "README.md",
     "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md")
@@ -1776,19 +1780,23 @@ PUBLIC_TEXT_HOST_STARTUP_SCOPE = (PUBLIC_TEXT_HOST_ENTRY, PUBLIC_TEXT_HOST_CONTR
     "dev-tools/helpers/control_plane/catalog.py", PUBLIC_TEXT_HOST_DIRECTORY + "README.md",
     "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md")
 PUBLIC_TEXT_CORRECTION_SCOPE = tuple(name for name in PUBLIC_TEXT_HOST_SCOPE if name != PUBLIC_TEXT_HOST_SEEDER)
+PUBLIC_TEXT_SAVED_LINEAGE_SCOPE = tuple(name for name in PUBLIC_TEXT_HOST_SCOPE
+    if name not in (*PUBLIC_TEXT_HOST_CONFIGS, *PUBLIC_TEXT_CORRECTION_CONFIGS, PUBLIC_TEXT_HOST_SEEDER))
 
 PUBLISHED_FORM_CHECKS = {
     "headless-public-text-host-fixture-unit": {
         "automatic_sources": (PUBLIC_TEXT_HOST_PROFILE, PUBLIC_TEXT_HOST_TEST, PUBLIC_TEXT_HOST_ENTRY,
+            PUBLIC_TEXT_SAVED_LINEAGE_CODE, PUBLIC_TEXT_SAVED_LINEAGE_TEST, PUBLIC_TEXT_SAVED_LINEAGE_FIXTURE,
             *PUBLIC_TEXT_HOST_CONFIGS, *PUBLIC_TEXT_CORRECTION_CONFIGS, PUBLIC_TEXT_HOST_SEEDER),
         "automatic_required_files": PUBLIC_TEXT_HOST_REQUIRED, "sources": PUBLIC_TEXT_HOST_REQUIRED,
-        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", PUBLIC_TEXT_HOST_TEST),
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", PUBLIC_TEXT_HOST_TEST, PUBLIC_TEXT_SAVED_LINEAGE_TEST),
     },
     "headless-public-text-host-fixture-types": {
         "companion_to": "headless-public-text-host-fixture-unit", "sources": PUBLIC_TEXT_HOST_REQUIRED,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
             "--module", "ESNext", "--moduleResolution", "bundler", "--jsx", "react-jsx", "--lib", "ES2021,DOM",
-            PUBLIC_TEXT_HOST_ENTRY, PUBLIC_TEXT_HOST_TEST, *PUBLIC_TEXT_HOST_CONFIGS, *PUBLIC_TEXT_CORRECTION_CONFIGS),
+            PUBLIC_TEXT_HOST_ENTRY, PUBLIC_TEXT_HOST_TEST, PUBLIC_TEXT_SAVED_LINEAGE_CODE, PUBLIC_TEXT_SAVED_LINEAGE_TEST,
+            *PUBLIC_TEXT_HOST_CONFIGS, *PUBLIC_TEXT_CORRECTION_CONFIGS),
     },
     **{"headless-public-text-" + mode: {
         "sources": PUBLIC_TEXT_HOST_REQUIRED,
@@ -6376,7 +6384,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for index in range(0, len(TRAINING_PUBLIC_DESKTOP_REQUIRED), 16))
     if set(paths).intersection((MODEL_FIXTURE_EARLY_CLOSE_SCOPE[0],) + TRAINING_PUBLIC_DESKTOP_CODE + TRAINING_PUBLIC_DESKTOP_NODE_TESTS + TRAINING_PUBLIC_DESKTOP_UI_TESTS) and public_training_available:
         required.add("headless-training-public-desktop-unit")
-    # This fixed support set now has 18 files. Keep the shared 16-file per-call
+    # This fixed support set now has 21 files. Keep the shared 16-file per-call
     # limit and require EVERY finite batch for both admission and narrowing.
     public_text_check = PUBLISHED_FORM_CHECKS["headless-public-text-host-fixture-unit"]
     public_text_support = public_text_check["automatic_required_files"]
@@ -7211,7 +7219,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_public_model_managed.", "-k", "test_control_plane_public_model_recheck.",
                 "-k", "test_control_plane_public_model_verification.",
                 "-k", "test_control_plane_public_model_host_profile.", "-k", "test_control_plane_focused."]
-    if (set(paths) in (set(PUBLIC_TEXT_HOST_SCOPE), set(PUBLIC_TEXT_HOST_STARTUP_SCOPE), set(PUBLIC_TEXT_CORRECTION_SCOPE))
+    if (set(paths) in (set(PUBLIC_TEXT_HOST_SCOPE), set(PUBLIC_TEXT_HOST_STARTUP_SCOPE),
+            set(PUBLIC_TEXT_CORRECTION_SCOPE), set(PUBLIC_TEXT_SAVED_LINEAGE_SCOPE))
             and "focused-tests" not in explicit_required
             and public_text_available):
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
