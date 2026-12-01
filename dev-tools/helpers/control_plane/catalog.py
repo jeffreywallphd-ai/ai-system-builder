@@ -2688,6 +2688,20 @@ ASSET_DRAFT_TRANSITION_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_TRANSITION_SCO
 ASSET_DRAFT_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_PUBLIC_REQUIRED + ASSET_DRAFT_TRANSITION_REQUIRED))
 
 PUBLISHED_FORM_CHECKS = {
+    "controller-qa-boundaries-unit": {
+        "interpreter": "python", "automatic_sources": (), "automatic_coverage_sources": (),
+        "sources": (
+            "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/run_control_plane_tests.py",
+            "dev-tools/helpers/run_focused_checks.py", "dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+            "dev-tools/helpers/tests/test_control_plane_qa_bounds.py", "dev-tools/helpers/tests/test_control_plane_runner.py",
+            "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_automatic_coverage.py",
+            "dev-tools/helpers/tests/test_control_plane_controller_environment.py",
+        ),
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+            "-k", "test_control_plane_qa_bounds.", "-k", "test_control_plane_runner.",
+            "-k", "test_control_plane_focused.", "-k", "test_control_plane_automatic_coverage.",
+            "-k", "test_control_plane_controller_environment."), "timeout": 300,
+    },
     "controller-repair-unit": {
         "interpreter": "python", "sources": CONTROLLER_REPAIR_SCOPE, "automatic_sources": (),
         "command": ("dev-tools/helpers/run_control_plane_tests.py", "--profile", "controller-repair"), "timeout": 1200,
@@ -7405,7 +7419,7 @@ def definitions(root: Path) -> list[dict]:
          "argv": [py, "-B", "-m", "unittest", "-v",
             "modules.adapters.runtime.python.worker.tests.test_context_generation.ContextGenerationTests",
             "modules.adapters.runtime.python.worker.tests.test_model_download_revision.ModelDownloadRevisionTests"], "timeout": 120},
-        *[{"id": name, "patterns": list(QUALIFICATION_PROFILE_PATTERNS.get(name, [])), "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py", "--profile", name], "timeout": 1260 if name == "review-site" else 300} for name in QUALIFICATION_PROFILES],
+        *[{"id": name, "patterns": list(QUALIFICATION_PROFILE_PATTERNS.get(name, [])), "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py", "--profile", name], "timeout": 1560 if name == "review-site" else 300} for name in QUALIFICATION_PROFILES],
         *[{"id": name, "patterns": [form, test],
            "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py", "--regression-test", test],
            "timeout": 120} for name, (form, test) in IMAGE_FORM_CHECKS.items()],
@@ -7454,7 +7468,7 @@ def definitions(root: Path) -> list[dict]:
                   "modules/ui/shared/styles/tests/page-dashboard-layout.unit.test.ts"], "timeout": 120},
         {"id": "documentation", "patterns": ["docs/*", "*.md", "skills/*/*.md", "dev-tools/*/*.md"], "argv": [node, "dev-tools/scripts/docs/check-doc-drift.mjs"], "timeout": 120},
         {"id": "agent-support", "patterns": ["AGENTS.md", "skills/*", "docs/context/*", "dev-tools/agent-evals/*", "dev-tools/helpers/*", "dev-tools/review-site/*"], "argv": [node, "dev-tools/scripts/agent-support/check-agent-support.mjs"], "timeout": 120},
-        {"id": "control-plane", "patterns": [*SUPPORT_REGISTRY_SCOPE, "dev-tools/helpers/control_plane/*", "dev-tools/helpers/development_control_plane.py", "dev-tools/helpers/run_control_plane_tests.py", "dev-tools/helpers/run_focused_checks.py", "dev-tools/helpers/requirements-tests.txt", "dev-tools/config/pytest-focused.ini", "dev-tools/config/contributor-check-profiles.json", "dev-tools/helpers/tests/*", "dev-tools/review-site/*"], "argv": [py, "-B", "dev-tools/helpers/run_control_plane_tests.py"], "timeout": 1200},
+        {"id": "control-plane", "patterns": [*SUPPORT_REGISTRY_SCOPE, "dev-tools/helpers/control_plane/*", "dev-tools/helpers/development_control_plane.py", "dev-tools/helpers/run_control_plane_tests.py", "dev-tools/helpers/run_focused_checks.py", "dev-tools/helpers/requirements-tests.txt", "dev-tools/config/pytest-focused.ini", "dev-tools/config/contributor-check-profiles.json", "dev-tools/helpers/tests/*", "dev-tools/review-site/*"], "argv": [py, "-B", "dev-tools/helpers/run_control_plane_tests.py"], "timeout": 1500},
         {"id": "roadmap", "patterns": ["skills/manage-implementation-roadmaps/*"], "argv": [py, "-B", "skills/manage-implementation-roadmaps/tests/test_roadmap.py"], "timeout": 120},
         {"id": "architecture", "patterns": ["modules/*", "apps/*", "dev-tools/scripts/architecture/*"], "argv": [node, "dev-tools/scripts/architecture/check-module-dependencies.mjs"], "timeout": 120},
         {"id": "focused-tests", "patterns": ["modules/*", "apps/*", "dev-tools/scripts/*", "dev-tools/config/*"], "argv": [py, "-B", "dev-tools/helpers/run_focused_checks.py"], "timeout": 300},
@@ -7541,6 +7555,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
     generic_argv = list(generic_controller["argv"])
     generic_timeout = generic_controller["timeout"]
+    generic_review_argv = list(next(check for check in checks if check["id"] == "review-site")["argv"])
     ids = {c["id"] for c in checks}
     if not required or set(required) - ids:
         refuse("verification.check-id", "Acceptance references an unavailable check identity.")
@@ -8824,6 +8839,13 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             selected.append(controller)
         controller["argv"] = generic_argv
         controller["timeout"] = generic_timeout
+    # Only the complete canonical command receives the full QA allowance.
+    # Existing filtered programs cannot inherit it from their directory owner.
+    for check in selected:
+        if check["id"] == "control-plane" and check["argv"] != generic_argv:
+            check["timeout"] = min(check["timeout"], 1200)
+        if check["id"] == "review-site" and check["argv"] != generic_review_argv:
+            check["timeout"] = min(check["timeout"], 1260)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

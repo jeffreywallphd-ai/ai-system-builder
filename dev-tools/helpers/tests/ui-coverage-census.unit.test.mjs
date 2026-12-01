@@ -1748,7 +1748,39 @@ const pendingControllerRepairDefinitions=Object.freeze([
     candidate:"0783d7427d5d881d1409715cc890c924444ccd412b4984e7d25e505993bd64ab",
     facts:"d009c65548a3ee4003aeae1e51b19cf871b4aba31391e8dd7faf1047fa420e16"},
 ].map(Object.freeze));
+const pendingControllerQaBudgetCensus=Object.freeze({
+  priorCommit:"e4c4c4946d5a0dca4858af9c72d9396b890b5bdb",
+  priorMap:"485dbabf463e81cdbecbf0a0e0d42498176e4cb0750a355e0d11e6acff9809e6",
+  currentMap:"b069cc0b6e7daa325e5068933b0ae3e577b6b26a3227765c080236b1b7618660",
+  path:"dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+  previous:"45b009d80844eba7460fd0aaf8211f6eec24c6d9bb6a070eb56461b1ff735b1c",
+  candidate:"142dab11acd8ad44aa0b8bd24032385ec07486f1c1fd701708cab7c09011a1ae",
+  facts:"debffb666fa82383459d4d889bb5243ccdb972407cec05606818a18df47ba344",
+});
+// Only this timeout literal changes. Older witness predicates keep their
+// original authenticated map; all43 live source gaps stay pending.
+function controllerQaBudgetCensusLegacyView(map,result){
+  const pin=pendingControllerQaBudgetCensus;
+  assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
+  assert.equal(sourceDrift(map).length,43);
+  if(Object.hasOwn(result,"executed_tests"))assert.equal(result.executed_tests,0);
+  if(Object.hasOwn(result,"parent_qualification_granted"))assert.equal(result.parent_qualification_granted,false);
+  if(sha(JSON.stringify(map))===pin.priorMap)return{map,result};
+  assert.equal(sha(JSON.stringify(map)),pin.currentMap);
+  const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  assert.equal(sha(JSON.stringify(prior)),pin.priorMap);
+  const rows=map.sources.filter(row=>row.path===pin.path),old=prior.sources.filter(row=>row.path===pin.path);
+  assert.equal(rows.length,1);assert.equal(old.length,1);
+  assert.equal(old[0].facts.sha256,pin.previous);assert.equal(rows[0].facts.sha256,pin.candidate);
+  assert.equal(sha(JSON.stringify(rows[0].facts)),pin.facts);
+  assert.deepEqual({...rows[0].facts,sha256:pin.previous},old[0].facts);
+  const expected=structuredClone(prior);expected.sources.find(row=>row.path===pin.path).facts=structuredClone(rows[0].facts);
+  assert.deepEqual(map,expected,"Only the guard source SHA changes; no pin, case, inventory or status changes.");
+  assert.deepEqual(sourceDrift(map),sourceDrift(prior));
+  return{map:prior,result:{...result}};
+}
 function controllerRepairCensusLegacyView(map,result){
+  ({map,result}=controllerQaBudgetCensusLegacyView(map,result));
   const pin=pendingControllerRepairCensus;
   assert.equal(sha(JSON.stringify(map)),pin.currentMap);
   assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
@@ -1995,6 +2027,39 @@ test("recovery observation facts retain every pending gap and reject future or a
   const changed=structuredClone(map);changed.scenarios[0].execution_status="passed";
   assert.throws(()=>recoveryAssertionCensusLegacyView(changed,result));
   assert.throws(()=>recoveryAssertionCensusLegacyView(map,{gaps:[...result.gaps,result.gaps.find(row=>row.source===pendingReviewRecoveryDefinitions[0].path)]}));
+});
+
+test("controller QA timeout facts preserve43 gaps and reject future or promoted witnesses",()=>{
+  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaBudgetCensus;
+  const result={gaps:sourceDrift(map),executed_tests:0,parent_qualification_granted:false};
+  const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  const restored=controllerQaBudgetCensusLegacyView(map,result);
+  assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,result);
+  for(const mutate of [row=>{row.facts.sha256="0".repeat(64);},row=>{row.facts.bytes++;},
+      row=>{row.facts.assertionCount++;},row=>{row.committed_sha256="0".repeat(64);}]){
+    const changed=structuredClone(map);mutate(changed.sources.find(row=>row.path===pin.path));
+    assert.throws(()=>controllerQaBudgetCensusLegacyView(changed,result));
+  }
+  for(const mutate of [copy=>{copy.sources=copy.sources.filter(row=>row.path!==pin.path);},
+      copy=>{copy.sources.push(structuredClone(copy.sources.find(row=>row.path===pin.path)));},
+      copy=>{copy.full_testing_status="passed";},copy=>{copy.scenarios[0].execution_status="passed";},
+      copy=>{copy.source_baseline="0".repeat(40);}]){
+    const changed=structuredClone(map);mutate(changed);assert.throws(()=>controllerQaBudgetCensusLegacyView(changed,result));
+  }
+  for(const gaps of [result.gaps.filter(row=>row.source!==pin.path),[...result.gaps,result.gaps[0]],
+      [...result.gaps,{kind:"unreviewed-source-drift",source:"dev-tools/future.unit.test.ts"}]]){
+    assert.throws(()=>controllerQaBudgetCensusLegacyView(map,{...result,gaps}));
+  }
+  assert.throws(()=>controllerQaBudgetCensusLegacyView(map,{...result,executed_tests:1}));
+  assert.throws(()=>controllerQaBudgetCensusLegacyView(map,{...result,parent_qualification_granted:true}));
+  const read=repositoryReader(process.cwd()),folder="dev-tools/scripts/qualification/visual-composer/e2e/";
+  assert.throws(()=>validateCensus({mapText:JSON.stringify(prior),
+    ledgerText:read("docs/operations/comprehensive-ui-automation-coverage.json").toString(),
+    discoveryText:read("docs/operations/comprehensive-ui-automation-discovery.json").toString(),readSource:read,
+    hostSpecPaths:fs.readdirSync(folder).filter(name=>name.endsWith(".e2e.spec.ts")).map(name=>folder+name).sort()}));
+  restored.map.sources[0].facts.bytes++;
+  assert.deepEqual(controllerQaBudgetCensusLegacyView(map,result).map,prior);
+  assert.equal(JSON.stringify({map,result}),original);
 });
 
 test("controller repair facts preserve all43 live gaps and authentic historical definitions",()=>{

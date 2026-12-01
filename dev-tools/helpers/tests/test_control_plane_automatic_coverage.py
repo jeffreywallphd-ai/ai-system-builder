@@ -146,7 +146,7 @@ class AutomaticCoverageTests(unittest.TestCase):
         self.assertNotIn("focused-tests", rows)
         self.assertNotIn("review-site", rows)
         self.assertNotIn("-k", rows["control-plane"]["argv"])
-        self.assertEqual(rows["control-plane"]["timeout"], 1200)
+        self.assertEqual(rows["control-plane"]["timeout"], 1500)
         self.assertIn("focused-tests", self.selected(paths, (*required, "focused-tests")))
         self.assertIn("review-site", self.selected(paths, (*required, "review-site")))
         self.assertIn("focused-tests", self.selected(paths + ["modules/unknown.ts"], required))
@@ -154,7 +154,7 @@ class AutomaticCoverageTests(unittest.TestCase):
             fallback = self.selected(paths, required)
         self.assertIn("review-site", fallback)
         self.assertNotIn("-k", fallback["control-plane"]["argv"])
-        self.assertEqual(fallback["control-plane"]["timeout"], 1200)
+        self.assertEqual(fallback["control-plane"]["timeout"], 1500)
 
     def test_repair_support_requires_the_final_bounded_batch(self):
         support=catalog.AUTOMATIC_COVERAGE_REPAIR_SUPPORT+(

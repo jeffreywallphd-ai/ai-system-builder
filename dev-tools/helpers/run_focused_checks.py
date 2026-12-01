@@ -18,6 +18,11 @@ from control_plane.contracts import ControlError
 from control_plane.storage import confined_path
 
 PYTEST_VERSION = "9.1.1"
+REVIEW_SITE_FULL_COMMAND = (
+    "node", "--import", "tsx", "--test", "--",
+    "dev-tools/scripts/qualification/tests/review-site-oracles.unit.test.ts",
+    "dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+)
 CONTROLLED_PYTHON_TESTS = frozenset({
     "test_constrained_json_outlines_integration.py",
     "test_context_generation_ai_e2e.py",
@@ -154,11 +159,14 @@ def profile_commands(root, profile_id):
     return _commands_for_snapshot(root, paths, source, exact=True)
 
 
-def profile_command_timeout(profile, *, regression_test=None):
-    # The review-site Node guard includes the prospective1200second developer controller.
-    # Leave bounded grace for its assertion/output before the outer1260s ceiling.
-    if profile == "review-site":
-        return 1230
+def profile_command_timeout(profile, *, regression_test=None, argv=None):
+    # Only this exact source-owned whole wrapper encloses the1500s QA command.
+    # A profile name alone or a changed command cannot borrow its larger bound.
+    if (profile == "review-site" and regression_test is None
+            and type(argv) in (list, tuple) and len(argv) == len(REVIEW_SITE_FULL_COMMAND)
+            and all(type(value) is str for value in argv)
+            and tuple(argv) == REVIEW_SITE_FULL_COMMAND):
+        return 1530
     # Only this exact source-owned inert text batch has a measured calibration.
     # Keep 30s grace below its 600s outer check and generic budgets unchanged.
     if (profile is None and type(regression_test) is str and
@@ -203,7 +211,7 @@ def main():
                 # The fixed Node guard runs Python tests in this selected environment.
                 env["PYTHON"] = sys.executable
             r = subprocess.run(argv, cwd=root, check=False,
-                timeout=profile_command_timeout(args.profile,regression_test=regression_test), env=env)
+                timeout=profile_command_timeout(args.profile,regression_test=regression_test,argv=argv), env=env)
             if r.returncode:
                 return r.returncode
         return 0

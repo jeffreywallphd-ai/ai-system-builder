@@ -60,7 +60,8 @@ class ControllerRunnerMetadataTests(unittest.TestCase):
         limits={row["id"]:row["timeout"] for row in catalog.definitions(ROOT)}
         self.assertEqual(runner.FULL_SECONDS+30,limits["control-plane"])
         self.assertEqual(runner.METRICS_SECONDS+30,limits["scoped-metrics"])
-        self.assertEqual((limits["control-plane"],limits["scoped-metrics"],runner.LEGACY_FULL_SECONDS),(1200,300,600))
+        self.assertEqual((limits["control-plane"],limits["scoped-metrics"],runner.LEGACY_FULL_SECONDS),(1500,300,600))
+        self.assertEqual(runner.CONTROLLER_REPAIR_SECONDS+30,limits["controller-repair-unit"])
     def test_scoped_metrics_registry_preserves_the_existing_eight_complete_modules(self):
         from control_plane import catalog
         self.assertEqual(set(runner.PROFILES["scoped-metrics"]),
@@ -404,7 +405,9 @@ class Cases(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="cr-") as directory, patch.object(runner.subprocess, "Popen") as spawn:
             root = Path(directory)
             for options in ({"profile": "../foreign"}, {"workers": 3}, {"workers": True},
-                            {"seconds": runner.FULL_SECONDS+1}, {"seconds": float("nan")}, {"seconds": True}):
+                            {"seconds": runner.FULL_SECONDS+1}, {"seconds": float("nan")}, {"seconds": True},
+                            {"profile": "controller-repair", "seconds": runner.CONTROLLER_REPAIR_SECONDS+1},
+                            {"profile": "scoped-metrics", "seconds": runner.METRICS_SECONDS+1}):
                 with self.assertRaises(ValueError):self.execute(root, **options)
             spawn.assert_not_called()
 

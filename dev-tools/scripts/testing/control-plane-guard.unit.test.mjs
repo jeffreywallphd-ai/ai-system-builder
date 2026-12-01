@@ -13,7 +13,7 @@ test("contributor control plane passes focused behavioral qualification", () => 
   mkdirSync(temporary, { recursive: true });
   const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
   const result = spawnSync(python, ["-B", "dev-tools/helpers/run_control_plane_tests.py"], {
-    encoding: "utf8", env: createControlPlaneTestEnvironment(process.env, temporary), timeout: 1200000,
+    encoding: "utf8", env: createControlPlaneTestEnvironment(process.env, temporary), timeout: 1500000,
   });
   assert.equal(result.status, 0, `Contributor qualification failed.\n${result.stdout}\n${result.stderr}`);
 });

@@ -10,9 +10,20 @@ Module source hashes and exact discovered/executed identities prevent silent
 omissions, duplicate execution or a successful result from a different source.
 Ordinary skips remain visible and do not become qualification for skipped work.
 
-The full developer-QA and metrics outer limits are 1,200 and 300 seconds.
-The Windows worker totals are 1,170/270 seconds including cleanup, with a further
-30 seconds for startup/result draining inside the 1,200/300-second outer checks.
+Only the exact complete developer-QA command has a 1,500-second outer limit.
+Its Windows total is 1,470 seconds including the unchanged 30-second cleanup
+reserve, leaving 1,440 seconds of work. Startup/result draining has a further
+30 seconds inside the outer command limit. Filtered controller programs retain
+their 1,200-second ceiling, the finite repair profile retains 1,170/1,200 seconds,
+and metrics retains 270/300 seconds. The aggregate suite remains capped at 1,800
+seconds. No production, model or native-runtime resource limit changes.
+The fixed review-site command adds the original 30-second grace at each layer:
+its helper allows 1,530 seconds and its catalog allows 1,560. Only the exact
+registered Node argument vector receives that helper allowance; direct DOM-only
+catalog wrappers retain 1,260 seconds. A profile name,
+modified/unknown vector, different profile or mixed regression request keeps
+the generic limit. `controller-qa-boundaries-unit` executes complete focused
+helper modules and source-parses the real full command without running it twice.
 Output is bounded, failure tails are reported, and timeout, missing results,
 output overflow or unconfirmed shutdown cannot pass. Each worker has a
 fresh temporary root and UTF-8 environment. The owner stops only its own process

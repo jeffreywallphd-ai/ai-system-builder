@@ -585,15 +585,15 @@ class FocusedPythonCollectionTests(unittest.TestCase):
                     child = run.call_args.kwargs['env']
                     self.assertNotIn('PYTHONOPTIMIZE', child)
                     self.assertEqual(child.get('PYTHON'), sys.executable if profile == 'review-site' else ambient)
-                    self.assertEqual(run.call_args.kwargs['timeout'], 1230 if profile == 'review-site' else 270)
+                    self.assertEqual(run.call_args.kwargs['timeout'], 270)
 
     def test_only_the_exact_text_regression_gets_the_calibrated_child_budget(self):
         target='modules/adapters/runtime/python/worker/tests/test_train_model_task.py'
         self.assertEqual(focused.profile_command_timeout(None,regression_test=target),570)
         for profile in (None,'functionality-outcomes','review-site'):
-            self.assertEqual(focused.profile_command_timeout(profile),1230 if profile=='review-site' else 270)
+            self.assertEqual(focused.profile_command_timeout(profile),270)
             for path in (None,'modules/adapters/other/test_train_model_task.py',target+'.other'):
-                self.assertEqual(focused.profile_command_timeout(profile,regression_test=path),1230 if profile=='review-site' else 270)
+                self.assertEqual(focused.profile_command_timeout(profile,regression_test=path),270)
         self.assertEqual(focused.profile_command_timeout('functionality-outcomes',regression_test=target),270)
         command=[sys.executable,'-m','unittest']
         with patch.object(sys,'argv',['focused','--regression-test',target]), \
@@ -672,7 +672,7 @@ class FocusedPythonCollectionTests(unittest.TestCase):
             with self.subTest(code=code), patch.object(sys, 'argv', ['focused', '--profile', 'review-site']), patch.object(focused, 'profile_commands', return_value=[['node', '--test', '--', 'fixed.unit.test.mjs']]), patch.object(focused.subprocess, 'run', return_value=SimpleNamespace(returncode=code)) as run:
                 self.assertEqual(focused.main(), code)
                 self.assertEqual(run.call_args.kwargs['env']['PYTHON'], sys.executable)
-                self.assertEqual(run.call_args.kwargs['timeout'], 1230)
+                self.assertEqual(run.call_args.kwargs['timeout'], 270)
 
 
     def test_review_site_pytest_environment_keeps_selected_python_and_controls(self):
@@ -684,7 +684,7 @@ class FocusedPythonCollectionTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], command)
             self.assertEqual(dict(focused.os.environ), source)
             self.assertEqual(run.call_args.kwargs['env'], {'PYTHON': sys.executable, 'PYTEST_DISABLE_PLUGIN_AUTOLOAD': '1'})
-            self.assertEqual(run.call_args.kwargs['timeout'], 1230)
+            self.assertEqual(run.call_args.kwargs['timeout'], 270)
 
 
 

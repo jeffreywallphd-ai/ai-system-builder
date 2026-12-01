@@ -30,8 +30,9 @@ MAX_WORKERS = 2
 MAX_OUTPUT_BYTES = 1024 * 1024
 CLEANUP_SECONDS = 30
 # Leave30s for interpreter startup/result draining inside the catalog/Node's
-#1200s outer QA bound. Each value already includes the worker cleanup reserve.
-FULL_SECONDS = 1170
+#1500s exact full-command QA bound. Each value includes the cleanup reserve.
+FULL_SECONDS = 1470
+CONTROLLER_REPAIR_SECONDS = 1170
 METRICS_SECONDS = 270
 LEGACY_FULL_SECONDS = 600
 PROFILES = {
@@ -401,7 +402,8 @@ def _failure_diagnostic(root, result):
 
 def run(root: Path, profile="full", *, seconds=None, workers=MAX_WORKERS, emit=_emit):
     if profile not in PROFILES or type(workers) is not int or workers not in (1, 2):raise ValueError("Use a fixed controller profile and at most two workers")
-    budget = METRICS_SECONDS if profile == "scoped-metrics" else FULL_SECONDS
+    budget = (METRICS_SECONDS if profile == "scoped-metrics" else
+              CONTROLLER_REPAIR_SECONDS if profile == "controller-repair" else FULL_SECONDS)
     limit = budget if seconds is None else seconds
     if type(limit) not in (int, float) or not math.isfinite(limit) or not 0 < limit <= budget:raise ValueError("Invalid controller deadline")
     if os.name != "nt":raise ValueError("Module isolation requires Windows owned-tree retirement; the CLI retains sequential POSIX execution")

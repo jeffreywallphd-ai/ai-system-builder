@@ -56,7 +56,17 @@ complete feature unit/type checks without selecting a Python controller.
 Support-file checks are deferred until their existing guarded branch needs them.
 Each truth test runs the same confinement and non-reparse checks in the same
 16-file batches. No filesystem facts are cached. The whole controller keeps its
-prospective 1,200-second developer-QA limit.
+prospective 1,500-second limit only for the exact complete developer-QA command.
+Its internal total/work limits are 1,470/1,440 seconds, preserving the existing
+cleanup reserve. Filtered controller commands stay at 1,200 seconds; the finite
+repair profile stays at 1,170/1,200 and metrics at 270/300. The aggregate remains
+at 1,800 seconds. The exact fixed review-site Node vector uses 1,530/1,560-second
+helper/catalog envelopes. Direct DOM-only catalog wrappers retain 1,260 seconds;
+noncanonical helper vectors use the generic 270-second bound. Other profiles
+keep their original limits.
+`controller-qa-boundaries-unit` checks those boundaries with complete focused
+modules and a source-only check of the full command. It never executes a second
+full controller or claims automatic ownership of shared sources.
 `python -B dev-tools/helpers/run_control_plane_tests.py`
 discovers every original controller case. On Windows, each module runs once in
 its own interpreter, with at most two modules together. POSIX retains the
@@ -76,7 +86,8 @@ The complete lifecycle self-test module also runs after both lanes. Its tight
 synthetic startup clocks do not compete with a heavy fixture. Its interrupt hook
 replaces only the imported runner's clock binding, leaving the enclosing worker
 watchdog intact. The timeout fixture always joins its original background runner
-before cleanup; unconfirmed trees are retained. All original limits remain.
+before cleanup; unconfirmed trees are retained. Production/model/native limits
+remain unchanged; only the exact complete developer-QA envelopes are calibrated.
 Work results stop at the earlier execution deadline. The orphan watchdog uses
 the absolute end of the same total allowance, so the original owner can use its
 existing cleanup reserve before that fuse retires a worker. The reserve cannot
