@@ -27,3 +27,15 @@ The Headless custom-draft owner must explicitly compose the AI origin before
 activation. This shared support adds no public tool or transport. For rollback,
 disable the new authoring admission and retain stored origin and source history.
 See the [authoring architecture](../../../../docs/architecture/asset-authoring-customization-and-overrides.md).
+
+`ReadSavedStudioDraftUseCase` opens an exact saved Studio identity using only
+original workspace AssetRead authorization, draft reads and verified artifact
+reads. It captures a plain canonical query, detaches the saved record, uses the
+shared original resource decoder and descriptor checks, then rechecks policy
+and the entire saved record. A changed revision/source, foreign identity or
+corrupt artifact denies the view with a fixed error. It has no installer,
+publication or writer port. The mutable workflow delegates its saved point read
+to this owner and reuses the same resource helper for review; its other lifecycle
+operations retain their original owners. Private fields remain interactive app
+data. This reader alone qualifies no window reveal or Headless parent criterion.
+

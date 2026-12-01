@@ -178,15 +178,10 @@ Use conservative wording in prompts and reviews:
 
 ## Review and publication preparation context
 
-- `HeadlessAssetDraftTransitionRequest` is a closed private intent for original
-  Studio/derived review or publication, using saved ID and exact revision.
-- The original metadata compiler binds private draft/review/definition and pinned
-  base observations with current permissions and an operation-specific source tag.
-  It returns finite references, no saved content, and no effect or approval.
-- Metadata preparation is not semantic validation or verified byte evidence.
-  Original review/publication, separate consent, owned effects, library promotion
-  and source/code trust keep their own controls. See the canonical authoring
-  architecture and Headless threat model before composing this component.
+- `HeadlessAssetDraftTransitionRequest` is a closed private intent for original Studio/derived review or publication, with saved ID and exact revision.
+- The original metadata compiler binds private draft/review/definition and pinned base observations to current permissions and an operation-specific source tag. It returns finite references, no saved content, effect or approval.
+- Metadata preparation is not semantic validation or verified byte evidence. Original review/publication, consent, owned effects, library promotion and source/code trust retain their controls.
+- Consult the canonical authoring architecture and Headless threat model before composition.
 
 Private Headless review/publication reuses original Studio/derived commands and publication in one supplied owned transaction.
 Separate exact intent/source, current policy and original review snapshot are required. Metadata/receipt/shared quota commit together.
@@ -197,3 +192,6 @@ Public `assets.prepare-draft-transition` returns effect-free exact review/public
 Additive v18 uses an independent gate requiring original artifacts and explicit placement. Publication requires actual review and fresh exact approval.
 Old wrappers and default flags refuse transitions. Metadata/receipt/quota remain atomic. Finite results grant no executable or User Library authority.
 Use `assets.inspect-trust` for bounded original lineage and package metadata, never admission or execution. Actual host evidence remains separate; see the canonical authoring architecture and Headless threat model.
+
+Saved Studio point reads use `ReadSavedStudioDraftUseCase`, the original organization repository and verified artifact adapter, without mutable Assets or Foundation initialization. Shared original resource rules also serve review.
+Recheck original AssetRead and the complete saved record across I/O. Saved contents remain interactive app data, not Headless metadata or a window acknowledgement. See the canonical authoring architecture and Headless threat model.

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { describe, expect, it } from "../../../../testing/node-test";
-import type { AssetDerivedCustomizationTargetDetail } from "../../../../contracts/asset-authoring";
+import type { AssetDerivedCustomizationDraftView, AssetDerivedCustomizationTargetDetail } from "../../../../contracts/asset-authoring";
 import {
   AssetDerivedCustomizationEditor,
   type AssetDerivedCustomizationClient,
@@ -11,6 +11,8 @@ import {
   buildAssetCustomizationSourceUpdate,
   createAssetCustomizationEditorValues,
   createAssetCustomizationResourceDrafts,
+  createSavedAssetCustomizationEditorValues,
+  createSavedAssetCustomizationResourceDrafts,
 } from "../assetDerivedCustomizationEditorModel";
 
 const target = {
@@ -159,5 +161,40 @@ describe("AssetDerivedCustomizationEditor", () => {
       clearSourceOverlay: true,
     });
     expect(buildAssetCustomizationSourceUpdate(false, [])).toEqual({});
+  });
+
+  it("restores saved identity, configuration and metadata without new-copy defaults", () => {
+    const view = {
+      record: {derivedDefinitionRef: {id: "asset.saved-report", version: "2.1.0"}, semanticPatch: {"safe-metadata": {owner: "Finance"}}},
+      semanticDefinition: {...target.definition, displayName: "Monthly report", description: "Saved description",
+        metadata: {summary: "Saved summary", classification: "internal", tags: ["monthly", "finance"]},
+        configurationSchema: {type: "object"}, defaultConfiguration: {account: "Checking"},
+        aiContext: {purpose: "Summarize reports"}, ports: [{name: "report"}], requirements: [{id: "input"}],
+        compositionRules: [{id: "rule"}], dependencies: [{id: "dependency"}]},
+    } as unknown as AssetDerivedCustomizationDraftView;
+    const values = createSavedAssetCustomizationEditorValues(view);
+    expect(values.derivedDefinitionId).toBe("asset.saved-report"); expect(values.derivedDefinitionVersion).toBe("2.1.0");
+    expect(values.displayName).toBe("Monthly report"); expect(values.description).toBe("Saved description");
+    expect(values.summary).toBe("Saved summary"); expect(values.classification).toBe("internal"); expect(values.tags).toBe("monthly, finance");
+    for (const [field, expected] of Object.entries({safeMetadata: {owner: "Finance"}, configurationSchema: {type: "object"},
+      defaultConfiguration: {account: "Checking"}, aiContext: {purpose: "Summarize reports"}, ports: [{name: "report"}],
+      requirements: [{id: "input"}], compositionRules: [{id: "rule"}], dependencies: [{id: "dependency"}]})) {
+      expect(JSON.parse(values[field as keyof typeof values])).toEqual(expected);
+    }
+  });
+
+  it("restores changed, removed and new resources while preserving protected base files", () => {
+    const view = {base: target, resources: [
+      {...target.backingResources[0], path: "FRONTEND/Button.tsx", content: "Saved frontend"},
+      target.backingResources[2], target.backingResources[3],
+      {path: "backend/new.ts", role: "backend-logic", mediaType: "text/typescript", content: "New source"},
+    ]} as unknown as AssetDerivedCustomizationDraftView;
+    const resources = createSavedAssetCustomizationResourceDrafts(view);
+    expect(resources.length).toBe(5);
+    expect(resources[0]).toEqual({...target.backingResources[0], path: "FRONTEND/Button.tsx", content: "Saved frontend", baseContent: target.backingResources[0].content, deleted: false});
+    expect(resources[1]).toEqual({...target.backingResources[1], baseContent: target.backingResources[1].content, deleted: true});
+    expect(resources[3].editable).toBe(false); expect(resources[3].deleted).toBe(false);
+    expect(resources[4]).toEqual({...view.resources[3], editable: true, deleted: false});
+    expect(target.backingResources[0].content).toBe("export const Button=1;");
   });
 });

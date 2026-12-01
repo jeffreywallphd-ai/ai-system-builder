@@ -1,3 +1,5 @@
+import {ReadSavedStudioDraftUseCase} from "./read-saved-studio-draft.use-case";
+import {readStudioDraftResources} from "./read-studio-resources";
 import { captureStudioDraftCreate, captureStudioDraftUpdate, captureStudioDraftRead, captureStudioDraftList, captureStudioDraftTransition } from "../../services/asset-studio/capture-studio-requests";
 import type { AssetDefinitionPublicationPort } from "../../ports/asset-publication";
 import type { WorkspaceAssetAccessPort } from "../../ports/asset/workspace-asset-access.port";
@@ -204,19 +206,7 @@ export class AssetStudioAssetDraftWorkflowUseCase {
     query: ReadAssetStudioAssetDraftQuery,
   ): Promise<AssetStudioResult<AssetStudioAssetDraftView>> {
     try {
-      query = captureStudioDraftRead(query);
-      await requireWorkspaceAssetAccess(this.dependencies.workspaceAccess, query.workspaceId, "asset-studio.asset-draft.read", "asset:read");
-      const record = await this.readRecord(query.workspaceId, query.draftId);
-      if (!record) {
-        return studioFailure(
-          "asset-studio.asset-draft.not-found",
-          "Studio asset draft was not found.",
-        );
-      }
-      return studioSuccess({
-        record,
-        resources: await this.readResources(record),
-      });
+      return await new ReadSavedStudioDraftUseCase(this.dependencies).execute(captureStudioDraftRead(query));
     } catch {
       return studioFailure(
         "asset-studio.asset-draft.unavailable",
@@ -484,19 +474,7 @@ export class AssetStudioAssetDraftWorkflowUseCase {
   private async readResources(
     record: AssetStudioAssetDraftRecord,
   ): Promise<readonly AssetImplementationBackingResourceFile[]> {
-    const stored = await this.dependencies.artifacts.readVerified<Uint8Array>(
-      record.workspaceId,
-      record.source.artifact,
-    );
-    const bundle = normalizeAssetImplementationBackingResourceBundle(
-      JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(stored)),
-    );
-    if (!sameResourceDescriptors(record, bundle)) {
-      throw new Error(
-        "Stored Studio backing resources differ from their descriptor.",
-      );
-    }
-    return bundle.files;
+    return readStudioDraftResources(record, this.dependencies.artifacts);
   }
 
   private async ensureReviewSnapshot(
@@ -669,18 +647,6 @@ function toSummary(
     resourceCount: record.source.files.length,
     updatedAt: record.updatedAt,
   };
-}
-
-function sameResourceDescriptors(
-  record: AssetStudioAssetDraftRecord,
-  bundle: AssetImplementationBackingResourceBundleV1,
-): boolean {
-  const files = describeAssetImplementationBackingResourceFiles(bundle);
-  return (
-    JSON.stringify(files) === JSON.stringify(record.source.files) &&
-    bundle.files.reduce((total, file) => total + file.content.length, 0) ===
-      record.source.totalCharacters
-  );
 }
 
 function sameArtifact(

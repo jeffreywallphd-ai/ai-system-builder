@@ -5,6 +5,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AssetDerivedCustomizationEditor, type AssetDerivedCustomizationClient } from "../AssetDerivedCustomizationEditor";
 import { NotificationTestHarness, readNotificationMessages } from "../../notifications/tests/NotificationTestHarness";
 import { ASSET_STUDIO_LIMITS } from "../../../../contracts/asset-studio";
+import {createFixture as savedFixture} from "../../../../application/use-cases/asset-authoring/tests/asset-derived-customization-fixture";
+import {ReadAssetDerivedCustomizationDraftViewUseCase} from "../../../../application/use-cases/asset-authoring";
+
+async function actualSavedPresentation() {
+  const f = await savedFixture();
+  const made = await f.workflow.create({workspaceId: f.workspaceA, baseDefinitionRef: f.baseRef,
+    baseImplementationReleaseId: f.releaseId, derivedDefinitionRef: f.derivedRef,
+    semanticPatch: {"display-name": "Saved monthly report", "default-configuration": {account: "Checking"}},
+    sourceChanges: [{operation: "upsert", path: "backend/logic.ts", content: "export const report = 'saved';"},
+      {operation: "delete", path: "frontend/styles.css"},
+      {operation: "upsert", path: "backend/new-report.ts", role: "backend-logic", mediaType: "text/typescript", content: "export const month = 'January';"}],
+    actorId: "fixture.author"});
+  if (made.kind !== "success") throw new Error("Saved fixture did not create.");
+  const view = await new ReadAssetDerivedCustomizationDraftViewUseCase({workspaceAccess: {async authorize() {}},
+    customizations: f.constructorOptions.customizations, targets: f.targets, artifacts: f.artifacts}).execute({
+      workspaceId: f.workspaceA, customizationId: made.value.customizationId, expectedRevision: made.value.revision});
+  if (!view) throw new Error("Saved fixture did not reopen.");
+  return view;
+}
 
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
@@ -512,5 +531,70 @@ describe("customization target resource admission", () => {
     await click("Create customization draft");
     expect(source.createDerivedCustomization).toHaveBeenCalledWith(expect.objectContaining({ semanticPatch: expect.objectContaining({ "display-name": "Explicit new name" }) }));
     expect(button("Materialize review snapshot").disabled).toBe(false);
+  });
+});
+
+
+describe("read-only saved customization presentation", () => {
+  it("shows actual saved semantics and changed/deleted/new source without editor reads or writes", async () => {
+    const view = structuredClone(await actualSavedPresentation()), calls: string[] = [], ready: boolean[] = [];
+    const methods = ["listCustomizationTargets", "readCustomizationTarget", "listDerivedCustomizations", "createDerivedCustomization",
+      "updateDerivedCustomization", "reviewDerivedCustomization", "publishDerivedCustomization", "abandonDerivedCustomization"];
+    const source = Object.fromEntries(methods.map(key => [key, vi.fn(async () => {calls.push(key); throw new Error("No editor owner may run.");})])) as unknown as AssetDerivedCustomizationClient;
+    container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+    const presentation = {view, customizationId: view.record.customizationId, expectedRevision: view.record.revision,
+      isCurrent: () => true, onReady(element: HTMLElement) {ready.push(element.isConnected);}};
+    const show = () => act(async () => root!.render(<NotificationTestHarness><AssetDerivedCustomizationEditor workspaceId={view.record.workspaceId}
+      client={source} presentation={presentation}/></NotificationTestHarness>));
+    await show();
+    expect(ready).toEqual([true]); expect(displayNameInput()?.value).toBe("Saved monthly report");
+    expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Content for backend/logic.ts"]')?.value).toBe("export const report = 'saved';");
+    expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Content for backend/new-report.ts"]')?.value).toBe("export const month = 'January';");
+    const deleted = container.querySelector('textarea[aria-label="Content for frontend/styles.css"]')!.closest("details");
+    expect(deleted?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true);
+    expect(container.querySelector("fieldset")!.disabled).toBe(true);
+    expect(container.textContent).toContain("draft - revision 1");
+    expect(container.textContent).not.toContain("Save, review, and publish");
+    expect(container.textContent).not.toContain("Customization history");
+    expect(container.textContent).not.toContain("Add a backing resource");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    (view.semanticDefinition as {displayName: string}).displayName = "Changed old caller alias";
+    await show(); expect(displayNameInput()?.value).toBe("Saved monthly report");
+    expect(calls).toEqual([]); expect(readNotificationMessages(container)).toEqual([]);
+  });
+
+  it("does not declare readiness for a foreign, stale or retired saved presentation", async () => {
+    const view = await actualSavedPresentation(), source = client(); let ready = 0;
+    container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+    for (const invalid of ["workspace", "id", "revision", "retired"] as const) {
+      await act(async () => root!.render(<AssetDerivedCustomizationEditor workspaceId={invalid === "workspace" ? "workspace.other" : view.record.workspaceId}
+        client={source} presentation={{view, customizationId: invalid === "id" ? "customization.other" : view.record.customizationId,
+          expectedRevision: invalid === "revision" ? view.record.revision + 1 : view.record.revision,
+          isCurrent: () => invalid !== "retired", onReady() {ready++;}}}/>));
+    }
+    expect(ready).toBe(0);
+    expect(source.listCustomizationTargets).not.toHaveBeenCalled(); expect(source.listDerivedCustomizations).not.toHaveBeenCalled();
+  });
+
+  it("preserves the independently mounted manual draft and instance-specific headings", async () => {
+    const view = await actualSavedPresentation(), source = editingClient();
+    container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+    const ready: HTMLElement[] = [];
+    const presentation = {view, customizationId: view.record.customizationId, expectedRevision: view.record.revision,
+      isCurrent: () => true, onReady(element: HTMLElement) {ready.push(element);}};
+    const show = (saved: boolean) => act(async () => root!.render(<Suspense fallback={<p>Pending replacement</p>}><NotificationTestHarness>
+      <AssetDerivedCustomizationEditor key="manual" workspaceId="a" client={source} initialTarget={preferred}/>
+      {saved ? <AssetDerivedCustomizationEditor key="saved" workspaceId={view.record.workspaceId} client={source} presentation={presentation}/> : null}
+    </NotificationTestHarness></Suspense>));
+    await show(false);
+    await act(async () => editField("Display name", "My unfinished manual draft"));
+    const manualName = displayNameInput()!;
+    await show(true);
+    expect(ready).toHaveLength(1); expect(manualName.isConnected).toBe(true);
+    expect(manualName.value).toBe("My unfinished manual draft"); expect(manualName.disabled).toBe(false);
+    const titles = [...container.querySelectorAll("h2")].map(element => element.id);
+    expect(titles).toHaveLength(2); expect(new Set(titles).size).toBe(2);
+    await show(false);
+    expect(manualName.isConnected).toBe(true); expect(manualName.value).toBe("My unfinished manual draft");
   });
 });

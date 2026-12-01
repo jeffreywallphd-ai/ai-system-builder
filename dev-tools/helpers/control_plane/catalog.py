@@ -622,6 +622,80 @@ SAVED_CUSTOMIZATION_TRANSPORT_SCOPE = (
     'modules/adapters/transport/api-express/tests/register-asset-authoring-api-routes.unit.test.ts',
 )
 
+SAVED_STUDIO_VIEW_CODE = (
+    "modules/application/use-cases/asset-studio/asset-studio-asset-draft-workflow.use-case.ts",
+    "modules/application/use-cases/asset-studio/read-saved-studio-draft.use-case.ts",
+    "modules/application/use-cases/asset-studio/read-studio-resources.ts", "modules/application/use-cases/asset-studio/index.ts",
+    "modules/hosts/shared/composition/composeAssetSavedStudioView.ts", "modules/hosts/desktop/composition/composeDesktopHost.ts",
+)
+SAVED_STUDIO_VIEW_TESTS = (
+    "modules/application/use-cases/asset-studio/tests/read-saved-studio-draft.unit.test.ts",
+    "modules/hosts/shared/composition/tests/saved-studio-view-owner.unit.test.ts",
+    "modules/application/use-cases/asset-studio/tests/asset-studio-asset-draft-workflow.unit.test.ts",
+    "modules/application/use-cases/asset-studio/tests/studio-workspace-authorization-and-capture.unit.test.ts",
+    "modules/adapters/storage/asset-implementation/tests/asset-implementation-artifact-adapter.unit.test.ts",
+    "modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
+)
+SAVED_STUDIO_VIEW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_saved_studio_view.py"
+SAVED_STUDIO_VIEW_SCOPE = SAVED_STUDIO_VIEW_CODE + SAVED_STUDIO_VIEW_TESTS[:2] + (
+    "modules/application/use-cases/asset-studio/README.md", "modules/hosts/shared/README.md",
+    "docs/architecture/asset-authoring-customization-and-overrides.md", "docs/security/headless-system-builder-threat-model.md",
+    "docs/context/packs/asset-authoring.pack.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", SAVED_STUDIO_VIEW_CONTROLLER,
+    "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py",
+)
+SAVED_STUDIO_VIEW_REQUIRED = SAVED_STUDIO_VIEW_CODE + SAVED_STUDIO_VIEW_TESTS + (
+    SAVED_STUDIO_VIEW_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py",
+)
+
+# This exact host slice changes only the saved Studio point-read callback.
+# Any other host byte change keeps the original broader impact plan.
+SAVED_STUDIO_HOST_READ_BLOCK = '            read: async (query) => {\n              query = captureStudioDraftRead(query);\n              await requireWorkspaceAssetAccess(assetWorkspaceAccess, query.workspaceId, "asset-studio.asset-draft.read", "asset:read");\n              if (!organizationDocuments || !platformDocuments) throw new Error("Asset Studio storage is unavailable.");\n              const {composeAssetSavedStudioView} = await import("../../shared/composition/composeAssetSavedStudioView");\n              const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");\n              return composeAssetSavedStudioView({documents: platformDocuments, organizationId: organizationDocuments.organizationId!,\n                workspaceAccess: assetWorkspaceAccess, artifacts: createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)}).execute(query);\n            },\n'
+SAVED_STUDIO_HOST_OUTSIDE_SHA256 = 'e60b789042e6615b2480d7c8df09a82c80be7114d4353504fc65be3162139d9f'
+
+
+def _saved_studio_host_read_only(root: Path):
+    try:
+        with confined_path(root, SAVED_STUDIO_VIEW_CODE[-1]).open("rb") as stream:
+            raw = stream.read(2 * 1024 * 1024 + 1)
+        if len(raw) > 2 * 1024 * 1024:
+            return False
+        source = raw.decode("utf-8").replace("\r\n", "\n")
+        if source.count(SAVED_STUDIO_HOST_READ_BLOCK) != 1:
+            return False
+        outside = source.replace(SAVED_STUDIO_HOST_READ_BLOCK, "<saved-studio-point-read>\n", 1)
+        return hashlib.sha256(outside.encode("utf-8")).hexdigest() == SAVED_STUDIO_HOST_OUTSIDE_SHA256
+    except (OSError, UnicodeError, ControlError):
+        return False
+
+
+NATIVE_ASSET_EDITOR_CODE = (
+    "modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx",
+    "modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx",
+    "modules/ui/shared/asset-authoring/assetDerivedCustomizationEditorModel.ts",
+)
+NATIVE_ASSET_EDITOR_NODE_TESTS = (
+    "modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
+    "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.unit.test.tsx",
+)
+NATIVE_ASSET_EDITOR_UI_TESTS = (
+    "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx",
+)
+NATIVE_ASSET_EDITOR_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_native_asset_editor_presentation.py"
+NATIVE_ASSET_EDITOR_SCOPE = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS + (
+    NATIVE_ASSET_EDITOR_CONTROLLER, "dev-tools/helpers/control_plane/catalog.py",
+    "modules/ui/shared/asset-studio/README.md", "docs/architecture/asset-authoring-customization-and-overrides.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/operations/roadmap-supporting-work.json", "docs/operations/roadmap-supporting-work/links-0013.json",
+)
+NATIVE_ASSET_EDITOR_REQUIRED = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS + (
+    NATIVE_ASSET_EDITOR_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/helpers/tests/test_control_plane_support_registry.py", "dev-tools/helpers/tests/test_control_plane_supporting_work.py",
+    "dev-tools/helpers/run_vitest_checks.mjs", "node_modules/typescript/bin/tsc",
+    "modules/application/use-cases/asset-authoring/tests/asset-derived-customization-fixture.ts",
+)
+
 SAVED_CUSTOMIZATION_VIEW_CODE = (
     "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
     "modules/application/services/asset/materialize-derived-customization.ts",
@@ -4027,6 +4101,39 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM,DOM.Iterable")
             + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS[:3] + SAVED_CUSTOMIZATION_TRANSPORT_CODE[6:8] + SAVED_CUSTOMIZATION_TRANSPORT_CODE[11:],
+    },
+    "saved-studio-view-unit": {
+        "automatic_sources": SAVED_STUDIO_VIEW_CODE + SAVED_STUDIO_VIEW_TESTS[:2],
+        "automatic_required_files": SAVED_STUDIO_VIEW_REQUIRED, "sources": SAVED_STUDIO_VIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SAVED_STUDIO_VIEW_TESTS,
+    },
+    "saved-studio-view-types": {
+        "companion_to": "saved-studio-view-unit", "sources": SAVED_STUDIO_VIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM,DOM.Iterable")
+            + SAVED_STUDIO_VIEW_CODE + SAVED_STUDIO_VIEW_TESTS[:2],
+    },
+    "saved-studio-view-routing": {
+        "interpreter": "python", "automatic_sources": (), "automatic_coverage_sources": (),
+        "sources": ("dev-tools/helpers/control_plane/catalog.py", SAVED_STUDIO_VIEW_CONTROLLER,
+            "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py"),
+        "command": ("-m", "unittest", SAVED_STUDIO_VIEW_CONTROLLER,
+            "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py"),
+        "timeout": 120,
+    },
+    "native-asset-editor-unit": {
+        "sources": NATIVE_ASSET_EDITOR_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + NATIVE_ASSET_EDITOR_NODE_TESTS,
+    },
+    "native-asset-editor-ui": {
+        "companion_to": "native-asset-editor-unit", "sources": NATIVE_ASSET_EDITOR_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + NATIVE_ASSET_EDITOR_UI_TESTS,
+    },
+    "native-asset-editor-types": {
+        "companion_to": "native-asset-editor-unit", "sources": NATIVE_ASSET_EDITOR_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM,DOM.Iterable")
+            + NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS,
     },
     "saved-customization-view-unit": {
         "automatic_sources": SAVED_CUSTOMIZATION_VIEW_CODE + SAVED_CUSTOMIZATION_VIEW_TESTS[:2],
@@ -7799,6 +7906,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
             SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS) and saved_view_transport_available:
         required.add("saved-customization-transport-unit")
+    native_asset_editor_available = _DeferredSupport(root, NATIVE_ASSET_EDITOR_REQUIRED)
+    if set(paths).intersection(NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS) and native_asset_editor_available:
+        required.add("native-asset-editor-unit")
     managed_conversation_available = _DeferredSupport(root, MANAGED_CONVERSATION_REQUIRED)
     if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS
             + (PUBLIC_TEXT_HOST_SEEDER,)) and managed_conversation_available:
@@ -8124,6 +8234,38 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_saved_customization_transport.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(SAVED_STUDIO_VIEW_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", SAVED_STUDIO_VIEW_CONTROLLER} <= set(paths)
+            and explicit_required <= {"architecture", "documentation", "agent-support", "saved-studio-view-unit", "saved-studio-view-types"}
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "saved-studio-view-unit" in selected_ids
+            and _DeferredSupport(root, SAVED_STUDIO_VIEW_REQUIRED) and _saved_studio_host_read_only(root)):
+        # Whole lifecycle, authorization, verified artifacts, native UI and actual
+        # host types cover this proven single-callback change. Keep broad discovery
+        # for every unknown path, unavailable support file or unrelated host edit.
+        owned_checks = {"saved-studio-view-unit", "saved-studio-view-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+            if name in SAVED_STUDIO_VIEW_CODE + SAVED_STUDIO_VIEW_TESTS[:2]:
+                covered[name] = list(dict.fromkeys(covered[name] + ["saved-studio-view-unit", "saved-studio-view-types"]))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_saved_studio_view.", "-k", "test_control_plane_focused.",
+                "-k", "test_control_plane_saved_customization_transport."]
+    if (paths and set(paths) <= set(NATIVE_ASSET_EDITOR_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", NATIVE_ASSET_EDITOR_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "native-asset-editor-unit" in selected_ids and native_asset_editor_available):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_native_asset_editor_presentation.", "-k", "test_control_plane_focused.",
+                "-k", "test_control_plane_support_registry.", "-k", "test_control_plane_supporting_work."]
     if (paths and set(paths) <= set(SAVED_CUSTOMIZATION_VIEW_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", SAVED_CUSTOMIZATION_VIEW_CONTROLLER} <= set(paths)
             and "focused-tests" not in explicit_required and "saved-customization-view-unit" in selected_ids

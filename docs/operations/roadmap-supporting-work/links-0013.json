@@ -352,6 +352,114 @@
         "Immutable file writes are outside metadata rollback; uncertain files remain preserved.",
         "Definition publication grants no executable admission, activation or User Library permission."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-asset-window-preparation-20261201-r2",
+      "work_criteria": [
+        "closed-asset-window-targets",
+        "current-safe-asset-view-preparation",
+        "focused-window-contract-evidence"
+      ],
+      "receipt_digest": "1f752f3122bf7a5e77d9180069c6b5cf92793f4597e046cc07225a6073de1c43",
+      "review_digest": "1982746e297aeba4438e72d17c7d8768ba1d4845ef1a35d44f1907409801ab7e",
+      "scope": "Closed exact Asset window targets and current safe metadata preparation. Native editor display and window delivery remain pending.",
+      "limitations": [
+        "Reviewed prerequisite support only. Actual window handoff, host journeys, Task8 and parent qualification remain pending.",
+        "Private source and saved semantics are interactive app data; support grants no edit, publication, trust, activation or execution."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-window-preparation-20261201-r2",
+      "work_criteria": [
+        "closed-asset-window-targets",
+        "current-safe-asset-view-preparation",
+        "focused-window-contract-evidence"
+      ],
+      "receipt_digest": "1f752f3122bf7a5e77d9180069c6b5cf92793f4597e046cc07225a6073de1c43",
+      "review_digest": "1982746e297aeba4438e72d17c7d8768ba1d4845ef1a35d44f1907409801ab7e",
+      "scope": "Closed exact Asset window targets and current safe metadata preparation. Native editor display and window delivery remain pending.",
+      "limitations": [
+        "Reviewed prerequisite support only. Actual window handoff, host journeys, Task8 and parent qualification remain pending.",
+        "Private source and saved semantics are interactive app data; support grants no edit, publication, trust, activation or execution."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-saved-customization-view-20261201-r1",
+      "work_criteria": [
+        "original-readonly-customization-view",
+        "current-integrity-and-read-isolation",
+        "materialization-compatibility-and-feature-evidence"
+      ],
+      "receipt_digest": "bb4c659f27d8148cdb65375e8adddd378ffb17217cf4aad6727208b96a86e63f",
+      "review_digest": "f0076aea6f06ef40ee7bad6d03461139fc37c277a84342e7f24379f2c6690c3d",
+      "scope": "Original read-only saved customization reader restores effective semantics and verified source without review or publication. Native editor display and window delivery remain pending.",
+      "limitations": [
+        "Reviewed prerequisite support only. Actual window handoff, host journeys, Task8 and parent qualification remain pending.",
+        "Private source and saved semantics are interactive app data; support grants no edit, publication, trust, activation or execution."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-saved-customization-view-20261201-r1",
+      "work_criteria": [
+        "original-readonly-customization-view",
+        "current-integrity-and-read-isolation",
+        "materialization-compatibility-and-feature-evidence"
+      ],
+      "receipt_digest": "bb4c659f27d8148cdb65375e8adddd378ffb17217cf4aad6727208b96a86e63f",
+      "review_digest": "f0076aea6f06ef40ee7bad6d03461139fc37c277a84342e7f24379f2c6690c3d",
+      "scope": "Original read-only saved customization reader restores effective semantics and verified source without review or publication. Native editor display and window delivery remain pending.",
+      "limitations": [
+        "Reviewed prerequisite support only. Actual window handoff, host journeys, Task8 and parent qualification remain pending.",
+        "Private source and saved semantics are interactive app data; support grants no edit, publication, trust, activation or execution."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-saved-customization-transport-20261201-r2",
+      "work_criteria": [
+        "exact-private-saved-view-transport",
+        "original-readonly-host-authority",
+        "focused-transport-compatibility"
+      ],
+      "receipt_digest": "1618e111791a2a64bc06ef8efebf33e131de82b456b1db501f42b0bdba4507f6",
+      "review_digest": "8a94e036fc0606881b09938ae9d20c42af34b549fc37a279f1cb5b4f71cbb897",
+      "scope": "Private Desktop and Managed saved-view transports preserve original authorization, exact revision and no-effects reads. Native editor display and window delivery remain pending.",
+      "limitations": [
+        "Reviewed prerequisite support only. Actual window handoff, host journeys, Task8 and parent qualification remain pending.",
+        "Private source and saved semantics are interactive app data; support grants no edit, publication, trust, activation or execution."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-saved-customization-transport-20261201-r2",
+      "work_criteria": [
+        "exact-private-saved-view-transport",
+        "original-readonly-host-authority",
+        "focused-transport-compatibility"
+      ],
+      "receipt_digest": "1618e111791a2a64bc06ef8efebf33e131de82b456b1db501f42b0bdba4507f6",
+      "review_digest": "8a94e036fc0606881b09938ae9d20c42af34b549fc37a279f1cb5b4f71cbb897",
+      "scope": "Private Desktop and Managed saved-view transports preserve original authorization, exact revision and no-effects reads. Native editor display and window delivery remain pending.",
+      "limitations": [
+        "Reviewed prerequisite support only. Actual window handoff, host journeys, Task8 and parent qualification remain pending.",
+        "Private source and saved semantics are interactive app data; support grants no edit, publication, trust, activation or execution."
+      ]
     }
   ]
 }

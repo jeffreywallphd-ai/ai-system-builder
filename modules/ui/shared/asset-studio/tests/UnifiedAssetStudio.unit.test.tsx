@@ -1,4 +1,8 @@
-import { JSDOM } from "jsdom";
+// jsdom has no bundled declarations; keep this fixture's narrow DOM dependency explicit.
+const { JSDOM } = require("jsdom") as {JSDOM: new (html: string) => {window: Window & typeof globalThis}};
+import {createHash} from "node:crypto";
+import {ASSET_IMPLEMENTATION_BACKING_RESOURCE_MEDIA_TYPE, describeAssetImplementationBackingResourceFiles} from "../../../../contracts/asset-implementation";
+import {normalizeAssetStudioAssetDraftRecord} from "../../../../contracts/asset-studio";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 
@@ -177,14 +181,14 @@ describe("Unified Asset Studio", () => {
 
   it("lists only unpublished saved assets and opens the selected draft", async () => {
     const onOpenDraft = testDouble.fn();
-    const listAssetDrafts = testDouble.fn(async () => ({
+    const listAssetDrafts = testDouble.fn<AssetStudioClient["listAssetDrafts"]>(async () => ({
       ok: true as const,
       value: {
         drafts: [
           {
-            draftId: "studio-draft-1",
+            draftId: "studio-draft-1" as never,
             definitionRef: savedView.record.definitionRef,
-            implementationDraftId: "implementation-draft-1",
+            implementationDraftId: "implementation-draft-1" as never,
             displayName: "Account card",
             assetType: "ui-component",
             assetFamily: "resource-backed",
@@ -244,7 +248,7 @@ describe("Unified Asset Studio", () => {
       ok: true as const,
       value: { drafts: [] },
     }));
-    const createAssetDraft = testDouble.fn(async () => ({
+    const createAssetDraft = testDouble.fn<AssetStudioClient["createAssetDraft"]>(async () => ({
       ok: true as const,
       value: { ...savedView.record, draftId: "studio-draft.upgraded-1", provenance: { kind: "studio-from-scratch", sourceLegacyDraftId: "asset-draft.legacy-1" } },
     }));
@@ -450,6 +454,79 @@ describe("Studio draft session ownership and retry", () => {
 function studioFixtureView(workspaceId = "workspace-a", draftId = "studio.current", status = "draft", revision = 1) {
   return { record: { ...structuredClone(savedView.record), workspaceId, draftId, status, revision }, resources: structuredClone(savedView.resources) };
 }
+
+function readonlyStudioView() {
+  const view = structuredClone(savedView);
+  const serialized = JSON.stringify({formatVersion: "1.0", files: view.resources});
+  const at = "2026-12-01T00:00:00.000Z";
+  view.record = normalizeAssetStudioAssetDraftRecord({...view.record,
+    implementationDraftId: "implementation-draft.readonly-studio",
+    source: {artifact: {artifactId: "artifact.readonly-studio", kind: "source",
+      mediaType: ASSET_IMPLEMENTATION_BACKING_RESOURCE_MEDIA_TYPE,
+      digest: `sha256:${createHash("sha256").update(serialized).digest("hex")}`,
+      sizeBytes: Buffer.byteLength(serialized)}, files: describeAssetImplementationBackingResourceFiles({formatVersion: "1.0", files: view.resources}),
+      totalCharacters: view.resources.reduce((total: number, file: {content: string}) => total + file.content.length, 0)},
+    provenance: {kind: "studio-from-scratch", createdAt: at, createdBy: "fixture.author"},
+    createdAt: at, updatedAt: at, createdBy: "fixture.author"});
+  return view;
+}
+
+describe("read-only saved Studio presentation", () => {
+  it("mounts actual saved fields/resources before readiness without client calls or notifications", async () => {
+    const calls: string[] = [], ready: {connected: boolean; name: string}[] = [];
+    const source = createClient(Object.fromEntries(Object.keys(createClient()).map(key => [key, async () => {
+      calls.push(key); throw new Error("Presentation must not call an editor owner.");
+    }])));
+    const view = readonlyStudioView(), panel = document.createElement("div"); document.body.append(panel);
+    const root = createRoot(panel); roots.push(root);
+    const presentation = {view, expectedRevision: view.record.revision, isCurrent: () => true,
+      onReady(element: HTMLElement) {ready.push({connected: element.isConnected, name: studioField(element, "Display name").value});}};
+    const render = () => act(async () => root.render(<NotificationTestHarness><AssetStudioWorkspace workspaceId="workspace-a"
+      client={source} initialDraftId={view.record.draftId} presentation={presentation}/></NotificationTestHarness>));
+    await render();
+    expect(ready).toEqual([{connected: true, name: "Account card"}]);
+    expect(studioField(panel, "Asset ID").value).toBe("workspace.account-card");
+    expect(panel.textContent).toContain("draft - revision 4");
+    expect([...panel.querySelectorAll<HTMLTextAreaElement>("textarea")].some(field => field.value === savedView.resources[2].content)).toBe(true);
+    expect(panel.querySelector("fieldset")!.disabled).toBe(true);
+    expect(panel.textContent).not.toContain("Save, review, and publish");
+    view.record.semanticDefinition.displayName = "Caller changed its old reply";
+    await render();
+    expect(studioField(panel, "Display name").value).toBe("Account card");
+    expect(calls).toEqual([]); expect(readNotificationMessages(panel)).toEqual([]);
+  });
+
+  it("does not claim readiness for a wrong revision/workspace/draft or a retired presentation", async () => {
+    const view = readonlyStudioView(); let ready = 0, reads = 0;
+    const source = createClient({readAssetDraft: async () => {reads++; throw new Error("No hidden read.");}});
+    const panel = document.createElement("div"); document.body.append(panel);
+    const root = createRoot(panel); roots.push(root);
+    for (const invalid of ["revision", "workspace", "draft", "retired"] as const) {
+      await act(async () => root.render(<AssetStudioWorkspace workspaceId={invalid === "workspace" ? "workspace-b" : "workspace-a"}
+        client={source} initialDraftId={invalid === "draft" ? "studio.other" : view.record.draftId}
+        presentation={{view, expectedRevision: invalid === "revision" ? 5 : 4, isCurrent: () => invalid !== "retired", onReady() {ready++;}}}/>));
+    }
+    expect(ready).toBe(0); expect(reads).toBe(0);
+  });
+
+  it("keeps a separate manual draft and unique headings while a saved presentation opens and closes", async () => {
+    const source = createClient(), view = readonlyStudioView(), panel = document.createElement("div"); document.body.append(panel);
+    const root = createRoot(panel); roots.push(root);
+    const presentation = {view, expectedRevision: 4, isCurrent: () => true, onReady() {}};
+    const render = (show: boolean) => act(async () => root.render(<>
+      <div data-manual hidden={show}><AssetStudioWorkspace workspaceId="workspace-a" client={source}/></div>
+      {show ? <AssetStudioWorkspace workspaceId="workspace-a" client={source} initialDraftId={view.record.draftId} presentation={presentation}/> : null}
+    </>));
+    await render(false);
+    const manual = panel.querySelector<HTMLElement>("[data-manual]")!;
+    await act(async () => studioInput(studioField(manual, "Display name"), "Unfinished manual asset"));
+    await render(true);
+    const ids = [...panel.querySelectorAll("h2")].map(node => node.id);
+    expect(ids.length).toBe(2); expect(new Set(ids).size).toBe(2);
+    await render(false);
+    expect(studioField(manual, "Display name").value).toBe("Unfinished manual asset");
+  });
+});
 describe("Studio resource-backed lifecycle controls", () => {
   it("creates, reopens, edits, saves, reviews and explicitly publishes exact semantic and resource values", async () => {
     let view = studioFixtureView(); const calls: { action: string; command: any }[] = [];

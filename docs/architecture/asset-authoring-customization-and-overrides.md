@@ -684,3 +684,41 @@ This response contains private interactive data, not connector metadata, tool
 results, window context or acknowledgements. It grants no edit, trust, publication
 or execution authority. Native editor staging and current UI-lease gates must still
 qualify before a window command can report that an exact Asset screen is ready.
+
+### Render saved contents in the original editors
+
+Studio and derived customization editors accept an optional private saved
+presentation. Capture a detached view and validate its exact workspace, identity,
+revision and original resource rules before mounting the scoped editor. Derived
+presentations also correlate the original pinned base and readonly view markers.
+Preserve the private semantic allowances; the public connector metadata cap does
+not apply. Restore saved identity, configuration, metadata and source changes
+without new-copy defaults or a synthesized lifecycle. Deleted base files remain
+visible as removals. No source is executed or previewed.
+
+The presentation owns no searches, client reads, mutations, notifications or
+dialogs. Mutator admission refuses presentation mode as well as disabling controls.
+A connected native root reports readiness only for the exact still-current view.
+Use unique accessible instance IDs. The manual editor can stay mounted separately,
+retaining unfinished edits; the host owns staging, the final revocable-lease
+check, synchronous reveal and restoration. Native readiness alone is not an
+applied window acknowledgement or actual-host qualification.
+
+### Read saved Studio contents without authoring startup
+
+The dedicated saved Studio application reader needs only original workspace
+AssetRead authorization, draft point reads and verified artifact reads. Its exact
+query is captured before policy waits. Detach the saved record before another
+continuation, enforce original record/resource normalization and descriptor
+agreement, and recheck policy plus the complete saved record after byte I/O.
+Reject identity, revision, source and dependency changes with fixed errors.
+
+A shared resource helper retains the original decoding and descriptor rules for
+both read and review. The mutable workflow delegates its point read to this
+readonly owner; create/edit/review/publication keep their original commands.
+Desktop composes the reader directly from the original organization partition
+and artifact adapter. Opening a saved draft no longer starts the entire Assets
+feature or Foundation installation. Manual catalog/authoring initialization is
+unchanged. This private data is not a Headless summary or acknowledgement, and
+its availability does not assert an applied window command.
+

@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import type { AssetReference } from "../../../contracts/asset";
 import type {
   AssetCustomizationSourceFileChange,
   AssetDerivedCustomizationDraftRecord,
+  AssetDerivedCustomizationDraftView,
   AssetDerivedCustomizationSemanticPatch,
   AssetDerivedCustomizationTargetDetail,
   AssetDerivedCustomizationTargetSummary,
@@ -21,6 +22,8 @@ import {
   buildAssetCustomizationSourceUpdate,
   createAssetCustomizationEditorValues,
   createAssetCustomizationResourceDrafts,
+  createSavedAssetCustomizationEditorValues,
+  createSavedAssetCustomizationResourceDrafts,
   resourceRoleLabel,
   type AssetCustomizationEditorValues,
   type AssetCustomizationResourceDraft,
@@ -102,6 +105,13 @@ export interface AssetDerivedCustomizationEditorProps {
   readonly workspaceId: string;
   readonly client: AssetDerivedCustomizationClient;
   readonly initialTarget?: AssetCustomizationTargetSelection;
+  readonly presentation?: {
+    readonly view: AssetDerivedCustomizationDraftView;
+    readonly customizationId: string;
+    readonly expectedRevision: number;
+    readonly isCurrent: () => boolean;
+    readonly onReady: (element: HTMLElement) => void;
+  };
 }
 
 const RESOURCE_ROLES: readonly AssetImplementationBackingResourceRole[] = [
@@ -139,31 +149,52 @@ function targetBackingResources(values: AssetDerivedCustomizationTargetDetail["b
   });
 }
 
+function captureCustomizationPresentation(props: AssetDerivedCustomizationEditorProps) {
+  if (!props.presentation) return undefined;
+  try {
+    const view = structuredClone(props.presentation.view), record = normalizeAssetDerivedCustomizationDraftRecord(view.record);
+    if (record.workspaceId !== props.workspaceId || record.customizationId !== props.presentation.customizationId ||
+        record.revision !== props.presentation.expectedRevision || view.effects !== "none" || view.generatedDefinition !== "not-regenerated" ||
+        view.base.workspaceId !== props.workspaceId || !view.base.eligibility.eligible || !view.base.definition ||
+        view.base.definitionRef.id !== record.base.definitionRef.id || view.base.definitionRef.version !== record.base.definitionRef.version ||
+        view.base.implementationReleaseId !== record.base.implementationReleaseId ||
+        view.base.baseSourceSnapshotId !== record.base.sourceSnapshotId || view.base.baseSourceArtifact?.digest !== record.base.sourceArtifact.digest) return;
+    exactReference(view.base.definitionRef);
+    const base = {...view.base, backingResources: targetBackingResources(view.base.backingResources)};
+    const resources = normalizeAssetImplementationBackingResourceBundle({formatVersion: "1.0", files: view.resources}).files;
+    return {...props.presentation, view: {...view, record, base, resources}};
+  } catch {return undefined;}
+}
+
 export function AssetDerivedCustomizationEditor(props: AssetDerivedCustomizationEditorProps) {
-  const [scope, setScope] = useState({ workspaceId: props.workspaceId, client: props.client, key: 0 });
-  if (scope.workspaceId !== props.workspaceId || scope.client !== props.client) {
-    setScope({ workspaceId: props.workspaceId, client: props.client, key: scope.key + 1 });
+  const presentation = useMemo(() => captureCustomizationPresentation(props), [props.presentation, props.workspaceId]);
+  const [scope, setScope] = useState({ workspaceId: props.workspaceId, client: props.client, presentation: props.presentation, key: 0 });
+  if (scope.workspaceId !== props.workspaceId || scope.client !== props.client || scope.presentation !== props.presentation) {
+    setScope({ workspaceId: props.workspaceId, client: props.client, presentation: props.presentation, key: scope.key + 1 });
     return null;
   }
-  return <ScopedAssetDerivedCustomizationEditor key={scope.key} {...props} />;
+  if (props.presentation && !presentation) return null;
+  return <ScopedAssetDerivedCustomizationEditor key={scope.key} {...props} presentation={presentation} />;
 }
 
 function ScopedAssetDerivedCustomizationEditor({
   workspaceId,
   client,
   initialTarget,
+  presentation,
 }: AssetDerivedCustomizationEditorProps) {
+  const titleId = useId(), historyId = useId(), element = useRef<HTMLElement>(null);
   const [search, setSearch] = useState("");
   const [targets, setTargets] = useState<
     readonly AssetDerivedCustomizationTargetSummary[]
   >([]);
-  const [target, setTarget] = useState<AssetDerivedCustomizationTargetDetail>();
-  const [values, setValues] = useState<AssetCustomizationEditorValues>();
+  const [target, setTarget] = useState<AssetDerivedCustomizationTargetDetail | undefined>(presentation?.view.base);
+  const [values, setValues] = useState<AssetCustomizationEditorValues | undefined>(() => presentation ? createSavedAssetCustomizationEditorValues(presentation.view) : undefined);
   const [resources, setResources] = useState<
     readonly AssetCustomizationResourceDraft[]
-  >([]);
+  >(() => presentation ? createSavedAssetCustomizationResourceDrafts(presentation.view) : []);
   const [current, setCurrent] =
-    useState<AssetDerivedCustomizationDraftRecord>();
+    useState<AssetDerivedCustomizationDraftRecord | undefined>(presentation?.view.record);
   const [history, setHistory] = useState<
     readonly AssetDerivedCustomizationDraftRecord[]
   >([]);
@@ -174,7 +205,7 @@ function ScopedAssetDerivedCustomizationEditor({
   const [pendingAbandon, setPendingAbandon] =
     useState<AssetDerivedCustomizationDraftRecord>();
   const [busy, setBusy] = useState(false);
-  const [loadingTargets, setLoadingTargets] = useState(true);
+  const [loadingTargets, setLoadingTargets] = useState(!presentation);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [dirty, setDirty] = useState(false);
@@ -183,6 +214,7 @@ function ScopedAssetDerivedCustomizationEditor({
   const dirtyRef = useRef(false);
   const editLockOwner = useRef<number | undefined>(undefined);
   function markEdited() {
+    if (presentation) return;
     editGeneration.current++;
     dirtyRef.current = true;
     setDirty(true);
@@ -208,11 +240,19 @@ function ScopedAssetDerivedCustomizationEditor({
       editLockOwner.current = undefined;
     };
   }, []);
+  useLayoutEffect(() => {
+    try {
+      if (presentation?.isCurrent() && element.current?.isConnected && current &&
+          current.workspaceId === workspaceId && current.customizationId === presentation.customizationId &&
+          current.revision === presentation.expectedRevision) presentation.onReady(element.current);
+    } catch { /* A failed or retired presentation cannot imply readiness. */ }
+  }, [presentation, current, workspaceId]);
   function currentRead(kind: keyof typeof readGeneration.current, generation: number, owner: typeof readOwner.current) {
     return mounted.current && readGeneration.current[kind] === generation && readOwner.current.workspaceId === owner.workspaceId && readOwner.current.client === owner.client;
   }
 
   async function loadTargets(text = search, preferred?: AssetCustomizationTargetSelection) {
+    if (presentation) return;
     if (!mounted.current) return;
     const owner = readOwner.current, generation = ++readGeneration.current.targets;
     setLoadingTargets(true);
@@ -262,6 +302,7 @@ function ScopedAssetDerivedCustomizationEditor({
   }
 
   async function loadHistory(text = historySearch, status = historyStatus) {
+    if (presentation) return;
     if (!mounted.current) return;
     const owner = readOwner.current, generation = ++readGeneration.current.history;
     try {
@@ -283,6 +324,7 @@ function ScopedAssetDerivedCustomizationEditor({
   }
 
   useEffect(() => {
+    if (presentation) return;
     const selectionOwnerChanged = selectedOwner.current?.workspaceId !== workspaceId || selectedOwner.current?.client !== client;
     if (!initialTarget || target?.workspaceId !== workspaceId || selectionOwnerChanged) {
       selectedOwner.current = undefined;
@@ -317,6 +359,7 @@ function ScopedAssetDerivedCustomizationEditor({
   }, [workspaceId, client, initialTarget?.definitionId, initialTarget?.version]);
 
   async function selectTarget(summary: AssetDerivedCustomizationTargetSummary) {
+    if (presentation) return;
     if (!mounted.current) return;
     if (!summary.implementationReleaseId || !summary.eligibility.eligible) {
       setError(summary.eligibility.message);
@@ -363,6 +406,7 @@ function ScopedAssetDerivedCustomizationEditor({
   function requestTargetSelection(
     summary: AssetDerivedCustomizationTargetSummary,
   ) {
+    if (presentation) return;
     const currentTarget =
       target?.workspaceId === workspaceId && selectedOwner.current?.workspaceId === workspaceId && selectedOwner.current?.client === client ? target : undefined;
     if (currentTarget && sameTarget(currentTarget, summary)) return;
@@ -377,7 +421,7 @@ function ScopedAssetDerivedCustomizationEditor({
     key: K,
     value: AssetCustomizationEditorValues[K],
   ) {
-    if (editLockOwner.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
+    if (presentation || editLockOwner.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
     if ((key === "derivedDefinitionId" || key === "derivedDefinitionVersion") && (current || busy || mutationActive.current !== undefined)) return;
     markEdited();
     setValues((currentValues) =>
@@ -389,7 +433,7 @@ function ScopedAssetDerivedCustomizationEditor({
     path: string,
     patch: Partial<AssetCustomizationResourceDraft>,
   ) {
-    if (editLockOwner.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
+    if (presentation || editLockOwner.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
     markEdited();
     setResources((items) =>
       items.map((item) => (item.path === path ? { ...item, ...patch } : item)),
@@ -412,7 +456,7 @@ function ScopedAssetDerivedCustomizationEditor({
     lockEdits = false,
     expected?: { customizationId?: string; derivedId: string; derivedVersion?: string; baseId: string; baseVersion?: string; releaseId: string; snapshotId?: string; artifactDigest?: string; status: string; revision: number },
   ) {
-    if (!mounted.current || busy || mutationActive.current !== undefined || readOwner.current.workspaceId !== workspaceId || readOwner.current.client !== client) return;
+    if (presentation || !mounted.current || busy || mutationActive.current !== undefined || readOwner.current.workspaceId !== workspaceId || readOwner.current.client !== client) return;
     const owner = {workspaceId, client}, generation = ++readGeneration.current.mutation;
     mutationActive.current = generation;
     if (lockEdits) { editLockOwner.current = generation; setEditingLocked(true); }
@@ -447,6 +491,7 @@ function ScopedAssetDerivedCustomizationEditor({
   }
 
   async function save() {
+    if (presentation) return;
     if (!target || !target.implementationReleaseId || !values || busy || mutationActive.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
     if (selectedOwner.current?.workspaceId !== workspaceId || selectedOwner.current?.client !== client) return;
     const capturedEditGeneration = editGeneration.current;
@@ -486,6 +531,7 @@ function ScopedAssetDerivedCustomizationEditor({
   }
 
   async function transition(operation: "review" | "publish") {
+    if (presentation) return;
     if (!current || dirtyRef.current || current.status === "published" || current.status === "abandoned" || (operation === "publish" && current.status !== "reviewed")) return;
     if (selectedOwner.current?.workspaceId !== workspaceId || selectedOwner.current?.client !== client) return;
     const input = {workspaceId, customizationId: current.customizationId, expectedRevision: current.revision};
@@ -504,6 +550,7 @@ function ScopedAssetDerivedCustomizationEditor({
   }
 
   async function abandonCustomization(record: AssetDerivedCustomizationDraftRecord) {
+    if (presentation) return;
     if (record.status === "published" || record.status === "abandoned") return;
     await executeMutation(
       () => client.abandonDerivedCustomization({workspaceId, customizationId: record.customizationId, expectedRevision: record.revision}),
@@ -520,7 +567,7 @@ function ScopedAssetDerivedCustomizationEditor({
   }
 
   function addResource() {
-    if (editLockOwner.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
+    if (presentation || editLockOwner.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
     const path = newPath.trim();
     if (!path || !newContent) {
       setError("A relative resource path and content are required.");
@@ -552,13 +599,14 @@ function ScopedAssetDerivedCustomizationEditor({
   }
 
   const editingClosed = current?.status === "published" || current?.status === "abandoned";
-  const editingDisabled = editingClosed || editingLocked;
+  const editingDisabled = Boolean(presentation) || editingClosed || editingLocked;
   const selectedLabel = target?.displayName ?? "No asset selected";
 
   return (
     <section
+      ref={element}
       className="ui-panel ui-panel--sectioned asset-customizer"
-      aria-labelledby="asset-customizer-title"
+      aria-labelledby={titleId}
     >
       <header className="ui-panel__section-header">
         <div className="ui-panel-heading ui-panel-heading--violet">
@@ -566,21 +614,24 @@ function ScopedAssetDerivedCustomizationEditor({
             <ApplicationIcon name="assets" />
           </span>
           <div>
-            <h2 id="asset-customizer-title" className="ui-panel__title">
-              Customize an asset
+            <h2 id={titleId} className="ui-panel__title">
+              {presentation ? "Saved customization" : "Customize an asset"}
             </h2>
             <p className="ui-text-muted">
-              Create a workspace-owned copy from an exact asset definition and
-              its real backing resources.
+              {presentation ? "Read-only saved changes. Editing is off while this revision is shown."
+                : "Create a workspace-owned copy from an exact asset definition and its real backing resources."}
             </p>
           </div>
         </div>
+        {presentation && current ? <span className="ui-badge">{current.status} - revision {current.revision}</span> : null}
       </header>
       <div className="ui-panel__section-body ui-stack">
-        <TransientNotificationPublisher message={error} title="Asset customization needs attention" tone="error" source="Asset Customization" workspaceId={workspaceId} />
+        {!presentation ? <TransientNotificationPublisher message={error} title="Asset customization needs attention" tone="error" source="Asset Customization" workspaceId={workspaceId} /> : null}
         {contextualNotice ? <p className="ui-status" role="status">{notice}</p> : null}
-        <TransientNotificationPublisher message={!contextualNotice ? notice : undefined} title="Asset customization updated" tone="success" source="Asset Customization" workspaceId={workspaceId} />
+        {!presentation ? <TransientNotificationPublisher message={!contextualNotice ? notice : undefined} title="Asset customization updated" tone="success" source="Asset Customization" workspaceId={workspaceId} /> : null}
+        <fieldset disabled={Boolean(presentation)} className="ui-stack" style={{border: 0, padding: 0, margin: 0, minInlineSize: 0}}>
         <WorkflowSequence ariaLabel="Asset customization sections">
+          {!presentation ? (
           <WorkflowStep
             title="Choose the asset"
             description="Search and select one exact eligible asset. System, imported, authored, and previously customized assets remain immutable bases."
@@ -649,6 +700,10 @@ function ScopedAssetDerivedCustomizationEditor({
               />
             )}
           </WorkflowStep>
+          ) : <WorkflowStep title="Saved base asset">
+            <p>{target?.displayName}</p>
+            <code>{target?.definitionRef.id} v{target?.definitionRef.version}</code>
+          </WorkflowStep>}
 
           <WorkflowStep
             title="Definition and identity"
@@ -827,7 +882,7 @@ function ScopedAssetDerivedCustomizationEditor({
               ) : (
                 <ChoosePrompt />
               )}
-              {role === "other" && target ? (
+              {!presentation && role === "other" && target ? (
                 <div className="ui-workflow__subpanel ui-stack ui-stack--sm">
                   <h4>Add a backing resource</h4>
                   <div className="ui-workflow__field-grid">
@@ -891,6 +946,7 @@ function ScopedAssetDerivedCustomizationEditor({
             </WorkflowStep>
           ))}
 
+          {!presentation ? (
           <WorkflowStep
             title="Save, review, and publish"
             description="Save a sparse workspace-owned draft, materialize a complete immutable review snapshot, then publish a distinct definition and implementation draft."
@@ -961,13 +1017,15 @@ function ScopedAssetDerivedCustomizationEditor({
               <ChoosePrompt />
             )}
           </WorkflowStep>
+          ) : null}
         </WorkflowSequence>
 
+        {!presentation ? (
         <section
           className="asset-customizer__history"
-          aria-labelledby="asset-customizer-history-title"
+          aria-labelledby={historyId}
         >
-          <h3 id="asset-customizer-history-title">Customization history</h3>
+          <h3 id={historyId}>Customization history</h3>
           <form
             className="asset-customizer__search"
             onSubmit={(event: FormEvent) => {
@@ -1044,7 +1102,10 @@ function ScopedAssetDerivedCustomizationEditor({
             />
           )}
         </section>
+        ) : null}
+        </fieldset>
       </div>
+      {!presentation ? <>
       <ModalDialog
         open={pendingTarget !== undefined}
         title="Change customization target?"
@@ -1112,6 +1173,7 @@ function ScopedAssetDerivedCustomizationEditor({
           </button>
         </div>
       </ModalDialog>
+      </> : null}
     </section>
   );
 }

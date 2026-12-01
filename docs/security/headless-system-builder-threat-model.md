@@ -5345,3 +5345,37 @@ or logs. Both clients require exact workspace/customization/revision and the
 readonly result markers. Malformed, foreign, stale, unavailable and adapter-error
 cases cannot yield a successful view or private error details. This app-read
 qualification alone grants no visible UI, mutation, activation or parent pass.
+
+## Read-only native saved editors
+
+Disposition: `security-relevant`. The interactive app may stage the original
+Studio/customization editor from an authorized exact saved view. A detached copy,
+workspace/identity/revision correlation, original record/resource validators and
+pinned-base checks prevent foreign or placeholder contents from declaring native
+readiness. Preserve the original private semantic limits and actual lifecycle.
+Private semantics and source stay out of tool metadata, context and receipts.
+
+Readonly instances do not dispatch editor reads, searches or mutations. Disable
+controls and guard mutation admission. Suppress editor notifications and dialogs;
+render source as text. Mounted/current readiness is necessary but does not itself
+authorize a visible effect. The later host handoff must check the same lease and
+presentation generation immediately before reveal. Keep the original manual
+instance mounted, with independent accessible IDs and unfinished values. Focused
+whole-editor cases prove the component contract; actual window handoff and host
+journeys remain pending.
+
+## Original read-only Studio point reads
+
+Disposition: `security-relevant`. Showing a saved Studio draft must not initialize
+Foundation or mutable authoring. The dedicated application owner accepts only
+original read ports. It captures canonical workspace/draft identity before
+waiting, checks original AssetRead around I/O, detaches saved metadata and uses
+the same verified artifact decoding/descriptor checks as original review. It
+compares the full current saved record after byte I/O and denies changed owners,
+foreign/stale records, revoked policy and corrupt source with fixed safe errors.
+The Desktop point-read composition selects the original organization partition
+and artifact adapter without invoking the mutable feature. No writer, installer,
+trust, activation or execution authority follows. Focused original lifecycle,
+authorization, immutable adapter and native UI cases remain required. Native
+window delivery and actual host journeys are separate pending obligations.
+
