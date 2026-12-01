@@ -7,6 +7,14 @@ Keep request identity, original lifetime and explicit capability boundaries.
 See the [host guide](../../README.md) and
 [runtime model](../../../../docs/architecture/runtime-model.md).
 
+Private Asset preparation can bind to the original queue's exact delivered
+command. A metadata peek, a later queued position or an expired/terminal command
+cannot provide this proof. Derive the Asset selector from that command, retain
+the original interactive actor and read owner, and recheck the command after
+permission and saved reads. This component neither acknowledges nor reveals a
+view. Native mounting, private app transport and actual host journeys remain
+separate requirements; no new connector tool or content exposure is enabled.
+
 Bounded local training passes only `verifyFinalizedFiles` and
 `inspectVerification` to the original session. These frozen methods retain their
 original publication receiver. The broader filesystem owner stays private; its

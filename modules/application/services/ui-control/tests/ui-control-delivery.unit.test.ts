@@ -103,3 +103,84 @@ test("context stores only an exact detached projection and retires it with the l
   assert.equal(delivery.publishContext(target, context), false);
   assert.equal(delivery.readContext(target), undefined);
 });
+
+test("private read proof requires actual delivery at the exact first unfinished position", () => {
+  const delivery = createUiControlDelivery({target, now: () => 1, isCurrent: () => true});
+  const first = command(1), second = command(2);
+  delivery.submit(first); delivery.submit(second);
+  assert.equal(delivery.captureDelivered(target, 1, first.commandId), undefined);
+  assert.equal(delivery.next(target, 1, false).status, "delivered");
+  assert.equal(delivery.captureDelivered(target, 1, first.commandId), undefined, "a metadata peek grants no private read");
+  delivery.next(target, 1);
+  for (const sequence of [0, -1, 1.5, NaN, Infinity, 2, UI_PRESENTATION_LIMITS.receipts + 1])
+    assert.equal(delivery.captureDelivered(target, sequence, sequence === 2 ? second.commandId : first.commandId), undefined);
+  for (const commandId of ["", "foreign", second.commandId]) assert.equal(delivery.captureDelivered(target, 1, commandId), undefined);
+  const proof = delivery.captureDelivered(target, 1, first.commandId);
+  assert.ok(proof); assert.equal(proof.isCurrent(), true);
+  assert.deepEqual(proof.command, {...first, sequence: 1, remainingMs: UI_PRESENTATION_LIMITS.commandMs});
+  const duplicate = delivery.readSubmission(first); assert.equal(duplicate?.status, "duplicate");
+  assert.ok(duplicate?.status === "duplicate"); assert.equal(duplicate.receipt.status, "delivered");
+  delivery.acknowledge(target, 1, first.commandId, "applied");
+  assert.equal(proof.isCurrent(), false);
+  assert.equal(delivery.captureDelivered(target, 1, first.commandId), undefined);
+  assert.equal(delivery.captureDelivered(target, 2, second.commandId), undefined);
+  delivery.next(target, 2);
+  assert.ok(delivery.captureDelivered(target, 2, second.commandId)?.isCurrent());
+});
+
+test("private read proof freezes nested command identity without changing the queued intent", () => {
+  const intent: UiPresentationSubmission["intent"] = {action: "show-asset", assetTarget: {kind: "catalog",
+    definitionRef: {kind: "asset-definition-version", id: normalizeAssetId("asset.report"), version: "1.0.0"}}};
+  const delivery = createUiControlDelivery({target, now: () => 1, isCurrent: () => true});
+  const saved = {...command(1), intent}; delivery.submit(saved); delivery.next(target, 1);
+  const proof = delivery.captureDelivered(target, 1, saved.commandId); assert.ok(proof);
+  assert.ok(Object.isFrozen(proof) && Object.isFrozen(proof.command) && Object.isFrozen(proof.command.target));
+  assert.ok(proof.command.intent.action === "show-asset" && "definitionRef" in proof.command.intent.assetTarget);
+  assert.ok(Object.isFrozen(proof.command.intent) && Object.isFrozen(proof.command.intent.assetTarget) &&
+    Object.isFrozen(proof.command.intent.assetTarget.definitionRef));
+  const definitionRef = proof.command.intent.assetTarget.definitionRef;
+  assert.throws(() => Object.assign(definitionRef, {version: "9.0.0"}), TypeError);
+  assert.equal(delivery.readSubmission(saved)?.status, "duplicate");
+  assert.equal(proof.isCurrent(), true);
+});
+
+test("every foreign lease identity and a changed capture target deny private read proof", () => {
+  const delivery = createUiControlDelivery({target, now: () => 1, isCurrent: () => true});
+  const saved = command(1); delivery.submit(saved); delivery.next(target, 1);
+  for (const field of Object.keys(target) as (keyof typeof target)[]) {
+    const other = {...target, [field]: field === "generation" ? 2 : field === "workspaceId" ? "foreign" : id(50)};
+    assert.equal(delivery.captureDelivered(other, 1, saved.commandId), undefined, field);
+  }
+  const mutable = {...target}, proof = delivery.captureDelivered(mutable, 1, saved.commandId); assert.ok(proof);
+  mutable.generation = 2; assert.equal(proof.isCurrent(), false);
+  assert.ok(delivery.captureDelivered(target, 1, saved.commandId)?.isCurrent(), "a foreign read cannot retire the genuine lease");
+});
+
+test("expiry, terminal outcomes, rejection, queue close and lease retirement invalidate an existing private read proof", () => {
+  const retirements = ["expiry", "applied", "rejected", "discarded", "undeliverable", "close", "lease"] as const;
+  for (const kind of retirements) {
+    let now = 0, live = true;
+    const delivery = createUiControlDelivery({target, now: () => now, isCurrent: () => live}), saved = command(1);
+    delivery.submit(saved); delivery.next(target, 1);
+    const proof = delivery.captureDelivered(target, 1, saved.commandId); assert.ok(proof); assert.equal(proof.isCurrent(), true);
+    if (kind === "expiry") now = UI_PRESENTATION_LIMITS.commandMs;
+    else if (kind === "close") delivery.close();
+    else if (kind === "lease") live = false;
+    else if (kind === "undeliverable") delivery.rejectUndeliverable(target, 1, saved.commandId);
+    else delivery.acknowledge(target, 1, saved.commandId, kind);
+    assert.equal(proof.isCurrent(), false, kind);
+    assert.equal(delivery.captureDelivered(target, 1, saved.commandId), undefined, kind);
+    if (kind === "lease") {live = true; assert.equal(proof.isCurrent(), false, "retired leases cannot revive");}
+  }
+});
+
+test("unreadable private read fences and clocks deny rather than throwing", () => {
+  let broken = false;
+  const delivery = createUiControlDelivery({target, now: () => {if (broken) throw new Error("private"); return 1;},
+    isCurrent: () => {if (broken) throw new Error("private"); return true;}});
+  const saved = command(1); delivery.submit(saved); delivery.next(target, 1);
+  const proof = delivery.captureDelivered(target, 1, saved.commandId); assert.ok(proof);
+  broken = true;
+  assert.equal(proof.isCurrent(), false);
+  assert.equal(delivery.captureDelivered(target, 1, saved.commandId), undefined);
+});

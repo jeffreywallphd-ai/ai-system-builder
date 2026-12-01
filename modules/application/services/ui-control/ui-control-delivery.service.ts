@@ -1,5 +1,5 @@
 import {
-  readUiPresentationContext, readUiPresentationIntent, readUiPresentationSubmission, sameUiControlLease, UI_PRESENTATION_LIMITS,
+  readUiPresentationContext, readUiPresentationIntent, readUiPresentationSubmission, captureUiPresentationLeaseBinding, isUiControlId, sameUiControlLease, UI_PRESENTATION_LIMITS,
   type UiControlLeaseTarget, type UiPresentationDelivery, type UiPresentationOutcome,
   type UiPresentationContext, type UiPresentationReceipt, type UiPresentationSubmission,
 } from "../../../contracts/headless";
@@ -18,6 +18,10 @@ const encoder = new TextEncoder();
 const receipt = (entry: Entry): UiPresentationReceipt => ({
   commandId: entry.command.commandId, sequence: entry.sequence, status: entry.status,
 });
+function freezeCommand<T extends object>(value: T): T {
+  for (const child of Object.values(value)) if (child && typeof child === "object") freezeCommand(child);
+  return Object.freeze(value);
+}
 
 /** One bounded log for an exact time-limited lease. Transport owns current authorization. */
 export function createUiControlDelivery(options: {
@@ -119,6 +123,25 @@ export function createUiControlDelivery(options: {
       const command: UiPresentationDelivery = { ...entry.command, target: { ...target },
         intent: readUiPresentationIntent(entry.command.intent)!, sequence, remainingMs };
       return { status: "delivered", command } as const;
+    },
+    /** Private app reads need actual delivery, not the command-shaped metadata peek. */
+    captureDelivered(exact: UiControlLeaseTarget, sequence: number, commandId: string) {
+      if (!Number.isSafeInteger(sequence) || sequence <= 0 || !isUiControlId(commandId)) return;
+      const entry = entries[sequence - 1];
+      if (!entry || entry.command.commandId !== commandId) return;
+      const current = () => {
+        try {
+          return live(exact) && options.isCurrent() === true && options.now() < entry.expiresAt &&
+            !ended && entry.status === "delivered" && firstUnfinished + 1 === sequence && entries[sequence - 1] === entry;
+        } catch { return false; }
+      };
+      const binding = captureUiPresentationLeaseBinding(exact, current);
+      if (!binding) return;
+      try {
+        const command: UiPresentationDelivery = freezeCommand({...entry.command, target: {...binding.target},
+          intent: readUiPresentationIntent(entry.command.intent)!, sequence, remainingMs: entry.expiresAt - options.now()});
+        return binding.isCurrent() ? Object.freeze({command, isCurrent: binding.isCurrent}) : undefined;
+      } catch {return undefined;}
     },
     acknowledge(exact: UiControlLeaseTarget, sequence: number, commandId: string, status: UiPresentationOutcome) {
       if (!live(exact) || !Number.isSafeInteger(sequence) || sequence <= 0) return undefined;

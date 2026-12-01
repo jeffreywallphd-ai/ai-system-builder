@@ -5395,3 +5395,21 @@ trust, activation or execution authority follows. Focused original lifecycle,
 authorization, immutable adapter and native UI cases remain required. Native
 window delivery and actual host journeys are separate pending obligations.
 
+## Exact delivered-command preparation
+
+Disposition: `security-relevant`. Private Asset preparation may obtain its
+selector only from the original queue's current delivered first unfinished
+command, with the exact lease, sequence and command ID. A command-shaped metadata
+peek is not delivery. The detached proof cannot mutate nested queue identity.
+Expiry, acknowledgement, undeliverable status, close and lease retirement deny
+pending reads. Foreign attempts cannot retire a genuine lease.
+
+The existing scoped saved reader retains actor, host, workspace and policy
+checks. Recheck the delivered command before entering that owner and after its
+original permission/read checks. Caller-supplied alternative Asset selectors,
+active input and private exceptions cannot yield a view. Queue/time/byte/count
+limits, context and acknowledgement formats remain unchanged. This private
+component enables no new transport, connector operation, visible effect or
+readiness assertion. Native view delivery and actual host qualification remain
+pending.
+
