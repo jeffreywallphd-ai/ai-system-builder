@@ -1,3 +1,4 @@
+import {readAssetDerivedCustomizationDraftViewQuery, type AssetDerivedCustomizationDraftView} from "../../../../../../modules/contracts/asset-authoring";
 import { parseApiEnvelope } from '../../../security/apiErrorEnvelope';
 import { secureFetch } from '../../../security/secureFetch';
 import type { AssetAuthoringEffectiveSourceSummary, AssetCustomizationSourceFileChange, AssetDerivedCustomizationDraftRecord, AssetDerivedCustomizationSemanticPatch, AssetDerivedCustomizationTargetDetail, AssetDerivedCustomizationTargetSummary, AssetOverrideRecord, AuthoredAssetDraftRecord, AuthoredAssetRecord } from '../../../../../../modules/contracts/asset-authoring';
@@ -93,6 +94,18 @@ export function createThinClientAssetAuthoringClient(base = '/api') {
         const r = unwrap<{ customizations: readonly AssetDerivedCustomizationDraftRecord[]; nextCursor?: string }>(await get(`${b}/asset-authoring/workspaces/${encodeURIComponent(input.workspaceId)}/derived-customizations${search({ status: input.status, text: input.text, limit: input.limit, cursor: input.cursor })}`));
         return r.ok ? { ok: true, value: { items: r.value.customizations ?? [], nextCursor: r.value.nextCursor } } : r;
       } catch { return fail('Unable to load asset customizations.'); }
+    },
+    async readDerivedCustomizationView(input: {workspaceId: string; customizationId: string; expectedRevision: number}): Promise<Result<AssetDerivedCustomizationDraftView>> {
+      const query = readAssetDerivedCustomizationDraftViewQuery(input);
+      if (!query) return fail('Saved customization contents are unavailable.', 'unavailable');
+      try {
+        const result = unwrap<AssetDerivedCustomizationDraftView>(await get(`${b}/asset-authoring/workspaces/${encodeURIComponent(query.workspaceId)}/derived-customizations/${encodeURIComponent(query.customizationId)}/view?expectedRevision=${query.expectedRevision}`));
+        if (!result.ok) return fail('Saved customization contents are unavailable.', isFailureCode(result.error.code) ? result.error.code : 'unavailable');
+        const view = result.value;
+        return view?.record.workspaceId === query.workspaceId && view.record.customizationId === query.customizationId &&
+          view.record.revision === query.expectedRevision && view.effects === 'none' && view.generatedDefinition === 'not-regenerated'
+          ? result : fail('Saved customization contents are unavailable.', 'unavailable');
+      } catch {return fail('Saved customization contents are unavailable.', 'unavailable');}
     },
     async readDerivedCustomization(workspaceId: string, customizationId: string): Promise<Result<AssetDerivedCustomizationDraftRecord>> {
       try { return unwrap<AssetDerivedCustomizationDraftRecord>(await get(`${b}/asset-authoring/workspaces/${encodeURIComponent(workspaceId)}/derived-customizations/${encodeURIComponent(customizationId)}`)); }

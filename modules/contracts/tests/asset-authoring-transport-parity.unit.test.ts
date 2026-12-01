@@ -2,10 +2,22 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "../../testing/node-test";
 import * as api from "../api";
 import * as ipc from "../ipc";
+import {readAssetDerivedCustomizationDraftViewQuery} from "../asset-authoring";
 
 const unsafe = [/prompt/i,/workflow/i,/token/i,/bytes?/i,/base64/i,/signed-url/i,/filesystem/i,/command\s*line/i,/environment/i,/rawPath/i,/storageRoot/i];
 
 describe("asset-authoring API/IPC parity", () => {
+  it("keeps the exact private saved-view operation equivalent and captures only canonical identities", () => {
+    expect(api.API_ASSET_DERIVED_CUSTOMIZATION_READ_VIEW_OPERATION).toBe(ipc.DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS.operation);
+    expect(ipc.DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS.request.value).toBe("ipc.asset-authoring.read-derived-customization-view.request");
+    const raw = {workspaceId: "workspace-a", customizationId: "customization.saved", expectedRevision: 3};
+    const captured = readAssetDerivedCustomizationDraftViewQuery(raw);
+    raw.expectedRevision = 4;
+    expect(captured?.expectedRevision).toBe(3);
+    expect(Object.isFrozen(captured)).toBe(true);
+    expect(readAssetDerivedCustomizationDraftViewQuery({...raw, actorId: "spoof"})).toBeUndefined();
+    expect(readAssetDerivedCustomizationDraftViewQuery({...raw, expectedRevision: 0})).toBeUndefined();
+  });
   it("keeps operation coverage semantically equivalent", () => {
     expect(new Set([
       api.API_ASSET_AUTHORING_CREATE_WORKSPACE_AUTHORED_ASSET_OPERATION, api.API_ASSET_AUTHORING_CREATE_DRAFT_OPERATION, api.API_ASSET_AUTHORING_UPDATE_DRAFT_OPERATION, api.API_ASSET_AUTHORING_PUBLISH_DRAFT_OPERATION,

@@ -1,3 +1,4 @@
+import {readAssetDerivedCustomizationDraftViewQuery, type AssetDerivedCustomizationDraftView} from "../../../../../../../modules/contracts/asset-authoring";
 import type {
   AssetAuthoringEffectiveSourceSummary,
   AssetCustomizationSourceFileChange,
@@ -97,6 +98,7 @@ type Api = {
     limit?: number;
     cursor?: string;
   }) => Promise<unknown>;
+  readAssetDerivedCustomizationView?: (i: {workspaceId: string; customizationId: string; expectedRevision: number}) => Promise<unknown>;
   readAssetDerivedCustomization?: (i: {
     workspaceId: string;
     customizationId: string;
@@ -429,6 +431,19 @@ export function createDesktopAssetAuthoringClient() {
             },
           }
         : r;
+    },
+    async readDerivedCustomizationView(input: {workspaceId: string; customizationId: string; expectedRevision: number}): Promise<Result<AssetDerivedCustomizationDraftView>> {
+      const query = readAssetDerivedCustomizationDraftViewQuery(input);
+      if (!query || typeof api.readAssetDerivedCustomizationView !== "function")
+        return fail("Saved customization contents are unavailable.", "unavailable");
+      try {
+        const result = parseEnvelope<AssetDerivedCustomizationDraftView>(await api.readAssetDerivedCustomizationView(query));
+        if (!result.ok) return fail("Saved customization contents are unavailable.", result.error.code);
+        const view = result.value;
+        return view?.record.workspaceId === query.workspaceId && view.record.customizationId === query.customizationId &&
+          view.record.revision === query.expectedRevision && view.effects === "none" && view.generatedDefinition === "not-regenerated"
+          ? result : fail("Saved customization contents are unavailable.", "unavailable");
+      } catch {return fail("Saved customization contents are unavailable.", "unavailable");}
     },
     async readDerivedCustomization(
       workspaceId: string,

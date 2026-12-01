@@ -56,3 +56,17 @@ customization, Studio workflow, implementation and package readers. It does not
 initialize Foundation, read artifacts, inspect a new archive or compose an
 executable owner. Both public Roots capture this optional reader, retain current
 read authorization and validate its exact finite result again before output.
+
+## Private saved-customization reads
+
+`composeAssetSavedCustomizationView` composes original organization-partitioned
+repositories and verified artifacts for the interactive app. It does not load
+Desktop Asset features, install Foundation, run readiness, convert legacy data,
+or invoke authoring transitions. The shared mutable workflow separately exposes
+its original readonly `viewReader`, which also bypasses readiness. Both use the
+qualified exact saved-revision reader and current workspace asset authorization.
+
+The new IPC/HTTP app read uses its own fixed operation and channels. It is not a
+mutable-workflow loader key or a Headless broker operation. Full saved semantics,
+defaults and source files stay in the authenticated interactive path. Window
+readiness and the separate revocable UI lease remain independent requirements.

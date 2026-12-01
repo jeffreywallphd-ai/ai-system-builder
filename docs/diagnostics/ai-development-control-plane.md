@@ -4514,3 +4514,12 @@ fixture. Exact support and related controller tests are required for narrowing;
 unknown/missing/explicit generic impact keeps fallback. These synthetic original
 storage/artifact fixtures run no model, app, provider or native task. Their pass
 supports only the readonly prerequisite, not a visible editor or Task8/parent.
+
+The finite `saved-customization-transport-unit` profile runs the complete original
+Asset authoring IPC/HTTP and contract files plus actual readonly owner/transport
+cases. Companions run both complete app-client files and strict types for changed
+host roots, preload, clients and new cases under the repository CommonJS settings.
+Admission checks every fixed support file in bounded batches; exact routing and
+unknown/missing/explicit-generic failure cases retain conservative fallback.
+These feature checks make no model, provider, native or aggregate-suite attempt.
+Private read support does not qualify actual native editor display or Task8.

@@ -415,6 +415,96 @@ MANAGED_WORKFLOW_TRANSPORT_SCOPE = MANAGED_WORKFLOW_TRANSPORT_REQUIRED + (
     "modules/adapters/transport/headless-mcp/README.md", "modules/hosts/server/composition/README.md",
     "modules/adapters/transport/api-express/README.md", "docs/security/headless-system-builder-threat-model.md",
     "docs/operations/headless-text-generation-feature.json", "docs/diagnostics/ai-development-control-plane.md")
+SAVED_CUSTOMIZATION_TRANSPORT_CODE = (
+    'modules/contracts/asset-authoring/asset-derived-customization-view.ts',
+    'modules/contracts/asset-authoring/asset-derived-customization-operations.ts',
+    'modules/contracts/ipc/desktop-asset-authoring-contract.ts',
+    'modules/contracts/api/asset-authoring-api-contract.ts',
+    'modules/hosts/shared/composition/composeAssetSavedCustomizationView.ts',
+    'modules/hosts/shared/composition/composeAssetDerivedCustomization.ts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/registerAssetAuthoringIpc.ts',
+    'modules/adapters/transport/api-express/asset-authoring/registerAssetAuthoringApiRoutes.ts',
+    'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+    'apps/desktop/src/renderer/features/asset-authoring/api/desktopAssetAuthoringClient.ts',
+    'apps/thin-client/src/features/asset-authoring/api/thinClientAssetAuthoringClient.ts',
+)
+SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS = (
+    'modules/hosts/shared/composition/tests/saved-customization-view-owner.unit.test.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/tests/saved-customization-view-transport.unit.test.ts',
+    'modules/adapters/transport/api-express/tests/saved-customization-view-transport.unit.test.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/tests/register-asset-authoring-ipc.unit.test.ts',
+    'modules/adapters/transport/api-express/tests/register-asset-authoring-api-routes.unit.test.ts',
+    'modules/contracts/tests/asset-authoring-transport-parity.unit.test.ts',
+    'modules/contracts/ipc/tests/desktop-asset-authoring-contract.unit.test.ts',
+    'modules/contracts/api/tests/asset-authoring-api-contract.unit.test.ts',
+)
+SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS = (
+    'apps/desktop/src/renderer/features/asset-authoring/tests/desktop-asset-authoring-client.unit.test.ts',
+    'apps/thin-client/src/features/asset-authoring/tests/thin-client-asset-authoring-client.unit.test.ts',
+)
+SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED = (
+    'modules/contracts/asset-authoring/asset-derived-customization-view.ts',
+    'modules/contracts/asset-authoring/asset-derived-customization-operations.ts',
+    'modules/contracts/ipc/desktop-asset-authoring-contract.ts',
+    'modules/contracts/api/asset-authoring-api-contract.ts',
+    'modules/hosts/shared/composition/composeAssetSavedCustomizationView.ts',
+    'modules/hosts/shared/composition/composeAssetDerivedCustomization.ts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/registerAssetAuthoringIpc.ts',
+    'modules/adapters/transport/api-express/asset-authoring/registerAssetAuthoringApiRoutes.ts',
+    'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+    'apps/desktop/src/renderer/features/asset-authoring/api/desktopAssetAuthoringClient.ts',
+    'apps/thin-client/src/features/asset-authoring/api/thinClientAssetAuthoringClient.ts',
+    'modules/hosts/shared/composition/tests/saved-customization-view-owner.unit.test.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/tests/saved-customization-view-transport.unit.test.ts',
+    'modules/adapters/transport/api-express/tests/saved-customization-view-transport.unit.test.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/tests/register-asset-authoring-ipc.unit.test.ts',
+    'modules/adapters/transport/api-express/tests/register-asset-authoring-api-routes.unit.test.ts',
+    'modules/contracts/tests/asset-authoring-transport-parity.unit.test.ts',
+    'modules/contracts/ipc/tests/desktop-asset-authoring-contract.unit.test.ts',
+    'modules/contracts/api/tests/asset-authoring-api-contract.unit.test.ts',
+    'apps/desktop/src/renderer/features/asset-authoring/tests/desktop-asset-authoring-client.unit.test.ts',
+    'apps/thin-client/src/features/asset-authoring/tests/thin-client-asset-authoring-client.unit.test.ts',
+    'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-fixture.ts',
+    'dev-tools/helpers/run_vitest_checks.mjs',
+    'dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py',
+    'dev-tools/helpers/tests/test_control_plane_focused.py',
+)
+SAVED_CUSTOMIZATION_TRANSPORT_SCOPE = (
+    'modules/contracts/asset-authoring/asset-derived-customization-view.ts',
+    'modules/contracts/asset-authoring/asset-derived-customization-operations.ts',
+    'modules/contracts/ipc/desktop-asset-authoring-contract.ts',
+    'modules/contracts/api/asset-authoring-api-contract.ts',
+    'modules/hosts/shared/composition/composeAssetSavedCustomizationView.ts',
+    'modules/hosts/shared/composition/composeAssetDerivedCustomization.ts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/registerAssetAuthoringIpc.ts',
+    'modules/adapters/transport/api-express/asset-authoring/registerAssetAuthoringApiRoutes.ts',
+    'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+    'apps/desktop/src/renderer/features/asset-authoring/api/desktopAssetAuthoringClient.ts',
+    'apps/thin-client/src/features/asset-authoring/api/thinClientAssetAuthoringClient.ts',
+    'modules/contracts/tests/asset-authoring-transport-parity.unit.test.ts',
+    'apps/desktop/src/renderer/features/asset-authoring/tests/desktop-asset-authoring-client.unit.test.ts',
+    'apps/thin-client/src/features/asset-authoring/tests/thin-client-asset-authoring-client.unit.test.ts',
+    'modules/adapters/transport/ipc-electron/asset-authoring/tests/saved-customization-view-transport.unit.test.ts',
+    'modules/adapters/transport/api-express/tests/saved-customization-view-transport.unit.test.ts',
+    'modules/hosts/shared/composition/tests/saved-customization-view-owner.unit.test.ts',
+    'modules/hosts/shared/README.md',
+    'docs/architecture/asset-authoring-customization-and-overrides.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'modules/adapters/transport/api-express/tests/register-asset-authoring-api-routes.unit.test.ts',
+)
+
 SAVED_CUSTOMIZATION_VIEW_CODE = (
     "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
     "modules/application/services/asset/materialize-derived-customization.ts",
@@ -3759,6 +3849,20 @@ PUBLISHED_FORM_CHECKS = {
         "automatic_required_files": MANAGED_WORKFLOW_TRANSPORT_REQUIRED,
         "sources": MANAGED_WORKFLOW_TRANSPORT_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_WORKFLOW_TRANSPORT_TESTS,
+    },
+    "saved-customization-transport-unit": {
+        "sources": SAVED_CUSTOMIZATION_TRANSPORT_SCOPE + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS,
+    },
+    "saved-customization-transport-clients": {
+        "companion_to": "saved-customization-transport-unit", "sources": SAVED_CUSTOMIZATION_TRANSPORT_SCOPE + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,
+    },
+    "saved-customization-transport-types": {
+        "companion_to": "saved-customization-transport-unit", "sources": SAVED_CUSTOMIZATION_TRANSPORT_SCOPE + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM,DOM.Iterable")
+            + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS[:3] + SAVED_CUSTOMIZATION_TRANSPORT_CODE[6:8] + SAVED_CUSTOMIZATION_TRANSPORT_CODE[11:],
     },
     "saved-customization-view-unit": {
         "automatic_sources": SAVED_CUSTOMIZATION_VIEW_CODE + SAVED_CUSTOMIZATION_VIEW_TESTS[:2],
@@ -7457,6 +7561,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_READ_CHECK)
     if set(paths).intersection(HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES):
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
+    saved_view_transport_available = all(_automatic_files_available(root, {"automatic_required_files":
+        SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED[index:index+16]})
+        for index in range(0, len(SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED), 16))
+    if saved_view_transport_available and set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
+            SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS):
+        required.add("saved-customization-transport-unit")
     managed_conversation_available = all(_automatic_files_available(root, {"automatic_required_files": MANAGED_CONVERSATION_REQUIRED[index:index+16]})
         for index in range(0, len(MANAGED_CONVERSATION_REQUIRED), 16))
     if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS
@@ -7753,6 +7863,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_model_presentation.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(SAVED_CUSTOMIZATION_TRANSPORT_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py"} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and saved_view_transport_available and "saved-customization-transport-unit" in selected_ids):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_saved_customization_transport.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(SAVED_CUSTOMIZATION_VIEW_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", SAVED_CUSTOMIZATION_VIEW_CONTROLLER} <= set(paths)
             and "focused-tests" not in explicit_required and "saved-customization-view-unit" in selected_ids

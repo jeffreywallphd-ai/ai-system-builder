@@ -10,9 +10,32 @@ import { normalizeAuthoredAssetDraftRecord, normalizeAssetDraftId } from "../../
 import { createWorkspaceId } from "../../../../../../../modules/contracts/workspace";
 import { SavedAssetDrafts } from "../../../../../../../modules/ui/shared/asset-studio/UnifiedAssetStudio";
 import { NotificationTestHarness, readNotificationMessages } from "../../../../../../../modules/ui/shared/notifications/tests/NotificationTestHarness";
+import {createIpcSuccessResponse, DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS} from "../../../../../../../modules/contracts/ipc";
 
 
 describe("desktopAssetAuthoringClient", () => {
+  it("uses the original preload channel for an exact saved view and rejects foreign replies", async () => {
+    const previous = (window as any).desktopApi;
+    const query = {workspaceId: "workspace-a", customizationId: "customization.saved", expectedRevision: 3};
+    const view = {record: {...query, revision: 3, status: "draft"}, semanticDefinition: {displayName: "Saved private content"},
+      resources: [{path: "backend/logic.ts", content: "export const value = 'saved';"}], effects: "none", generatedDefinition: "not-regenerated"};
+    const descriptor = DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS;
+    const invoke = vi.fn(async () => createIpcSuccessResponse(descriptor.response, view));
+    try {
+      (window as any).desktopApi = createDesktopPreloadApi({ipcRenderer: {invoke}});
+      const client = createDesktopAssetAuthoringClient();
+      const result = await client.readDerivedCustomizationView(query);
+      expect(result.ok).toBe(true);
+      expect(invoke).toHaveBeenCalledWith(descriptor.request.value, expect.objectContaining({operation: descriptor.operation, payload: query}));
+      invoke.mockResolvedValueOnce(createIpcSuccessResponse(descriptor.response, {...view, record: {...view.record, revision: 4}}));
+      expect((await client.readDerivedCustomizationView(query)).ok).toBe(false);
+      const count = invoke.mock.calls.length;
+      expect((await client.readDerivedCustomizationView({...query, expectedRevision: 0})).ok).toBe(false);
+      expect(invoke.mock.calls.length).toBe(count);
+      invoke.mockRejectedValueOnce(new Error("Private provider source detail"));
+      expect(JSON.stringify(await client.readDerivedCustomizationView(query))).not.toContain("Private provider");
+    } finally {(window as any).desktopApi = previous;}
+  });
   it("parses preload envelopes, preserves failure codes, and sends explicit workspace ids", async () => {
     const listAuthoredAssets = vi
       .fn()

@@ -1,3 +1,4 @@
+import {DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS} from "../../../../contracts/ipc";
 import { captureDerivedCreate, captureDerivedUpdate, captureDerivedTransition, captureDerivedList, captureDerivedTargetList, captureDerivedTargetRead } from "../../../../application/services/asset/capture-derived-customization-requests";
 import type { WorkspaceAssetAuthoringReaders } from "../../../../application/services/asset/workspace-asset-authoring-readers";
 import type { AssetDerivedCustomizationApplicationPort, AuthoredAssetRepositoryPort, AssetDraftRepositoryPort, AssetOverrideRepositoryPort, AssetRevisionRepositoryPort } from "../../../../application/ports/asset-authoring";
@@ -8,8 +9,10 @@ import { createDesktopAssetAuthoringFailureResponse, createDesktopAssetAuthoring
 import { createWorkspaceId, type WorkspaceId } from "../../../../contracts/workspace";
 import type { IpcMainHandlePort, IpcSenderTrustPolicy } from "../ipcMainHandlePort";
 import { guardedIpcMainHandlePort } from "../guardedIpcMainHandlePort";
+import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustomizationDraftViewQuery,
+  type AssetDerivedCustomizationDraftView} from "../../../../contracts/asset-authoring";
 
-export interface RegisterAssetAuthoringIpcDependencies { readonly ipcMain: IpcMainHandlePort; readonly senderTrust: IpcSenderTrustPolicy; readonly createWorkspaceAuthoredAssetUseCase?: CreateWorkspaceAuthoredAssetUseCase; readonly createAssetDraftUseCase?: CreateAssetDraftUseCase; readonly updateAssetDraftUseCase?: UpdateAssetDraftUseCase; readonly publishAssetDraftUseCase?: PublishAssetDraftUseCase; readonly createAssetOverrideUseCase?: CreateAssetOverrideUseCase; readonly updateAssetOverrideUseCase?: UpdateAssetOverrideUseCase; readonly disableAssetOverrideUseCase?: DisableAssetOverrideUseCase; readonly authoredAssetRepository?: WorkspaceAssetAuthoringReaders["authoredAssetRepository"]; readonly assetDraftRepository?: WorkspaceAssetAuthoringReaders["assetDraftRepository"]; readonly assetRevisionRepository?: WorkspaceAssetAuthoringReaders["assetRevisionRepository"]; readonly assetOverrideRepository?: WorkspaceAssetAuthoringReaders["assetOverrideRepository"]; readonly effectiveSummaryReader?: WorkspaceAssetAuthoringReadModelService; readonly derivedCustomizations?: AssetDerivedCustomizationApplicationPort; readonly getDerivedCustomizations?: (context: { readonly operation: keyof typeof DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS; readonly workspaceId: WorkspaceId }) => Promise<AssetDerivedCustomizationApplicationPort | undefined>; }
+export interface RegisterAssetAuthoringIpcDependencies { readonly ipcMain: IpcMainHandlePort; readonly senderTrust: IpcSenderTrustPolicy; readonly createWorkspaceAuthoredAssetUseCase?: CreateWorkspaceAuthoredAssetUseCase; readonly createAssetDraftUseCase?: CreateAssetDraftUseCase; readonly updateAssetDraftUseCase?: UpdateAssetDraftUseCase; readonly publishAssetDraftUseCase?: PublishAssetDraftUseCase; readonly createAssetOverrideUseCase?: CreateAssetOverrideUseCase; readonly updateAssetOverrideUseCase?: UpdateAssetOverrideUseCase; readonly disableAssetOverrideUseCase?: DisableAssetOverrideUseCase; readonly authoredAssetRepository?: WorkspaceAssetAuthoringReaders["authoredAssetRepository"]; readonly assetDraftRepository?: WorkspaceAssetAuthoringReaders["assetDraftRepository"]; readonly assetRevisionRepository?: WorkspaceAssetAuthoringReaders["assetRevisionRepository"]; readonly assetOverrideRepository?: WorkspaceAssetAuthoringReaders["assetOverrideRepository"]; readonly effectiveSummaryReader?: WorkspaceAssetAuthoringReadModelService; readonly derivedCustomizations?: AssetDerivedCustomizationApplicationPort; readonly readDerivedCustomizationView?: (query: ReadAssetDerivedCustomizationDraftViewQuery) => Promise<AssetDerivedCustomizationDraftView | undefined>; readonly getDerivedCustomizations?: (context: { readonly operation: keyof typeof DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS; readonly workspaceId: WorkspaceId }) => Promise<AssetDerivedCustomizationApplicationPort | undefined>; }
 type Ctx={requestId?:string;correlationId?:string}; const txt=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0; const UNSAFE=/(path|storage|providerPayload|payload|prompt|workflow|token|stack|command|env|base64|blob|bytes|secret|signedUrl|url|locator)/i;
 const s=<T>(v:T):T=>Array.isArray(v)?v.map((x)=>s(x)) as T:(!v||typeof v!=="object")?v:Object.fromEntries(Object.entries(v as Record<string,unknown>).filter(([k])=>!UNSAFE.test(k)).map(([k,n])=>[k,s(n)])) as T;
 const c=(r:any):Ctx=>({requestId:r?.requestId,correlationId:r?.correlationId});
@@ -34,6 +37,7 @@ export function registerAssetAuthoringIpc(dependencies:RegisterAssetAuthoringIpc
     { request: DESKTOP_ASSET_AUTHORING_UPDATE_DRAFT_REQUEST_CHANNEL, response: DESKTOP_ASSET_AUTHORING_UPDATE_DRAFT_RESPONSE_CHANNEL },
     { request: DESKTOP_ASSET_AUTHORING_UPDATE_OVERRIDE_REQUEST_CHANNEL, response: DESKTOP_ASSET_AUTHORING_UPDATE_OVERRIDE_RESPONSE_CHANNEL },
     ...Object.values(DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS),
+    DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS,
   ]) };
   const cmd=(rq:string,rs:any,op:string,uc:any,wf:string)=>d.ipcMain.handle(rq,async(_e,req:any)=>{const ctx=c(req); if(!uc)return fail(rs,op,"unavailable","Operation unavailable.",ctx); if(!txt(req?.payload?.[wf])) return fail(rs,op,"validation",`${wf} is required.`,ctx); try{const r=await uc.execute(req.payload); if(r.kind==="failure") return fail(rs,op,(r.failure.code as any),r.failure.message,ctx); return createDesktopAssetAuthoringOperationSuccessResponse(rs,s(r.value),ctx);}catch{return fail(rs,op,"internal","Operation failed.",ctx);}});
   cmd(DESKTOP_ASSET_AUTHORING_CREATE_WORKSPACE_AUTHORED_ASSET_REQUEST_CHANNEL.value,DESKTOP_ASSET_AUTHORING_CREATE_WORKSPACE_AUTHORED_ASSET_RESPONSE_CHANNEL,"asset-authoring.create-workspace-authored-asset",d.createWorkspaceAuthoredAssetUseCase,"workspaceId");
@@ -119,6 +123,18 @@ export function registerAssetAuthoringIpc(dependencies:RegisterAssetAuthoringIpc
 }
 
 function registerDerivedCustomizationIpc(d: RegisterAssetAuthoringIpcDependencies): void {
+  d.ipcMain.handle(DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS.request.value, async (_event, request: any) => {
+    const descriptor = DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS, context = c(request);
+    const query = readAssetDerivedCustomizationDraftViewQuery(request?.payload);
+    if (!query) return fail(descriptor.response, descriptor.operation, "validation", "Saved customization identity is invalid.", context);
+    const read = d.readDerivedCustomizationView;
+    if (!read) return fail(descriptor.response, descriptor.operation, "unavailable", "Saved customization contents are unavailable.", context);
+    try {
+      const view = await read(query);
+      if (!view) return fail(descriptor.response, descriptor.operation, "not-found", "Saved customization contents are unavailable.", context);
+      return createDesktopAssetAuthoringOperationSuccessResponse(descriptor.response, view, context);
+    } catch {return fail(descriptor.response, descriptor.operation, "unavailable", "Saved customization contents are unavailable.", context);}
+  });
   type Key = keyof typeof DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS;
   const resolve = async (operation: Key, workspaceId: WorkspaceId) => {
     try { return d.derivedCustomizations ?? (await d.getDerivedCustomizations?.({operation, workspaceId})); }

@@ -1,3 +1,4 @@
+import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustomizationDraftViewQuery} from "../../../contracts/asset-authoring";
 import {realpath} from "node:fs/promises";
 import {composeDesktopHeadlessTrainingResources} from "./composeDesktopHeadlessTraining";
 import type {HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
@@ -1845,6 +1846,18 @@ export function composeDesktopHost(
           senderTrust: registerOptions.senderTrust,
           ...assetAuthoringUseCases,
           ...createWorkspaceAssetAuthoringReaders({workspaceAccess: assetCompositionWorkspaceAccess, authoredAssetRepository, assetDraftRepository, assetRevisionRepository, assetOverrideRepository}),
+          readDerivedCustomizationView: organizationDocuments && platformDocuments ? async (input: ReadAssetDerivedCustomizationDraftViewQuery) => {
+            const query = readAssetDerivedCustomizationDraftViewQuery(input);
+            if (!query) return undefined;
+            await requireWorkspaceAssetAccess(assetWorkspaceAccess, query.workspaceId, "asset-authoring.customization.read", "asset:read");
+            const {composeAssetSavedCustomizationView} = await import("../../shared/composition/composeAssetSavedCustomizationView");
+            const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");
+            const reader = composeAssetSavedCustomizationView({documents: platformDocuments,
+              organizationId: organizationDocuments.organizationId!, definitionScope: "organization",
+              rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess,
+              artifacts: createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)});
+            return reader.execute(query);
+          } : undefined,
           getDerivedCustomizations: async (context) => {
             const {operation, workspaceId} = context;
             const reads = ["listTargets", "readTarget", "list", "read"];

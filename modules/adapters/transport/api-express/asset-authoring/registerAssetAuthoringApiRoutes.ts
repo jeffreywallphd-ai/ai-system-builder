@@ -9,6 +9,9 @@ import { normalizeAssetImplementationReleaseId } from "../../../../contracts/ass
 import { normalizeAssetId } from "../../../../contracts/asset";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import { requireExpressAuthenticatedPrincipalId } from "../security/expressAuthContext";
+import {API_ASSET_DERIVED_CUSTOMIZATION_READ_VIEW_OPERATION} from "../../../../contracts/api";
+import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustomizationDraftViewQuery,
+  type AssetDerivedCustomizationDraftView} from "../../../../contracts/asset-authoring";
 
 interface App { get: (p: string, h: (req: Req, res: Res) => Promise<void> | void) => void; post: (p: string, h: (req: Req, res: Res) => Promise<void> | void) => void; patch: (p: string, h: (req: Req, res: Res) => Promise<void> | void) => void; }
 type Req = { params?: Record<string, unknown>; query?: Record<string, unknown>; body?: Record<string, unknown> };
@@ -30,6 +33,7 @@ export interface RegisterAssetAuthoringApiRoutesDependencies {
   assetOverrideRepository?: WorkspaceAssetAuthoringReaders["assetOverrideRepository"];
   effectiveSummaryReader?: WorkspaceAssetAuthoringReadModelService;
   derivedCustomizations?: AssetDerivedCustomizationApplicationPort;
+  readDerivedCustomizationView?: (query: ReadAssetDerivedCustomizationDraftViewQuery) => Promise<AssetDerivedCustomizationDraftView | undefined>;
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -52,6 +56,24 @@ const required = (req: Req, key: string) => {
 const bodyWorkspaceMatches = (req: Req, key: string, workspaceId: string) => !req.body?.[key] || text(req.body[key]) === workspaceId;
 
 export function registerAssetAuthoringApiRoutes(dependencies: RegisterAssetAuthoringApiRoutesDependencies): void {
+  dependencies.app.get("/api/asset-authoring/workspaces/:workspaceId/derived-customizations/:customizationId/view", async (req, res) => {
+    const operation = API_ASSET_DERIVED_CUSTOMIZATION_READ_VIEW_OPERATION;
+    try {requireExpressAuthenticatedPrincipalId(req as Request);}
+    catch {return fail(res, operation, "unavailable", 403, "Saved customization contents are unavailable.");}
+    const revision = req.query?.expectedRevision;
+    const query = readAssetDerivedCustomizationDraftViewQuery({workspaceId: req.params?.workspaceId,
+      customizationId: req.params?.customizationId,
+      expectedRevision: typeof revision === "string" && /^[1-9][0-9]*$/.test(revision) ? Number(revision) : undefined});
+    if (!query || Object.keys(req.query ?? {}).some(key => key !== "expectedRevision"))
+      return fail(res, operation, "validation", 400, "Saved customization identity is invalid.");
+    const read = dependencies.readDerivedCustomizationView;
+    if (!read) return fail(res, operation, "unavailable", 503, "Saved customization contents are unavailable.");
+    try {
+      const view = await read(query);
+      if (!view) return fail(res, operation, "not-found", 404, "Saved customization contents are unavailable.");
+      return res.status(200).json(createApiAssetAuthoringOperationSuccessResponse(operation, view));
+    } catch {return fail(res, operation, "unavailable", 503, "Saved customization contents are unavailable.");}
+  });
   const command = <TCommand, TResult>(
     method: "post" | "patch",
     path: string,

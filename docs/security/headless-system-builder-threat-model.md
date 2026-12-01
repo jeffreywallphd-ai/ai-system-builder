@@ -5328,3 +5328,20 @@ Focused contract/application/original-host/official-client tests cover scope,
 revision/digest/lineage substitution, active inputs, borrowed-result mutation,
 revocation, missing owners and late authority withdrawal. Metadata inspection
 is not fresh package-byte verification or parent/application qualification.
+
+## Private saved-view transport boundary
+
+Disposition: `security-relevant`. The separate saved-view app operation is a
+readonly interactive IPC/HTTP seam. Canonical identity/revision capture precedes
+waits. Original IPC sender admission, authenticated API `asset:read`, tenant
+partitions and repeated application workspace authorization protect actual saved
+semantics and source. Desktop uses a dedicated original readonly composition;
+opening this read cannot initialize Asset features or install Foundation. Managed
+uses the original view reader without readiness. Original verified base/overlay,
+current record/revocation and saved lifecycle checks remain unchanged.
+
+Private replies do not cross into Headless metadata, contexts, acknowledgements
+or logs. Both clients require exact workspace/customization/revision and the
+readonly result markers. Malformed, foreign, stale, unavailable and adapter-error
+cases cannot yield a successful view or private error details. This app-read
+qualification alone grants no visible UI, mutation, activation or parent pass.

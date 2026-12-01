@@ -28,10 +28,12 @@ import type {
   ListAssetDerivedCustomizationTargetsResult,
   PublishAssetDerivedCustomizationCommand,
   ReadAssetDerivedCustomizationTargetQuery,
+  ReadAssetDerivedCustomizationDraftViewQuery,
+  AssetDerivedCustomizationDraftView,
   ReviewAssetDerivedCustomizationCommand,
   UpdateAssetDerivedCustomizationCommand,
 } from "../asset-authoring";
-import { ASSET_DERIVED_CUSTOMIZATION_OPERATIONS } from "../asset-authoring";
+import { ASSET_DERIVED_CUSTOMIZATION_OPERATIONS, ASSET_DERIVED_CUSTOMIZATION_VIEW_OPERATION } from "../asset-authoring";
 import type { WorkspaceId } from "../workspace";
 import { createTransportOperation } from "../transport";
 import { createIpcChannel, type IpcChannel } from "./ipc-channel";
@@ -56,6 +58,8 @@ export const DESKTOP_ASSET_AUTHORING_READ_REVISION_OPERATION = createTransportOp
 export const DESKTOP_ASSET_AUTHORING_LIST_OVERRIDES_OPERATION = createTransportOperation("asset-authoring", "list-overrides");
 export const DESKTOP_ASSET_AUTHORING_READ_OVERRIDE_OPERATION = createTransportOperation("asset-authoring", "read-override");
 export const DESKTOP_ASSET_AUTHORING_LIST_EFFECTIVE_SUMMARIES_OPERATION = createTransportOperation("asset-authoring", "list-effective-summaries");
+
+export const DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS = channels(ASSET_DERIVED_CUSTOMIZATION_VIEW_OPERATION);
 
 export const DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS = Object.freeze({
   listTargets: channels(ASSET_DERIVED_CUSTOMIZATION_OPERATIONS.listTargets),
@@ -162,3 +166,6 @@ function channels<TOperation extends IpcOperation>(operation: TOperation) {
     response: createIpcChannel(operation, "response"),
   });
 }
+
+export type DesktopAssetDerivedCustomizationReadViewRequest = IpcRequest<ReadAssetDerivedCustomizationDraftViewQuery, typeof ASSET_DERIVED_CUSTOMIZATION_VIEW_OPERATION, Record<string, never>, typeof DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS.request.value>;
+export type DesktopAssetDerivedCustomizationReadViewResponse = IpcResponse<AssetDerivedCustomizationDraftView, Record<string, unknown>, typeof ASSET_DERIVED_CUSTOMIZATION_VIEW_OPERATION, Record<string, never>, typeof DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS.response.value>;

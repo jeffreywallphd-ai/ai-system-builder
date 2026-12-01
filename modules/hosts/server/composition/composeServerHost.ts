@@ -3030,7 +3030,8 @@ export function composeServerHost(
           return {
             ...createWorkspaceAssetAuthoringReaders({workspaceAccess: assetCompositionWorkspaceAccess, ...assetAuthoringRepositories}),
             ...(derivedCustomizations
-              ? { derivedCustomizations: derivedCustomizations.service }
+              ? { derivedCustomizations: derivedCustomizations.service,
+                  readDerivedCustomizationView: derivedCustomizations.viewReader.execute.bind(derivedCustomizations.viewReader) }
               : {}),
             createWorkspaceAuthoredAssetUseCase:
               new CreateWorkspaceAuthoredAssetUseCase({ workspaceAccess: assetCompositionWorkspaceAccess,

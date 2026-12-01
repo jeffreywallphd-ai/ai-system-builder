@@ -662,3 +662,25 @@ Do not apply connector metadata limits or Studio's separate whole-definition
 cap to this private view. Passive inspection and copying reject active data;
 they do not create a new preallocation guarantee. Original saved-record,
 eligible-base and source validation still govern the data.
+
+### Deliver saved contents to the interactive app
+
+Desktop and Managed app clients use the same finite
+`asset-authoring.read-derived-customization-view` operation. The request contains
+only a canonical workspace, saved customization ID and positive expected revision.
+Capture it before host or policy waits. IPC uses the existing trusted-sender guard.
+The private HTTP GET route ends in `/derived-customizations/:customizationId/view`
+and requires authenticated `asset:read`; `expectedRevision` is one canonical
+positive integer query value. Neither transport selects an actor or accepts edits.
+
+Desktop composes the original readonly partitioned owner directly, avoiding full
+Asset feature initialization and Foundation installation. Managed reuses the
+original saved-record, eligible-base and verified-artifact owners without calling
+readiness. Unsupported, stale, foreign, revoked or failed reads give fixed errors.
+The app clients correlate workspace, customization and revision before accepting
+a reply. Existing mutable workflow operations and loader keys remain unchanged.
+
+This response contains private interactive data, not connector metadata, tool
+results, window context or acknowledgements. It grants no edit, trust, publication
+or execution authority. Native editor staging and current UI-lease gates must still
+qualify before a window command can report that an exact Asset screen is ready.

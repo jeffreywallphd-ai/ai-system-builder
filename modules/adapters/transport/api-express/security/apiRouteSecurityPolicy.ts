@@ -659,6 +659,10 @@ export const API_ROUTE_POLICIES: ReadonlyMap<string, ApiRoutePolicy> = new Map<
     { public: false, scopes: ["asset:read"] },
   ],
   [
+    "GET /api/asset-authoring/workspaces/:workspaceId/derived-customizations/:customizationId/view",
+    { public: false, scopes: ["asset:read"] },
+  ],
+  [
     "POST /api/asset-authoring/workspaces/:workspaceId/derived-customizations",
     { public: false, scopes: ["asset:write"] },
   ],
