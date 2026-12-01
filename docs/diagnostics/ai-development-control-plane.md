@@ -4607,3 +4607,30 @@ before narrowing controller checks. Unknown, partial, missing-support or
 explicit generic impact retains conservative fallback. These checks run no
 model, provider, physical training, installer or full Headless system suite.
 A task pass does not qualify later actual-app/reveal work or the parent.
+
+
+The private `headless-asset-window-preparation-unit` profile runs complete
+contract/preparation files and related original Asset metadata, plan-input and
+preview cases. Its companion checks strict production and test types. Narrowing
+requires every fixed support file; unknown, missing, partial or explicit generic
+impact retains fallback. The controller checks exact routing and denial paths.
+These tests open no app, editor, provider or model. They qualify only passive
+preparation; actual window readiness, host wiring and parent closure stay pending.
+
+
+The finite `saved-customization-view-unit` profile runs complete original derived
+lifecycle/authorization files and the new saved-view cases. Its strict companion
+checks the original workflow, extracted pure merger, readonly reader and shared
+fixture. Exact support and related controller tests are required for narrowing;
+unknown/missing/explicit generic impact keeps fallback. These synthetic original
+storage/artifact fixtures run no model, app, provider or native task. Their pass
+supports only the readonly prerequisite, not a visible editor or Task8/parent.
+
+The finite `saved-customization-transport-unit` profile runs the complete original
+Asset authoring IPC/HTTP and contract files plus actual readonly owner/transport
+cases. Companions run both complete app-client files and strict types for changed
+host roots, preload, clients and new cases under the repository CommonJS settings.
+Admission checks every fixed support file in bounded batches; exact routing and
+unknown/missing/explicit-generic failure cases retain conservative fallback.
+These feature checks make no model, provider, native or aggregate-suite attempt.
+Private read support does not qualify actual native editor display or Task8.

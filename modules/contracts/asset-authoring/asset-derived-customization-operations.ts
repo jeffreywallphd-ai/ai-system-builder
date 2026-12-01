@@ -13,3 +13,6 @@ export const ASSET_DERIVED_CUSTOMIZATION_OPERATIONS = {
 } as const;
 
 export type AssetDerivedCustomizationOperationKey = keyof typeof ASSET_DERIVED_CUSTOMIZATION_OPERATIONS;
+
+/** Private saved-view read is separate from the mutable workflow facade. */
+export const ASSET_DERIVED_CUSTOMIZATION_VIEW_OPERATION = createTransportOperation("asset-authoring", "read-derived-customization-view");

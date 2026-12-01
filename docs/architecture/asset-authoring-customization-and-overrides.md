@@ -637,3 +637,50 @@ actor/client/host/organization/workspace identity, order, revision, deadline,
 quota, replay and output lifetime. Finite results expose saved lifecycle and
 review snapshot metadata. Definition publication grants no executable release,
 trust, activation or User Library promotion. Actual host journeys stay separate.
+
+
+### Read an exact saved customization
+
+A separate application reader exposes an exact saved revision to the interactive
+app. Its ports are limited to current workspace asset authorization, the original
+customization and target readers, and verified immutable artifact reads. It
+reuses pure semantic and source merging without invoking review or publication.
+It rechecks the original saved record and current pinned base after I/O. A
+changed revision, revoked base, foreign identity or unverifiable overlay denies
+the view. Reading grants no trust, admission, activation or execution.
+
+The view separates actual record lifecycle from effective semantic fields. It
+never presents the publication-candidate materializer's lifecycle as saved
+state. It preserves the existing protected definition resource until the actual
+review workflow regenerates it. Source, defaults and patches are interactive
+app data. They are not Headless planning DTOs or window context. Native editor
+readiness, original lease gates and a guarded visible effect are still required
+before reporting a successful reveal.
+
+Saved derived semantics retain the original per-field structural allowances.
+Do not apply connector metadata limits or Studio's separate whole-definition
+cap to this private view. Passive inspection and copying reject active data;
+they do not create a new preallocation guarantee. Original saved-record,
+eligible-base and source validation still govern the data.
+
+### Deliver saved contents to the interactive app
+
+Desktop and Managed app clients use the same finite
+`asset-authoring.read-derived-customization-view` operation. The request contains
+only a canonical workspace, saved customization ID and positive expected revision.
+Capture it before host or policy waits. IPC uses the existing trusted-sender guard.
+The private HTTP GET route ends in `/derived-customizations/:customizationId/view`
+and requires authenticated `asset:read`; `expectedRevision` is one canonical
+positive integer query value. Neither transport selects an actor or accepts edits.
+
+Desktop composes the original readonly partitioned owner directly, avoiding full
+Asset feature initialization and Foundation installation. Managed reuses the
+original saved-record, eligible-base and verified-artifact owners without calling
+readiness. Unsupported, stale, foreign, revoked or failed reads give fixed errors.
+The app clients correlate workspace, customization and revision before accepting
+a reply. Existing mutable workflow operations and loader keys remain unchanged.
+
+This response contains private interactive data, not connector metadata, tool
+results, window context or acknowledgements. It grants no edit, trust, publication
+or execution authority. Native editor staging and current UI-lease gates must still
+qualify before a window command can report that an exact Asset screen is ready.

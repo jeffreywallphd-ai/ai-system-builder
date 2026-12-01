@@ -13,7 +13,7 @@ import type {
 } from "../../../application/ports/asset-authoring";
 import type { AssetImplementationArtifactPort } from "../../../application/ports/asset-implementation";
 import { AssetDerivedCustomizationTargetCatalogService } from "../../../application/services/asset";
-import { AssetDerivedCustomizationWorkflowUseCase } from "../../../application/use-cases/asset-authoring";
+import { AssetDerivedCustomizationWorkflowUseCase, ReadAssetDerivedCustomizationDraftViewUseCase } from "../../../application/use-cases/asset-authoring";
 import { normalizeAssetCustomizationId } from "../../../contracts/asset-authoring";
 import {
   normalizeSha256Digest,
@@ -113,7 +113,10 @@ export function composeAssetDerivedCustomization(options: {
       return workflow.list(query);
     },
   };
-  return { repository, targets, workflow, service };
+  // This separate private reader deliberately never calls ready().
+  const viewReader = new ReadAssetDerivedCustomizationDraftViewUseCase({workspaceAccess: options.workspaceAccess,
+    customizations: repository, targets, artifacts: options.artifacts});
+  return { repository, targets, workflow, service, viewReader };
 }
 
 export type AssetDerivedCustomizationComposition = ReturnType<

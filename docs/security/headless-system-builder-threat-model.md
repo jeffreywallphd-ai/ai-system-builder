@@ -1,5 +1,38 @@
 # Headless System Builder threat model
 
+## Interactive saved customization contents
+
+Disposition: `security-relevant`. Saved source, semantic patches and defaults
+belong to the authenticated interactive app, not connector output. The exact
+saved-view reader has only original readonly ports. It captures passive canonical
+identity and original methods before waits, detaches replies before later policy
+calls, reauthorizes throughout, and rechecks the saved revision and eligible
+pinned base before output. Verified overlay bytes retain original source limits
+and protected-file rules. Invalid, stale, revoked, foreign or active data and
+private errors produce no view. No review/snapshot/publication/installation or
+execution owner is called. Actual record lifecycle is separate from the semantic
+projection; pure publication-candidate labels cannot become display truth.
+This reader alone provides no native UI, lease or parent qualification.
+Private descriptor inspection rejects active data without introducing connector
+metadata limits or a new preallocation guarantee. Original per-field derived
+semantic bounds and source-file limits remain; Studio's separate whole-definition
+cap does not restrict this saved derived view.
+
+## Private exact Asset view preparation
+
+Disposition: `security-relevant`. The internal Asset window helper accepts
+seven closed saved targets, not navigation strings, source, code or permission
+grants. Capture the original scoped read broker and host/client/actor/workspace
+identity before waits. Check current permission before the read and before
+returning a view. Detach replies before post-read policy waits; validate them
+with the existing bounded metadata codecs and exact saved version. User Library
+views require an original linked or copied source. Refuse active values, foreign
+or stale replies and unsupported data. No writer, legacy conversion, artifact
+reader or executable owner is available. This preparation does not display a
+screen or acknowledge UI readiness. The later UI integration must preserve the
+separate revocable lease, original command bounds and synchronous visible-effect
+fence; a summary panel alone cannot prove that an exact Asset screen opened.
+
 ## Private original-command draft saves
 
 Disposition: `security-relevant`. Protect original draft/base metadata, private
@@ -5295,3 +5328,20 @@ Focused contract/application/original-host/official-client tests cover scope,
 revision/digest/lineage substitution, active inputs, borrowed-result mutation,
 revocation, missing owners and late authority withdrawal. Metadata inspection
 is not fresh package-byte verification or parent/application qualification.
+
+## Private saved-view transport boundary
+
+Disposition: `security-relevant`. The separate saved-view app operation is a
+readonly interactive IPC/HTTP seam. Canonical identity/revision capture precedes
+waits. Original IPC sender admission, authenticated API `asset:read`, tenant
+partitions and repeated application workspace authorization protect actual saved
+semantics and source. Desktop uses a dedicated original readonly composition;
+opening this read cannot initialize Asset features or install Foundation. Managed
+uses the original view reader without readiness. Original verified base/overlay,
+current record/revocation and saved lifecycle checks remain unchanged.
+
+Private replies do not cross into Headless metadata, contexts, acknowledgements
+or logs. Both clients require exact workspace/customization/revision and the
+readonly result markers. Malformed, foreign, stale, unavailable and adapter-error
+cases cannot yield a successful view or private error details. This app-read
+qualification alone grants no visible UI, mutation, activation or parent pass.

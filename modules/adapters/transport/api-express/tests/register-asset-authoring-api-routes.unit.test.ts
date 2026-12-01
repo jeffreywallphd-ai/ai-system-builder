@@ -42,6 +42,7 @@ describe("registerAssetAuthoringApiRoutes", () => {
     const { app } = appAndHandlers();
     registerAssetAuthoringApiRoutes({ app });
     expect(app.get.mock.calls.map((call: any) => call[0])).toEqual([
+      "/api/asset-authoring/workspaces/:workspaceId/derived-customizations/:customizationId/view",
       "/api/asset-authoring/workspaces/:workspaceId/authored-assets",
       "/api/asset-authoring/workspaces/:workspaceId/authored-assets/:authoredAssetId",
       "/api/asset-authoring/workspaces/:workspaceId/drafts",

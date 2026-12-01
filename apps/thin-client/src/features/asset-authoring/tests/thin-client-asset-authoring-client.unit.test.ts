@@ -4,6 +4,25 @@ import { createThinClientAssetAuthoringClient } from '../api/thinClientAssetAuth
 const resp=(b:unknown)=>({status:200,json:vi.fn().mockResolvedValue(b)});
 
 describe('thinClientAssetAuthoringClient',()=>{
+  it('reads the exact saved revision through secure HTTP and rejects stale or failed replies',async()=>{
+    const previous=globalThis.fetch;
+    const query={workspaceId:'workspace-a',customizationId:'customization.saved',expectedRevision:3};
+    const view={record:{...query,revision:3,status:'draft'},effects:'none',generatedDefinition:'not-regenerated',
+      semanticDefinition:{displayName:'Saved private content'},resources:[{path:'backend/logic.ts',content:"export const value = 'saved';"}]};
+    const f=vi.fn().mockResolvedValueOnce(resp({ok:true,value:view}))
+      .mockResolvedValueOnce(resp({ok:true,value:{...view,record:{...view.record,revision:4}}}))
+      .mockRejectedValueOnce(new Error('Private provider source detail'));
+    try {
+      (globalThis as any).fetch=f; const client=createThinClientAssetAuthoringClient('/api');
+      expect((await client.readDerivedCustomizationView(query)).ok).toBe(true);
+      expect(String(f.mock.calls[0][0])).toBe('/api/asset-authoring/workspaces/workspace-a/derived-customizations/customization.saved/view?expectedRevision=3');
+      expect((await client.readDerivedCustomizationView(query)).ok).toBe(false);
+      const count=f.mock.calls.length;
+      expect((await client.readDerivedCustomizationView({...query,expectedRevision:0})).ok).toBe(false);
+      expect(f.mock.calls.length).toBe(count);
+      expect(JSON.stringify(await client.readDerivedCustomizationView(query))).not.toContain('Private provider');
+    } finally {globalThis.fetch=previous;}
+  });
   it('calls workspace routes and keeps route/body aligned',async()=>{
     const f=vi.fn()
       .mockResolvedValueOnce(resp({ok:true,value:{drafts:[]}}))

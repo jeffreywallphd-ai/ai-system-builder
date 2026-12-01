@@ -28,10 +28,12 @@ import type {
   ListAssetDerivedCustomizationTargetsResult,
   PublishAssetDerivedCustomizationCommand,
   ReadAssetDerivedCustomizationTargetQuery,
+  ReadAssetDerivedCustomizationDraftViewQuery,
+  AssetDerivedCustomizationDraftView,
   ReviewAssetDerivedCustomizationCommand,
   UpdateAssetDerivedCustomizationCommand,
 } from "../asset-authoring";
-import { ASSET_DERIVED_CUSTOMIZATION_OPERATIONS } from "../asset-authoring";
+import { ASSET_DERIVED_CUSTOMIZATION_OPERATIONS, ASSET_DERIVED_CUSTOMIZATION_VIEW_OPERATION } from "../asset-authoring";
 import type { WorkspaceId } from "../workspace";
 import { createTransportOperation } from "../transport";
 import { createApiError } from "./api-error";
@@ -63,6 +65,7 @@ export const API_ASSET_DERIVED_CUSTOMIZATION_PUBLISH_OPERATION = ASSET_DERIVED_C
 export const API_ASSET_DERIVED_CUSTOMIZATION_ABANDON_OPERATION = ASSET_DERIVED_CUSTOMIZATION_OPERATIONS.abandon;
 export const API_ASSET_DERIVED_CUSTOMIZATION_LIST_OPERATION = ASSET_DERIVED_CUSTOMIZATION_OPERATIONS.list;
 export const API_ASSET_DERIVED_CUSTOMIZATION_READ_OPERATION = ASSET_DERIVED_CUSTOMIZATION_OPERATIONS.read;
+export const API_ASSET_DERIVED_CUSTOMIZATION_READ_VIEW_OPERATION = ASSET_DERIVED_CUSTOMIZATION_VIEW_OPERATION;
 
 export interface ApiAssetAuthoringListAuthoredAssetsRequestPayload { readonly workspaceId: WorkspaceId; readonly status?: AuthoredAssetRecord["status"]; readonly assetKind?: string; readonly authoredAssetId?: AuthoredAssetId; readonly text?: string; readonly limit?: number; readonly cursor?: string; }
 export interface ApiAssetAuthoringReadAuthoredAssetRequestPayload { readonly workspaceId: WorkspaceId; readonly authoredAssetId: AuthoredAssetId; }
@@ -130,3 +133,6 @@ export type ApiAssetDerivedCustomizationReadResponse = ApiResponse<AssetDerivedC
 
 export const createApiAssetAuthoringOperationSuccessResponse = <TOperation extends string, TValue>(operation: TOperation, value: TValue, options?: { requestId?: string; correlationId?: string }) => createApiSuccessResponse(operation as never, value, options);
 export const createApiAssetAuthoringFailureResponse = (operation: string, code: AssetAuthoringFailureCode, message: string, options?: { requestId?: string; correlationId?: string; details?: Record<string, unknown> }) => createApiFailureResponse(createApiError(operation as never, code === "unsupported" ? "not-supported" : code, message, options), options);
+
+export type ApiAssetDerivedCustomizationReadViewRequest = ApiRequest<ReadAssetDerivedCustomizationDraftViewQuery, typeof API_ASSET_DERIVED_CUSTOMIZATION_READ_VIEW_OPERATION, Record<string, never>>;
+export type ApiAssetDerivedCustomizationReadViewResponse = ApiResponse<AssetDerivedCustomizationDraftView, Record<string, unknown>, typeof API_ASSET_DERIVED_CUSTOMIZATION_READ_VIEW_OPERATION>;

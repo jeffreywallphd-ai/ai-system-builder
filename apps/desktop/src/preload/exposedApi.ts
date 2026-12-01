@@ -1,3 +1,4 @@
+import {DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS} from "../../../../modules/contracts/ipc";
 import { DESKTOP_RUNTIME_READINESS_READ_LATEST_FOR_COMPOSITION_PLAN_REQUEST_CHANNEL, DESKTOP_RUNTIME_READINESS_READ_DETAIL_REQUEST_CHANNEL } from "../../../../modules/contracts/ipc";
 import { DESKTOP_HEADLESS_CHAT_TASKS_CHANNEL, DESKTOP_HEADLESS_CHAT_TASKS_UNAVAILABLE,
   readDesktopHeadlessChatTaskRequest, readDesktopHeadlessChatTasks, type DesktopHeadlessChatTasks,
@@ -1816,6 +1817,10 @@ export interface DesktopPreloadApi {
     input: ListAssetDerivedCustomizationsQuery,
     context?: DesktopArtifactUploadBridgeContext,
   ) => Promise<DesktopAssetDerivedCustomizationListResponse>;
+  readAssetDerivedCustomizationView: (
+    input: { workspaceId: string; customizationId: string; expectedRevision: number },
+    context?: DesktopArtifactUploadBridgeContext,
+  ) => Promise<DesktopAssetDerivedCustomizationReadViewResponse>;
   readAssetDerivedCustomization: (
     input: { workspaceId: string; customizationId: string },
     context?: DesktopArtifactUploadBridgeContext,
@@ -4241,6 +4246,9 @@ export function createDesktopPreloadApi(
         context,
       ) as Promise<DesktopAssetDerivedCustomizationListResponse>;
     },
+    async readAssetDerivedCustomizationView(input, context = {}) {
+      return invokeAssetDerivedCustomization(dependencies, "readView", input, context) as Promise<DesktopAssetDerivedCustomizationReadViewResponse>;
+    },
     async readAssetDerivedCustomization(input, context = {}) {
       return invokeAssetDerivedCustomization(
         dependencies,
@@ -6128,7 +6136,7 @@ async function invokeSystemRunWorkflow(
 
 async function invokeAssetDerivedCustomization(
   dependencies: CreateDesktopPreloadApiDependencies,
-  key: keyof typeof DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS,
+  key: keyof typeof DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS | "readView",
   payload: unknown,
   context: DesktopArtifactUploadBridgeContext,
 ): Promise<unknown> {
@@ -6140,7 +6148,7 @@ async function invokeAssetDerivedCustomization(
     !payload.workspaceId.trim()
   )
     throw new Error("Invalid request.");
-  const descriptor = DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS[key];
+  const descriptor = key === "readView" ? DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS : DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS[key];
   const response = await dependencies.ipcRenderer.invoke(
     descriptor.request.value,
     {
@@ -6232,6 +6240,7 @@ import {
   type DesktopAssetDerivedCustomizationAbandonResponse,
   type DesktopAssetDerivedCustomizationListResponse,
   type DesktopAssetDerivedCustomizationReadResponse,
+  type DesktopAssetDerivedCustomizationReadViewResponse,
 } from "../../../../modules/contracts/ipc";
 import type {
   CopyUserLibraryAssetToWorkspaceCommand,
