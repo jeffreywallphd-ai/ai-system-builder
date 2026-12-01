@@ -617,3 +617,18 @@ test("portable asset transitions require original review and separate exact defi
   assert.ok(metadata && JSON.stringify(metadata.inputSchema).includes("prepare-draft-transition"));
   assert.ok(preview && JSON.stringify(preview.inputSchema).includes("assets.transition-draft"));
 });
+
+test("portable advanced asset inspection keeps finite queries separate from executable authority", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/assets.md", "utf8").replace(/\s+/g, " ");
+  for (const text of ["inspect-trust", "expectedRevision", "packageDigest", "bounded", "opaque", "admission: not-granted",
+    "executionReadiness: not-checked", "not a fresh byte/signature check", "raw source in authorized Studio", "original action owners"])
+    assert.ok(guide.toLowerCase().includes(text.toLowerCase()), text);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  const tool = reference.tools.find((row: {name: string}) => row.name === "aisb_asset_metadata"); assert.ok(tool);
+  const selection = tool.inputSchema.properties.selection.oneOf.find((row: {properties: {kind: {const: string}}}) => row.properties.kind.const === "inspect-trust");
+  assert.ok(selection); assert.equal(selection.additionalProperties, false);
+  const queries = selection.properties.query.oneOf;
+  assert.deepEqual(queries.map((row: {properties: {kind: {const: string}}}) => row.properties.kind.const).sort(),
+    ["derived-draft", "implementation", "package", "package-inspection", "packages", "studio-proposal", "studio-proposals"].sort());
+  for (const query of queries) assert.equal(query.additionalProperties, false);
+});

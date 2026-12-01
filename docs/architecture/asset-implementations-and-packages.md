@@ -293,3 +293,30 @@ return any canonical lifecycle/revision/definition for that same legacy source;
 the UI does not invent a revision-1 or new-definition requirement. Server
 authorization and persistence remain the owning boundaries. Retiring a view is
 not cancellation, rollback or proof of exact-once writes across clients.
+
+## Headless trust metadata inspection
+
+The existing metadata tool can read `assets.inspect-trust` through the original
+Desktop and Managed read brokers. The owning Asset application facade uses only
+original organization-partitioned metadata readers. It can inspect an exact
+derived draft, Studio implementation proposal, implementation release, retained
+package inspection or package record. Proposal and package inventories are
+bounded and use cursors bound to the reader, host, workspace, selector, limit and
+complete observed inventory. A changed inventory requires a fresh first page.
+
+The projection binds saved base, source snapshot, review, build and package
+identities. It rejects contradictory cross-record lineage and preserves current
+revocation observations. It emits safe identifiers, digests, lifecycle states
+and bounded counts; no raw proposal/source, semantic patch/default, artifact
+location, entry key, actor or free-form diagnostic crosses this boundary.
+Original results are detached before another permission continuation can run.
+Current actor, client, host and workspace policy surrounds each read and reply.
+
+Trust labels and retained inspection eligibility are descriptive metadata. They
+are not a new signature check, verified byte read or current admission decision.
+Every result states `admission: not-granted`, `effects: none` and
+`executionReadiness: not-checked`. Revoked records can be inspected to explain
+why they cannot be used. Original source preparation, qualified build, package
+admission, separately approved release, activation and execution still deny
+unsupported or revoked implementations through their original owners. This read
+facade has no artifact-byte, mutation, builder, installer or runtime port.

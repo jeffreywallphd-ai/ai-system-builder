@@ -19,6 +19,11 @@ import {composeDesktopHeadlessPlanReview} from "../../../desktop/composition/com
 import {composeDesktopHeadlessPlanApprovals} from "../../../desktop/composition/composeDesktopHeadlessPlanApprovals";
 import {composeManagedHeadlessPlanReview} from "../../../server/composition/composeManagedHeadlessPlanReview";
 import {composeManagedHeadlessPlanApprovals} from "../../../server/composition/composeManagedHeadlessPlanApprovals";
+import {composeHeadlessAssetTrust} from "../headlessAssetTrust";
+import {createStructuredAssetImplementationRepository} from "../../../../adapters/persistence/asset-implementation";
+import {createStructuredAssetStudioWorkflowRepository} from "../../../../adapters/persistence/asset-studio";
+import {createStructuredAssetPackageRepository} from "../../../../adapters/persistence/asset-package";
+import {ASSET_PACKAGE_MEDIA_TYPE} from "../../../../contracts/asset-package";
 import {composeHeadlessAssetDraftInputs} from "../headlessAssetDraftInputs";
 import {draftFixture, workspaceId as draftWorkspaceId} from "../../../../application/use-cases/asset/tests/headless-asset-draft-fixture";
 import {createStructuredAssetStudioAssetDraftRepository} from "../../../../adapters/persistence/asset-studio";
@@ -69,6 +74,33 @@ export async function assetDraftPublicFixture(t: TestContext, kind: "Desktop" | 
   const authorization = composeDesktopWorkspaceAuthorization({documents: platform, localIdentity: identity});
   const access = new WorkspaceAssetAccessService({workspaceRepository: workspaces, workspaceAuthorization: authorization});
   const inputs = composeHeadlessAssetDraftInputs({documents: platform, organizationId: identity.organizationId, definitionScope, rootDirectory, workspaceAccess: access, artifacts: seed.artifacts});
+  const getTrust = () => composeHeadlessAssetTrust({documents: platform, organizationId: identity.organizationId, workspaceAccess: access});
+  async function seedTrustInputs() {
+    const implementations = createStructuredAssetImplementationRepository(documents), proposals = createStructuredAssetStudioWorkflowRepository(documents),
+      packages = createStructuredAssetPackageRepository(documents);
+    const definitionRef = {kind: "asset-definition-version" as const, id: "asset.base" as never, version: "1.0.0"};
+    await implementations.createDraft({draftId: "implementation.proposal" as never, workspaceId, definitionRef, displayName: "Synthetic proposal",
+      status: "draft", revision: 1, createdAt: at, updatedAt: at, createdBy: "synthetic-author"});
+    const source = await seed.artifacts.putImmutable({workspaceId, kind: "source", mediaType: "application/json", content: JSON.stringify({summary: "Synthetic proposal",
+      plan: ["Create a declarative fixture"], files: [{path: "other/notes.md", content: "Private synthetic source"}], dependencies: [], requestedCapabilities: []})});
+    await proposals.create({workflowId: "proposal.synthetic", workspaceId, implementationDraftId: "implementation.proposal" as never, definitionRef,
+      mode: "manual", status: "proposed", intentDigest: source.digest, proposalArtifact: source, proposalDigest: source.digest, planStepCount: 1,
+      fileCount: 1, dependencyCount: 0, requestedCapabilities: [], diagnostics: [], revision: 1, createdBy: "synthetic-author", createdAt: at, updatedAt: at});
+    const stored = await seed.artifacts.putImmutable({workspaceId, kind: "package", mediaType: ASSET_PACKAGE_MEDIA_TYPE, content: "synthetic retained package"});
+    const artifact = {artifactId: String(stored.artifactId), digest: stored.digest, mediaType: ASSET_PACKAGE_MEDIA_TYPE, sizeBytes: stored.sizeBytes};
+    await packages.saveInspection({inspectionId: "inspection.synthetic", workspaceId, artifact, createdBy: "synthetic-author", createdAt: at,
+      summary: {inspectionId: "inspection.synthetic", workspaceId, packageDigest: artifact.digest, definitionCount: 0, implementationCount: 0, entryCount: 0,
+        expandedSizeBytes: artifact.sizeBytes, requestedCapabilities: [], supportedDeploymentProfiles: ["local-desktop"], signatureStatus: "missing",
+        provenanceStatus: "missing", sbomStatus: "missing", conflicts: [], issues: [], eligibleForAdmission: false, inspectedAt: at}});
+    await packages.savePackage({recordId: "package.synthetic", workspaceId, packageId: "package.synthetic", version: "1.0.0", displayName: "Private synthetic label",
+      packageDigest: artifact.digest, artifact, status: "quarantined", definitionCount: 0, implementationCount: 0, requestedCapabilities: [], revision: 1, createdAt: at, updatedAt: at});
+    return [{kind: "derived-draft", customizationId: "customization.existing", expectedRevision: 1},
+      {kind: "studio-proposal", workflowId: "proposal.synthetic", expectedRevision: 1},
+      {kind: "implementation", releaseId: "implementation-release.base.1", definitionRef},
+      {kind: "package-inspection", inspectionId: "inspection.synthetic", packageDigest: artifact.digest},
+      {kind: "package", recordId: "package.synthetic", packageDigest: artifact.digest, expectedRevision: 1},
+      {kind: "studio-proposals", limit: 1}, {kind: "packages", limit: 1}] as const;
+  }
   const base = {hostIncarnationId, platform, rootDirectory, workspaces, authorization, allowAssetDraftChanges: enabled, allowAssetDraftTransitions: transitionsEnabled, assetDraftArtifacts: seed.artifacts, assetDraftDefinitionScope: definitionScope};
   const desktop = composeDesktopHeadlessPlanReview({...base, identity, isOpen: () => state.live});
   const placement = createTenantPlacementConfig({mode: "dedicated", organizationId: identity.organizationId});
@@ -122,7 +154,7 @@ export async function assetDraftPublicFixture(t: TestContext, kind: "Desktop" | 
     }
     return {submitted, decide, run, status, selection};
   }
-  return {platform, documents, identity, state, inputs, seed, studio, customizations, workspaces, authorization,
+  return {platform, documents, identity, state, inputs, getTrust, seedTrustInputs, seed, studio, customizations, workspaces, authorization,
     registeredClientId, propose, desktop, managed, popup, browser, grant, registration, current, rootDirectory,
     repositories: createStructuredOrganizationRepositories(platform)};
 }

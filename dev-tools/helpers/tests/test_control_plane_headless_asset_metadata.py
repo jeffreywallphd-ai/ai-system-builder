@@ -50,6 +50,14 @@ class HeadlessAssetMetadataRoutingTests(unittest.TestCase):
         self.assertIn('focused-tests', rows)
         self.assertNotIn('test_control_plane_headless_asset_metadata.', rows['control-plane']['argv'])
 
+    def test_private_trust_sources_keep_whole_tests_and_the_existing_support_bound(self):
+        self.assertLessEqual(len(catalog.ASSET_METADATA_REQUIRED), 16)
+        rows = self.selected(list(catalog.ASSET_METADATA_SCOPE))
+        self.assertTrue(set(catalog.ASSET_TRUST_READ_TESTS[:2]).issubset(rows['headless-asset-metadata-unit']['argv']))
+        self.assertTrue(set(catalog.ASSET_TRUST_READ_CODE[:2]).issubset(rows['headless-asset-metadata-types']['argv']))
+        self.assertTrue(set(catalog.ASSET_TRUST_READ_TESTS[:2]).issubset(rows['headless-asset-metadata-types']['argv']))
+        self.assertIn(catalog.ASSET_METADATA_TESTS[4], rows['headless-asset-metadata-types']['argv'])
+
 
 if __name__ == '__main__':
     unittest.main()

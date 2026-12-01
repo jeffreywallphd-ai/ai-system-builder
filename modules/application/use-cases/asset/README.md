@@ -254,3 +254,18 @@ a normalized exact proposal/source tag. Result parsing correlates action,
 identity, revision, nonce, workspace and any supplied tag. It exposes no saved
 semantic/source/overlay content. Preparation remains effect-free, approval
 required, semantic validation and execution not checked.
+
+## Advanced trust inspection
+
+`ReadHeadlessAssetTrustUseCase` reads original customization, Studio workflow,
+implementation and package metadata through captured readonly ports. Exact
+selectors and correlated output exclude raw source, private values, locations
+and actors. Detach original results before post-read policy waits. Keep current
+workspace/host/client/principal checks and reject contradictory snapshot/build/
+draft references. Bounded inventories bind their cursor to the complete safe
+view and reader scope. Missing or unsupported owners fail closed.
+
+Trust/evidence labels are descriptive. Results grant no admission and claim no
+execution readiness or verified byte evidence. Original builders, package
+inspection/admission, release/activation, revocation and Studio source access
+remain separate; this owner has none of their effect or artifact-byte ports.

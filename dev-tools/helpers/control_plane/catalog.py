@@ -1867,21 +1867,32 @@ PUBLIC_TEXT_LINEAGE_CORRECTION_SCOPE = (PUBLIC_TEXT_HOST_PROFILE, PUBLIC_TEXT_HO
     PUBLIC_TEXT_HOST_DIRECTORY + "README.md", "docs/diagnostics/ai-development-control-plane.md",
     "docs/security/headless-system-builder-threat-model.md")
 
+ASSET_TRUST_READ_CODE = (
+    "modules/contracts/headless/headless-asset-trust.ts",
+    "modules/application/use-cases/asset/headless-asset-trust.use-case.ts",
+    "modules/hosts/shared/composition/headlessAssetTrust.ts",
+)
+ASSET_TRUST_READ_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-trust.unit.test.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-trust.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-trust.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-asset-trust.unit.test.ts",
+)
 ASSET_METADATA_CODE = (
     "modules/contracts/headless/headless-asset-metadata.ts",
     "modules/application/use-cases/asset/headless-asset-metadata.use-case.ts",
     "modules/application/services/asset/workspace-effective-asset-source-resolver.service.ts",
-)
+) + ASSET_TRUST_READ_CODE[:2]
 ASSET_METADATA_TESTS = (
     "modules/contracts/headless/tests/headless-asset-metadata.unit.test.ts",
     "modules/application/use-cases/asset/tests/headless-asset-metadata.unit.test.ts",
     "modules/application/services/asset/tests/workspace-asset-registry-read-facade.service.unit.test.ts",
     "modules/application/services/asset/tests/asset-registry-read-facade.service.unit.test.ts",
     "modules/application/services/asset/tests/workspace-effective-asset-source-resolver.service.unit.test.ts",
-)
+) + ASSET_TRUST_READ_TESTS[:2]
 ASSET_METADATA_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_metadata.py"
-ASSET_METADATA_SCOPE = ASSET_METADATA_CODE + ASSET_METADATA_TESTS[:2] + (
-    ASSET_METADATA_TESTS[-1],
+ASSET_METADATA_SCOPE = ASSET_METADATA_CODE + ASSET_METADATA_TESTS[:2] + ASSET_TRUST_READ_TESTS[:2] + (
+    ASSET_METADATA_TESTS[4],
     "modules/application/use-cases/asset/README.md", "docs/diagnostics/ai-development-control-plane.md",
     "dev-tools/helpers/control_plane/catalog.py", ASSET_METADATA_ROUTING,
 )
@@ -1899,6 +1910,8 @@ ASSET_PUBLIC_READS_CODE = (
     "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
     "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts",
     "modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts",
+) + ASSET_TRUST_READ_CODE[2:] + (
+    "modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts",
 )
 ASSET_PUBLIC_READS_TESTS = (
     "modules/contracts/headless/tests/headless-asset-public-read.unit.test.ts",
@@ -1909,6 +1922,11 @@ ASSET_PUBLIC_READS_TESTS = (
     "modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts",
     "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
     "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts",
+) + ASSET_TRUST_READ_TESTS[2:] + (
+    "modules/application/use-cases/asset-studio/tests/asset-studio-workflow.unit.test.ts",
+    "modules/application/use-cases/asset-package/tests/asset-package-lifecycle.unit.test.ts",
+    "modules/application/services/asset-implementation/tests/asset-implementation-resolver.service.unit.test.ts",
+    "modules/contracts/asset-implementation/tests/asset-implementation-contracts.unit.test.ts",
 )
 ASSET_PUBLIC_READS_ROUTING = "dev-tools/helpers/tests/test_control_plane_headless_asset_public_reads.py"
 ASSET_PUBLIC_READS_SCOPE = ASSET_PUBLIC_READS_CODE + ASSET_PUBLIC_READS_TESTS + (
@@ -1925,6 +1943,15 @@ ASSET_PUBLIC_READS_SCOPE = ASSET_PUBLIC_READS_CODE + ASSET_PUBLIC_READS_TESTS + 
     "dev-tools/helpers/control_plane/catalog.py", ASSET_PUBLIC_READS_ROUTING,
     ".implementation-roadmaps/headless-skills-ui-takeover/state.json",
     "docs/headless-skills-ui-takeover-implementation-roadmap.md",
+)
+ASSET_PUBLIC_READS_SCOPE += ASSET_TRUST_READ_CODE[:2] + ASSET_TRUST_READ_TESTS[:2] + (
+    "modules/contracts/headless/tests/headless-read-request.unit.test.ts",
+    "modules/hosts/shared/README.md", "docs/architecture/asset-implementations-and-packages.md",
+    "docs/context/packs/asset-authoring.pack.md", "docs/security/headless-system-builder-threat-model.md",
+    "modules/hosts/shared/composition/tests/headless-asset-draft-public-fixture.ts",
+    "modules/application/use-cases/asset/tests/headless-asset-draft-fixture.ts",
+    "modules/application/use-cases/asset/headless-asset-planning-data.ts",
+    ASSET_METADATA_ROUTING,
 )
 ASSET_PUBLIC_READS_REQUIRED = ASSET_PUBLIC_READS_SCOPE + ("dev-tools/helpers/tests/test_control_plane_focused.py",)
 # The exact Asset-only closure changes shared read unions and Root callbacks,
@@ -2744,14 +2771,14 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
             "--target", "ES2021", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop",
             "--jsx", "react-jsx", "--lib", "ES2021,DOM", *ASSET_PUBLIC_READS_CODE[:7],
-            *ASSET_PUBLIC_READS_TESTS[:3], ASSET_PUBLIC_READS_TESTS[5]),
+            *ASSET_PUBLIC_READS_TESTS[:3], ASSET_PUBLIC_READS_TESTS[5], *ASSET_PUBLIC_READS_CODE[10:], *ASSET_TRUST_READ_TESTS),
         "timeout": 180,
     },
     "headless-asset-public-mcp-types": {
         "companion_to": "headless-asset-public-reads-unit", "sources": ASSET_PUBLIC_READS_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
             "--target", "ES2022", "--module", "nodenext", "--moduleResolution", "nodenext", "--esModuleInterop",
-            "--lib", "ES2022,DOM", *ASSET_PUBLIC_READS_CODE[7:]),
+            "--lib", "ES2022,DOM", *ASSET_PUBLIC_READS_CODE[7:10]),
         "timeout": 180,
     },
     "headless-asset-public-server-build": {
@@ -2759,7 +2786,7 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
     },
     "headless-asset-metadata-unit": {
-        "automatic_sources": ASSET_METADATA_CODE + ASSET_METADATA_TESTS[:2],
+        "automatic_sources": ASSET_METADATA_CODE + ASSET_METADATA_TESTS[:2] + ASSET_TRUST_READ_TESTS[:2],
         "automatic_required_files": ASSET_METADATA_REQUIRED,
         "sources": ASSET_METADATA_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_METADATA_TESTS),
@@ -2770,7 +2797,7 @@ PUBLISHED_FORM_CHECKS = {
         "sources": ASSET_METADATA_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
             "--target", "ES2021", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop",
-            "--lib", "ES2021,DOM", *ASSET_METADATA_CODE, *ASSET_METADATA_TESTS[:2], ASSET_METADATA_TESTS[-1]),
+            "--lib", "ES2021,DOM", *ASSET_METADATA_CODE, *ASSET_METADATA_TESTS[:2], ASSET_METADATA_TESTS[4], *ASSET_TRUST_READ_TESTS[:2]),
         "timeout": 180,
     },
     "headless-public-text-host-fixture-unit": {
@@ -7387,7 +7414,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add("headless-public-text-host-fixture-unit")
     asset_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PUBLIC_READS_REQUIRED[index:index+16]})
         for index in range(0, len(ASSET_PUBLIC_READS_REQUIRED), 16))
-    if set(paths).intersection(ASSET_PUBLIC_READS_CODE + ASSET_PUBLIC_READS_TESTS[:3] + ASSET_PUBLIC_READS_TESTS[5:6]) and asset_public_available:
+    if set(paths).intersection(ASSET_PUBLIC_READS_CODE + ASSET_PUBLIC_READS_TESTS[:3] + ASSET_PUBLIC_READS_TESTS[5:6] + ASSET_TRUST_READ_TESTS[2:]) and asset_public_available:
         required.add("headless-asset-public-reads-unit")
     asset_preview_public_available = all(_automatic_files_available(root, {"automatic_required_files": ASSET_PREVIEW_PUBLIC_REQUIRED[index:index+16]})
         for index in range(0, len(ASSET_PREVIEW_PUBLIC_REQUIRED), 16))

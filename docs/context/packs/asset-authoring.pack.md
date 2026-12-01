@@ -196,4 +196,4 @@ Public consent and host evidence remain separate. See the canonical authoring ar
 Public `assets.prepare-draft-transition` returns effect-free exact review/publication proposals through original plan tools and popup/chat consent.
 Additive v18 uses an independent gate requiring original artifacts and explicit placement. Publication requires actual review and fresh exact approval.
 Old wrappers and default flags refuse transitions. Metadata/receipt/quota remain atomic. Finite results grant no executable or User Library authority.
-Actual host evidence remains separate. See the canonical authoring architecture and Headless threat model.
+Use `assets.inspect-trust` for bounded original lineage and package metadata, never admission or execution. Actual host evidence remains separate; see the canonical authoring architecture and Headless threat model.

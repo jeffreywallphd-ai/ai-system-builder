@@ -173,3 +173,12 @@ an owner/admin may replace or disable it in masked Settings. Do not ask for its
 value. Preserve saved keys, message text and targets when reconciling. Rotation,
 an uncertain reply or HTTP completion grants no new message attempt. Accepted work
 keeps its original business owner; current permissions and approval still apply.
+
+### Inspect advanced asset trust
+
+Use the existing asset metadata tool's `inspect-trust` selection for safe exact
+customization, implementation proposal/release and retained package references.
+Follow `references/assets.md` for closed queries, revision/digest correlation and
+bounded inventories. Trust/evidence labels grant no build, admission, executable
+release, activation or execution authority. Keep raw source in Studio and use
+original action owners for every separately approved executable operation.

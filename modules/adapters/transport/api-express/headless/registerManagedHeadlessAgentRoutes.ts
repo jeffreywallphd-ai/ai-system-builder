@@ -1,3 +1,4 @@
+import {HEADLESS_ASSET_TRUST_OPERATION, readHeadlessAssetTrustValue} from "../../../../contracts/headless";
 import {isHeadlessAssetDraftInputOperation, readHeadlessAssetDraftInputs, readHeadlessPreparedAssetDraftChange, readHeadlessPreparedAssetDraftTransition} from "../../../../contracts/headless";
 import {readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellationResult,
   type HeadlessTrainingCancellationRequest, type HeadlessTrainingCancellationResult,
@@ -61,9 +62,9 @@ const readFailures: ReadonlySet<string> = new Set([
   "headless.forbidden", "headless.unavailable", "headless.not-found", "headless.result-too-large", "headless.stale",
   "headless.source-not-ready",
 ]);
-type AssetReadRequest = Extract<HeadlessReadRequest, {operation: "assets.list" | "assets.read" | "assets.preview-composition" | "assets.plan-inputs" | "assets.prepare-plan-change" | "assets.draft-inputs" | "assets.prepare-draft-change" | "assets.prepare-draft-transition"}>;
+type AssetReadRequest = Extract<HeadlessReadRequest, {operation: "assets.inspect-trust" | "assets.list" | "assets.read" | "assets.preview-composition" | "assets.plan-inputs" | "assets.prepare-plan-change" | "assets.draft-inputs" | "assets.prepare-draft-change" | "assets.prepare-draft-transition"}>;
 function isAssetReadRequest(request: HeadlessReadRequest): request is AssetReadRequest {
-  return isHeadlessAssetReadOperation(request.operation) || isHeadlessAssetDraftInputOperation(request.operation) || isHeadlessAssetPlanInputOperation(request.operation) ||
+  return request.operation === HEADLESS_ASSET_TRUST_OPERATION || isHeadlessAssetReadOperation(request.operation) || isHeadlessAssetDraftInputOperation(request.operation) || isHeadlessAssetPlanInputOperation(request.operation) ||
     request.operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION;
 }
 /** Detach and correlate before a later authority callback can mutate a reply.
@@ -79,6 +80,7 @@ function readAssetResult(raw: unknown, request: AssetReadRequest): HeadlessReadR
       return unavailable;
     }
     if (row.ok !== true || Object.keys(row).length !== 3 || row.operation !== request.operation) return unavailable;
+    if (request.operation === HEADLESS_ASSET_TRUST_OPERATION) return {ok: true, operation: request.operation, value: readHeadlessAssetTrustValue(row.value, request)};
     if (request.operation === "assets.list") {
       const value = readHeadlessAssetInventory(row.value, request.input);
       return value ? {ok: true, operation: request.operation, value} : unavailable;

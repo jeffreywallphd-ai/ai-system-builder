@@ -62,6 +62,24 @@ class HeadlessAssetPublicReadsRoutingTests(unittest.TestCase):
         self.assertIn(check, self.selected(full, ('control-plane', check)))
         self.assertIn(check, self.selected(full + ['modules/unknown.ts']))
 
+    def test_trust_inspection_runs_whole_new_files_and_original_trust_regressions(self):
+        rows = self.selected(list(catalog.ASSET_PUBLIC_READS_SCOPE), ('control-plane', 'headless-asset-metadata-unit'))
+        self.assertTrue(set(catalog.ASSET_TRUST_READ_TESTS[:2]).issubset(rows['headless-asset-metadata-unit']['argv']))
+        self.assertTrue(set(catalog.ASSET_TRUST_READ_TESTS[2:]).issubset(rows['headless-asset-public-reads-unit']['argv']))
+        self.assertTrue(set(catalog.ASSET_TRUST_READ_TESTS).issubset(rows['headless-asset-public-reads-types']['argv']))
+        for path in ('modules/application/use-cases/asset-package/tests/asset-package-lifecycle.unit.test.ts',
+                     'modules/application/services/asset-implementation/tests/asset-implementation-resolver.service.unit.test.ts',
+                     'modules/application/use-cases/asset-studio/tests/asset-studio-workflow.unit.test.ts',
+                     'modules/contracts/asset-implementation/tests/asset-implementation-contracts.unit.test.ts'):
+            self.assertIn(path, rows['headless-asset-public-reads-unit']['argv'])
+        self.assertIn('modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+                      rows['headless-asset-public-reads-types']['argv'])
+        # The SDK host fixture is CommonJS. Only production MCP modules belong
+        # in the NodeNext lane; keep existing CJS host imports in their own lane.
+        for path in catalog.ASSET_PUBLIC_READS_CODE[10:] + catalog.ASSET_TRUST_READ_TESTS:
+            self.assertNotIn(path, rows['headless-asset-public-mcp-types']['argv'])
+        self.assertTrue(all(path.endswith('.mts') for path in catalog.ASSET_PUBLIC_READS_CODE[7:10]))
+
 
 if __name__ == '__main__':
     unittest.main()
