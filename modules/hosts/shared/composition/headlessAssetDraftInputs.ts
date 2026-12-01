@@ -1,3 +1,4 @@
+import {PrepareHeadlessAssetDraftTransitionUseCase} from "../../../application/use-cases/asset/headless-asset-draft-transition.use-case";
 import {types} from "node:util";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {createLocalAssetDefinitionRepositoryAdapter} from "../../../adapters/persistence/asset";
@@ -12,7 +13,7 @@ import {PrepareHeadlessAssetDraftChangeUseCase} from "../../../application/use-c
 import {copyHeadlessAssetPlanningData as copy} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {readHeadlessAssetDraftInputs, readHeadlessPreparedAssetDraftChange, type HeadlessAssetDraftReadRequest} from "../../../contracts/headless";
+import {readHeadlessAssetDraftInputs, readHeadlessPreparedAssetDraftChange, readHeadlessPreparedAssetDraftTransition, type HeadlessAssetDraftReadRequest} from "../../../contracts/headless";
 
 /** Read existing metadata and verified original bases only. No Foundation
  * installer, dependency startup, write workflow or new approval owner opens. */
@@ -28,6 +29,7 @@ export function composeHeadlessAssetDraftInputs(options: {readonly documents: St
     implementations = createStructuredAssetImplementationRepository(partition), backingResources = createStructuredAssetImplementationBackingResourceRepository(partition);
   const targets = new AssetDerivedCustomizationTargetCatalogService({workspaceAccess: options.workspaceAccess, definitions, implementations, backingResources, artifacts: options.artifacts});
   return new ReadHeadlessAssetDraftInputsUseCase({organizationId: options.organizationId, workspaceAccess: options.workspaceAccess, studio, customizations, targets,
+    prepareTransition: new PrepareHeadlessAssetDraftTransitionUseCase({organizationId: options.organizationId, workspaceAccess: options.workspaceAccess, studio, customizations, targets, definitions}),
     prepareChange: new PrepareHeadlessAssetDraftChangeUseCase({organizationId: options.organizationId, workspaceAccess: options.workspaceAccess, studio, customizations, targets, definitions})});
 }
 export function readHeadlessAssetDraftInputsResult(value: unknown, request: HeadlessAssetDraftReadRequest) {
@@ -42,6 +44,7 @@ export function readHeadlessAssetDraftInputsResult(value: unknown, request: Head
     if (row.ok !== true || Object.keys(row).length !== 3 || row.operation !== request.operation) return unavailable;
     return request.operation === "assets.draft-inputs"
       ? {ok: true, operation: request.operation, value: readHeadlessAssetDraftInputs(row.value, request)} as const
+      : request.operation === "assets.prepare-draft-transition" ? {ok: true, operation: request.operation, value: readHeadlessPreparedAssetDraftTransition(row.value, request)} as const
       : {ok: true, operation: request.operation, value: readHeadlessPreparedAssetDraftChange(row.value, request)} as const;
   } catch {return unavailable;}
 }

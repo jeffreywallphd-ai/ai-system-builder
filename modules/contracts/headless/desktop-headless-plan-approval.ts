@@ -110,10 +110,10 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
       // A separately enabled asset owner supplies this exact metadata-only
       // effect. Keep every older family's allowed fields unchanged below.
       if (step && typeof step === "object" && !Array.isArray(step) &&
-          ["assets.change-plan", "assets.change-draft"].includes(Object.getOwnPropertyDescriptor(step, "operation")?.value)) {
+          ["assets.change-plan", "assets.change-draft", "assets.transition-draft"].includes(Object.getOwnPropertyDescriptor(step, "operation")?.value)) {
         const asset = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls",
           "requiredScopes", "executionReadiness"]);
-        if (asset.effect !== (asset.operation === "assets.change-draft" ? "custom-asset-draft-write" : "saved-asset-plan-write") || asset.externalProviderCalls !== 0 || asset.modelCalls !== 0 ||
+        if (asset.effect !== (asset.operation === "assets.transition-draft" ? "custom-asset-transition" : asset.operation === "assets.change-draft" ? "custom-asset-draft-write" : "saved-asset-plan-write") || asset.externalProviderCalls !== 0 || asset.modelCalls !== 0 ||
             asset.executionReadiness !== "not-checked" ||
             JSON.stringify(asset.requiredScopes) !== JSON.stringify(["workspace:read", "asset:read", "asset:write"]))
           throw new Error("Invalid asset plan approval.");

@@ -1,9 +1,10 @@
+import type {PrepareHeadlessAssetDraftTransitionUseCase} from "./headless-asset-draft-transition.use-case";
 import {createHash} from "node:crypto";
 import {types} from "node:util";
 import {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";
 import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
 import {isDesktopHeadlessClientId, headlessAssetDraftChangeTarget, readHeadlessAssetDraftReadRequest, readHeadlessAssetDraftInputs,
-  readHeadlessPreparedAssetDraftChange, HEADLESS_ASSET_DRAFT_INPUT_LIMIT, type HeadlessAssetDraftInputsRequest} from "../../../contracts/headless";
+  readHeadlessPreparedAssetDraftChange, readHeadlessPreparedAssetDraftTransition, headlessAssetDraftTransitionTarget, HEADLESS_ASSET_DRAFT_INPUT_LIMIT, type HeadlessAssetDraftInputsRequest} from "../../../contracts/headless";
 import {normalizeAssetStudioAssetDraftRecord, type AssetStudioAssetDraftRecord} from "../../../contracts/asset-studio";
 import {normalizeAssetDerivedCustomizationDraftRecord, type AssetDerivedCustomizationDraftRecord} from "../../../contracts/asset-authoring";
 import type {WorkspaceAssetAccessPort} from "../../ports/asset/workspace-asset-access.port";
@@ -46,7 +47,8 @@ export class ReadHeadlessAssetDraftInputsUseCase {
     readonly studio: Pick<AssetStudioAssetDraftRepositoryPort, "list" | "read">;
     readonly customizations: Pick<AssetDerivedCustomizationRepositoryPort, "list" | "read">;
     readonly targets: Pick<AssetDerivedCustomizationTargetCatalogService, "list">;
-    readonly prepareChange: Pick<PrepareHeadlessAssetDraftChangeUseCase, "execute">}) {}
+    readonly prepareChange: Pick<PrepareHeadlessAssetDraftChangeUseCase, "execute">;
+    readonly prepareTransition?: Pick<PrepareHeadlessAssetDraftTransitionUseCase, "execute">}) {}
   async execute(raw: unknown, authority: Authority) {
     let current = () => false;
     try {
@@ -68,6 +70,7 @@ export class ReadHeadlessAssetDraftInputsUseCase {
         studioList = method<AssetStudioAssetDraftRepositoryPort["list"]>(this.d.studio, "list"), studioRead = method<AssetStudioAssetDraftRepositoryPort["read"]>(this.d.studio, "read"),
         derivedList = method<AssetDerivedCustomizationRepositoryPort["list"]>(this.d.customizations, "list"), derivedRead = method<AssetDerivedCustomizationRepositoryPort["read"]>(this.d.customizations, "read"),
         targets = method<AssetDerivedCustomizationTargetCatalogService["list"]>(this.d.targets, "list"), prepare = method<PrepareHeadlessAssetDraftChangeUseCase["execute"]>(this.d.prepareChange, "execute");
+      const transition = method<PrepareHeadlessAssetDraftTransitionUseCase["execute"]>(this.d.prepareTransition, "execute");
       if (!fence || !policy || !access || !studioList || !studioRead || !derivedList || !derivedRead || !targets || !prepare) return unavailable;
       const same = () => {
         if (types.isProxy(authority) || types.isProxy(context)) return false;
@@ -82,12 +85,28 @@ export class ReadHeadlessAssetDraftInputsUseCase {
       const allowed = async () => {
         try {
           if (!current() || await policy() !== true || !current()) return false;
-          const scopes = request.operation === "assets.prepare-draft-change" ? ["asset:read", "asset:write"] as const : ["asset:read"] as const;
+          const scopes = request.operation !== "assets.draft-inputs" ? ["asset:read", "asset:write"] as const : ["asset:read"] as const;
           for (const scope of scopes) if (await access(workspaceId, `headless:${request.operation}`, scope) !== undefined || !current()) return false;
           return await policy() === true && current();
         } catch {return false;}
       };
       if (!await allowed() || !current()) return forbidden;
+      if (request.operation === "assets.prepare-draft-transition") {
+        if (!transition) return unavailable;
+        const raw = await transition({...request, operation: "assets.transition-draft"}, authority);
+        if (!current()) return forbidden; const prepared = copy(raw) as typeof raw;
+        if (!prepared.ok) {
+          if (!await allowed() || !current()) return forbidden;
+          return prepared.code === "headless.not-found" || prepared.code === "headless.stale" || prepared.code === "headless.forbidden" ? {ok: false, code: prepared.code} as const : unavailable;
+        }
+        const value = readHeadlessPreparedAssetDraftTransition({workspaceId, target: headlessAssetDraftTransitionTarget(prepared.prepared.request),
+          proposal: {operation: "assets.transition-draft", idempotencyKey: request.input.idempotencyKey,
+            change: prepared.prepared.request.input.change, sourceFingerprint: prepared.prepared.sourceFingerprint},
+          requiredScopes: ["workspace:read", "asset:read", "asset:write"], approval: "required", reviewValidation: "not-checked",
+          effects: "none", executionReadiness: "not-checked"}, request);
+        freeze(value); if (!await allowed() || !current()) return forbidden;
+        return {ok: true, operation: request.operation, value} as const;
+      }
       if (request.operation === "assets.prepare-draft-change") {
         const raw = await prepare({...request, operation: "assets.change-draft"}, authority);
         if (!current()) return forbidden; const prepared = copy(raw) as typeof raw;

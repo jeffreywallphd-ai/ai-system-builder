@@ -210,7 +210,7 @@ export function composeManagedAgentReads(options: {
           ...(identity.purpose === "plan-review" && options.getDatasetTaskStatus ? ["data.dataset-task-status"] as const : []),
           ...(identity.purpose === "plan-review" && options.getDatasetTaskReview ? ["data.dataset-task-review"] as const : [])]}};
     }
-    if (operation !== "assets.draft-inputs" && operation !== "assets.prepare-draft-change" && operation !== "assets.plan-inputs" && operation !== "assets.prepare-plan-change" && operation !== HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION && operation !== "assets.list" && operation !== "assets.read" && operation !== "models.preview-training-inputs" && operation !== "workflows.list" && operation !== "workflows.prepare" && operation !== "conversation-tasks.read" && operation !== "models.review-training" && operation !== "models.training-task" && operation !== "models.task" && operation !== "models.review-download" && operation !== "models.preview-source" && operation !== "models.inventory" && operation !== "models.record" && operation !== "context.preview-query" && operation !== "context.preview-rebuild" && operation !== "context.saved" && operation !== "context.task" && operation !== "context.models" && operation !== "context.preview-generation" && operation !== "templates.list" && operation !== "systems.read" && operation !== "plan.capabilities" &&
+    if (operation !== "assets.draft-inputs" && operation !== "assets.prepare-draft-change" && operation !== "assets.prepare-draft-transition" && operation !== "assets.plan-inputs" && operation !== "assets.prepare-plan-change" && operation !== HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION && operation !== "assets.list" && operation !== "assets.read" && operation !== "models.preview-training-inputs" && operation !== "workflows.list" && operation !== "workflows.prepare" && operation !== "conversation-tasks.read" && operation !== "models.review-training" && operation !== "models.training-task" && operation !== "models.task" && operation !== "models.review-download" && operation !== "models.preview-source" && operation !== "models.inventory" && operation !== "models.record" && operation !== "context.preview-query" && operation !== "context.preview-rebuild" && operation !== "context.saved" && operation !== "context.task" && operation !== "context.models" && operation !== "context.preview-generation" && operation !== "templates.list" && operation !== "systems.read" && operation !== "plan.capabilities" &&
         operation !== "data.ingestion-status" && operation !== "data.dataset-versions" && operation !== "data.compare-dataset-versions" &&
         operation !== "data.preview-dataset-preparation" && operation !== "data.dataset-task-status" && operation !== "data.dataset-task-review")
       return {ok: false, code: "headless.unsupported-operation"};
@@ -220,7 +220,7 @@ export function composeManagedAgentReads(options: {
     if (input.hostIncarnationId !== options.hostIncarnationId) return {ok: false, code: "headless.host-changed"};
     const authorized = async (workspaceId: WorkspaceId,
       requestedOperation: HeadlessReadRequest["operation"] | HeadlessSystemManagementRequest["operation"] = operation,
-      requiresEdit = operation === "assets.prepare-plan-change" || operation === "assets.prepare-draft-change", queryModel = false) => {
+      requiresEdit = operation === "assets.prepare-plan-change" || (operation === "assets.prepare-draft-change" || operation === "assets.prepare-draft-transition"), queryModel = false) => {
       if (!current()) return false;
       const workspace = await options.workspaces.readWorkspace(workspaceId);
       if (!current() || workspace?.workspaceId !== workspaceId || workspace.organizationId !== identity.organizationId || workspace.status !== "active")
@@ -348,8 +348,8 @@ export function composeManagedAgentReads(options: {
         const value = readVerifiedHeadlessModelSourcePreview(result.value, capturedRequest.input);
         return value ? {ok: true, operation, value} : unavailable;
       }
-      if (operation === "assets.draft-inputs" || operation === "assets.prepare-draft-change") {
-        if ((capturedRequest.operation !== "assets.draft-inputs" && capturedRequest.operation !== "assets.prepare-draft-change") || capturedRequest.operation !== operation) return unavailable;
+      if (operation === "assets.draft-inputs" || (operation === "assets.prepare-draft-change" || operation === "assets.prepare-draft-transition")) {
+        if ((capturedRequest.operation !== "assets.draft-inputs" && capturedRequest.operation !== "assets.prepare-draft-change" && capturedRequest.operation !== "assets.prepare-draft-transition") || capturedRequest.operation !== operation) return unavailable;
         if (identity.purpose !== "plan-review" || !isDesktopHeadlessClientId(identity.registeredClientId) || !trainingContext) return denied;
         if (!getAssetDraftInputs) return {ok: false, code: "headless.unsupported-operation"};
         let live = true;

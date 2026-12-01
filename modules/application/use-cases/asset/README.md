@@ -244,3 +244,13 @@ Only caller intent and finite target/source references leave the compiler.
 snapshot and publishes nothing. The original consent/effect owner must reprepare
 inside its transaction and verify source before any separately approved change.
 User Library promotion and executable admission retain their own original owners.
+
+### Public readonly transition preparation
+
+The original draft-input reader also offers `assets.prepare-draft-transition`
+through the same scoped metadata facade. It captures the original transition
+compiler before policy waits, requires Asset read/write permission and returns
+a normalized exact proposal/source tag. Result parsing correlates action,
+identity, revision, nonce, workspace and any supplied tag. It exposes no saved
+semantic/source/overlay content. Preparation remains effect-free, approval
+required, semantic validation and execution not checked.

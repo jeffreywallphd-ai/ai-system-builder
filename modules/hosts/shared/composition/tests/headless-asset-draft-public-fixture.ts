@@ -11,7 +11,7 @@ import {createStructuredOrganizationRepositories} from "../../../../adapters/per
 import {createLocalWorkspaceRepository} from "../../../../adapters/persistence/workspace";
 import {createTenantPlacementConfig} from "../../../../contracts/config";
 import {HEADLESS_CONTRACT_VERSION as version, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal,
-  readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepResult, type HeadlessAssetDraftChange, type HeadlessPlanStepRequest,
+  readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepResult, type HeadlessAssetDraftChange, type HeadlessAssetDraftTransition, type HeadlessPlanStepRequest,
   type HeadlessPlanReviewDecisionChoice} from "../../../../contracts/headless";
 import {WorkspaceAssetAccessService} from "../../../../application/services/asset/workspace-asset-access.service";
 import {composeDesktopWorkspaceAuthorization} from "../../../desktop/composition/composeDesktopWorkspaceAuthorization";
@@ -26,8 +26,8 @@ import {createStructuredAssetDerivedCustomizationRepository} from "../../../../a
 
 const rawHost = "a19268c1-5938-4fb0-a61f-9c38c9824d64"; assert.ok(isHeadlessHostIncarnationId(rawHost));
 export const hostIncarnationId = rawHost, workspaceId = draftWorkspaceId, at = "2026-11-30T00:00:00.000Z";
-export const capabilities = {allowLocalFileSave: false, allowAssetDraftChanges: true} as const;
-export async function assetDraftPublicFixture(t: TestContext, kind: "Desktop" | "Managed", enabled = true) {
+export const capabilities = {allowLocalFileSave: false, allowAssetDraftChanges: true, allowAssetDraftTransitions: true} as const;
+export async function assetDraftPublicFixture(t: TestContext, kind: "Desktop" | "Managed", enabled = true, transitionsEnabled = false) {
   // Exercise original Root/business owners against SQLite, with a controlled
   // stable-publication port for unit tests. Actual Managed PostgreSQL locking
   // and host qualification remain the separate application journey.
@@ -69,7 +69,7 @@ export async function assetDraftPublicFixture(t: TestContext, kind: "Desktop" | 
   const authorization = composeDesktopWorkspaceAuthorization({documents: platform, localIdentity: identity});
   const access = new WorkspaceAssetAccessService({workspaceRepository: workspaces, workspaceAuthorization: authorization});
   const inputs = composeHeadlessAssetDraftInputs({documents: platform, organizationId: identity.organizationId, definitionScope, rootDirectory, workspaceAccess: access, artifacts: seed.artifacts});
-  const base = {hostIncarnationId, platform, rootDirectory, workspaces, authorization, allowAssetDraftChanges: enabled, assetDraftArtifacts: seed.artifacts, assetDraftDefinitionScope: definitionScope};
+  const base = {hostIncarnationId, platform, rootDirectory, workspaces, authorization, allowAssetDraftChanges: enabled, allowAssetDraftTransitions: transitionsEnabled, assetDraftArtifacts: seed.artifacts, assetDraftDefinitionScope: definitionScope};
   const desktop = composeDesktopHeadlessPlanReview({...base, identity, isOpen: () => state.live});
   const placement = createTenantPlacementConfig({mode: "dedicated", organizationId: identity.organizationId});
   const managed = composeManagedHeadlessPlanReview({...base, contexts, placement});
@@ -82,13 +82,14 @@ export async function assetDraftPublicFixture(t: TestContext, kind: "Desktop" | 
   const browser = composeManagedHeadlessPlanApprovals({...base, planClientId: registeredClientId, contexts, placement});
   const document = {hostIncarnationId, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()};
 
-  async function propose(changes: readonly HeadlessAssetDraftChange[]) {
+  async function propose(changes: readonly (HeadlessAssetDraftChange | HeadlessAssetDraftTransition)[]) {
     const steps = [];
     for (const change of changes) {
-      const prepared = await inputs.execute({version, operation: "assets.prepare-draft-change", input: {hostIncarnationId, workspaceId,
+      const transition = change.kind === "review-studio" || change.kind === "publish-studio" || change.kind === "review-derived" || change.kind === "publish-derived";
+      const prepared = await inputs.execute({version, operation: transition ? "assets.prepare-draft-transition" : "assets.prepare-draft-change", input: {hostIncarnationId, workspaceId,
         idempotencyKey: randomUUID(), change}}, {hostIncarnationId, context: {organizationId: identity.organizationId, principalId: identity.principalId, workspaceId}, clientId: registeredClientId,
         isCurrent: current, stillAllowed: async () => current()});
-      assert.ok(prepared.ok && prepared.operation === "assets.prepare-draft-change", JSON.stringify(prepared)); steps.push(prepared.value.proposal);
+      assert.ok(prepared.ok && (prepared.operation === "assets.prepare-draft-change" || prepared.operation === "assets.prepare-draft-transition"), JSON.stringify(prepared)); steps.push(prepared.value.proposal);
     }
     const proposal = {hostIncarnationId, workspaceId, steps};
     const parsed = parseHeadlessBuildPlanProposal(proposal, hostIncarnationId, capabilities); assert.ok(parsed.ok);
@@ -111,10 +112,11 @@ export async function assetDraftPublicFixture(t: TestContext, kind: "Desktop" | 
       assert.ok(view.ok && typeof view.value === "object" && view.value && "viewId" in view.value, JSON.stringify(view));
       return browser({operation: "decide", document, decision: {selection, viewId: String(view.value.viewId), expectedRevision: observed.value.revision, decision}}, identity, current, current, channel);
     }
-    async function run(step = 1) {
-      const observed = await status(); assert.ok(observed.ok, JSON.stringify(observed));
+    async function run(step = 1, knownRevision?: number) {
+      let revision = knownRevision;
+      if (revision === undefined) {const observed = await status(); assert.ok(observed.ok, JSON.stringify(observed)); revision = observed.value.revision;}
       const request: HeadlessPlanStepRequest = {version, operation: "plan.run-step", input: {hostIncarnationId, workspaceId,
-        fingerprint, approvalRevision: observed.value.revision, step}};
+        fingerprint, approvalRevision: revision, step}};
       const reply = kind === "Desktop" ? await desktop.runStep?.(request, grant, async () => grant) : await managed.runStep?.(request, registration, current);
       return reply ? {result: readHeadlessPlanStepResult(reply.result, request.input, capabilities), publishIfCurrent: reply.publishIfCurrent} : undefined;
     }

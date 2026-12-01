@@ -329,8 +329,9 @@ Poll only its accepted task or original plan step. Uncertain reservations cannot
 be adopted or restarted. Replies contain state, counts and a required-review
 fingerprint, never source contents, paths, prompts or embeddings. Separate
 Context save, queries/rebuilds and presentation are not granted.
-The generated SDK catalog has 42 distinct tools across modes, with 29 Desktop
-and 22 Managed plan-review tools; each mode stays within the existing 32 limit.
+The generated SDK catalog has 47 distinct tools across modes, with 32 Desktop
+and 25 Managed plan-review tools. Task-control modes stay within the existing
+34-tool discovery bound.
 
 Version 8 separately enables `context.save-result`. Preview verifies the exact
 accepted task review; the host also binds the reviewed name before approval.
@@ -516,3 +517,17 @@ Studio edits replace complete semantics; derived edits replace complete patches.
 Original files and overlays remain intact. Save grants no review, publication,
 trust or model/runtime operation. Synthetic SDK evidence is not whole-host or
 PostgreSQL/RLS qualification.
+
+### Original custom asset review and definition publication
+
+The existing `aisb_asset_metadata` tool adds `prepare-draft-transition` with the
+four original Studio/derived review and publication actions. Existing plan tools
+use an additive v18 preview; no new arbitrary-operation tool or approval ledger
+is added. Review creates the original immutable snapshot. Publication requires
+an actually reviewed source and its own fresh exact consent. The host must enable
+the independent transition capability with original ports.
+
+Both original approval modes/channels and finite result/source codecs apply to
+Desktop loopback and Managed routes. Old capabilities cannot enable transitions.
+Definition publication grants no executable trust, activation or User Library
+promotion. Install the complete skill and regenerated reference together.

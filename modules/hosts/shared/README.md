@@ -33,3 +33,9 @@ Studio/derived/base metadata and passive four-intent preparation with explicit
 tenant/definition placement and original artifact/access ports. It opens no
 installer or saved-step owner. Public save remains behind the independent draft
 capability, exact original consent and current source/permission fences.
+
+The shared draft metadata facade prepares exact original review/publication
+requests without effects or saved content. Its transition consent/effect adapter
+retains the original plan ledger and commands. Separate capability configuration,
+exact source, current permission and original lifetime checks remain mandatory;
+definition publication is not executable admission or library promotion.

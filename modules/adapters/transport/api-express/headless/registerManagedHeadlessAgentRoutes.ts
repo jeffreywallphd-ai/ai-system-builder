@@ -1,4 +1,4 @@
-import {isHeadlessAssetDraftInputOperation, readHeadlessAssetDraftInputs, readHeadlessPreparedAssetDraftChange} from "../../../../contracts/headless";
+import {isHeadlessAssetDraftInputOperation, readHeadlessAssetDraftInputs, readHeadlessPreparedAssetDraftChange, readHeadlessPreparedAssetDraftTransition} from "../../../../contracts/headless";
 import {readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellationResult,
   type HeadlessTrainingCancellationRequest, type HeadlessTrainingCancellationResult,
   readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult} from "../../../../contracts/headless";
@@ -61,7 +61,7 @@ const readFailures: ReadonlySet<string> = new Set([
   "headless.forbidden", "headless.unavailable", "headless.not-found", "headless.result-too-large", "headless.stale",
   "headless.source-not-ready",
 ]);
-type AssetReadRequest = Extract<HeadlessReadRequest, {operation: "assets.list" | "assets.read" | "assets.preview-composition" | "assets.plan-inputs" | "assets.prepare-plan-change" | "assets.draft-inputs" | "assets.prepare-draft-change"}>;
+type AssetReadRequest = Extract<HeadlessReadRequest, {operation: "assets.list" | "assets.read" | "assets.preview-composition" | "assets.plan-inputs" | "assets.prepare-plan-change" | "assets.draft-inputs" | "assets.prepare-draft-change" | "assets.prepare-draft-transition"}>;
 function isAssetReadRequest(request: HeadlessReadRequest): request is AssetReadRequest {
   return isHeadlessAssetReadOperation(request.operation) || isHeadlessAssetDraftInputOperation(request.operation) || isHeadlessAssetPlanInputOperation(request.operation) ||
     request.operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION;
@@ -92,6 +92,7 @@ function readAssetResult(raw: unknown, request: AssetReadRequest): HeadlessReadR
       return value ? {ok: true, operation: request.operation, value} : unavailable;
     }
     if (request.operation === "assets.draft-inputs") return {ok: true, operation: request.operation, value: readHeadlessAssetDraftInputs(row.value, request)};
+    if (request.operation === "assets.prepare-draft-transition") return {ok: true, operation: request.operation, value: readHeadlessPreparedAssetDraftTransition(row.value, request)};
     if (request.operation === "assets.prepare-draft-change") return {ok: true, operation: request.operation, value: readHeadlessPreparedAssetDraftChange(row.value, request)};
     if (request.operation === "assets.plan-inputs") return {ok: true, operation: request.operation,
       value: readHeadlessAssetPlanInputs(row.value, request)};
@@ -130,6 +131,7 @@ export type ManagedAgentRouteHandlers<Agent> = {
   readonly allowModelReferenceSave?: boolean;
   readonly allowAssetPlanChanges?: boolean;
     readonly allowAssetDraftChanges?: boolean;
+    readonly allowAssetDraftTransitions?: boolean;
   readonly allowModelTraining?: boolean;
   readonly allowModelTrainingSave?: boolean;
   readonly trainingTaskControl?: (input: HeadlessTrainingCancellationRequest, agent: Agent,
@@ -267,7 +269,7 @@ async function respond<Agent>(
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true,
+          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
     if (!handlers.planReview) return failure(response, 404, "headless.unavailable");
@@ -318,7 +320,7 @@ async function respond<Agent>(
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true,
+          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
     const sent = await outcome.publishIfCurrent?.(() => {

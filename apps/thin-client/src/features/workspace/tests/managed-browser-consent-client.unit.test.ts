@@ -69,3 +69,27 @@ for (const chat of [false, true]) test(`Managed custom draft ${chat ? "chat" : "
     expect(options).toMatchObject({credentials: "same-origin", mode: "same-origin", redirect: "error", cache: "no-store"});
   }
 });
+
+for (const chat of [false, true]) test(`Managed custom asset transitions ${chat ? "chat" : "popup"} uses exact v18 consent`, async () => {
+  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, workspaceId = createWorkspaceId("workspace.draft-browser");
+  const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId, steps: [{operation: "assets.transition-draft",
+    idempotencyKey: randomUUID(), sourceFingerprint: "sha256:" + "a".repeat(64), change: {kind: "review-derived",
+      customizationId: "customization.report", expectedRevision: 2}}]}, hostIncarnationId,
+    {allowLocalFileSave: false, allowAssetDraftTransitions: true});
+  if (!parsed.ok) throw Error("Invalid synthetic draft consent.");
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
+  const selection = {workspaceId, registeredClientId: randomUUID(), fingerprint};
+  const state = {fingerprint, revision: 1, stepCount: 1, expiresAt: Date.now() + 60_000, status: "pending" as const, approvedSteps: 0};
+  const view = {selection, viewId: randomUUID(), preview: parsed.preview, state};
+  const tampered = structuredClone(view); Object.assign(tampered.preview.steps[0]!.input, {sourceFingerprint: "sha256:" + "b".repeat(64)});
+  const transport = vi.fn<typeof fetch>();
+  for (const body of [tampered, view]) transport.mockResolvedValueOnce(Response.json(body));
+  const client = createManagedBrowserConsentClient("org.synthetic", transport);
+  const tab = {target: {hostIncarnationId, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()}, proof: "a".repeat(43)};
+  expect(await client.openPlanApproval(tab, selection, new AbortController().signal, chat)).toBeUndefined();
+  expect(await client.openPlanApproval(tab, selection, new AbortController().signal, chat)).toEqual(view);
+  for (const [route, options] of transport.mock.calls) {
+    expect(route).toBe(chat ? MANAGED_BROWSER_PLAN_CHAT_PATH : MANAGED_BROWSER_PLAN_APPROVAL_PATH);
+    expect(options).toMatchObject({credentials: "same-origin", mode: "same-origin", redirect: "error", cache: "no-store"});
+  }
+});

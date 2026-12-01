@@ -212,3 +212,33 @@ review. It grants no publication, code trust, license rights, model call or
 execution readiness. These later actions need separate supported operations and
 approval. Controlled feature checks do not qualify actual applications or final
 roadmap acceptance. Install this guide and generated reference from one revision.
+
+## Review and publish a saved custom asset
+
+Use `prepare-draft-transition` only when the host advertises
+`assets.prepare-draft-transition`. Select the returned exact saved ID and revision.
+The four closed actions are `review-studio`, `review-derived`, `publish-studio`
+and `publish-derived`. Keep the fresh retry key and exact source fingerprint.
+
+Review checks the original saved definition and creates its immutable review
+copy. Preparation does not validate the definition: `reviewValidation` remains
+`not-checked`. Request and obtain original plan approval before review. Read the
+confirmed result's saved revision, snapshot identity and review digest. A failed
+or uncertain review is not a successful review.
+
+Publication requires an actually reviewed record, fresh preparation and separate
+exact approval. Do not guess the next revision or source tag in a static plan.
+Use the existing preview, approval, status and run-approved-step tools. The
+user can approve the whole plan or each change in the app popup or authenticated
+chat. A v18 transition preview preserves the older plan encodings. Draft Save
+permission cannot enable review/publication. Do not combine changes to the same
+draft in one static plan. Preserve original keys when reconciling uncertain replies.
+
+Publication publishes only the asset definition from its exact review copy.
+It grants no executable admission, code trust, installation, activation, model
+call or User Library promotion. These actions retain their separate original
+owners and approvals; unsupported operations have no shell or HTTP fallback.
+Confirmed replay returns the original finite result under current authorization.
+Source files and overlays stay private and intact. Controlled feature evidence
+does not qualify actual host journeys or the parent roadmap. Install this guide,
+`SKILL.md` and generated `mcp-tools.json` from the same repository revision.

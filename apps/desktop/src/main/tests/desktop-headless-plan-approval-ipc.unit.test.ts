@@ -131,3 +131,37 @@ for (const chat of [false, true]) test(`custom draft consent crosses actual main
   preview = {...plan.preview, steps: []}; assert.equal(await open(), undefined);
   usable = false; assert.equal(await open(), undefined);
 });
+
+for (const chat of [false, true]) test(`custom asset review/publication crosses actual main/preload and browser ${chat ? "chat" : "popup"} codecs`, async () => {
+  const changes = [
+    {kind: "review-studio", draftId: "studio.review", expectedRevision: 1},
+    {kind: "publish-studio", draftId: "studio.publish", expectedRevision: 2},
+    {kind: "review-derived", customizationId: "customization.review", expectedRevision: 1},
+    {kind: "publish-derived", customizationId: "customization.publish", expectedRevision: 2},
+  ];
+  const plan = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId, steps: changes.map(change => ({operation: "assets.transition-draft",
+    idempotencyKey: randomUUID(), change, sourceFingerprint: "sha256:" + "a".repeat(64)}))}, hostIncarnationId,
+    {allowLocalFileSave: false, allowAssetDraftTransitions: true}); assert.ok(plan.ok);
+  const fingerprint = createHash("sha256").update(JSON.stringify(plan.preview)).digest("hex");
+  const selection = {workspaceId, registeredClientId: randomUUID(), fingerprint};
+  const state = {fingerprint, revision: 1, stepCount: 4, expiresAt: Date.now() + 60_000, status: "pending" as const, approvedSteps: 0};
+  let preview = plan.preview, usable = true;
+  const channels: string[] = [], handlers = new Map<string, (event: unknown, payload: any) => any>();
+  const service = {async open(actual: unknown, caller: any) {
+    assert.deepEqual(actual, selection); assert.equal(caller.isCurrent(), true); channels.push(caller.channel);
+    return {ok: true, snapshot: {preview, state}, publishIfCurrent: async (publish: () => boolean) => publish()};
+  }};
+  registerDesktopHeadlessPlanApprovalIpc({ipcMain: {handle(channel, listener) {handlers.set(channel, listener as any);}},
+    getApprovals: () => service as never, resolveWindow: () => usable ? {key: service, isUsable: () => usable} : undefined});
+  const api = createDesktopPreloadApi({ipcRenderer: {async invoke(channel, payload) {
+    const handler = handlers.get(channel); assert.ok(handler); return handler({}, payload);
+  }}});
+  const open = () => chat ? api.openHeadlessPlanChat(selection) : api.openHeadlessPlanApproval(selection);
+  const view = await open(); assert.ok(view); assert.deepEqual(view.preview, plan.preview);
+  assert.deepEqual(channels, [chat ? "authenticated-chat" : "app-popup"]);
+  const tab = {target: {hostIncarnationId, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()}, proof: "a".repeat(43)};
+  const browser = createManagedBrowserConsentClient("org.synthetic", async () => Response.json(view));
+  assert.deepEqual(await browser.openPlanApproval(tab, selection, new AbortController().signal, chat), view);
+  preview = {...plan.preview, steps: []}; assert.equal(await open(), undefined);
+  usable = false; assert.equal(await open(), undefined);
+});

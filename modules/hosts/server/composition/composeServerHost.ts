@@ -688,6 +688,7 @@ export interface ServerHostComposition {
       readonly allowModelTraining?: true; readonly allowModelTrainingSave?: true;
       readonly allowAssetPlanChanges?: boolean;
       readonly allowAssetDraftChanges?: boolean;
+      readonly allowAssetDraftTransitions?: boolean;
     };
   } | undefined;
   closeRuntimeDatabases: () => Promise<void>;
@@ -1810,7 +1811,7 @@ export function composeServerHost(
           ? ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) : undefined;
         const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
-            allowAssetPlanChanges: true, allowAssetDraftChanges: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
+            allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
             placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
             enableFilePreview: Boolean(ingestionTasks && options.managedHeadlessAgent.browserObservationAuthorizer),
             finalizeApprovedLocalFile: localFileSave, finalizeApprovedProviderFile: providerFileSave,
@@ -1968,7 +1969,7 @@ export function composeServerHost(
             allowContextResultSave: Boolean(managedDocuments.publishWithStableReads),
             allowContextQuery: Boolean(managedDocuments.publishWithStableReads),
             allowAssetPlanChanges: originalPlanReview?.allowAssetPlanChanges === true,
-            allowAssetDraftChanges: originalPlanReview?.allowAssetDraftChanges === true,
+            allowAssetDraftChanges: originalPlanReview?.allowAssetDraftChanges === true, allowAssetDraftTransitions: originalPlanReview?.allowAssetDraftTransitions === true,
             allowModelDownloadReview: options.managedHeadlessAgent.modelSourceRead === true,
             allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
             ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,

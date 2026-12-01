@@ -28,12 +28,12 @@ class HeadlessAssetDraftPublicRoutingTests(unittest.TestCase):
                      'headless-asset-plan-public-unit', 'headless-asset-plan-public-browser-client',
                      'headless-asset-plan-public-consumers', 'headless-asset-plan-public-thin-types',
                      'headless-asset-plan-public-thin-build', 'headless-asset-draft-change-unit',
-                     'headless-asset-draft-change-types'):
+                     'headless-asset-draft-change-types', 'headless-asset-draft-transition-unit', 'headless-asset-draft-transition-types'):
             self.assertIn(name, rows)
-        self.assertEqual(rows['headless-asset-draft-public-unit']['argv'][-5:], list(catalog.ASSET_DRAFT_PUBLIC_TESTS))
+        self.assertEqual(rows['headless-asset-draft-public-unit']['argv'][-len(catalog.ASSET_DRAFT_PUBLIC_TESTS):], list(catalog.ASSET_DRAFT_PUBLIC_TESTS))
         self.assertEqual(rows['headless-asset-draft-change-unit']['argv'][-len(catalog.ASSET_DRAFT_CHANGE_TESTS):],
                          list(catalog.ASSET_DRAFT_CHANGE_TESTS))
-        for name in ('headless_asset_draft_public', 'headless_asset_draft_change', 'headless_asset_plan_public',
+        for name in ('headless_asset_draft_public', 'headless_asset_draft_transition', 'headless_asset_draft_change', 'headless_asset_plan_public',
                      'headless_asset_plan_inputs', 'headless_asset_plan_execution', 'contract_family_compatibility',
                      'supporting_work', 'focused'):
             self.assertIn('test_control_plane_' + name + '.', rows['control-plane']['argv'])

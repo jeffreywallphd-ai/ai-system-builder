@@ -188,10 +188,12 @@ Use conservative wording in prompts and reviews:
   and source/code trust keep their own controls. See the canonical authoring
   architecture and Headless threat model before composing this component.
 
-Private Headless review/publication effects reuse the original Studio/derived
-commands and publication owner in one supplied owned transaction. Separate
-exact intent/source, current policy and original review snapshot are required.
-Metadata/receipt/shared quota commit together; uncertain immutable bytes remain
-preserved. Confirmed finite snapshot/definition references grant no implementation
-release, trust, library promotion or execution. Public consent and host evidence
-remain separate. See the canonical authoring architecture and Headless threat model.
+Private Headless review/publication reuses original Studio/derived commands and publication in one supplied owned transaction.
+Separate exact intent/source, current policy and original review snapshot are required. Metadata/receipt/shared quota commit together.
+Preserve uncertain immutable bytes. Finite snapshot/definition references grant no implementation release, trust, library promotion or execution.
+Public consent and host evidence remain separate. See the canonical authoring architecture and Headless threat model.
+
+Public `assets.prepare-draft-transition` returns effect-free exact review/publication proposals through original plan tools and popup/chat consent.
+Additive v18 uses an independent gate requiring original artifacts and explicit placement. Publication requires actual review and fresh exact approval.
+Old wrappers and default flags refuse transitions. Metadata/receipt/quota remain atomic. Finite results grant no executable or User Library authority.
+Actual host evidence remains separate. See the canonical authoring architecture and Headless threat model.

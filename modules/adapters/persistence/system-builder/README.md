@@ -342,3 +342,18 @@ definition and review snapshot identities/digest, with execution not checked.
 This component registers no public operation or approval capability. The owning
 public consent integration, User Library promotion and host qualification remain
 separate. A published definition is not an implementation release or code trust.
+
+### Public transition consent remains separate
+
+An additive v18 preview carries `assets.transition-draft`. The independent
+transition gate requires the qualified original owner for new proposals; stored
+read/decision gates remain separate and default off. Proposal validation repeats
+current original source checks inside the existing ledger transaction. Static
+same-target saves/transitions refuse; publication requires an actual reviewed
+record and a fresh exact proposal.
+
+Only `prepareStructuredHeadlessPlanStepWithAssetDraftTransitions` accepts this
+owner. Every older wrapper strips it and refuses a transition-containing plan
+as a whole. Original order/revision/deadline and current actor/client/host/
+organization/workspace authorization govern fresh changes and replay. The
+public finite result has no executable or User Library authority.

@@ -603,3 +603,17 @@ test("portable custom-draft guidance requires full semantics, original consent a
     assert.ok(guide.toLowerCase().includes(value.toLowerCase()), "Missing custom draft constraint: " + value);
   assert.ok(skill.includes("prepare-draft-change"));
 });
+
+test("portable asset transitions require original review and separate exact definition publication consent", () => {
+  const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8").replace(/\s+/g, " ");
+  const guide = readFileSync("skills/control-ai-system-builder/references/assets.md", "utf8").replace(/\s+/g, " ");
+  for (const text of ["prepare-draft-transition", "separate exact consent", "Library promotion"]) assert.ok(skill.includes(text), text);
+  for (const text of ["assets.prepare-draft-transition", "review-studio", "review-derived", "publish-studio", "publish-derived",
+    "actually reviewed record", "fresh preparation and separate", "not-checked", "v18", "same draft", "original finite result",
+    "no executable admission", "same repository revision"]) assert.ok(guide.includes(text), text);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  const metadata = reference.tools.find((row: {name: string}) => row.name === "aisb_asset_metadata");
+  const preview = reference.tools.find((row: {name: string}) => row.name === "aisb_preview_build_plan");
+  assert.ok(metadata && JSON.stringify(metadata.inputSchema).includes("prepare-draft-transition"));
+  assert.ok(preview && JSON.stringify(preview.inputSchema).includes("assets.transition-draft"));
+});

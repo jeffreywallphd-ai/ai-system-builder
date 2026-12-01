@@ -42,6 +42,8 @@ test("accepts only the declared finite read inputs and returns a detached reques
     "assets.prepare-plan-change": {...scope, idempotencyKey: "2bf65111-160a-4ab6-93f2-d7f4c8c83277",
       change: {kind: "create", name: "Synthetic plan"}},
     "assets.draft-inputs": {...scope, selection: {kind: "studio-drafts", limit: 2}},
+    "assets.prepare-draft-transition": {...scope, idempotencyKey: "2bf65111-160a-4ab6-93f2-d7f4c8c83277",
+      change: {kind: "review-studio", draftId: "studio.synthetic", expectedRevision: 1}},
     "assets.prepare-draft-change": {...scope, idempotencyKey: "2bf65111-160a-4ab6-93f2-d7f4c8c83277",
       change: {kind: "create-studio", definitionRef: {kind: "asset-definition-version", id: "example.draft", version: "1.0.0"},
         semanticDefinition: {assetType: "tool", assetFamily: "behavioral", displayName: "Synthetic draft", description: "Prepare a report"}}},
