@@ -17,8 +17,12 @@ class TrainingOutputRetirementRoutingTests(unittest.TestCase):
     target="modules/adapters/runtime/python/worker/tests/test_original_training_output_retirement.py"
     native="modules/adapters/runtime/python/worker/native/windows_original_worker_launch.py"
 
-    def selected(self, paths, required=("architecture",), root=None):
-        return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
+    def selected(self, paths, required=("architecture",), root=None, *, policy_integrity=False):
+        if policy_integrity:
+            return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
+        # Isolate policy hashing only; real support walks and commands remain.
+        with patch.object(catalog, "policy_digest", return_value="b"*64):
+            return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
 
     def support(self):
         return set(catalog.TRAINING_OUTPUT_RETIREMENT_SCOPE + catalog.TRAINING_OUTPUT_RETIREMENT_OWNER_SCOPE
@@ -121,7 +125,7 @@ class TrainingOutputRetirementRoutingTests(unittest.TestCase):
                 for as_directory in (False,True):
                     if as_directory:target.mkdir()
                     if as_directory and Path(name).parent.as_posix() in ("dev-tools/helpers/control_plane","dev-tools/helpers/tests"):
-                        with self.assertRaises(OSError):self.selected(scope,("control-plane",),root=root)
+                        with self.assertRaises(OSError):self.selected(scope,("control-plane",),root=root,policy_integrity=True)
                     else:self.assertEqual(self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"],default)
                     if as_directory:target.rmdir()
                 target.write_text("# Presence only.\n")
@@ -134,7 +138,7 @@ class TrainingOutputRetirementRoutingTests(unittest.TestCase):
                         target.mkdir()
                     if as_directory and Path(name).parent.as_posix() in ('dev-tools/helpers/control_plane', 'dev-tools/helpers/tests'):
                         with self.assertRaises(OSError):
-                            self.selected(scope, ('architecture',), root=root)
+                            self.selected(scope, ('architecture',), root=root, policy_integrity=True)
                     else:
                         self.assertEqual(self.selected(scope, ('architecture',), root=root)['control-plane']['argv'], default)
                     if as_directory:

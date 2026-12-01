@@ -16,8 +16,12 @@ class OriginalTrainingFilesRoutingTests(unittest.TestCase):
     check="headless-original-training-files-unit"
     target="modules/adapters/runtime/python/worker/tests/test_original_training_files.py"
 
-    def selected(self,paths,required=("architecture",),root=None):
-        return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
+    def selected(self,paths,required=("architecture",),root=None, *, policy_integrity=False):
+        if policy_integrity:
+            return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
+        # Isolate policy hashing only; real support walks and commands remain.
+        with patch.object(catalog, "policy_digest", return_value="b"*64):
+            return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
 
     def support(self):
         return set(catalog.ORIGINAL_TRAINING_FILES_SCOPE + catalog.ORIGINAL_TRAINING_FILES_OWNER_SCOPE
@@ -121,7 +125,7 @@ class OriginalTrainingFilesRoutingTests(unittest.TestCase):
                 for directory in (False,True):
                     if directory:target.mkdir()
                     if directory and Path(name).parent.as_posix() in ("dev-tools/helpers/control_plane","dev-tools/helpers/tests"):
-                        with self.assertRaises(OSError):self.selected(scope,("control-plane",),root=root)
+                        with self.assertRaises(OSError):self.selected(scope,("control-plane",),root=root,policy_integrity=True)
                     else:self.assertEqual(self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"],default)
                     if directory:target.rmdir()
                 target.write_text("# Presence only.\n")
@@ -134,7 +138,7 @@ class OriginalTrainingFilesRoutingTests(unittest.TestCase):
                         target.mkdir()
                     if directory and Path(name).parent.as_posix() in ('dev-tools/helpers/control_plane', 'dev-tools/helpers/tests'):
                         with self.assertRaises(OSError):
-                            self.selected(scope, ('architecture', self.check), root=root)
+                            self.selected(scope, ('architecture', self.check), root=root, policy_integrity=True)
                     else:
                         self.assertEqual(self.selected(scope, ('architecture', self.check), root=root)['control-plane']['argv'], default)
                     if directory:

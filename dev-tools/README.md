@@ -63,7 +63,12 @@ its own interpreter, with at most two modules together. POSIX retains the
 original sequential full/metrics commands and 600/300-second inner limits.
 One memory-heavy fixture may overlap one ordinary module. Shared-output writers
 wait until both lanes finish, and two memory-heavy fixtures never overlap.
-The real-repository presentation module uses the memory lane. The unchanged
+After synchronous codec-buffer retirement, the complete 19-case presentation
+fixture measured 87.93 MiB peak working set and 78.36 MiB peak committed memory.
+Its named overlap regression keeps it in the ordinary lane, preserving all
+heavy/exclusive/shared-writer guards and bounds. Its existing priority entry
+starts this long ordinary fixture early, rather than leaving it at the tail.
+The unchanged
 90-second inert runtime profile runs alone after both lanes finish. Local token
 selection releases its short mutation lock before independently bounded polling;
 fresh one-byte lock initialization occurs only after exclusion is acquired.
@@ -76,6 +81,10 @@ Work results stop at the earlier execution deadline. The orphan watchdog uses
 the absolute end of the same total allowance, so the original owner can use its
 existing cleanup reserve before that fuse retires a worker. The reserve cannot
 admit late test results or extend the total limit.
+Routing-selection unit matrices can isolate only the unrelated policy-digest
+dependency. They retain real support-file admission and original commands.
+Malformed policy-source cases use the real hasher; source-mutation/restoration
+and Work/receipt integrity tests remain unmocked.
 Fresh private temporary folders
 and UTF-8 decoding prevent interpreter and locale state from leaking between
 modules. The fixed `--profile scoped-metrics` retains all eight metrics modules

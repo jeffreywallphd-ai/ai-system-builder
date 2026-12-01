@@ -8714,7 +8714,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and any(check["id"] == "headless-asset-plan-public-unit" for check in selected)):
         # Original whole consent/IPC/client/Root/route consumers run above.
         # No Model worker, runtime attempt or parent qualification is selected.
-        selected = [check for check in selected if check["id"] not in ASSET_PUBLIC_READS_REDUNDANT or check["id"] in explicit_required]
+        selected = [check for check in selected if check["id"] not in ("focused-tests", *ASSET_PUBLIC_READS_REDUNDANT) or check["id"] in explicit_required]
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",

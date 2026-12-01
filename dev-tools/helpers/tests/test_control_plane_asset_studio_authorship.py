@@ -24,13 +24,22 @@ class StudioAuthorshipRoutingTests(unittest.TestCase):
             self.assertFalse(any(value in ('test:all', 'test:ai', 'test:standardande2e') for value in row['argv']))
 
     def test_shared_producer_edits_keep_both_origin_commands_without_ownership_credit(self):
+        generic = next(row for row in catalog.definitions(ROOT) if row['id'] == 'control-plane')
         for path in catalog.STUDIO_AUTHORSHIP_CODE + catalog.STUDIO_AUTHORSHIP_TESTS[:2]:
             rows = self.selected([path])
             for name in ('asset-studio-authorship-unit', 'asset-studio-authorship-types'):
                 self.assertIn(name, rows, path)
                 self.assertEqual(catalog.PUBLISHED_FORM_CHECKS[name]['sources'], (catalog.STUDIO_AUTHORSHIP_ROUTING,))
             self.assertIn('focused-tests', rows, path)
-            self.assertNotIn('test_control_plane_asset_studio_authorship.', rows['control-plane']['argv'])
+            # Shared product edits need related checks, not automatic ownership
+            # of an unchanged controller. An explicit generic request stays whole.
+            if 'control-plane' in rows:
+                self.assertNotIn('test_control_plane_asset_studio_authorship.', rows['control-plane']['argv'])
+            explicit = self.selected([path], ('control-plane',))
+            self.assertIn('focused-tests', explicit, path)
+            self.assertNotIn('test_control_plane_asset_studio_authorship.', explicit['control-plane']['argv'])
+            self.assertEqual(explicit['control-plane']['argv'], generic['argv'], path)
+            self.assertEqual(explicit['control-plane']['timeout'], generic['timeout'], path)
 
     def test_unknown_partial_explicit_and_every_missing_support_keep_fallback(self):
         full = list(catalog.STUDIO_AUTHORSHIP_SCOPE)

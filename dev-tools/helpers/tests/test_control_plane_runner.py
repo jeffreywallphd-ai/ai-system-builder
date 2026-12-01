@@ -275,7 +275,10 @@ class Cases(unittest.TestCase):
 
     def test_process_lifecycle_module_runs_after_both_busy_lanes(self):
         self.assertIn('test_control_plane_headless_training_runtime',runner.EXCLUSIVE_PROCESS_MODULES)
-        self.assertIn('test_control_plane_user_presentation',runner.MEMORY_MODULES)
+        self.assertNotIn('test_control_plane_user_presentation',runner.MEMORY_MODULES)
+        self.assertNotIn('test_control_plane_user_presentation',runner.EXCLUSIVE_PROCESS_MODULES)
+        self.assertNotIn('test_control_plane_user_presentation',runner.SHARED_OUTPUT_MODULES)
+        self.assertIn('test_control_plane_user_presentation',runner.PRIORITY_MODULES)
         with tempfile.TemporaryDirectory(prefix="cr-") as directory:
             root=Path(directory)
             self.fixture(root,"test_control_plane_a","""import time,unittest
@@ -337,7 +340,7 @@ class Cases(unittest.TestCase):
   Path('second.started').write_text('ready')
   Path('second.done').write_text('done')
 """)
-            self.fixture(root,"test_control_plane_ordinary","""import time,unittest
+            self.fixture(root,"test_control_plane_user_presentation","""import time,unittest
 from pathlib import Path
 class Cases(unittest.TestCase):
  def test_overlap(self):
@@ -347,6 +350,12 @@ class Cases(unittest.TestCase):
   self.assertFalse(Path('heavy.done').exists())
   self.assertFalse(Path('second.started').exists())
   Path('ordinary.done').write_text('done')
+""")
+            self.fixture(root,"test_control_plane_a","""import unittest
+from pathlib import Path
+class Cases(unittest.TestCase):
+ def test_long_ordinary_ran_before_alphabetic_tail(self):
+  self.assertTrue(Path('ordinary.done').exists())
 """)
             self.fixture(root,"test_control_plane_headless_training_host_approval","""import unittest
 from pathlib import Path
@@ -358,7 +367,7 @@ class Cases(unittest.TestCase):
 """)
             result, _ = self.execute(root, seconds=20)
             self.assertEqual(result["status"], "passed", result)
-            self.assertEqual(result["collected"], 4)
+            self.assertEqual(result["collected"], 5)
 
     def test_assertion_failure_is_not_a_pass_and_other_modules_are_not_omitted(self):
         with tempfile.TemporaryDirectory(prefix="cr-") as directory:

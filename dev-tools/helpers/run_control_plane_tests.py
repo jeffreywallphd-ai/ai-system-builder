@@ -48,6 +48,9 @@ PRIORITY_MODULES = (
     "test_control_plane_headless_training_runtime",
     "test_control_plane_model_training_worker",
     "test_control_plane_headless_training_host_approval",
+    # This measured ordinary fixture is long. Start it early to avoid leaving
+    # one slow projection after the other lane has drained.
+    "test_control_plane_user_presentation",
 )
 # This module actually emits server/dist and incremental compiler state. Other
 # controller modules currently execute only units or --noEmit types. Keep it
@@ -59,9 +62,10 @@ SHARED_OUTPUT_MODULES = frozenset(("test_control_plane_headless_training_host_ap
 EXCLUSIVE_PROCESS_MODULES = frozenset((
     "test_control_plane_headless_training_runtime", "test_control_plane_runner",
 ))
-# Existing inert worker fixtures and real-repository projections hold large
-# Python graphs. Only
-# one may run at a time, alongside at most one ordinary conflict-free module.
+# Existing inert worker fixtures hold large Python graphs. Only one may run at
+# a time, alongside at most one ordinary conflict-free module. The presentation
+# module is ordinary after synchronous codec-buffer retirement; its complete
+# 19-case measurement peaked below 89 MiB working set and 79 MiB committed.
 MEMORY_MODULES = frozenset((
     "test_control_plane_model_training_worker",
     "test_control_plane_protected_training_workflow",
@@ -70,7 +74,6 @@ MEMORY_MODULES = frozenset((
     "test_control_plane_training_output_channel",
     "test_control_plane_training_output_delivery",
     "test_control_plane_training_output_retirement",
-    "test_control_plane_user_presentation",
 ))
 MODULE_NAME = re.compile(r"test_control_plane[A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z")
 FAILURE_CODES = ("AssertionError", "MemoryError", "FileNotFoundError", "PermissionError",

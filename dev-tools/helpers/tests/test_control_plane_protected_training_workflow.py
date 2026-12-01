@@ -16,8 +16,30 @@ class ProtectedTrainingWorkflowRoutingTests(unittest.TestCase):
     check="headless-protected-training-workflow-unit"
     target="modules/adapters/runtime/python/worker/tests/test_protected_training_workflow.py"
 
-    def selected(self, paths, required=("architecture",), root=None):
-        return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
+    def selected(self, paths, required=("architecture",), root=None, *, policy_integrity=False):
+        if policy_integrity:
+            return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
+        # Selection units keep real support walks; unrelated full policy hashing
+        # has separate mutation/receipt tests. Source-fault cases opt out below.
+        with patch.object(catalog, "policy_digest", return_value="b"*64):
+            return {row["id"]:row for row in catalog.plan(root or self.root,list(paths),list(required),"a"*64)["selected"]}
+
+    def test_selection_isolation_restores_fresh_policy_hashing_and_source_faults(self):
+        actual_hasher = catalog.policy_digest
+        with tempfile.TemporaryDirectory(prefix="pwp-") as directory:
+            root = Path(directory)
+            source = root/"dev-tools/helpers/control_plane/policy_probe.py"
+            source.parent.mkdir(parents=True)
+            source.write_text("# First policy source.\n")
+            before = catalog.plan(root, [], ["architecture"], "a"*64)["catalog_digest"]
+            self.selected([self.target], root=root)
+            self.assertIs(catalog.policy_digest, actual_hasher)
+            source.write_text("# Changed policy source.\n")
+            after = catalog.plan(root, [], ["architecture"], "a"*64)["catalog_digest"]
+            self.assertNotEqual(before, after)
+            source.unlink(); source.mkdir()
+            with self.assertRaises(OSError):
+                catalog.plan(root, [], ["architecture"], "a"*64)
 
     def support(self):
         return set(catalog.PROTECTED_TRAINING_WORKFLOW_SCOPE + catalog.PROTECTED_TRAINING_WORKFLOW_OWNER_SCOPE
@@ -123,7 +145,7 @@ class ProtectedTrainingWorkflowRoutingTests(unittest.TestCase):
                 for as_directory in (False,True):
                     if as_directory:target.mkdir()
                     if as_directory and Path(name).parent.as_posix() in ("dev-tools/helpers/control_plane","dev-tools/helpers/tests"):
-                        with self.assertRaises(OSError):self.selected(scope,("control-plane",),root=root)
+                        with self.assertRaises(OSError):self.selected(scope,("control-plane",),root=root,policy_integrity=True)
                     else:self.assertEqual(self.selected(scope,("control-plane",),root=root)["control-plane"]["argv"],default)
                     if as_directory:target.rmdir()
                 target.write_text("# Presence only.\n")
@@ -136,7 +158,7 @@ class ProtectedTrainingWorkflowRoutingTests(unittest.TestCase):
                         target.mkdir()
                     if as_directory and Path(name).parent.as_posix() in ('dev-tools/helpers/control_plane', 'dev-tools/helpers/tests'):
                         with self.assertRaises(OSError):
-                            self.selected(scope, ('architecture', self.check), root=root)
+                            self.selected(scope, ('architecture', self.check), root=root, policy_integrity=True)
                     else:
                         self.assertEqual(self.selected(scope, ('architecture', self.check), root=root)['control-plane']['argv'], default)
                     if as_directory:

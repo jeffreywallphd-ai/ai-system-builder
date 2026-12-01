@@ -26,7 +26,16 @@ two high-memory fixtures never overlap. Keep other builds in that checkout
 separate; new shared-output writers and high-memory fixtures must enter their
 fixed scheduling registries. The unchanged inert runtime profile and lifecycle
 self-test module run only after both lanes finish; the runtime profile retains
-its 90-second nested bound. Real-repository presentation uses the memory lane.
+its 90-second nested bound. After synchronous codec-buffer retirement, the
+complete 19-case presentation fixture measured 87.93 MiB peak working set and
+78.36 MiB peak committed memory. It uses the ordinary lane; the exact named
+overlap regression preserves the one-heavy/one-ordinary scheduling guards.
+It starts early in the existing priority order so that this long ordinary
+fixture does not leave the second lane idle at the end.
+Routing-selection unit matrices isolate only the unrelated policy-digest
+dependency. Real support-file checks and original commands remain intact.
+Malformed policy-source cases use the real hasher. Fresh source-mutation,
+restoration and Work/receipt integrity tests keep production hashing unmocked.
 The lifecycle interrupt fixture replaces a local clock binding without
 changing the enclosing worker watchdog. Its timeout fixture joins the original
 background runner before cleanup and retains unconfirmed fresh storage. All

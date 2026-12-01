@@ -11,7 +11,10 @@ from control_plane import catalog
 
 class HeadlessAssetPlanPublicRoutingTests(unittest.TestCase):
     def selected(self, paths, required=('architecture',)):
-        return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
+        # Route selection keeps all real support walks; policy mutation and
+        # receipt invalidation have their own unmocked integration coverage.
+        with patch.object(catalog, 'policy_digest', return_value='b' * 64):
+            return {row['id']: row for row in catalog.plan(ROOT, paths, list(required), 'a' * 64)['selected']}
 
     def test_closed_scope_executes_whole_consent_clients_routes_and_original_root_consumers(self):
         rows = self.selected(list(catalog.ASSET_PLAN_PUBLIC_SCOPE))
@@ -59,6 +62,7 @@ class HeadlessAssetPlanPublicRoutingTests(unittest.TestCase):
         for paths, required in ((full + ['modules/unknown.ts'], ('control-plane',)), (full, ('control-plane', 'focused-tests')),
                                 ([catalog.ASSET_PLAN_PUBLIC_CODE[0]], ('control-plane',))):
             self.assertNotIn('test_control_plane_headless_asset_plan_public.', self.selected(paths, required)['control-plane']['argv'])
+        self.assertIn('focused-tests', self.selected(full, ('focused-tests',)))
         original = catalog._automatic_files_available
         for missing in catalog.ASSET_PLAN_PUBLIC_REQUIRED:
             with patch.object(catalog, '_automatic_files_available', side_effect=lambda root, check:
