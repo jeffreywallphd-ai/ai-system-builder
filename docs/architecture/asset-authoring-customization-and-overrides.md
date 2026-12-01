@@ -618,6 +618,22 @@ does not commit independently. Uncertain immutable bytes remain preserved.
 Finite output contains exact target/revision, definition reference, saved
 lifecycle and review snapshot identity/digest. It excludes source/overlay bytes,
 artifact locators and actor identity. Definition publication grants no executable
-implementation release, trust or activation. This private component opens no
-public operation; original public consent, library promotion and host
-qualification remain distinct obligations.
+implementation release, trust or activation. Public Roots compose this component
+through the independent transition capability and original plan consent. Library
+promotion and actual host qualification retain distinct original obligations.
+
+### Public original transition consent
+
+`assets.prepare-draft-transition` returns closed exact review/publication
+proposals without effects or private saved content. An independent default-off
+capability requires original artifacts and trusted definition placement. Existing
+plan tools, ledger and popup/chat channels support whole-plan or each-change
+consent. Additive v18 preserves older encodings. Static conflicting writes to
+one draft refuse. Publication requires a real saved review and fresh exact approval.
+
+Configured Roots use the original transition step owner; older wrappers discard
+it and refuse the whole transition plan. Preserve current source, original policy,
+actor/client/host/organization/workspace identity, order, revision, deadline,
+quota, replay and output lifetime. Finite results expose saved lifecycle and
+review snapshot metadata. Definition publication grants no executable release,
+trust, activation or User Library promotion. Actual host journeys stay separate.

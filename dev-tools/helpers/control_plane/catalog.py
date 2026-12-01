@@ -2471,7 +2471,19 @@ ASSET_DRAFT_PUBLIC_SCOPE = (
     'dev-tools/helpers/tests/test_control_plane_headless_asset_plan_public.py',
     'dev-tools/helpers/tests/test_control_plane_asset_studio_authorship.py',
 )
+ASSET_DRAFT_PUBLIC_SCOPE = tuple(dict.fromkeys(ASSET_DRAFT_PUBLIC_SCOPE + (
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
+    'modules/contracts/headless/tests/headless-asset-draft-transition-public-wire.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-public-owners.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-transition-public.unit.test.ts',
+    'modules/ui/shared/headless/tests/HeadlessAssetDraftTransitionApproval.interaction.ui.test.tsx',
+    'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+)))
 ASSET_DRAFT_PUBLIC_TESTS = (
+    'modules/contracts/headless/tests/headless-asset-draft-transition-public-wire.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-public-owners.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-transition-public.unit.test.ts',
+    'modules/ui/shared/headless/tests/HeadlessAssetDraftTransitionApproval.interaction.ui.test.tsx',
     'modules/contracts/headless/tests/headless-asset-draft-public-wire.unit.test.ts',
     'modules/application/use-cases/asset/tests/headless-asset-draft-inputs.unit.test.ts',
     'modules/hosts/shared/composition/tests/headless-asset-draft-public-owners.unit.test.ts',
@@ -2480,6 +2492,11 @@ ASSET_DRAFT_PUBLIC_TESTS = (
 )
 ASSET_DRAFT_PUBLIC_ROUTING = 'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_public.py'
 ASSET_DRAFT_PUBLIC_COVERAGE = (
+    'modules/contracts/headless/tests/headless-asset-draft-transition-public-wire.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-asset-draft-transition-public-owners.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-transition-public.unit.test.ts',
+    'modules/ui/shared/headless/tests/HeadlessAssetDraftTransitionApproval.interaction.ui.test.tsx',
+    'modules/hosts/shared/composition/headlessAssetDraftTransitions.ts',
     'modules/contracts/headless/headless-asset-draft-inputs.ts',
     'modules/application/use-cases/asset/headless-asset-draft-inputs.use-case.ts',
     'modules/hosts/shared/composition/headlessAssetDraftInputs.ts',
@@ -2552,6 +2569,8 @@ ASSET_DRAFT_TRANSITION_COVERAGE = (
 )
 ASSET_DRAFT_TRANSITION_ROUTING = 'dev-tools/helpers/tests/test_control_plane_headless_asset_draft_transition.py'
 ASSET_DRAFT_TRANSITION_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_TRANSITION_SCOPE + ASSET_DRAFT_TRANSITION_EXECUTION_SCOPE + ASSET_DRAFT_CHANGE_REQUIRED + CONTRACT_FAMILY_COMPATIBILITY_REQUIRED))
+
+ASSET_DRAFT_PUBLIC_REQUIRED = tuple(dict.fromkeys(ASSET_DRAFT_PUBLIC_REQUIRED + ASSET_DRAFT_TRANSITION_REQUIRED))
 
 PUBLISHED_FORM_CHECKS = {
     "headless-asset-draft-transition-unit": {
@@ -7410,7 +7429,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             "headless-asset-draft-public-mcp-types", "headless-asset-draft-public-server-build",
             "headless-asset-plan-public-unit", "headless-asset-plan-public-browser-client", "headless-asset-plan-public-consumers",
             "headless-asset-plan-public-thin-types", "headless-asset-plan-public-thin-build",
-            "headless-asset-draft-change-unit", "headless-asset-draft-change-types"))
+            "headless-asset-draft-change-unit", "headless-asset-draft-change-types",
+            "headless-asset-draft-transition-unit", "headless-asset-draft-transition-types"))
     asset_draft_change_available = bool(set(paths).intersection(ASSET_DRAFT_CHANGE_COVERAGE)) and all(
         _automatic_files_available(root, {"automatic_required_files": ASSET_DRAFT_CHANGE_REQUIRED[index:index+16]})
         for index in range(0, len(ASSET_DRAFT_CHANGE_REQUIRED), 16))
@@ -8548,7 +8568,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
-                "-k", "test_control_plane_headless_asset_draft_public.", "-k", "test_control_plane_headless_asset_draft_change.",
+                "-k", "test_control_plane_headless_asset_draft_public.", "-k", "test_control_plane_headless_asset_draft_transition.", "-k", "test_control_plane_headless_asset_draft_change.",
                 "-k", "test_control_plane_headless_asset_plan_public.", "-k", "test_control_plane_headless_asset_plan_inputs.",
                 "-k", "test_control_plane_headless_asset_plan_execution.", "-k", "test_control_plane_contract_family_compatibility.",
                 "-k", "test_control_plane_supporting_work.", "-k", "test_control_plane_focused."]

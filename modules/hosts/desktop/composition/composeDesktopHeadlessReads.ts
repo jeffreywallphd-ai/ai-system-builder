@@ -166,7 +166,7 @@ export function composeDesktopHeadlessReads(dependencies: {
   };
 
   async function authorizedWorkspace(workspaceId: WorkspaceId,
-    operation: HeadlessReadOperation | HeadlessSystemManagementRequest["operation"], requiresEdit = operation === "assets.prepare-plan-change" || operation === "assets.prepare-draft-change", queryModel = false, assetModelRead = false) {
+    operation: HeadlessReadOperation | HeadlessSystemManagementRequest["operation"], requiresEdit = operation === "assets.prepare-plan-change" || (operation === "assets.prepare-draft-change" || operation === "assets.prepare-draft-transition"), queryModel = false, assetModelRead = false) {
     const workspace = await workspaceRepository.readWorkspace(workspaceId);
     if (workspace?.workspaceId !== workspaceId || workspace.status !== "active" ||
         workspace.organizationId !== identity.organizationId) return undefined;
@@ -432,12 +432,13 @@ export function composeDesktopHeadlessReads(dependencies: {
           return value ? {ok: true, operation, value} : unavailable;
         }
         case "assets.draft-inputs":
-        case "assets.prepare-draft-change": {
+        case "assets.prepare-draft-change":
+        case "assets.prepare-draft-transition": {
           if (!getAssetDraftInputs) return {ok: false, code: "headless.unsupported-operation"};
           let live = true;
           const currentAsset = () => (live = live && isOpen() && sameIdentity() && isHeadlessReadCurrent(modelFence));
           const allowed = async () => (live = currentAsset() && Boolean(await currentScopedGrant([workspaceId]) &&
-            await authorizedWorkspace(workspaceId, operation, operation === "assets.prepare-draft-change") && await currentScopedGrant([workspaceId])) && currentAsset());
+            await authorizedWorkspace(workspaceId, operation, (operation === "assets.prepare-draft-change" || operation === "assets.prepare-draft-transition")) && await currentScopedGrant([workspaceId])) && currentAsset());
           if (!await allowed() || !currentAsset()) return forbidden;
           const owner = await getAssetDraftInputs();
           const execute = captureHeadlessTrainingMethod<ReadHeadlessAssetDraftInputsUseCase["execute"]>(owner, "execute");

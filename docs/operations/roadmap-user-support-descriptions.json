@@ -4664,6 +4664,59 @@
           "It does not approve code execution or close the parent roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7323f8d69c2e66654f7c7fb33edf54c10e3e2df4c128f1226e6f76e8cda60f3b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent tested the internal preparation for asset review and publication.",
+          "The complete chat and application checks remain separate."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "700f45aebcb6d70c7367150832207c5aa1526371b3c3f3d6e16f257c4850c300",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent tested the original asset review and publication commands.",
+          "The complete chat and application checks remain separate."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d0f15d8ef3f29bd8682979ad60ea03a5774cb36f6c1b06ccd4bc69e31ebe5827",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This internal test does not approve a public action or close the roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "acbaed6e285266294e88770b98bf5234294389f15ae8c24edfc9d56134ece619",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "If file writes are uncertain, those files stay preserved.",
+          "The app does not claim that database rollback removed them."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bce3f1d85bb32ceba705ff1ea3809d5a758789b6c8311239c27a3cab0afc5121",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Publishing an asset definition does not approve running code or copy it to your library."
+        ]
+      }
     }
   ]
 }

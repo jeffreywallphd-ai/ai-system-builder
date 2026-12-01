@@ -5,6 +5,7 @@ import {HEADLESS_CONTRACT_VERSION as version, type HeadlessAssetDraftReadRequest
 import type {WorkspaceAssetAccessPort} from "../../../ports/asset/workspace-asset-access.port";
 import {ReadHeadlessAssetDraftInputsUseCase} from "../headless-asset-draft-inputs.use-case";
 import {draftFixture, host, workspaceId, organizationId, exact} from "./headless-asset-draft-fixture";
+import {PrepareHeadlessAssetDraftTransitionUseCase} from "../headless-asset-draft-transition.use-case";
 async function fixture() {
   const f = await draftFixture();
   const workspaceAccess: WorkspaceAssetAccessPort = f.workspaceAccess;
@@ -13,6 +14,27 @@ async function fixture() {
   const request = (selection: unknown) => ({version, operation: "assets.draft-inputs", input: {hostIncarnationId: host, workspaceId, selection}});
   return {...f, dependencies, owner, request, intent: f.request};
 }
+
+test("all four public transition preparations reuse original lifecycle/source without effects or private data", async () => {
+  for (const kind of ["review-studio", "review-derived", "publish-studio", "publish-derived"] as const) {
+    const f = await fixture(), studio = kind.endsWith("studio"), publishing = kind.startsWith("publish");
+    if (publishing) {
+      if (studio) assert.ok((await f.studioOwner.review({workspaceId, draftId: "studio.existing" as never, actorId: "synthetic-author", expectedRevision: 1})).ok);
+      else assert.equal((await f.derivedOwner.review({workspaceId, customizationId: "customization.existing" as never, actorId: "synthetic-author", expectedRevision: 1})).kind, "success");
+    }
+    const owner = new ReadHeadlessAssetDraftInputsUseCase({...f.dependencies, prepareTransition: new PrepareHeadlessAssetDraftTransitionUseCase({...f.dependencies, definitions: f.definitions})});
+    const request = {version, operation: "assets.prepare-draft-transition", input: {hostIncarnationId: host, workspaceId, idempotencyKey: "2bf65111-160a-4ab6-93f2-d7f4c8c83277",
+      change: studio ? {kind, draftId: "studio.existing", expectedRevision: publishing ? 2 : 1} : {kind, customizationId: "customization.existing", expectedRevision: publishing ? 2 : 1}}};
+    const before = JSON.stringify([await f.studio.read(workspaceId, "studio.existing" as never), await f.customizations.read(workspaceId, "customization.existing" as never)]);
+    const bytes = structuredClone([...f.bytes.values.entries()]);
+    const result = await owner.execute(request, f.authority); assert.ok(result.ok && result.operation === "assets.prepare-draft-transition", JSON.stringify(result));
+    assert.equal(result.value.reviewValidation, "not-checked"); assert.equal(result.value.approval, "required"); assert.equal(result.value.effects, "none");
+    assert.doesNotMatch(JSON.stringify(result), /Private|sourceArtifact|sourceOverlay|sourceSnapshot|semanticDefinition|semanticPatch|materializedBy|createdBy|trustLevel/);
+    assert.equal(JSON.stringify([await f.studio.read(workspaceId, "studio.existing" as never), await f.customizations.read(workspaceId, "customization.existing" as never)]), before);
+    assert.deepEqual([...f.bytes.values.entries()], bytes);
+    f.state.allowed = false; assert.deepEqual(await owner.execute(request, f.authority), {ok: false, code: "headless.forbidden"});
+  }
+});
 test("original Studio/derived/base metadata and preparation remain finite, private and without writes", async () => {
   const f = await fixture(), original = [...f.bytes.values].map(([key, bytes]) => [key, Buffer.from(bytes).toString("hex")]);
   for (const selection of [{kind: "studio-drafts"}, {kind: "derived-drafts"}, {kind: "bases"}, {kind: "studio-draft", draftId: "studio.existing"},

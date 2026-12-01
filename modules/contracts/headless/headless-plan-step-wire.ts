@@ -1,3 +1,4 @@
+import {readHeadlessAssetDraftTransitionReference, type HeadlessAssetDraftTransitionReference} from "./headless-asset-draft-transition";
 import {readHeadlessSavedAssetDraftReference, type HeadlessSavedAssetDraftReference} from "./headless-asset-draft-change";
 import { copyBoundedPassiveData, readStrictPassiveRecord } from "../shared";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
@@ -57,9 +58,10 @@ type SavedTrainingModelEffect = {readonly kind: "committed" | "replayed"; readon
 type SavedAssetPlanEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.change-plan";
   readonly reference: HeadlessSavedAssetPlanReference};
 type SavedAssetDraftEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.change-draft"; readonly reference: HeadlessSavedAssetDraftReference};
+type AssetDraftTransitionEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.transition-draft"; readonly reference: HeadlessAssetDraftTransitionReference};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -108,6 +110,12 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
         !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if (operation === "assets.transition-draft") {
+        if (options?.allowAssetDraftTransitions !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
+        const saved = readHeadlessAssetDraftTransitionReference(reference);
+        return saved.workspaceId === exact.workspaceId ? {ok: true, value: {kind, operation, fingerprint, step, approvalRevision,
+          expiresAt, reference: saved}} : unavailable;
+      }
       if (operation === "assets.change-draft") {
         if (options?.allowAssetDraftChanges !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
         const saved = readHeadlessSavedAssetDraftReference(reference);

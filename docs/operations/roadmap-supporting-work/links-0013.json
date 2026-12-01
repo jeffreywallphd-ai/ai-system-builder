@@ -272,6 +272,86 @@
         "This controlled feature evidence does not qualify actual packaged applications or PostgreSQL/RLS.",
         "Draft Save grants no asset review, publication, library promotion, executable trust, runtime or parent qualification."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-draft-transition-preparation-20261130-r1",
+      "work_criteria": [
+        "closed-review-publication-intents",
+        "original-source-bound-transition-preparation",
+        "passive-approval-required-boundary",
+        "focused-security-and-history"
+      ],
+      "receipt_digest": "c216e5236849bb6bf26670ca50e9c3d458c3c07df62109a3e49c7ad70fb98b5f",
+      "review_digest": "68056ab839155902c8f4aa5e530836ee4a30496ee8c2390713c1235ed9efb8ca",
+      "scope": "Exact private review/publication preparation binds original saved draft, review, definition and pinned-base metadata without effects.",
+      "limitations": [
+        "This private component grants no public approval or operation, actual application or parent qualification.",
+        "Immutable file writes are outside metadata rollback; uncertain files remain preserved.",
+        "Definition publication grants no executable admission, activation or User Library permission."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-draft-transition-preparation-20261130-r1",
+      "work_criteria": [
+        "closed-review-publication-intents",
+        "original-source-bound-transition-preparation",
+        "passive-approval-required-boundary",
+        "focused-security-and-history"
+      ],
+      "receipt_digest": "c216e5236849bb6bf26670ca50e9c3d458c3c07df62109a3e49c7ad70fb98b5f",
+      "review_digest": "68056ab839155902c8f4aa5e530836ee4a30496ee8c2390713c1235ed9efb8ca",
+      "scope": "Exact private review/publication preparation binds original saved draft, review, definition and pinned-base metadata without effects.",
+      "limitations": [
+        "This private component grants no public approval or operation, actual application or parent qualification.",
+        "Immutable file writes are outside metadata rollback; uncertain files remain preserved.",
+        "Definition publication grants no executable admission, activation or User Library permission."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-draft-transition-execution-20261130-r1",
+      "work_criteria": [
+        "finite-confirmed-transition-reference",
+        "original-owned-transition-effects",
+        "causal-atomic-transition-receipts",
+        "focused-security-and-history"
+      ],
+      "receipt_digest": "4aaf5b676641fd4ad11d99ea69c4727d0c1f197ae5dd6d0e41b76bcfdb6f4cef",
+      "review_digest": "1644f1d1b6fda62834f8e45f91e5b60d8a0a2795068c0b5a5bad2a6178646e41",
+      "scope": "Original Studio/derived review and immutable definition publication use one supplied owned transaction with exact source, current authorization, causal receipts and shared quota.",
+      "limitations": [
+        "This private component grants no public approval or operation, actual application or parent qualification.",
+        "Immutable file writes are outside metadata rollback; uncertain files remain preserved.",
+        "Definition publication grants no executable admission, activation or User Library permission."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-draft-transition-execution-20261130-r1",
+      "work_criteria": [
+        "finite-confirmed-transition-reference",
+        "original-owned-transition-effects",
+        "causal-atomic-transition-receipts",
+        "focused-security-and-history"
+      ],
+      "receipt_digest": "4aaf5b676641fd4ad11d99ea69c4727d0c1f197ae5dd6d0e41b76bcfdb6f4cef",
+      "review_digest": "1644f1d1b6fda62834f8e45f91e5b60d8a0a2795068c0b5a5bad2a6178646e41",
+      "scope": "Original Studio/derived review and immutable definition publication use one supplied owned transaction with exact source, current authorization, causal receipts and shared quota.",
+      "limitations": [
+        "This private component grants no public approval or operation, actual application or parent qualification.",
+        "Immutable file writes are outside metadata rollback; uncertain files remain preserved.",
+        "Definition publication grants no executable admission, activation or User Library permission."
+      ]
     }
   ]
 }

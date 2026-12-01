@@ -1,3 +1,6 @@
+import {captureHeadlessAssetDraftTransitionConfiguration, composeOwnedHeadlessAssetDraftTransitions, createOwnedAssetDraftTransitionReviewValidation,
+  runPreparedHeadlessAssetDraftTransition} from "../../shared/composition/headlessAssetDraftTransitions";
+import {prepareStructuredHeadlessPlanStepWithAssetDraftTransitions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import type {AssetImplementationArtifactPort} from "../../../application/ports/asset-implementation";
 import {captureHeadlessAssetDraftConfiguration, composeOwnedHeadlessAssetDraftChanges, createOwnedAssetDraftReviewValidation,
   runPreparedHeadlessAssetDraftChange} from "../../shared/composition/headlessAssetDraftChanges";
@@ -98,6 +101,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   /** Original asset metadata commands only; no build, runtime or publication. */
   readonly allowAssetPlanChanges?: boolean;
   readonly allowAssetDraftChanges?: boolean;
+  readonly allowAssetDraftTransitions?: boolean;
   readonly assetDraftArtifacts?: AssetImplementationArtifactPort;
   readonly assetDraftDefinitionScope?: "organization" | "platform";
   /** Private execution opt-in; public roots remain unconfigured until status/save qualify. */
@@ -120,8 +124,10 @@ export function composeDesktopHeadlessPlanReview(options: {
   const getModelTrainingInputs = captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getModelTrainingInputs");
   const allowAssetPlanChanges = options.allowAssetPlanChanges === true;
   const draftConfiguration = captureHeadlessAssetDraftConfiguration(options);
+  const transitionConfiguration = captureHeadlessAssetDraftTransitionConfiguration(options);
   const allowAssetDraftChanges = Boolean(draftConfiguration);
-  const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges || allowAssetDraftChanges;
+  const allowAssetDraftTransitions = Boolean(transitionConfiguration);
+  const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions;
   const identity = strictPlans ? Object.freeze(copyHeadlessTrainingPlanInput(configuredIdentity)) : configuredIdentity;
   const isOpen = strictPlans ? captureHeadlessTrainingMethod<() => boolean>(options, "isOpen") ?? (() => false) : configuredIsOpen;
   const getModelTrainingStart = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["resolveStart"]>(options, "getModelTrainingStart");
@@ -202,6 +208,20 @@ export function composeDesktopHeadlessPlanReview(options: {
     });
   }
 
+  function assetTransitionOwner(target: HeadlessPlanReviewTarget, current: () => boolean) {
+    if (!allowAssetDraftTransitions || !transitionConfiguration) return;
+    return composeOwnedHeadlessAssetDraftTransitions(rootDirectory, transitionConfiguration.artifacts, transitionConfiguration.definitionScope, async (owner, effect) => {
+      const {target: actual, request: selected} = effect;
+      if (!current() || actual.hostIncarnationId !== target.hostIncarnationId || actual.fingerprint !== target.fingerprint ||
+          actual.scope.organizationId !== target.scope.organizationId || actual.scope.principalId !== target.scope.principalId ||
+          actual.scope.registeredClientId !== target.scope.registeredClientId || actual.scope.workspaceId !== target.scope.workspaceId ||
+          selected.input.hostIncarnationId !== hostIncarnationId || selected.input.workspaceId !== target.scope.workspaceId) return false;
+      const repository = createLocalWorkspaceRepository({rootDirectory, documents: owner.forOrganization(identity.organizationId)});
+      return await authorize(repository, composeDesktopWorkspaceAuthorization({documents: owner, localIdentity: identity}),
+        target.scope.workspaceId, "plan.run-step") && current();
+    });
+  }
+
   /** Keep each original fresh-grant lifetime through later transaction/task
    * awaits. A replacement grant cannot revive this request after withdrawal. */
   function trainingGrantFence(clientId: string, workspaceId: WorkspaceId, lifetimeName: "isReadCurrent" | "isOperationCurrent") {
@@ -243,7 +263,7 @@ export function composeDesktopHeadlessPlanReview(options: {
       : {version: captured.version, operation: captured.operation, input: {...captured.input}};
     const { workspaceId, fingerprint, approvalRevision, step } = request.input;
     const { registeredClientId } = initial;
-    if ((!systems && !allowAssetPlanChanges && !allowAssetDraftChanges) || request.input.hostIncarnationId !== hostIncarnationId ||
+    if ((!systems && !allowAssetPlanChanges && !allowAssetDraftChanges && !allowAssetDraftTransitions) || request.input.hostIncarnationId !== hostIncarnationId ||
         !isDesktopHeadlessClientId(registeredClientId)) return { result: forbidden };
     const { organizationId, principalId } = identity;
     const scope = { organizationId, principalId, registeredClientId, workspaceId };
@@ -262,7 +282,7 @@ export function composeDesktopHeadlessPlanReview(options: {
       const fresh = await currentGrant();
       // Retain the first observation before the stored operation is selected.
       // Apply this extra fence only to training; preserve other family gates.
-      const retained = trainingTasks || allowAssetPlanChanges || allowAssetDraftChanges ? freshGrants.retain(fresh) : true;
+      const retained = trainingTasks || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions ? freshGrants.retain(fresh) : true;
       if (isTrainingStep || isAssetStep ? !retained : !admits(fresh, registeredClientId, workspaceId)) return false;
       return await authorize(workspaces, authorization, workspaceId, request.operation, savesFile, usesModel,
         modelPurpose ?? (isTrainingStep ? "training" : undefined), isTrainingStep) && isCurrent();
@@ -277,12 +297,13 @@ export function composeDesktopHeadlessPlanReview(options: {
       if (!await canUse()) return { result: forbidden };
       const assets = assetOwner({hostIncarnationId, fingerprint, scope}, isCurrent);
       const drafts = assetDraftOwner({hostIncarnationId, fingerprint, scope}, isCurrent);
-      const prepare = drafts ? prepareStructuredHeadlessPlanStepWithAssetDrafts : assets ? prepareStructuredHeadlessPlanStepWithAssetPlans : allowTrainingSave ? prepareStructuredHeadlessPlanStepWithTrainingSave : trainingTasks ? prepareStructuredHeadlessPlanStepWithTraining
+      const transitions = assetTransitionOwner({hostIncarnationId, fingerprint, scope}, isCurrent);
+      const prepare = transitions ? prepareStructuredHeadlessPlanStepWithAssetDraftTransitions : drafts ? prepareStructuredHeadlessPlanStepWithAssetDrafts : assets ? prepareStructuredHeadlessPlanStepWithAssetPlans : allowTrainingSave ? prepareStructuredHeadlessPlanStepWithTrainingSave : trainingTasks ? prepareStructuredHeadlessPlanStepWithTraining
         : getModelDownloadStart || peekModelReferenceSave ? prepareStructuredHeadlessPlanStepWithModels : prepareStructuredHeadlessPlanStep;
       const prepared = await prepare(platform, {
         target: { hostIncarnationId, fingerprint, scope }, approvalRevision, step, isCurrent,
       }, async (owner, _scope, approvedRequest) => {
-        if (approvedRequest?.operation === "assets.change-plan" || approvedRequest?.operation === "assets.change-draft") isAssetStep = true;
+        if (approvedRequest?.operation === "assets.change-plan" || approvedRequest?.operation === "assets.change-draft" || approvedRequest?.operation === "assets.transition-draft") isAssetStep = true;
         if (approvedRequest?.operation === "models.download" || approvedRequest?.operation === "models.save-download") isModelStep = true;
         if (approvedRequest?.operation === "models.train" || approvedRequest?.operation === "models.save-training") {isModelStep = true; isTrainingStep = true;}
         const repository = createLocalWorkspaceRepository({ rootDirectory, documents: owner.forOrganization(organizationId) });
@@ -318,8 +339,9 @@ export function composeDesktopHeadlessPlanReview(options: {
             async () => isCurrent() && await authorize(repository, policy, workspaceId, request.operation, false, true));
         } : undefined, Boolean(getModelDownloadStart), Boolean(peekModelReferenceSave), trainingTasks ? (owner, selected, taskScope) =>
           compileHeadlessTrainingStepMetadata({owner, rootDirectory, resourcePolicy: trainingResourcePolicy, placement: createTenantPlacementConfig({mode: "dedicated", organizationId}),
-            target: {hostIncarnationId, fingerprint, scope: taskScope}, request: selected, isCurrent}) : undefined, allowTrainingSave, assets, drafts);
+            target: {hostIncarnationId, fingerprint, scope: taskScope}, request: selected, isCurrent}) : undefined, allowTrainingSave, assets, drafts, transitions);
       if (!prepared || !await canUse() || !prepared.isCurrent() || question !== undefined && prepared.kind !== "context-query") return { result: forbidden };
+      if (prepared.kind === "asset-transition") return runPreparedHeadlessAssetDraftTransition({prepared, request, canUse});
       if (prepared.kind === "asset-draft") return runPreparedHeadlessAssetDraftChange({prepared, request, canUse});
       if (prepared.kind === "asset-plan") return runPreparedHeadlessAssetPlanChange({prepared, request, canUse});
       if (prepared.kind === "model-training-save") {
@@ -565,7 +587,8 @@ export function composeDesktopHeadlessPlanReview(options: {
     ...(options.getContextQueryOwner ? {allowContextQuery: true as const} : {}),
     ...(allowAssetPlanChanges ? {allowAssetPlanChanges: true as const} : {}),
     ...(allowAssetDraftChanges ? {allowAssetDraftChanges: true as const} : {}),
-    ...(systems || allowAssetPlanChanges || allowAssetDraftChanges ? { runStep } : {}),
+    ...(allowAssetDraftTransitions ? {allowAssetDraftTransitions: true as const} : {}),
+    ...(systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions ? { runStep } : {}),
     async execute(incoming, initialGrant, getCurrentGrant) {
       let request = incoming;
       if (strictPlans) {try {request = copyHeadlessTrainingPlanInput(incoming);} catch {return forbidden;}}
@@ -580,10 +603,10 @@ export function composeDesktopHeadlessPlanReview(options: {
       let readsModel = false, readsTraining = false, readsTrainingSave = false;
       const saveReadGrants = trainingGrantFence(registeredClientId, workspaceId, "isReadCurrent");
       const trainingCurrent = () => isHeadlessReadCurrent(originalGrantCurrent);
-      const isCurrent = () => admits(initialGrant, registeredClientId, workspaceId, allowAssetPlanChanges || allowAssetDraftChanges || preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave ? trainingCurrent : undefined) &&
+      const isCurrent = () => admits(initialGrant, registeredClientId, workspaceId, allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave ? trainingCurrent : undefined) &&
         (!(preparesModel || preparesModelSave || readsModel) || initialGrant.modelSourceRead === true && isHeadlessReadCurrent(readCurrent)) &&
         (!(preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave) || isHeadlessReadCurrent(readCurrent)) &&
-        (!(allowAssetPlanChanges || allowAssetDraftChanges || preparesTrainingSave || readsTrainingSave) || isHeadlessReadCurrent(readCurrent) && saveReadGrants.current());
+        (!(allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || preparesTrainingSave || readsTrainingSave) || isHeadlessReadCurrent(readCurrent) && saveReadGrants.current());
       const saveCurrent = () => isCurrent() && isHeadlessReadCurrent(readCurrent) && saveReadGrants.current();
       const savesFile = request.operation === "plan.submit" &&
         request.proposal.requests.some(step => step.operation === "data.save-local-source" || step.operation === "data.save-provider-source" ||
@@ -593,10 +616,10 @@ export function composeDesktopHeadlessPlanReview(options: {
       const canUse = async () => {
         if (!isCurrent()) return false;
         const grant = await getCurrentGrant();
-        if (allowTrainingSave || allowAssetPlanChanges || allowAssetDraftChanges) saveReadGrants.retain(grant);
+        if (allowTrainingSave || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions) saveReadGrants.retain(grant);
         const freshTrainingCurrent = strictPlans ? captureHeadlessTrainingMethod<() => boolean>(grant, "isCurrent") : undefined;
         return admits(grant, registeredClientId, workspaceId,
-          allowAssetPlanChanges || allowAssetDraftChanges || preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave ? () => isHeadlessReadCurrent(freshTrainingCurrent) : undefined) &&
+          allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave ? () => isHeadlessReadCurrent(freshTrainingCurrent) : undefined) &&
           (!(preparesModel || preparesModelSave || readsModel) || grant?.modelSourceRead === true) &&
           await authorize(workspaces, authorization, workspaceId, request.operation, savesFile, usesModel,
             preparesModel ? "prepare" : preparesModelSave || readsModel ? "review" : preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave ? "training" : undefined,
@@ -605,6 +628,7 @@ export function composeDesktopHeadlessPlanReview(options: {
       if (request.target.hostIncarnationId !== hostIncarnationId || !isDesktopHeadlessClientId(registeredClientId)) return forbidden;
       try {
         if ((request.operation === "plan.submit" && request.proposal.requests.some(step =>
+          step.operation === "assets.transition-draft" ? !allowAssetDraftTransitions :
           step.operation === "assets.change-draft" ? !allowAssetDraftChanges :
           step.operation === "assets.change-plan" ? !allowAssetPlanChanges :
           step.operation === "models.train" ? !getModelTrainingInputs :
@@ -623,6 +647,7 @@ export function composeDesktopHeadlessPlanReview(options: {
         } };
         const assets = assetOwner(target, isCurrent);
         const drafts = assetDraftOwner(target, isCurrent);
+        const transitions = assetTransitionOwner(target, isCurrent);
         const trainingPreparation = preparesTraining ? await prepareHeadlessModelTrainingReviews({target,
           requests: request.operation === "plan.submit" ? request.proposal.requests : [], getInputs: getModelTrainingInputs!,
           isCurrent, stillAllowed: canUse}) : undefined;
@@ -669,7 +694,7 @@ export function composeDesktopHeadlessPlanReview(options: {
           const policy = composeDesktopWorkspaceAuthorization({ documents: owner, localIdentity: identity });
           if (action === "read") {
             if (getModelTrainingInputs && !await authorize(repository, policy, workspaceId, request.operation, savesFile, usesModel)) return false;
-            const modelPermissions = await readStructuredHeadlessPlanModelPermission(documents, target, allowAssetDraftChanges);
+            const modelPermissions = await readStructuredHeadlessPlanModelPermission(documents, target, allowAssetDraftChanges, allowAssetDraftTransitions);
             const savePermissions = !modelPermissions && allowTrainingSave
               ? await readStructuredHeadlessTrainingSavePlanPermission(documents, target, async () => isCurrent()) : undefined;
             const trainingPermissions = !modelPermissions && (!savePermissions || savePermissions.requiresTrainingInputs) && getModelTrainingInputs
@@ -696,7 +721,7 @@ export function composeDesktopHeadlessPlanReview(options: {
             preparesModel ? "prepare" : preparesModelSave || readsModel ? "review" : preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave ? "training" : undefined,
             preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave) && isCurrent();
         }, Date.now, async documents => request.operation === "plan.submit" &&
-          validateHeadlessPlanSavedSources(documents, workspaceId, request.proposal.requests.filter(step => !(assets && step.operation === "assets.change-plan") && !(drafts && step.operation === "assets.change-draft")), isCurrent, async step => {
+          validateHeadlessPlanSavedSources(documents, workspaceId, request.proposal.requests.filter(step => !(assets && step.operation === "assets.change-plan") && !(drafts && step.operation === "assets.change-draft") && !(transitions && step.operation === "assets.transition-draft")), isCurrent, async step => {
             const { idempotencyKey: _key, ...selected } = step.input;
             const observed = await readStructuredHeadlessLocalFileSelection(documents, {
               organizationId: identity.organizationId, principalId: identity.principalId, registeredClientId, target: selected,
@@ -741,7 +766,8 @@ export function composeDesktopHeadlessPlanReview(options: {
             : undefined, Boolean(options.peekContextResults), Boolean(options.getContextQueryOwner), preparedModels?.bind, Boolean(getModelSourcePreview), Boolean(peekModelReferenceSave),
           {bind: bindTraining, allowStored: Boolean(getModelTrainingInputs)}, {allowNew: allowTrainingSave, allowStored: allowTrainingSave},
           assets ? {allowNew: true, allowStored: true, validate: createOwnedAssetPlanReviewValidation(assets, isCurrent)} : undefined,
-          drafts ? {allowNew: true, allowStored: true, validate: createOwnedAssetDraftReviewValidation(drafts, isCurrent)} : undefined);
+          drafts ? {allowNew: true, allowStored: true, validate: createOwnedAssetDraftReviewValidation(drafts, isCurrent)} : undefined,
+          transitions ? {allowNew: true, allowStored: true, validate: createOwnedAssetDraftTransitionReviewValidation(transitions, isCurrent)} : undefined);
         const result = request.operation === "plan.submit" ?
           await reviews.propose({ target, isCurrent: () => isCurrent() && (preparedSaves?.isCurrent() ?? true) && (preparedTrainedSaves?.isCurrent() ?? true), proposal: {
             ...request.proposal.scope,

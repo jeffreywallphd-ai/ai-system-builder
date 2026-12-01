@@ -24,9 +24,15 @@ import {normalizeSha256Digest} from "../../../contracts/asset-implementation";
 /** Capture trusted host configuration and original method receivers before any
  * permission continuation. A flag or another Asset capability alone is inert. */
 export function captureHeadlessAssetDraftConfiguration(options: unknown) {
+  return captureAssetDraftConfiguration(options, "allowAssetDraftChanges");
+}
+export function captureHeadlessAssetDraftTransitionConfiguration(options: unknown) {
+  return captureAssetDraftConfiguration(options, "allowAssetDraftTransitions");
+}
+function captureAssetDraftConfiguration(options: unknown, gate: "allowAssetDraftChanges" | "allowAssetDraftTransitions") {
   if (!options || typeof options !== "object" || types.isProxy(options)) return;
   const own = (key: string) => {const field = Object.getOwnPropertyDescriptor(options, key); return field && "value" in field ? field.value as unknown : undefined;};
-  if (own("allowAssetDraftChanges") !== true) return;
+  if (own(gate) !== true) return;
   const definitionScope = own("assetDraftDefinitionScope"), original = own("assetDraftArtifacts");
   if (definitionScope !== "organization" && definitionScope !== "platform") return;
   const putImmutable = capture<AssetImplementationArtifactPort["putImmutable"]>(original, "putImmutable"),

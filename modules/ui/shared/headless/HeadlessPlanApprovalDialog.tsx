@@ -5,7 +5,7 @@ import type {
 } from "../../../contracts/headless";
 import type { WorkspaceId } from "../../../contracts/workspace";
 import { ModalDialog } from "../components/ModalDialog";
-import type {HeadlessModelTrainingSettings, HeadlessAssetPlanChange, HeadlessAssetDraftChange} from "../../../contracts/headless";
+import type {HeadlessModelTrainingSettings, HeadlessAssetPlanChange, HeadlessAssetDraftChange, HeadlessAssetDraftTransition} from "../../../contracts/headless";
 
 
 type Screen =
@@ -205,6 +205,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const modelTraining = view.preview.steps.some(step => step.operation === "models.train");
   const trainedModelSaving = view.preview.steps.some(step => step.operation === "models.save-training");
   const assetPlanChanges = view.preview.steps.some(step => step.operation === "assets.change-plan");
+  const assetDraftTransitions = view.preview.steps.some(step => step.operation === "assets.transition-draft");
   const assetDraftChanges = view.preview.steps.some(step => step.operation === "assets.change-draft");
   const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
@@ -212,11 +213,18 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   return <>
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
-      <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
       {assetPlanChanges ? <>
         <li>Read the selected assets and saved composition plan in this workspace. Save only the listed plan changes.</li>
         <li>Recheck your permissions and the exact source before each new save. Repeating a saved change returns its existing result.</li>
         <li>Validation checks the plan structure. Building, running, publishing and changing asset definitions need separate permission.</li>
+      </> : null}
+      {assetDraftTransitions ? <>
+        <li>Read the selected saved asset drafts and base assets. Perform only the listed review or publication actions.</li>
+        <li>Review checks the saved definition and creates a fixed review copy. It does not publish the asset.</li>
+        <li>Publication needs a successful saved review and its own exact approval. Publish only the definition from that review copy.</li>
+        <li>Recheck your permissions and the exact saved source before each new change. Repeating a completed change returns its original result.</li>
+        <li>Keep original source files and overlays. No User Library entry, code trust, installation, activation or execution is granted.</li>
       </> : null}
       {assetDraftChanges ? <>
         <li>Read the selected asset drafts and base assets in this workspace. Save only the listed draft changes.</li>
@@ -286,7 +294,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
         <li>This uses local storage under your signed-in account. It does not provide a separate protected storage service or a reserved disk quota.</li>
         <li>Saving starts no model calls, downloads or training. Runtime support, license rights and model quality stay unchecked. Publication and window control need separate permission.</li>
       </> : null}
-      <li>Limit of {state.stepCount} {contextQuerying || modelDownloading ? state.stepCount === 1 ? "work item" : "work items" : `${processing ? "" : "saved "}${state.stepCount === 1 ? "change" : "changes"}`} for this plan.</li>
+      <li>Limit of {state.stepCount} {contextQuerying || modelDownloading ? state.stepCount === 1 ? "work item" : "work items" : `${processing || assetDraftTransitions ? "" : "saved "}${state.stepCount === 1 ? "change" : "changes"}`} for this plan.</li>
       {modelDownloading ? <li>Outside file transfers are required. This request makes no paid model calls.</li> : providerReads
         ? <li>Check the selected Hugging Face file and its license using your saved provider access.</li>
         : <li>No outside service calls or provider charges.</li>}
@@ -296,7 +304,8 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
     </time>.</p>
     <ol aria-label="Requested changes">
       {view.preview.steps.map((step, index) => <li key={step.input.idempotencyKey}>
-        {step.operation === "assets.change-draft" ? <AssetDraftChangeSummary change={step.input.change} />
+        {step.operation === "assets.transition-draft" ? <AssetDraftTransitionSummary change={step.input.change} />
+        : step.operation === "assets.change-draft" ? <AssetDraftChangeSummary change={step.input.change} />
         : step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.save-training" ? <>
           <strong>Save reviewed trained model: {step.input.name}</strong>
           <div style={{overflowWrap: "anywhere"}}>Original training task: <code>{step.input.taskId}</code></div>
@@ -524,4 +533,15 @@ function TrainingSettings({training}: {training: HeadlessModelTrainingSettings})
     </details> : null}
     <p>Settings not listed here use the existing training defaults. The app must check compatibility before it starts.</p>
   </section>;
+}
+
+function AssetDraftTransitionSummary({change}: {change: HeadlessAssetDraftTransition}) {
+  const publishing = change.kind === "publish-studio" || change.kind === "publish-derived";
+  const id = "draftId" in change ? change.draftId : change.customizationId;
+  return <>
+    <strong>{publishing ? "Publish a reviewed asset definition" : "Review a saved asset draft"}</strong>
+    <div>Saved draft: <code>{id}</code>. Saved revision: {change.expectedRevision}.</div>
+    <div>{publishing ? "Publish only the definition from its fixed review copy. This does not admit code or run the asset."
+      : "Check the saved definition and create a fixed review copy. This does not publish the asset."}</div>
+  </>;
 }

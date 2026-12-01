@@ -69,6 +69,7 @@ const resultValue = {
   "assets.preview-composition": z.unknown(),
   "assets.draft-inputs": z.unknown(),
   "assets.prepare-draft-change": z.unknown(),
+  "assets.prepare-draft-transition": z.unknown(),
   "assets.plan-inputs": z.unknown(),
   "assets.prepare-plan-change": z.unknown(),
   "assets.read": z.unknown(),
@@ -204,7 +205,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
-    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
     // Require the independent client capability as well as the server's current
     // actor policy. Default Managed readers keep their previous closed shape.
@@ -257,7 +258,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   const authorization = `Bearer ${credential}`;
   return createForwarder({address, authoringAddress, conversationAddress, presentationAddress, planReviewAddress, planStepAddress, modelTaskControlAddress,
     localFilePreviewAddress, providerFilePreviewAddress,
-    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enablePresentation,
     allowApprovedSessionIds: true});
 }
@@ -283,6 +284,7 @@ function createForwarder(options: {
   allowModelTrainingSave?: boolean;
   allowAssetPlanChanges?: boolean;
   allowAssetDraftChanges?: boolean;
+  readonly allowAssetDraftTransitions?: boolean;
   agent: Agent | undefined; authorization: string; headers?: Readonly<Record<string, string>>;
   presentationHeaders?: Readonly<Record<string, string>>;
   enableAuthoring: boolean; enableConversation: boolean; enablePresentation: boolean;
@@ -356,7 +358,7 @@ function createForwarder(options: {
       if (!copied.ok) return copied;
       copiedInput = copied.request;
     }
-    if (copiedInput.operation === "assets.draft-inputs" || copiedInput.operation === "assets.prepare-draft-change") {
+    if (copiedInput.operation === "assets.draft-inputs" || copiedInput.operation === "assets.prepare-draft-change" || copiedInput.operation === "assets.prepare-draft-transition") {
       const parsed = headless.readHeadlessAssetDraftReadRequest(copiedInput, copiedInput.input.hostIncarnationId);
       if (!parsed.ok) return parsed;
       const freeze = (value: unknown): void => {if (value && typeof value === "object") {for (const item of Object.values(value)) freeze(item); Object.freeze(value);}};
@@ -435,7 +437,7 @@ function createForwarder(options: {
             allowContextRagGeneration: options.allowContextRagGeneration === true,
             allowContextResultSave: options.allowContextResultSave === true, allowContextQuery: options.allowContextQuery === true,
             allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true, allowModelTraining: options.allowModelTraining === true, allowModelTrainingSave: options.allowModelTrainingSave === true,
-            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true });
+            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true, allowAssetDraftTransitions: options.allowAssetDraftTransitions === true });
         if (status === 200 && result.ok)
           return result.value.expiresAt > Date.now() ? result : unknownWrite;
         if (status === 503 && !result.ok && result.code === "headless.not-started") return result;
@@ -471,6 +473,7 @@ function createForwarder(options: {
           input.proposal.requests.some(step => step.operation === "context.save-result"))
         return {ok: false, code: "headless.forbidden"};
       if (input.operation === "plan.submit" && input.proposal.requests.some(step =>
+          step.operation === "assets.transition-draft" && options.allowAssetDraftTransitions !== true ||
           step.operation === "assets.change-draft" && options.allowAssetDraftChanges !== true ||
           step.operation === "assets.change-plan" && options.allowAssetPlanChanges !== true ||
           step.operation === "models.download" && options.allowModelDownload !== true ||
@@ -586,6 +589,11 @@ function createForwarder(options: {
       if (input.operation === "assets.draft-inputs") {
         if (signal?.aborted) return unavailable;
         try {return {ok: true, operation: input.operation, value: headless.readHeadlessAssetDraftInputs(parsed.data.value, input)};}
+        catch {return unavailable;}
+      }
+      if (input.operation === "assets.prepare-draft-transition") {
+        if (signal?.aborted) return unavailable;
+        try {return {ok: true, operation: input.operation, value: headless.readHeadlessPreparedAssetDraftTransition(parsed.data.value, input)};}
         catch {return unavailable;}
       }
       if (input.operation === "assets.prepare-draft-change") {

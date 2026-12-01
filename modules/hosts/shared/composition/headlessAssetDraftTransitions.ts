@@ -1,3 +1,7 @@
+import type {AssetDraftTransitionReviewOptions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
+import type {prepareStructuredHeadlessPlanStepWithAssetDraftTransitions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
+import {readHeadlessPlanStepResult, type HeadlessPlanStepRequest} from "../../../contracts/headless";
+export {captureHeadlessAssetDraftTransitionConfiguration} from "./headlessAssetDraftChanges";
 import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {cloneStructuredJson, type StructuredDocumentStore} from "../../../adapters/persistence/shared";
@@ -148,3 +152,34 @@ export function composeOwnedHeadlessAssetDraftTransitions(rootDirectory: string,
   };
 }
 function invalid(): never {throw new Error("Asset transition cannot create another draft.");}
+
+/** Reprepare exact current original metadata inside the original consent owner. */
+export function createOwnedAssetDraftTransitionReviewValidation(changes: OwnedAssetDraftTransitions, isCurrent: () => boolean): NonNullable<AssetDraftTransitionReviewOptions["validate"]> {
+  const validate = capture<OwnedAssetDraftTransitions["validate"]>(changes, "validate");
+  return async (partition, target, requests, owner) => {
+    if (!validate || owner.organizationId !== undefined || partition.organizationId !== target.scope.organizationId || !isCurrent()) return false;
+    for (let index = 0; index < requests.length; index++) {
+      const request = requests[index]; if (request.operation !== "assets.transition-draft") continue;
+      if (!await validate(owner, {target, request, step: index + 1, approvalRevision: 1}, isCurrent) || !isCurrent()) return "stale";
+    }
+    return true;
+  };
+}
+type PreparedTransitionStep = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStepWithAssetDraftTransitions>>>, {kind: "asset-transition"}>;
+export async function runPreparedHeadlessAssetDraftTransition(options: {
+  readonly prepared: PreparedTransitionStep; readonly request: HeadlessPlanStepRequest; readonly canUse: () => Promise<boolean>;
+}) {
+  const {prepared, request, canUse} = options, forbidden = {result: {ok: false, code: "headless.forbidden"}} as const;
+  if (!prepared.isCurrent() || !await canUse() || !prepared.isCurrent()) return forbidden;
+  const outcome = await prepared.run();
+  if (!prepared.isCurrent() || !await canUse() || !prepared.isCurrent()) return forbidden;
+  if (outcome.kind !== "committed" && outcome.kind !== "replayed") {
+    const code = outcome.kind === "denied" ? "headless.forbidden" : outcome.kind === "stale" ? "headless.stale-revision"
+      : outcome.kind === "capacity" ? "headless.operation-capacity" : outcome.kind === "key-expired" ? "headless.idempotency-expired" : "headless.operation-unconfirmed";
+    return {result: {ok: false, code}} as const;
+  }
+  const {fingerprint, approvalRevision, step} = request.input;
+  const result = readHeadlessPlanStepResult({ok: true, value: {kind: outcome.kind, operation: "assets.transition-draft", reference: outcome.reference,
+    fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt}}, request.input, {allowLocalFileSave: false, allowAssetDraftTransitions: true});
+  return result.ok ? {result, publishIfCurrent: prepared.publishIfCurrent} : {result};
+}

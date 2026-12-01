@@ -5251,3 +5251,20 @@ drift, base revocation, withdrawal, nested publication rollback and SQLite reope
 and replay. Finite output exposes only exact saved references and review digest;
 it grants no code trust, implementation release, runtime or library permission.
 Public consent and actual host qualification are still separate.
+
+### Public original transition capability
+
+Draft Save, Asset-plan and Model flags cannot enable review/publication. The
+independent transition gate requires original artifacts and explicit trusted
+definition placement. New proposal and stored read/decision gates are separate.
+Closed v18 input accepts no caller actor, trust, source file, publication result
+or library command. Preparation correlates exact normalized action, saved
+identity/revision, nonce, workspace and source tag; semantic validity is not checked.
+
+Reuse the original consent ledger, both modes/channels and owned-step engine.
+Preserve old fingerprints. Refuse conflicting same-draft static mutations.
+Publication binds a real reviewed snapshot and separate fresh consent. Older
+wrappers strip the transition owner and refuse the whole plan. Preserve original
+permission/scope, approval revision/order/deadline, TTL/shared quota, source
+reprepare, rollback and output fences. Strict official-tool/IPC/browser codecs
+release only finite results, with no executable or library authority.

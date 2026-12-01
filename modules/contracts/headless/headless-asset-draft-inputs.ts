@@ -1,3 +1,4 @@
+import {readHeadlessAssetDraftTransitionRequest, headlessAssetDraftTransitionTarget, type HeadlessAssetDraftTransitionRequest} from "./headless-asset-draft-transition";
 import {copyBoundedPassiveData, readStrictPassiveRecord, hasKnownPassiveCredential} from "../shared";
 import {isWorkspaceId, type WorkspaceId} from "../workspace";
 import {ASSET_STUDIO_ASSET_DRAFT_STATUSES} from "../asset-studio";
@@ -9,7 +10,7 @@ import {readHeadlessAssetReference} from "./headless-asset-metadata";
 import {headlessAssetDraftChangeTarget, readHeadlessAssetDraftChangeRequest, readHeadlessAssetDraftTarget,
   type HeadlessAssetDraftChangeRequest} from "./headless-asset-draft-change";
 
-export const HEADLESS_ASSET_DRAFT_INPUT_OPERATIONS = Object.freeze(["assets.draft-inputs", "assets.prepare-draft-change"] as const);
+export const HEADLESS_ASSET_DRAFT_INPUT_OPERATIONS = Object.freeze(["assets.draft-inputs", "assets.prepare-draft-change", "assets.prepare-draft-transition"] as const);
 export const HEADLESS_ASSET_DRAFT_INPUT_LIMIT = 32;
 type DraftTarget = ReturnType<typeof headlessAssetDraftChangeTarget>;
 export type HeadlessAssetDraftInputSelection =
@@ -20,7 +21,9 @@ export type HeadlessAssetDraftInputsRequest = {readonly version: typeof HEADLESS
   readonly input: {readonly hostIncarnationId: HeadlessHostIncarnationId; readonly workspaceId: WorkspaceId; readonly selection: HeadlessAssetDraftInputSelection}};
 export type HeadlessAssetDraftPreparationRequest = {readonly version: typeof HEADLESS_CONTRACT_VERSION; readonly operation: "assets.prepare-draft-change";
   readonly input: HeadlessAssetDraftChangeRequest["input"]};
-export type HeadlessAssetDraftReadRequest = HeadlessAssetDraftInputsRequest | HeadlessAssetDraftPreparationRequest;
+export type HeadlessAssetDraftTransitionPreparationRequest = {readonly version: typeof HEADLESS_CONTRACT_VERSION; readonly operation: "assets.prepare-draft-transition";
+  readonly input: HeadlessAssetDraftTransitionRequest["input"]};
+export type HeadlessAssetDraftReadRequest = HeadlessAssetDraftInputsRequest | HeadlessAssetDraftPreparationRequest | HeadlessAssetDraftTransitionPreparationRequest;
 export type HeadlessAssetDraftSummary = DraftTarget & {
   readonly workspaceId: WorkspaceId; readonly definitionRef: AssetReference; readonly revision: number; readonly updatedAt: string;
   readonly draftStatus: (typeof ASSET_STUDIO_ASSET_DRAFT_STATUSES)[number] | (typeof ASSET_DERIVED_CUSTOMIZATION_STATUSES)[number];
@@ -39,6 +42,13 @@ export type HeadlessPreparedAssetDraftChange = ReadOnly & {
   readonly proposal: {readonly operation: "assets.change-draft"; readonly idempotencyKey: string;
     readonly change: HeadlessAssetDraftChangeRequest["input"]["change"]; readonly sourceFingerprint: string};
   readonly requiredScopes: readonly ["workspace:read", "asset:read", "asset:write"]; readonly approval: "required";
+};
+export type HeadlessPreparedAssetDraftTransition = ReadOnly & {
+  readonly target: DraftTarget;
+  readonly proposal: {readonly operation: "assets.transition-draft"; readonly idempotencyKey: string;
+    readonly change: HeadlessAssetDraftTransitionRequest["input"]["change"]; readonly sourceFingerprint: string};
+  readonly requiredScopes: readonly ["workspace:read", "asset:read", "asset:write"]; readonly approval: "required";
+  readonly reviewValidation: "not-checked";
 };
 const invalid = {ok: false, code: "headless.invalid-request"} as const;
 function fail(): never {throw new Error("Asset draft inputs are unavailable.");}
@@ -71,6 +81,10 @@ export function readHeadlessAssetDraftReadRequest(value: unknown, host: Headless
   try {
     const row = readStrictPassiveRecord(copyBoundedPassiveData(value), ["version", "operation", "input"]);
     if (!isHeadlessHostIncarnationId(host) || row.version !== HEADLESS_CONTRACT_VERSION) return invalid;
+    if (row.operation === "assets.prepare-draft-transition") {
+      const parsed = readHeadlessAssetDraftTransitionRequest({...row, operation: "assets.transition-draft"}, host);
+      return parsed.ok ? {ok: true, request: {...parsed.request, operation: "assets.prepare-draft-transition"} satisfies HeadlessAssetDraftTransitionPreparationRequest} as const : parsed;
+    }
     if (row.operation === "assets.prepare-draft-change") {
       const parsed = readHeadlessAssetDraftChangeRequest({...row, operation: "assets.change-draft"}, host);
       return parsed.ok ? {ok: true, request: {...parsed.request, operation: "assets.prepare-draft-change"} satisfies HeadlessAssetDraftPreparationRequest} as const : parsed;
@@ -139,4 +153,23 @@ export function readHeadlessPreparedAssetDraftChange(value: unknown, request: He
   return {workspaceId: request.input.workspaceId, target: headlessAssetDraftChangeTarget(decoded.request),
     proposal: {operation: "assets.change-draft", idempotencyKey: decoded.request.input.idempotencyKey, change: decoded.request.input.change, sourceFingerprint: decoded.request.input.sourceFingerprint},
     requiredScopes: ["workspace:read", "asset:read", "asset:write"], approval: "required", effects: "none", executionReadiness: "not-checked"};
+}
+
+export function readHeadlessPreparedAssetDraftTransition(value: unknown, request: HeadlessAssetDraftTransitionPreparationRequest): HeadlessPreparedAssetDraftTransition {
+  const original = readHeadlessAssetDraftReadRequest(request, request.input.hostIncarnationId);
+  if (!original.ok || original.request.operation !== "assets.prepare-draft-transition") fail();
+  request = original.request;
+  const row = readStrictPassiveRecord(copyBoundedPassiveData(value), ["workspaceId", "target", "proposal", "requiredScopes", "approval", "effects", "executionReadiness", "reviewValidation"]),
+    proposal = readStrictPassiveRecord(row.proposal, ["operation", "idempotencyKey", "change", "sourceFingerprint"]);
+  const decoded = readHeadlessAssetDraftTransitionRequest({version: HEADLESS_CONTRACT_VERSION, operation: proposal.operation,
+    input: {hostIncarnationId: request.input.hostIncarnationId, workspaceId: request.input.workspaceId,
+      idempotencyKey: proposal.idempotencyKey, change: proposal.change, sourceFingerprint: proposal.sourceFingerprint}}, request.input.hostIncarnationId);
+  if (!decoded.ok || !decoded.request.input.sourceFingerprint || row.workspaceId !== request.input.workspaceId ||
+      JSON.stringify(readHeadlessAssetDraftTarget(row.target)) !== JSON.stringify(headlessAssetDraftTransitionTarget(decoded.request)) || proposal.idempotencyKey !== request.input.idempotencyKey ||
+      JSON.stringify(decoded.request.input.change) !== JSON.stringify(request.input.change) || request.input.sourceFingerprint !== undefined && request.input.sourceFingerprint !== proposal.sourceFingerprint ||
+      row.reviewValidation !== "not-checked" || row.approval !== "required" || row.effects !== "none" || row.executionReadiness !== "not-checked" ||
+      JSON.stringify(row.requiredScopes) !== JSON.stringify(["workspace:read", "asset:read", "asset:write"])) fail();
+  return {workspaceId: request.input.workspaceId, target: headlessAssetDraftTransitionTarget(decoded.request),
+    proposal: {operation: "assets.transition-draft", idempotencyKey: decoded.request.input.idempotencyKey, change: decoded.request.input.change, sourceFingerprint: decoded.request.input.sourceFingerprint},
+    requiredScopes: ["workspace:read", "asset:read", "asset:write"], approval: "required", reviewValidation: "not-checked", effects: "none", executionReadiness: "not-checked"};
 }

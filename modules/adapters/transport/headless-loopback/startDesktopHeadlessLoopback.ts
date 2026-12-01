@@ -98,6 +98,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly allowModelTrainingSave?: boolean;
     readonly allowAssetPlanChanges?: boolean;
     readonly allowAssetDraftChanges?: boolean;
+    readonly allowAssetDraftTransitions?: boolean;
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: HeadlessPlanReviewAgentRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessPlanReviewAgentResult>;
@@ -403,7 +404,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
           allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true });
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true });
       if (!plan.ok) { fail(response, errorStatus(plan.code), plan.code); return; }
       const grant = await currentGrant();
       if (grant?.planReview !== true || !grantIsCurrent(grant, true) || !admitting() || response.destroyed ||
@@ -513,7 +514,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
           allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true });
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true });
       const finalGrant = await currentGrant();
       if (!admitting() || response.destroyed) return;
       if (finalGrant?.planReview !== true || !grantIsCurrent(finalGrant, true)) {

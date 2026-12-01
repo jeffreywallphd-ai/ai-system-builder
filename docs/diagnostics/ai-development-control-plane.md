@@ -4472,3 +4472,15 @@ Unknown, partial, missing-support and explicit generic requests keep conservativ
 fallback. Tests use synthetic artifacts and original memory/SQLite owners; no
 model, provider, runtime trial or full-system command runs. A private effect pass
 does not activate public consent or qualify its task, increment or roadmap.
+
+## Focused public asset review and publication
+
+The existing public draft profile also runs complete transition wire, original
+Root, official SDK and approval-UI files, plus its complete private transition
+store/owner and original authoring regressions. Strict types include production
+Roots, NodeNext MCP, actual IPC/browser clients and existing server/client builds.
+The exact complete public closure runs transition routing with existing public,
+original and fallback modules. All bounded support batches must exist. Shared
+generic owners receive no exclusive coverage. Explicit generic, partial,
+missing and unknown impact retain conservative fallback. No model accuracy,
+provider transfer, native trial or full-system suite runs here.

@@ -1,3 +1,5 @@
+import {createStructuredHeadlessAssetDraftTransitionStore, inspectStructuredHeadlessAssetDraftTransition, type OwnedAssetDraftTransitions, type AssetDraftTransitionEffect} from "./createStructuredHeadlessAssetDraftTransitionStore";
+import type {HeadlessAssetDraftTransitionRequest} from "../../../contracts/headless";
 import {createStructuredHeadlessAssetDraftChangeStore, inspectStructuredHeadlessAssetDraftChange, type OwnedAssetDraftChanges, type AssetDraftChangeEffect} from "./createStructuredHeadlessAssetDraftChangeStore";
 import type {HeadlessAssetDraftChangeRequest} from "../../../contracts/headless";
 import { createHash } from "node:crypto";
@@ -88,6 +90,7 @@ export type CompileApprovedTrainingMetadata = (owner: StructuredDocumentStore, r
 
 /** Legacy hosts remain explicitly unable to execute Model-containing plans. */
 export async function prepareStructuredHeadlessPlanStep(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[18] = undefined;
   input[12] = false;
   input[13] = false;
   input[14] = undefined;
@@ -101,6 +104,7 @@ export async function prepareStructuredHeadlessPlanStep(...input: Parameters<typ
 /** Internal opt-in owner; public hosts must not select it before their exact
  * Model admission/status/save composition is qualified. */
 export async function prepareStructuredHeadlessPlanStepWithModels(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[18] = undefined;
   // Preserve the original download-only wrapper's omitted gate. A caller which
   // opts into reference saving must still be able to explicitly disable downloads.
   if (input[12] === undefined) input[12] = true;
@@ -115,6 +119,7 @@ export async function prepareStructuredHeadlessPlanStepWithModels(...input: Para
 /** Internal metadata protocol only. This advertises no route or runtime support.
  * Both older wrappers discard this compiler and refuse the whole training plan. */
 export async function prepareStructuredHeadlessPlanStepWithTraining(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[18] = undefined;
   if (typeof input[14] !== "function" || types.isProxy(input[14])) return;
   input[15] = false;
   input[16] = undefined;
@@ -125,6 +130,7 @@ export async function prepareStructuredHeadlessPlanStepWithTraining(...input: Pa
 
 /** Separate trusted Save opt-in. Original App publication remains a host duty. */
 export async function prepareStructuredHeadlessPlanStepWithTrainingSave(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[18] = undefined;
   if (input[15] !== true || input[14] !== undefined && (typeof input[14] !== "function" || types.isProxy(input[14]))) return;
   input[16] = undefined;
   input[17] = undefined;
@@ -134,6 +140,7 @@ export async function prepareStructuredHeadlessPlanStepWithTrainingSave(...input
 
 /** Private asset owner only. Existing public and Model wrappers stay disabled. */
 export async function prepareStructuredHeadlessPlanStepWithAssetPlans(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[18] = undefined;
   if (!input[16] || types.isProxy(input[16])) return;
   input[17] = undefined;
   const prepared = await prepareStoredPlanStep(...input);
@@ -142,7 +149,14 @@ export async function prepareStructuredHeadlessPlanStepWithAssetPlans(...input: 
 
 /** Separate original authoring capability; older wrappers refuse the whole draft plan. */
 export async function prepareStructuredHeadlessPlanStepWithAssetDrafts(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[18] = undefined;
   if (!input[17] || types.isProxy(input[17])) return;
+  return prepareStoredPlanStep(...input);
+}
+
+/** Separate trusted original review/publication owner; every older wrapper strips it. */
+export async function prepareStructuredHeadlessPlanStepWithAssetDraftTransitions(...input: Parameters<typeof prepareStoredPlanStep>) {
+  if (!input[18] || types.isProxy(input[18])) return;
   return prepareStoredPlanStep(...input);
 }
 
@@ -163,6 +177,7 @@ async function prepareStoredPlanStep(
   allowModelTrainingSave = false,
   assetChanges?: OwnedAssetPlanChanges,
   assetDraftChanges?: OwnedAssetDraftChanges,
+  assetDraftTransitions?: OwnedAssetDraftTransitions,
 ) {
   const { approvalRevision, step, isCurrent } = query;
   const target: HeadlessPlanReviewTarget = { ...query.target, scope: { ...query.target.scope } };
@@ -184,6 +199,7 @@ async function prepareStoredPlanStep(
     if (!approved || !isCurrent() || !timestampBefore(approved.expiresAt)) return;
     // Asset writes require their separately qualified private owner. Legacy
     // preparation must never treat a new asset intent as a System operation.
+    if (!assetDraftTransitions && approved.requests.some(candidate => candidate.operation === "assets.transition-draft")) return;
     if (!assetDraftChanges && approved.requests.some(candidate => candidate.operation === "assets.change-draft")) return;
     if (!assetChanges && approved.requests.some(candidate => candidate.operation === "assets.change-plan")) return;
     if (!allowModelTrainingSave && approved.requests.some(candidate => candidate.operation === "models.save-training")) return;
@@ -200,13 +216,15 @@ async function prepareStoredPlanStep(
         (!compileQuery && approved.requests.some(candidate => candidate.operation === "context.query")) ||
         ((request.operation === "data.save-local-source" || request.operation === "data.save-provider-source" ||
           request.operation === "data.prepare-local-dataset" || request.operation === "data.save-prepared-dataset" ||
-          request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-plan" || request.operation === "assets.change-draft") &&
+          request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-plan" || request.operation === "assets.change-draft" || request.operation === "assets.transition-draft") &&
           !await authorize(owner, target.scope, request))) return;
     for (let index = 0; index < step - 1; index++) {
       const previous = approved.requests[index];
       if (!previous) return;
       const previousTraining = approved.modelTrainings?.find(binding => binding.step === index + 1);
-      const received = previous.operation === "assets.change-draft"
+      const received = previous.operation === "assets.transition-draft"
+        ? (await inspectStructuredHeadlessAssetDraftTransition(partition, assetTransitionEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
+        : previous.operation === "assets.change-draft"
         ? (await inspectStructuredHeadlessAssetDraftChange(partition, assetDraftEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
         : previous.operation === "assets.change-plan"
         ? (await inspectStructuredHeadlessAssetPlanChange(partition, assetPlanEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
@@ -275,6 +293,27 @@ async function prepareStoredPlanStep(
       if (publication === "stable-reads") return await stableReads!(approvedForPublication, send);
       return await ownedTransaction!(async owner => await approvedForPublication(owner) && send(), () => {});
     } catch { return false; }
+  }
+
+  if (request.operation === "assets.transition-draft") {
+    if (!assetDraftTransitions) return;
+    const effect = assetTransitionEffect(target, request, step, approvalRevision);
+    const store = createStructuredHeadlessAssetDraftTransitionStore(documents, effect, assetDraftTransitions, {
+      isCurrent: current,
+      async authorize(owner) {
+        const latest = await select(owner);
+        return Boolean(latest && latest.expiresAt === deadline && current() && latest.request.operation === "assets.transition-draft" &&
+          isDeepStrictEqual(latest.request, request));
+      },
+      async fence(owner) {
+        return current() && await fenceStructuredApprovedPlan(owner.forOrganization(target.scope.organizationId), target, approvalRevision) && current();
+      },
+    }, now);
+    return {kind: "asset-transition" as const, request: freezeModelData(structuredClone(request)), effect,
+      expiresAt: prepared.expiresAt, isCurrent: current, run: store.run,
+      publishIfCurrent(publish: () => boolean) {
+        return publishIfCurrent(publish, async partition => (await inspectStructuredHeadlessAssetDraftTransition(partition, effect, now())).kind === "committed");
+      }};
   }
 
   if (request.operation === "assets.change-draft") {
@@ -1023,7 +1062,7 @@ function sameScope(left: HeadlessOperationScope, right: HeadlessOperationScope) 
 function sum(value: string) { return createHash("sha256").update(value, "utf8").digest("hex"); }
 
 function stepKey(target: HeadlessPlanReviewTarget, request: HeadlessBuildPlanRequest, step: number) {
-  const family = request.operation === "assets.change-draft" ? "aisb-approved-asset-draft-step-v1" : request.operation === "assets.change-plan" ? "aisb-approved-asset-plan-step-v1" : request.operation === "models.save-training" ? "aisb-approved-trained-model-save-step-v1" :
+  const family = request.operation === "assets.transition-draft" ? "aisb-approved-asset-transition-step-v1" : request.operation === "assets.change-draft" ? "aisb-approved-asset-draft-step-v1" : request.operation === "assets.change-plan" ? "aisb-approved-asset-plan-step-v1" : request.operation === "models.save-training" ? "aisb-approved-trained-model-save-step-v1" :
     request.operation === "models.train" ? "aisb-approved-model-training-step-v1" :
     request.operation === "models.save-download" ? "aisb-approved-model-reference-step-v1" :
     request.operation === "models.download" ? "aisb-approved-model-download-step-v1" :
@@ -1037,7 +1076,7 @@ function stepKey(target: HeadlessPlanReviewTarget, request: HeadlessBuildPlanReq
     request.operation === "data.save-local-source" ? "aisb-approved-local-file-step-v1" : "aisb-approved-system-step-v1";
   const parts = [family, target.hostIncarnationId, target.fingerprint, step, request.input.idempotencyKey];
   const hex = sum(JSON.stringify(request.operation === "data.prepare-local-dataset" || request.operation === "data.save-prepared-dataset" ||
-    request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-draft" ?
+    request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-draft" || request.operation === "assets.transition-draft" ?
     [...parts, target.scope.organizationId, target.scope.workspaceId, target.scope.principalId, target.scope.registeredClientId] : parts));
   // Keep the existing validated internal UUID shape. The plan and ordinal
   // reserve a different key even when two proposals reuse a supplied key.
@@ -1122,4 +1161,9 @@ function providerFileEffect(target: HeadlessPlanReviewTarget, request: HeadlessP
   const { idempotencyKey: _key, ...selected } = request.input;
   const { organizationId, principalId, registeredClientId } = target.scope;
   return { key: stepKey(target, request, step), selection: { organizationId, principalId, registeredClientId, target: selected } };
+}
+
+function assetTransitionEffect(target: HeadlessPlanReviewTarget, request: HeadlessAssetDraftTransitionRequest,
+  step: number, approvalRevision: number): AssetDraftTransitionEffect {
+  return {target, request, step, approvalRevision};
 }

@@ -555,3 +555,14 @@ a model or contacts a provider. Whole-plan and each-change consent work through
 the existing popup or authenticated chat. A prepared source tag grants no write.
 Controlled Root/route/SDK checks remain separate from actual application journeys,
 PostgreSQL/RLS qualification and final roadmap acceptance.
+
+### Separate custom asset review and publication
+
+Both Headless Roots require the independent `allowAssetDraftTransitions` gate,
+original artifact methods and explicit host definition placement. Draft Save or
+composition-plan flags cannot enable it. Existing plan tools and popup/chat
+approval support exact original review and then separately approved definition
+publication. The current source/revision, original workspace permissions, causal
+receipts and lifetime fences apply throughout. No source files, executable
+admission, User Library promotion or activation are exposed by this capability.
+Actual application journeys retain their own qualification.

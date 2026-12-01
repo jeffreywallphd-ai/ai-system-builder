@@ -640,3 +640,13 @@ change, and request original popup/chat approval before Save. A Studio edit
 replaces complete semantics, while a derived edit replaces its patch. Files and
 overlays stay intact. Save does not review, publish, trust or execute an asset.
 Actual application journeys and parent qualification remain separate.
+
+### Review and publish saved custom assets
+
+Use the Asset guide's `prepare-draft-transition` only when its exact operation
+is advertised. Reuse original preview/approval/status/step tools for review and
+then separately approved definition publication. The independent transition
+gate, exact current source/revision and original workspace policy are mandatory.
+A v18 preview changes no old plan fingerprint. Finite review/publication results
+grant no source or executable admission. Install the entire skill and generated
+catalog from one revision.
