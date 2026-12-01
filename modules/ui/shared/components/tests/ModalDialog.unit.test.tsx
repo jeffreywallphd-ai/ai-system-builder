@@ -1,6 +1,6 @@
-import { JSDOM } from "jsdom";
+import {createRequire} from "node:module";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -12,6 +12,10 @@ import {
   testDouble,
 } from "../../../../testing/node-test";
 import { ModalDialog } from "../ModalDialog";
+import {ManualWindowSurfaceProvider} from "../../takeover/ManualWindowSurfaceContext";
+const {JSDOM} = createRequire(resolve("package.json"))("jsdom") as {
+  JSDOM: new (html: string, options?: object) => {window: Window & typeof globalThis};
+};
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
@@ -43,6 +47,43 @@ describe("ModalDialog", () => {
     await act(async () => root?.render(content));
     return container;
   }
+
+  it("suspends a manual portal without discarding fields and restores its focus and keyboard ownership", async () => {
+    const onClose = testDouble.fn();
+    function Fixture({suspended}: {suspended: boolean}) {
+      return <ManualWindowSurfaceProvider suspended={suspended}>
+        <ModalDialog open title="Unfinished asset" onClose={onClose}>
+          <input aria-label="Unfinished asset label" defaultValue="Saved work"/>
+          <button type="button">Keep editing</button>
+        </ModalDialog>
+      </ManualWindowSurfaceProvider>;
+    }
+    await render(<Fixture suspended={false}/>);
+    const input = document.querySelector<HTMLInputElement>('[aria-label="Unfinished asset label"]')!;
+    input.value = "Keep my edits"; input.focus();
+    await act(async () => root?.render(<Fixture suspended/>));
+    const overlay = input.closest<HTMLElement>(".ui-modal-overlay")!;
+    expect(overlay.hidden).toBe(true); expect(overlay.hasAttribute("inert")).toBe(true);
+    expect(overlay.style.display).toBe("none");
+    const external = document.createElement("button"); document.body.append(external); external.focus();
+    document.dispatchEvent(new dom.window.KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+    expect(onClose).toHaveBeenCalledTimes(0); expect(document.activeElement).toBe(external);
+    await act(async () => root?.render(<Fixture suspended={false}/>));
+    expect(document.querySelector('[aria-label="Unfinished asset label"]')).toBe(input);
+    expect(input.value).toBe("Keep my edits"); expect(overlay.hidden).toBe(false);
+    expect(overlay.hasAttribute("inert")).toBe(false); expect(document.activeElement).toBe(input);
+    await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent("keydown", {key: "Escape", bubbles: true})));
+    expect(onClose).toHaveBeenCalledTimes(1); external.remove();
+  });
+
+  it("keeps the dedicated window consent popup outside manual suspension", async () => {
+    await render(<ManualWindowSurfaceProvider suspended>
+      <ModalDialog open windowConsent title="Automation permission" onClose={() => {}}><button>Decline</button></ModalDialog>
+    </ManualWindowSurfaceProvider>);
+    const overlay = document.querySelector<HTMLElement>(".ui-window-takeover-consent-overlay")!;
+    expect(overlay.hidden).toBe(false); expect(overlay.hasAttribute("inert")).toBe(false);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Automation permission");
+  });
 
   it("names the dialog and contains forward and reverse focus", async () => {
     const onClose = testDouble.fn();

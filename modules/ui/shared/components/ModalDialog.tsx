@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { RevokeWindowTakeoverButton, useWindowTakeover } from "../takeover/WindowTakeoverContext";
+import {useManualWindowSurfaceSuspended} from "../takeover/ManualWindowSurfaceContext";
 
 const focusableSelector = [
   "a[href]",
@@ -159,6 +160,11 @@ export function ModalDialog({
   bodyClassName,
 }: ModalDialogProps) {
   const { controller, presentationAttached } = useWindowTakeover();
+  const suspended = useManualWindowSurfaceSuspended() && !windowConsent;
+  const suspendedNow = useRef(suspended);
+  suspendedNow.current = suspended;
+  const suspendedFocus = useRef<HTMLElement | null>(null);
+  const lastDialogFocus = useRef<HTMLElement | null>(null);
   const layer: ModalLayer = windowConsent ? "window-consent" : stacked ? "stacked" : "default";
   const instanceId = useId();
   const dialogRef = useRef<HTMLElement>(null);
@@ -171,7 +177,7 @@ export function ModalDialog({
   initialFocusRefValue.current = initialFocusRef;
 
   useEffect(() => {
-    if (!open) {
+    if (!open || suspended) {
       return undefined;
     }
 
@@ -188,8 +194,12 @@ export function ModalDialog({
       focus: () => { focusInitialElement(dialog, initialFocusRefValue.current); },
     });
     lockModalScroll(dialog.ownerDocument);
+    const preservedFocus = suspendedFocus.current;
+    suspendedFocus.current = null;
     const initialTarget = isTopmostModal(instanceId)
-      ? focusInitialElement(dialog, initialFocusRefValue.current)
+      ? preservedFocus && dialog.contains(preservedFocus) && isFocusableElement(preservedFocus)
+        ? (preservedFocus.focus(), preservedFocus)
+        : focusInitialElement(dialog, initialFocusRefValue.current)
       : dialog;
     const MutationObserverConstructor =
       dialog.ownerDocument.defaultView?.MutationObserver;
@@ -283,20 +293,23 @@ export function ModalDialog({
       document.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("focusin", handleFocusIn, true);
       preferredFocusObserver?.disconnect();
+      if (suspendedNow.current && lastDialogFocus.current && dialog.contains(lastDialogFocus.current)) {
+        suspendedFocus.current = lastDialogFocus.current;
+      }
       const wasTopmost = isTopmostModal(instanceId);
       unregisterModal(instanceId);
       unlockModalScroll(dialog.ownerDocument);
       if (
-        wasTopmost && previouslyFocused?.isConnected &&
+        !suspendedNow.current && wasTopmost && previouslyFocused?.isConnected &&
         typeof previouslyFocused.focus === "function"
       ) {
         previouslyFocused.focus();
       }
       const exposed = modalStack[modalStack.length - 1];
-      if (wasTopmost && exposed?.element.isConnected &&
+      if (!suspendedNow.current && wasTopmost && exposed?.element.isConnected &&
           !exposed.element.contains(dialog.ownerDocument.activeElement)) exposed.focus();
     };
-  }, [instanceId, layer, open]);
+  }, [instanceId, layer, open, suspended]);
 
   if (!open) {
     return null;
@@ -350,6 +363,14 @@ export function ModalDialog({
   const dialog = (
     <div
       className={overlayClasses}
+      hidden={suspended}
+      inert={suspended || undefined}
+      aria-hidden={suspended || undefined}
+      style={suspended ? {display: "none"} : undefined}
+      onFocusCapture={event => {
+        const ElementClass = event.currentTarget.ownerDocument.defaultView?.HTMLElement;
+        if (!suspended && ElementClass && event.target instanceof ElementClass) lastDialogFocus.current = event.target;
+      }}
       role="presentation"
       onMouseDown={handleBackdropMouseDown}
     >

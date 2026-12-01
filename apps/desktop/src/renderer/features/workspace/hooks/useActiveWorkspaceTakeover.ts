@@ -1,8 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { createWindowTakeoverController, type DraftHandoff } from "../../../../../../../modules/ui/shared/takeover/windowTakeoverController";
+import { createWindowTakeoverController } from "../../../../../../../modules/ui/shared/takeover/windowTakeoverController";
 import { createPresentationQueue } from "../../../../../../../modules/ui/shared/takeover/presentationQueue";
 import {createAssetWindowStaging} from "../../../../../../../modules/ui/shared/takeover/assetWindowStaging";
+import {createWindowDraftHandoffRegistry} from "../../../../../../../modules/ui/shared/takeover/windowDraftHandoffRegistry";
 import {
   UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, type UiPresentationIntent, type UiPresentationContext,
   type UiPresentationDetail, type UiPresentationReceipt,
@@ -13,7 +14,7 @@ const POLL_MS = 300;
 const DELIVERY_POLL_MS = 100;
 
 export function useDesktopWindowTakeover(workspaceId: string | undefined, isSystemsPage: boolean) {
-  const draft = useRef<(() => DraftHandoff) | undefined>(undefined);
+  const drafts = useMemo(createWindowDraftHandoffRegistry, []);
   const systems = useRef(isSystemsPage);
   const [presented, setPresented] = useState<{ intent: UiPresentationIntent; detail: UiPresentationDetail; current: () => boolean }>();
   const presentedElement = useRef<HTMLElement | null>(null);
@@ -23,18 +24,15 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
   const control = useMemo(() => {
     const controller = createWindowTakeoverController({
       now: () => performance.now(),
-      readDraft: () => systems.current ? draft.current?.() ?? { status: "busy" } : { status: "clean" },
+      readDraft: () => drafts.read(systems.current),
       port: {
         accept: async input => getDesktopApi().acceptWindowTakeover?.(input),
         ready: async input => getDesktopApi().readyWindowTakeover?.(input),
         revoke: async input => await getDesktopApi().revokeWindowTakeover?.(input) === true,
       },
     });
-    return { controller, registerDraft(read: () => DraftHandoff) {
-      draft.current = read;
-      return () => { if (draft.current === read) draft.current = undefined; };
-    } };
-  }, []);
+    return { controller, registerDraft: drafts.register };
+  }, [drafts]);
 
   useLayoutEffect(() => {
     let current = true;
@@ -59,7 +57,7 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
             const intent = selected.current;
             const view: UiPresentationContext["view"] = intent ? viewForUiPresentationIntent(intent) : "other";
             await getDesktopApi().publishWindowContext?.({ target, challenge: next.contextChallenge, context: {
-              view, ready: true, dirtyNavigationBlocked: draft.current?.().status === "dirty",
+              view, ready: true, dirtyNavigationBlocked: drafts.read(systems.current).status !== "clean",
               ...(intent ? { selection: intent } : {}),
             } });
           }
@@ -118,7 +116,7 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
             if (!current() || signal.aborted) return;
             const contents = readNativeAssetWindowContents(raw, intent.assetTarget, command.target.workspaceId);
             if (!contents) return;
-            const ready = await assetStaging.stage(contents, signal, current, () => current() && (draft.current?.().status ?? "clean") === "clean");
+            const ready = await assetStaging.stage(contents, signal, current, () => current() && drafts.read(systems.current).status === "clean");
             if (!ready) return;
             return () => {
               let revealed = false;
@@ -133,7 +131,7 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
           }
           const detail = prepared;
           return () => {
-            if (!detail || draft.current?.().status === "dirty") return false;
+            if (!detail || !current() || drafts.read(systems.current).status !== "clean") return false;
             flushSync(() => {assetStaging?.clear(); setPresented({ intent, detail, current });});
             if (!current() || !presentedElement.current?.isConnected) return false;
             selected.current = intent;
@@ -187,7 +185,7 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
       void poll();
     });
     return () => { unsubscribe(); cleanup?.(); };
-  }, [control, workspaceId, assetStaging]);
+  }, [control, workspaceId, assetStaging, drafts]);
 
   return { ...control, presented: presented?.current() ? presented : undefined, presentedElement, assetStaging };
 }

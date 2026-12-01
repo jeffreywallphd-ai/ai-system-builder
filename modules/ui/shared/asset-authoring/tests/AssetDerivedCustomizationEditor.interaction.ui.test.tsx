@@ -7,6 +7,9 @@ import { NotificationTestHarness, readNotificationMessages } from "../../notific
 import { ASSET_STUDIO_LIMITS } from "../../../../contracts/asset-studio";
 import {createFixture as savedFixture} from "../../../../application/use-cases/asset-authoring/tests/asset-derived-customization-fixture";
 import {ReadAssetDerivedCustomizationDraftViewUseCase} from "../../../../application/use-cases/asset-authoring";
+import {WindowTakeoverProvider} from "../../takeover/WindowTakeoverContext";
+import {createWindowDraftHandoffRegistry} from "../../takeover/windowDraftHandoffRegistry";
+import {createWindowTakeoverController} from "../../takeover/windowTakeoverController";
 
 async function actualSavedPresentation() {
   const f = await savedFixture();
@@ -395,6 +398,59 @@ describe("customization saved edit admission", () => {
 });
 
 describe("customization committed lease and acknowledgement", () => {
+  it("manual handoff saves visible customization while an unrelated replacement render is suspended", async () => {
+    const drafts = createWindowDraftHandoffRegistry(), blocked = deferred<void>();
+    const controller = createWindowTakeoverController({now: () => 0, readDraft: drafts.read,
+      port: {async accept() {return undefined;}, async ready() {return undefined;}, async revoke() {return true;}}});
+    const control = {controller, registerDraft: drafts.register}, source = editingClient();
+    container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+    function Uncommitted(): never {throw blocked.promise;}
+    const frame = (hold: boolean) => <WindowTakeoverProvider control={control}><Suspense fallback={<p>Pending replacement</p>}>
+      <AssetDerivedCustomizationEditor workspaceId="a" client={source} initialTarget={preferred}/>
+      {hold ? <Uncommitted/> : null}
+    </Suspense></WindowTakeoverProvider>;
+    await act(async () => root!.render(frame(false)));
+    await act(async () => {
+      editField("Relative path", "docs/tentative.txt");
+      const content = container.querySelector<HTMLTextAreaElement>('[aria-label="Resource content"]')!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(content, "Tentative content");
+      content.dispatchEvent(new Event("input", {bubbles: true}));
+    });
+    try {
+      await act(async () => startTransition(() => {root!.render(frame(true)); button("Add resource to draft").click();}));
+      expect(container.textContent).not.toContain("Pending replacement");
+      expect(container.querySelector('[aria-label="Content for docs/tentative.txt"]')).not.toBeNull();
+      const handoff = drafts.read(); expect(handoff.status).toBe("dirty"); expect(source.createDerivedCustomization).not.toHaveBeenCalled();
+      if (handoff.status !== "dirty") throw Error("Missing visible draft.");
+      await act(async () => {expect(await handoff.save()).toBe(true);});
+      expect(source.createDerivedCustomization).toHaveBeenCalledWith(expect.objectContaining({workspaceId: "a",
+        sourceChanges: expect.arrayContaining([expect.objectContaining({path: "docs/tentative.txt", content: "Tentative content"})])}));
+    } finally {await act(async () => {root!.render(frame(false)); blocked.resolve(undefined);});}
+    expect(drafts.read().status).toBe("clean");
+  });
+  for (const outcome of ["saved", "failed", "newer-edit"] as const) it(`manual customization handoff uses original Save and preserves ${outcome}`, async () => {
+    const drafts = createWindowDraftHandoffRegistry(), waiting = deferred();
+    const controller = createWindowTakeoverController({now: () => 0, readDraft: drafts.read,
+      port: {async accept() {return undefined;}, async ready() {return undefined;}, async revoke() {return true;}}});
+    const create = vi.fn(() => waiting.promise), source = editingClient({createDerivedCustomization: create});
+    container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+    await act(async () => root!.render(<WindowTakeoverProvider control={{controller, registerDraft: drafts.register}}>
+      <AssetDerivedCustomizationEditor workspaceId="a" client={source} initialTarget={preferred}/>
+    </WindowTakeoverProvider>));
+    const selected = drafts.read(); expect(selected.status).toBe("dirty");
+    if (selected.status !== "dirty") throw Error("Missing manual draft.");
+    let saving!: Promise<boolean>; await act(async () => {saving = selected.save();});
+    expect(drafts.read().status).toBe("busy");
+    if (outcome === "newer-edit") await act(async () => editField("Display name", "Newer unsaved customization"));
+    let result: boolean | undefined;
+    await act(async () => {
+      waiting.resolve(outcome === "failed" ? {ok: false, error: {code: "fixture.denied", message: "Save unavailable"}} : {ok: true, value: draft("working")});
+      result = await saving;
+    });
+    expect(result).toBe(outcome === "saved"); expect(drafts.read().status).toBe(outcome === "saved" ? "clean" : "dirty");
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({workspaceId: "a"}));
+    if (outcome === "newer-edit") expect(displayNameInput()?.value).toBe("Newer unsaved customization");
+  });
   it("keeps the visible owner's save when a replacement render has not committed", async () => {
     const save = deferred(), suspended = deferred(); const source = editingClient({ createDerivedCustomization: vi.fn(() => save.promise) });
     await render("a", source, preferred); await click("Create customization draft");
@@ -537,6 +593,10 @@ describe("customization target resource admission", () => {
 
 describe("read-only saved customization presentation", () => {
   it("shows actual saved semantics and changed/deleted/new source without editor reads or writes", async () => {
+    let registrations = 0;
+    const controller = createWindowTakeoverController({now: () => 0, readDraft: () => ({status: "clean"}),
+      port: {async accept() {return undefined;}, async ready() {return undefined;}, async revoke() {return true;}}});
+    const control = {controller, registerDraft: () => {registrations++; return () => {};}};
     const view = structuredClone(await actualSavedPresentation()), calls: string[] = [], ready: boolean[] = [];
     const methods = ["listCustomizationTargets", "readCustomizationTarget", "listDerivedCustomizations", "createDerivedCustomization",
       "updateDerivedCustomization", "reviewDerivedCustomization", "publishDerivedCustomization", "abandonDerivedCustomization"];
@@ -544,8 +604,8 @@ describe("read-only saved customization presentation", () => {
     container = document.createElement("div"); document.body.append(container); root = createRoot(container);
     const presentation = {view, customizationId: view.record.customizationId, expectedRevision: view.record.revision,
       isCurrent: () => true, onReady(element: HTMLElement) {ready.push(element.isConnected);}};
-    const show = () => act(async () => root!.render(<NotificationTestHarness><AssetDerivedCustomizationEditor workspaceId={view.record.workspaceId}
-      client={source} presentation={presentation}/></NotificationTestHarness>));
+    const show = () => act(async () => root!.render(<WindowTakeoverProvider control={control}><NotificationTestHarness><AssetDerivedCustomizationEditor workspaceId={view.record.workspaceId}
+      client={source} presentation={presentation}/></NotificationTestHarness></WindowTakeoverProvider>));
     await show();
     expect(ready).toEqual([true]); expect(displayNameInput()?.value).toBe("Saved monthly report");
     expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Content for backend/logic.ts"]')?.value).toBe("export const report = 'saved';");
@@ -560,7 +620,7 @@ describe("read-only saved customization presentation", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     (view.semanticDefinition as {displayName: string}).displayName = "Changed old caller alias";
     await show(); expect(displayNameInput()?.value).toBe("Saved monthly report");
-    expect(calls).toEqual([]); expect(readNotificationMessages(container)).toEqual([]);
+    expect(calls).toEqual([]); expect(readNotificationMessages(container)).toEqual([]); expect(registrations).toBe(0);
   });
 
   it("does not declare readiness for a foreign, stale or retired saved presentation", async () => {

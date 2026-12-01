@@ -26,6 +26,8 @@ import { ApplicationIcon } from "../components/ApplicationIcon";
 import { EmptyState } from "../components/EmptyState";
 import { WorkflowSequence, WorkflowStep } from "../components/WorkflowSequence";
 import type { AssetStudioClient } from "./AssetStudioManager";
+import {useWindowTakeover} from "../takeover/WindowTakeoverContext";
+import type {DraftHandoff} from "../takeover/windowTakeoverController";
 
 const JSON_FIELDS = [
   "configurationSchema",
@@ -266,7 +268,10 @@ function ScopedAssetStudioWorkspace({
   );
   const [record, setRecord] = useState<AssetStudioAssetDraftRecord | undefined>(presentation?.view.record);
   const [busy, setBusy] = useState(!presentation && Boolean(initialDraftId));
+  const busyRef = useRef(!presentation && Boolean(initialDraftId));
   const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
+  const {registerDraft} = useWindowTakeover();
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [readFailed, setReadFailed] = useState(false);
@@ -291,12 +296,14 @@ function ScopedAssetStudioWorkspace({
     if (presentation || !mountedRef.current || busy || actionOwner.current !== undefined) return;
     const owner = ++actionSequence.current;
     actionOwner.current = owner;
+    busyRef.current = true;
     setBusy(true);
     return owner;
   };
   const endAction = (owner: number) => {
     if (!ownsAction(owner)) return;
     actionOwner.current = undefined;
+    busyRef.current = false;
     setBusy(false);
   };
 
@@ -306,17 +313,20 @@ function ScopedAssetStudioWorkspace({
     setError(undefined);
     setNotice(undefined);
     setDirty(false);
+    dirtyRef.current = false;
     setRecord(undefined);
     setReadFailed(false);
 
     if (!initialDraftId) {
       setEditor(createAssetStudioEditorState());
+      busyRef.current = false;
       setBusy(false);
       return () => {
         active = false;
       };
     }
 
+    busyRef.current = true;
     setBusy(true);
     void Promise.resolve().then(() => {
       if (!active || !mountedRef.current) return;
@@ -338,7 +348,7 @@ function ScopedAssetStudioWorkspace({
         setReadFailed(true);
       }
     }).finally(() => {
-      if (active && mountedRef.current) setBusy(false);
+      if (active && mountedRef.current) {busyRef.current = false; setBusy(false);}
     });
 
     return () => {
@@ -354,6 +364,7 @@ function ScopedAssetStudioWorkspace({
     editEpoch.current++;
     setEditor((current) => ({ ...current, [key]: value }));
     setDirty(true);
+    dirtyRef.current = true;
     setNotice(undefined);
   };
 
@@ -365,6 +376,7 @@ function ScopedAssetStudioWorkspace({
       json: { ...current.json, [field]: value },
     }));
     setDirty(true);
+    dirtyRef.current = true;
     setNotice(undefined);
   };
 
@@ -381,6 +393,7 @@ function ScopedAssetStudioWorkspace({
       ),
     }));
     setDirty(true);
+    dirtyRef.current = true;
     setNotice(undefined);
   };
 
@@ -400,6 +413,7 @@ function ScopedAssetStudioWorkspace({
       resources: [...current.resources, { ...template }],
     }));
     setDirty(true);
+    dirtyRef.current = true;
   };
 
   const removeResource = (index: number) => {
@@ -412,10 +426,11 @@ function ScopedAssetStudioWorkspace({
       ),
     }));
     setDirty(true);
+    dirtyRef.current = true;
   };
 
-  const save = async () => {
-    if (presentation) return;
+  const save = async (): Promise<boolean> => {
+    if (presentation) return false;
     setError(undefined);
     setNotice(undefined);
     if (
@@ -427,11 +442,11 @@ function ScopedAssetStudioWorkspace({
       setError(
         "Asset ID, version, display name, and description are required.",
       );
-      return;
+      return false;
     }
     if (!editor.resources.length) {
       setError("Add at least one backing resource before saving.");
-      return;
+      return false;
     }
 
     let semanticDefinition: AssetStudioSemanticDefinitionInput;
@@ -441,31 +456,44 @@ function ScopedAssetStudioWorkspace({
       setError(
         cause instanceof Error ? cause.message : "Invalid semantic data.",
       );
-      return;
+      return false;
     }
 
     const owner = beginAction();
-    if (owner === undefined) return;
+    if (owner === undefined) return false;
     const savedEpoch = editEpoch.current;
     const definitionRef = record?.definitionRef ?? { kind: "asset-definition-version" as const, id: editor.definitionId.trim() as never, version: editor.definitionVersion.trim() };
     try {
       const result = record
         ? await client.updateAssetDraft({ workspaceId: workspaceId as never, draftId: record.draftId, expectedRevision: record.revision, semanticDefinition, resources: editor.resources })
         : await client.createAssetDraft({ workspaceId: workspaceId as never, definitionRef, semanticDefinition, resources: editor.resources });
-      if (!ownsAction(owner)) return;
+      if (!ownsAction(owner)) return false;
       if (result.ok) {
         if (!matchesStudioRecord(result.value, { workspaceId, draftId: record?.draftId, definitionRef, status: "draft", revision: record ? record.revision + 1 : 1 })) throw new Error("Invalid Studio save response.");
         const newerEdits = editEpoch.current !== savedEpoch;
         setRecord(result.value);
         setDirty(newerEdits);
+        dirtyRef.current = newerEdits;
         setNotice(newerEdits ? "Draft saved. Your newer changes remain unsaved." : record
           ? "Draft saved. Any prior review was invalidated when content changed."
           : "Draft saved without publishing or executing it.");
+        return !newerEdits;
       } else setError(result.error.message);
+      return false;
     } catch {
       if (ownsAction(owner)) setError("The draft could not be saved. Retry the save.");
+      return false;
     } finally { endAction(owner); }
   };
+
+  const readManualDraft = useRef<() => DraftHandoff>(() => ({status: "busy"}));
+  useLayoutEffect(() => {
+    const committedEpoch = editEpoch.current;
+    readManualDraft.current = () => !mountedRef.current || busyRef.current || actionOwner.current !== undefined ||
+      committedEpoch !== editEpoch.current || Boolean(initialDraftId) && !record
+      ? {status: "busy"} : dirtyRef.current ? {status: "dirty", save} : {status: "clean"};
+  });
+  useLayoutEffect(() => presentation ? undefined : registerDraft?.(() => readManualDraft.current()), [presentation, registerDraft]);
 
   const transition = async (action: "review" | "publish" | "abandon") => {
     if (presentation) return;

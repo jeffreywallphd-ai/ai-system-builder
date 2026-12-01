@@ -1,5 +1,12 @@
 # Thin Client App
 
+The browser combines all manual draft registrations for consent, context and
+final reveal. Studio/customization Save remains an explicit user action through
+its original owner. Busy work, failed or stale Save and newer edits prevent
+takeover. Nested-editor cleanup cannot remove a parent's guard. Native display
+suspends manual dialog portals while preserving fields, then restores them on
+retirement. The consent popup and readonly native view stay independently usable.
+
 Managed takeover can privately stage the seven saved Asset views with the shared
 readonly native components. Reads bind the captured delivery, document proof and
 current bearer/workspace. The client keeps its four-second deadline, bounded

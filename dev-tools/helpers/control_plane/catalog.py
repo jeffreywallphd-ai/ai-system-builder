@@ -878,6 +878,53 @@ MANAGED_NATIVE_ASSET_REQUIRED = MANAGED_NATIVE_ASSET_SCOPE + MANAGED_NATIVE_ASSE
 def _managed_native_asset_bridge_only(root: Path, paths: list[str]) -> bool:
     return _asset_bridge_only(root, paths, MANAGED_NATIVE_ASSET_BRIDGE_GUARDS)
 
+
+# Manual editor handoff retains complete editor, portal and both-host consumers.
+MANUAL_ASSET_HANDOFF_SCOPE = ('modules/ui/shared/takeover/windowDraftHandoffRegistry.ts',
+ 'modules/ui/shared/takeover/tests/window-draft-handoff-registry.unit.test.ts',
+ 'modules/ui/shared/takeover/ManualWindowSurfaceContext.tsx',
+ 'modules/ui/shared/takeover/AssetWindowSurface.tsx',
+ 'modules/ui/shared/takeover/tests/asset-window-surface.unit.test.tsx',
+ 'modules/ui/shared/components/ModalDialog.tsx',
+ 'modules/ui/shared/components/tests/ModalDialog.unit.test.tsx',
+ 'modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx',
+ 'modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx',
+ 'modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx',
+ 'modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx',
+ 'apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_manual_asset_handoff.py',
+ 'modules/ui/shared/README.md',
+ 'apps/desktop/src/renderer/README.md',
+ 'apps/thin-client/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+MANUAL_ASSET_HANDOFF_NODE_TESTS = ('modules/ui/shared/takeover/tests/window-draft-handoff-registry.unit.test.ts',
+ 'modules/ui/shared/components/tests/ModalDialog.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/window-takeover-controller.unit.test.ts')
+MANUAL_ASSET_HANDOFF_TYPED = ('modules/ui/shared/takeover/windowDraftHandoffRegistry.ts',
+ 'modules/ui/shared/takeover/tests/window-draft-handoff-registry.unit.test.ts',
+ 'modules/ui/shared/takeover/ManualWindowSurfaceContext.tsx',
+ 'modules/ui/shared/takeover/AssetWindowSurface.tsx',
+ 'modules/ui/shared/takeover/tests/asset-window-surface.unit.test.tsx',
+ 'modules/ui/shared/components/ModalDialog.tsx',
+ 'modules/ui/shared/components/tests/ModalDialog.unit.test.tsx',
+ 'modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx',
+ 'modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx',
+ 'modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx',
+ 'modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx',
+ 'apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx')
+MANUAL_ASSET_HANDOFF_REQUIRED = MANUAL_ASSET_HANDOFF_SCOPE + MANUAL_ASSET_HANDOFF_NODE_TESTS + NATIVE_ASSET_EDITOR_REQUIRED + (
+    "apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts",
+    "dev-tools/helpers/tests/test_control_plane_managed_native_asset.py", "node_modules/vite/bin/vite.js",
+    "apps/thin-client/vite.config.ts")
+
 SAVED_CUSTOMIZATION_VIEW_CODE = (
     "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
     "modules/application/services/asset/materialize-derived-customization.ts",
@@ -4496,6 +4543,20 @@ PUBLISHED_FORM_CHECKS = {
     },
     "managed-native-asset-thin-build": {
         "companion_to": "managed-native-asset-protocol-unit", "sources": MANAGED_NATIVE_ASSET_SCOPE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
+    },
+    "manual-asset-handoff-unit": {
+        "sources": MANUAL_ASSET_HANDOFF_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANUAL_ASSET_HANDOFF_NODE_TESTS,
+    },
+    "manual-asset-handoff-types": {
+        "companion_to": "manual-asset-handoff-unit", "sources": MANUAL_ASSET_HANDOFF_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "esnext", "--moduleResolution", "bundler", "--esModuleInterop", "--jsx", "react-jsx",
+            "--lib", "ES2024,DOM,DOM.Iterable", "--types", "node,vite/client") + MANUAL_ASSET_HANDOFF_TYPED, "timeout": 180,
+    },
+    "manual-asset-handoff-thin-build": {
+        "companion_to": "manual-asset-handoff-unit", "sources": MANUAL_ASSET_HANDOFF_SCOPE,
         "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
     },
     "native-asset-editor-unit": {
@@ -8295,6 +8356,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
             SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS) and saved_view_transport_available:
         required.add("saved-customization-transport-unit")
+    manual_asset_handoff_available = _DeferredSupport(root, MANUAL_ASSET_HANDOFF_REQUIRED)
+    if set(paths).intersection(MANUAL_ASSET_HANDOFF_TYPED) and manual_asset_handoff_available:
+        required.add("manual-asset-handoff-unit")
     managed_native_asset_available = _DeferredSupport(root, MANAGED_NATIVE_ASSET_REQUIRED)
     if set(paths).intersection(MANAGED_NATIVE_ASSET_TYPED) and managed_native_asset_available:
         required.add("managed-native-asset-protocol-unit")
@@ -8666,6 +8730,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_saved_studio_view.", "-k", "test_control_plane_focused.",
                 "-k", "test_control_plane_saved_customization_transport."]
+    if (paths and set(paths) <= set(MANUAL_ASSET_HANDOFF_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_manual_asset_handoff.py"} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required) and manual_asset_handoff_available):
+        owned_checks = set(explicit_required) | {"manual-asset-handoff-unit", "manual-asset-handoff-types", "manual-asset-handoff-thin-build",
+            "native-asset-editor-unit", "native-asset-editor-ui", "native-asset-editor-types", "headless-desktop-window-renderer",
+            "headless-desktop-takeover-controls", "managed-native-asset-ui", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                "-p", "test_control_plane*.py", "-k", "test_control_plane_manual_asset_handoff.",
+                "-k", "test_control_plane_native_asset_editor_presentation.", "-k", "test_control_plane_managed_native_asset.",
+                "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(MANAGED_NATIVE_ASSET_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_managed_native_asset.py"} <= set(paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

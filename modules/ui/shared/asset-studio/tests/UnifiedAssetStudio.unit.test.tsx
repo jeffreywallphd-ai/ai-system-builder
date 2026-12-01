@@ -5,7 +5,7 @@ const { JSDOM } = createRequire(path.resolve("package.json"))("jsdom") as {JSDOM
 import {createHash} from "node:crypto";
 import {ASSET_IMPLEMENTATION_BACKING_RESOURCE_MEDIA_TYPE, describeAssetImplementationBackingResourceFiles} from "../../../../contracts/asset-implementation";
 import {normalizeAssetStudioAssetDraftRecord} from "../../../../contracts/asset-studio";
-import { act } from "react";
+import { act, Suspense, startTransition } from "react";
 import type { Root } from "react-dom/client";
 
 import {
@@ -23,6 +23,9 @@ import {
   createAssetStudioEditorState,
 } from "../UnifiedAssetStudio";
 import { NotificationTestHarness, readNotificationMessages } from "../../notifications/tests/NotificationTestHarness";
+import {WindowTakeoverProvider} from "../../takeover/WindowTakeoverContext";
+import {createWindowDraftHandoffRegistry} from "../../takeover/windowDraftHandoffRegistry";
+import {createWindowTakeoverController} from "../../takeover/windowTakeoverController";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 (globalThis as any).window = dom.window;
@@ -457,6 +460,62 @@ function studioFixtureView(workspaceId = "workspace-a", draftId = "studio.curren
   return { record: { ...structuredClone(savedView.record), workspaceId, draftId, status, revision }, resources: structuredClone(savedView.resources) };
 }
 
+for (const outcome of ["saved", "failed", "newer-edit", "wrong-revision"] as const) it(`Studio takeover handoff keeps original Save ownership for ${outcome}`, async () => {
+  const drafts = createWindowDraftHandoffRegistry(), waiting = studioDeferred<any>();
+  const controller = createWindowTakeoverController({now: () => 0, readDraft: drafts.read,
+    port: {async accept() {return undefined;}, async ready() {return undefined;}, async revoke() {return true;}}});
+  const update = testDouble.fn<AssetStudioClient["updateAssetDraft"]>(() => waiting.promise);
+  const client = createClient({readAssetDraft: async () => ({ok: true, value: studioFixtureView() as never}), updateAssetDraft: update});
+  const panel = document.createElement("div"); document.body.append(panel); const root = createRoot(panel); roots.push(root);
+  await act(async () => root.render(<WindowTakeoverProvider control={{controller, registerDraft: drafts.register}}>
+    <AssetStudioWorkspace workspaceId="workspace-a" initialDraftId="studio.current" client={client}/>
+  </WindowTakeoverProvider>));
+  await act(async () => studioInput(studioField(panel, "Display name"), "Updated label"));
+  const selected = drafts.read(); expect(selected.status).toBe("dirty");
+  if (selected.status !== "dirty") throw Error("Missing manual draft.");
+  let saving!: Promise<boolean>;
+  await act(async () => {saving = selected.save();}); expect(drafts.read().status).toBe("busy");
+  if (outcome === "newer-edit") await act(async () => studioInput(studioField(panel, "Display name"), "Newer unsaved label"));
+  let result: boolean | undefined;
+  await act(async () => {
+    waiting.resolve(outcome === "failed" ? {ok: false, error: {code: "fixture.denied", message: "Save unavailable"}} :
+      {ok: true, value: studioFixtureView("workspace-a", "studio.current", "draft", outcome === "wrong-revision" ? 99 : 2).record});
+    result = await saving;
+  });
+  expect(result).toBe(outcome === "saved"); expect(drafts.read().status).toBe(outcome === "saved" ? "clean" : "dirty");
+  expect(update).toHaveBeenCalledWith(expect.objectContaining({workspaceId: "workspace-a", draftId: "studio.current", expectedRevision: 1}));
+  if (outcome === "newer-edit") expect(studioField(panel, "Display name").value).toBe("Newer unsaved label");
+});
+
+it("Studio handoff saves the visible editor while an unrelated replacement render is suspended", async () => {
+  const drafts = createWindowDraftHandoffRegistry(), blocked = studioDeferred<void>();
+  const controller = createWindowTakeoverController({now: () => 0, readDraft: drafts.read,
+    port: {async accept() {return undefined;}, async ready() {return undefined;}, async revoke() {return true;}}});
+  const control = {controller, registerDraft: drafts.register};
+  const update = testDouble.fn<AssetStudioClient["updateAssetDraft"]>(async () => ({ok: true, value: studioFixtureView("workspace-a", "studio.current", "draft", 2).record as never}));
+  const client = createClient({readAssetDraft: async () => ({ok: true, value: studioFixtureView() as never}), updateAssetDraft: update});
+  const panel = document.createElement("div"); document.body.append(panel); const root = createRoot(panel); roots.push(root);
+  function Uncommitted(): never {throw blocked.promise;}
+  const frame = (hold: boolean) => <WindowTakeoverProvider control={control}><Suspense fallback={<p>Pending replacement</p>}>
+    <AssetStudioWorkspace workspaceId="workspace-a" initialDraftId="studio.current" client={client}/>
+    {hold ? <Uncommitted/> : null}
+  </Suspense></WindowTakeoverProvider>;
+  await act(async () => root.render(frame(false)));
+  try {
+    await act(async () => startTransition(() => {
+      root.render(frame(true)); studioButton(panel, "Add backing resource").click();
+    }));
+    expect(panel.textContent).not.toContain("Pending replacement");
+    expect(panel.querySelectorAll("textarea.asset-studio__source").length).toBe(4);
+    const handoff = drafts.read(); expect(handoff.status).toBe("dirty"); expect(update).not.toHaveBeenCalled();
+    if (handoff.status !== "dirty") throw Error("Missing visible draft.");
+    await act(async () => {expect(await handoff.save()).toBe(true);});
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({workspaceId: "workspace-a", draftId: "studio.current", expectedRevision: 1}));
+    expect(update.mock.calls[0]?.[0].resources?.some(file => file.path === "resources/resource-4.txt")).toBe(true);
+  } finally {await act(async () => {root.render(frame(false)); blocked.resolve(undefined);});}
+  expect(drafts.read().status).toBe("clean");
+});
+
 function readonlyStudioView() {
   const view = structuredClone(savedView);
   const serialized = JSON.stringify({formatVersion: "1.0", files: view.resources});
@@ -476,6 +535,10 @@ function readonlyStudioView() {
 describe("read-only saved Studio presentation", () => {
   it("mounts actual saved fields/resources before readiness without client calls or notifications", async () => {
     const calls: string[] = [], ready: {connected: boolean; name: string}[] = [];
+    let registrations = 0;
+    const controller = createWindowTakeoverController({now: () => 0, readDraft: () => ({status: "clean"}),
+      port: {async accept() {return undefined;}, async ready() {return undefined;}, async revoke() {return true;}}});
+    const control = {controller, registerDraft: () => {registrations++; return () => {};}};
     const source = createClient(Object.fromEntries(Object.keys(createClient()).map(key => [key, async () => {
       calls.push(key); throw new Error("Presentation must not call an editor owner.");
     }])));
@@ -483,8 +546,8 @@ describe("read-only saved Studio presentation", () => {
     const root = createRoot(panel); roots.push(root);
     const presentation = {view, expectedRevision: view.record.revision, isCurrent: () => true,
       onReady(element: HTMLElement) {ready.push({connected: element.isConnected, name: studioField(element, "Display name").value});}};
-    const render = () => act(async () => root.render(<NotificationTestHarness><AssetStudioWorkspace workspaceId="workspace-a"
-      client={source} initialDraftId={view.record.draftId} presentation={presentation}/></NotificationTestHarness>));
+    const render = () => act(async () => root.render(<WindowTakeoverProvider control={control}><NotificationTestHarness><AssetStudioWorkspace workspaceId="workspace-a"
+      client={source} initialDraftId={view.record.draftId} presentation={presentation}/></NotificationTestHarness></WindowTakeoverProvider>));
     await render();
     expect(ready).toEqual([{connected: true, name: "Account card"}]);
     expect(studioField(panel, "Asset ID").value).toBe("workspace.account-card");
@@ -495,7 +558,7 @@ describe("read-only saved Studio presentation", () => {
     view.record.semanticDefinition.displayName = "Caller changed its old reply";
     await render();
     expect(studioField(panel, "Display name").value).toBe("Account card");
-    expect(calls).toEqual([]); expect(readNotificationMessages(panel)).toEqual([]);
+    expect(calls).toEqual([]); expect(readNotificationMessages(panel)).toEqual([]); expect(registrations).toBe(0);
   });
 
   it("does not claim readiness for a wrong revision/workspace/draft or a retired presentation", async () => {

@@ -1,5 +1,6 @@
 import {lazy, Suspense, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode} from "react";
 import type {AssetWindowStaging, NativeAssetWindowSnapshot} from "./assetWindowStaging";
+import {ManualWindowSurfaceProvider} from "./ManualWindowSurfaceContext";
 
 const NativePresentation = lazy(() => import("./NativeAssetWindow").then(module => ({default: module.AssetWindowPresentation})));
 const empty: NativeAssetWindowSnapshot = Object.freeze({});
@@ -25,7 +26,7 @@ export function AssetWindowSurface({staging, children}: {readonly staging?: Asse
     <div aria-label="Manual workspace" aria-hidden={active || undefined} inert={active || undefined}
       style={{gridArea: "1 / 1", minInlineSize: 0, visibility: active ? "hidden" : undefined}}
       onFocusCapture={event => {if (!active && event.target instanceof HTMLElement) returnFocus.current = event.target;}}>
-      {children}
+      <ManualWindowSurfaceProvider suspended={active}>{children}</ManualWindowSurfaceProvider>
     </div>
     <div ref={native} style={{gridArea: "1 / 1", minInlineSize: 0, pointerEvents: active ? "auto" : "none"}}>
       {staging && (snapshot.active || snapshot.staged) ? <Suspense fallback={null}><NativePresentation staging={staging}/></Suspense> : null}

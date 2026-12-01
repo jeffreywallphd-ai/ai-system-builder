@@ -1,8 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { createWindowTakeoverController, type DraftHandoff } from "../../../../../../modules/ui/shared/takeover/windowTakeoverController";
+import { createWindowTakeoverController } from "../../../../../../modules/ui/shared/takeover/windowTakeoverController";
 import { createPresentationQueue } from "../../../../../../modules/ui/shared/takeover/presentationQueue";
 import { createAssetWindowStaging } from "../../../../../../modules/ui/shared/takeover/assetWindowStaging";
+import {createWindowDraftHandoffRegistry} from "../../../../../../modules/ui/shared/takeover/windowDraftHandoffRegistry";
 import type { HeadlessPlanApprovalClient } from "../../../../../../modules/ui/shared/headless/HeadlessPlanApprovalDialog";
 import type { GuidedHeadlessFileClient } from "../../../../../../modules/ui/shared/data-management/GuidedIngestionTaskPanel";
 import { UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, type UiPresentationContext, type UiPresentationDetail,
@@ -29,7 +30,7 @@ type PlanApprovals = ApprovalClients & {readonly workspaceId: WorkspaceId; reado
 export function useManagedBrowserTakeover(workspaceId: string | undefined, organizationId: string | undefined, isSystemsPage: boolean) {
   const currentTab = useRef<Scope | undefined>(undefined);
   const assetStaging = useMemo(() => typeof document === "undefined" ? undefined : createAssetWindowStaging(document), []);
-  const draft = useRef<(() => DraftHandoff) | undefined>(undefined);
+  const drafts = useMemo(createWindowDraftHandoffRegistry, []);
   const systems = useRef(isSystemsPage);
   const pageActive = useRef(true);
   const [presented, setPresented] = useState<{readonly intent: UiPresentationIntent; readonly detail: UiPresentationDetail;
@@ -50,7 +51,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
   useLayoutEffect(() => {systems.current = isSystemsPage;}, [isSystemsPage]);
   const control = useMemo(() => {
     const controller = createWindowTakeoverController({now: () => performance.now(),
-      readDraft: () => systems.current ? draft.current?.() ?? {status: "busy"} : {status: "clean"},
+      readDraft: () => drafts.read(systems.current),
       port: {
         async accept(target) {
           const scope = currentTab.current;
@@ -66,11 +67,8 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
         },
       },
     });
-    return {controller, registerDraft(read: () => DraftHandoff) {
-      draft.current = read;
-      return () => {if (draft.current === read) draft.current = undefined;};
-    }};
-  }, []);
+    return {controller, registerDraft: drafts.register};
+  }, [drafts]);
 
   useLayoutEffect(() => {
     if (!isWorkspaceId(workspaceId) || !isOrganizationId(organizationId)) return;
@@ -170,7 +168,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
               if (!challenge || !valid() || currentTab.current !== scope || !controller.permits(target, fence)) return;
               const intent = selection.current;
               const context: UiPresentationContext = {view: intent ? viewForUiPresentationIntent(intent) : "other",
-                ready: true, dirtyNavigationBlocked: systems.current && draft.current?.().status !== "clean",
+                ready: true, dirtyNavigationBlocked: drafts.read(systems.current).status !== "clean",
                 ...(intent ? {selection: intent} : {})};
               await client.publish(scope.tab, target, challenge, context, lease.signal);
             }
@@ -201,7 +199,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       window.removeEventListener("pagehide", retire);
       window.removeEventListener("pageshow", attach);
     };
-  }, [control, organizationId, workspaceId]);
+  }, [control, organizationId, workspaceId, drafts]);
 
   useLayoutEffect(() => {
     const controller = control.controller;
@@ -235,7 +233,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
             const contents = readNativeAssetWindowContents(raw, intent.assetTarget, target.workspaceId);
             if (!contents) return;
             const ready = await assetStaging.stage(contents, signal, current,
-              () => current() && (!systems.current || draft.current?.().status === "clean"));
+              () => current() && drafts.read(systems.current).status === "clean");
             if (!ready) return;
             return () => {
               let revealed = false;
@@ -250,7 +248,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
           }
           const detail = prepared;
           return () => {
-            if (!detail || !current() || systems.current && draft.current?.().status !== "clean") return false;
+            if (!detail || !current() || drafts.read(systems.current).status !== "clean") return false;
             flushSync(() => {assetStaging?.clear(); setPresented({intent, detail, isCurrent: current});});
             if (!current() || !presentedElement.current?.isConnected) return false;
             presentedElement.current.hidden = false;
@@ -307,7 +305,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       void pollDelivery();
     });
     return () => {unsubscribe(); closeDelivery?.();};
-  }, [control, workspaceId, assetStaging]);
+  }, [control, workspaceId, assetStaging, drafts]);
 
   return {...control, presented: presented?.isCurrent() ? presented : undefined, presentedElement, assetStaging,
     planApprovals:planApprovals?.isCurrent() && planApprovals.workspaceId === workspaceId ? planApprovals : undefined};

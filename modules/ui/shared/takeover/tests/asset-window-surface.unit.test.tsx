@@ -8,6 +8,7 @@ import type {Root} from "react-dom/client";
 import {AssetWindowSurface} from "../AssetWindowSurface";
 import {createAssetWindowStaging, type AssetWindowStaging, type ReadyNativeAssetWindow} from "../assetWindowStaging";
 import {createAssetWindowContentsFixture} from "../../../../application/use-cases/asset/tests/asset-window-contents-fixture";
+import {ModalDialog} from "../../components/ModalDialog";
 const {JSDOM} = createRequire(path.resolve("package.json"))("jsdom") as {JSDOM: new (html: string, options?: object) => {window: Window & typeof globalThis}};
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {pretendToBeVisual: true});
 Object.assign(globalThis, {window: dom.window, document: dom.window.document, Event: dom.window.Event, Node: dom.window.Node,
@@ -35,6 +36,27 @@ async function fixture() {
   }
   return {host, root, staging, prepare};
 }
+
+test("native Asset reveal suspends manual portals and restores the same dialog fields and focus", {timeout: 10_000}, async () => {
+  const f = await fixture(); let closed = 0;
+  await act(async () => f.root.render(<AssetWindowSurface staging={f.staging}>
+    <ModalDialog open title="Manual asset editor" onClose={() => {closed++;}}>
+      <input aria-label="Manual dialog draft" defaultValue="Pending manual edit"/>
+    </ModalDialog>
+  </AssetWindowSurface>));
+  const input = document.querySelector<HTMLInputElement>('[aria-label="Manual dialog draft"]')!;
+  input.value = "Preserve my dialog edit"; input.focus();
+  const prepared = await f.prepare(); assert.ok(prepared.ready);
+  await act(async () => {flushSync(() => assert.equal(prepared.ready.reveal(), true));});
+  const overlay = input.closest<HTMLElement>(".ui-modal-overlay")!;
+  assert.equal(input.isConnected, true); assert.equal(overlay.hidden, true); assert.equal(overlay.style.display, "none");
+  const summary = f.host.querySelector<HTMLElement>('[aria-label="Saved composition plan"] summary')!;
+  summary.focus(); assert.equal(document.activeElement, summary, "A suspended manual focus trap cannot cover native contents.");
+  await act(async () => f.staging.clear());
+  assert.equal(document.querySelector('[aria-label="Manual dialog draft"]'), input);
+  assert.equal(input.value, "Preserve my dialog edit"); assert.equal(overlay.hidden, false);
+  assert.equal(document.activeElement, input); assert.equal(closed, 0);
+});
 test("the lazy native surface preserves the manual tree, values, scroll and component state", {timeout: 10_000}, async () => {
   const f = await fixture(), manual = f.host.querySelector<HTMLDivElement>('[aria-label="Manual workspace"]')!;
   const input = manual.querySelector<HTMLInputElement>("input")!; input.value = "Keep this unfinished value"; manual.scrollTop = 63;

@@ -1,5 +1,29 @@
 # Headless System Builder threat model
 
+## Manual Asset handoff and portal retirement
+
+Disposition: `security-relevant`. Both hosts aggregate mounted manual editor
+guards for initial consent, context and final reveal. A nested editor cannot
+replace or unregister its parent's guard. Busy, invalid or throwing reads deny.
+Explicit Save uses the original editor owner, captured workspace/revision and
+edit epoch. Failure, stale acknowledgments, newer edits, registration changes or
+concurrent Save prevent a clean handoff. Presentation-only editors never register
+or Save; a readonly view cannot mask manual dirty work. Missing Systems draft
+registration stays busy. No chat editing authority is introduced.
+
+Editor handoff callbacks become current only at React layout commit. A changed
+edit epoch before that commit reports busy. Concurrent-render regression tests
+retain the visible editor's original Save owner while an unrelated replacement
+is suspended, without treating already committed input as unavailable.
+
+The manual surface propagates suspension to its portals only during active
+native display. Dialog DOM and field state remain; visibility, interaction,
+scroll lock and focus trap are suspended. Retirement restores the same manual
+dialog and focus. Dedicated window consent and native views remain outside
+manual suspension. Whole original editor/modal/controller and both-host renderer
+tests cover this change; production Root/SDK activation, consent wording, actual
+host journeys and Task 8/parent closure still require separate qualification.
+
 ## Private Managed Asset contents
 
 Disposition: `security-relevant`. The authenticated same-origin browser receives

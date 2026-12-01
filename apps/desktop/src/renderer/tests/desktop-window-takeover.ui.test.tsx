@@ -123,7 +123,7 @@ test.each([
 });
 
 async function nativeDesktopFixture(kind: "catalog" | "user-library" | "studio-draft" | "derived-draft" | "composition-plan" | "setup" | "validation",
-  fault?: "missing" | "wrong-target" | "late-revoke" | "dirty") {
+  fault?: "missing" | "wrong-target" | "late-revoke" | "dirty" | "busy") {
   const f = await createAssetWindowContentsFixture(), assetTarget = f.targets.find(value => value.kind === kind)!;
   const contents = (await f.owner.execute(assetTarget, f.authority))!;
   const id = (n: number) => `f28b2b28-3baa-4cce-b6ae-${String(n).padStart(12, "0")}`;
@@ -154,6 +154,7 @@ async function nativeDesktopFixture(kind: "catalog" | "user-library" | "studio-d
       reads.push(structuredClone(input)); entered.resolve();
       if (fault === "late-revoke") return held.promise;
       if (fault === "dirty") current.registerDraft(() => ({status: "dirty", save: async () => false}));
+      if (fault === "busy") current.registerDraft(() => ({status: "busy"}));
       if (fault === "missing") return undefined;
       if (fault === "wrong-target") return {...contents, target: f.targets.find(value => value.kind !== kind)!};
       return contents;
@@ -199,7 +200,7 @@ test.each(["catalog", "user-library", "studio-draft", "derived-draft", "composit
       expect(f.manual.value).toBe("Keep this Desktop draft");
     } finally {await f.cleanup();}
   });
-test.each(["missing", "wrong-target", "dirty"] as const)("Desktop rejects %s native contents and keeps the manual view", async fault => {
+test.each(["missing", "wrong-target", "dirty", "busy"] as const)("Desktop rejects %s native contents and keeps the manual view", async fault => {
   const f = await nativeDesktopFixture("studio-draft", fault);
   try {
     await act(async () => f.current.controller.accept());
@@ -217,4 +218,17 @@ test("Desktop discards a private native read after revocation without acknowledg
     expect(f.acknowledgments).toEqual([]); expect(f.mount.querySelector('[aria-label="Saved Asset view shown by automation"]')).toBeNull();
     expect(f.manual.value).toBe("Keep this Desktop draft");
   } finally {f.held.resolve(undefined); await f.cleanup();}
+});
+
+test("Desktop keeps a parent's dirty guard after a nested editor closes and uses explicit Save before reveal", async () => {
+  const f = await nativeDesktopFixture("studio-draft"); let dirty = true, saves = 0;
+  try {
+    f.current.registerDraft(() => dirty ? {status: "dirty", async save() {saves++; dirty = false; return true;}} : {status: "clean"});
+    const closeNested = f.current.registerDraft(() => ({status: "clean"})); closeNested();
+    await act(async () => {await f.current.controller.accept();});
+    expect(f.current.controller.getSnapshot().status).toBe("confirm-save"); expect(f.reads).toEqual([]);
+    await act(async () => {await f.current.controller.saveAndAccept();});
+    await vi.waitFor(() => expect(f.acknowledgments).toEqual([{status: "applied", nativeConnected: true, manualHidden: true}]), {timeout: 4_500});
+    expect(saves).toBe(1); expect(f.manual.value).toBe("Keep this Desktop draft");
+  } finally {await f.cleanup();}
 });

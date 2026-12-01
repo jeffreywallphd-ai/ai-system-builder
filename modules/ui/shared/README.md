@@ -1,5 +1,16 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+`windowDraftHandoffRegistry` composes mounted manual editors. Busy or unavailable
+editors deny takeover; explicit Save runs original dirty-editor saves in order
+and rechecks every current result. Registration changes, failed saves and newer
+edits keep takeover unavailable. Studio/customization editors register only in
+manual mode. Readonly presentations never register or save. Both host hooks use
+the same registry for consent, context and final reveal, including missing
+Systems registration as busy. `ManualWindowSurfaceContext` suspends manual portal
+visibility, interaction and focus traps during active native display while
+retaining fields and restoring the same dialog focus. Window consent stays
+outside suspension. This changes no production activation or editing permission.
+
 Desktop and Managed browser hooks reuse the same private saved-view staging and
 manual surface. Each passes its captured delivered command to its own private
 reader and acknowledges application only after synchronous connected reveal.

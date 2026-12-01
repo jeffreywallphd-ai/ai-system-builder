@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {useWindowTakeover} from "../takeover/WindowTakeoverContext";
+import type {DraftHandoff} from "../takeover/windowTakeoverController";
 
 import type { AssetReference } from "../../../contracts/asset";
 import type {
@@ -205,6 +207,8 @@ function ScopedAssetDerivedCustomizationEditor({
   const [pendingAbandon, setPendingAbandon] =
     useState<AssetDerivedCustomizationDraftRecord>();
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const {registerDraft} = useWindowTakeover();
   const [loadingTargets, setLoadingTargets] = useState(!presentation);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
@@ -341,6 +345,7 @@ function ScopedAssetDerivedCustomizationEditor({
     mutationActive.current = undefined;
     editLockOwner.current = undefined;
     setEditingLocked(false);
+    busyRef.current = false;
     setBusy(false);
     setTargets([]);
     setHistory([]);
@@ -367,6 +372,7 @@ function ScopedAssetDerivedCustomizationEditor({
     }
     const owner = readOwner.current, generation = ++readGeneration.current.selection;
     const requestedId = String(summary.definitionRef.id), requestedVersion = summary.definitionRef.version, requestedRelease = String(summary.implementationReleaseId);
+    busyRef.current = true;
     setBusy(true);
     setError(undefined);
     setNotice(undefined);
@@ -399,7 +405,7 @@ function ScopedAssetDerivedCustomizationEditor({
     } catch {
       if (currentRead("selection", generation, owner)) setError("The customization target is unavailable. Please retry.");
     } finally {
-      if (currentRead("selection", generation, owner)) setBusy(false);
+      if (currentRead("selection", generation, owner)) {busyRef.current = false; setBusy(false);}
     }
   }
 
@@ -456,17 +462,18 @@ function ScopedAssetDerivedCustomizationEditor({
     lockEdits = false,
     expected?: { customizationId?: string; derivedId: string; derivedVersion?: string; baseId: string; baseVersion?: string; releaseId: string; snapshotId?: string; artifactDigest?: string; status: string; revision: number },
   ) {
-    if (presentation || !mounted.current || busy || mutationActive.current !== undefined || readOwner.current.workspaceId !== workspaceId || readOwner.current.client !== client) return;
+    if (presentation || !mounted.current || busyRef.current || mutationActive.current !== undefined || readOwner.current.workspaceId !== workspaceId || readOwner.current.client !== client) return false;
     const owner = {workspaceId, client}, generation = ++readGeneration.current.mutation;
     mutationActive.current = generation;
     if (lockEdits) { editLockOwner.current = generation; setEditingLocked(true); }
+    busyRef.current = true;
     setBusy(true);
     setError(undefined);
     setNotice(undefined);
     try {
       const result = await action();
-      if (!currentRead("mutation", generation, owner)) return;
-      if (!result.ok) setError(result.error.message);
+      if (!currentRead("mutation", generation, owner)) return false;
+      if (!result.ok) {setError(result.error.message); return false;}
       else {
         const record = normalizeAssetDerivedCustomizationDraftRecord(result.value);
         if (!expected || record.workspaceId !== workspaceId ||
@@ -478,36 +485,39 @@ function ScopedAssetDerivedCustomizationEditor({
         // An earlier history read must not replace this confirmed revision.
         readGeneration.current.history++;
         onSuccess(record);
+        return true;
       }
     } catch {
       if (currentRead("mutation", generation, owner)) setError(unavailableMessage);
+      return false;
     } finally {
       if (currentRead("mutation", generation, owner)) {
         mutationActive.current = undefined;
         if (editLockOwner.current === generation) { editLockOwner.current = undefined; setEditingLocked(false); }
+        busyRef.current = false;
         setBusy(false);
       }
     }
   }
 
-  async function save() {
-    if (presentation) return;
-    if (!target || !target.implementationReleaseId || !values || busy || mutationActive.current !== undefined || current?.status === "published" || current?.status === "abandoned") return;
-    if (selectedOwner.current?.workspaceId !== workspaceId || selectedOwner.current?.client !== client) return;
+  async function save(): Promise<boolean> {
+    if (presentation) return false;
+    if (!target || !target.implementationReleaseId || !values || busyRef.current || mutationActive.current !== undefined || current?.status === "published" || current?.status === "abandoned") return false;
+    if (selectedOwner.current?.workspaceId !== workspaceId || selectedOwner.current?.client !== client) return false;
     const capturedEditGeneration = editGeneration.current;
     let submission: ReturnType<typeof buildAssetCustomizationSubmission>;
     try {
       submission = buildAssetCustomizationSubmission(target, values, resources);
     } catch {
       setError("The customization could not be prepared. Check the identity and JSON fields.");
-      return;
+      return false;
     }
     const input = {
       workspaceId,
       semanticPatch: submission.semanticPatch,
       ...buildAssetCustomizationSourceUpdate(Boolean(current?.sourceOverlay), submission.sourceChanges),
     };
-    await executeMutation(
+    const saved = await executeMutation(
       () => current
         ? client.updateDerivedCustomization({...input, customizationId: current.customizationId, expectedRevision: current.revision})
         : client.createDerivedCustomization({...input, baseDefinitionRef: target.definitionRef, baseImplementationReleaseId: target.implementationReleaseId!, derivedDefinitionRef: submission.derivedDefinitionRef}),
@@ -528,7 +538,17 @@ function ScopedAssetDerivedCustomizationEditor({
         baseId: String(target.definitionRef.id), baseVersion: target.definitionRef.version, releaseId: String(target.implementationReleaseId), snapshotId: current?.base.sourceSnapshotId ?? target.baseSourceSnapshotId,
         artifactDigest: current?.base.sourceArtifact.digest ?? target.baseSourceArtifact?.digest, status: "draft", revision: current ? current.revision + 1 : 1 },
     );
+    return saved === true && !dirtyRef.current;
   }
+
+  const readManualDraft = useRef<() => DraftHandoff>(() => ({status: "busy"}));
+  useLayoutEffect(() => {
+    const committedGeneration = editGeneration.current;
+    readManualDraft.current = () => !mounted.current || busyRef.current || mutationActive.current !== undefined || loadingTargets ||
+      committedGeneration !== editGeneration.current
+      ? {status: "busy"} : dirtyRef.current ? {status: "dirty", save} : {status: "clean"};
+  });
+  useLayoutEffect(() => presentation ? undefined : registerDraft?.(() => readManualDraft.current()), [presentation, registerDraft]);
 
   async function transition(operation: "review" | "publish") {
     if (presentation) return;

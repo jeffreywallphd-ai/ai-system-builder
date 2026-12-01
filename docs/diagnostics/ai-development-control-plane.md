@@ -1,5 +1,12 @@
 ## Complete controller qualification
 
+The manual Asset handoff cohort retains whole registry, original modal/controller,
+Studio/customization, native surface and both-host renderer files, strict changed
+source/test types and the related thin build. Only its known complete scope with
+all regular support can narrow controller routing. Missing support, unknown or
+broad entry-point changes and explicit generic checks keep the original plan.
+Feature evidence grants no production activation, actual-host or parent pass.
+
 The private Managed native Asset cohort runs whole protocol, delivery owner,
 consent, HTTP/security consumer, browser client and renderer files, strict changed
 source/test/App types, and relevant server/thin builds. It includes all seven

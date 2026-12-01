@@ -104,6 +104,19 @@ for (const retirement of ["revoke", "token", "pagehide", "workspace"] as const) 
     expect(f.manual.value).toBe("Keep this browser draft");
   } finally {await f.cleanup();}
 });
+
+it("Managed browser keeps the parent draft after nested editor cleanup and requires explicit Save before reveal", async () => {
+  const f = await nativeManagedFixture(2); let dirty = true, saves = 0;
+  try {
+    f.current.registerDraft(() => dirty ? {status: "dirty", async save() {saves++; dirty = false; return true;}} : {status: "clean"});
+    const closeNested = f.current.registerDraft(() => ({status: "clean"})); closeNested();
+    await act(async () => {await f.current.controller.accept();});
+    expect(f.current.controller.getSnapshot().status).toBe("confirm-save"); expect(f.reads).toEqual([]);
+    await act(async () => {await f.current.controller.saveAndAccept();});
+    await vi.waitFor(() => expect(f.acknowledgments).toEqual([{status: "applied", nativeConnected: true, manualHidden: true}]), {timeout: 4_500});
+    expect(saves).toBe(1); expect(f.manual.value).toBe("Keep this browser draft");
+  } finally {await f.cleanup();}
+});
 const reply = (value: unknown, presentation = false) => new Response(JSON.stringify(value), {
   headers: {"content-type": "application/json", ...(presentation ? {"x-aisb-headless-presentation": "1"} : {})},
 });

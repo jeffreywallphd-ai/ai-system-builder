@@ -2,6 +2,14 @@
 
 # Desktop renderer startup
 
+Desktop takeover combines all mounted manual draft guards, including Studio and
+customization. Closing a nested editor leaves its parent registered. Busy work
+and unsaved newer edits deny consent/reveal; Save-and-accept invokes the original
+Save owner and requires a confirmed clean result. Readonly saved presentations
+do not register. Native Asset display suspends manual dialogs without losing
+their fields or trapping focus over the saved view. Retirement restores the same
+manual editor and dialog. Production Asset activation remains separate.
+
 Native Asset takeover reads the exact delivered position through the finite
 preload bridge only after the host enables qualified native delivery. The host
 option is default-off and the current Root does not enable it. Isolated feature
