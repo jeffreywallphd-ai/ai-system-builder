@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingRuntimeRoutingTests(unittest.TestCase):
@@ -133,7 +134,7 @@ class TrainingRuntimeRoutingTests(unittest.TestCase):
         rows = self.select([self.node_test])
         for name in self.profiles[:2]:
             with self.subTest(profile=name):
-                result = subprocess.run(rows[name]["argv"], cwd=self.root, text=True, capture_output=True, timeout=90)
+                result = subprocess.run(rows[name]["argv"], cwd=self.root, text=True, capture_output=True, timeout=90, **_background_process_options())
                 self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-2000:])
                 if name.endswith("-unit"):
                     self.assertIn("# fail 0", result.stdout)
@@ -149,7 +150,7 @@ class TrainingRuntimeRoutingTests(unittest.TestCase):
 
     def test_exact_registered_worker_profile_executes_only_inert_feature_tests(self):
         row = self.select([self.native_python])[self.profiles[2]]
-        result = subprocess.run(row["argv"], cwd=self.root, text=True, capture_output=True, timeout=90)
+        result = subprocess.run(row["argv"], cwd=self.root, text=True, capture_output=True, timeout=90, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-2000:])
         self.assertIn("Ran ", result.stderr); self.assertIn("OK", result.stderr)
         self.assertNotIn("FAILED", result.stderr)
@@ -163,7 +164,7 @@ class TrainingRuntimeRoutingTests(unittest.TestCase):
                       rows["headless-approved-training-owner-types"]["argv"])
         self.assertIn("--strict", rows["headless-approved-training-owner-types"]["argv"])
         for name in ("headless-approved-training-owner-unit", "headless-approved-training-owner-types"):
-            result = subprocess.run(rows[name]["argv"], cwd=self.root, text=True, capture_output=True, timeout=90)
+            result = subprocess.run(rows[name]["argv"], cwd=self.root, text=True, capture_output=True, timeout=90, **_background_process_options())
             self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-2000:])
             if name.endswith("-unit"):
                 self.assertIn("# fail 0", result.stdout)
@@ -248,7 +249,7 @@ class StartupDiagnosticsRoutingTests(unittest.TestCase):
 
     def test_registered_runtime_command_executes_actual_diagnostic_and_handoff_assertions(self):
         command = self.select([self.source])[self.profile]['argv']
-        result = subprocess.run(command, cwd=self.root, text=True, capture_output=True, timeout=90)
+        result = subprocess.run(command, cwd=self.root, text=True, capture_output=True, timeout=90, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout[-5000:] + result.stderr[-2000:])
         self.assertIn('reports one safe original failure for false and throwing verifiers without effects', result.stdout)
         self.assertIn('rechecks the caller continuation when Stop or withdrawal follows the awaited permission check', result.stdout)

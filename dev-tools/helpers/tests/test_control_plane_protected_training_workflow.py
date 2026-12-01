@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class ProtectedTrainingWorkflowRoutingTests(unittest.TestCase):
@@ -168,7 +169,7 @@ class ProtectedTrainingWorkflowRoutingTests(unittest.TestCase):
 
     def test_registered_command_really_executes_entire_synthetic_workflow_file(self):
         result=subprocess.run(self.selected([self.target])[self.check]["argv"],cwd=self.root,
-            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf8",errors="replace",timeout=270)
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf8",errors="replace",timeout=270, **_background_process_options())
         self.assertEqual(result.returncode,0,result.stdout[-3500:])
         counts=re.findall(r"\b([0-9]+) passed\b",result.stdout)
         self.assertTrue(counts,result.stdout[-3500:]);self.assertGreaterEqual(int(counts[-1]),32)

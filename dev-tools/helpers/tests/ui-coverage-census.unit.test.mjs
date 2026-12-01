@@ -22,7 +22,7 @@ function historicalSource(commit, source) {
   if (bytes) {
     historicalGitBytes.delete(key);
   } else {
-    const original = execFileSync("git", ["show", `${commit}:${source}`], { timeout: 5000, maxBuffer: CENSUS_LIMITS.sourceBytes });
+    const original = execFileSync("git", ["show", `${commit}:${source}`], { windowsHide: true, timeout: 5000, maxBuffer: CENSUS_LIMITS.sourceBytes });
     assert(original.length <= CENSUS_LIMITS.sourceBytes);
     while (historicalGitBytes.size >= 64 || historicalGitTotalBytes + original.length > CENSUS_LIMITS.totalBytes) {
       const oldest = historicalGitBytes.keys().next().value;
@@ -1778,7 +1778,56 @@ const pendingSavedViewClientCensus=Object.freeze({
   candidate:"0f24aef00e5f8baaa0896fa84d274848ca7b6f831db68b336b744b0bc42e3aab",
   facts:"f83773ba53193e3de4c8772375340ff226339f5ac535eb5876610397917a6bd2",
 });
+const pendingNativeUiOwnerCensus=Object.freeze({
+  priorCommit:"46c2414c325608736f0ec08167d086d908081a2c",
+  sourceCommit:"50e05a9642911db1599136250e46205ed8e3260c",
+  priorMap:"4fe8e9c02d35e66b61a8af7ea53c0e45c2421970d1e4ad659b195d506b6113ff",
+  currentMap:"2325eca66e23e714146f49e16c82d2664f803b977325927e5801a205591c8e2c",
+});
+const pendingNativeUiOwnerDefinitions=Object.freeze([
+  {path:"modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx",
+   committed:"0ec0755bd0ee63edec0165fcc7243da0361412bac9984eb5c1f2d6ce20596502",
+   previous:"40728424074f56c94f3b311b0e743e51814125cd60a0a68728b80b2124f312bb",
+   candidate:"6a49d93cb7168b9c6559116c6d56df6adbfdecb0c7af2a5f36b46123336b61b1",
+   facts:"80510719c28891564370835cf515dfb1d3b376c820c55d0b3f4afe0df6f4e71c"},
+  {path:"modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
+   committed:"8be89224dc3e2373354f6b6fd40666db8835d82fbf8c473ce0fded747b062979",
+   previous:"8be89224dc3e2373354f6b6fd40666db8835d82fbf8c473ce0fded747b062979",
+   candidate:"146475d8080ee0ecc1912352a544f723475267ffe2cbb2b35c2ebd876cc22b62",
+   facts:"dd703907a0c0570ba670a5d19f8fde91840fcdabc6f2284cbd61e06673860b30"},
+].map(Object.freeze));
+// The live map retains45 definition gaps. Historical checks alone see the
+// authenticated44-gap parent; neither view grants execution or qualification.
+function nativeUiOwnerCensusLegacyView(map,result){
+  const pin=pendingNativeUiOwnerCensus;
+  if(sha(JSON.stringify(map))!==pin.currentMap)return{map,result};
+  assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
+  assert.equal(sourceDrift(map).length,45);
+  if(Object.hasOwn(result,"executed_tests"))assert.equal(result.executed_tests,0);
+  if(Object.hasOwn(result,"parent_qualification_granted"))assert.equal(result.parent_qualification_granted,false);
+  const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument)),expected=structuredClone(prior);
+  assert.equal(sha(JSON.stringify(prior)),pin.priorMap);
+  for(const definition of pendingNativeUiOwnerDefinitions){
+    const rows=map.sources.filter(row=>row.path===definition.path),old=prior.sources.filter(row=>row.path===definition.path);
+    assert.equal(rows.length,1);assert.equal(old.length,1);
+    assert.equal(rows[0].committed_sha256,definition.committed);assert.equal(old[0].committed_sha256,definition.committed);
+    assert.equal(old[0].facts.sha256,definition.previous);assert.equal(rows[0].facts.sha256,definition.candidate);
+    assert.deepEqual(old[0].facts,sourceFacts(definition.path,historicalSource(pin.priorCommit,definition.path)));
+    assert.deepEqual(rows[0].facts,sourceFacts(definition.path,historicalSource(pin.sourceCommit,definition.path)));
+    assert.equal(sha(JSON.stringify(rows[0].facts)),definition.facts);
+    const names=facts=>facts.cases.map(row=>row.name),previous=names(old[0].facts),current=names(rows[0].facts);
+    assert.deepEqual(current.filter(name=>previous.includes(name)),previous);
+    assert.equal(current.length,previous.length+3);
+    assert(rows[0].facts.assertionCount>=old[0].facts.assertionCount);
+    expected.sources.find(row=>row.path===definition.path).facts=structuredClone(rows[0].facts);
+  }
+  assert.deepEqual(map,expected,"Only two exact incoming Native UI facts change; every pin, scope, status and old gap remains.");
+  const newGap=pendingNativeUiOwnerDefinitions[1].path;
+  assert.deepEqual(sourceDrift(map).filter(gap=>gap.source!==newGap),sourceDrift(prior));
+  return{map:prior,result:{...result,gaps:[...result.gaps.filter(gap=>gap.kind!=="unreviewed-source-drift"),...sourceDrift(prior)]}};
+}
 function savedViewClientCensusLegacyView(map,result){
+  ({map,result}=nativeUiOwnerCensusLegacyView(map,result));
   const pin=pendingSavedViewClientCensus;
   if(sha(JSON.stringify(map))!==pin.currentMap)return{map,result};
   assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
@@ -2100,10 +2149,46 @@ test("recovery observation facts retain every pending gap and reject future or a
   assert.throws(()=>recoveryAssertionCensusLegacyView(map,{gaps:[...result.gaps,result.gaps.find(row=>row.source===pendingReviewRecoveryDefinitions[0].path)]}));
 });
 
-test("merged saved-view facts retain all44 live gaps and reject altered or promoted witnesses",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingSavedViewClientCensus;
-  const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-pending.unit.test.ts"};
+test("merged Native UI facts retain all45 live gaps and reject altered or promoted witnesses",()=>{
+  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingNativeUiOwnerCensus;
+  const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-native-pending.unit.test.ts"};
   const result={gaps:[other,...sourceDrift(map)],executed_tests:0,parent_qualification_granted:false};
+  const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  assert.equal(sourceDrift(map).length,45);assert.equal(sourceDrift(prior).length,44);
+  const read=repositoryReader(process.cwd());
+  for(const definition of pendingNativeUiOwnerDefinitions){
+    assert.deepEqual(map.sources.find(row=>row.path===definition.path).facts,sourceFacts(definition.path,read(definition.path)));
+    for(const mutate of [row=>{row.facts.sha256="0".repeat(64);},row=>{row.facts.assertionCount++;},
+        row=>{row.facts.cases.pop();},row=>{row.committed_sha256="0".repeat(64);}]){
+      const changed=structuredClone(map);mutate(changed.sources.find(row=>row.path===definition.path));
+      assert.throws(()=>controllerQaBudgetCensusLegacyView(changed,result));
+    }
+    for(const mutate of [copy=>{copy.sources=copy.sources.filter(row=>row.path!==definition.path);},
+        copy=>{copy.sources.push(structuredClone(copy.sources.find(row=>row.path===definition.path)));}]){
+      const changed=structuredClone(map);mutate(changed);assert.throws(()=>controllerQaBudgetCensusLegacyView(changed,result));
+    }
+    assert.throws(()=>nativeUiOwnerCensusLegacyView(map,{...result,gaps:result.gaps.filter(row=>row.source!==definition.path)}));
+  }
+  const restored=nativeUiOwnerCensusLegacyView(map,result);
+  assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,{...result,gaps:[other,...sourceDrift(prior)]});
+  assert.doesNotThrow(()=>assertCompleteCurrentSourceDrift(map,result));
+  for(const mutate of [copy=>{copy.source_baseline="0".repeat(40);},copy=>{copy.full_testing_status="passed";},
+      copy=>{copy.scenarios[0].execution_status="passed";}]){
+    const changed=structuredClone(map);mutate(changed);assert.throws(()=>controllerQaBudgetCensusLegacyView(changed,result));
+  }
+  assert.throws(()=>nativeUiOwnerCensusLegacyView(map,{...result,executed_tests:1}));
+  assert.throws(()=>nativeUiOwnerCensusLegacyView(map,{...result,parent_qualification_granted:true}));
+  assert.throws(()=>nativeUiOwnerCensusLegacyView(map,{...result,gaps:[...result.gaps,...sourceDrift(map).slice(0,1)]}));
+  assert.throws(()=>nativeUiOwnerCensusLegacyView(map,{...result,gaps:[...result.gaps,{kind:"unreviewed-source-drift",source:"dev-tools/future-native.unit.test.ts"}]}));
+  restored.map.sources[0].facts.bytes++;
+  assert.deepEqual(nativeUiOwnerCensusLegacyView(map,result).map,prior);
+  assert.equal(JSON.stringify({map,result}),original);
+});
+
+test("merged saved-view facts retain all44 prior gaps and reject altered or promoted witnesses",()=>{
+  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingSavedViewClientCensus;
+  const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-pending.unit.test.ts"};
+  const {map,result}=nativeUiOwnerCensusLegacyView(published,{gaps:[other,...sourceDrift(published)],executed_tests:0,parent_qualification_granted:false});
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   assert.equal(sourceDrift(map).length,44);assert.equal(sourceDrift(prior).length,43);
   assert.deepEqual(map.sources.find(row=>row.path===pin.path).facts,sourceFacts(pin.path,repositoryReader(process.cwd())(pin.path)));

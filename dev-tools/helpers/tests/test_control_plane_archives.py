@@ -20,6 +20,7 @@ from control_plane.contracts import ControlError
 from control_plane.records import Records, ARCHIVE_SCHEMA, STORAGE_SCHEMA, MAX_ARCHIVE_INPUT_BYTES, MAX_JSON
 from control_plane.storage import atomic_write, canonical_bytes, exclusive_lock
 from test_control_plane_delivery import Fixture
+from windows_subprocess import background_process_options as _background_process_options
 
 
 def completed(identity, text="retained synthetic evidence"):
@@ -478,7 +479,7 @@ class ArchiveWorkflowCompatibility(Fixture):
         request = archive_request(self.work.records, ["fixture-work"])
         path = self.put(".local-codex/archive.json", json.dumps(request))
         script = Path(__file__).resolve().parents[1] / "development_control_plane.py"
-        result = subprocess.run([sys.executable, "-B", str(script), "--repo", str(self.root), "archive-completed", "--from", path.relative_to(self.root).as_posix()], capture_output=True, timeout=15)
+        result = subprocess.run([sys.executable, "-B", str(script), "--repo", str(self.root), "archive-completed", "--from", path.relative_to(self.root).as_posix()], capture_output=True, timeout=15, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
         self.assertFalse(json.loads(result.stdout)["data"]["history_removed"])
         self.assertEqual(self.work.records.load()["work_items"]["fixture-work"]["status"], "complete")

@@ -23,6 +23,10 @@ import sys
 import tempfile
 import threading
 import time
+# Keep the fixed sibling helper available when this runner is loaded by
+# importlib rather than invoked as a script.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from windows_subprocess import background_process_options as _background_process_options
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST_DIRECTORY = Path("dev-tools/helpers/tests")
@@ -87,7 +91,8 @@ import os, signal, subprocess, sys, threading, time
 parent=int(sys.argv[-2]);retirement_deadline=float(sys.argv[-1])
 def stop_self():
  if os.name=='nt':
-  subprocess.run(['taskkill','/PID',str(os.getpid()),'/T','/F'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
+  startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=subprocess.SW_HIDE
+  subprocess.run(['taskkill','/PID',str(os.getpid()),'/T','/F'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10,creationflags=subprocess.CREATE_NO_WINDOW,startupinfo=startup)
  else:os.killpg(os.getpgrp(),signal.SIGKILL)
  os._exit(97)
 def watch():
@@ -197,7 +202,7 @@ def _stop(process):
     try:
         if os.name == "nt":
             stopped = subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
+                stdin=subprocess.DEVNULL, capture_output=True, timeout=10, **_background_process_options())
             if stopped.returncode != 0:return False
         else:return False
         process.wait(timeout=10)
@@ -214,7 +219,7 @@ def _environment(temporary: Path):
 
 
 def _options():
-    return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
+    return _background_process_options(subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else {"start_new_session": True}
 
 
 def _profile_modules(profile):
@@ -506,7 +511,7 @@ def main():
         if os.name != "nt":
             # Preserve the original portable sequential command and its enclosing
             # execution contracts; do not assert a new POSIX subtree boundary.
-            return subprocess.run(legacy_command(args.profile), cwd=ROOT, timeout=300 if args.profile == "scoped-metrics" else LEGACY_FULL_SECONDS).returncode
+            return subprocess.run(legacy_command(args.profile), cwd=ROOT, timeout=300 if args.profile == "scoped-metrics" else LEGACY_FULL_SECONDS, **_background_process_options()).returncode
         result = run(ROOT, args.profile)
         print(json.dumps(result, separators=(",", ":")))
         return 0 if result["status"] == "passed" else 1

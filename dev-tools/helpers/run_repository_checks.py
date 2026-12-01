@@ -16,6 +16,7 @@ from helper_config import (
     configured_strings,
     load_helper_section,
 )
+from windows_subprocess import background_process_options as _background_process_options
 
 
 def safe_existing_path(repo: Path, value: str) -> str:
@@ -213,7 +214,8 @@ def main() -> int:
 
     for label, command in commands:
         print(f"\n[repository-checks] {label}: {' '.join(command)}", flush=True)
-        completed = subprocess.run(command, cwd=repo, check=False)
+        completed = subprocess.run(command, cwd=repo, check=False,
+                                   **_background_process_options(inherit_standard_streams=True))
         if completed.returncode != 0:
             print(
                 f"[repository-checks] stopped after {label} failed with exit "

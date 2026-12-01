@@ -6,6 +6,7 @@ import tempfile
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class NativeTrainingStoreRoutingTests(unittest.TestCase):
@@ -84,7 +85,7 @@ class NativeTrainingStoreRoutingTests(unittest.TestCase):
         argv=checks['focused-tests']['argv']
         self.assertEqual(argv,['node',self.scope[2]])
         with tempfile.TemporaryFile() as output:
-            result=subprocess.run(argv,cwd=self.root,stdout=output,stderr=subprocess.STDOUT,timeout=60,check=False)
+            result=subprocess.run(argv,cwd=self.root,stdout=output,stderr=subprocess.STDOUT,timeout=60,check=False, **_background_process_options())
             output.seek(0);detail=output.read(65537)
         self.assertLessEqual(len(detail),65536)
         self.assertEqual(result.returncode,0,detail.decode('utf8',errors='replace'))

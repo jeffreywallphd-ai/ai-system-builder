@@ -8,6 +8,7 @@ import tempfile
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingReviewRoutingTests(unittest.TestCase):
@@ -70,7 +71,7 @@ class TrainingReviewRoutingTests(unittest.TestCase):
         environment.pop("NODE_TEST_CONTEXT", None)
         environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
         result = subprocess.run([owner["argv"][0], "--import", "tsx", "--test", "--", *self.sources[2:]],
-                                cwd=self.root, env=environment, capture_output=True, text=True, encoding="utf-8", timeout=90, check=False)
+                                cwd=self.root, env=environment, capture_output=True, text=True, encoding="utf-8", timeout=90, check=False, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout[-12000:] + result.stderr[-12000:])
         counts = {name: int(value) for name, value in re.findall(r"(?m)^(?:# |ℹ )(tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout)}
         self.assertGreaterEqual(counts.get("tests", 0), 20)

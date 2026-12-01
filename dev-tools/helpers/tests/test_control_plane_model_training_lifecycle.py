@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class ModelTrainingLifecycleRoutingTests(unittest.TestCase):
@@ -75,7 +76,7 @@ class ModelTrainingLifecycleRoutingTests(unittest.TestCase):
                    "NODE_OPTIONS": "--preserve-symlinks --preserve-symlinks-main", "TSX_DISABLE_CACHE": "1"}
             for check in [self.unit, self.types]:
                 result = subprocess.run(selected[check]["argv"], cwd=self.root, env=env, timeout=120,
-                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", **_background_process_options())
                 self.assertEqual(result.returncode, 0, result.stdout[-2000:])
                 if check == self.unit:
                     self.assertRegex(result.stdout, r"(?:# |ℹ )pass [1-9][0-9]*")

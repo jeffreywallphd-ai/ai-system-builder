@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingOutputRetirementRoutingTests(unittest.TestCase):
@@ -148,7 +149,7 @@ class TrainingOutputRetirementRoutingTests(unittest.TestCase):
 
     def test_registered_command_really_executes_all_retirement_cases(self):
         result=subprocess.run(self.selected([self.target])[self.check]["argv"],cwd=self.root,
-            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf8",errors="replace",timeout=120)
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf8",errors="replace",timeout=120, **_background_process_options())
         self.assertEqual(result.returncode,0,result.stdout[-3000:])
         match=re.search(r"Ran ([0-9]+) tests",result.stdout)
         self.assertIsNotNone(match,result.stdout[-3000:]);self.assertGreaterEqual(int(match.group(1)),20)

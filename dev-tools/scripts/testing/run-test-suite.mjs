@@ -43,7 +43,7 @@ for (const selectedSuite of suitesToRun) {
     const result = spawnSync(
       process.execPath,
       [...process.execArgv, runner.path, `--suite=${selectedSuite}`],
-      {
+      { windowsHide: true,
         cwd: repositoryRoot,
         env: process.env,
         stdio: "inherit",

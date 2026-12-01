@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import storage, usage, usage_local as local
 from control_plane.contracts import ControlError
 from control_plane.work import Work
+from windows_subprocess import background_process_options as _background_process_options
 
 PARENT = '01a00000-0000-7000-8000-000000000001'
 CHILD = '01a00000-0000-7000-8000-000000000002'
@@ -226,14 +227,14 @@ class LocalUsageTests(unittest.TestCase):
         config=json.loads((self.root/local.CONFIG).read_text(encoding='utf-8'))
         self.assertEqual(config['threads'][0]['counter_epoch'],'deliberate-epoch')
         script=Path(__file__).resolve().parents[1]/'development_control_plane.py'
-        result=subprocess.run([sys.executable,'-B',str(script),'--repo',str(self.root),'usage','session-start','--session','invalid-id'],capture_output=True,text=True,timeout=10)
+        result=subprocess.run([sys.executable,'-B',str(script),'--repo',str(self.root),'usage','session-start','--session','invalid-id'],capture_output=True,text=True,timeout=10, **_background_process_options())
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertTrue(json.loads(result.stdout)['data']['work_may_continue'])
 
     def test_real_git_repository_identity_accepts_worktrees_and_refuses_other_repository(self):
         first=self.root/'real-first';second=self.root/'real-second';first.mkdir();second.mkdir()
         for folder in (first,second):
-            result=subprocess.run(['git','init','-q'],cwd=folder,capture_output=True,timeout=10)
+            result=subprocess.run(['git','init','-q'],cwd=folder,capture_output=True,timeout=10, **_background_process_options())
             self.assertEqual(result.returncode,0,result.stderr)
         one=self.real_repository(first)[0];two=self.real_repository(second)[0]
         self.assertNotEqual(one,two)
@@ -241,7 +242,7 @@ class LocalUsageTests(unittest.TestCase):
         (first/'fixture.txt').write_text('inert fixture\n',encoding='utf-8')
         for command in (['git','add','.'],['git','-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture'],
                         ['git','worktree','add','--detach',str(self.root/'w')]):
-            result=subprocess.run(command,cwd=first,capture_output=True,timeout=10)
+            result=subprocess.run(command,cwd=first,capture_output=True,timeout=10, **_background_process_options())
             self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(self.real_repository(self.root/'w')[0],one)
 
@@ -253,7 +254,7 @@ class LocalUsageTests(unittest.TestCase):
                           'import fs from "node:fs";process.exit(fs.readFileSync("docs/result.md","utf8").startsWith("completed")?0:1);\n'}.items():
             path=self.root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(text,encoding='utf-8')
         for arguments in (['init','-q'],['add','.'],['-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture']):
-            result=subprocess.run(['git',*arguments],cwd=self.root,capture_output=True,timeout=10)
+            result=subprocess.run(['git',*arguments],cwd=self.root,capture_output=True,timeout=10, **_background_process_options())
             self.assertEqual(result.returncode,0,result.stderr)
         self.source(PARENT);self.write_line(PARENT,self.record());self.enable(destination=str(self.destination))
         spec={'schema_version':'development-work-v1','work_id':'local-boundary-fixture','kind':'lightweight','title':'Fixture result',

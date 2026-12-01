@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "dev-tools/helpers"))
 from control_plane import catalog
 import run_control_plane_tests as runner
 import run_focused_checks as focused
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class FullQaBoundaryTests(unittest.TestCase):
@@ -34,7 +35,7 @@ const rows=[];function visit(n){
  }ts.forEachChild(n,visit);
 }visit(tree);console.log(JSON.stringify(rows));"""
         result = subprocess.run(["node", "--input-type=module", "--eval", program],
-                                cwd=ROOT, capture_output=True, text=True, timeout=15)
+                                cwd=ROOT, capture_output=True, text=True, timeout=15, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [{"argv": ["-B", "dev-tools/helpers/run_control_plane_tests.py"], "timeout": 1500000}])
         rows = self.definitions()

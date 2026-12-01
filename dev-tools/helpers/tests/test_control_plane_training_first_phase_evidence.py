@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingFirstPhaseRoutingTests(unittest.TestCase):
@@ -53,7 +54,7 @@ class TrainingFirstPhaseRoutingTests(unittest.TestCase):
             env = {**os.environ, 'TEMP': folder, 'TMP': folder, 'TMPDIR': folder,
                    'PYTEST_ADDOPTS': '--bad-ambient-option', 'PYTEST_PLUGINS': 'not-an-allowed-plugin'}
             result = subprocess.run(argv, cwd=self.root, env=env, timeout=120, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace')
+                stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace', **_background_process_options())
             self.assertEqual(result.returncode, 0, result.stdout[-5000:])
             counts = re.findall(r'\bRan ([0-9]+) tests? in ', result.stdout)
             self.assertTrue(counts, result.stdout[-5000:])

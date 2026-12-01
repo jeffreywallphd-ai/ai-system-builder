@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingLocalModelFilesRoutingTests(unittest.TestCase):
@@ -69,14 +70,14 @@ class TrainingLocalModelFilesRoutingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="local-model-command-") as folder:
             env = {**os.environ, "TEMP": folder, "TMP": folder, "TMPDIR": folder}
             result = subprocess.run(selected[self.unit]["argv"], cwd=self.root, env=env, timeout=120,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace")
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace", **_background_process_options())
             self.assertEqual(result.returncode, 0, result.stdout[-5000:])
             count = re.search(r"(?m)^# tests ([0-9]+)\s*$", result.stdout)
             self.assertIsNotNone(count, result.stdout[-5000:]); self.assertGreaterEqual(int(count[1]), 58)
             for marker in ("fail", "skipped", "cancelled"):
                 self.assertRegex(result.stdout, rf"(?m)^# {marker} 0\s*$")
             typed = subprocess.run(selected[self.types]["argv"], cwd=self.root, env=env, timeout=120,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace")
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace", **_background_process_options())
             self.assertEqual(typed.returncode, 0, typed.stdout[-5000:])
             print(json.dumps({"check": self.unit, "actual_feature_cases": int(count[1]), "types_passed": True,
                               "scope": "private cooperative layout preparation only; no model or native qualification"}))

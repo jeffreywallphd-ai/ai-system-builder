@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingExecutionRoutingTests(unittest.TestCase):
@@ -85,7 +86,7 @@ class TrainingExecutionRoutingTests(unittest.TestCase):
             for check in (self.unit, self.types):
                 with self.subTest(check=check):
                     result = subprocess.run(rows[check]["argv"], cwd=self.root, env=env, timeout=180,
-                                            capture_output=True, text=True, encoding="utf-8", errors="replace")
+                                            capture_output=True, text=True, encoding="utf-8", errors="replace", **_background_process_options())
                     self.assertLess(len(result.stdout) + len(result.stderr), 2 * 1024 * 1024)
                     self.assertEqual(result.returncode, 0, result.stdout[-12000:] + result.stderr[-12000:])
                     if check == self.unit:

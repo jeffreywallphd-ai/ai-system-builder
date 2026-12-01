@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import usage, usage_capture as capture
 from control_plane.contracts import ControlError
+from windows_subprocess import background_process_options as _background_process_options
 
 T0 = "2026-11-24T10:00:00Z"
 T1 = "2026-11-24T10:01:00Z"
@@ -282,7 +283,7 @@ class CaptureTests(unittest.TestCase):
             self.assertNotIn(identity, public)
         script = Path(__file__).resolve().parents[1] / "development_control_plane.py"
         command = [sys.executable, "-B", str(script), "--repo", str(self.root), "usage", "session-start", "--session", "selected-session"]
-        response = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        response = subprocess.run(command, capture_output=True, text=True, timeout=10, **_background_process_options())
         self.assertEqual(response.returncode, 0, response.stderr)
         self.assertTrue(json.loads(response.stdout)["data"]["work_may_continue"])
         self.assertFalse(json.loads(response.stdout)["data"]["live_capture"])

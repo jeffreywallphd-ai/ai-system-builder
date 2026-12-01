@@ -2,6 +2,11 @@
 
 # Dynamic Development Review
 
+Automatic data refresh runs once every 60 seconds. The Refresh button remains
+available for an immediate update. Background Git validation uses hidden Windows
+startup settings, including the inherited launcher hint; it must not open terminal
+windows. This changes presentation timing only, never approval or qualification.
+
 Roadmaps includes small **Implementation time** and input/output token summaries
 at roadmap, increment and story levels. Implementation contains only attributed
 work before review; fixes remain separate in the details. Measured, estimated and

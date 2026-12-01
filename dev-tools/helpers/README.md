@@ -2,6 +2,16 @@
 
 # Contributor helpers
 
+Use `windows_subprocess.background_process_options()` for background Python
+children. It combines Windows `CREATE_NO_WINDOW` with hidden `STARTUPINFO` so
+virtual-environment launcher hops retain the visibility hint. Pass existing
+creation flags to preserve process groups and detached ownership. POSIX keeps
+its original options. Node background launchers set `windowsHide: true`.
+These options never change commands, streams, exit codes or runtime limits.
+Callers that inherit the operating system's standard streams must select
+`inherit_standard_streams=True`. It forwards descriptors 0, 1 and 2 explicitly;
+a child without a console must not recover them by allocating a new console.
+
 Focused Python unit tests with relative imports run by their exact qualified
 module from the repository root. Standalone discovery and pytest selection keep
 their existing behavior. Invalid package paths fail; no tests are skipped to

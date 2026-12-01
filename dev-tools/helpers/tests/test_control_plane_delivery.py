@@ -23,6 +23,7 @@ from control_plane.execution import execute
 from control_plane.records import Records
 from control_plane.storage import canonical_bytes, confined_path
 from control_plane.work import Work, validate_spec
+from windows_subprocess import background_process_options as _background_process_options
 
 
 def race(directory, queue):
@@ -50,7 +51,7 @@ class Fixture(unittest.TestCase):
         self.put("docs/result.md", "initial\n")
         self.put("dev-tools/scripts/docs/check-doc-drift.mjs", 'import fs from "node:fs"; process.exit(fs.readFileSync("docs/result.md","utf8").startsWith("completed") ? 0 : 1);\n')
         for args in (["init", "-q"], ["add", "."], ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"]):
-            r = subprocess.run(["git", *args], cwd=self.root, capture_output=True)
+            r = subprocess.run(["git", *args], cwd=self.root, capture_output=True, **_background_process_options())
             self.assertEqual(r.returncode, 0, "Fixture Git preparation failed")
         self.work = Work(self.root)
         self.spec = {"schema_version": "development-work-v1", "work_id": "fixture-work", "kind": "lightweight", "title": "Correct a documented outcome", "authority_ref": "fixture-request", "outcome": {"problem": "Documented outcome is incomplete", "success": "Completed result passes its independent check", "quality": "No unrelated change", "internal_rationale": "Contributor fixture"}, "write_scope": ["docs/result.md"], "acceptance": [{"id": "result", "description": "Result is complete", "check_ids": ["documentation"]}]}
@@ -653,7 +654,7 @@ isVitestOwnedTestSource('import { it } from "vitest";');
     def test_vitest_adapter_executes_exact_ts_path_without_tsx_sibling(self):
         self.put("modules/example/owned.test.ts", 'import {test,expect} from "vitest"; test("selected",()=>expect(1).toBe(1));')
         self.put("modules/example/owned.test.tsx", '// @test-suite ai\nimport {test} from "vitest"; test("excluded",()=>{throw new Error("unselected sibling executed")});')
-        result = subprocess.run(["node", str(HELPERS / "run_vitest_checks.mjs"), "--", "modules/example/owned.test.ts"], cwd=self.root, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(["node", str(HELPERS / "run_vitest_checks.mjs"), "--", "modules/example/owned.test.ts"], cwd=self.root, capture_output=True, text=True, timeout=30, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("unselected sibling executed", result.stdout + result.stderr)
 
@@ -681,7 +682,7 @@ class DeliveryTests(Fixture):
         self.repository(start=False)
         self.put(".local-codex/work.json", json.dumps(self.spec))
         def cli(*args):
-            p = subprocess.run([sys.executable, "-B", str(HELPERS / "development_control_plane.py"), "--repo", str(self.root), *args], capture_output=True, text=True, timeout=20)
+            p = subprocess.run([sys.executable, "-B", str(HELPERS / "development_control_plane.py"), "--repo", str(self.root), *args], capture_output=True, text=True, timeout=20, **_background_process_options())
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             return json.loads(p.stdout)["data"]
         claim = cli("start", "--from", ".local-codex/work.json", "--invocation", "author-run")["claim"]["claim_id"]

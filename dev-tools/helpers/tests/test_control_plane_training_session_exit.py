@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingSessionExitRoutingTests(unittest.TestCase):
@@ -100,7 +101,7 @@ class TrainingSessionExitRoutingTests(unittest.TestCase):
 
     def test_registered_command_executes_genuine_local_proof_and_legacy_compatibility(self):
         command = self.selected([self.target])[self.check]["argv"]
-        result = subprocess.run(command, cwd=self.root, capture_output=True, text=True, timeout=90)
+        result = subprocess.run(command, cwd=self.root, capture_output=True, text=True, timeout=90, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout[-2000:]+result.stderr[-6000:])
         self.assertIn("test_same_original_executor_and_genuine_file_proof", result.stderr)
         self.assertIn("test_legacy_session_never_looks_up", result.stderr)

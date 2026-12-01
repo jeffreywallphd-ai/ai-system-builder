@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class ImageGenerationOwnerRoutingTests(unittest.TestCase):
@@ -74,7 +75,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
         environment.pop("NODE_TEST_CONTEXT", None); environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
         environment.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
         for profile in self.profiles:
-            result = subprocess.run(rows[profile]["argv"], cwd=self.root, env=environment, text=True, capture_output=True, timeout=120)
+            result = subprocess.run(rows[profile]["argv"], cwd=self.root, env=environment, text=True, capture_output=True, timeout=120, **_background_process_options())
             self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-3000:])
             if profile.endswith("-unit"):
                 counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}

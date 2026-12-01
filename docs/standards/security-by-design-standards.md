@@ -4,6 +4,12 @@
 - Applies to: every repository change, including planning, implementation, review, documentation, dependencies, workflows, and roadmap execution
 - Verification: `npm run docs:check`, `npm run agent-support:check`, plus the risk-appropriate checks selected below
 
+Background development and review processes must hide Windows consoles without
+changing their authority or lifecycle. Preserve executable/argument selection,
+streams, exit status, process groups, timeout and owned-tree shutdown. Use hidden
+startup information across launcher hops; hiding only the parent is insufficient.
+Visibility settings never permit a shell, detach ownership or relax a guard.
+
 ## Purpose
 
 Security is a design constraint, not a late qualification activity or a concern limited to files named `security`. Every change must explicitly determine whether it changes a protected asset, trust boundary, authority decision, data flow, executable input, supply-chain input, or observable output. Security-relevant work must make its abuse cases, controls, residual risk, and evidence reviewable before the change is called complete.

@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import qualification_job as job
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class FakeNative:
@@ -326,7 +327,7 @@ for suite in (focused, unittest.defaultTestLoader.loadTestsFromTestCase(Qualific
 print('CONTRIBUTOR_ENVIRONMENT_PRESERVED')
 """
         result = subprocess.run([sys.executable, "-B", "-c", code, str(Path(__file__).resolve().parent)],
-                                env=environment, capture_output=True, timeout=45)
+                                env=environment, capture_output=True, timeout=45, **_background_process_options())
         self.assertEqual(result.returncode, 0, "Fake job fixtures must preserve native child configuration.")
         self.assertEqual(result.stdout.strip(), b"CONTRIBUTOR_ENVIRONMENT_PRESERVED")
         self.assertEqual(result.stderr, b"")

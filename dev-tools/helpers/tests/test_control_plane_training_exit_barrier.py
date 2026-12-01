@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingExitBarrierRoutingTests(unittest.TestCase):
@@ -101,7 +102,7 @@ class TrainingExitBarrierRoutingTests(unittest.TestCase):
 
     def test_registered_command_runs_entire_real_file_barrier_suite_without_physical_effects(self):
         result=subprocess.run(self.selected([self.source])[self.check]["argv"],cwd=self.root,
-            capture_output=True,text=True,encoding="utf8",errors="replace",timeout=120)
+            capture_output=True,text=True,encoding="utf8",errors="replace",timeout=120, **_background_process_options())
         self.assertEqual(result.returncode,0,result.stdout[-4000:]+result.stderr[-4000:])
         count=re.search(r"Ran ([0-9]+) tests",result.stderr)
         self.assertIsNotNone(count);self.assertGreaterEqual(int(count.group(1)),18)

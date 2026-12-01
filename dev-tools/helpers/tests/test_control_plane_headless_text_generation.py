@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TextWorkflowRoutingTests(unittest.TestCase):
@@ -84,7 +85,7 @@ class TextWorkflowRoutingTests(unittest.TestCase):
         environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
         for name in ("headless-text-workflow-unit", "headless-text-workflow-types"):
             result = subprocess.run(checks[name]["argv"], cwd=self.root, env=environment,
-                                    capture_output=True, timeout=90)
+                                    capture_output=True, timeout=90, **_background_process_options())
             self.assertEqual(result.returncode, 0, (result.stdout + result.stderr).decode(errors="replace")[-4000:])
         source = (self.root / catalog.TEXT_WORKFLOW_FEATURE).read_text()
         self.assertIn('startWithoutInstalling', source)

@@ -1,5 +1,15 @@
 ## Complete controller qualification
 
+The review page polls once every 60 seconds and retains manual refresh. All
+background Git and controller/helper children must hide Windows consoles,
+including nested virtual-environment launchers. Shared startup options preserve
+existing process groups, arguments, standard streams, exit codes and cleanup
+ownership. Node launch sites use `windowsHide`; Python uses the shared visibility
+helper. The opt-in `background-process-visibility-unit`,
+`background-process-visibility-node` and `background-process-visibility-compatibility`
+checks run focused launch, output, lifecycle and usage regressions without
+starting full qualification.
+
 The default `control-plane` check and the standard Node controller wrapper use
 `python -B dev-tools/helpers/run_control_plane_tests.py`. The fixed
 `--profile scoped-metrics` runs the existing eight complete metrics modules.

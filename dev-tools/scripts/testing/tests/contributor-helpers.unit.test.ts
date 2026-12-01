@@ -10,7 +10,7 @@ const python =
 const helpersRoot = path.resolve("dev-tools", "helpers");
 
 function runHelper(script: string, args: string[]) {
-  return spawnSync(python, [path.join(helpersRoot, script), ...args], {
+  return spawnSync(python, [path.join(helpersRoot, script), ...args], { windowsHide: true,
     cwd: path.resolve("."),
     encoding: "utf8",
   });
