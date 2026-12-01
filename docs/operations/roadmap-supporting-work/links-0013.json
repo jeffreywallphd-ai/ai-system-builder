@@ -460,6 +460,108 @@
         "Reviewed prerequisite support only. Actual window handoff, host journeys, Task8 and parent qualification remain pending.",
         "Private source and saved semantics are interactive app data; support grants no edit, publication, trust, activation or execution."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-asset-rebuild-integration-20261201-r2",
+      "work_criteria": [
+        "integrated-components",
+        "preserved-authority-and-history"
+      ],
+      "receipt_digest": "6a2fbfd6ea16477f2984ad558c3680571c1c5774d142ccebbcc5c70f67050e3e",
+      "review_digest": "5f94d7c1459113c1f88575ad77652a2759801c6c6edc1340847b83785192bad7",
+      "scope": "Reviewed Asset component integration in rebuild preserves original authorization, saved-read owners and Stories history.",
+      "limitations": [
+        "Partial component support only. Managed browser delivery, dirty Asset-editor handoff, SDK activation, actual host journeys and Task8/parent qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-rebuild-integration-20261201-r2",
+      "work_criteria": [
+        "integrated-components",
+        "preserved-authority-and-history"
+      ],
+      "receipt_digest": "6a2fbfd6ea16477f2984ad558c3680571c1c5774d142ccebbcc5c70f67050e3e",
+      "review_digest": "5f94d7c1459113c1f88575ad77652a2759801c6c6edc1340847b83785192bad7",
+      "scope": "Reviewed Asset component integration in rebuild preserves original authorization, saved-read owners and Stories history.",
+      "limitations": [
+        "Partial component support only. Managed browser delivery, dirty Asset-editor handoff, SDK activation, actual host journeys and Task8/parent qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-native-asset-ui-20261201-r2",
+      "work_criteria": [
+        "native-views",
+        "staged-lifecycle"
+      ],
+      "receipt_digest": "a7b33ccae4df54c85d414c93b21c69b1a53dc8a9e0b1e224ea6132179fa8027a",
+      "review_digest": "9abd1f05b0ca34f13ef7772b70f40140f4f4018a147e6d3045e3f662f838cfa8",
+      "scope": "Seven original readonly saved Asset components and connected staging preserve manual input and reject mismatched or retired views.",
+      "limitations": [
+        "Partial component support only. Managed browser delivery, dirty Asset-editor handoff, SDK activation, actual host journeys and Task8/parent qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-native-asset-ui-20261201-r2",
+      "work_criteria": [
+        "native-views",
+        "staged-lifecycle"
+      ],
+      "receipt_digest": "a7b33ccae4df54c85d414c93b21c69b1a53dc8a9e0b1e224ea6132179fa8027a",
+      "review_digest": "9abd1f05b0ca34f13ef7772b70f40140f4f4018a147e6d3045e3f662f838cfa8",
+      "scope": "Seven original readonly saved Asset components and connected staging preserve manual input and reject mismatched or retired views.",
+      "limitations": [
+        "Partial component support only. Managed browser delivery, dirty Asset-editor handoff, SDK activation, actual host journeys and Task8/parent qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-desktop-native-asset-20261201-r1",
+      "work_criteria": [
+        "desktop-native-wiring",
+        "manual-state-and-retirement"
+      ],
+      "receipt_digest": "4aff2eb126e8f4e19f5e12ca9cfc4e60fe601b9c3e8835dc515ab60266d81453",
+      "review_digest": "94eb3fbe1335700312639c697ff12d527777237376e7471c186b6b062f83dca7",
+      "scope": "Reviewed Desktop private bridge, original interactive policy, exact delivered-command handoff and native renderer preserve manual state and OS focus. Production activation stays off until the remaining integration and consent checks pass.",
+      "limitations": [
+        "Partial component support only. Managed browser delivery, dirty Asset-editor handoff, SDK activation, actual host journeys and Task8/parent qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-desktop-native-asset-20261201-r1",
+      "work_criteria": [
+        "desktop-native-wiring",
+        "manual-state-and-retirement"
+      ],
+      "receipt_digest": "4aff2eb126e8f4e19f5e12ca9cfc4e60fe601b9c3e8835dc515ab60266d81453",
+      "review_digest": "94eb3fbe1335700312639c697ff12d527777237376e7471c186b6b062f83dca7",
+      "scope": "Reviewed Desktop private bridge, original interactive policy, exact delivered-command handoff and native renderer preserve manual state and OS focus. Production activation stays off until the remaining integration and consent checks pass.",
+      "limitations": [
+        "Partial component support only. Managed browser delivery, dirty Asset-editor handoff, SDK activation, actual host journeys and Task8/parent qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
     }
   ]
 }

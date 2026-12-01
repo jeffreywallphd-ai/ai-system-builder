@@ -4773,6 +4773,62 @@
           "Opening the editor and delivering its window still need tests."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7f83e448fc349386561866b02961334d8818b84b394924a42a3b3fd722b3def5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared Asset components are merged into the rebuild branch.",
+          "The checks preserved access controls and completed roadmap history."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c9fe617f42d280b8bc1a61da7379de458830dcdc39a3e93ab409a7cc0a955824",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish browser support, save prompts, permission text, and tests in both apps.",
+          "This evidence does not complete the roadmap task."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f365b673f6af2dd31fe7388963bf2b43f661c895539ec1f2f8f5da90195ad678",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These checks do not allow editing, publishing, running assets, or calling models.",
+          "The accepted model accuracy results remain closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7da57a67173deb4444c151dc7df59e5cb6e28057bb1b092f96f700906c5aae74",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "All seven saved Asset views passed the focused display checks.",
+          "The views keep unfinished manual work and reject outdated requests."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8da46d3468891095e046c20f3693e13e131f45fe262a2f0a58e1cd02a17552ea",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop components passed the focused checks for saved Asset views.",
+          "They keep manual work and restore focus without interrupting other applications.",
+          "The app keeps this feature off until the remaining integration checks pass."
+        ]
+      }
     }
   ]
 }
