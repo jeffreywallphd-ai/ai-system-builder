@@ -6,7 +6,7 @@ import { MANAGED_BROWSER_CONSENT_PATH, MANAGED_BROWSER_DOCUMENT_HEADER, MANAGED_
   parseManagedBrowserConsent, parseManagedBrowserRegistration, sameManagedBrowserAttempt,
   sameManagedBrowserDocument } from "../../../../contracts/headless";
 import { MANAGED_BROWSER_ACKNOWLEDGE_PATH, MANAGED_BROWSER_CONTEXT_PATH, MANAGED_BROWSER_DELIVERY_PATH,
-  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, parseManagedBrowserPresentation,
+  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES, parseManagedBrowserPresentation,
   type ManagedBrowserPresentationOperation } from "../../../../contracts/headless";
 import { MANAGED_BROWSER_PLAN_APPROVAL_PATH, MANAGED_BROWSER_PLAN_CHAT_PATH, MANAGED_BROWSER_PLAN_APPROVAL_MAX_RESULT_BYTES, readManagedBrowserPlanApprovalRequest,
   readManagedBrowserPlanApprovalValue, type ManagedBrowserPlanApprovalRequest } from "../../../../contracts/headless";
@@ -40,6 +40,7 @@ export type ManagedBrowserConsentHandlers<Identity> = {
     channel: ApprovalChannel) => Promise<{readonly value:unknown; readonly canPublish:Current;
       readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>} | undefined>;
   readonly pullPresentation?: (document: Document<Identity>, input: unknown, current: Current) => Promise<LeaseResponse | undefined>;
+  readonly readAssetContents?: (document: Document<Identity>, input: unknown, current: Current) => Promise<LeaseResponse | undefined>;
   readonly acknowledgePresentation?: (document: Document<Identity>, input: unknown, current: Current) => Promise<LeaseResponse | undefined>;
   readonly readContextChallenge?: (document: Document<Identity>, target: unknown, current: Current) => Promise<LeaseResponse | undefined>;
   readonly publishContext?: (document: Document<Identity>, input: unknown, current: Current) => Promise<LeaseResponse | undefined>;
@@ -87,6 +88,7 @@ export function registerManagedBrowserConsentRoute<Identity>(app: Pick<Applicati
   app.post(MANAGED_BROWSER_ACKNOWLEDGE_PATH, attach(MANAGED_BROWSER_ACKNOWLEDGE_PATH, "acknowledge"));
   app.post(MANAGED_BROWSER_CONTEXT_PATH, attach(MANAGED_BROWSER_CONTEXT_PATH, "challenge"));
   app.post(MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, attach(MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, "publish"));
+  app.post(MANAGED_BROWSER_ASSET_CONTENTS_PATH, attach(MANAGED_BROWSER_ASSET_CONTENTS_PATH, "asset-contents"));
   return () => {
     open = false;
     for (const response of slots) response.destroy();
@@ -197,6 +199,16 @@ async function respondPresentation<Identity>(raw: unknown, lane: ManagedBrowserP
   if (!isManagedBrowserDocumentProof(proof) || input.document.hostIncarnationId !== handlers.hostIncarnationId) return error(response, 403);
   const document = {identity, target:input.document, proof};
   switch (input.operation) {
+    case "asset-contents": {
+      if (!handlers.readAssetContents) return error(response, 404);
+      const outcome = await handlers.readAssetContents(document, input.payload, current);
+      if (!outcome || outcome.result === undefined || !current() || !outcome.canPublish()) return error(response, 403);
+      // Serialize once, bound the complete private response, then recheck authority.
+      const body = JSON.stringify(outcome.result);
+      if (!body || Buffer.byteLength(body, "utf8") > MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES) return error(response, 503);
+      if (!current() || !outcome.canPublish()) return error(response, 403);
+      return response.type("application/json").send(body);
+    }
     case "pull": {
       if (!handlers.pullPresentation) return error(response, 404);
       const outcome = await handlers.pullPresentation(document, input.payload, current);

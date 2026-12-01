@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createUiControlDelivery } from "../../../application/services/ui-control/ui-control-delivery.service";
 import {
   readUiPresentationAcknowledgment, readUiPresentationContext, readUiPresentationDetail, readUiPresentationPublication,
-  readUiPresentationPull, readUiPresentationSubmission, sameUiControlLease, UI_PRESENTATION_LIMITS,
+  readUiPresentationPull, readUiPresentationSubmission, readUiAssetWindowContentsRequest, sameUiControlLease, UI_PRESENTATION_LIMITS,
   type UiControlLeaseTarget, type UiPresentationContext, type UiPresentationIntent, type UiPresentationPullResult,
 } from "../../../contracts/headless";
 
@@ -106,6 +106,24 @@ export function createManagedBrowserPresentation(options: {readonly now?: () => 
       if (!input || !live(isCurrent)) return false;
       const {target, receipt} = input;
       return Boolean(existing(target)?.acknowledge(target, receipt.sequence, receipt.commandId, receipt.status));
+    },
+    async readAssetContents<T>(raw: unknown, isCurrent: Current,
+      resolve: (delivery: Pick<Queue, "captureDelivered">) => Promise<T | undefined>) {
+      const input = readUiAssetWindowContentsRequest(raw);
+      if (!input || !live(isCurrent)) return;
+      const queue = existing(input.target);
+      const proof = queue?.captureDelivered(input.target, input.sequence, input.commandId);
+      if (!queue || !proof || proof.command.intent.action !== "show-asset") return;
+      const key = `${input.target.leaseId}:${input.sequence}`;
+      if (policyReads >= MAX_POLICY_READS || pendingPulls.has(key)) return;
+      const current = () => live(isCurrent) && proof.isCurrent() && existing(input.target) === queue;
+      pendingPulls.add(key);
+      policyReads++;
+      try {
+        const result = await resolve(queue);
+        return result !== undefined && current() ? {result, canPublish: current} : undefined;
+      } catch { return undefined; }
+      finally { pendingPulls.delete(key); policyReads--; }
     },
     canPublishPull(target: UiControlLeaseTarget, result: UiPresentationPullResult) {
       if (result.status === "command") {

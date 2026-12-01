@@ -1,5 +1,14 @@
 # Thin Client App
 
+Managed takeover can privately stage the seven saved Asset views with the shared
+readonly native components. Reads bind the captured delivery, document proof and
+current bearer/workspace. The client keeps its four-second deadline, bounded
+UTF-8 streaming, same-origin credentials and no redirects/cache. Only the private
+Asset response has an 8 MiB cap; ordinary response limits stay unchanged. Missing,
+mismatched, retired, dirty or busy preparations keep the manual view visible.
+Revocation retires the native surface and restores the mounted manual work.
+Production Asset activation and installed-host qualification remain separate.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 `apps/thin-client` is the server-backed thin-client host UI surface.

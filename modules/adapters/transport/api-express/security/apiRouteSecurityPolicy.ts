@@ -2,7 +2,7 @@ import type { OrganizationRole } from "../../../../contracts/organization";
 import { MANAGED_BROWSER_CONSENT_PATH, MANAGED_BROWSER_OBSERVE_PATH } from "../../../../contracts/headless";
 import { MANAGED_BROWSER_PLAN_APPROVAL_PATH, MANAGED_BROWSER_PLAN_CHAT_PATH } from "../../../../contracts/headless";
 import { MANAGED_BROWSER_ACKNOWLEDGE_PATH, MANAGED_BROWSER_CONTEXT_PATH, MANAGED_BROWSER_DELIVERY_PATH,
-  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH } from "../../../../contracts/headless";
+  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH } from "../../../../contracts/headless";
 import { MANAGED_HEADLESS_AGENT_WINDOW_PATH } from "../../../../contracts/headless";
 import { MANAGED_HEADLESS_PLAN_REVIEW_PATH } from "../../../../contracts/headless";
 import {MANAGED_HEADLESS_MODEL_TASK_CONTROL_PATH} from "../../../../contracts/headless";
@@ -49,6 +49,7 @@ export const API_ROUTE_POLICIES: ReadonlyMap<string, ApiRoutePolicy> = new Map<
   [`POST ${MANAGED_BROWSER_PLAN_APPROVAL_PATH}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write"] }],
   [`POST ${MANAGED_BROWSER_PLAN_CHAT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write"] }],
   [`POST ${MANAGED_BROWSER_DELIVERY_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
+  [`POST ${MANAGED_BROWSER_ASSET_CONTENTS_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_ACKNOWLEDGE_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_CONTEXT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_PUBLISH_CONTEXT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],

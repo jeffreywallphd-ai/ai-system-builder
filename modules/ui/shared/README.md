@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Desktop and Managed browser hooks reuse the same private saved-view staging and
+manual surface. Each passes its captured delivered command to its own private
+reader and acknowledges application only after synchronous connected reveal.
+Managed document, bearer, workspace and page retirement cancel held preparations;
+busy or dirty Systems drafts deny reveal. These components do not enable host
+activation, replace manual editor guards or qualify installed-host journeys.
+
 `takeover/AssetWindowSurface.tsx` lazily mounts native Asset contents beside the
 manual page. It keeps the manual React tree and layout, input values and scroll
 position while hiding and inerting that surface during a reveal. It restores

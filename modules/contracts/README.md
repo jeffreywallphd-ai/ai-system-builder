@@ -1,5 +1,11 @@
 # Contracts
 
+The private Managed browser `asset-contents` request carries an exact document,
+lease, sequence and command ID. The delivered queue entry selects the saved
+Asset. Complete contents use a separate app-only response capped at 8 MiB;
+connector metadata and context remain identifiers only. The protocol adds no
+editing authority or advertised action. Native Asset activation stays default-off.
+
 Asset window presentation has one closed `show-asset` intent. Its `assetTarget`
 uses the existing seven saved-target variants and exact revision/version fields.
 The `asset` context carries identifiers only. Private host callbacks receive a

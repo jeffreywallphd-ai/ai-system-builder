@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createUiControlAuthority, type UiControlAgent } from "../../../application/services/ui-control/ui-control-authority.service";
 import {
   UI_CONTROL_VERSION, isUiControlId, readUiControlAttempt, readUiControlLeaseTarget, readUiControlRevoke, sameUiControlLease,
-  readUiPresentationAcknowledgment, readUiPresentationDetail, readUiPresentationPublication, readUiPresentationPull, captureUiPresentationLeaseBinding,
+  readUiPresentationAcknowledgment, readUiPresentationDetail, readUiPresentationPublication, readUiPresentationPull, readUiAssetWindowContentsRequest, captureUiPresentationLeaseBinding,
   type HeadlessHostIncarnationId, type HeadlessWindowRequest, type HeadlessWindowResult, type HeadlessWindowValue,
   type UiControlLease, type UiControlLeaseTarget, type UiControlObservation, type UiControlTimedGrant, type UiPresentationIntent,
 } from "../../../contracts/headless";
@@ -17,6 +17,8 @@ import type { HeadlessPlanReviewChannel } from "../../../application/ports/syste
 import type { composeManagedHeadlessPlanApprovals } from "./composeManagedHeadlessPlanApprovals";
 import {createManagedBrowserPresentation} from "./createManagedBrowserPresentation";
 import type { ManagedHeadlessAuthoringRegistration } from "./composeManagedHeadlessAuthoring";
+import type {ReadAssetWindowContentsUseCase} from "../../../application/use-cases/asset/read-asset-window-contents.use-case";
+import {composeHeadlessAssetWindowDeliveredContents} from "../../shared/composition/headlessAssetWindow";
 
 type Principal = Pick<OrganizationRequestContext, "organizationId" | "principalId">;
 type AgentRegistration = ManagedHeadlessAuthoringRegistration & {readonly agentSessionId: string};
@@ -35,11 +37,16 @@ export function composeManagedBrowserConsent(options: {
   readonly authorize: (principal: Principal, workspaceId: WorkspaceId) => Promise<boolean>;
   readonly authorizeObservation?: (principal: Principal, workspaceId: WorkspaceId) => Promise<boolean>;
   readonly planApprovals?: ReturnType<typeof composeManagedHeadlessPlanApprovals>;
+  readonly nativeAssetPresentation?: boolean;
+  readonly assetWindowContents?: Pick<ReadAssetWindowContentsUseCase, "execute">;
   readonly resolvePresentation?: (principal: Principal, workspaceId: WorkspaceId, intent: UiPresentationIntent,
     mode: {readonly passive: boolean; readonly target: UiControlLeaseTarget; readonly isCurrent: () => boolean}) => Promise<unknown>;
   readonly now?: () => number;
 }) {
   const {hostIncarnationId, authorize, now = () => performance.now()} = options;
+  // Both preparation and private reads stay disabled until host integration qualifies.
+  const nativeAssetPresentation = options.nativeAssetPresentation === true;
+  const assetWindowContents = options.assetWindowContents;
   let open = true;
   const presentation = createManagedBrowserPresentation({now});
   const contextDeadlines = new WeakMap<object, number>();
@@ -71,6 +78,7 @@ export function composeManagedBrowserConsent(options: {
   async function detail(principal: Principal, target: UiControlLeaseTarget, intent: UiPresentationIntent,
     isCurrent: () => boolean, passive = false) {
     try {
+      if (intent.action === "show-asset" && !nativeAssetPresentation) return;
       const binding = captureUiPresentationLeaseBinding(target, () => open && isCurrent());
       if (!binding || binding.target.hostIncarnationId !== hostIncarnationId) return;
       const value = readUiPresentationDetail(await options.resolvePresentation?.(principal, binding.target.workspaceId, intent,
@@ -185,6 +193,21 @@ export function composeManagedBrowserConsent(options: {
       if (!input) return;
       const live = await browserLease(document, input.target, requestIsCurrent, false);
       if (live) return {result: presentation.acknowledge(input, live), canPublish: live};
+    },
+    async readAssetContents(document: AuthenticatedDocument, raw: unknown, requestIsCurrent: () => boolean) {
+      if (!nativeAssetPresentation || !assetWindowContents) return;
+      const input = readUiAssetWindowContentsRequest(raw);
+      if (!input) return;
+      const live = await browserLease(document, input.target, requestIsCurrent, true);
+      if (!live) return;
+      const {organizationId, principalId} = document.identity;
+      const context = Object.freeze({organizationId, principalId, workspaceId: input.target.workspaceId});
+      const current = () => live() && document.identity.organizationId === organizationId && document.identity.principalId === principalId;
+      return presentation.readAssetContents(input, current, delivery =>
+        composeHeadlessAssetWindowDeliveredContents(assetWindowContents, delivery)(input, {
+          target: input.target, context, isCurrent: current,
+          stillAllowed: () => permitted(context, input.target.workspaceId),
+        }));
     },
     async readContextChallenge(document: AuthenticatedDocument, raw: unknown, requestIsCurrent: () => boolean) {
       const target = readUiControlLeaseTarget(raw);

@@ -16,6 +16,7 @@ import { UI_CONTROL_VERSION, readUiControlObservation, viewForUiPresentationInte
 import { createOrganizationId } from "../../../../contracts/organization";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import { composeManagedBrowserConsent } from "../composeManagedBrowserConsent";
+import {createAssetWindowContentsFixture} from "../../../../application/use-cases/asset/tests/asset-window-contents-fixture";
 
 const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
 const workspaceId = createWorkspaceId("fixture-workspace");
@@ -33,6 +34,7 @@ test("Managed Asset resolver receives exact lease identity on submit, browser pu
   const seen: {target: unknown; passive: boolean; current: () => boolean}[] = [];
   let revoke: (() => Promise<unknown>) | undefined;
   const service = composeManagedBrowserConsent({hostIncarnationId, authorize: async () => true,
+    nativeAssetPresentation: true,
     async resolvePresentation(principal, workspace, actualIntent, mode) {
       assert.equal(principal.organizationId, organizationId); assert.equal(principal.principalId, principalId);
       assert.equal(workspace, workspaceId); assert.deepEqual(actualIntent, intent);
@@ -68,6 +70,85 @@ test("Managed Asset resolver receives exact lease identity on submit, browser pu
     assert.equal(await service.pullPresentation(document, {target, sequence: 1}, active), undefined);
     assert.equal(seen.length, count);
   } finally {service.close();}
+});
+
+async function savedAssetBrowser(nativeAssetPresentation?: boolean) {
+  const f = await createAssetWindowContentsFixture();
+  const identity = {...browser, organizationId: f.documents.organizationId!, principalId: "fixture.reader"};
+  const actor = {...agent, organizationId: identity.organizationId, principalId: identity.principalId};
+  let finishRead: (() => Promise<void>) | undefined;
+  const service = composeManagedBrowserConsent({hostIncarnationId, nativeAssetPresentation,
+    authorize: async () => f.state.allowed,
+    resolvePresentation: async () => ({title: "Saved asset"}),
+    assetWindowContents: {async execute(selected, authority) {
+      const result = await f.owner.execute(selected, authority); await finishRead?.(); return result;
+    }},
+  });
+  const registered = await service.register(identity, f.workspaceA, active); assert.ok(registered?.target);
+  const document = {target: registered.target, proof: registered.proof, identity};
+  const request = await service.execute({version: UI_CONTROL_VERSION, operation: "window.request", input: {
+    target: registered.target, taskId: randomUUID(), requestKey: randomUUID()}}, actor, active);
+  assert.ok(request.ok && request.value.kind === "request");
+  const accepted = await service.consent(document, request.value.request.target, "accept", active); assert.ok(accepted);
+  assert.ok(await service.consent(document, accepted.target, "ready", active));
+  return {f, service, document, actor, target: accepted.target, hold(read: () => Promise<void>) {finishRead = read;}};
+}
+
+for (const index of [0, 1, 2, 3, 4, 5, 6]) test(`private Managed saved Asset ${index} uses the original reader and exact delivered command`, async () => {
+  const {f, service, document, actor, target} = await savedAssetBrowser(true);
+  try {
+    const selected = f.targets[index]!;
+    const command = {target, commandId: randomUUID(), intent: {action: "show-asset", assetTarget: selected}} as const;
+    assert.equal(await service.readAssetContents(document, {...command, sequence: 1}, active), undefined);
+    const submitted = await service.execute({version: UI_CONTROL_VERSION, operation: "window.present", input: command}, actor, active);
+    assert.ok(submitted.ok && submitted.value.kind === "command");
+    const input = {target, sequence: 1, commandId: command.commandId};
+    assert.equal(await service.readAssetContents(document, input, active), undefined, "Queued is not delivered.");
+    const delivered = await service.pullPresentation(document, {target, sequence: 1}, active);
+    assert.equal(delivered?.result.status, "command");
+    for (const bad of [{...input, commandId: randomUUID()}, {...input, sequence: 2},
+      {...input, target: {...target, workspaceId: f.workspaceB}}, {...input, assetTarget: f.targets[(index + 1) % 7]}]) {
+      assert.equal(await service.readAssetContents(document, bad, active), undefined);
+    }
+    assert.equal(await service.readAssetContents({...document, proof: "b".repeat(43)}, input, active), undefined);
+    const read = await service.readAssetContents(document, input, active);
+    assert.ok(read); assert.ok(read.canPublish()); assert.deepEqual(read.result?.target, selected);
+    assert.deepEqual(read.result, await f.owner.execute(selected, {...f.authority, target}));
+    assert.equal(f.state.writes, 0);
+    assert.doesNotMatch(JSON.stringify([submitted, delivered]), /original saved report|actual saved overlay/);
+    assert.equal(await service.revoke(document, target, active), true);
+    assert.equal(read.canPublish(), false);
+    assert.equal(await service.readAssetContents(document, input, active), undefined);
+  } finally {service.close();}
+});
+
+for (const flag of [undefined, false, "true" as unknown as boolean]) test(`Managed native Asset preparation and reads default off: ${String(flag)}`, async () => {
+  const {f, service, document, actor, target} = await savedAssetBrowser(flag);
+  try {
+    const input = {target, commandId: randomUUID(), intent: {action: "show-asset", assetTarget: f.targets[0]!}} as const;
+    assert.deepEqual(await service.execute({version: UI_CONTROL_VERSION, operation: "window.present", input}, actor, active),
+      {ok: false, code: "headless.forbidden"});
+    assert.equal(await service.readAssetContents(document, {target, sequence: 1, commandId: input.commandId}, active), undefined);
+    assert.deepEqual(f.state.reads, []);
+  } finally {service.close();}
+});
+
+test("Managed private contents withhold a completed read after revocation and policy denial", async () => {
+  const {f, service, document, actor, target, hold} = await savedAssetBrowser(true);
+  const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  try {
+    const commandId = randomUUID(), intent = {action: "show-asset", assetTarget: f.targets[2]!} as const;
+    assert.ok((await service.execute({version: UI_CONTROL_VERSION, operation: "window.present", input: {target, commandId, intent}}, actor, active)).ok);
+    assert.equal((await service.pullPresentation(document, {target, sequence: 1}, active))?.result.status, "command");
+    hold(async () => {entered.resolve(); await release.promise;});
+    const waiting = service.readAssetContents(document, {target, sequence: 1, commandId}, active);
+    await entered.promise;
+    f.state.allowed = false;
+    await service.revoke(document, target, active);
+    release.resolve();
+    assert.equal(await waiting, undefined);
+    assert.equal(f.state.writes, 0);
+  } finally {release.resolve(); service.close();}
 });
 
 test("Managed Root composes exact recorded Model display with fresh ModelRead and separate browser consent", {timeout: 30_000}, async t => {
@@ -148,7 +229,7 @@ test("only observations use the passive workspace authorizer and its denial reti
     async authorizeObservation() {passiveReads++; return observePermitted;}});
   try {
     const registered = await service.register(browser, workspaceId, active);
-    assert.ok(registered && "target" in registered);
+    assert.ok(registered?.target);
     const document = {...registered, identity:browser};
     assert.deepEqual(await service.observe(document, active), {status:"ready"});
     assert.deepEqual([normalReads, passiveReads], [1,1]);
@@ -183,7 +264,7 @@ for (const kind of ["saved", "query", "model"] as const) test(`only the active m
   try {
     const registered = await service.register(browser, workspaceId, active);
     const foreign = await service.register(browser, workspaceId, active);
-    assert.ok(registered && "target" in registered && foreign && "target" in foreign);
+    assert.ok(registered?.target && foreign?.target);
     const tab = {...registered, identity:browser};
     const request = await service.execute({version:UI_CONTROL_VERSION, operation:"window.request", input:{target:registered.target,
       taskId:randomUUID(),requestKey:randomUUID()}}, agent, active);
@@ -271,7 +352,7 @@ test("the agent requests, the exact browser consents and confirms readiness, and
   try {
     const a = await service.register(browser, workspaceId, active);
     const b = await service.register(browser, workspaceId, active);
-    assert.ok(a && b);
+    assert.ok(a?.target && b?.target);
     const tabA = {...a, identity: browser};
     const tabB = {...b, identity: browser};
     const list = {version: UI_CONTROL_VERSION, operation: "window.list", input: {hostIncarnationId, workspaceId}} as const;
@@ -331,7 +412,7 @@ test("retired transports cannot create a prompt or consent after a held applicat
   const current = () => requestIsCurrent;
   try {
     const a = await service.register(browser, workspaceId, active);
-    assert.ok(a);
+    assert.ok(a?.target);
     const tab = {...a, identity: browser};
     const request: HeadlessWindowRequest = {version: UI_CONTROL_VERSION, operation: "window.request",
       input: {target: a.target, taskId: randomUUID(), requestKey: randomUUID()}};
@@ -378,7 +459,7 @@ test("a retired observe cannot renew a document, and a retired status denial can
   }});
   try {
     const first = await service.register(browser, workspaceId, active);
-    assert.ok(first);
+    assert.ok(first?.target);
     time += 11_000;
     holdAt = policyReads + 1;
     const observe = service.observe({...first, identity: browser}, () => current);
@@ -392,7 +473,7 @@ test("a retired observe cannot renew a document, and a retired status denial can
 
     current = true;
     const second = await service.register(browser, workspaceId, active);
-    assert.ok(second);
+    assert.ok(second?.target);
     const document = {...second, identity: browser};
     const requested = await service.execute({version: UI_CONTROL_VERSION, operation: "window.request",
       input: {target: second.target, taskId: randomUUID(), requestKey: randomUUID()}}, agent, active);

@@ -133,3 +133,49 @@ test("keeps resource policy reads within the fixed limit while requests are held
     assert.equal(calls,17);
   } finally {release.resolve(false); owner.close();}
 });
+
+test("private contents require delivered Asset proof, exclude concurrent pulls and retire publication", async () => {
+  const owner = createManagedBrowserPresentation({now: () => 1_000});
+  const commandId = randomUUID(), input = {target, sequence: 1, commandId};
+  const release = Promise.withResolvers<string>();
+  let calls = 0;
+  const resolve = async () => {calls++; return release.promise;};
+  try {
+    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
+    await owner.submit({target, commandId, intent: {action: "show-asset", assetTarget: {
+      kind: "studio-draft", draftId: "draft.saved", expectedRevision: 1}}}, current, current, async () => true);
+    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
+    assert.equal((await owner.pull({target, sequence: 1}, current, async () => ({title: "Saved"}))).status, "command");
+    const waiting = owner.readAssetContents(input, current, resolve);
+    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
+    let pulls = 0;
+    assert.deepEqual(await owner.pull({target, sequence: 1}, current, async () => {pulls++; return {title: "Saved"};}), {status: "unavailable"});
+    assert.equal(pulls, 0); assert.equal(calls, 1);
+    release.resolve("complete private contents");
+    const read = await waiting; assert.equal(read?.result, "complete private contents"); assert.ok(read?.canPublish());
+    assert.equal(owner.acknowledge({target, receipt: {commandId, sequence: 1, status: "applied"}}, current), true);
+    assert.equal(read?.canPublish(), false);
+    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
+  } finally {release.resolve("retired"); owner.close();}
+});
+
+test("private reads share the fixed policy capacity and retain slots until held reads settle", async () => {
+  const owner = createManagedBrowserPresentation({now: () => 1_000});
+  const release = Promise.withResolvers<string>();
+  const inputs = Array.from({length: 16}, () => ({target: {...target, leaseId: randomUUID()}, sequence: 1, commandId: randomUUID()}));
+  try {
+    for (const input of inputs) {
+      await owner.submit({target: input.target, commandId: input.commandId, intent: {action: "show-asset", assetTarget: {
+        kind: "studio-draft", draftId: "draft.saved", expectedRevision: 1}}}, current, current, async () => true);
+      assert.equal((await owner.pull({target: input.target, sequence: input.sequence}, current, async () => ({title: "Saved"}))).status, "command");
+    }
+    const pending = inputs.map(input => owner.readAssetContents(input, current, async () => release.promise));
+    assert.deepEqual(await owner.submit({target, commandId: randomUUID(), intent}, current, current, async () => true), {status: "busy"});
+    owner.retireLease(inputs[0]!.target);
+    assert.deepEqual(await owner.submit({target, commandId: randomUUID(), intent}, current, current, async () => true), {status: "busy"});
+    release.resolve("saved");
+    const results = await Promise.all(pending);
+    assert.equal(results[0], undefined); assert.ok(results.slice(1).every(value => value?.canPublish()));
+    assert.equal((await owner.submit({target, commandId: randomUUID(), intent}, current, current, async () => true)).status, "accepted");
+  } finally {release.resolve("retired"); owner.close();}
+});

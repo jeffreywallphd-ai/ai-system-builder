@@ -1,5 +1,29 @@
 # Headless System Builder threat model
 
+## Private Managed Asset contents
+
+Disposition: `security-relevant`. The authenticated same-origin browser receives
+complete saved contents through a private fixed POST, never through the agent
+broker, context snapshots, receipts or logs. Central WorkspaceRead/AssetRead,
+document proof and ready interactive lease remain mandatory. The original queue
+selects the saved target from the exact delivered command; supplied Asset
+selectors, cross-document positions and undelivered commands deny. The owner
+captures principal/workspace and original saved-read authorization around waits.
+Preparation and private reads both require strict-true activation; the unchanged
+production Root stays off while manual-editor, consent and host integration are
+pending. SDK omission alone is not an authorization boundary.
+
+Private reads share the existing 16 policy-read slots and per-position exclusion
+with pulls. A timed-out or retired held read keeps its slot until it settles.
+The route retains 32 calls and five seconds, bounds the complete serialized reply
+to 8 MiB, and rechecks current publication after serialization. The client keeps
+four seconds, strict MIME/UTF-8, bounded streams, same-origin credentials and no
+redirects/cache; other response limits stay unchanged. Oversized replies deny,
+never truncate saved content. Seven original readonly views, late permission loss,
+dirty/busy drafts and document/bearer/page/workspace retirement have focused
+automated coverage. Real hosts, remaining manual integration and parent closure
+remain separate evidence. This path executes no saved source or model runtime.
+
 ## Private native Asset staging
 
 The Desktop owner's native Asset option is strict-true and default-off. Both

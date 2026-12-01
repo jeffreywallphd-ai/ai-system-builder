@@ -1,5 +1,17 @@
 ## Complete controller qualification
 
+The private Managed native Asset cohort runs whole protocol, delivery owner,
+consent, HTTP/security consumer, browser client and renderer files, strict changed
+source/test/App types, and relevant server/thin builds. It includes all seven
+original saved views and held-read retirement. Only the complete known scope
+with every regular support file and exact reversible App/barrel/route-policy
+additions can use narrow controller routing. Unknown, missing, directory, aliased,
+duplicate or broader entry-point edits retain the original plan. Explicit generic
+checks remain authoritative. Component receipts grant no production activation,
+installed-host journey or Task 8/parent pass. Adding supporting-work scopes or
+limitations also requires matching source-bound user descriptions in
+`roadmap-user-support-descriptions.json` in the same change.
+
 The native Desktop Asset cohort includes whole original editor, preload,
 presentation and default-off activation-denial checks. Isolated owner fixtures
 opt in explicitly; neither raw requests nor a generic summary enables native

@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The private `/api/headless/browser/delivery/asset-contents` POST retains central
+WorkspaceRead/AssetRead policy, exact same-origin framing, original authenticated
+document proof, the 32-request cap and five-second deadline. Its finite request
+contains no caller-selected Asset or source. It serializes complete app-only
+contents once, denies replies above 8 MiB, and rechecks current authority before
+sending. Errors expose no saved source. This route enables no agent tool or host
+activation; the composed owner remains default-off.
+
 Managed headless requests keep their 12-second body/ordinary-response deadline.
 Only a decoded plan-step request with a still-current original caller can extend
 response execution to the fixed 75-second total budget. The clock starts at

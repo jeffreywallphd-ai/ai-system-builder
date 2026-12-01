@@ -7,6 +7,8 @@ import { WindowTakeoverControls, WindowTakeoverProvider } from "../../../../../.
 import { PresentedWindowResource } from "../../../../../../../modules/ui/shared/takeover/PresentedWindowResource";
 import { pairedDeviceTokenStore } from "../../../../security/pairedDeviceTokenStore";
 import { useManagedBrowserTakeover } from "../useManagedBrowserTakeover";
+import {AssetWindowSurface} from "../../../../../../../modules/ui/shared/takeover/AssetWindowSurface";
+import {createAssetWindowContentsFixture} from "../../../../../../../modules/application/use-cases/asset/tests/asset-window-contents-fixture";
 
 const id = (suffix: number) => `00000000-0000-4000-8000-${String(suffix).padStart(12, "0")}`;
 const target = {hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3), workspaceId: "workspace.fixture"};
@@ -14,6 +16,94 @@ const attempt = {...target, requestId: id(4), attemptId: id(5)};
 const grant = {target: {...attempt, leaseId: id(7), generation: 1}, remainingMs: 10_000};
 const pending = {target: attempt, status: "pending", agentSessionId: id(8), taskId: id(9), expiresAt: 50_000};
 const proof = "a".repeat(43);
+
+async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-target" | "dirty" | "busy" | "held") {
+  hide(false); pairedDeviceTokenStore.setToken("fixture-browser-token");
+  const f = await createAssetWindowContentsFixture(), assetTarget = f.targets[index]!;
+  const contents = (await f.owner.execute(assetTarget, f.authority))!;
+  const documentTarget = {...target, workspaceId: f.workspaceA}, lease = {...grant.target, workspaceId: f.workspaceA};
+  const pendingRequest = {...pending, target: {...attempt, workspaceId: f.workspaceA}};
+  const command = {target: lease, commandId: id(41), intent: {action: "show-asset", assetTarget}, sequence: 1, remainingMs: 5_000};
+  const entered = Promise.withResolvers<void>(), held = Promise.withResolvers<Response>();
+  let current!: ReturnType<typeof useManagedBrowserTakeover>, accepted = false, served = false;
+  const reads: unknown[] = [], acknowledgments: {status: string; nativeConnected: boolean; manualHidden: boolean}[] = [];
+  const mount = document.createElement("div"); document.body.append(mount); const root = createRoot(mount);
+  vi.stubGlobal("fetch", async (_input: string, options: RequestInit) => {
+    const request = JSON.parse(String(options.body));
+    switch (request.operation) {
+      case "register": return reply({target: documentTarget, proof});
+      case "observe": return reply({status: "ready", request: {...pendingRequest, status: accepted ? "active" : "pending"},
+        ...(accepted ? {lease: {target: lease, remainingMs: 10_000}} : {})}, true);
+      case "accept": return reply({target: lease, remainingMs: 10_000});
+      case "ready": accepted = true; return reply({target: lease, remainingMs: 10_000});
+      case "pull":
+        if (served) return reply({status: "empty"}); served = true;
+        return reply({status: "command", command, detail: {title: "Saved asset"}});
+      case "asset-contents":
+        reads.push(request.input); entered.resolve();
+        if (fault === "held") return held.promise;
+        if (fault === "dirty") current.registerDraft(() => ({status: "dirty", save: async () => false}));
+        if (fault === "busy") current.registerDraft(() => ({status: "busy"}));
+        return reply(fault === "missing" ? {} : fault === "wrong-target" ? {...contents, target: f.targets[(index + 1) % 7]} : contents);
+      case "acknowledge": acknowledgments.push({status: request.input.receipt.status,
+        nativeConnected: Boolean(mount.querySelector('[aria-label="Saved Asset view shown by automation"]:not([hidden])')),
+        manualHidden: mount.querySelector<HTMLElement>('[aria-label="Manual workspace"]')?.style.visibility === "hidden"});
+        return reply({ok: true});
+      default: return reply({ok: true});
+    }
+  });
+  function Fixture({workspace = f.workspaceA}: {workspace?: string}) {
+    current = useManagedBrowserTakeover(workspace, "fixture-org", fault === "dirty" || fault === "busy");
+    return <AssetWindowSurface staging={current.assetStaging}><input aria-label="Preserved browser draft" defaultValue="Unfinished work"/></AssetWindowSurface>;
+  }
+  await act(async () => root.render(<Fixture/>));
+  if (fault === "dirty" || fault === "busy") current.registerDraft(() => ({status: "clean"}));
+  const manual = mount.querySelector<HTMLInputElement>("input")!; manual.value = "Keep this browser draft";
+  return {mount, manual, reads, acknowledgments, entered, held, contents, command, get current() {return current;},
+    async navigate() {await act(async () => root.render(<Fixture workspace="workspace.other"/>));},
+    async cleanup() {held.resolve(reply({})); await act(async () => root.unmount()); mount.remove();},
+  };
+}
+
+for (const index of [0, 1, 2, 3, 4, 5, 6]) it(`Managed browser mounts original saved Asset ${index} before acknowledgment and restores manual work`, async () => {
+  const f = await nativeManagedFixture(index);
+  try {
+    await act(async () => {await f.current.controller.accept();});
+    await vi.waitFor(() => expect(f.acknowledgments).toEqual([{status: "applied", nativeConnected: true, manualHidden: true}]), {timeout: 4_500});
+    expect(f.reads).toEqual([{target: f.command.target, sequence: 1, commandId: f.command.commandId}]);
+    expect(f.mount.querySelector("input")).toBe(f.manual); expect(f.manual.value).toBe("Keep this browser draft");
+    await act(async () => {f.current.controller.revoke();});
+    expect(f.mount.querySelector('[aria-label="Saved Asset view shown by automation"]')).toBeNull();
+    expect(f.mount.querySelector<HTMLElement>('[aria-label="Manual workspace"]')?.style.visibility).not.toBe("hidden");
+    expect(f.manual.value).toBe("Keep this browser draft");
+  } finally {await f.cleanup();}
+});
+
+for (const fault of ["missing", "wrong-target", "dirty", "busy"] as const) it(`Managed browser refuses ${fault} native preparation without hiding manual work`, async () => {
+  const f = await nativeManagedFixture(2, fault);
+  try {
+    await act(async () => {await f.current.controller.accept();});
+    await vi.waitFor(() => expect(f.acknowledgments).toEqual([{status: "rejected", nativeConnected: false, manualHidden: false}]), {timeout: 4_500});
+    expect(f.manual.value).toBe("Keep this browser draft");
+  } finally {await f.cleanup();}
+});
+
+for (const retirement of ["revoke", "token", "pagehide", "workspace"] as const) it(`Managed browser discards a held private read after ${retirement}`, async () => {
+  const f = await nativeManagedFixture(2, "held");
+  try {
+    await act(async () => {await f.current.controller.accept();}); await f.entered.promise;
+    if (retirement === "workspace") await f.navigate();
+    else await act(async () => {
+      if (retirement === "revoke") f.current.controller.revoke();
+      if (retirement === "token") pairedDeviceTokenStore.setToken("replacement-token");
+      if (retirement === "pagehide") window.dispatchEvent(new Event("pagehide"));
+    });
+    await act(async () => {f.held.resolve(reply(f.contents));});
+    expect(f.acknowledgments).toEqual([]);
+    expect(f.mount.querySelector('[aria-label="Saved Asset view shown by automation"]')).toBeNull();
+    expect(f.manual.value).toBe("Keep this browser draft");
+  } finally {await f.cleanup();}
+});
 const reply = (value: unknown, presentation = false) => new Response(JSON.stringify(value), {
   headers: {"content-type": "application/json", ...(presentation ? {"x-aisb-headless-presentation": "1"} : {})},
 });

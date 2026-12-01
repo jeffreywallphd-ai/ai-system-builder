@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createWindowTakeoverController, type DraftHandoff } from "../../../../../../modules/ui/shared/takeover/windowTakeoverController";
 import { createPresentationQueue } from "../../../../../../modules/ui/shared/takeover/presentationQueue";
+import { createAssetWindowStaging } from "../../../../../../modules/ui/shared/takeover/assetWindowStaging";
 import type { HeadlessPlanApprovalClient } from "../../../../../../modules/ui/shared/headless/HeadlessPlanApprovalDialog";
 import type { GuidedHeadlessFileClient } from "../../../../../../modules/ui/shared/data-management/GuidedIngestionTaskPanel";
 import { UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, type UiPresentationContext, type UiPresentationDetail,
@@ -27,6 +28,7 @@ type PlanApprovals = ApprovalClients & {readonly workspaceId: WorkspaceId; reado
 /** Holds one volatile tab proof per visible, currently authenticated workspace. */
 export function useManagedBrowserTakeover(workspaceId: string | undefined, organizationId: string | undefined, isSystemsPage: boolean) {
   const currentTab = useRef<Scope | undefined>(undefined);
+  const assetStaging = useMemo(() => typeof document === "undefined" ? undefined : createAssetWindowStaging(document), []);
   const draft = useRef<(() => DraftHandoff) | undefined>(undefined);
   const systems = useRef(isSystemsPage);
   const pageActive = useRef(true);
@@ -222,12 +224,34 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       let timer: ReturnType<typeof setTimeout> | undefined;
       const queue = createPresentationQueue({
         target, now: () => performance.now(), isCurrent: current,
-        async prepare(intent) {
-            if (intent.action === "show-asset") return;
+        async prepare(intent, signal, command) {
+          if (intent.action === "show-asset") {
+            if (!assetStaging || !current() || signal.aborted) return;
+            const raw = await scope.client.readAssetContents(scope.tab,
+              {target: command.target, sequence: command.sequence, commandId: command.commandId}, signal);
+            if (!current() || signal.aborted || raw === undefined) return;
+            const {readNativeAssetWindowContents} = await import("../../../../../../modules/ui/shared/takeover/NativeAssetWindow");
+            if (!current() || signal.aborted) return;
+            const contents = readNativeAssetWindowContents(raw, intent.assetTarget, target.workspaceId);
+            if (!contents) return;
+            const ready = await assetStaging.stage(contents, signal, current,
+              () => current() && (!systems.current || draft.current?.().status === "clean"));
+            if (!ready) return;
+            return () => {
+              let revealed = false;
+              flushSync(() => {revealed = ready.reveal(); if (revealed) setPresented(undefined);});
+              if (!revealed || !current() || !ready.isVisible()) {
+                flushSync(() => ready.retire());
+                return false;
+              }
+              selection.current = intent;
+              return true;
+            };
+          }
           const detail = prepared;
           return () => {
             if (!detail || !current() || systems.current && draft.current?.().status !== "clean") return false;
-            flushSync(() => setPresented({intent, detail, isCurrent: current}));
+            flushSync(() => {assetStaging?.clear(); setPresented({intent, detail, isCurrent: current});});
             if (!current() || !presentedElement.current?.isConnected) return false;
             presentedElement.current.hidden = false;
             selection.current = intent;
@@ -275,6 +299,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
         abort.abort();
         clearTimeout(timer);
         queue.close();
+        assetStaging?.clear();
         selection.current = undefined;
         if (presentedElement.current) presentedElement.current.hidden = true;
         setPresented(undefined);
@@ -282,8 +307,8 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       void pollDelivery();
     });
     return () => {unsubscribe(); closeDelivery?.();};
-  }, [control, workspaceId]);
+  }, [control, workspaceId, assetStaging]);
 
-  return {...control, presented: presented?.isCurrent() ? presented : undefined, presentedElement,
+  return {...control, presented: presented?.isCurrent() ? presented : undefined, presentedElement, assetStaging,
     planApprovals:planApprovals?.isCurrent() && planApprovals.workspaceId === workspaceId ? planApprovals : undefined};
 }

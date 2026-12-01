@@ -1,5 +1,14 @@
 # Server host composition
 
+Managed native Asset components require explicit `nativeAssetPresentation: true`
+and the original `assetWindowContents` reader. Both preparation and private reads
+deny by default; the production Root remains off until integration qualifies.
+Private reads authenticate the original browser document and ready lease, capture
+the original principal/workspace, and use the delivered command proof around the
+original saved-read policy. They share the 16-read capacity and exact-position
+exclusion with presentation pulls. Held reads keep their slot until settlement;
+retirement prevents late publication. No saved source reaches agent results.
+
 Managed window metadata resolution receives the original exact lease and its
 synchronous current predicate. Submission, authenticated browser pull and fresh
 context recheck that identity around asynchronous resolution. Passive browser

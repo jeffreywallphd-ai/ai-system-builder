@@ -761,8 +761,12 @@ NATIVE_ASSET_DESKTOP_BRIDGE_SOURCES = tuple(NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS)
 
 
 def _native_asset_desktop_bridge_only(root: Path, paths: list[str]) -> bool:
+    return _asset_bridge_only(root, paths, NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS)
+
+
+def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
-        for name in set(paths).intersection(NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS):
+        for name in set(paths).intersection(guards):
             target = root
             for part in name.split("/"):
                 target = target / part
@@ -778,7 +782,7 @@ def _native_asset_desktop_bridge_only(root: Path, paths: list[str]) -> bool:
             if len(raw) > 2 * 1024 * 1024:
                 return False
             source = raw.decode("utf-8").replace("\r\n", "\n")
-            expected, replacements = NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS[name]
+            expected, replacements = guards[name]
             for new, old in replacements:
                 if source.count(new) != 1:
                     return False
@@ -788,6 +792,91 @@ def _native_asset_desktop_bridge_only(root: Path, paths: list[str]) -> bool:
         return True
     except (OSError, UnicodeError, ControlError):
         return False
+
+
+# Closed Managed private-delivery cohort; unknown entry-point edits keep broad checks.
+MANAGED_NATIVE_ASSET_SCOPE = ('modules/contracts/headless/managed-browser-presentation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'apps/thin-client/src/App.tsx',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_native_asset.py',
+ 'modules/contracts/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'modules/adapters/transport/api-express/README.md',
+ 'apps/thin-client/README.md',
+ 'modules/ui/shared/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts')
+MANAGED_NATIVE_ASSET_NODE_TESTS = ('modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',)
+MANAGED_NATIVE_ASSET_UI_TESTS = ('apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/workspace-gate.unit.test.tsx',
+ 'apps/thin-client/src/tests/app-shell-visible-page.ui.test.tsx',
+ 'apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx',
+ 'apps/thin-client/src/features/workspace/api/tests/managed-browser-plan-approval.unit.test.ts',
+ 'apps/desktop/src/renderer/features/settings/tests/recent-headless-chat-tasks.ui.test.tsx')
+MANAGED_NATIVE_ASSET_TYPED = ('modules/contracts/headless/managed-browser-presentation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'apps/thin-client/src/App.tsx',
+ 'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts')
+MANAGED_NATIVE_ASSET_BRIDGE_GUARDS = {'apps/thin-client/src/App.tsx': ('8d9e33bbecc3eccf3d6624893e407bcedbf639f9c9c2448818704228a7064f35',
+                                  (('import { AssetWindowSurface } from '
+                                    '"../../../modules/ui/shared/takeover/AssetWindowSurface";\n',
+                                    ''),
+                                   ('          <AssetWindowSurface '
+                                    'staging={takeover.assetStaging}>{content}</AssetWindowSurface>\n',
+                                    '          {content}\n'))),
+ 'modules/contracts/headless/index.ts': ('549735ccce41d2984a656ad89e181cf801dc826d95f9be1061f2601788da5a6c',
+                                         (('  MANAGED_BROWSER_ASSET_CONTENTS_PATH,\n'
+                                           '  MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES,\n',
+                                           ''),)),
+ 'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts': ('12e404ef80a4be016b81934ba3c2af1cd1f581c3c51fa2a150a5cf2f6590d168',
+                                                                               (('  '
+                                                                                 'MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, '
+                                                                                 'MANAGED_BROWSER_ASSET_CONTENTS_PATH '
+                                                                                 '} from '
+                                                                                 '"../../../../contracts/headless";\n',
+                                                                                 '  '
+                                                                                 'MANAGED_BROWSER_PUBLISH_CONTEXT_PATH '
+                                                                                 '} from '
+                                                                                 '"../../../../contracts/headless";\n'),
+                                                                                ('  [`POST '
+                                                                                 '${MANAGED_BROWSER_ASSET_CONTENTS_PATH}`, '
+                                                                                 '{ public: false, scopes: '
+                                                                                 '["workspace:read", '
+                                                                                 '"asset:read"] }],\n',
+                                                                                 '')))}
+MANAGED_NATIVE_ASSET_REQUIRED = MANAGED_NATIVE_ASSET_SCOPE + MANAGED_NATIVE_ASSET_UI_TESTS + NATIVE_ASSET_EDITOR_REQUIRED + (
+    "modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts",
+    "modules/adapters/transport/api-express/security/security-enforcement.unit.test.ts",
+    "node_modules/vite/bin/vite.js", "apps/thin-client/vite.config.ts", "apps/server/tsconfig.json")
+
+def _managed_native_asset_bridge_only(root: Path, paths: list[str]) -> bool:
+    return _asset_bridge_only(root, paths, MANAGED_NATIVE_ASSET_BRIDGE_GUARDS)
 
 SAVED_CUSTOMIZATION_VIEW_CODE = (
     "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
@@ -4385,6 +4474,29 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("-m", "unittest", SAVED_STUDIO_VIEW_CONTROLLER,
             "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py"),
         "timeout": 120,
+    },
+    "managed-native-asset-protocol-unit": {
+        "sources": MANAGED_NATIVE_ASSET_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_NATIVE_ASSET_NODE_TESTS,
+    },
+    "managed-native-asset-ui": {
+        "companion_to": "managed-native-asset-protocol-unit", "sources": MANAGED_NATIVE_ASSET_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + MANAGED_NATIVE_ASSET_UI_TESTS, "timeout": 180,
+    },
+    "managed-native-asset-types": {
+        "companion_to": "managed-native-asset-protocol-unit", "sources": MANAGED_NATIVE_ASSET_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "esnext", "--moduleResolution", "bundler", "--esModuleInterop", "--jsx", "react-jsx",
+            "--lib", "ES2024,DOM,DOM.Iterable", "--types", "node,vite/client") + MANAGED_NATIVE_ASSET_TYPED,
+        "timeout": 180,
+    },
+    "managed-native-asset-server-build": {
+        "companion_to": "managed-native-asset-protocol-unit", "sources": MANAGED_NATIVE_ASSET_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--build", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "managed-native-asset-thin-build": {
+        "companion_to": "managed-native-asset-protocol-unit", "sources": MANAGED_NATIVE_ASSET_SCOPE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
     },
     "native-asset-editor-unit": {
         "sources": NATIVE_ASSET_EDITOR_SCOPE,
@@ -8183,6 +8295,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
             SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS) and saved_view_transport_available:
         required.add("saved-customization-transport-unit")
+    managed_native_asset_available = _DeferredSupport(root, MANAGED_NATIVE_ASSET_REQUIRED)
+    if set(paths).intersection(MANAGED_NATIVE_ASSET_TYPED) and managed_native_asset_available:
+        required.add("managed-native-asset-protocol-unit")
     native_asset_editor_available = _DeferredSupport(root, NATIVE_ASSET_EDITOR_REQUIRED)
     if set(paths).intersection(NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS) and native_asset_editor_available:
         required.add("native-asset-editor-unit")
@@ -8551,6 +8666,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_saved_studio_view.", "-k", "test_control_plane_focused.",
                 "-k", "test_control_plane_saved_customization_transport."]
+    if (paths and set(paths) <= set(MANAGED_NATIVE_ASSET_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_managed_native_asset.py"} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and managed_native_asset_available and _managed_native_asset_bridge_only(root, paths)):
+        owned_checks = set(explicit_required) | {"managed-native-asset-protocol-unit", "managed-native-asset-ui", "managed-native-asset-types",
+            "managed-native-asset-server-build", "managed-native-asset-thin-build", "managed-headless-browser-presentation",
+            "managed-headless-browser-presentation-host", "managed-headless-browser-consent-http", "managed-workflow-transport-types",
+            "native-asset-editor-unit", "native-asset-editor-ui", "native-asset-editor-types", "contract-family-surface-unit",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                "-p", "test_control_plane*.py", "-k", "test_control_plane_managed_native_asset.",
+                "-k", "test_control_plane_native_asset_editor_presentation.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(NATIVE_ASSET_EDITOR_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", NATIVE_ASSET_EDITOR_CONTROLLER} <= set(paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
