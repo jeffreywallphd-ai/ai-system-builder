@@ -1,6 +1,7 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { AssetMetadata } from "../../../contracts/asset";
+import {readHeadlessAssetWindowTarget, type HeadlessAssetWindowTarget} from "../../../contracts/headless";
 import { TermWithHint, type GlossaryTermId } from "../glossary";
 import type { AssetLibraryDefinitionDetail } from "./assetLibraryReadModels";
 import { FoundationAssetPreview } from "../foundation-assets";
@@ -29,6 +30,43 @@ export interface AssetLibraryDefinitionDetailViewProps {
   readonly error?: string;
   readonly validationError?: string;
   readonly onLoadValidationDetails: () => void;
+  readonly presentation?: {
+    readonly target: Extract<HeadlessAssetWindowTarget, {kind: "catalog" | "user-library"}>;
+    readonly isCurrent: () => boolean;
+    readonly onReady: (element: HTMLElement) => void;
+  };
+}
+
+/** Observe native Promise failures without awaiting or invoking a thenable. */
+function containAsyncCallbackResult(value: unknown) {
+  if (!value || typeof value !== "object" && typeof value !== "function") return;
+  try {void Promise.prototype.then.call(value as Promise<unknown>, () => undefined, () => undefined);}
+  catch { /* A non-Promise result supplies no asynchronous readiness. */ }
+}
+
+function captureDefinitionPresentation(detail: AssetLibraryDefinitionDetail | undefined,
+  presentation: AssetLibraryDefinitionDetailViewProps["presentation"], unavailable: boolean) {
+  if (!presentation || !detail || unavailable) return;
+  try {
+    const target = readHeadlessAssetWindowTarget(presentation.target);
+    if (target.kind !== "catalog" && target.kind !== "user-library") return;
+    const view = structuredClone(detail), ref = view.definitionRef;
+    if (view.definitionId !== target.definitionRef.id || view.version !== target.definitionRef.version ||
+        ref && (ref.id !== target.definitionRef.id || ref.version !== target.definitionRef.version ||
+          ref.kind !== "asset-definition" && ref.kind !== "asset-definition-version")) return;
+    const identity = JSON.stringify(target), {isCurrent, onReady} = presentation;
+    if (typeof isCurrent !== "function" || typeof onReady !== "function") return;
+    const same = () => presentation.isCurrent === isCurrent && presentation.onReady === onReady &&
+      JSON.stringify(readHeadlessAssetWindowTarget(presentation.target)) === identity;
+    return {view, onReady, current() {
+      try {
+        if (!same()) return false;
+        const value: unknown = isCurrent();
+        containAsyncCallbackResult(value);
+        return value === true && same();
+      } catch {return false;}
+    }};
+  } catch {return undefined;}
 }
 
 const COLLAPSED_SECTIONS: Readonly<Record<AssetLibraryAdvancedSectionKey, boolean>> = {
@@ -159,19 +197,32 @@ export function AssetLibraryDefinitionDialogTitle({ name }: { readonly name: str
 }
 
 export function AssetLibraryDefinitionDetailView({
-  detail,
+  detail: suppliedDetail,
   isLoading,
   isLoadingValidation,
   error,
   validationError,
   onLoadValidationDetails,
+  presentation,
 }: AssetLibraryDefinitionDetailViewProps) {
   const [expandedSections, setExpandedSections] = useState(COLLAPSED_SECTIONS);
+  const element = useRef<HTMLElement>(null);
+  const unavailable = isLoading || isLoadingValidation || Boolean(error) || Boolean(validationError);
+  const captured = useMemo(() => captureDefinitionPresentation(suppliedDetail, presentation, unavailable),
+    [suppliedDetail, presentation, unavailable]);
+  const detail = captured?.view ?? suppliedDetail;
   const advancedSections = useMemo(() => buildAssetLibraryAdvancedSections(detail), [detail]);
+  useLayoutEffect(() => {
+    try {
+      if (captured?.current() && element.current?.isConnected) containAsyncCallbackResult(captured.onReady(element.current));
+    } catch { /* Failed or retired preparation cannot imply native readiness. */ }
+  }, [captured]);
 
   const toggleSection = (section: AssetLibraryAdvancedSectionKey) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
+
+  if (presentation && !captured) return null;
 
   if (isLoading) {
     return <section className="ui-panel ui-status" role="status">Loading asset details...</section>;
@@ -190,7 +241,8 @@ export function AssetLibraryDefinitionDetailView({
   }
 
   return (
-    <section className="ui-panel asset-library-detail" aria-label="Selected asset details">
+    <section ref={element} className="ui-panel asset-library-detail" aria-label="Selected asset details">
+      {presentation ? <p className="asset-library-panel-note">Read-only saved asset details.</p> : null}
       <div className="asset-library-detail__header">
         <div>
           <h2>{detail.displayName}</h2>
@@ -215,7 +267,7 @@ export function AssetLibraryDefinitionDetailView({
         </dl>
       </AssetLibraryDetailSection>
 
-      {detail.systemDefault ? (
+      {detail.systemDefault && !presentation ? (
         <AssetLibraryDetailSection title="Preview">
           <FoundationAssetPreview definitionId={detail.definitionId} displayName={detail.displayName} />
         </AssetLibraryDetailSection>
@@ -236,16 +288,16 @@ export function AssetLibraryDefinitionDetailView({
 
       <AssetLibraryDetailSection title="Validation details">
         {!detail.validationSummary ? (
-          <p className="asset-library-panel-note">Check validation when needed.</p>
+          <p className="asset-library-panel-note">{presentation ? "Validation has not been checked for this view." : "Check validation when needed."}</p>
         ) : null}
-        <button
+        {!presentation ? <button
           className="ui-button"
           type="button"
           onClick={onLoadValidationDetails}
           disabled={isLoadingValidation}
         >
           {isLoadingValidation ? "Checking validation details..." : "Check validation details"}
-        </button>
+        </button> : null}
         {isLoadingValidation ? <p className="ui-status" role="status">Loading validation details...</p> : null}
         {validationError ? <p className="ui-status" role="alert">{validationError}</p> : null}
       </AssetLibraryDetailSection>

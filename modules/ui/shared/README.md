@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The original Asset Library detail panel has an optional readonly presentation
+mode for exact Catalog/User Library definitions. It detaches the saved display
+model, matches the requested definition/version and reports readiness only from
+connected current contents. Presentation instances omit the Foundation preview
+and validation action; ordinary manual instances retain both. This component
+does not navigate, reveal a staged view or grant a lease. Original app read and
+staging owners must still authorize and fence the full window handoff.
+
 The takeover resource card also supports exact saved Models. It shows the Model
 record ID and saved update timestamp, with a fixed status/type summary from the
 original reader. It offers no execution controls or private file details. Current

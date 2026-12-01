@@ -5413,3 +5413,23 @@ component enables no new transport, connector operation, visible effect or
 readiness assertion. Native view delivery and actual host qualification remain
 pending.
 
+## Read-only native definition details
+
+Disposition: `security-relevant`. Hidden Catalog/User Library preparation reuses
+the original detail panel, with an optional readonly mode. Detach the actual
+saved display model and correlate its definition ID/version and optional
+reference to the exact existing target. Missing/loading/errored, foreign and
+stale inputs cannot declare readiness. A connected actual native section and a
+synchronous current check are required. Target or callback replacement during
+that check denies readiness; observer exceptions disclose no private detail.
+Native Promise callback rejections are observed without awaiting them or
+invoking arbitrary thenables. Only an immediate boolean `true` supplies the
+current fence; asynchronous completion never becomes readiness evidence.
+
+Presentation instances never mount the Foundation preview or validation action.
+Original sanitized detail rendering, manual preview/actions and accessible
+advanced sections remain. The caller still owns original app-read authorization,
+workspace/lease/generation fences, hidden/inert staging, immediate reveal checks
+and retirement. A native component callback alone grants no lease, visible
+effect, mutation, connector content, Task completion or host qualification.
+
