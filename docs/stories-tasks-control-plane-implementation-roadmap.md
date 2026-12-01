@@ -2,8 +2,8 @@
 
 # Stories, tasks and scoped implementation reporting Implementation Roadmap
 
-- Status: `roadmap-ready-to-close`
-- Updated: `2026-11-25T22:31:24Z`
+- Status: `completed`
+- Updated: `2026-12-01T17:08:03Z`
 
 ## Objective
 
