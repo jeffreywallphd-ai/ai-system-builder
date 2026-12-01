@@ -141,6 +141,20 @@ credit excludes shared barrels and original owners. These checks start no model,
 worker, provider, app or full-system suite. A pass qualifies private preparation
 only, not public approval/effect activation, Task 5 or parent qualification.
 
+## Focused private native Asset reads
+
+The fixed `headless-asset-window-preparation-unit` cohort also exercises complete
+private native Asset reads, with the original saved Studio/customization files.
+Its strict companion includes the new application read port, private capture,
+reader and complete native-read test module. The selected-method and private
+capture helpers retain original deep/wide saved-data behavior. Required support
+must exist before profile admission, checked through the existing16-file bounded
+batches without raising that per-call limit. Exact source closure keeps related routing
+and focused-helper tests; missing, unknown, mixed and explicit generic requests
+retain conservative fallback. No model, provider, runtime or full-system command
+is added. A private contents pass grants no interactive transport or native
+window qualification.
+
 ## Focused private asset plan preparation
 
 `headless-asset-plan-change-unit` executes the complete closed-intent and passive

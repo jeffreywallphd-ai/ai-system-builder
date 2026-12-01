@@ -16,12 +16,14 @@ class AssetWindowPreparationRoutingTests(unittest.TestCase):
         return {c["id"]: c for c in catalog.plan(root or self.root, list(paths), list(required), "b" * 64)["selected"]}
 
     def test_each_new_source_selects_whole_files_and_strict_types(self):
-        for source in catalog.ASSET_WINDOW_PREPARATION_CODE + catalog.ASSET_WINDOW_PREPARATION_TESTS[:2]:
+        for source in catalog.ASSET_WINDOW_PREPARATION_CODE + catalog.ASSET_WINDOW_PREPARATION_TESTS[:2] + (catalog.ASSET_WINDOW_CONTENTS_TEST,):
             checks = self.select([source])
             unit = checks["headless-asset-window-preparation-unit"]["argv"]
             for path in catalog.ASSET_WINDOW_PREPARATION_TESTS:
                 self.assertIn(path, unit)
             self.assertIn("--strict", checks["headless-asset-window-preparation-types"]["argv"])
+            for path in catalog.ASSET_WINDOW_CONTENTS_CODE + (catalog.ASSET_WINDOW_CONTENTS_TEST,):
+                self.assertIn(path, checks["headless-asset-window-preparation-types"]["argv"])
             for name in ("focused-tests", "completion-all", "headless-bounded-text-feature"):
                 self.assertNotIn(name, checks)
 

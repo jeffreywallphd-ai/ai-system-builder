@@ -5433,3 +5433,29 @@ workspace/lease/generation fences, hidden/inert staging, immediate reveal checks
 and retirement. A native component callback alone grants no lease, visible
 effect, mutation, connector content, Task completion or host qualification.
 
+## Complete private Asset contents
+
+Disposition: `security-relevant`. The application native-view reader accepts
+only the existing seven exact Asset targets and a host-provided current window
+binding with its original interactive actor and policy. Original tenant/workspace
+ownership, AssetRead, selected reader receivers/methods and callback identities
+are captured and rechecked around waits. Recheck the separate window policy
+after authorization and before each original point read. Correlate saved definition/version,
+draft revision, plan timestamp and preview identity; compare two original read
+snapshots and deny changed, foreign, malformed, absent or retired results.
+
+The readonly port selects existing Definition, saved Studio/customization,
+composition-plan and preview owners. It has no writer, installer, discovery or
+runtime role. Original readers keep source verification, pinned-base/revocation,
+saved lifecycle and applicable Model metadata authorization. Complete source and
+semantics remain private UI-facing application data. Planning codecs, connector
+context and acknowledgement shapes remain unchanged.
+
+The original private saved-view capture is shared without small planning-copy
+limits. Inspect passive descriptors before cloning; original record/semantic/
+source codecs retain their own allowances. This is no global preallocation,
+byte custody or protected-storage proof. The interactive transport must still
+authenticate the exact document, derive selection from the original delivered
+command, fence private reply publication and retire it on cancellation. Native
+staging/reveal, actual host journeys and parent qualification remain pending.
+

@@ -12,57 +12,10 @@ import type {AssetImplementationArtifactPort} from "../../ports/asset-implementa
 import type {AssetDerivedCustomizationTargetCatalogService} from "../../services/asset";
 import {isPinnedBaseCurrent, materializeDerivedDefinition, materializeDerivedSourceFiles,
   sameReference} from "../../services/asset/materialize-derived-customization";
+import {capturePrivateAssetViewData as capturePrivate, capturePrivateAssetViewMethod as original,
+  freezePrivateAssetViewData as freeze} from "../../services/asset/private-asset-view-data";
 
 function fail(): never {throw new Error("Saved customization contents are unavailable.");}
-
-/** Inspect descriptors before cloning private app data. The original record,
- * target and source codecs own their respective limits. This is not a new
- * preallocation guarantee or a connector-metadata size policy. */
-function capturePrivate(value: unknown): unknown {
-  const ancestors = new Set<object>();
-  const visit = (item: unknown): void => {
-    if (types.isProxy(item)) fail();
-    if (typeof item === "string") return;
-    if (item === null || item === undefined || typeof item === "boolean") return;
-    if (typeof item === "number") {if (!Number.isFinite(item)) fail(); return;}
-    if (typeof item !== "object") fail();
-    const array = Array.isArray(item), proto = Object.getPrototypeOf(item);
-    if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) fail();
-    if (ancestors.has(item)) fail(); ancestors.add(item);
-    try {
-      const keys = Reflect.ownKeys(item);
-      for (const key of keys) {
-        if (typeof key !== "string" || ["__proto__", "prototype", "constructor"].includes(key)) fail();
-        const descriptor = Object.getOwnPropertyDescriptor(item, key);
-        if (!descriptor || !("value" in descriptor) || !descriptor.enumerable && !(array && key === "length")) fail();
-        visit(descriptor.value);
-      }
-    } finally {ancestors.delete(item);}
-  };
-  visit(value); return structuredClone(value);
-}
-
-function original(receiver: unknown, key: string) {
-  const lookup = () => {
-    let owner = receiver, depth = 0;
-    while (owner && typeof owner === "object" && owner !== Object.prototype && ++depth < 8) {
-      if (types.isProxy(owner)) fail();
-      const descriptor = Object.getOwnPropertyDescriptor(owner, key);
-      if (descriptor) {
-        if (!("value" in descriptor) || typeof descriptor.value !== "function" || types.isProxy(descriptor.value)) fail();
-        return descriptor.value as (...args: unknown[]) => unknown;
-      }
-      owner = Object.getPrototypeOf(owner);
-    }
-    return fail();
-  };
-  const fn = lookup();
-  return {same: () => lookup() === fn, call: (...args: unknown[]) => Reflect.apply(fn, receiver, args)};
-}
-
-function freeze(value: unknown): void {
-  if (value && typeof value === "object") {for (const child of Object.values(value)) freeze(child); Object.freeze(value);}
-}
 
 /** Reads only original saved data. No writer, publication, snapshot, installer
  * or implementation-execution dependency can be supplied to this reader. */

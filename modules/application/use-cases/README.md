@@ -1,5 +1,22 @@
 # Application Use Cases
 
+`ReadAssetWindowContentsUseCase` privately combines the original Definition,
+saved Studio/customization, composition-plan and readonly preview point readers.
+It keeps complete original records and source separate from connector summaries.
+The current interactive actor/workspace/lease and original AssetRead checks
+surround I/O; exact revision/timestamp, selected-method identity and repeated
+snapshots prevent stale or replaced contents from being returned. Missing
+owners deny only the requested view. This reader does not navigate, reveal,
+initialize Foundation, write or grant a lease. The transport must still derive
+its target from the exact delivered command and recheck before publication.
+
+Complete private contents reuse the original saved-view descriptor inspection
+and capture. Original semantic/source codecs own limits; small planning-summary
+copy limits do not govern valid deep/wide saved customizations. The shared
+capture preserves original customization lifecycle behavior and refuses active
+objects without executing them. This is no global preallocation or native
+custody guarantee. Full app transport and actual native handoff stay separate.
+
 Private current-candidate review can include a bounded execution report. The
 application preserves the candidate's original pipeline ID separately from the
 owned task UUID and validates a copied report against that pipeline ID before
