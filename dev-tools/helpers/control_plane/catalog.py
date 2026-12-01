@@ -415,6 +415,29 @@ MANAGED_WORKFLOW_TRANSPORT_SCOPE = MANAGED_WORKFLOW_TRANSPORT_REQUIRED + (
     "modules/adapters/transport/headless-mcp/README.md", "modules/hosts/server/composition/README.md",
     "modules/adapters/transport/api-express/README.md", "docs/security/headless-system-builder-threat-model.md",
     "docs/operations/headless-text-generation-feature.json", "docs/diagnostics/ai-development-control-plane.md")
+SAVED_CUSTOMIZATION_VIEW_CODE = (
+    "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
+    "modules/application/services/asset/materialize-derived-customization.ts",
+    "modules/application/use-cases/asset-authoring/read-asset-derived-customization-view.use-case.ts",
+    "modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts",
+    "modules/application/use-cases/asset-authoring/index.ts",
+)
+SAVED_CUSTOMIZATION_VIEW_TESTS = (
+    "modules/application/use-cases/asset-authoring/tests/read-asset-derived-customization-view.unit.test.ts",
+    "modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts",
+    "modules/application/use-cases/asset-authoring/tests/derived-workspace-authorization-and-capture.unit.test.ts",
+)
+SAVED_CUSTOMIZATION_VIEW_FIXTURE = "modules/application/use-cases/asset-authoring/tests/asset-derived-customization-fixture.ts"
+SAVED_CUSTOMIZATION_VIEW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_saved_customization_view.py"
+SAVED_CUSTOMIZATION_VIEW_SCOPE = SAVED_CUSTOMIZATION_VIEW_CODE + SAVED_CUSTOMIZATION_VIEW_TESTS[:2] + (
+    SAVED_CUSTOMIZATION_VIEW_FIXTURE, SAVED_CUSTOMIZATION_VIEW_CONTROLLER, "dev-tools/helpers/control_plane/catalog.py",
+    "modules/application/use-cases/asset-authoring/README.md", "docs/architecture/asset-authoring-customization-and-overrides.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/context/packs/asset-authoring.pack.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+SAVED_CUSTOMIZATION_VIEW_REQUIRED = SAVED_CUSTOMIZATION_VIEW_CODE + SAVED_CUSTOMIZATION_VIEW_TESTS + (
+    SAVED_CUSTOMIZATION_VIEW_FIXTURE, SAVED_CUSTOMIZATION_VIEW_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
 ASSET_WINDOW_PREPARATION_CODE = (
     "modules/contracts/headless/headless-asset-window.ts", "modules/hosts/shared/composition/headlessAssetWindow.ts",
 )
@@ -3736,6 +3759,17 @@ PUBLISHED_FORM_CHECKS = {
         "automatic_required_files": MANAGED_WORKFLOW_TRANSPORT_REQUIRED,
         "sources": MANAGED_WORKFLOW_TRANSPORT_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_WORKFLOW_TRANSPORT_TESTS,
+    },
+    "saved-customization-view-unit": {
+        "automatic_sources": SAVED_CUSTOMIZATION_VIEW_CODE + SAVED_CUSTOMIZATION_VIEW_TESTS[:2],
+        "automatic_required_files": SAVED_CUSTOMIZATION_VIEW_REQUIRED, "sources": SAVED_CUSTOMIZATION_VIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SAVED_CUSTOMIZATION_VIEW_TESTS,
+    },
+    "saved-customization-view-types": {
+        "companion_to": "saved-customization-view-unit", "sources": SAVED_CUSTOMIZATION_VIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + SAVED_CUSTOMIZATION_VIEW_TESTS,
     },
     "headless-asset-window-preparation-unit": {
         "automatic_sources": ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS[:2],
@@ -7719,6 +7753,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_model_presentation.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(SAVED_CUSTOMIZATION_VIEW_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", SAVED_CUSTOMIZATION_VIEW_CONTROLLER} <= set(paths)
+            and "focused-tests" not in explicit_required and "saved-customization-view-unit" in selected_ids
+            and _automatic_files_available(root, {"automatic_required_files": SAVED_CUSTOMIZATION_VIEW_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_saved_customization_view.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(ASSET_WINDOW_PREPARATION_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WINDOW_PREPARATION_CONTROLLER} <= set(paths)
             and "focused-tests" not in explicit_required

@@ -4505,3 +4505,12 @@ requires every fixed support file; unknown, missing, partial or explicit generic
 impact retains fallback. The controller checks exact routing and denial paths.
 These tests open no app, editor, provider or model. They qualify only passive
 preparation; actual window readiness, host wiring and parent closure stay pending.
+
+
+The finite `saved-customization-view-unit` profile runs complete original derived
+lifecycle/authorization files and the new saved-view cases. Its strict companion
+checks the original workflow, extracted pure merger, readonly reader and shared
+fixture. Exact support and related controller tests are required for narrowing;
+unknown/missing/explicit generic impact keeps fallback. These synthetic original
+storage/artifact fixtures run no model, app, provider or native task. Their pass
+supports only the readonly prerequisite, not a visible editor or Task8/parent.

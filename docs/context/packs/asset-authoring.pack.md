@@ -37,7 +37,7 @@ Include this pack when prompts materially involve:
 
 ## Canonical docs to inspect
 
-- `docs/architecture/asset-authoring-customization-and-overrides.md`
+- `docs/architecture/asset-authoring-customization-and-overrides.md` Exact saved customization views reuse readonly storage and keep source interactive-only.
 - `docs/adr/ADR-0018-asset-authoring-customization-and-overrides.md`
 - `docs/adr/ADR-0035-layered-derived-asset-customization.md`
 - `docs/architecture/asset-authoring-and-execution-security.md`

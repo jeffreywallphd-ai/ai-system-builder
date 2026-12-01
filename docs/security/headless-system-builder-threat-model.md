@@ -1,5 +1,23 @@
 # Headless System Builder threat model
 
+## Interactive saved customization contents
+
+Disposition: `security-relevant`. Saved source, semantic patches and defaults
+belong to the authenticated interactive app, not connector output. The exact
+saved-view reader has only original readonly ports. It captures passive canonical
+identity and original methods before waits, detaches replies before later policy
+calls, reauthorizes throughout, and rechecks the saved revision and eligible
+pinned base before output. Verified overlay bytes retain original source limits
+and protected-file rules. Invalid, stale, revoked, foreign or active data and
+private errors produce no view. No review/snapshot/publication/installation or
+execution owner is called. Actual record lifecycle is separate from the semantic
+projection; pure publication-candidate labels cannot become display truth.
+This reader alone provides no native UI, lease or parent qualification.
+Private descriptor inspection rejects active data without introducing connector
+metadata limits or a new preallocation guarantee. Original per-field derived
+semantic bounds and source-file limits remain; Studio's separate whole-definition
+cap does not restrict this saved derived view.
+
 ## Private exact Asset view preparation
 
 Disposition: `security-relevant`. The internal Asset window helper accepts
