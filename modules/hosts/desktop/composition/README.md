@@ -7,6 +7,17 @@ is insufficient. The publication witness is private, result-bound and retains
 the original agent lifetime. The new closed Asset intent stays unavailable
 until native saved-view staging is connected; no summary banner grants readiness.
 
+The private Asset-content IPC path retains the exact original window/frame and
+interactive token. The original delivery queue supplies the selected Asset;
+requests contain only lease, sequence and command ID. Recheck the delivered
+command, live document, workspace/Asset policy and selected owner before reads
+and private reply publication. Reads share the existing eight-operation and
+per-lease exclusion with command pulls, and release their slot on failure.
+The Root lazily composes original saved readers with its fixed organization and
+definition placement. Model-bound preview reads retain original Model policy.
+This backend connection does not enable public Asset presentation or claim
+native readiness; the native staging and both-host journeys remain required.
+
 ## Installed-only startup authority
 
 The shared lifecycle wrapper forwards the exact original startup admission to

@@ -1,5 +1,25 @@
 # Headless System Builder threat model
 
+## Private Desktop Asset contents
+
+The original interactive document and its exact delivered command, rather than
+an agent-selected Asset, authorize private contents. Requests contain only the
+lease target, sequence and command ID. The original desktop authority validates
+the window/frame/token and current organization, principal and workspace.
+Current workspace/Asset policy, selected methods, command and document are
+checked across awaits and at private reply publication. Peeks, terminal or
+expired commands, foreign documents and retired leases deny without disclosure.
+The endpoint shares the existing eight-operation and per-lease exclusion with
+pulls, retaining occupied slots while reads are pending and releasing on failure.
+
+The lazy composer uses original saved read owners and immutable verified source.
+It invokes no Foundation installer, authoring bootstrap, write workflow, Model
+discovery, provider or runtime. Recorded Model resolution requires original
+ModelRead before and after the read; unrelated views require no Model access.
+Complete semantic/source data stays in the app-only result and is absent from
+connector context, acknowledgements and metadata. This component alone enables
+no public Asset presentation; native staging/reveal and host journeys are pending.
+
 ## Asset presentation lease identity
 
 The closed Asset presentation intent names only an exact saved definition,

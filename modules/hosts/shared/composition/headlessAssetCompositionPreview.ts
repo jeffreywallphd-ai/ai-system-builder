@@ -10,21 +10,32 @@ import {isOrganizationId} from "../../../contracts/organization";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {readHeadlessAssetCompositionPreview, type HeadlessAssetCompositionPreviewRequest} from "../../../contracts/headless";
 import {copyHeadlessModelPlanData} from "./headlessModelDownloadReview";
+import type {WorkspaceId} from "../../../contracts/workspace";
+import {capturePrivateAssetViewData} from "../../../application/services/asset/private-asset-view-data";
 
 /** Original metadata only. Never initialize headed features or the installer. */
-export async function composeHeadlessAssetCompositionPreview(documents: StructuredDocumentStore, rootDirectory: string, workspaceAccess: WorkspaceAssetAccessPort) {
+export async function composeHeadlessAssetCompositionPreview(documents: StructuredDocumentStore, rootDirectory: string, workspaceAccess: WorkspaceAssetAccessPort,
+  options: {readonly definitionDocuments?: StructuredDocumentStore;
+    readonly authorizeRecordedModelRead?: (workspaceId: WorkspaceId) => Promise<boolean>} = {}) {
   const organizationId = documents.organizationId;
   if (!isOrganizationId(organizationId)) throw new Error("Asset preview requires an organization partition.");
   const partition = documents.forOrganization(organizationId);
   if (partition.organizationId !== organizationId) throw new Error("Asset preview partition is unavailable.");
   const {composeInternalAssetRegistry} = await import("./composeInternalAssetRegistry");
-  const registry = composeInternalAssetRegistry({documents: partition, rootDirectory});
+  const registry = composeInternalAssetRegistry({documents: partition, rootDirectory, definitionDocuments: options.definitionDocuments});
   const models = createLocalModelRegistryAdapter({documents: partition, rootDirectory,
     filePath: `${rootDirectory}/model-registry/models.json`, discovery: {enabled: false}});
   const recorded = models.readRecordedModel?.bind(models);
+  const authorizeModel = options.authorizeRecordedModelRead;
   const modelAuthority = new SystemBuilderModelAuthorityService({
     async listModels() {throw new Error("Asset preview performs no Model discovery.");},
-    async getModelRecord(workspaceId, modelRecordId) {if (!recorded) throw new Error("Recorded Model metadata is unavailable."); return recorded(workspaceId, modelRecordId);},
+    async getModelRecord(workspaceId, modelRecordId) {
+      if (!recorded || authorizeModel && await authorizeModel(workspaceId) !== true) throw new Error("Recorded Model metadata is unavailable.");
+      const saved = await recorded(workspaceId, modelRecordId);
+      const result = authorizeModel ? capturePrivateAssetViewData(saved) as typeof saved : saved;
+      if (authorizeModel && await authorizeModel(workspaceId) !== true) throw new Error("Recorded Model metadata is unavailable.");
+      return result;
+    },
   });
   return new PreviewHeadlessAssetCompositionUseCase({organizationId, workspaceAccess, registry: registry.workspaceReadFacade,
     plans: createLocalAssetCompositionPlanRepositoryAdapter({documents: partition, rootDir: rootDirectory}),

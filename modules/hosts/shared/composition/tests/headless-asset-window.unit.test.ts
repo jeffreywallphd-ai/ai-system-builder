@@ -4,7 +4,9 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION, readUiControlLeaseTarget, type HeadlessHostIncarnationId} from "../../../../contracts/headless";
 import {createUiControlDelivery} from "../../../../application/services/ui-control/ui-control-delivery.service";
-import {composeHeadlessAssetWindowDeliveredPreparation, composeHeadlessAssetWindowPreparation, type HeadlessAssetWindowAuthority} from "../headlessAssetWindow";
+import {composeHeadlessAssetWindowDeliveredPreparation, composeHeadlessAssetWindowPreparation, composeHeadlessAssetWindowDeliveredContents, type HeadlessAssetWindowAuthority} from "../headlessAssetWindow";
+import {ReadAssetWindowContentsUseCase} from "../../../../application/use-cases/asset/read-asset-window-contents.use-case";
+import {normalizeAssetId} from "../../../../contracts/asset";
 
 const hostIncarnationId = "a19268c1-5938-4fb0-a61f-9c38c9824d64" as HeadlessHostIncarnationId;
 const ref = {kind: "asset-definition-version", id: "asset.report", version: "1.0.0"};
@@ -102,6 +104,84 @@ function deliveredFixture(options: {delivered?: boolean; asset?: boolean} = {}) 
   if (options.delivered !== false) queue.next(lease, 1);
   return {queue, request: {target: lease, sequence: 1, commandId}, retire() {current = false;}, expire() {now = 5_000;}};
 }
+
+function contentsFixture(options: {delivered?: boolean; asset?: boolean} = {}) {
+  const f = deliveredFixture(options), a = authority(), state = {reads: 0, onRead: async () => {}};
+  const view = {definition: {definitionId: normalizeAssetId(ref.id), version: ref.version, assetType: "tool" as const,
+    assetFamily: "behavioral" as const, displayName: "Full saved report", description: "Original contents",
+    lifecycleStatus: "published" as const, provenance: {sourceKind: "human-authored" as const}, defaultConfiguration: {label: "Saved private value"}}};
+  const reader = new ReadAssetWindowContentsUseCase({organizationId: a.context.organizationId,
+    workspaceAccess: {async authorize() {}}, readers: {async readDefinition() {state.reads++; await state.onRead(); return view;}}});
+  return {...f, state, view, reader, scope: {target: f.request.target, context: a.context, isCurrent: () => true, stillAllowed: () => true}};
+}
+
+test("private delivered contents retain original full records without changing broker context or acknowledgements", async () => {
+  const f = contentsFixture(), read = composeHeadlessAssetWindowDeliveredContents(f.reader, f.queue);
+  const result = await read(f.request, f.scope); assert.ok(result?.kind === "definition");
+  assert.equal(result.view.definition.defaultConfiguration?.label, "Saved private value"); assert.equal(f.state.reads, 2);
+  assert.ok(Object.isFrozen(result.view.definition)); f.view.definition.defaultConfiguration.label = "Later edit";
+  assert.equal(result.view.definition.defaultConfiguration?.label, "Saved private value");
+  assert.equal(f.queue.readContext(f.request.target), undefined);
+  assert.equal(f.queue.acknowledge(f.request.target, 1, f.request.commandId, "applied")?.status, "applied");
+  assert.equal(await read(f.request, f.scope), undefined); assert.equal(f.state.reads, 2);
+});
+
+test("private contents refuse peeks, non-Asset commands and foreign exact requests before point reads", async () => {
+  for (const options of [{delivered: false}, {asset: false}]) {
+    const f = contentsFixture(options); f.queue.next(f.request.target, 1, false);
+    assert.equal(await composeHeadlessAssetWindowDeliveredContents(f.reader, f.queue)(f.request, f.scope), undefined);
+    assert.equal(f.state.reads, 0);
+  }
+  const f = contentsFixture(), read = composeHeadlessAssetWindowDeliveredContents(f.reader, f.queue);
+  for (const bad of [{...f.request, sequence: 2}, {...f.request, commandId: "17f68102-9b45-4eef-91f1-333ad51d047a"},
+    {...f.request, target: {...f.request.target, generation: 2}}, {...f.request, assetTarget: target}])
+    assert.equal(await read(bad, f.scope), undefined);
+  assert.equal(await read(f.request, {...f.scope, target: {...f.scope.target, generation: 2}}), undefined);
+  assert.equal(await read(f.request, {...f.scope, context: {...f.scope.context, organizationId: createOrganizationId("foreign")}}), undefined);
+  assert.equal(f.state.reads, 0);
+});
+
+test("private contents retire pending reads on command, document, actor and selected-owner changes", async () => {
+  for (const change of ["expire", "ack", "document", "actor", "owner"] as const) {
+    const f = contentsFixture(), entered = held<void>(), wait = held<void>();
+    f.state.onRead = async () => {entered.resolve(); await wait.promise;};
+    const read = composeHeadlessAssetWindowDeliveredContents(f.reader, f.queue), result = read(f.request, f.scope);
+    await entered.promise;
+    if (change === "expire") f.expire();
+    else if (change === "ack") f.queue.acknowledge(f.request.target, 1, f.request.commandId, "applied");
+    else if (change === "document") f.scope.isCurrent = () => false;
+    else if (change === "actor") f.scope.context.principalId = "changed";
+    else f.reader.execute = async () => {assert.fail("A replacement reader must not run.");};
+    wait.resolve(); assert.equal(await result, undefined, change);
+    assert.equal(f.queue.readContext(f.request.target), undefined);
+  }
+});
+
+test("private delivered contents reject active inputs and asynchronous current callbacks without executing traps", async () => {
+  const f = contentsFixture(), read = composeHeadlessAssetWindowDeliveredContents(f.reader, f.queue); let traps = 0;
+  const active = new Proxy({}, {ownKeys() {traps++; throw new Error("Private");}});
+  assert.equal(await read(active, f.scope), undefined);
+  assert.equal(await read(f.request, active as typeof f.scope), undefined);
+  assert.equal(await read(f.request, {...f.scope, isCurrent: (() => Promise.reject(new Error("Private"))) as never}), undefined);
+  assert.equal(f.state.reads, 0); assert.equal(traps, 0);
+});
+
+test("private delivery correlates the complete reply with the original selection and checks policy before entering an owner", async () => {
+  const f = contentsFixture(), saved = await f.reader.execute(target, f.scope); assert.ok(saved?.kind === "definition");
+  let calls = 0;
+  const owner = {async execute() {calls++; return saved;}};
+  const read = composeHeadlessAssetWindowDeliveredContents(owner, f.queue);
+  assert.equal(await read(f.request, {...f.scope, stillAllowed: () => false}), undefined); assert.equal(calls, 0);
+  for (const altered of [
+    {...saved, workspaceId: createWorkspaceId("foreign")},
+    {...saved, target: {...target, definitionRef: {...ref, version: "2.0.0"}}},
+    {...saved, view: {...saved.view, definition: {...saved.view.definition, version: "2.0.0"}}},
+    {...saved, effects: "writes"}, {...saved, unexpected: "private"},
+  ]) {
+    const wrong = composeHeadlessAssetWindowDeliveredContents({async execute() {return altered as never;}}, f.queue);
+    assert.equal(await wrong(f.request, f.scope), undefined);
+  }
+});
 
 test("interactive preparation derives the exact Asset only from its original delivered command", async () => {
   const f = deliveredFixture(), requests: unknown[] = [];

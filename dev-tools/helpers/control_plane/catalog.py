@@ -652,7 +652,7 @@ SAVED_STUDIO_VIEW_REQUIRED = SAVED_STUDIO_VIEW_CODE + SAVED_STUDIO_VIEW_TESTS + 
 # This exact host slice changes only the saved Studio point-read callback.
 # Any other host byte change keeps the original broader impact plan.
 SAVED_STUDIO_HOST_READ_BLOCK = '            read: async (query) => {\n              query = captureStudioDraftRead(query);\n              await requireWorkspaceAssetAccess(assetWorkspaceAccess, query.workspaceId, "asset-studio.asset-draft.read", "asset:read");\n              if (!organizationDocuments || !platformDocuments) throw new Error("Asset Studio storage is unavailable.");\n              const {composeAssetSavedStudioView} = await import("../../shared/composition/composeAssetSavedStudioView");\n              const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");\n              return composeAssetSavedStudioView({documents: platformDocuments, organizationId: organizationDocuments.organizationId!,\n                workspaceAccess: assetWorkspaceAccess, artifacts: createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)}).execute(query);\n            },\n'
-SAVED_STUDIO_HOST_OUTSIDE_SHA256 = 'e60b789042e6615b2480d7c8df09a82c80be7114d4353504fc65be3162139d9f'
+SAVED_STUDIO_HOST_OUTSIDE_SHA256 = '641b729e4eaafa0a7997cd2a1c89b28f3fc4148b2eeb0b94e3e973a389dcb729'
 
 
 def _saved_studio_host_read_only(root: Path):
@@ -727,9 +727,23 @@ ASSET_WINDOW_CONTENTS_CODE = (
     "modules/application/use-cases/asset/read-asset-window-contents.use-case.ts",
 )
 ASSET_WINDOW_CONTENTS_TEST = "modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts"
+ASSET_WINDOW_DELIVERY_CODE = (
+    "modules/contracts/headless/ui-control-delivery.ts", "modules/contracts/headless/ui-control-authority.ts",
+    "modules/hosts/shared/composition/composeAssetWindowContents.ts",
+    "modules/hosts/shared/composition/headlessAssetCompositionPreview.ts",
+    "modules/hosts/desktop/composition/composeDesktopUiControl.ts",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts", "apps/desktop/src/main/desktopUiControlIpc.ts",
+)
+ASSET_WINDOW_DELIVERY_TESTS = (
+    "modules/contracts/headless/tests/ui-control-delivery.unit.test.ts",
+    "modules/hosts/shared/composition/tests/asset-window-contents-owner.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-composition-preview.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts",
+    "apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts",
+)
 ASSET_WINDOW_PREPARATION_CODE = (
     "modules/contracts/headless/headless-asset-window.ts", "modules/hosts/shared/composition/headlessAssetWindow.ts",
-) + ASSET_WINDOW_CONTENTS_CODE
+) + ASSET_WINDOW_CONTENTS_CODE + ASSET_WINDOW_DELIVERY_CODE
 ASSET_WINDOW_PREPARATION_TESTS = (
     "modules/contracts/headless/tests/headless-asset-window.unit.test.ts",
     "modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts",
@@ -739,22 +753,62 @@ ASSET_WINDOW_PREPARATION_TESTS = (
     ASSET_WINDOW_CONTENTS_TEST,
     SAVED_CUSTOMIZATION_VIEW_TESTS[0],
     "modules/application/use-cases/asset-studio/tests/read-saved-studio-draft.unit.test.ts",
-)
+) + ASSET_WINDOW_DELIVERY_TESTS
 ASSET_WINDOW_PREPARATION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_asset_window.py"
 ASSET_WINDOW_PREPARATION_SCOPE = ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS[:2] + (
     ASSET_WINDOW_CONTENTS_TEST, SAVED_CUSTOMIZATION_VIEW_CODE[3], "modules/application/use-cases/README.md",
     "modules/contracts/headless/index.ts",
     "modules/hosts/shared/README.md", "docs/security/headless-system-builder-threat-model.md",
+    "modules/hosts/shared/composition/README.md", "modules/hosts/desktop/composition/README.md",
     "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
     ASSET_WINDOW_PREPARATION_CONTROLLER,
-)
+) + ASSET_WINDOW_DELIVERY_TESTS
 ASSET_WINDOW_PREPARATION_REQUIRED = ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS + (
     SAVED_CUSTOMIZATION_VIEW_CODE[3], SAVED_CUSTOMIZATION_VIEW_FIXTURE,
     "modules/application/use-cases/asset-studio/read-saved-studio-draft.use-case.ts",
     "modules/application/use-cases/asset-studio/read-studio-resources.ts",
     "modules/contracts/headless/index.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-composition-fixture.ts",
+    SAVED_STUDIO_VIEW_CONTROLLER,
     ASSET_WINDOW_PREPARATION_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
 )
+ASSET_WINDOW_DESKTOP_COHORT = ASSET_WINDOW_DELIVERY_CODE + ASSET_WINDOW_DELIVERY_TESTS + (
+    "modules/hosts/shared/composition/headlessAssetWindow.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts",
+    "dev-tools/helpers/control_plane/catalog.py", ASSET_WINDOW_PREPARATION_CONTROLLER,
+)
+ASSET_WINDOW_DESKTOP_CHECKS = (
+    "headless-asset-window-preparation-unit", "headless-asset-window-preparation-types",
+    "headless-ui-control-authority", "headless-desktop-takeover-controls", "contract-family-surface-unit",
+    "headless-asset-composition-public-unit", "headless-asset-composition-public-types",
+    "headless-asset-public-reads-unit", "headless-asset-public-reads-types",
+)
+ASSET_WINDOW_DESKTOP_BLOCK = '''              async readAssetContents(selection, authority, authorizeRecordedModelRead) {
+                if (!organizationDocuments || organizationDocuments.organizationId !== identity.organizationId) return;
+                const {composeAssetWindowContents} = await import("../../shared/composition/composeAssetWindowContents");
+                const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");
+                return composeAssetWindowContents({documents: platformDocuments!, organizationId: identity.organizationId,
+                  definitionScope: "organization", rootDirectory: registerOptions.storageRootDirectory,
+                  workspaceAccess: assetWorkspaceAccess, authorizeRecordedModelRead,
+                  getArtifacts: async () => createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)}).execute(selection, authority);
+              },
+'''
+ASSET_WINDOW_DESKTOP_OUTSIDE_SHA256 = "ba857b13006ea02a02010d74f7e0c33a19e46b792edef50f4f8ad943ffa3d734"
+
+
+def _private_asset_delivery_host_only(root: Path):
+    try:
+        with confined_path(root, ASSET_WINDOW_DELIVERY_CODE[5]).open("rb") as stream:
+            raw = stream.read(2 * 1024 * 1024 + 1)
+        if len(raw) > 2 * 1024 * 1024:
+            return False
+        source = raw.decode("utf-8").replace("\r\n", "\n")
+        if source.count(ASSET_WINDOW_DESKTOP_BLOCK) != 1:
+            return False
+        outside = source.replace(ASSET_WINDOW_DESKTOP_BLOCK, "<desktop-private-asset-contents>\n", 1)
+        return hashlib.sha256(outside.encode("utf-8")).hexdigest() == ASSET_WINDOW_DESKTOP_OUTSIDE_SHA256
+    except (OSError, UnicodeError, ControlError):
+        return False
 MODEL_PRESENTATION_REQUIRED = (
     "modules/hosts/shared/composition/headlessModelPresentation.ts",
     "modules/hosts/shared/composition/tests/headless-model-presentation.unit.test.ts",
@@ -4263,15 +4317,16 @@ PUBLISHED_FORM_CHECKS = {
             + SAVED_CUSTOMIZATION_VIEW_TESTS,
     },
     "headless-asset-window-preparation-unit": {
-        "automatic_sources": ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS[:2] + (ASSET_WINDOW_CONTENTS_TEST,),
+        "automatic_sources": ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS[:2] + (ASSET_WINDOW_CONTENTS_TEST,) + ASSET_WINDOW_DELIVERY_TESTS,
         "automatic_required_files": ASSET_WINDOW_PREPARATION_REQUIRED, "sources": ASSET_WINDOW_PREPARATION_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_WINDOW_PREPARATION_TESTS,
     },
     "headless-asset-window-preparation-types": {
         "companion_to": "headless-asset-window-preparation-unit", "sources": ASSET_WINDOW_PREPARATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
-            + ASSET_WINDOW_PREPARATION_TESTS[:2] + ASSET_WINDOW_CONTENTS_CODE + (ASSET_WINDOW_CONTENTS_TEST,),
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM,DOM.Iterable", "--jsx", "react-jsx")
+            + ASSET_WINDOW_PREPARATION_TESTS[:2] + ASSET_WINDOW_CONTENTS_CODE + (ASSET_WINDOW_CONTENTS_TEST,)
+            + ASSET_WINDOW_DELIVERY_CODE + ASSET_WINDOW_DELIVERY_TESTS,
     },
     "headless-model-record-presentation-unit": {
         "automatic_sources": MODEL_PRESENTATION_REQUIRED,
@@ -8025,11 +8080,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     native_asset_editor_available = _DeferredSupport(root, NATIVE_ASSET_EDITOR_REQUIRED)
     if set(paths).intersection(NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS) and native_asset_editor_available:
         required.add("native-asset-editor-unit")
-    # The fixed native-contents cohort now spans two existing bounded batches.
+    # The fixed native-contents/delivery cohort spans existing bounded batches.
     # Every support file is still required; the shared per-call cap stays16.
     asset_window_available = _DeferredSupport(root, ASSET_WINDOW_PREPARATION_REQUIRED)
     if set(paths).intersection(ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS[:2] +
-            (ASSET_WINDOW_CONTENTS_TEST,)) and asset_window_available:
+            (ASSET_WINDOW_CONTENTS_TEST,) + ASSET_WINDOW_DELIVERY_TESTS) and asset_window_available:
         required.add("headless-asset-window-preparation-unit")
     managed_conversation_available = _DeferredSupport(root, MANAGED_CONVERSATION_REQUIRED)
     if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS
@@ -8172,6 +8227,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     training_fixture = PUBLISHED_FORM_CHECKS["training-local-loader-fixture-unit"]
     isolated_training_fixture = ("training-local-loader-fixture-unit" in required and
                                  _automatic_files_available(root, training_fixture))
+    if (set(ASSET_WINDOW_DESKTOP_COHORT) <= set(paths) <= set(ASSET_WINDOW_PREPARATION_SCOPE)
+            and "modules/contracts/headless/index.ts" not in paths
+            and not {"focused-tests", "control-plane"}.intersection(explicit_required)
+            and asset_window_available and _private_asset_delivery_host_only(root)):
+        # This complete private delivery cohort owns its exact Root callback,
+        # contract/IPC/authority consumers and original public Asset regressions.
+        # Root membership in unrelated training/download/server profiles must
+        # not start those batches. Explicit checks, mixed or missing support
+        # retain conservative coverage; this is never final qualification.
+        required.difference_update(set(PUBLISHED_FORM_CHECKS) - set(ASSET_WINDOW_DESKTOP_CHECKS) - explicit_required)
+        required.update(ASSET_WINDOW_DESKTOP_CHECKS)
     profile_sources = {name: _profile_coverage_sources(name, explicit_required) for name in required if name in PUBLISHED_FORM_CHECKS}
     covered = {p: [c["id"] for c in checks
                    if (any(fnmatch.fnmatchcase(p, pat) for pat in c["patterns"]) and not (
@@ -8399,14 +8465,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-k", "test_control_plane_saved_customization_view.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(ASSET_WINDOW_PREPARATION_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WINDOW_PREPARATION_CONTROLLER} <= set(paths)
-            and "focused-tests" not in explicit_required
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and "headless-asset-window-preparation-unit" in selected_ids
-            and asset_window_available):
+            and asset_window_available
+            and (ASSET_WINDOW_DELIVERY_CODE[5] not in paths or _private_asset_delivery_host_only(root))):
+        if (set(ASSET_WINDOW_DESKTOP_COHORT) <= set(paths)
+                and "modules/contracts/headless/index.ts" not in paths):
+            selected = [check for check in selected if check["id"] != "focused-tests"]
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
-                "-k", "test_control_plane_asset_window.", "-k", "test_control_plane_focused."]
+                "-k", "test_control_plane_asset_window.", "-k", "test_control_plane_focused.",
+                "-k", "test_control_plane_saved_studio_view."]
     if (paths and set(paths) <= set(MODEL_WINDOW_JOURNEY_SCOPE)
             and ("dev-tools/helpers/control_plane/catalog.py" in paths or MODEL_WINDOW_JOURNEY_CONTROLLER in paths)
             and "focused-tests" not in explicit_required

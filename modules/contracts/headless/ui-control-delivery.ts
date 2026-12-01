@@ -125,6 +125,16 @@ export function readUiPresentationPull(raw: unknown) {
   } catch { return undefined; }
 }
 
+/** Private interactive request. The original delivered queue chooses the Asset. */
+export function readUiAssetWindowContentsRequest(raw: unknown) {
+  try {
+    const row = readStrictPassiveRecord(raw, ["target", "sequence", "commandId"]);
+    const position = readUiPresentationPull({target: row.target, sequence: row.sequence});
+    if (Object.keys(row).length === 3 && position && isUiControlId(row.commandId))
+      return {...position, commandId: row.commandId};
+  } catch {return undefined;}
+}
+
 export function readUiPresentationPullResult(raw: unknown): UiPresentationPullResult {
   try {
     const row = readStrictPassiveRecord(raw, ["status", "command", "receipt", "detail"]);

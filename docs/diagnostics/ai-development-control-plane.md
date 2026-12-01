@@ -1,5 +1,22 @@
 ## Complete controller qualification
 
+The fixed private Asset-window preparation checks include original desktop
+authority/IPC, delivery contracts, saved read composition and recorded-Model
+preview consumers. Whole related modules and their strict types run together;
+the unchanged bounded support batches require every declared dependency. The
+exact controller scope keeps its routing and fallback tests. Missing, directory,
+unknown or explicitly generic impact retains conservative fallback. These
+feature checks do not run models, native journeys or whole-system qualification.
+The complete private Desktop delivery cohort also retains original public Asset,
+contract-family and window-authority regressions plus strict Root types. Its
+exact finite Source scope avoids unrelated training/download/server batches
+selected only through a shared Root file. Explicit checks, a family-barrel edit,
+unknown paths, an incomplete cohort or missing support retain broad coverage.
+Root narrowing also requires one exact private callback and the unchanged
+remainder of that file, using a bounded confined read. Any unrelated Root byte
+change disables the shortcut. The original saved-Studio routing module runs
+with the private delivery routing checks and retains its own exact-source guard.
+
 The review page polls once every 60 seconds and retains manual refresh. All
 background Git and controller/helper children must hide Windows consoles,
 including nested virtual-environment launchers. Shared startup options preserve

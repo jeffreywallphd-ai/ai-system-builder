@@ -15,6 +15,16 @@ permission and saved reads. This component neither acknowledges nor reveals a
 view. Native mounting, private app transport and actual host journeys remain
 separate requirements; no new connector tool or content exposure is enabled.
 
+Private complete Asset reads now compose the original Definition, saved Studio,
+customization, plan and preview owners. Definition placement stays explicit.
+Source storage opens only for Studio/customization reads. These reads do not
+start Foundation, authoring, discovery, providers or runtime work. A recorded
+Model read in a private preview requires the original Model policy before and
+after that read; non-Model views need no Model permission. Complete records stay
+in the app-only result. The delivered-content wrapper derives selection only
+from the current delivered command and rechecks the original document authority,
+policy and selected methods around the read. A metadata peek is insufficient.
+
 Bounded local training passes only `verifyFinalizedFiles` and
 `inspectVerification` to the original session. These frozen methods retain their
 original publication receiver. The broader filesystem owner stays private; its
