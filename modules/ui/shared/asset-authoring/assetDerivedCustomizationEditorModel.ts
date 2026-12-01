@@ -6,6 +6,7 @@ import type {
   AssetCustomizationSourceFileChange,
   AssetDerivedCustomizationSemanticPatch,
   AssetDerivedCustomizationTargetDetail,
+  AssetDerivedCustomizationDraftView,
 } from "../../../contracts/asset-authoring";
 import type { AssetImplementationBackingResourceRole } from "../../../contracts/asset-implementation";
 
@@ -73,6 +74,32 @@ export function createAssetCustomizationResourceDrafts(
     editable: resource.editable,
     deleted: false,
   }));
+}
+
+/** Restore real saved values without the new-copy identity/name defaults. */
+export function createSavedAssetCustomizationEditorValues(view: AssetDerivedCustomizationDraftView): AssetCustomizationEditorValues {
+  const semantic = view.semanticDefinition, metadata = semantic.metadata as Record<string, unknown> | undefined;
+  return {
+    derivedDefinitionId: String(view.record.derivedDefinitionRef.id),
+    derivedDefinitionVersion: view.record.derivedDefinitionRef.version!,
+    displayName: semantic.displayName, description: semantic.description,
+    summary: stringValue(metadata?.summary), classification: stringValue(metadata?.classification),
+    tags: stringList(metadata?.tags).join(", "), safeMetadata: json(view.record.semanticPatch["safe-metadata"] ?? {}),
+    configurationSchema: json(semantic.configurationSchema), defaultConfiguration: json(semantic.defaultConfiguration),
+    ports: json(semantic.ports ?? []), aiContext: json(semantic.aiContext), requirements: json(semantic.requirements ?? []),
+    compositionRules: json(semantic.compositionRules ?? []), dependencies: json(semantic.dependencies ?? []),
+  };
+}
+
+/** Keep deleted base files visible as deletions, as well as effective/new files. */
+export function createSavedAssetCustomizationResourceDrafts(view: AssetDerivedCustomizationDraftView): readonly AssetCustomizationResourceDraft[] {
+  const effective = new Map(view.resources.map(file => [file.path.toLowerCase(), file]));
+  const resources: AssetCustomizationResourceDraft[] = view.base.backingResources.map(base => {
+    const key = base.path.toLowerCase(), current = effective.get(key); effective.delete(key);
+    return {...base, ...(current ?? {}), baseContent: base.content, editable: base.editable, deleted: !current};
+  });
+  for (const file of effective.values()) resources.push({...file, editable: true, deleted: false});
+  return resources;
 }
 
 export function buildAssetCustomizationSubmission(

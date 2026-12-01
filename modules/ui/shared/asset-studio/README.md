@@ -44,6 +44,22 @@ Use focused tests while iterating:
 
 Run the applicable repository gates after the complete increment, as required by `AGENTS.md`.
 
+## Read-only saved presentations
+
+The original Studio and customization editors can render an exact preloaded saved
+view in a separate read-only instance. They show saved identity, lifecycle,
+configuration and source, rather than new-draft defaults. Customizations retain
+deleted base files as checked removals and include changed and added resources.
+The existing private saved-view readers remain responsible for authorization,
+revision and artifact integrity. Presentation data never becomes connector metadata.
+
+Presentation mode does not run editor searches, reads, writes, reviews, publication,
+notifications or dialogs. It reports readiness only after the exact still-current
+view is mounted. Instance-specific headings allow a manual editor to stay mounted
+alongside it. The host must separately stage the view, check the revocable lease,
+reveal it and restore the original manual pane. These components alone do not
+complete a window command or qualify an actual host journey.
+
 The opt-in packaged-desktop and managed-reference Assets journeys exercise real package admission, exact Foundation/imported copies, resource-backed Studio save/reopen and process restart persistence. Their finite readiness waits are functional observation bounds, not latency targets. Failed runs and slow cold initialization remain findings; authored resources are never activated by these journeys. Managed qualification requires the existing authorized OIDC/PostgreSQL/TLS host.
 
 ## Draft session and retry behavior

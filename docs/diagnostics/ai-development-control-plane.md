@@ -4634,3 +4634,15 @@ Admission checks every fixed support file in bounded batches; exact routing and
 unknown/missing/explicit-generic failure cases retain conservative fallback.
 These feature checks make no model, provider, native or aggregate-suite attempt.
 Private read support does not qualify actual native editor display or Task8.
+
+The finite `native-asset-editor-unit` profile runs both whole original Studio and
+customization editor/model Node files. Companions run the complete customization
+interaction file and strict types for all three source files and their tests.
+Exact-scope narrowing also runs the related supporting-work registry and evidence
+guards. Every fixed support file must be present and regular. Unknown, missing or
+explicit generic impact keeps conservative fallback. These feature checks cover
+saved fields/source, no hidden effects, exact mounted/current readiness and
+preservation of a separate unfinished manual draft. They run no model, provider,
+native training or whole-software suite. Task8's actual reveal and host journeys
+remain pending; historical supporting-work references grant no parent pass.
+

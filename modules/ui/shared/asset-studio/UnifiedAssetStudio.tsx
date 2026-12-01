@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   ASSET_FAMILIES,
@@ -11,6 +11,7 @@ import { isAssetAuthoringStatus, normalizeAssetDraftId, type AuthoredAssetDraftR
 import { TransientNotificationPublisher } from "../notifications/TransientNotificationPublisher";
 import {
   ASSET_IMPLEMENTATION_BACKING_RESOURCE_ROLES,
+  normalizeAssetImplementationBackingResourceBundle,
   type AssetImplementationBackingResourceFile,
   type AssetImplementationBackingResourceRole,
 } from "../../../contracts/asset-implementation";
@@ -20,7 +21,7 @@ import type {
   AssetStudioAssetDraftView,
   AssetStudioSemanticDefinitionInput,
 } from "../../../contracts/asset-studio";
-import { normalizeAssetStudioAssetDraftId, normalizeAssetStudioExactDefinitionReference } from "../../../contracts/asset-studio";
+import { normalizeAssetStudioAssetDraftId, normalizeAssetStudioExactDefinitionReference, normalizeAssetStudioAssetDraftRecord } from "../../../contracts/asset-studio";
 import { ApplicationIcon } from "../components/ApplicationIcon";
 import { EmptyState } from "../components/EmptyState";
 import { WorkflowSequence, WorkflowStep } from "../components/WorkflowSequence";
@@ -204,6 +205,25 @@ interface AssetStudioWorkspaceProps {
   readonly workspaceId: string;
   readonly client: AssetStudioClient;
   readonly initialDraftId?: string;
+  readonly presentation?: {
+    readonly view: AssetStudioAssetDraftView;
+    readonly expectedRevision: number;
+    readonly isCurrent: () => boolean;
+    readonly onReady: (element: HTMLElement) => void;
+  };
+}
+
+function captureStudioPresentation(props: AssetStudioWorkspaceProps) {
+  if (!props.presentation) return undefined;
+  try {
+    if (!props.initialDraftId || !Number.isSafeInteger(props.presentation.expectedRevision) || props.presentation.expectedRevision < 1) return;
+    const view = structuredClone(props.presentation.view);
+    const record = normalizeAssetStudioAssetDraftRecord(view.record);
+    if (!matchesStudioRecord(record, {workspaceId: props.workspaceId, draftId: props.initialDraftId,
+      revision: props.presentation.expectedRevision})) return;
+    const resources = normalizeAssetImplementationBackingResourceBundle({formatVersion: "1.0", files: view.resources}).files;
+    return {...props.presentation, view: {record, resources}};
+  } catch {return undefined;}
 }
 
 function matchesStudioRecord(
@@ -224,24 +244,28 @@ function matchesStudioRecord(
 }
 
 export function AssetStudioWorkspace(props: AssetStudioWorkspaceProps) {
-  const [scope, setScope] = useState({ workspaceId: props.workspaceId, client: props.client, draftId: props.initialDraftId, key: 0 });
-  if (scope.workspaceId !== props.workspaceId || scope.client !== props.client || scope.draftId !== props.initialDraftId) {
-    setScope({ workspaceId: props.workspaceId, client: props.client, draftId: props.initialDraftId, key: scope.key + 1 });
+  const presentation = useMemo(() => captureStudioPresentation(props), [props.presentation, props.workspaceId, props.initialDraftId]);
+  const [scope, setScope] = useState({ workspaceId: props.workspaceId, client: props.client, draftId: props.initialDraftId, presentation: props.presentation, key: 0 });
+  if (scope.workspaceId !== props.workspaceId || scope.client !== props.client || scope.draftId !== props.initialDraftId || scope.presentation !== props.presentation) {
+    setScope({ workspaceId: props.workspaceId, client: props.client, draftId: props.initialDraftId, presentation: props.presentation, key: scope.key + 1 });
     return null;
   }
-  return <ScopedAssetStudioWorkspace key={scope.key} {...props} />;
+  if (props.presentation && !presentation) return null;
+  return <ScopedAssetStudioWorkspace key={scope.key} {...props} presentation={presentation} />;
 }
 
 function ScopedAssetStudioWorkspace({
   workspaceId,
   client,
   initialDraftId,
+  presentation,
 }: AssetStudioWorkspaceProps) {
+  const titleId = useId(), element = useRef<HTMLElement>(null);
   const [editor, setEditor] = useState<AssetStudioEditorState>(() =>
-    createAssetStudioEditorState(),
+    createAssetStudioEditorState(presentation?.view),
   );
-  const [record, setRecord] = useState<AssetStudioAssetDraftRecord>();
-  const [busy, setBusy] = useState(Boolean(initialDraftId));
+  const [record, setRecord] = useState<AssetStudioAssetDraftRecord | undefined>(presentation?.view.record);
+  const [busy, setBusy] = useState(!presentation && Boolean(initialDraftId));
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
@@ -255,9 +279,16 @@ function ScopedAssetStudioWorkspace({
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
+  useLayoutEffect(() => {
+    try {
+      if (presentation?.isCurrent() && element.current?.isConnected && record &&
+          matchesStudioRecord(record, {workspaceId, draftId: initialDraftId, revision: presentation.expectedRevision}))
+        presentation.onReady(element.current);
+    } catch { /* A failed or retired presentation cannot imply readiness. */ }
+  }, [presentation, record, workspaceId, initialDraftId]);
   const ownsAction = (owner: number) => mountedRef.current && actionOwner.current === owner;
   const beginAction = () => {
-    if (!mountedRef.current || busy || actionOwner.current !== undefined) return;
+    if (presentation || !mountedRef.current || busy || actionOwner.current !== undefined) return;
     const owner = ++actionSequence.current;
     actionOwner.current = owner;
     setBusy(true);
@@ -270,6 +301,7 @@ function ScopedAssetStudioWorkspace({
   };
 
   useEffect(() => {
+    if (presentation) return;
     let active = true;
     setError(undefined);
     setNotice(undefined);
@@ -312,12 +344,13 @@ function ScopedAssetStudioWorkspace({
     return () => {
       active = false;
     };
-  }, [client, initialDraftId, readAttempt, workspaceId]);
+  }, [client, initialDraftId, readAttempt, workspaceId, presentation]);
 
   const change = <K extends keyof AssetStudioEditorState>(
     key: K,
     value: AssetStudioEditorState[K],
   ) => {
+    if (presentation) return;
     editEpoch.current++;
     setEditor((current) => ({ ...current, [key]: value }));
     setDirty(true);
@@ -325,6 +358,7 @@ function ScopedAssetStudioWorkspace({
   };
 
   const changeJson = (field: JsonField, value: string) => {
+    if (presentation) return;
     editEpoch.current++;
     setEditor((current) => ({
       ...current,
@@ -338,6 +372,7 @@ function ScopedAssetStudioWorkspace({
     index: number,
     patch: Partial<AssetImplementationBackingResourceFile>,
   ) => {
+    if (presentation) return;
     editEpoch.current++;
     setEditor((current) => ({
       ...current,
@@ -350,6 +385,7 @@ function ScopedAssetStudioWorkspace({
   };
 
   const addResource = (role: AssetImplementationBackingResourceRole) => {
+    if (presentation) return;
     editEpoch.current++;
     const template =
       DEFAULT_RESOURCES.find((resource) => resource.role === role) ??
@@ -367,6 +403,7 @@ function ScopedAssetStudioWorkspace({
   };
 
   const removeResource = (index: number) => {
+    if (presentation) return;
     editEpoch.current++;
     setEditor((current) => ({
       ...current,
@@ -378,6 +415,7 @@ function ScopedAssetStudioWorkspace({
   };
 
   const save = async () => {
+    if (presentation) return;
     setError(undefined);
     setNotice(undefined);
     if (
@@ -430,6 +468,7 @@ function ScopedAssetStudioWorkspace({
   };
 
   const transition = async (action: "review" | "publish" | "abandon") => {
+    if (presentation) return;
     if (!record || (action !== "abandon" && dirty) ||
         (action === "review" && record.status !== "draft") ||
         (action === "publish" && record.status !== "reviewed") ||
@@ -463,8 +502,9 @@ function ScopedAssetStudioWorkspace({
 
   return (
     <section
+      ref={element}
       className="ui-panel ui-panel--sectioned asset-studio asset-studio--unified"
-      aria-labelledby="unified-asset-studio-title"
+      aria-labelledby={titleId}
       aria-busy={busy}
     >
       <header className="ui-panel__section-header">
@@ -473,12 +513,12 @@ function ScopedAssetStudioWorkspace({
             <ApplicationIcon name="assets" />
           </span>
           <div>
-            <h2 id="unified-asset-studio-title" className="ui-panel__title">
+            <h2 id={titleId} className="ui-panel__title">
               Asset Studio
             </h2>
             <p className="ui-text-muted">
-              Define semantic behavior and every backing resource in one ordered
-              authoring surface.
+              {presentation ? "Read-only saved asset. Editing is off while this revision is shown."
+                : "Define semantic behavior and every backing resource in one ordered authoring surface."}
             </p>
           </div>
         </div>
@@ -491,9 +531,9 @@ function ScopedAssetStudioWorkspace({
       <div className="ui-panel__section-body ui-stack">
         {readFailed ? <button type="button" className="ui-button ui-button--outline" disabled={busy}
           onClick={() => setReadAttempt(value => value + 1)}>Retry opening saved asset</button> : null}
-        <TransientNotificationPublisher message={error} title="Asset Studio needs attention" tone="error" source="Asset Studio" workspaceId={workspaceId} />
-        <TransientNotificationPublisher message={notice} title="Asset Studio updated" tone="success" source="Asset Studio" workspaceId={workspaceId} />
-        <fieldset disabled={Boolean(initialDraftId) && !record} aria-label="Asset draft editor">
+        {!presentation ? <><TransientNotificationPublisher message={error} title="Asset Studio needs attention" tone="error" source="Asset Studio" workspaceId={workspaceId} />
+        <TransientNotificationPublisher message={notice} title="Asset Studio updated" tone="success" source="Asset Studio" workspaceId={workspaceId} /></> : null}
+        <fieldset disabled={Boolean(presentation) || Boolean(initialDraftId) && !record} aria-label="Asset draft editor">
         <WorkflowSequence ariaLabel="Unified Asset Studio sections">
           <WorkflowStep
             title="Identity and classification"
@@ -706,7 +746,7 @@ function ScopedAssetStudioWorkspace({
             </div>
           </WorkflowStep>
 
-          <WorkflowStep
+          {!presentation ? <WorkflowStep
             title="Save, review, and publish"
             description="Saving persists an unpublished draft. Review materializes an immutable snapshot; publication is explicit and still does not activate or execute code."
             active={Boolean(record)}
@@ -755,7 +795,7 @@ function ScopedAssetStudioWorkspace({
                 Abandon draft
               </button>
             </div>
-          </WorkflowStep>
+          </WorkflowStep> : null}
         </WorkflowSequence>
         </fieldset>
       </div>

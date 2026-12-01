@@ -684,3 +684,23 @@ This response contains private interactive data, not connector metadata, tool
 results, window context or acknowledgements. It grants no edit, trust, publication
 or execution authority. Native editor staging and current UI-lease gates must still
 qualify before a window command can report that an exact Asset screen is ready.
+
+### Render saved contents in the original editors
+
+Studio and derived customization editors accept an optional private saved
+presentation. Capture a detached view and validate its exact workspace, identity,
+revision and original resource rules before mounting the scoped editor. Derived
+presentations also correlate the original pinned base and readonly view markers.
+Preserve the private semantic allowances; the public connector metadata cap does
+not apply. Restore saved identity, configuration, metadata and source changes
+without new-copy defaults or a synthesized lifecycle. Deleted base files remain
+visible as removals. No source is executed or previewed.
+
+The presentation owns no searches, client reads, mutations, notifications or
+dialogs. Mutator admission refuses presentation mode as well as disabling controls.
+A connected native root reports readiness only for the exact still-current view.
+Use unique accessible instance IDs. The manual editor can stay mounted separately,
+retaining unfinished edits; the host owns staging, the final revocable-lease
+check, synchronous reveal and restoration. Native readiness alone is not an
+applied window acknowledgement or actual-host qualification.
+

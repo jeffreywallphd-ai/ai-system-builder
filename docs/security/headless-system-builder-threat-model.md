@@ -5345,3 +5345,22 @@ or logs. Both clients require exact workspace/customization/revision and the
 readonly result markers. Malformed, foreign, stale, unavailable and adapter-error
 cases cannot yield a successful view or private error details. This app-read
 qualification alone grants no visible UI, mutation, activation or parent pass.
+
+## Read-only native saved editors
+
+Disposition: `security-relevant`. The interactive app may stage the original
+Studio/customization editor from an authorized exact saved view. A detached copy,
+workspace/identity/revision correlation, original record/resource validators and
+pinned-base checks prevent foreign or placeholder contents from declaring native
+readiness. Preserve the original private semantic limits and actual lifecycle.
+Private semantics and source stay out of tool metadata, context and receipts.
+
+Readonly instances do not dispatch editor reads, searches or mutations. Disable
+controls and guard mutation admission. Suppress editor notifications and dialogs;
+render source as text. Mounted/current readiness is necessary but does not itself
+authorize a visible effect. The later host handoff must check the same lease and
+presentation generation immediately before reveal. Keep the original manual
+instance mounted, with independent accessible IDs and unfinished values. Focused
+whole-editor cases prove the component contract; actual window handoff and host
+journeys remain pending.
+

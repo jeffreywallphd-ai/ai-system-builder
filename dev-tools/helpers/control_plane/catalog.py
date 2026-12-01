@@ -620,6 +620,32 @@ SAVED_CUSTOMIZATION_TRANSPORT_SCOPE = (
     'modules/adapters/transport/api-express/tests/register-asset-authoring-api-routes.unit.test.ts',
 )
 
+NATIVE_ASSET_EDITOR_CODE = (
+    "modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx",
+    "modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx",
+    "modules/ui/shared/asset-authoring/assetDerivedCustomizationEditorModel.ts",
+)
+NATIVE_ASSET_EDITOR_NODE_TESTS = (
+    "modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
+    "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.unit.test.tsx",
+)
+NATIVE_ASSET_EDITOR_UI_TESTS = (
+    "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx",
+)
+NATIVE_ASSET_EDITOR_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_native_asset_editor_presentation.py"
+NATIVE_ASSET_EDITOR_SCOPE = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS + (
+    NATIVE_ASSET_EDITOR_CONTROLLER, "dev-tools/helpers/control_plane/catalog.py",
+    "modules/ui/shared/asset-studio/README.md", "docs/architecture/asset-authoring-customization-and-overrides.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/operations/roadmap-supporting-work.json", "docs/operations/roadmap-supporting-work/links-0013.json",
+)
+NATIVE_ASSET_EDITOR_REQUIRED = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS + (
+    NATIVE_ASSET_EDITOR_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/helpers/tests/test_control_plane_support_registry.py", "dev-tools/helpers/tests/test_control_plane_supporting_work.py",
+    "dev-tools/helpers/run_vitest_checks.mjs", "node_modules/typescript/bin/tsc",
+    "modules/application/use-cases/asset-authoring/tests/asset-derived-customization-fixture.ts",
+)
+
 SAVED_CUSTOMIZATION_VIEW_CODE = (
     "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
     "modules/application/services/asset/materialize-derived-customization.ts",
@@ -4008,6 +4034,20 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM,DOM.Iterable")
             + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS[:3] + SAVED_CUSTOMIZATION_TRANSPORT_CODE[6:8] + SAVED_CUSTOMIZATION_TRANSPORT_CODE[11:],
+    },
+    "native-asset-editor-unit": {
+        "sources": NATIVE_ASSET_EDITOR_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + NATIVE_ASSET_EDITOR_NODE_TESTS,
+    },
+    "native-asset-editor-ui": {
+        "companion_to": "native-asset-editor-unit", "sources": NATIVE_ASSET_EDITOR_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + NATIVE_ASSET_EDITOR_UI_TESTS,
+    },
+    "native-asset-editor-types": {
+        "companion_to": "native-asset-editor-unit", "sources": NATIVE_ASSET_EDITOR_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM,DOM.Iterable")
+            + NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS,
     },
     "saved-customization-view-unit": {
         "automatic_sources": SAVED_CUSTOMIZATION_VIEW_CODE + SAVED_CUSTOMIZATION_VIEW_TESTS[:2],
@@ -7782,6 +7822,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if saved_view_transport_available and set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
             SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS):
         required.add("saved-customization-transport-unit")
+    native_asset_editor_available = _DeferredSupport(root, NATIVE_ASSET_EDITOR_REQUIRED)
+    if set(paths).intersection(NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS) and native_asset_editor_available:
+        required.add("native-asset-editor-unit")
     managed_conversation_available = _DeferredSupport(root, MANAGED_CONVERSATION_REQUIRED)
     if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS
             + (PUBLIC_TEXT_HOST_SEEDER,)) and managed_conversation_available:
@@ -8107,6 +8150,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_saved_customization_transport.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(NATIVE_ASSET_EDITOR_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", NATIVE_ASSET_EDITOR_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "native-asset-editor-unit" in selected_ids and native_asset_editor_available):
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_native_asset_editor_presentation.", "-k", "test_control_plane_focused.",
+                "-k", "test_control_plane_support_registry.", "-k", "test_control_plane_supporting_work."]
     if (paths and set(paths) <= set(SAVED_CUSTOMIZATION_VIEW_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", SAVED_CUSTOMIZATION_VIEW_CONTROLLER} <= set(paths)
             and "focused-tests" not in explicit_required and "saved-customization-view-unit" in selected_ids
