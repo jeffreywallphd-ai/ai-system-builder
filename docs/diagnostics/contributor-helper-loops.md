@@ -2,6 +2,11 @@
 
 # Contributor helper loops
 
+Background work must not open terminal windows or steal typing focus. Python
+helpers use the shared Windows visibility options, including hidden startup
+information for nested launchers; Node children use `windowsHide: true`. Keep
+the original command, streams, exit status, process groups and shutdown limits.
+
 For governed AI-assisted work, use the integrated
 `docs/diagnostics/ai-development-control-plane.md` entry. Its bounded CLI owns
 outcomes, claims, executed verification, review, recovery and the JSON review

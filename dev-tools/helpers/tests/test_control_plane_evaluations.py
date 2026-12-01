@@ -13,6 +13,7 @@ from control_plane.contracts import ControlError
 from control_plane.evaluations import Trials
 from control_plane.feedback import Feedback
 from control_plane.metrics import delivery
+from windows_subprocess import background_process_options as _background_process_options
 
 REPO = HELPERS.parents[1]
 SOLUTIONS = {
@@ -122,7 +123,7 @@ class EvaluationTests(Fixture):
     def test_public_cli_grades_code_not_success_transcripts(self):
         cli = HELPERS / "development_control_plane.py"
         def run(*args):
-            r = subprocess.run([sys.executable, "-B", str(cli), "--repo", str(self.root), *args], capture_output=True, text=True, timeout=25)
+            r = subprocess.run([sys.executable, "-B", str(cli), "--repo", str(self.root), *args], capture_output=True, text=True, timeout=25, **_background_process_options())
             return r.returncode, json.loads(r.stdout)
         code, value = run("prepare-trial", "authorization-denial", "cli")
         self.assertEqual(code, 0)

@@ -284,7 +284,7 @@ test("roadmap state engine passes its Python regression suite", () => {
       "test_*.py",
       "-v",
     ],
-    {
+    { windowsHide: true,
       cwd: path.resolve("."),
       encoding: "utf8",
     },

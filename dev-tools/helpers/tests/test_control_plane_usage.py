@@ -17,6 +17,7 @@ sys.path.insert(0, str(HELPERS))
 from control_plane import usage
 from control_plane.contracts import ControlError
 from control_plane.projection import project, encode_review_projection, REVIEW_MAX_BYTES
+from windows_subprocess import background_process_options as _background_process_options
 
 AT = "2026-11-24T12:00:00Z"
 
@@ -341,7 +342,7 @@ class UsageTests(unittest.TestCase):
     def test_public_cli_opt_in_import_summary_and_private_schema_refusal(self):
         def run(*args):
             result = subprocess.run([sys.executable, "-B", str(HELPERS/"development_control_plane.py"), "--repo", str(self.root), "usage", *args],
-                                    capture_output=True, text=True, timeout=15)
+                                    capture_output=True, text=True, timeout=15, **_background_process_options())
             return result.returncode, json.loads(result.stdout)
         code, result = run("summary"); self.assertEqual(code, 0); self.assertEqual(result["data"]["status"], "disabled")
         self.assertEqual(run("enable")[0], 0)

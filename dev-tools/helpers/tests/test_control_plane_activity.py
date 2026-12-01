@@ -13,6 +13,7 @@ import test_control_plane_usage_scopes as fixture
 from control_plane import usage, usage_activity as activity, usage_phases as phases, usage_scopes as scopes
 from control_plane import usage_local as local
 from control_plane.contracts import ControlError
+from windows_subprocess import background_process_options as _background_process_options
 
 T0 = '2026-11-24T12:00:00.000Z'
 
@@ -232,7 +233,7 @@ class ActivityTests(unittest.TestCase):
         def call(event):
             path.write_text(json.dumps({'schema_version':activity.IMPORT_SCHEMA,'events':[event]}),encoding='utf-8')
             return subprocess.run([sys.executable,str(counters.HELPERS/'development_control_plane.py'),'--repo',str(self.root),
-                                   'usage','activity-import','--from','.local-codex/activity.json'],capture_output=True,text=True,timeout=30)
+                                   'usage','activity-import','--from','.local-codex/activity.json'],capture_output=True,text=True,timeout=30, **_background_process_options())
         self.assertEqual(call(self.event()).returncode,0)
         measured=self.event(1,1000,2000,800,measurement='measured',clock_ref='8'*64,monotonic_start_ms=1000,monotonic_end_ms=1800)
         before=self.path.read_bytes();result=call(measured)

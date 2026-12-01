@@ -13,11 +13,12 @@ from pathlib import Path
 
 from .common import digest, read_json, refuse
 from .storage import atomic_write, canonical_bytes, confined_path, exclusive_lock
+from windows_subprocess import background_process_options
 
 
 def server_version():
     root = Path(__file__).resolve().parents[3]
-    files = list((root / "dev-tools/review-site").glob("*")) + list(Path(__file__).parent.glob("*.py"))
+    files = list((root / "dev-tools/review-site").glob("*")) + list(Path(__file__).parent.glob("*.py")) + [root / "dev-tools/helpers/windows_subprocess.py"]
     return digest({p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files if p.is_file()})
 
 
@@ -59,7 +60,8 @@ def ensure(root: Path, port=8766):
                 return found
             argv = [sys.executable, "-B", str(root / "dev-tools/review-site/server.py"), "--repo", str(root), "--port", str(candidate)]
             flags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS if os.name == "nt" else 0
-            p = subprocess.Popen(argv, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, start_new_session=os.name != "nt")
+            p = subprocess.Popen(argv, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 **background_process_options(flags), start_new_session=os.name != "nt")
             for _ in range(20):
                 if found := probe(candidate, root):
                     if found["pid"] != p.pid:

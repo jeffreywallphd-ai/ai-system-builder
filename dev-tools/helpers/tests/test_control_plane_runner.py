@@ -12,6 +12,8 @@ import time
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from windows_subprocess import background_process_options as _background_process_options
 
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("bounded_controller_runner", ROOT / "dev-tools/helpers/run_control_plane_tests.py")
@@ -184,7 +186,7 @@ class Cases(unittest.TestCase):
             root=Path(directory);self.collection_child(root)
             code="import importlib.util,pathlib,sys;s=importlib.util.spec_from_file_location('runner',sys.argv[1]);r=importlib.util.module_from_spec(s);s.loader.exec_module(r);r.run(pathlib.Path(sys.argv[2]),seconds=12)"
             owner=subprocess.Popen([sys.executable,"-B","-c",code,str(ROOT/"dev-tools/helpers/run_control_plane_tests.py"),str(root)],
-                stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL, **_background_process_options())
             try:
                 until=time.monotonic()+5
                 while not (root/"collection-pids").exists() and time.monotonic()<until:time.sleep(.02)
@@ -458,7 +460,7 @@ class Cases(unittest.TestCase):
 """)
             code = "import importlib.util,pathlib,sys; s=importlib.util.spec_from_file_location('runner',sys.argv[1]);r=importlib.util.module_from_spec(s);s.loader.exec_module(r);r.run(pathlib.Path(sys.argv[2]),seconds=12)"
             parent = subprocess.Popen([sys.executable, "-B", "-c", code, str(ROOT / "dev-tools/helpers/run_control_plane_tests.py"), str(root)],
-                                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **_background_process_options())
             try:
                 until = time.monotonic()+5
                 while not (root / "owned-pids").exists() and time.monotonic() < until:time.sleep(.02)

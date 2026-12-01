@@ -18,6 +18,7 @@ from control_plane.common import digest
 from control_plane import catalog
 from control_plane.projection import project, review_content, bound_review_projection, encode_review_projection, REVIEW_MAX_BYTES, _planning_copy
 from control_plane.user_presentation import user_project
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class ScopedMetricTests(unittest.TestCase):
@@ -65,7 +66,7 @@ class ScopedMetricTests(unittest.TestCase):
     def linked_destination(self):
         container=tempfile.TemporaryDirectory(prefix='metrics-linked-',dir=self.root.parent);self.addCleanup(container.cleanup)
         destination=Path(container.name)/'store'
-        result=subprocess.run(['git','worktree','add','--detach',str(destination)],cwd=self.root,capture_output=True,timeout=15)
+        result=subprocess.run(['git','worktree','add','--detach',str(destination)],cwd=self.root,capture_output=True,timeout=15, **_background_process_options())
         self.assertEqual(result.returncode,0,result.stderr)
         return destination
 
@@ -93,7 +94,7 @@ class ScopedMetricTests(unittest.TestCase):
         for path,raw in before.items():self.assertEqual(path.read_bytes(),raw,str(path))
         for operation in ('summary','scope-summary','activity-summary'):
             result=subprocess.run([sys.executable,str(counters.HELPERS/'development_control_plane.py'),'--repo',str(owner),
-                                   'usage',operation],capture_output=True,text=True,timeout=30)
+                                   'usage',operation],capture_output=True,text=True,timeout=30, **_background_process_options())
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertNotIn('Session reads forbidden',result.stdout)
         for path,raw in before.items():self.assertEqual(path.read_bytes(),raw,str(path))
@@ -115,7 +116,7 @@ class ScopedMetricTests(unittest.TestCase):
     def test_missing_foreign_or_malformed_destination_is_unavailable_without_stale_local_fallback(self):
         self.add();container=tempfile.TemporaryDirectory(prefix='metrics-foreign-',dir=self.root.parent);self.addCleanup(container.cleanup)
         foreign=Path(container.name)
-        self.assertEqual(subprocess.run(['git','init','-q'],cwd=foreign,capture_output=True).returncode,0)
+        self.assertEqual(subprocess.run(['git','init','-q'],cwd=foreign,capture_output=True, **_background_process_options()).returncode,0)
         store=self.root/usage.BASE/'state.json';before=store.read_bytes()
         for destination in (foreign,self.root/'missing-destination',Path('relative-destination')):
             self.configure_destination(destination)

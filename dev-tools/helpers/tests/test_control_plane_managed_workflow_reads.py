@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class ManagedWorkflowReadRoutingTests(unittest.TestCase):
@@ -68,7 +69,7 @@ class ManagedWorkflowReadRoutingTests(unittest.TestCase):
         environment.pop("NODE_TEST_CONTEXT", None)
         environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
         for name in ("managed-workflow-read-unit", "managed-workflow-read-types"):
-            run = subprocess.run(checks[name]["argv"], cwd=self.root, env=environment, capture_output=True, timeout=90)
+            run = subprocess.run(checks[name]["argv"], cwd=self.root, env=environment, capture_output=True, timeout=90, **_background_process_options())
             self.assertEqual(run.returncode, 0, (run.stdout + run.stderr).decode(errors="replace")[-3000:])
 
 

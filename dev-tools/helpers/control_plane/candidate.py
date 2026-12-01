@@ -10,6 +10,7 @@ from pathlib import Path
 from .common import digest, read_json, refuse, relative
 from .storage import confined_path
 from .roadmap_state import read_roadmap_state
+from windows_subprocess import background_process_options as _background_process_options
 
 MAX_FILES = 20000
 MAX_SOURCE_BYTES = 512 * 1024 * 1024
@@ -19,7 +20,7 @@ def git(root: Path, *args: str) -> bytes:
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_NO_REPLACE_OBJECTS="1")
     try:
-        r = subprocess.run(["git", "-c", "core.hooksPath=" + ("NUL" if os.name == "nt" else "/dev/null"), *args], cwd=root, env=env, capture_output=True, timeout=20)
+        r = subprocess.run(["git", "-c", "core.hooksPath=" + ("NUL" if os.name == "nt" else "/dev/null"), *args], cwd=root, env=env, capture_output=True, timeout=20, **_background_process_options())
     except (OSError, subprocess.TimeoutExpired):
         refuse("candidate.git-unavailable", "Git could not establish candidate identity.")
     if r.returncode or len(r.stdout) > 8 * 1024 * 1024:

@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_focused_checks as focused
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class FocusedPythonCollectionTests(unittest.TestCase):
@@ -52,11 +53,11 @@ class FocusedPythonCollectionTests(unittest.TestCase):
         self.assertEqual(command, [sys.executable, '-B', '-m', 'unittest', 'modules.adapters.example.tests.test_relative'])
         env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}
         env.pop('PYTHONOPTIMIZE', None); env.pop('PYTHONPATH', None)
-        passed = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
+        passed = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10, **_background_process_options())
         self.assertEqual(passed.returncode, 0, passed.stderr)
         self.assertIn('Ran 2 tests', passed.stderr)
         self.put(name, source.replace('self.assertEqual(VALUE, 7)', 'self.assertEqual(VALUE, 8)'))
-        failed = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
+        failed = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10, **_background_process_options())
         self.assertEqual(failed.returncode, 1)
         self.assertIn('Ran 2 tests', failed.stderr); self.assertIn('failures=1', failed.stderr)
 
@@ -375,7 +376,7 @@ class FocusedPythonCollectionTests(unittest.TestCase):
 
         def imported():
             result = subprocess.run([node, '--input-type=module', '--eval', script, str(self.root / core)],
-                                    cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
+                                    cwd=self.root, env=env, capture_output=True, text=True, timeout=10, **_background_process_options())
             self.assertLessEqual(len(result.stdout) + len(result.stderr), 8192)
             return result.returncode, json.loads(result.stdout)
 
@@ -429,11 +430,11 @@ class FocusedPythonCollectionTests(unittest.TestCase):
         self.put('dev-tools/helpers/tests/test_control_plane_unselected.py',
                  'import unittest\nclass Excluded(unittest.TestCase):\n    def test_unselected(self): self.fail("must not execute")\n')
         env = {k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'}
-        positive = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
+        positive = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10, **_background_process_options())
         self.assertEqual(positive.returncode, 0)
         self.assertIn('Ran 2 tests', positive.stderr)
         self.put(second, source.replace('assertTrue(VALUE)', 'assertFalse(VALUE)'))
-        negative = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
+        negative = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True, timeout=10, **_background_process_options())
         self.assertEqual(negative.returncode, 1)
         self.assertIn('FAILED (failures=1)', negative.stderr)
 

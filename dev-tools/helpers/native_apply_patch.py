@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from helper_config import configured_string, load_helper_section
+from windows_subprocess import background_process_options as _background_process_options
 
 
 MAX_PATCH_BYTES = 8 * 1024 * 1024
@@ -124,6 +125,7 @@ def main() -> int:
     completed = subprocess.run(
         [str(executable), "--codex-run-as-apply-patch", patch],
         check=False,
+        **_background_process_options(inherit_standard_streams=True),
     )
     return completed.returncode
 

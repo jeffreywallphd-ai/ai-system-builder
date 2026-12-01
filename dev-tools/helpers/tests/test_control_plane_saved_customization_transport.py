@@ -8,6 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options
 
 
 class SavedCustomizationTransportRoutingTests(unittest.TestCase):
@@ -132,7 +133,7 @@ class SavedCustomizationTransportRoutingTests(unittest.TestCase):
                 target.write_text(fixture, encoding="utf-8")
             def run():
                 return subprocess.run(check["argv"], cwd=root, capture_output=True, timeout=10,
-                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                                      **background_process_options(getattr(subprocess, "CREATE_NO_WINDOW", 0)))
             self.assertEqual(run().returncode, 0)
             for name in targets:
                 target = root / name

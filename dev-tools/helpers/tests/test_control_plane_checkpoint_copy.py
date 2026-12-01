@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class CheckpointCopyRoutingTests(unittest.TestCase):
@@ -152,7 +153,7 @@ class CheckpointCopyRoutingTests(unittest.TestCase):
     def test_registered_command_executes_the_real_filesystem_regressions(self):
         row = self.selected([catalog.CHECKPOINT_COPY_OWNER_SCOPE[0]])[self.unit]
         result = subprocess.run(row["argv"], cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, encoding="utf8", errors="replace", timeout=row["timeout"])
+            text=True, encoding="utf8", errors="replace", timeout=row["timeout"], **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout[-2000:])
         self.assertIn("preserves checkpoints created during copy races", result.stdout)
         self.assertIn("preserves every racing checkpoint", result.stdout)

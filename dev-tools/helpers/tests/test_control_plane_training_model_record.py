@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingModelRecordCheckTests(unittest.TestCase):
@@ -48,7 +49,7 @@ class TrainingModelRecordCheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='model-record-command-') as folder:
             env = {**os.environ, 'TEMP': folder, 'TMP': folder, 'TMPDIR': folder}
             result = subprocess.run(selected[self.unit]['argv'], cwd=self.root, env=env, timeout=120,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace')
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace', **_background_process_options())
             self.assertEqual(result.returncode, 0, result.stdout[-5000:])
             count = re.search(r'(?m)^# tests ([0-9]+)\s*$', result.stdout)
             self.assertIsNotNone(count, result.stdout[-5000:])
@@ -56,7 +57,7 @@ class TrainingModelRecordCheckTests(unittest.TestCase):
             self.assertRegex(result.stdout, r'(?m)^# fail 0\s*$')
             self.assertRegex(result.stdout, r'(?m)^# skipped 0\s*$')
             typed = subprocess.run(selected[self.types]['argv'], cwd=self.root, env=env, timeout=120,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace')
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace', **_background_process_options())
             self.assertEqual(typed.returncode, 0, typed.stdout[-5000:])
             print(f'Executed {count[1]} real private Model selection cases and selected type checks; no model/runtime/Native effect.')
 

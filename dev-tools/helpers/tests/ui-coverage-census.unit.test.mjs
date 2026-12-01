@@ -22,7 +22,7 @@ function historicalSource(commit, source) {
   if (bytes) {
     historicalGitBytes.delete(key);
   } else {
-    const original = execFileSync("git", ["show", `${commit}:${source}`], { timeout: 5000, maxBuffer: CENSUS_LIMITS.sourceBytes });
+    const original = execFileSync("git", ["show", `${commit}:${source}`], { windowsHide: true, timeout: 5000, maxBuffer: CENSUS_LIMITS.sourceBytes });
     assert(original.length <= CENSUS_LIMITS.sourceBytes);
     while (historicalGitBytes.size >= 64 || historicalGitTotalBytes + original.length > CENSUS_LIMITS.totalBytes) {
       const oldest = historicalGitBytes.keys().next().value;

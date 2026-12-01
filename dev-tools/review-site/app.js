@@ -1070,4 +1070,4 @@ document.querySelectorAll(".nav").forEach(button => button.addEventListener("cli
 document.querySelector("#search").addEventListener("input", render);
 document.querySelector("#refresh").addEventListener("click", refresh);
 refresh();
-setInterval(refresh, 5000);
+setInterval(refresh, 60_000);

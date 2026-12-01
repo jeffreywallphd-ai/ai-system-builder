@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingTaskControlsRoutingTests(unittest.TestCase):
@@ -56,7 +57,7 @@ class TrainingTaskControlsRoutingTests(unittest.TestCase):
         env = dict(os.environ); env.pop("NODE_TEST_CONTEXT", None)
         for name in (self.unit, self.types):
             with self.subTest(profile=name):
-                result = subprocess.run(rows[name]["argv"], cwd=self.root, env=env, text=True, capture_output=True, timeout=90)
+                result = subprocess.run(rows[name]["argv"], cwd=self.root, env=env, text=True, capture_output=True, timeout=90, **_background_process_options())
                 self.assertEqual(result.returncode, 0, result.stdout[-8000:] + result.stderr[-2000:])
                 if name == self.unit:
                     counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}
@@ -119,7 +120,7 @@ class TrainingTaskLedgerRoutingTests(unittest.TestCase):
         for check_id in (self.unit, self.types):
             with self.subTest(check_id=check_id):
                 result = subprocess.run(rows[check_id]["argv"], cwd=self.root, env=environment,
-                                        capture_output=True, text=True, timeout=120, check=False)
+                                        capture_output=True, text=True, timeout=120, check=False, **_background_process_options())
                 self.assertLess(len(result.stdout) + len(result.stderr), 2 * 1024 * 1024)
                 self.assertEqual(result.returncode, 0, result.stdout[-12000:] + result.stderr[-12000:])
                 if check_id == self.unit:

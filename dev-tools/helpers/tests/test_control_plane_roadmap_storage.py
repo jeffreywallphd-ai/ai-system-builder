@@ -21,6 +21,7 @@ from control_plane import candidate, catalog, projection, user_presentation
 from control_plane.contracts import ControlError
 from control_plane.roadmap_state import CODEC, decode_roadmap_bytes, read_roadmap_state
 from control_plane.work import Work
+from windows_subprocess import background_process_options as _background_process_options
 
 STATE = ".implementation-roadmaps/portable-roadmap/state.json"
 NODE_TEST = "dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs"
@@ -170,7 +171,7 @@ class RoadmapStorageRoutingTests(unittest.TestCase):
         plan = catalog.plan(ROOT, [source], ["documentation"], "a" * 64)
         check = next(c for c in plan["selected"] if c["id"] == "roadmap-storage-node")
         self.assertEqual(check["argv"], ["node", "--test", "--test-reporter=tap", "--", NODE_TEST])
-        result = subprocess.run(check["argv"], cwd=ROOT, capture_output=True, timeout=30)
+        result = subprocess.run(check["argv"], cwd=ROOT, capture_output=True, timeout=30, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         self.assertIn(b"# pass 12", result.stdout)
         self.assertIn(b"# fail 0", result.stdout)

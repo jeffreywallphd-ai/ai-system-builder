@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingResultValidationRoutingTests(unittest.TestCase):
@@ -92,7 +93,7 @@ class TrainingResultValidationRoutingTests(unittest.TestCase):
         env={**os.environ,"PYTEST_ADDOPTS":"--invalid-ambient-argument",
             "PYTEST_PLUGINS":"nonexistent_ambient_plugin"}
         result=subprocess.run(argv,cwd=self.root,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-            timeout=120,text=True,encoding="utf8",errors="replace")
+            timeout=120,text=True,encoding="utf8",errors="replace", **_background_process_options())
         self.assertEqual(result.returncode,0,result.stdout[-2500:])
         counts=re.findall(r"\b([0-9]+) passed\b",result.stdout)
         self.assertTrue(counts,result.stdout[-2500:]);self.assertGreaterEqual(int(counts[-1]),123)

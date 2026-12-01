@@ -7,6 +7,7 @@ import unittest
 HELPERS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HELPERS))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 ROOT = HELPERS.parents[1]
 
@@ -27,7 +28,7 @@ class AssetQualificationBoundaryTests(unittest.TestCase):
         self.assertTrue(all("legacy" not in p and "assets-workspace-authorization" not in p for p in test_paths))
         self.assertTrue(all(p.endswith((".unit.test.ts", ".unit.test.mjs")) for p in test_paths))
         result = subprocess.run(["git", "ls-files", "--error-unmatch", "--", *test_paths],
-                                cwd=ROOT, capture_output=True, check=False)
+                                cwd=ROOT, capture_output=True, check=False, **_background_process_options())
         self.assertEqual(result.returncode, 0)
 
     def test_only_explicit_exact_image_and_runner_scopes_suppress_generic_check(self):

@@ -14,6 +14,7 @@ from pathlib import Path
 from .common import digest, refuse, relative
 from .storage import confined_path
 from .contracts import ControlError
+from windows_subprocess import background_process_options as _background_process_options
 
 MAX_OUTPUT = 2 * 1024 * 1024
 MAX_FAILURE_TAIL = 64 * 1024
@@ -101,7 +102,8 @@ def execute(root: Path, check: dict, *, paths: list[str] | None = None) -> dict:
     start = time.monotonic()
     flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     try:
-        p = subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags, start_new_session=os.name != "nt")
+        p = subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             **_background_process_options(flags), start_new_session=os.name != "nt")
     except OSError:
         return {"check_id": check["id"], "status": "unavailable", "exit_code": None, "duration_ms": round((time.monotonic() - start) * 1000, 3), "output": {}}
     outputs = {}
@@ -134,7 +136,7 @@ def execute(root: Path, check: dict, *, paths: list[str] | None = None) -> dict:
     if reason:
         if os.name == "nt":
             # Fixed OS operation: terminate only this child and its descendants.
-            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, timeout=10)
+            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, timeout=10, **_background_process_options())
         else:
             try:
                 os.killpg(p.pid, signal.SIGKILL)

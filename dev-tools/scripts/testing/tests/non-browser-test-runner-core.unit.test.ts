@@ -140,7 +140,7 @@ cp.spawn=function(...args) {
         const result = spawnSync(
           process.execPath,
           [path.join(directory, "observe.cjs"), mode],
-          {
+          { windowsHide: true,
             cwd: process.cwd(),
             env: environment,
             encoding: "utf8",

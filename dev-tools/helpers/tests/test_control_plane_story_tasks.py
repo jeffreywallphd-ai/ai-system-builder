@@ -19,6 +19,7 @@ from control_plane.deterministic_support import run
 from control_plane.work import validate_spec
 from control_plane import catalog
 from control_plane import work as work_module
+from windows_subprocess import background_process_options as _background_process_options
 
 REPO = HELPERS.parents[1]
 
@@ -302,7 +303,7 @@ class StoryTaskWorkTests(Fixture):
             "if Path('docs/result.md').read_text(encoding='utf8')!='completed baseline fixture\\n':raise SystemExit(4)\n"
             f"sys.stdout.buffer.write({marker!r})\n")
         self.put('docs/result.md','completed baseline fixture\n');self.put(registry,'{}')
-        rejected=subprocess.run([sys.executable,'-B',str(controller)],cwd=self.root,capture_output=True,timeout=10)
+        rejected=subprocess.run([sys.executable,'-B',str(controller)],cwd=self.root,capture_output=True,timeout=10, **_background_process_options())
         self.assertEqual(rejected.returncode,3);self.assertNotIn(marker,rejected.stdout)
         spec, claim, event = self.unadopted_metadata(scopes=[self.engine.state["paths"]["state"], self.engine.state["paths"]["roadmap"], registry])
         self.put(registry, json.dumps({"schema_version": "roadmap-supporting-work-v1", "agent_only_roadmaps": [],
@@ -323,7 +324,7 @@ class StoryTaskWorkTests(Fixture):
         self.assertEqual(check['output']['stdout']['sha256'],hashlib.sha256(marker).hexdigest())
         self.assertEqual(check['output']['stdout']['bytes'],len(marker))
         filtered=subprocess.run([sys.executable,'-B',str(controller),'--profile','controller-repair'],
-                                cwd=self.root,capture_output=True,timeout=10)
+                                cwd=self.root,capture_output=True,timeout=10, **_background_process_options())
         self.assertEqual(filtered.returncode,2);self.assertNotIn(marker,filtered.stdout)
         self.work.review({"schema_version": "technical-review-v1", "work_id": spec["work_id"],
                           "invocation_id": "metadata-independent-review", "assurance": "operator-attested", "disposition": "accepted",

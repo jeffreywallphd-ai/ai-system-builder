@@ -21,6 +21,7 @@ from . import usage, usage_capture
 from .common import fields, now
 from .contracts import ControlError
 from .storage import atomic_write, exclusive_lock
+from windows_subprocess import background_process_options as _background_process_options
 
 CONFIG = ".local-codex/token-capture/local.json"
 PROTOCOL = "codex-local-response-usage-v1"
@@ -66,7 +67,7 @@ def _repository(root):
     environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_NO_REPLACE_OBJECTS="1")
     result = subprocess.run(["git", "-c", "core.hooksPath=" + ("NUL" if os.name == "nt" else "/dev/null"),
                              "rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"],
-                            cwd=root, env=environment, capture_output=True, timeout=1)
+                            cwd=root, env=environment, capture_output=True, timeout=1, **_background_process_options())
     _need(result.returncode == 0 and len(result.stdout) < 2048, "local-capture.repository")
     values = result.stdout.decode("utf-8").splitlines()
     _need(len(values) == 2 and all(len(value) <= 400 and Path(value).is_absolute() and not value.startswith(("\\\\", "//")) for value in values), "local-capture.repository")

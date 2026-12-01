@@ -16,6 +16,7 @@ from control_plane.candidate import snapshot
 from control_plane.common import fields, identifier, inside, read_json, relative, refuse
 from control_plane.contracts import ControlError
 from control_plane.storage import confined_path
+from windows_subprocess import background_process_options as _background_process_options
 
 PYTEST_VERSION = "9.1.1"
 REVIEW_SITE_FULL_COMMAND = (
@@ -211,7 +212,8 @@ def main():
                 # The fixed Node guard runs Python tests in this selected environment.
                 env["PYTHON"] = sys.executable
             r = subprocess.run(argv, cwd=root, check=False,
-                timeout=profile_command_timeout(args.profile,regression_test=regression_test,argv=argv), env=env)
+                timeout=profile_command_timeout(args.profile,regression_test=regression_test,argv=argv), env=env,
+                **_background_process_options(inherit_standard_streams=True))
             if r.returncode:
                 return r.returncode
         return 0

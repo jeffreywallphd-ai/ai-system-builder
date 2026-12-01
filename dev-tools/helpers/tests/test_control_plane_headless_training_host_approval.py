@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingHostApprovalRoutingTests(unittest.TestCase):
@@ -178,7 +179,7 @@ class TrainingHostApprovalRoutingTests(unittest.TestCase):
         for name in self.profiles:
             with self.subTest(profile=name):
                 result = subprocess.run(rows[name]["argv"], cwd=self.root, env=environment,
-                                        text=True, capture_output=True, timeout=120)
+                                        text=True, capture_output=True, timeout=120, **_background_process_options())
                 self.assertEqual(result.returncode, 0, result.stdout[-10000:] + result.stderr[-4000:])
                 if name == self.profiles[0]:
                     counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}
@@ -197,7 +198,7 @@ class TrainingHostApprovalRoutingTests(unittest.TestCase):
         environment = dict(os.environ); environment.pop("NODE_TEST_CONTEXT", None)
         environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
         for name in profiles:
-            result = subprocess.run(rows[name]["argv"], cwd=self.root, env=environment, text=True, capture_output=True, timeout=120)
+            result = subprocess.run(rows[name]["argv"], cwd=self.root, env=environment, text=True, capture_output=True, timeout=120, **_background_process_options())
             self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-2000:])
             if name.endswith("-unit"):
                 counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}

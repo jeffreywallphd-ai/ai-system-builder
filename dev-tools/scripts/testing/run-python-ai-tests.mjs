@@ -9,7 +9,7 @@ const controlledAiTests = [
   "modules.adapters.runtime.python.worker.tests.test_constrained_json_outlines_integration",
   "modules.adapters.runtime.python.worker.tests.test_context_generation_ai_e2e",
 ];
-const result = spawnSync(python, ["-m", "unittest", ...controlledAiTests], {
+const result = spawnSync(python, ["-m", "unittest", ...controlledAiTests], { windowsHide: true,
   cwd: process.cwd(),
   env: process.env,
   stdio: "inherit",

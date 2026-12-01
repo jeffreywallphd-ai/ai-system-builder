@@ -16,6 +16,7 @@ from test_control_plane_delivery import Fixture, HELPERS
 from control_plane import deterministic_support as support
 from control_plane.common import digest
 from control_plane.contracts import ControlError
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class SupportTests(Fixture):
@@ -43,7 +44,7 @@ class SupportTests(Fixture):
         return receipt
 
     def command(self, *args):
-        result = subprocess.run(["git", *args], cwd=self.root, capture_output=True, check=True)
+        result = subprocess.run(["git", *args], cwd=self.root, capture_output=True, check=True, **_background_process_options())
         return result.stdout
 
     def test_prepare_captures_selected_preimage_once_and_packets_are_immutable(self):

@@ -11,6 +11,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class ModelTrainingWorkerRoutingTests(unittest.TestCase):
@@ -75,7 +76,7 @@ class ModelTrainingWorkerRoutingTests(unittest.TestCase):
                    "PYTEST_ADDOPTS": "--definitely-not-an-allowed-ambient-argument",
                    "PYTEST_PLUGINS": "nonexistent_ambient_plugin_must_not_load"}
             result = subprocess.run(argv, cwd=self.root, env=env, timeout=self.command_timeout, stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+                                    stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", **_background_process_options())
             self.assertEqual(result.returncode, 0, result.stdout[-3000:])
             counts = re.findall(r"\b([0-9]+) passed\b", result.stdout)
             if not counts:

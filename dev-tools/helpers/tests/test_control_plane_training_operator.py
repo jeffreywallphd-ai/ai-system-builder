@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingOperatorRoutingTests(unittest.TestCase):
@@ -49,7 +50,7 @@ class TrainingOperatorRoutingTests(unittest.TestCase):
         # The ordinary portable profile must keep the physical opt-in absent.
         env = {key: value for key, value in os.environ.items() if key != 'AISB_RUN_FIXED_NATIVE_QUALIFICATION'}
         result = subprocess.run(argv, cwd=self.root, env=env, timeout=180, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace')
+                                stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace', **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout[-4000:])
         counts = re.findall(r'\bRan ([0-9]+) tests? in ', result.stdout)
         self.assertIn('11', counts, result.stdout[-4000:])

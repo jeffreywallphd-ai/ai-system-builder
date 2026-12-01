@@ -12,13 +12,31 @@ test("contributor control plane passes focused behavioral qualification", () => 
   const temporary = path.resolve(".local-codex/t");
   mkdirSync(temporary, { recursive: true });
   const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
-  const result = spawnSync(python, ["-B", "dev-tools/helpers/run_control_plane_tests.py"], {
+  const result = spawnSync(python, ["-B", "dev-tools/helpers/run_control_plane_tests.py"], { windowsHide: true,
     encoding: "utf8", env: createControlPlaneTestEnvironment(process.env, temporary), timeout: 1500000,
   });
   assert.equal(result.status, 0, `Contributor qualification failed.\n${result.stdout}\n${result.stderr}`);
 });
 
 const pause = () => new Promise(resolve => setImmediate(resolve));
+
+test("review polling uses one sixty-second timer and manual refresh remains immediate", async () => {
+  const dom = new JSDOM(readFileSync("dev-tools/review-site/index.html", "utf8"), {runScripts: "outside-only", url: "http://127.0.0.1:8766"});
+  const {window} = dom, timers = [];
+  let requests = 0, finish;
+  window.setInterval = (callback, delay) => {timers.push({callback, delay}); return 1;};
+  window.fetch = () => {requests++; return new Promise(resolve => {finish = resolve;});};
+  try {
+    window.eval(readFileSync("dev-tools/review-site/app.js", "utf8"));
+    assert.equal(requests, 1);
+    assert.deepEqual(timers.map(timer => timer.delay), [60_000]);
+    window.document.querySelector("#refresh").click();
+    finish({ok: false}); await pause(); await pause();
+    assert.equal(requests, 2, "A manual request must not wait for the next automatic interval.");
+    finish({ok: false}); await pause();
+    assert.equal(requests, 2, "No retry loop may multiply refreshes after a failure.");
+  } finally {window.close();}
+});
 test("fixed stories group exact tasks without parent qualification and reject corrupt ownership on refresh", async () => {
   const dom = new JSDOM(readFileSync("dev-tools/review-site/index.html", "utf8"), { runScripts: "outside-only", url: "http://127.0.0.1:8766" });
   const { window } = dom;
@@ -1289,7 +1307,7 @@ else:
 print(json.dumps({"controller": limits["control-plane"], "outer": limits["review-site"], "intermediate": intermediate, "ordinary": ordinary, "dom": dom["timeout"]}))
 `;
   const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
-  const planned = spawnSync(python, ["-B", "-c", budgetSource], {
+  const planned = spawnSync(python, ["-B", "-c", budgetSource], { windowsHide: true,
     encoding: "utf8", timeout: 30_000, maxBuffer: 16 * 1024,
   });
   assert.equal(planned.status, 0, "The fixed controller budget plan must be readable.");

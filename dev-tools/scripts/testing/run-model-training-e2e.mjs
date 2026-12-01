@@ -8,7 +8,7 @@ const controlledTestModule =
 const result = spawnSync(
   python,
   ["-m", "unittest", "-v", controlledTestModule],
-  {
+  { windowsHide: true,
     cwd: process.cwd(),
     env: {
       ...process.env,

@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+from windows_subprocess import background_process_options as _background_process_options
 
 
 class TrainingOutputReceiverRoutingTests(unittest.TestCase):
@@ -104,7 +105,7 @@ class TrainingOutputReceiverRoutingTests(unittest.TestCase):
 
     def test_registered_feature_command_executes_real_publication_and_all_closed_cases(self):
         row = self.select([self.source])[self.unit]
-        result = subprocess.run(row["argv"], cwd=self.root, text=True, capture_output=True, timeout=90)
+        result = subprocess.run(row["argv"], cwd=self.root, text=True, capture_output=True, timeout=90, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stdout[-6000:]+result.stderr[-3000:])
         self.assertIn("maximum 8 KiB wire segments", result.stdout)
         self.assertIn("original session receives checkpoint and candidate bytes", result.stdout)
