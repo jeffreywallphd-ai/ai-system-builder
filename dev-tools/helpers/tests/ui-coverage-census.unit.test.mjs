@@ -1778,6 +1778,17 @@ const pendingSavedViewClientCensus=Object.freeze({
   candidate:"0f24aef00e5f8baaa0896fa84d274848ca7b6f831db68b336b744b0bc42e3aab",
   facts:"f83773ba53193e3de4c8772375340ff226339f5ac535eb5876610397917a6bd2",
 });
+// This exact working loader is prospective source evidence, not a UI pass.
+// Historical-only reconstruction preserves the complete committed parent map.
+const pendingFinalRegressionCensus=Object.freeze({
+  priorCommit:"aa6f4de22c22f0c13c0a70b1bfd6ee40eff66a1b",
+  priorMap:"576a4dc9ee61021848b5c1b860253ecc0b5793004a6d902bcd027401200c3311",
+  currentMap:"e228d172bed5d5dc4f845e9ac66e673cef0f82add9c52189b77efefea90fb1c0",
+  path:"modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
+  previous:"146475d8080ee0ecc1912352a544f723475267ffe2cbb2b35c2ebd876cc22b62",
+  candidate:"92af1c5538e7e748792a92917a1e5b0e9133b8aaf0366c2a86b6ba72208b7510",
+  facts:"b55b2e983d8c0fd29d8092c85d1e3093f6abdaca1850028a01cd2eab3d452dbd",
+});
 const pendingConsoleVisibilityCensus=Object.freeze({
   priorCommit:"ee92a3f8922a94faee716f5bca63fdf3ead27bad",
   sourceCommit:"3f4b8bad78c256aee2935d56d1358c8fc6c7cc29",
@@ -1808,7 +1819,32 @@ const pendingNativeUiOwnerDefinitions=Object.freeze([
 ].map(Object.freeze));
 // The live map retains45 definition gaps. Historical checks alone see the
 // authenticated44-gap parent; neither view grants execution or qualification.
+function finalRegressionCensusLegacyView(map,result){
+  const pin=pendingFinalRegressionCensus;
+  if(sha(JSON.stringify(map))!==pin.currentMap)return{map,result};
+  assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
+  assert.equal(sourceDrift(map).length,45);
+  if(Object.hasOwn(result,"executed_tests"))assert.equal(result.executed_tests,0);
+  if(Object.hasOwn(result,"parent_qualification_granted"))assert.equal(result.parent_qualification_granted,false);
+  const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument)),expected=structuredClone(prior);
+  assert.equal(sha(JSON.stringify(prior)),pin.priorMap);
+  const rows=map.sources.filter(row=>row.path===pin.path),old=prior.sources.filter(row=>row.path===pin.path);
+  assert.equal(rows.length,1);assert.equal(old.length,1);
+  assert.equal(rows[0].committed_sha256,old[0].committed_sha256);
+  assert.equal(old[0].facts.sha256,pin.previous);assert.equal(rows[0].facts.sha256,pin.candidate);
+  assert.deepEqual(old[0].facts,sourceFacts(pin.path,historicalSource(pin.priorCommit,pin.path)));
+  assert.deepEqual(rows[0].facts,sourceFacts(pin.path,repositoryReader(process.cwd())(pin.path)));
+  assert.equal(sha(JSON.stringify(rows[0].facts)),pin.facts);
+  assert.deepEqual(rows[0].facts.cases.map(row=>row.name),old[0].facts.cases.map(row=>row.name));
+  assert.equal(rows[0].facts.assertionCount,old[0].facts.assertionCount);
+  assert.deepEqual(rows[0].facts.assertionExamples.map(row=>row.sha256),old[0].facts.assertionExamples.map(row=>row.sha256));
+  expected.sources.find(row=>row.path===pin.path).facts=structuredClone(rows[0].facts);
+  assert.deepEqual(map,expected,"Only the exact dual-module loader facts change; all pins, scenarios and old gaps remain.");
+  assert.deepEqual(sourceDrift(map),sourceDrift(prior));
+  return{map:prior,result:{...result,gaps:[...result.gaps.filter(gap=>gap.kind!=="unreviewed-source-drift"),...sourceDrift(prior)]}};
+}
 function consoleVisibilityCensusLegacyView(map,result){
+  ({map,result}=finalRegressionCensusLegacyView(map,result));
   const pin=pendingConsoleVisibilityCensus;
   if(sha(JSON.stringify(map))!==pin.currentMap)return{map,result};
   assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
@@ -2184,6 +2220,36 @@ test("recovery observation facts retain every pending gap and reject future or a
   const changed=structuredClone(map);changed.scenarios[0].execution_status="passed";
   assert.throws(()=>recoveryAssertionCensusLegacyView(changed,result));
   assert.throws(()=>recoveryAssertionCensusLegacyView(map,{gaps:[...result.gaps,result.gaps.find(row=>row.source===pendingReviewRecoveryDefinitions[0].path)]}));
+});
+
+test("dual-module Studio loader facts preserve every case, assertion and all45 pending gaps",()=>{
+  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingFinalRegressionCensus;
+  const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-loader-pending.unit.test.ts"};
+  const result={gaps:[other,...sourceDrift(map)],executed_tests:0,parent_qualification_granted:false};
+  const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  assert.equal(map.sources.length,185);assert.equal(sourceDrift(map).length,45);
+  const restored=finalRegressionCensusLegacyView(map,result);
+  assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,{...result,gaps:[other,...sourceDrift(prior)]});
+  assert.doesNotThrow(()=>assertCompleteCurrentSourceDrift(map,result));
+  for(const mutate of [copy=>{copy.sources.find(row=>row.path===pin.path).facts.sha256="0".repeat(64);},
+      copy=>{copy.sources.find(row=>row.path===pin.path).facts.assertionCount++;},
+      copy=>{copy.sources.find(row=>row.path===pin.path).facts.cases.pop();},
+      copy=>{copy.sources.find(row=>row.path===pin.path).committed_sha256="0".repeat(64);},
+      copy=>{copy.sources=copy.sources.filter(row=>row.path!==pin.path);},
+      copy=>{copy.sources.push(structuredClone(copy.sources.find(row=>row.path===pin.path)));},
+      copy=>{copy.source_baseline="0".repeat(40);},copy=>{copy.full_testing_status="passed";},
+      copy=>{copy.scenarios[0].execution_status="passed";}]){
+    const changed=structuredClone(map);mutate(changed);assert.throws(()=>assertCompleteCurrentSourceDrift(changed,result));
+  }
+  for(const changed of [{...result,executed_tests:1},{...result,parent_qualification_granted:true},
+      {...result,gaps:result.gaps.filter(row=>row.source!==pin.path)},
+      {...result,gaps:[...result.gaps,{kind:"unreviewed-source-drift",source:pin.path}]},
+      {...result,gaps:[...result.gaps,{kind:"unreviewed-source-drift",source:"dev-tools/future-loader.unit.test.ts"}]}]){
+    assert.throws(()=>finalRegressionCensusLegacyView(map,changed));
+  }
+  restored.map.sources[0].facts.bytes++;
+  assert.deepEqual(finalRegressionCensusLegacyView(map,result).map,prior);
+  assert.equal(JSON.stringify({map,result}),original);
 });
 
 test("console visibility facts retain all45 gaps and authenticate only the exact prior census",()=>{

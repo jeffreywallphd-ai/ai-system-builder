@@ -4717,6 +4717,62 @@
           "Publishing an asset definition does not approve running code or copy it to your library."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8cb7a8f342c6ad88b4fa3a2686b17c4b1697cc0b646ae38e1d9793aa5aff6ca5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app can prepare an Asset window request and safe display details.",
+          "Opening the editor and delivering its window still need tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "01ef20930bb850f6cd08824b555a9b1e5724869723f5d6b8d9b485acb3d067fb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These checks cover preparation only.",
+          "Real app window tests, Task 8 and full roadmap qualification remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e0ad0b565b31eef68ba9e62fad961e6bbd824ccc3edeef3f596f1882d9351932",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saved content stays inside the app.",
+          "These checks grant no permission to edit, publish, trust, activate or run an Asset."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4d609c996228d16f07909971e9ad21706bfca468eccecdf04d143b64e7e2f592",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app can read a saved customization and check its stored content.",
+          "This does not edit, review or publish it.",
+          "Opening the editor still needs testing."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5afcce6e01d26aca2ab793319ccddcfb964442b5ffb7fee12cd186fd8361d674",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Desktop and server connections can read one authorized saved revision without changing it.",
+          "Opening the editor and delivering its window still need tests."
+        ]
+      }
     }
   ]
 }

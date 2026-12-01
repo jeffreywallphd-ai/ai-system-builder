@@ -137,6 +137,7 @@ class EvaluationTests(Fixture):
     def test_feedback_requires_failure_durable_regression_review_and_fresh_pass(self):
         self.repository(start=False)
         self.put("dev-tools/helpers/run_focused_checks.py", (HELPERS / "run_focused_checks.py").read_text())
+        self.put("dev-tools/helpers/windows_subprocess.py", (HELPERS / "windows_subprocess.py").read_text())
         for name in ("__init__.py", "candidate.py", "roadmap_state.py", "common.py", "storage.py", "contracts.py"):
             self.put("dev-tools/helpers/control_plane/" + name, (HELPERS / "control_plane" / name).read_text())
         path = "dev-tools/scripts/example/recovery.test.mjs"
@@ -152,6 +153,8 @@ class EvaluationTests(Fixture):
         self.trials.grade("regression")
         self.put(path, 'import test from "node:test"; test("always passes", () => {});')
         self.work.verify("fixture-work", "author-run", self.claim)
+        named = feedback.execute_regression(self.work.records.load()["work_items"]["fixture-work"], path, "passed")
+        self.assertEqual(named["execution"]["exit_code"], 0)
         with self.assertRaisesRegex(ControlError, "designated stable regression"):
             feedback.open(request)
         self.put(path, behavior_test)

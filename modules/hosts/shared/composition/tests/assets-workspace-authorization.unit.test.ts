@@ -44,7 +44,8 @@ test("absent or failing resource admission remains sanitized and denies before d
 test("all Studio, package and derived application entries authorize before protected effects", async () => {
   let effects = 0;
   const requests: Array<{ operation: string; scope: string }> = [];
-  const protectedPort = new Proxy({}, { get() { return async () => { effects++; throw new Error("private dependency detail"); }; } });
+  const protectedEffect = async () => { effects++; throw new Error("private dependency detail"); };
+  const protectedPort = new Proxy({}, { get() { return protectedEffect; } });
   const workspaceAccess = { async authorize(_workspace: unknown, operation: string, scope: string) { requests.push({operation, scope}); throw new Error("private actor detail"); } };
   const d: any = { workspaceAccess, workflows: protectedPort, drafts: protectedPort, definitions: protectedPort, implementations: protectedPort, artifacts: protectedPort, inspector: protectedPort, repository: protectedPort, packages: protectedPort, trust: protectedPort, backingResources: protectedPort, customizations: protectedPort, targets: protectedPort, snapshotSource: protectedPort, nextDraftId() { effects++; return "draft.a"; }, nextInspectionId() { effects++; return "inspection.a"; }, nextCustomizationId() { effects++; return "customization.a"; }, nextSnapshotId() { effects++; return "snapshot.a"; }, digestText() { effects++; return "sha256:unused"; }, now() { effects++; return "2026-10-22T00:00:00Z"; } };
   const command: any = {
@@ -72,7 +73,9 @@ test("all Studio, package and derived application entries authorize before prote
     () => new studio.ReviewAssetStudioProposalUseCase(d).execute(command),
     () => new studio.ReadAssetStudioProposalUseCase(protectedPort as never, protectedPort as never, workspaceAccess).execute(command.workspaceId, command.workflowId),
     () => new studio.ListAssetStudioWorkflowsUseCase(protectedPort as never, workspaceAccess).execute(command.workspaceId),
-    ...(["create", "update", "read", "list", "review", "publish", "abandon"] as const).map(key => () => draft[key](command)),
+    ...(["create", "update", "read", "list", "review", "publish", "abandon"] as const).map(key => () => draft[key](
+      key === "read" ? {workspaceId: command.workspaceId, draftId: command.draftId}
+        : key === "list" ? {workspaceId: command.workspaceId} : command)),
     () => new packages.InspectAssetPackageUseCase(d).execute(command),
     () => new packages.AdmitAssetPackageUseCase(d).execute(command),
     () => activate.execute(command),

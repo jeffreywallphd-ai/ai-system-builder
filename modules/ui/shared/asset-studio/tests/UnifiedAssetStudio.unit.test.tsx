@@ -1,5 +1,7 @@
 // jsdom has no bundled declarations; keep this fixture's narrow DOM dependency explicit.
-const { JSDOM } = require("jsdom") as {JSDOM: new (html: string) => {window: Window & typeof globalThis}};
+import {createRequire} from "node:module";
+import path from "node:path";
+const { JSDOM } = createRequire(path.resolve("package.json"))("jsdom") as {JSDOM: new (html: string) => {window: Window & typeof globalThis}};
 import {createHash} from "node:crypto";
 import {ASSET_IMPLEMENTATION_BACKING_RESOURCE_MEDIA_TYPE, describeAssetImplementationBackingResourceFiles} from "../../../../contracts/asset-implementation";
 import {normalizeAssetStudioAssetDraftRecord} from "../../../../contracts/asset-studio";

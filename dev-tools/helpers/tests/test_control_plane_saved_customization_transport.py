@@ -114,7 +114,8 @@ class SavedCustomizationTransportRoutingTests(unittest.TestCase):
         check = self.select([], ("asset-routing-compatibility-unit",))["asset-routing-compatibility-unit"]
         self.assertEqual(check["argv"], [sys.executable, "-B", "-m", "unittest", catalog.ASSET_WINDOW_PREPARATION_CONTROLLER,
             catalog.DERIVED_AUTHORSHIP_ROUTING, catalog.SAVED_CUSTOMIZATION_VIEW_CONTROLLER,
-            "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py", catalog.SAVED_STUDIO_VIEW_CONTROLLER])
+            "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py", catalog.SAVED_STUDIO_VIEW_CONTROLLER,
+            catalog.STUDIO_AUTHORSHIP_ROUTING])
         self.assertEqual(check["timeout"], 120)
         definition = catalog.PUBLISHED_FORM_CHECKS["asset-routing-compatibility-unit"]
         self.assertEqual(definition["automatic_sources"], ())
@@ -123,7 +124,7 @@ class SavedCustomizationTransportRoutingTests(unittest.TestCase):
     def test_fixed_compatibility_program_refuses_each_missing_whole_target(self):
         check = self.select([], ("asset-routing-compatibility-unit",))["asset-routing-compatibility-unit"]
         targets = check["argv"][4:]
-        self.assertEqual(len(targets), 5)
+        self.assertEqual(len(targets), 6)
         fixture = 'import unittest\nclass InertTarget(unittest.TestCase):\n def test_present(self): self.assertTrue(True)\n'
         with tempfile.TemporaryDirectory(prefix="asset-compat-") as temporary:
             root = Path(temporary)
