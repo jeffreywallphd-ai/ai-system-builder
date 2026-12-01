@@ -1,5 +1,6 @@
 """Private saved-view transports need complete host, adapter, client and denial cases."""
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -110,14 +111,34 @@ class SavedCustomizationTransportRoutingTests(unittest.TestCase):
             self.assertEqual(selected["saved-customization-transport-unit"]["argv"][-len(catalog.SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS):],
                              list(catalog.SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS))
         check = self.select([], ("asset-routing-compatibility-unit",))["asset-routing-compatibility-unit"]
-        self.assertEqual(check["argv"], [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
-            "-p", "test_control_plane*.py", "-k", "test_control_plane_asset_window.",
-            "-k", "test_control_plane_derived_asset_authorship.", "-k", "test_control_plane_saved_customization_view.",
-            "-k", "test_control_plane_saved_customization_transport."])
+        self.assertEqual(check["argv"], [sys.executable, "-B", "-m", "unittest", catalog.ASSET_WINDOW_PREPARATION_CONTROLLER,
+            catalog.DERIVED_AUTHORSHIP_ROUTING, catalog.SAVED_CUSTOMIZATION_VIEW_CONTROLLER,
+            "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py", catalog.SAVED_STUDIO_VIEW_CONTROLLER])
         self.assertEqual(check["timeout"], 120)
         definition = catalog.PUBLISHED_FORM_CHECKS["asset-routing-compatibility-unit"]
         self.assertEqual(definition["automatic_sources"], ())
         self.assertEqual(definition["automatic_coverage_sources"], ())
+
+    def test_fixed_compatibility_program_refuses_each_missing_whole_target(self):
+        check = self.select([], ("asset-routing-compatibility-unit",))["asset-routing-compatibility-unit"]
+        targets = check["argv"][4:]
+        self.assertEqual(len(targets), 5)
+        fixture = 'import unittest\nclass InertTarget(unittest.TestCase):\n def test_present(self): self.assertTrue(True)\n'
+        with tempfile.TemporaryDirectory(prefix="asset-compat-") as temporary:
+            root = Path(temporary)
+            for name in targets:
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(fixture, encoding="utf-8")
+            def run():
+                return subprocess.run(check["argv"], cwd=root, capture_output=True, timeout=10,
+                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            self.assertEqual(run().returncode, 0)
+            for name in targets:
+                target = root / name
+                target.unlink()
+                self.assertNotEqual(run().returncode, 0, name)
+                target.write_text(fixture, encoding="utf-8")
 
 
 if __name__ == "__main__":
