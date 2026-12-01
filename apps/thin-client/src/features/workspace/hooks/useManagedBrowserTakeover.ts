@@ -223,6 +223,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       const queue = createPresentationQueue({
         target, now: () => performance.now(), isCurrent: current,
         async prepare(intent) {
+            if (intent.action === "show-asset") return;
           const detail = prepared;
           return () => {
             if (!detail || !current() || systems.current && draft.current?.().status !== "clean") return false;

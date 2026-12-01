@@ -5,10 +5,24 @@ import {createWorkspaceId} from "../../../../contracts/workspace";
 import {createSystemBuilderModelBinding} from "../../../../contracts/system-builder";
 import {composeDesktopHeadlessReads} from "../../../desktop/composition/composeDesktopHeadlessReads";
 import {composeManagedAgentReads} from "../../../server/composition/composeManagedAgentReads";
-import {readHeadlessAssetCompositionPreviewResult} from "../headlessAssetCompositionPreview";
+import {readHeadlessAssetCompositionPreviewResult, composeHeadlessAssetCompositionPreview} from "../headlessAssetCompositionPreview";
 import {createAssetPreviewFixture, workflowCandidate, formCandidate, previewRequest, hostIncarnationId, workspaceId, assetRef, principalId} from "./headless-asset-composition-fixture";
 
 const denied = {ok: false, code: "headless.forbidden"}, unavailable = {ok: false, code: "headless.unavailable"};
+
+test("private native preview preserves ModelRead before and after original recorded-model reads without changing default preview behavior", async () => {
+  const f = await createAssetPreviewFixture(); let checks = 0, allow = false;
+  const owner = await composeHeadlessAssetCompositionPreview(f.documents, "synthetic-preview-root", {async authorize() {}},
+    {async authorizeRecordedModelRead(id) {assert.equal(id, workspaceId); checks++; return allow;}});
+  const context = {organizationId: f.identity.organizationId, principalId, workspaceId}, scope = {hostIncarnationId, context,
+    isCurrent: () => true, stillAllowed: async () => true};
+  const candidate = {...workflowCandidate(), substitutions: [{nodeId: "format", definitionRef: assetRef("conversation.message-composer")}]};
+  const before = f.state.modelReads;
+  await owner.execute(previewRequest(candidate), scope); assert.ok(checks > 0); assert.equal(f.state.modelReads, before);
+  checks = 0; allow = true;
+  await owner.execute(previewRequest(candidate), scope); assert.ok(f.state.modelReads > before); assert.ok(checks >= 2);
+  assert.equal(f.state.writes, 0);
+});
 async function fixture(host: "desktop" | "managed", configured = true) {
   const f = await createAssetPreviewFixture();
   const dependencies = {hostIncarnationId, identity: f.identity, contexts: {getCurrentOrganizationContext: () => f.identity},

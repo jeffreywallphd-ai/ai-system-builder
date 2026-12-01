@@ -1,5 +1,41 @@
 # Headless System Builder threat model
 
+## Private Desktop Asset contents
+
+The original interactive document and its exact delivered command, rather than
+an agent-selected Asset, authorize private contents. Requests contain only the
+lease target, sequence and command ID. The original desktop authority validates
+the window/frame/token and current organization, principal and workspace.
+Current workspace/Asset policy, selected methods, command and document are
+checked across awaits and at private reply publication. Peeks, terminal or
+expired commands, foreign documents and retired leases deny without disclosure.
+The endpoint shares the existing eight-operation and per-lease exclusion with
+pulls, retaining occupied slots while reads are pending and releasing on failure.
+
+The lazy composer uses original saved read owners and immutable verified source.
+It invokes no Foundation installer, authoring bootstrap, write workflow, Model
+discovery, provider or runtime. Recorded Model resolution requires original
+ModelRead before and after the read; unrelated views require no Model access.
+Complete semantic/source data stays in the app-only result and is absent from
+connector context, acknowledgements and metadata. This component alone enables
+no public Asset presentation; native staging/reveal and host journeys are pending.
+
+## Asset presentation lease identity
+
+The closed Asset presentation intent names only an exact saved definition,
+draft revision or plan timestamp. It grants no edit, installation, validation
+write, publication or code execution. Private resolver callbacks capture the
+original full window lease and its synchronous current predicate. Submission,
+interactive pull/context and publication retain the original principal and
+read permissions and reject identity drift or revocation across awaits. The
+binding is internal, never an external registration or synthetic approval.
+
+Queue deliveries detach nested targets and references so an interactive reader
+cannot rewrite the stored command or change duplicate detection. A generic
+summary cannot establish native Asset readiness. Production hosts and renderers
+refuse Asset delivery until the separate native owner is connected. Actual
+native staging, source separation and real-host qualification remain pending.
+
 ## Interactive saved customization contents
 
 Disposition: `security-relevant`. Saved source, semantic patches and defaults
@@ -5378,4 +5414,68 @@ and artifact adapter without invoking the mutable feature. No writer, installer,
 trust, activation or execution authority follows. Focused original lifecycle,
 authorization, immutable adapter and native UI cases remain required. Native
 window delivery and actual host journeys are separate pending obligations.
+
+## Exact delivered-command preparation
+
+Disposition: `security-relevant`. Private Asset preparation may obtain its
+selector only from the original queue's current delivered first unfinished
+command, with the exact lease, sequence and command ID. A command-shaped metadata
+peek is not delivery. The detached proof cannot mutate nested queue identity.
+Expiry, acknowledgement, undeliverable status, close and lease retirement deny
+pending reads. Foreign attempts cannot retire a genuine lease.
+
+The existing scoped saved reader retains actor, host, workspace and policy
+checks. Recheck the delivered command before entering that owner and after its
+original permission/read checks. Caller-supplied alternative Asset selectors,
+active input and private exceptions cannot yield a view. Queue/time/byte/count
+limits, context and acknowledgement formats remain unchanged. This private
+component enables no new transport, connector operation, visible effect or
+readiness assertion. Native view delivery and actual host qualification remain
+pending.
+
+## Read-only native definition details
+
+Disposition: `security-relevant`. Hidden Catalog/User Library preparation reuses
+the original detail panel, with an optional readonly mode. Detach the actual
+saved display model and correlate its definition ID/version and optional
+reference to the exact existing target. Missing/loading/errored, foreign and
+stale inputs cannot declare readiness. A connected actual native section and a
+synchronous current check are required. Target or callback replacement during
+that check denies readiness; observer exceptions disclose no private detail.
+Native Promise callback rejections are observed without awaiting them or
+invoking arbitrary thenables. Only an immediate boolean `true` supplies the
+current fence; asynchronous completion never becomes readiness evidence.
+
+Presentation instances never mount the Foundation preview or validation action.
+Original sanitized detail rendering, manual preview/actions and accessible
+advanced sections remain. The caller still owns original app-read authorization,
+workspace/lease/generation fences, hidden/inert staging, immediate reveal checks
+and retirement. A native component callback alone grants no lease, visible
+effect, mutation, connector content, Task completion or host qualification.
+
+## Complete private Asset contents
+
+Disposition: `security-relevant`. The application native-view reader accepts
+only the existing seven exact Asset targets and a host-provided current window
+binding with its original interactive actor and policy. Original tenant/workspace
+ownership, AssetRead, selected reader receivers/methods and callback identities
+are captured and rechecked around waits. Recheck the separate window policy
+after authorization and before each original point read. Correlate saved definition/version,
+draft revision, plan timestamp and preview identity; compare two original read
+snapshots and deny changed, foreign, malformed, absent or retired results.
+
+The readonly port selects existing Definition, saved Studio/customization,
+composition-plan and preview owners. It has no writer, installer, discovery or
+runtime role. Original readers keep source verification, pinned-base/revocation,
+saved lifecycle and applicable Model metadata authorization. Complete source and
+semantics remain private UI-facing application data. Planning codecs, connector
+context and acknowledgement shapes remain unchanged.
+
+The original private saved-view capture is shared without small planning-copy
+limits. Inspect passive descriptors before cloning; original record/semantic/
+source codecs retain their own allowances. This is no global preallocation,
+byte custody or protected-storage proof. The interactive transport must still
+authenticate the exact document, derive selection from the original delivered
+command, fence private reply publication and retire it on cancellation. Native
+staging/reveal, actual host journeys and parent qualification remain pending.
 

@@ -6,9 +6,153 @@ import {createStructuredOrganizationRepositories} from "../../../../adapters/per
 import {createLocalWorkspaceRepository} from "../../../../adapters/persistence/workspace";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
-import {isHeadlessHostIncarnationId, type UiDataPresentationIntent, type UiContextPresentationIntent} from "../../../../contracts/headless";
+import {UI_CONTROL_VERSION, isHeadlessHostIncarnationId, type UiDataPresentationIntent, type UiContextPresentationIntent, type UiControlLeaseTarget} from "../../../../contracts/headless";
 import {AuthorizeWorkspaceOperationService} from "../../../../application/services/security";
 import {composeDesktopUiControl} from "../composeDesktopUiControl";
+import {ReadAssetWindowContentsUseCase} from "../../../../application/use-cases/asset/read-asset-window-contents.use-case";
+import {normalizeAssetId} from "../../../../contracts/asset";
+
+async function privateContentsFixture() {
+  const documents = createInMemoryStructuredDocumentStore(), organizationId = createOrganizationId("private-window-org"),
+    workspaceId = createWorkspaceId("private-window-workspace"), at = "2026-12-01T00:00:00.000Z";
+  const identity = {organizationId, principalId: "private-window-principal", principalDisplayName: "Synthetic", createdAt: at, updatedAt: at};
+  const repositories = createStructuredOrganizationRepositories(documents), membership = {organizationId, principalId: identity.principalId,
+    role: "owner" as const, status: "active" as const, createdAt: at, updatedAt: at};
+  await repositories.organizations.saveOrganization({organizationId, displayName: "Synthetic", status: "active", createdAt: at, updatedAt: at});
+  await repositories.memberships.saveMembership(membership);
+  await createLocalWorkspaceRepository({rootDirectory: ".", documents: documents.forOrganization(organizationId)}).saveWorkspace({
+    organizationId, workspaceId, displayName: "Synthetic", status: "active", createdAt: at, updatedAt: at});
+  const hostIncarnationId = randomUUID(); assert.ok(isHeadlessHostIncarnationId(hostIncarnationId));
+  const reference = {kind: "asset-definition-version" as const, id: normalizeAssetId("asset.private-report"), version: "1.0.0"};
+  const intent = {action: "show-asset" as const, assetTarget: {kind: "catalog" as const, definitionRef: reference}};
+  const state = {reads: 0, now: 0, onRead: async () => {}};
+  const owner = {...identity, isCurrent: () => true};
+  const control = composeDesktopUiControl({documents, identity, hostIncarnationId, rootDirectory: ".", isOpen: () => true, now: () => state.now,
+    canPresent: async () => ({title: "Saved report", summary: "Original saved report"}),
+    async readAssetContents(selected, scope, modelRead) {
+      assert.deepEqual(selected, intent.assetTarget); assert.deepEqual(scope.context, {organizationId, principalId: identity.principalId, workspaceId});
+      assert.equal(await modelRead(createWorkspaceId("foreign")), false);
+      assert.equal(await modelRead(workspaceId), true);
+      return new ReadAssetWindowContentsUseCase({organizationId, workspaceAccess: {async authorize() {}}, readers: {async readDefinition() {
+        state.reads++; await state.onRead(); return {definition: {definitionId: normalizeAssetId(reference.id), version: reference.version,
+          assetType: "tool", assetFamily: "behavioral", displayName: "Saved report", description: "Private original description",
+          lifecycleStatus: "published", provenance: {sourceKind: "human-authored"}}};
+      }}}).execute(selected, scope);
+    }});
+  const window = {hostIncarnationId, windowId: randomUUID(), uiIncarnationId: randomUUID(), workspaceId};
+  assert.ok(control.authority.registerWindow(window, owner));
+  const grant = {...identity, registeredClientId: randomUUID(), workspaceIds: [workspaceId] as const, operations: [], presentation: true as const,
+    isCurrent: () => true, isPresentationCurrent: () => true}, session = randomUUID();
+  const requested = await control.execute({version: UI_CONTROL_VERSION, operation: "window.request", input: {
+    target: window, taskId: randomUUID(), requestKey: randomUUID()}}, grant, session);
+  assert.ok(requested.ok && requested.value.kind === "request");
+  const accepted = await control.authority.accept(requested.value.request.target, owner);
+  assert.equal(accepted.status, "ok"); if (accepted.status !== "ok") assert.fail("Missing accepted lease.");
+  const target = accepted.value.target; assert.equal((await control.authority.ready(target, owner)).status, "ok");
+  const commandId = randomUUID(), result = await control.execute({version: UI_CONTROL_VERSION, operation: "window.present",
+    input: {target, commandId, intent}}, grant, session); assert.ok(result.ok);
+  return {control, owner, state, input: {target, sequence: 1, commandId}, repositories, membership};
+}
+
+test("Desktop private contents use the original authenticated principal and actual delivered position", async () => {
+  const f = await privateContentsFixture();
+  try {
+    assert.equal(await f.control.readAssetWindowContents(f.input, f.owner, () => true), undefined);
+    assert.equal(f.state.reads, 0);
+    f.control.readDelivery(f.input.target)!.next(f.input.target, 1);
+    assert.equal(await f.control.readAssetWindowContents(f.input, {...f.owner, principalId: "foreign"}, () => true), undefined);
+    assert.equal(await f.control.readAssetWindowContents(f.input, f.owner, () => false), undefined);
+    const result = await f.control.readAssetWindowContents(f.input, f.owner, () => true);
+    assert.ok(result?.kind === "definition"); assert.equal(result.view.definition.description, "Private original description");
+    assert.equal(f.state.reads, 2); assert.equal(f.control.readDelivery(f.input.target)!.readContext(f.input.target), undefined);
+    f.control.readDelivery(f.input.target)!.acknowledge(f.input.target, 1, f.input.commandId, "applied");
+    assert.equal(await f.control.readAssetWindowContents(f.input, f.owner, () => true), undefined);
+    assert.equal(f.state.reads, 2);
+  } finally {f.control.close();}
+});
+
+test("Desktop private read denies withdrawn workspace policy and expires or revokes pending results", async () => {
+  const denied = await privateContentsFixture();
+  try {
+    denied.control.readDelivery(denied.input.target)!.next(denied.input.target, 1);
+    await denied.repositories.memberships.saveMembership({...denied.membership, status: "removed"});
+    assert.equal(await denied.control.readAssetWindowContents(denied.input, denied.owner, () => true), undefined);
+    assert.equal(denied.state.reads, 0);
+  } finally {denied.control.close();}
+  for (const change of ["document", "command", "lease"] as const) {
+    const f = await privateContentsFixture(); let live = true, entered!: () => void, finish!: () => void;
+    const waiting = new Promise<void>(resolve => {entered = resolve;}), held = new Promise<void>(resolve => {finish = resolve;});
+    f.state.onRead = async () => {entered(); await held;};
+    try {
+      f.control.readDelivery(f.input.target)!.next(f.input.target, 1);
+      const pending = f.control.readAssetWindowContents(f.input, f.owner, () => live); await waiting;
+      if (change === "document") live = false;
+      else if (change === "command") f.state.now = 5_000;
+      else f.control.authority.revoke(f.input.target, f.owner);
+      finish(); assert.equal(await pending, undefined, change);
+    } finally {finish(); f.control.close();}
+  }
+});
+
+test("Desktop Asset reads carry the exact original live lease through present, context and publication", async () => {
+  const documents = createInMemoryStructuredDocumentStore(), organizationId = createOrganizationId("asset-window-org"),
+    workspaceId = createWorkspaceId("asset-window-workspace"), at = "2026-12-01T00:00:00.000Z";
+  const identity = {organizationId, principalId: "asset-window-principal", principalDisplayName: "Synthetic", createdAt: at, updatedAt: at};
+  const repositories = createStructuredOrganizationRepositories(documents);
+  await repositories.organizations.saveOrganization({organizationId, displayName: "Synthetic", status: "active", createdAt: at, updatedAt: at});
+  await repositories.memberships.saveMembership({organizationId, principalId: identity.principalId, role: "owner", status: "active", createdAt: at, updatedAt: at});
+  await createLocalWorkspaceRepository({rootDirectory: ".", documents: documents.forOrganization(organizationId)}).saveWorkspace({
+    organizationId, workspaceId, displayName: "Synthetic", status: "active", createdAt: at, updatedAt: at});
+  const hostIncarnationId = randomUUID(); assert.ok(isHeadlessHostIncarnationId(hostIncarnationId));
+  const intent = {action: "show-asset", assetTarget: {kind: "studio-draft", draftId: "studio.report", expectedRevision: 2}} as const;
+  const seen: UiControlLeaseTarget[] = [];
+  let revoke: (() => void) | undefined, agentLive = true;
+  const control = composeDesktopUiControl({documents, identity, hostIncarnationId, rootDirectory: ".", isOpen: () => true,
+    async canPresent(actualWorkspace, actualIntent, stillAllowed, binding) {
+      assert.equal(actualWorkspace, workspaceId); assert.deepEqual(actualIntent, intent); assert.ok(binding);
+      assert.ok(binding.isCurrent() && await stillAllowed()); seen.push(binding.target);
+      revoke?.();
+      return {title: "Studio", summary: "Saved draft revision 2"};
+    }});
+  const grant = {...identity, registeredClientId: randomUUID(), workspaceIds: [workspaceId] as const, operations: [],
+    presentation: true as const, isCurrent: () => agentLive, isPresentationCurrent: () => agentLive};
+  const session = randomUUID(), owner = {...identity, isCurrent: () => true};
+  try {
+    assert.equal(await control.authorizeIntent(workspaceId, intent), undefined);
+    assert.equal(seen.length, 0, "A bare workspace cannot admit an Asset view.");
+    const window = {hostIncarnationId, windowId: randomUUID(), uiIncarnationId: randomUUID(), workspaceId};
+    assert.ok(control.authority.registerWindow(window, owner));
+    const requested = await control.execute({version: UI_CONTROL_VERSION, operation: "window.request", input: {
+      target: window, taskId: randomUUID(), requestKey: randomUUID()}}, grant, session);
+    assert.ok(requested.ok && requested.value.kind === "request");
+    const accepted = await control.authority.accept(requested.value.request.target, owner);
+    assert.equal(accepted.status, "ok"); if (accepted.status !== "ok") assert.fail("Missing accepted lease.");
+    const target = accepted.value.target;
+    assert.equal((await control.authority.ready(target, owner)).status, "ok");
+    const foreignHost = randomUUID(); assert.ok(isHeadlessHostIncarnationId(foreignHost));
+    for (const changed of [{...target, hostIncarnationId: foreignHost}, {...target, workspaceId: createWorkspaceId("foreign")}])
+      assert.equal(await control.authorizeIntent(workspaceId, intent, {target: changed, isCurrent: () => true}), undefined);
+    assert.equal(seen.length, 0);
+    const present = {version: UI_CONTROL_VERSION, operation: "window.present", input: {target, intent, commandId: randomUUID()}} as const;
+    const result = await control.execute(present, grant, session); assert.ok(result.ok);
+    assert.equal(await control.authorizePublication(present, result), true);
+    const contextRequest = {version: UI_CONTROL_VERSION, operation: "window.context", input: {target}} as const;
+    const pending = control.execute(contextRequest, grant, session);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    const challenge = control.contextChallenge(target); assert.ok(challenge);
+    assert.equal(control.publishContext(target, owner, {view: "asset", ready: true, dirtyNavigationBlocked: false, selection: intent}, challenge), true);
+    const context = await pending; assert.ok(context.ok && context.value.kind === "context");
+    assert.equal(await control.authorizePublication(contextRequest, context), true);
+    assert.equal(seen.length, 4); for (const exact of seen) assert.deepEqual(exact, target);
+    revoke = () => {control.authority.revoke(target, owner);};
+    assert.deepEqual(await control.execute({...present, input: {...present.input, commandId: randomUUID()}}, grant, session),
+      {ok: false, code: "headless.forbidden"});
+    assert.equal(await control.authorizePublication(present, result), false);
+    const reads = seen.length; agentLive = false;
+    assert.deepEqual(await control.execute(present, grant, session), {ok: false, code: "headless.forbidden"});
+    assert.equal(seen.length, reads);
+  } finally {control.close();}
+});
 
 for (const intent of [
   {action: "show-data-source", taskId: "source.task", fileId: "source.file", taskRevision: 1},
@@ -64,7 +208,8 @@ test(`${intent.action} requires ModelRead before metadata and at final publicati
     organizationId, workspaceId, status: "active", displayName: "Synthetic", createdAt: at, updatedAt: at});
   let modelAllowed = false, revokeAtReturn = false, metadataReads = 0, modelChecks = 0;
   const original = AuthorizeWorkspaceOperationService.prototype.authorizeWorkspaceOperation;
-  t.mock.method(AuthorizeWorkspaceOperationService.prototype, "authorizeWorkspaceOperation", async function(this: AuthorizeWorkspaceOperationService, input) {
+  t.mock.method(AuthorizeWorkspaceOperationService.prototype, "authorizeWorkspaceOperation", async function(this: AuthorizeWorkspaceOperationService,
+    input: Parameters<AuthorizeWorkspaceOperationService["authorizeWorkspaceOperation"]>[0]) {
     if (input.requiredScopes.includes("model:read")) {modelChecks++; if (!modelAllowed) throw new Error("Synthetic model permission withdrawn.");}
     return original.call(this, input);
   });

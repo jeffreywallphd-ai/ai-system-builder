@@ -1,6 +1,79 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readUiPresentationIntent, readUiPresentationDelivery, readUiPresentationContext, viewForUiPresentationIntent } from "..";
+import {captureUiPresentationLeaseBinding, readUiControlLeaseTarget, readUiAssetWindowContentsRequest} from "..";
+
+test("private Asset contents requests carry only an exact queue position and lease", () => {
+  const id = (n: number) => `e38b2781-e605-4de3-83e1-${String(n).padStart(12, "0")}`;
+  const target = readUiControlLeaseTarget({hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3), workspaceId: "assets",
+    requestId: id(4), attemptId: id(5), leaseId: id(6), generation: 1})!;
+  const input = {target, sequence: 1, commandId: id(7)}, captured = readUiAssetWindowContentsRequest(input);
+  assert.deepEqual(captured, input); assert.notEqual(captured!.target, target);
+  for (const bad of [{...input, assetTarget: {kind: "catalog"}}, {...input, principalId: "other"},
+    {...input, sequence: 0}, {...input, commandId: "bad"}, {target, sequence: 1},
+    {...input, target: {...target, generation: 0}}]) assert.equal(readUiAssetWindowContentsRequest(bad), undefined);
+  let getters = 0;
+  assert.equal(readUiAssetWindowContentsRequest(Object.defineProperty({...input}, "sequence", {get() {getters++; return 1;}, enumerable: true})), undefined);
+  assert.equal(getters, 0);
+});
+
+test("Asset presentation has seven exact saved targets and no private contents or effect claims", () => {
+  const definitionRef = {kind: "asset-definition-version", id: "asset.report", version: "1.0.0"};
+  const targets = [
+    {kind: "catalog", definitionRef}, {kind: "user-library", definitionRef},
+    {kind: "studio-draft", draftId: "studio.report", expectedRevision: 2},
+    {kind: "derived-draft", customizationId: "customization.report", expectedRevision: 3},
+    ...["composition-plan", "setup", "validation"].map(kind => ({kind, planId: "plan.report", planUpdatedAt: "2026-12-01T00:00:00.000Z"})),
+  ];
+  for (const assetTarget of targets) {
+    const raw = {action: "show-asset", assetTarget}, parsed = readUiPresentationIntent(raw);
+    assert.deepEqual(parsed, raw); assert.ok(parsed);
+    assert.notStrictEqual(parsed, raw); assert.notStrictEqual(parsed.action === "show-asset" && parsed.assetTarget, assetTarget);
+    const context = {view: "asset", ready: true, dirtyNavigationBlocked: false, selection: raw};
+    assert.equal(viewForUiPresentationIntent(parsed), "asset");
+    assert.deepEqual(readUiPresentationContext(context), context);
+    assert.equal(readUiPresentationContext({...context, view: "system"}), undefined);
+    assert.equal(readUiPresentationContext({...context, ready: false}), undefined);
+    for (const extra of [{source: "private"}, {ready: true}, {permission: "edit"}, {url: "https://example.test"}]) {
+      assert.equal(readUiPresentationIntent({...raw, ...extra}), undefined);
+      assert.equal(readUiPresentationIntent({...raw, assetTarget: {...assetTarget, ...extra}}), undefined);
+    }
+  }
+  let getters = 0;
+  for (const assetTarget of [{kind: "studio-draft", draftId: "../draft", expectedRevision: 1},
+    {kind: "studio-draft", draftId: "studio.report", expectedRevision: 0},
+    {kind: "validation", planId: "plan.report", planUpdatedAt: "yesterday"},
+    {kind: "all-assets"}, Object.defineProperty({}, "kind", {enumerable: true, get() {getters++; return "catalog";}})])
+    assert.equal(readUiPresentationIntent({action: "show-asset", assetTarget}), undefined);
+  assert.equal(getters, 0);
+  const raw = {action: "show-asset", assetTarget: {kind: "catalog", definitionRef: {...definitionRef}}};
+  const parsed = readUiPresentationIntent(raw); raw.assetTarget.definitionRef.version = "2.0.0";
+  assert.ok(parsed?.action === "show-asset" && "definitionRef" in parsed.assetTarget);
+  assert.equal(parsed.assetTarget.definitionRef.version, "1.0.0");
+});
+
+test("the private resolver binding captures all lease fields and fences mutation and revocation", () => {
+  const id = (n: number) => `e38b2781-e605-4de3-83e1-${String(n).padStart(12, "0")}`;
+  const raw = readUiControlLeaseTarget({hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3),
+    workspaceId: "assets", requestId: id(4), attemptId: id(5), leaseId: id(6), generation: 1})!;
+  let live = true;
+  const binding = captureUiPresentationLeaseBinding(raw, () => live); assert.ok(binding);
+  assert.deepEqual(binding.target, raw); assert.notStrictEqual(binding.target, raw);
+  assert.ok(Object.isFrozen(binding.target) && Object.isFrozen(binding));
+  live = false; assert.equal(binding.isCurrent(), false);
+  assert.equal(captureUiPresentationLeaseBinding(raw, () => false), undefined);
+  assert.equal(captureUiPresentationLeaseBinding(raw, () => {throw new Error("private");}), undefined);
+  live = true;
+  for (const key of Object.keys(raw) as (keyof typeof raw)[]) {
+    const changed = {...raw};
+    const captured = captureUiPresentationLeaseBinding(changed, () => true); assert.ok(captured);
+    Object.assign(changed, {[key]: key === "generation" ? 2 : key === "workspaceId" ? "foreign" : id(20)});
+    assert.equal(captured.isCurrent(), false, key);
+  }
+  const mutable = {...raw};
+  const during = captureUiPresentationLeaseBinding(mutable, () => {mutable.generation++; return true;});
+  assert.equal(during, undefined, "A predicate cannot change identity while returning true.");
+});
 
 test("Model display binds an exact saved record timestamp without private or effect fields", () => {
   const raw = {action: "show-model", modelRecordId: "model.saved", modelUpdatedAt: "2026-11-28T00:00:00.000Z"};

@@ -6,7 +6,10 @@ import type { UiControlAttempt, UiControlLeaseTarget, UiControlRequestView } fro
 import { readUiControlLeaseTarget } from "../../../../../modules/contracts/headless";
 import { useDesktopWindowTakeover } from "../features/workspace/hooks/useActiveWorkspaceTakeover";
 
-test.each(["explicit revoke", "native retirement"] as const)("the desktop acknowledges the visible effect and fences context after %s", async mode => {
+test.each([
+  {mode: "explicit revoke", asset: false}, {mode: "native retirement", asset: false},
+  {mode: "explicit revoke", asset: true}, {mode: "native retirement", asset: true},
+] as const)("the desktop fences the visible effect and context for $mode (Asset: $asset)", async ({mode, asset}) => {
   const host = "b4d241c0-c0a4-42ca-ae65-be1ccff1b068";
   const id = (n: number) => `a28b2b28-3baa-4cce-b6ae-${String(n).padStart(12, "0")}`;
   const lease: UiControlLeaseTarget = readUiControlLeaseTarget({
@@ -23,10 +26,11 @@ test.each(["explicit revoke", "native retirement"] as const)("the desktop acknow
   let served = false;
   let currentRead: (() => Promise<unknown>) | undefined;
   let acknowledgedAtView: string | undefined;
+  let acknowledgedStatus: string | undefined;
   const previous = Object.getOwnPropertyDescriptor(window, "desktopApi");
   const previousHidden = Object.getOwnPropertyDescriptor(document, "hidden");
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
-  const publishWindowContext = vi.fn(async () => true);
+  const publishWindowContext = vi.fn(async (_input: {context?: {view?: string}}) => true);
   let notifyRetirement: ((attempt: UiControlAttempt) => void) | undefined;
   Object.defineProperty(window, "desktopApi", { configurable: true, value: {
     onWindowTakeoverRetired(listener: typeof notifyRetirement) {
@@ -45,11 +49,13 @@ test.each(["explicit revoke", "native retirement"] as const)("the desktop acknow
       served = true;
       return { status: "command", detail: { title: "Exact saved resource" }, command: {
         target: lease, sequence: 1, commandId: id(9), remainingMs: 3000,
-        intent: { action: "open-system", systemId: "sample-system", revisionId: "revision-one" },
+        intent: asset ? {action: "show-asset", assetTarget: {kind: "studio-draft", draftId: "studio.report", expectedRevision: 2}} :
+          { action: "open-system", systemId: "sample-system", revisionId: "revision-one" },
       } };
     },
-    async acknowledgeWindowPresentation() {
+    async acknowledgeWindowPresentation(input: {receipt: {status: string}}) {
       acknowledgedAtView = mount.querySelector("section")?.textContent ?? undefined;
+      acknowledgedStatus = input.receipt.status;
       return true;
     },
     publishWindowContext,
@@ -64,12 +70,20 @@ test.each(["explicit revoke", "native retirement"] as const)("the desktop acknow
     await act(async () => root.render(<Witness />));
     expect(current.controller.getSnapshot().status).toBe("pending");
     await act(async () => current.controller.accept());
-    await vi.waitFor(() => expect(acknowledgedAtView).toBe("Exact saved resource"));
-    await vi.waitFor(() => expect(publishWindowContext).toHaveBeenCalledWith(expect.objectContaining({
-      target: lease, challenge: id(8), context: expect.objectContaining({
-        view: "system", selection: { action: "open-system", systemId: "sample-system", revisionId: "revision-one" },
-      }),
-    })));
+    if (asset) {
+      await vi.waitFor(() => expect(acknowledgedStatus).toBe("rejected"));
+      expect(acknowledgedAtView).toBeUndefined();
+      expect(current.presented).toBeUndefined();
+      expect(publishWindowContext.mock.calls.some(([input]) => input.context?.view === "asset")).toBe(false);
+    } else {
+      await vi.waitFor(() => expect(acknowledgedAtView).toBe("Exact saved resource"));
+      expect(acknowledgedStatus).toBe("applied");
+      await vi.waitFor(() => expect(publishWindowContext).toHaveBeenCalledWith(expect.objectContaining({
+        target: lease, challenge: id(8), context: expect.objectContaining({
+          view: "system", selection: { action: "open-system", systemId: "sample-system", revisionId: "revision-one" },
+        }),
+      })));
+    }
     await act(async () => notifyRetirement?.({ ...target, attemptId: id(99) }));
     expect(current.controller.getSnapshot().status).toBe("active");
     await act(async () => {

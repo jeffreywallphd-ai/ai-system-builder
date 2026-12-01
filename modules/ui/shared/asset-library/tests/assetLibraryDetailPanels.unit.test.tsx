@@ -1,4 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
+// @ts-expect-error jsdom is a runtime test dependency without local declarations.
+import {JSDOM} from "jsdom";
+import assert from "node:assert/strict";
+import {act} from "react";
+import {createRoot} from "react-dom/client";
+import {normalizeAssetId} from "../../../../contracts/asset";
 
 import { describe, expect, it } from "../../../../testing/node-test";
 import {
@@ -13,6 +19,7 @@ import {
 import {
   AssetLibraryDefinitionDetailView,
   AssetLibraryDetailRow,
+  type AssetLibraryDefinitionDetailViewProps,
 } from "../assetLibraryDetailPanels";
 
 const baseDetail: AssetLibraryDefinitionDetail = {
@@ -225,5 +232,161 @@ describe("asset library shared detail panels", () => {
     ]) {
       expect(markup).not.toContain(unsafe);
     }
+  });
+});
+
+type DetailProps = AssetLibraryDefinitionDetailViewProps;
+type Presentation = NonNullable<DetailProps["presentation"]>;
+const nativePresentation = (kind: "catalog" | "user-library" = "catalog"): Presentation => ({
+  target: {kind, definitionRef: {kind: "asset-definition-version", id: normalizeAssetId(baseDetail.definitionId), version: baseDetail.version}},
+  isCurrent: () => true, onReady() {},
+});
+const detailProps = (extra: Partial<DetailProps> = {}): DetailProps => ({
+  detail: advancedDetail, isLoading: false, isLoadingValidation: false, onLoadValidationDetails() {}, ...extra,
+});
+
+async function withDetailDom(run: (view: {
+  document: Document; container: HTMLElement; render: (props: DetailProps) => Promise<void>;
+}) => Promise<void>, connected = true) {
+  const dom = new JSDOM("<body></body>", {pretendToBeVisual: true});
+  const globals = {window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true};
+  const originals = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  Object.assign(globalThis, globals);
+  const container: HTMLElement = dom.window.document.createElement("div");
+  if (connected) dom.window.document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await run({document: dom.window.document, container,
+      render: async props => {await act(async () => root.render(<AssetLibraryDefinitionDetailView {...props} />));}});
+  } finally {
+    await act(async () => root.unmount());
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key);
+    }
+    dom.window.close();
+  }
+}
+
+describe("original native asset detail presentation", () => {
+  it("mounts actual Catalog and User Library details without previews or validation actions", async () => {
+    for (const kind of ["catalog", "user-library"] as const) await withDetailDom(async ({container, render}) => {
+      let validation = 0; const ready: HTMLElement[] = [], presentation = {...nativePresentation(kind), onReady: (element: HTMLElement) => ready.push(element)};
+      await render(detailProps({presentation, onLoadValidationDetails() {validation++;}}));
+      assert.equal(ready.length, 1); assert.equal(ready[0].isConnected, true);
+      assert.equal(ready[0], container.querySelector('section[aria-label="Selected asset details"]'));
+      for (const text of ["Document", "Document building block", "v1.0.0", "System Foundation", "document.schema", "safe nested note"])
+        assert.ok(ready[0].textContent?.includes(text), text);
+      assert.ok(ready[0].textContent?.includes("Read-only saved asset details."));
+      assert.ok(ready[0].textContent?.includes("Validation has not been checked for this view."));
+      assert.equal(container.querySelector(".foundation-preview,form,input,select,textarea,iframe,script,img"), null);
+      assert.equal([...container.querySelectorAll("button")].some(button => button.textContent?.includes("Check validation")), false);
+      await act(async () => {
+        for (const button of container.querySelectorAll<HTMLButtonElement>('button[aria-controls]')) button.click();
+      });
+      assert.equal(validation, 0); assert.equal(ready.length, 1, "expanding details does not repeat native readiness");
+    });
+  });
+
+  it("preserves original manual preview, validation action and advanced-detail controls", async () => {
+    await withDetailDom(async ({container, render}) => {
+      let validation = 0;
+      await render(detailProps({onLoadValidationDetails() {validation++;}}));
+      assert.ok(container.querySelector(".foundation-preview"));
+      const button = [...container.querySelectorAll<HTMLButtonElement>("button")].find(item => item.textContent === "Check validation details");
+      assert.ok(button); await act(async () => button.click()); assert.equal(validation, 1);
+      const advanced = container.querySelector<HTMLButtonElement>('.asset-library-detail__advanced button.ui-panel__toggle'); assert.ok(advanced);
+      assert.equal(advanced.getAttribute("aria-expanded"), "false");
+      await act(async () => advanced.click()); assert.equal(advanced.getAttribute("aria-expanded"), "true");
+      assert.equal(container.textContent?.includes("Read-only saved asset details."), false);
+    });
+  });
+
+  it("does not mount the real Foundation form preview during hidden preparation", async () => {
+    await withDetailDom(async ({container, render}) => {
+      const definitionId = "builtin.form.form", version = "3.0.0";
+      const detail = {...advancedDetail, id: `${definitionId}@${version}`, definitionId, version, displayName: "Saved form asset"};
+      await render(detailProps({detail}));
+      assert.ok(container.querySelector(".foundation-preview form"), "the original manual consumer mounts an actual form preview");
+      let ready = 0;
+      await render(detailProps({detail, presentation: {target: {kind: "catalog", definitionRef: {
+        kind: "asset-definition-version", id: normalizeAssetId(definitionId), version}}, isCurrent: () => true, onReady() {ready++;}}}));
+      assert.equal(ready, 1); assert.equal(container.querySelector(".foundation-preview,form,input,textarea,select"), null);
+      assert.equal(container.querySelector("h2")?.textContent, "Saved form asset");
+    });
+  });
+
+  it("cannot report readiness for missing, loading, errored, foreign or stale details", async () => {
+    await withDetailDom(async ({container, render}) => {
+      let ready = 0; const presentation = {...nativePresentation(), onReady() {ready++;}};
+      const variants: Partial<DetailProps>[] = [{detail: undefined}, {isLoading: true}, {isLoadingValidation: true},
+        {error: "Unavailable"}, {validationError: "Unavailable"}, {detail: {...advancedDetail, definitionId: "foreign"}},
+        {detail: {...advancedDetail, version: "2.0.0"}}, {detail: {...advancedDetail, definitionRef: {kind: "asset-definition-version", id: normalizeAssetId("foreign"), version: "1.0.0"}}},
+        {detail: {...advancedDetail, definitionRef: {kind: "asset-instance", id: advancedDetail.definitionId} as never}}];
+      for (const variant of variants) {
+        await render(detailProps({presentation, ...variant}));
+        assert.equal(ready, 0); assert.equal(container.childElementCount, 0);
+      }
+    });
+  });
+
+  it("requires connected actual contents before declaring native readiness", async () => {
+    await withDetailDom(async ({document, container, render}) => {
+      const ready: HTMLElement[] = [], presentation = {...nativePresentation(), onReady: (element: HTMLElement) => ready.push(element)};
+      await render(detailProps({presentation}));
+      assert.ok(container.querySelector("h2")); assert.equal(container.isConnected, false); assert.equal(ready.length, 0);
+      document.body.append(container);
+      await render(detailProps({presentation: {...presentation}}));
+      assert.equal(ready.length, 1); assert.equal(ready[0].isConnected, true);
+    }, false);
+  });
+
+  it("denies retired, throwing or asynchronous current guards and contains observer failures", async () => {
+    await withDetailDom(async ({container, render}) => {
+      let ready = 0;
+      const guards: (() => boolean)[] = [() => false, () => {throw new Error("private");}, (() => Promise.resolve(true)) as never,
+        (() => Promise.reject(new Error("private guard rejection"))) as never];
+      for (const isCurrent of guards) await render(detailProps({presentation: {...nativePresentation(), isCurrent, onReady() {ready++;}}}));
+      assert.equal(ready, 0);
+      await render(detailProps({presentation: {...nativePresentation(), onReady() {throw new Error("private observer");}}}));
+      assert.ok(container.querySelector("h2")); assert.equal(container.textContent?.includes("private observer"), false);
+      let observed = 0;
+      await render(detailProps({presentation: {...nativePresentation(), onReady() {
+        observed++; return Promise.reject(new Error("private observer rejection"));
+      }}}));
+      await new Promise<void>(resolve => setImmediate(resolve));
+      assert.equal(observed, 1); assert.equal(container.textContent?.includes("private observer rejection"), false);
+    });
+  });
+
+  it("does not invoke arbitrary thenables returned by readiness callbacks", async () => {
+    await withDetailDom(async ({container, render}) => {
+      let active = 0, ready = 0;
+      const thenable = Object.defineProperty({}, "then", {get() {active++; throw new Error("private thenable");}});
+      await render(detailProps({presentation: {...nativePresentation(), isCurrent: (() => thenable) as never, onReady() {ready++;}}}));
+      assert.equal(ready, 0); assert.equal(active, 0);
+      await render(detailProps({presentation: {...nativePresentation(), onReady() {ready++; return thenable;}}}));
+      assert.equal(ready, 1); assert.equal(active, 0); assert.ok(container.querySelector("h2"));
+    });
+  });
+
+  it("captures saved values and refuses target or callback replacement during the final current check", async () => {
+    await withDetailDom(async ({container, render}) => {
+      const detail = structuredClone(advancedDetail); let ready = 0;
+      await render(detailProps({detail, presentation: {...nativePresentation(), isCurrent() {
+        Object.assign(detail, {displayName: "Changed borrowed value"}); return true;
+      }, onReady() {ready++;}}}));
+      assert.equal(ready, 1); assert.equal(container.querySelector("h2")?.textContent, "Document");
+      assert.equal(container.textContent?.includes("Changed borrowed value"), false);
+      for (const change of ["target", "current", "observer"] as const) {
+        let original = 0, replacement = 0; const presentation = nativePresentation();
+        Object.assign(presentation, {onReady() {original++;}, isCurrent() {
+          if (change === "target") Object.assign(presentation.target.definitionRef, {version: "9.0.0"});
+          else if (change === "current") Object.assign(presentation, {isCurrent: () => true});
+          else Object.assign(presentation, {onReady() {replacement++;}});
+          return true;
+        }});
+        await render(detailProps({presentation})); assert.equal(original, 0, change); assert.equal(replacement, 0, change);
+      }
+    });
   });
 });

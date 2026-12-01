@@ -1,5 +1,12 @@
 # Server host composition
 
+Managed window metadata resolution receives the original exact lease and its
+synchronous current predicate. Submission, authenticated browser pull and fresh
+context recheck that identity around asynchronous resolution. Passive browser
+observation remains distinct from ordinary authorization. Asset context publication
+also verifies the saved target under the same lease. Production Asset display
+remains unavailable until its native saved-view owner is connected.
+
 ## Private message replay key settings
 
 `composeManagedMessageKeySettings` is the narrow Settings bridge for the internal

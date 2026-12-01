@@ -16,14 +16,71 @@ class AssetWindowPreparationRoutingTests(unittest.TestCase):
         return {c["id"]: c for c in catalog.plan(root or self.root, list(paths), list(required), "b" * 64)["selected"]}
 
     def test_each_new_source_selects_whole_files_and_strict_types(self):
-        for source in catalog.ASSET_WINDOW_PREPARATION_CODE + catalog.ASSET_WINDOW_PREPARATION_TESTS[:2]:
+        for source in catalog.ASSET_WINDOW_PREPARATION_CODE + catalog.ASSET_WINDOW_PREPARATION_TESTS[:2] + (catalog.ASSET_WINDOW_CONTENTS_TEST,) + catalog.ASSET_WINDOW_DELIVERY_TESTS:
             checks = self.select([source])
             unit = checks["headless-asset-window-preparation-unit"]["argv"]
             for path in catalog.ASSET_WINDOW_PREPARATION_TESTS:
                 self.assertIn(path, unit)
             self.assertIn("--strict", checks["headless-asset-window-preparation-types"]["argv"])
+            for path in catalog.ASSET_WINDOW_CONTENTS_CODE + (catalog.ASSET_WINDOW_CONTENTS_TEST,):
+                self.assertIn(path, checks["headless-asset-window-preparation-types"]["argv"])
+            for path in catalog.ASSET_WINDOW_DELIVERY_CODE + catalog.ASSET_WINDOW_DELIVERY_TESTS:
+                self.assertIn(path, checks["headless-asset-window-preparation-types"]["argv"])
             for name in ("focused-tests", "completion-all", "headless-bounded-text-feature"):
-                self.assertNotIn(name, checks)
+                if name == "focused-tests" and source == catalog.ASSET_WINDOW_DELIVERY_CODE[5]:
+                    self.assertIn(name, checks, "A Root-only edit keeps conservative coverage.")
+                else:
+                    self.assertNotIn(name, checks, source)
+
+    def test_desktop_delivery_keeps_original_ipc_contract_owner_and_related_preview_files(self):
+        checks = self.select([catalog.ASSET_WINDOW_DELIVERY_CODE[2], catalog.ASSET_WINDOW_DELIVERY_CODE[4],
+                              catalog.ASSET_WINDOW_DELIVERY_CODE[6]])
+        unit = checks["headless-asset-window-preparation-unit"]["argv"]
+        self.assertEqual(unit.count("--test-concurrency=1"), 1)
+        for name in catalog.ASSET_WINDOW_DELIVERY_TESTS + catalog.ASSET_WINDOW_PREPARATION_TESTS[:2]:
+            self.assertIn(name, unit)
+        self.assertIn("--strict", checks["headless-asset-window-preparation-types"]["argv"])
+        for name in ("completion-all", "headless-model-window-desktop-journey", "headless-bounded-text-feature"):
+            self.assertNotIn(name, checks)
+
+    def test_complete_private_root_cohort_keeps_actual_owners_and_explicit_or_mixed_fallback(self):
+        cohort = catalog.ASSET_WINDOW_DESKTOP_COHORT
+        checks = self.select(cohort)
+        for name in catalog.ASSET_WINDOW_DESKTOP_CHECKS:
+            self.assertIn(name, checks)
+        for name in ("headless-training-public-desktop-unit", "headless-model-download-public-unit",
+                     "headless-asset-plan-public-thin-build", "headless-asset-public-server-build"):
+            self.assertNotIn(name, checks)
+        explicit = self.select(cohort, ("architecture", "headless-model-download-public-unit"))
+        self.assertIn("headless-model-download-public-unit", explicit)
+        for paths in ([*cohort, "modules/hosts/shared/composition/unknown.ts"],
+                      [*cohort, "modules/contracts/headless/index.ts"],
+                      [path for path in cohort if path != "modules/hosts/shared/composition/composeAssetWindowContents.ts"]):
+            mixed = self.select(paths)
+            self.assertIn("headless-training-public-desktop-unit", mixed)
+            self.assertIn("headless-model-download-public-unit", mixed)
+
+    def test_root_source_guard_refuses_other_changes_missing_duplicate_or_oversized_blocks(self):
+        name = catalog.ASSET_WINDOW_DELIVERY_CODE[5]
+        source = (self.root / name).read_text(encoding="utf-8")
+        self.assertTrue(catalog._private_asset_delivery_host_only(self.root))
+        self.assertTrue(catalog._saved_studio_host_read_only(self.root))
+        with tempfile.TemporaryDirectory(prefix="private-asset-root-") as temporary:
+            root = Path(temporary)
+            target = root / name
+            target.parent.mkdir(parents=True)
+            target.write_text(source, encoding="utf-8")
+            self.assertTrue(catalog._private_asset_delivery_host_only(root))
+            for changed in (source + "\n// unrelated training/download edit\n",
+                            source.replace(catalog.ASSET_WINDOW_DESKTOP_BLOCK, "", 1),
+                            source + catalog.ASSET_WINDOW_DESKTOP_BLOCK, "x" * (2 * 1024 * 1024 + 1)):
+                target.write_text(changed, encoding="utf-8")
+                self.assertFalse(catalog._private_asset_delivery_host_only(root))
+        with mock.patch.object(catalog, "_private_asset_delivery_host_only", return_value=False):
+            checks = self.select(catalog.ASSET_WINDOW_DESKTOP_COHORT)
+        for name in ("focused-tests", "headless-training-public-desktop-unit", "headless-model-download-public-unit"):
+            self.assertIn(name, checks)
+        self.assertNotIn("-k", checks["control-plane"]["argv"])
 
     def test_exact_controller_scope_preserves_unknown_and_explicit_fallback(self):
         checks = self.select(catalog.ASSET_WINDOW_PREPARATION_SCOPE)

@@ -1,5 +1,21 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Exact saved Asset presentation
+
+The existing revocable window contract has a closed `show-asset` intent using
+the original seven Asset target variants. Host read callbacks receive the
+complete issued lease and a synchronous current predicate through submission,
+interactive pull, context and publication. This private binding is not an agent
+registration or approval. It preserves the existing actor, permission, command
+deadline and queue limits. Nested queue replies are detached from saved commands.
+
+Native readiness still requires the exact saved view's actual mounted contents.
+The summary panel cannot satisfy this requirement. Until native delivery is
+connected, the production Asset resolver and summary-only paths refuse this
+intent. No new connector tool, writer or execution authority is introduced.
+The advertised action inventory and external MCP schema stay unchanged until
+the native activation checkpoint; the new type is an internal contract only.
+
 ## Bounded approved-step startup responses
 
 The original worker permits a 60-second cold startup. A five-second Desktop

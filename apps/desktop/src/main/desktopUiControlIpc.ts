@@ -4,7 +4,7 @@ import type { IpcMainHandlePort } from "../../../../modules/adapters/transport/i
 import type { DesktopUiControlOwner } from "../../../../modules/hosts/desktop/composition/composeDesktopUiControl";
 import {
   DESKTOP_UI_CONTROL_CHANNELS, readUiControlAttempt, readUiControlLeaseTarget, readUiControlRevoke,
-  readUiPresentationAcknowledgment, readUiPresentationPublication, readUiPresentationPull,
+  readUiPresentationAcknowledgment, readUiPresentationPublication, readUiPresentationPull, readUiAssetWindowContentsRequest,
   type UiControlAttempt, type UiControlLeaseTarget, type UiControlObservation, type UiControlWindowTarget, type UiPresentationPullResult,
 } from "../../../../modules/contracts/headless";
 import { isWorkspaceId } from "../../../../modules/contracts/workspace";
@@ -153,7 +153,8 @@ export function registerDesktopUiControlIpc(dependencies: {
     if (!pulled || pulled.status === "empty") return { status: "empty" };
     if (pulled.status === "terminal") return pulled;
     if (pulled.status !== "delivered") return { status: "unavailable" };
-    const detail = await owned.main.authorizeIntent(input.target.workspaceId, pulled.command.intent);
+    const detail = await owned.main.authorizeIntent(input.target.workspaceId, pulled.command.intent,
+      {target: input.target, isCurrent: () => activeLease(event, input.target) === owned});
     if (activeLease(event, input.target) !== owned) return { status: "unavailable" };
     if (!detail) {
       const denied = queue?.rejectUndeliverable(input.target, input.sequence, pulled.command.commandId);
@@ -171,13 +172,28 @@ export function registerDesktopUiControlIpc(dependencies: {
     const { sequence, commandId, status } = input.receipt;
     return !!owned.main.readDelivery(input.target)?.acknowledge(input.target, sequence, commandId, status);
   });
+  ipcMain.handle(DESKTOP_UI_CONTROL_CHANNELS.assetContents, async (event, raw) => {
+    const input = readUiAssetWindowContentsRequest(raw);
+    const owned = input && activeLease(event, input.target);
+    if (!input || !owned || pulling.has(input.target.leaseId) || pulling.size >= 8) return;
+    const admitted = owned.main.readDelivery(input.target)?.captureDelivered(input.target, input.sequence, input.commandId);
+    if (!admitted?.isCurrent() || admitted.command.intent.action !== "show-asset") return;
+    pulling.add(input.target.leaseId);
+    try {
+      const contents = await owned.main.readAssetWindowContents(input, owned.token, () => activeLease(event, input.target) === owned);
+      const proof = owned.main.readDelivery(input.target)?.captureDelivered(input.target, input.sequence, input.commandId);
+      return activeLease(event, input.target) === owned && proof?.isCurrent() ? contents : undefined;
+    } catch {return undefined;}
+    finally {pulling.delete(input.target.leaseId);}
+  });
   ipcMain.handle(DESKTOP_UI_CONTROL_CHANNELS.context, async (event, raw) => {
     const input = readUiPresentationPublication(raw);
     const owned = input && activeLease(event, input.target);
     if (!input || !owned || owned.main.contextChallenge(input.target) !== input.challenge) return false;
     const selected = input.context.selection;
     const allowed = selected
-      ? await owned.main.authorizeIntent(input.target.workspaceId, selected)
+      ? await owned.main.authorizeIntent(input.target.workspaceId, selected,
+        {target: input.target, isCurrent: () => activeLease(event, input.target) === owned})
       : await owned.main.canObserve(input.target.workspaceId);
     if (!allowed || activeLease(event, input.target) !== owned) return false;
     return owned.main.publishContext(input.target, owned.token, input.context, input.challenge);

@@ -2422,7 +2422,19 @@ export function composeDesktopHost(
               hostIncarnationId, identity, documents: platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
               audit: headlessAudit,
               isOpen: () => !headlessReadAdmissionClosed,
+              async readAssetContents(selection, authority, authorizeRecordedModelRead) {
+                if (!organizationDocuments || organizationDocuments.organizationId !== identity.organizationId) return;
+                const {composeAssetWindowContents} = await import("../../shared/composition/composeAssetWindowContents");
+                const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");
+                return composeAssetWindowContents({documents: platformDocuments!, organizationId: identity.organizationId,
+                  definitionScope: "organization", rootDirectory: registerOptions.storageRootDirectory,
+                  workspaceAccess: assetWorkspaceAccess, authorizeRecordedModelRead,
+                  getArtifacts: async () => createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)}).execute(selection, authority);
+              },
               async canPresent(workspaceId, intent, stillAllowed) {
+                // Native Asset delivery is enabled only with its dedicated
+                // saved-view owner; a system or summary fallback cannot qualify it.
+                if (intent.action === "show-asset") return;
                 if (isUiModelPresentationIntent(intent)) {
                   return composeHeadlessModelPresentation({documents: platformDocuments!,
                     rootDirectory: registerOptions.storageRootDirectory, hostIncarnationId})(intent,

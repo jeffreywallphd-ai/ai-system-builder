@@ -6,6 +6,8 @@ export function PresentedWindowResource({ intent, detail, elementRef }: {
   readonly detail: UiPresentationDetail;
   readonly elementRef: Ref<HTMLElement>;
 }) {
+  // Asset readiness requires real native contents, never this summary panel.
+  if (intent.action === "show-asset") return null;
   const resourceId = "modelRecordId" in intent ? intent.modelRecordId : "reference" in intent ? intent.reference.contextId : "systemId" in intent ? intent.systemId : "runId" in intent ? intent.runId :
     "artifactId" in intent ? intent.artifactId : "versionId" in intent ? intent.versionId : intent.taskId;
   return (
