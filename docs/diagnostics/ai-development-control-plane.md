@@ -1,5 +1,14 @@
 ## Complete controller qualification
 
+Native Asset component checks include all seven saved targets in connected
+DOMs, exact workspace/revision/time denial, bounded preparation retirement,
+literal source rendering and preservation of mounted manual input. They reuse
+the original application saved-read fixture without importing a test module.
+The native editor cohort runs whole original editor files and strict types.
+Its exact controller scope retains missing-file, directory, mixed/unknown and
+explicit-generic fallback checks. Native component passes alone grant no
+Task 8, host delivery or parent pass. Host wiring and journeys remain pending.
+
 The fixed private Asset-window preparation checks include original desktop
 authority/IPC, delivery contracts, saved read composition and recorded-Model
 preview consumers. Whole related modules and their strict types run together;

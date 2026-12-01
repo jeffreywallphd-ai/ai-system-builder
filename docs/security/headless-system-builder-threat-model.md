@@ -1,5 +1,21 @@
 # Headless System Builder threat model
 
+## Private native Asset staging
+
+Saved Asset contents are private UI data, not connector context or a grant.
+The renderer matches workspace, target kind, exact ID/revision or saved plan
+time before native readiness. Original Studio and customization codecs retain
+their source limits and readonly behavior. Presentation-only clients deny all
+reads and mutations; no preview executes source. React renders source and
+diagnostics as inert text. Preparation bounds one active and one pending view.
+Pending views are hidden/inert and must report an exact connected descendant
+in the owning document. Synchronous reveal rechecks visibility, lease and the
+host navigation fence. Replacement, failed reveal and cancellation retire the
+pending view. Active content follows the lease rather than a terminal command.
+The host must clear it on revocation and retire a handle if post-commit
+visibility fails. Manual editor trees stay mounted. This component evidence
+does not qualify transport activation, host journeys or parent completion.
+
 ## Private Desktop Asset contents
 
 The original interactive document and its exact delivered command, rather than

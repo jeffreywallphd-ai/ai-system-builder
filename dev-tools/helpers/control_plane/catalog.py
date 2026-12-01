@@ -674,10 +674,14 @@ NATIVE_ASSET_EDITOR_CODE = (
     "modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx",
     "modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx",
     "modules/ui/shared/asset-authoring/assetDerivedCustomizationEditorModel.ts",
+    "modules/ui/shared/takeover/assetWindowStaging.ts",
+    "modules/ui/shared/takeover/NativeAssetWindow.tsx",
 )
 NATIVE_ASSET_EDITOR_NODE_TESTS = (
     "modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
     "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.unit.test.tsx",
+    "modules/ui/shared/takeover/tests/asset-window-staging.unit.test.ts",
+    "modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx",
 )
 NATIVE_ASSET_EDITOR_UI_TESTS = (
     "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx",
@@ -688,12 +692,20 @@ NATIVE_ASSET_EDITOR_SCOPE = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_
     "modules/ui/shared/asset-studio/README.md", "docs/architecture/asset-authoring-customization-and-overrides.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
     "docs/operations/roadmap-supporting-work.json", "docs/operations/roadmap-supporting-work/links-0013.json",
+    "modules/ui/shared/README.md",
+    "modules/application/use-cases/asset/tests/asset-window-contents-fixture.ts",
+    "modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts",
 )
 NATIVE_ASSET_EDITOR_REQUIRED = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS + (
     NATIVE_ASSET_EDITOR_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_support_registry.py", "dev-tools/helpers/tests/test_control_plane_supporting_work.py",
     "dev-tools/helpers/run_vitest_checks.mjs", "node_modules/typescript/bin/tsc",
     "modules/application/use-cases/asset-authoring/tests/asset-derived-customization-fixture.ts",
+    "modules/application/use-cases/asset/tests/asset-window-contents-fixture.ts",
+    "modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts",
+    "modules/application/ports/asset/asset-window-contents-read.port.ts",
+    "modules/ui/shared/asset-library/assetLibraryDetailPanels.tsx",
+    "modules/ui/shared/asset-library/assetLibraryMappers.ts",
 )
 
 SAVED_CUSTOMIZATION_VIEW_CODE = (

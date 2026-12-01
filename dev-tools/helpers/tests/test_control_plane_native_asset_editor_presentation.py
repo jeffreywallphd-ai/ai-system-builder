@@ -41,6 +41,17 @@ class NativeAssetEditorPresentationRoutingTests(unittest.TestCase):
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected["control-plane"]["argv"])
             self.assertNotIn("-k", selected["control-plane"]["argv"])
 
+    def test_native_staging_uses_real_dom_original_editors_and_saved_read_fixtures(self):
+        selected = self.select(catalog.NATIVE_ASSET_EDITOR_SCOPE)
+        for name in ("asset-window-staging.unit.test.ts", "native-asset-window.unit.test.tsx"):
+            path = "modules/ui/shared/takeover/tests/" + name
+            self.assertIn(path, selected["native-asset-editor-unit"]["argv"])
+            self.assertIn(path, selected["native-asset-editor-types"]["argv"])
+        self.assertIn("modules/application/use-cases/asset/tests/asset-window-contents-fixture.ts", catalog.NATIVE_ASSET_EDITOR_REQUIRED)
+        self.assertIn("modules/ui/shared/asset-library/assetLibraryDetailPanels.tsx", catalog.NATIVE_ASSET_EDITOR_REQUIRED)
+        self.assertNotIn("completion-all", selected)
+        self.assertNotIn("headless-real-tiny-training-journey", selected)
+
     def test_missing_or_non_file_dependency_denies_narrow_controller_admission(self):
         with tempfile.TemporaryDirectory(prefix="na-") as temporary:
             root = Path(temporary)

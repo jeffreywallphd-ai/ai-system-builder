@@ -1,5 +1,16 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+`takeover/NativeAssetWindow.tsx` renders exact saved Catalog, User Library,
+Studio and customization views with the original readonly components. Saved
+composition, setup and validation views display the actual plan and planning
+results. They never claim execution readiness. The private staging controller
+keeps at most one active and one pending subtree, requires connected native
+contents, and rechecks current document, lease and navigation before reveal.
+Pending trees are hidden and inert. A failed post-commit visibility check must
+retire its ready handle. Hosts retain the mounted manual surface and own lease
+retirement and focus restoration. These components alone enable no public tool
+or host delivery; host wiring and real journeys remain separate qualification.
+
 The original Asset Library detail panel has an optional readonly presentation
 mode for exact Catalog/User Library definitions. It detaches the saved display
 model, matches the requested definition/version and reports readiness only from
