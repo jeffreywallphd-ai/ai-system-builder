@@ -1757,9 +1757,43 @@ const pendingControllerQaBudgetCensus=Object.freeze({
   candidate:"142dab11acd8ad44aa0b8bd24032385ec07486f1c1fd701708cab7c09011a1ae",
   facts:"debffb666fa82383459d4d889bb5243ccdb972407cec05606818a18df47ba344",
 });
+const pendingControllerQaConsumerCensus=Object.freeze({
+  priorCommit:"61307c7998470d9246a403de871ba3512e4ad034",
+  priorMap:"b069cc0b6e7daa325e5068933b0ae3e577b6b26a3227765c080236b1b7618660",
+  currentMap:"7add79dd30868f155aa23cb48009c39bffe8911da392e8a86627bd5c00daff9a",
+  path:"dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+  previous:"142dab11acd8ad44aa0b8bd24032385ec07486f1c1fd701708cab7c09011a1ae",
+  candidate:"e7fdd13d051a1ed88f283413dc887133c41468ca8c9b9e3a6f3673bf2c4eca63",
+  facts:"eab6e7ff6bc707fed9b9201456dbb3aed57b8a3ea456e066809a33ba98a027b8",
+});
+// The new exact definition corrects the actual budget consumer. The existing
+// strict boundary below still authenticates every older input or rejects it.
+function controllerQaConsumerCensusLegacyView(map,result){
+  const pin=pendingControllerQaConsumerCensus;
+  if(sha(JSON.stringify(map))!==pin.currentMap)return{map,result};
+  assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
+  assert.equal(sourceDrift(map).length,43);
+  if(Object.hasOwn(result,"executed_tests"))assert.equal(result.executed_tests,0);
+  if(Object.hasOwn(result,"parent_qualification_granted"))assert.equal(result.parent_qualification_granted,false);
+  const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  assert.equal(sha(JSON.stringify(prior)),pin.priorMap);
+  const rows=map.sources.filter(row=>row.path===pin.path),old=prior.sources.filter(row=>row.path===pin.path);
+  assert.equal(rows.length,1);assert.equal(old.length,1);
+  assert.equal(old[0].facts.sha256,pin.previous);assert.equal(rows[0].facts.sha256,pin.candidate);
+  assert.equal(sha(JSON.stringify(rows[0].facts)),pin.facts);
+  assert.deepEqual(rows[0].facts.cases.map(row=>row.name),old[0].facts.cases.map(row=>row.name));
+  assert.deepEqual(rows[0].facts.functions.map(row=>row.name),old[0].facts.functions.map(row=>row.name));
+  assert.equal(rows[0].facts.dynamicCases,old[0].facts.dynamicCases);
+  assert(rows[0].facts.assertionCount>=old[0].facts.assertionCount);
+  const expected=structuredClone(prior);expected.sources.find(row=>row.path===pin.path).facts=structuredClone(rows[0].facts);
+  assert.deepEqual(map,expected,"Only this exact guard definition changes; no source pin, scope or status changes.");
+  assert.deepEqual(sourceDrift(map),sourceDrift(prior));
+  return{map:prior,result:{...result}};
+}
 // Only this timeout literal changes. Older witness predicates keep their
 // original authenticated map; all43 live source gaps stay pending.
 function controllerQaBudgetCensusLegacyView(map,result){
+  ({map,result}=controllerQaConsumerCensusLegacyView(map,result));
   const pin=pendingControllerQaBudgetCensus;
   assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
   assert.equal(sourceDrift(map).length,43);
@@ -2059,6 +2093,30 @@ test("controller QA timeout facts preserve43 gaps and reject future or promoted 
     hostSpecPaths:fs.readdirSync(folder).filter(name=>name.endsWith(".e2e.spec.ts")).map(name=>folder+name).sort()}));
   restored.map.sources[0].facts.bytes++;
   assert.deepEqual(controllerQaBudgetCensusLegacyView(map,result).map,prior);
+  assert.equal(JSON.stringify({map,result}),original);
+});
+
+test("actual QA consumer facts preserve original cases, current source and both authenticated prior maps",()=>{
+  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaConsumerCensus;
+  const result={gaps:sourceDrift(map),executed_tests:0,parent_qualification_granted:false};
+  const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  const restored=controllerQaConsumerCensusLegacyView(map,result);
+  assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,result);
+  assert.deepEqual(map.sources.find(row=>row.path===pin.path).facts,
+    sourceFacts(pin.path,repositoryReader(process.cwd())(pin.path)));
+  assert.equal(sha(JSON.stringify(controllerQaBudgetCensusLegacyView(map,result).map)),pendingControllerQaBudgetCensus.priorMap);
+  for(const mutate of [copy=>{copy.sources.find(row=>row.path===pin.path).facts.assertionCount++;},
+      copy=>{copy.sources.find(row=>row.path===pin.path).facts.sha256="0".repeat(64);},
+      copy=>{copy.sources.find(row=>row.path===pin.path).committed_sha256="0".repeat(64);},
+      copy=>{copy.sources=copy.sources.filter(row=>row.path!==pin.path);},
+      copy=>{copy.sources.push(structuredClone(copy.sources.find(row=>row.path===pin.path)));},
+      copy=>{copy.scenarios[0].execution_status="passed";},copy=>{copy.source_baseline="0".repeat(40);}]){
+    const changed=structuredClone(map);mutate(changed);
+    assert.throws(()=>controllerQaBudgetCensusLegacyView(changed,result));
+  }
+  assert.throws(()=>controllerQaBudgetCensusLegacyView(map,{...result,executed_tests:1}));
+  assert.throws(()=>controllerQaBudgetCensusLegacyView(map,{...result,parent_qualification_granted:true}));
+  assert.throws(()=>controllerQaBudgetCensusLegacyView(map,{...result,gaps:result.gaps.filter(row=>row.source!==pin.path)}));
   assert.equal(JSON.stringify({map,result}),original);
 });
 

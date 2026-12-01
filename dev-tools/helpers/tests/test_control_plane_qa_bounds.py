@@ -44,7 +44,9 @@ const rows=[];function visit(n){
         self.assertEqual(rows["review-site"]["argv"], [sys.executable, "-B", "dev-tools/helpers/run_focused_checks.py", "--profile", "review-site"])
         self.assertEqual(focused.profile_command_timeout("review-site", argv=list(focused.REVIEW_SITE_FULL_COMMAND)), 1530)
         self.assertEqual(rows["review-site"]["timeout"], 1560)
-        self.assertEqual(rows["completion-standardande2e"]["timeout"], 1800)
+        self.assertEqual(rows["completion-standardande2e"]["timeout"], 2100)
+        self.assertEqual(rows["completion-standardande2e"]["argv"],
+                         ["node", "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=standardande2e"])
         self.assertEqual(rows["completion-all"]["timeout"], 1800)
 
     def test_filtered_commands_never_borrow_the_full_allowance(self):
@@ -127,7 +129,9 @@ const rows=[];function visit(n){
         modules = [command[index+1] for index, value in enumerate(command) if value == "-k"]
         self.assertEqual(modules, ["test_control_plane_qa_bounds.", "test_control_plane_runner.",
                                   "test_control_plane_focused.", "test_control_plane_automatic_coverage.",
-                                  "test_control_plane_controller_environment."])
+                                  "test_control_plane_controller_environment.", "test_control_plane_training_storage_budget.",
+                                  "test_control_plane_security_status_profile.", "test_control_plane_roadmap_storage.",
+                                  "test_control_plane_headless_training_runtime."])
         self.assertEqual(self.definitions()[name]["timeout"], 300)
 
 

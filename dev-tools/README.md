@@ -56,17 +56,21 @@ complete feature unit/type checks without selecting a Python controller.
 Support-file checks are deferred until their existing guarded branch needs them.
 Each truth test runs the same confinement and non-reparse checks in the same
 16-file batches. No filesystem facts are cached. The whole controller keeps its
-prospective 1,500-second limit only for the exact complete developer-QA command.
+fixed 1,500-second limit only for the exact complete developer-QA command.
 Its internal total/work limits are 1,470/1,440 seconds, preserving the existing
 cleanup reserve. Filtered controller commands stay at 1,200 seconds; the finite
-repair profile stays at 1,170/1,200 and metrics at 270/300. The aggregate remains
-at 1,800 seconds. The exact fixed review-site Node vector uses 1,530/1,560-second
+repair profile stays at 1,170/1,200 and metrics at 270/300. The fixed standard-and-E2E
+completion command allows 2,100 seconds; the all-suite command retains 1,800.
+The exact fixed review-site Node vector uses 1,530/1,560-second
 helper/catalog envelopes. Direct DOM-only catalog wrappers retain 1,260 seconds;
 noncanonical helper vectors use the generic 270-second bound. Other profiles
 keep their original limits.
-`controller-qa-boundaries-unit` checks those boundaries with complete focused
-modules and a source-only check of the full command. It never executes a second
-full controller or claims automatic ownership of shared sources.
+`controller-qa-boundaries-unit` checks those boundaries and their actual routing,
+storage-clock and inert-runtime consumers with nine complete focused modules.
+`scoped-roadmaps-view` runs the actual DOM budget proof and the other roadmap
+display tests, excluding only the full-controller callback. The final configured
+suite still runs that callback in full. These focused checks never execute a
+second full controller or claim automatic ownership of shared sources.
 `python -B dev-tools/helpers/run_control_plane_tests.py`
 discovers every original controller case. On Windows, each module runs once in
 its own interpreter, with at most two modules together. POSIX retains the
@@ -92,6 +96,12 @@ Work results stop at the earlier execution deadline. The orphan watchdog uses
 the absolute end of the same total allowance, so the original owner can use its
 existing cleanup reserve before that fuse retires a worker. The reserve cannot
 admit late test results or extend the total limit.
+The in-memory native ABI fixtures snapshot eleven fixed registries per case.
+After every assertion and unittest cleanup callback, they discard only that
+case's new keys and preserve prior keys and module/registry identities. They
+then collect unreachable fake ctypes buffers. This is test-memory cleanup, not
+production Native retirement, file deletion or accounting credit. The registered
+two-module inert worker check retains its original 90-second bound.
 Routing-selection unit matrices can isolate only the unrelated policy-digest
 dependency. They retain real support-file admission and original commands.
 Malformed policy-source cases use the real hasher; source-mutation/restoration
@@ -130,8 +140,9 @@ The server-build writer runs after both lanes finish. Identified memory-heavy
 fixtures share one lane; ordinary modules use the other. Do not run another build
 in the same checkout at the same time. New shared-output writers or memory-heavy
 fixtures must join their fixed scheduling registries.
-The review wrapper has 1,230 seconds and its enclosing check 1,260 seconds; the
-combined completion suite keeps 1,800 seconds. All worker/model/native and other
+The exact full review wrapper has 1,530 seconds and its enclosing check 1,560;
+direct DOM wrappers retain 1,260. Standard-and-E2E completion allows 2,100 seconds,
+and all-suite completion retains 1,800. All worker/model/native and other
 focused limits stay unchanged. An explicit `control-plane` request retains the
 whole controller. Ordinary explicit `focused-tests` requests keep their existing
 fallback guards. The established closed budget/passive-storage scopes map that
@@ -2531,3 +2542,4 @@ path, SID or payload and grant no authority. All four directory failures remain
 retained. The container still requires actual Windows qualification; parent,
 crash, shared capacity, original worker, receiver/Save and host proof stay separate.
 No model, full-app or parent pass follows from this component.
+

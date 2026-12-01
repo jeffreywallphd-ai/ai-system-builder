@@ -52,7 +52,9 @@ class TrainingStorageBudgetRoutingTests(unittest.TestCase):
     def test_explicit_general_controller_request_remains_general(self):
         checks = self.plan(catalog.TRAINING_STORAGE_BUDGET_SCOPE, ("focused-tests", "control-plane", "architecture"))
         self.assertNotIn("-k", checks["control-plane"]["argv"])
-        self.assertEqual(checks["control-plane"]["timeout"], 1200)
+        self.assertEqual(checks["control-plane"]["argv"],
+                         [sys.executable, "-B", "dev-tools/helpers/run_control_plane_tests.py"])
+        self.assertEqual(checks["control-plane"]["timeout"], 1500)
 
     def test_actual_executor_preserves_the_fixed_program_boundary_for_affected_metadata(self):
         check = self.plan(catalog.TRAINING_STORAGE_BUDGET_SCOPE)["focused-tests"]

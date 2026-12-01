@@ -2,6 +2,7 @@
 import copy
 from contextlib import contextmanager
 import ctypes as C
+import gc
 import hashlib
 import importlib.util
 import io
@@ -17,11 +18,136 @@ from threading import Event, Thread, get_ident
 from types import ModuleType
 import unittest
 from unittest.mock import patch
+from weakref import WeakKeyDictionary
 
 _root = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("_inert_native_model_graph", _root / "native/windows_original_worker_launch.py")
 n = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(n)
+
+
+_INERT_REGISTRY_NAMES = (
+    "_output_io_owners", "_output_accounting_owners", "_model_views", "_model_leases",
+    "_verified_model_receivers", "_training_worker_configurations", "_sealed_training_inputs",
+    "_training_input_readers", "_training_output_families", "_training_output_readers",
+    "_training_output_streams",
+)
+
+
+def _inert_fixture_owners():
+    return {"inert": n, "imported": sys.modules.get(
+        "modules.adapters.runtime.python.worker.native.windows_original_worker_launch")}
+
+
+def _inert_fixture_registries():
+    seen = set()
+    for module in _inert_fixture_owners().values():
+        if module is None or id(module) in seen:
+            continue
+        seen.add(id(module))
+        for name in _INERT_REGISTRY_NAMES:
+            registry = vars(module).get(name)
+            if type(registry) is not WeakKeyDictionary:
+                raise RuntimeError("Inert fixture registry type changed.")
+            yield id(module), name, registry
+
+
+def _inert_fixture_snapshot():
+    return {"owners": _inert_fixture_owners(), "registries": {
+        (identity, name): (registry, set(registry))
+        for identity, name, registry in _inert_fixture_registries()}}
+
+
+def _discard_finished_inert_case_keys(before):
+    # These test-only registries retain fake ctypes buffers through values that
+    # refer to their own weak keys. Finish every assertion and cleanup callback
+    # before discarding only this isolated case's newly introduced identities.
+    # No native close, disk refund, filesystem operation or production cleanup
+    # is performed here. Existing keys and accounting assertions stay intact.
+    owners = _inert_fixture_owners()
+    for name, owner in before["owners"].items():
+        if owner is not None and owners[name] is not owner:
+            raise RuntimeError("Inert fixture module identity changed.")
+    pending = []
+    for identity, name, registry in tuple(_inert_fixture_registries()):
+        original, keys = before["registries"].get((identity, name), (registry, set()))
+        if original is not registry:
+            raise RuntimeError("Inert fixture registry identity changed.")
+        pending.append((registry, tuple(key for key in registry if key not in keys)))
+    # Validate the whole fixed owner set before changing any disposable record.
+    for registry, keys in pending:
+        for key in keys:
+            registry.pop(key, None)
+    gc.collect()
+
+
+class InertNativeFixtureCase(unittest.TestCase):
+    def run(self, result=None):
+        before = _inert_fixture_snapshot()
+        try:
+            return super().run(result)
+        finally:
+            _discard_finished_inert_case_keys(before)
+
+
+class InertFixtureLifecycleTests(InertNativeFixtureCase):
+    def test_completed_case_preserves_prior_keys_and_retains_state_until_assertions_finish(self):
+        class Key: pass
+        prior, introduced = Key(), Key()
+        registry = n._training_output_readers
+        prior_value = {"retained": True, "marker": object()}
+        registry[prior] = prior_value
+        observed = []
+        class Example(InertNativeFixtureCase):
+            def runTest(inner):
+                registry[introduced] = {"retained": True, "lease": object()}
+                inner.addCleanup(lambda: observed.append(introduced in registry))
+                inner.assertTrue(registry[introduced]["retained"])
+                inner.assertIs(registry[prior], prior_value)
+        result = unittest.TestResult()
+        Example().run(result)
+        self.assertTrue(result.wasSuccessful())
+        self.assertEqual(observed, [True])
+        self.assertNotIn(introduced, registry)
+        self.assertIs(registry[prior], prior_value)
+
+    def test_failed_case_preserves_failure_and_discards_only_its_new_inert_keys(self):
+        class Key: pass
+        introduced = Key()
+        registry = n._training_input_readers
+        class Example(InertNativeFixtureCase):
+            def runTest(inner):
+                registry[introduced] = {"retained": True}
+                inner.fail("synthetic expected failure")
+        result = unittest.TestResult()
+        Example().run(result)
+        self.assertFalse(result.wasSuccessful())
+        self.assertEqual(len(result.failures), 1)
+        self.assertIn("synthetic expected failure", result.failures[0][1])
+        self.assertNotIn(introduced, registry)
+
+    def test_replaced_module_or_registry_is_refused_without_clearing_replacement(self):
+        class Key: pass
+        marker = Key()
+        before = _inert_fixture_snapshot()
+        replacement = WeakKeyDictionary()
+        replacement[marker] = {"retained": True}
+        with patch.object(n, "_model_views", replacement):
+            with self.assertRaisesRegex(RuntimeError, "registry identity changed"):
+                _discard_finished_inert_case_keys(before)
+            self.assertIn(marker, replacement)
+        name = "modules.adapters.runtime.python.worker.native.windows_original_worker_launch"
+        original, foreign = ModuleType("inert-original"), ModuleType("inert-foreign")
+        for module in (original, foreign):
+            for registry_name in _INERT_REGISTRY_NAMES:
+                setattr(module, registry_name, WeakKeyDictionary())
+        foreign._model_views[marker] = {"retained": True}
+        with patch.dict(sys.modules, {name: original}):
+            before = _inert_fixture_snapshot()
+            with patch.dict(sys.modules, {name: foreign}):
+                with self.assertRaisesRegex(RuntimeError, "module identity changed"):
+                    _discard_finished_inert_case_keys(before)
+                self.assertIn(marker, foreign._model_views)
 
 
 def setUpModule():
@@ -295,7 +421,7 @@ class Kernel:
         return child
 
 
-class SourceLaunchExchangeTests(unittest.TestCase):
+class SourceLaunchExchangeTests(InertNativeFixtureCase):
     def bound_bootstrap(self, definition=None, native_module=n, *, worker_configuration_data=False):
         value = boot(); value.update(schema="windows-original-worker-launch-v3", modelSource=descriptor())
         if definition is None: definition={"modelUpdatedAt": value["modelSource"]["modelUpdatedAt"], "request": {"baseModel": {
@@ -521,7 +647,7 @@ def borrowed_model_view(definition,sealed_request,native_module=n):
             raise AssertionError("Inert original Model custody did not retire with retained charge")
 
 
-class OriginalTrainingTaskIdentityTests(unittest.TestCase):
+class OriginalTrainingTaskIdentityTests(InertNativeFixtureCase):
     task_id="11111111-1111-4111-8111-111111111111"
     other_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
@@ -599,7 +725,7 @@ class OriginalTrainingTaskIdentityTests(unittest.TestCase):
             self.assertEqual(control.retained,[descriptor()["maximumCopyBytes"]])
 
 
-class TrainingInputCopyTests(unittest.TestCase):
+class TrainingInputCopyTests(InertNativeFixtureCase):
     def fixture(self, media="application/x-ndjson", count=1, native_module=n, method="lora", output=None,
                 *, worker_configuration_data=False):
         value = json.loads((Path(__file__).parent/"fixtures/approved_training_staged_input.json").read_text())
@@ -945,7 +1071,7 @@ class TrainingInputCopyTests(unittest.TestCase):
                 self.assertEqual(control.charges,[]); self.assertNotIn(graph.physical_path,kernel.nodes)
 
 
-class CombinedTrainingInputViewTests(unittest.TestCase):
+class CombinedTrainingInputViewTests(InertNativeFixtureCase):
     def fixture(self, prepare=True, method="lora", output=None):
         from modules.adapters.runtime.python.worker.models import TrainModelTaskRequest
         from modules.adapters.runtime.python.worker.native import windows_original_worker_launch as actual
@@ -1260,7 +1386,7 @@ class CombinedTrainingInputViewTests(unittest.TestCase):
             self.assertTrue(all(not handle.closed for handle in graph.guards)); self.assertEqual(control.retained,[])
 
 
-class TrainingOutputFamilyTests(unittest.TestCase):
+class TrainingOutputFamilyTests(InertNativeFixtureCase):
     def fixture(self):
         case=TrainingOutputCustodyTests(); facts=case.fixture(); self.addCleanup(case.doCleanups)
         actual,source,lease,inputs,request,input_control,kernel,config,contents,files,reservation=facts
@@ -1473,7 +1599,7 @@ class TrainingOutputFamilyTests(unittest.TestCase):
                     self.assertNotIn("X:\\private\\outputs\\checkpoint-1",kernel.nodes)
 
 
-class TrainingOutputReaderTests(unittest.TestCase):
+class TrainingOutputReaderTests(InertNativeFixtureCase):
     def fixture(self, method="lora", large=False):
         case=TrainingOutputCustodyTests(); facts=case.fixture(method); self.addCleanup(case.doCleanups)
         actual,source,lease,inputs,request,_,kernel,config,contents,files,control=facts
@@ -1733,7 +1859,7 @@ class TrainingOutputReaderTests(unittest.TestCase):
             self.assertEqual(called,[]);self.assertEqual(len(kernel.calls),admission.boundary)
 
 
-class TrainingOutputCustodyTests(unittest.TestCase):
+class TrainingOutputCustodyTests(InertNativeFixtureCase):
     def fixture(self, method="lora"):
         case=CombinedTrainingInputViewTests()
         actual,source,lease,inputs,request,staged,input_control,kernel=case.fixture(method=method)
@@ -2046,7 +2172,7 @@ class TrainingOutputCustodyTests(unittest.TestCase):
             self.assertEqual(len(kernel.calls),before); self.assertEqual(control.retained,[])
 
 
-class TrainingTensorStreamTests(unittest.TestCase):
+class TrainingTensorStreamTests(InertNativeFixtureCase):
     def plan(self, rows=None, streams=None, maximum=128*1024):
         rows=rows if rows is not None else [{"name":"layer.weight","dtype":"F32","shape":[2]}]
         streams=streams if streams is not None else {"layer.weight":(struct.pack("<ff",1.5,-2.0),)}
@@ -2202,7 +2328,7 @@ class TrainingTensorStreamTests(unittest.TestCase):
             self.assertEqual(graph.phase,"sealed"); self.assertEqual(control.charges,[128*1024]); self.assertEqual(control.retained,[])
 
 
-class DenseTensorByteAdapterTests(unittest.TestCase):
+class DenseTensorByteAdapterTests(InertNativeFixtureCase):
     def fixture(self,*,sdk_only=False):
         facts=None
         if not sdk_only:
@@ -2546,7 +2672,7 @@ class DenseTensorByteAdapterTests(unittest.TestCase):
                         self.assertEqual(stream.phase,"failed")
 
 
-class TrainingWorkerConfigurationTests(unittest.TestCase):
+class TrainingWorkerConfigurationTests(InertNativeFixtureCase):
     def v2_boot(self):
         value = boot()
         value.update(schema="windows-original-worker-launch-v3", modelSource=descriptor(), definitionByteCount=1)
@@ -2681,7 +2807,7 @@ class TrainingWorkerConfigurationTests(unittest.TestCase):
         self.assertTrue(all(not handle.closed for handle in source.guards))
 
 
-class InheritedModelViewTests(unittest.TestCase):
+class InheritedModelViewTests(InertNativeFixtureCase):
     def fixture(self, **options):
         owner,kernel,control=SourceLaunchExchangeTests().bound_bootstrap(**options)
         owner.resume()
@@ -2751,7 +2877,7 @@ class InheritedModelViewTests(unittest.TestCase):
                 self.assertFalse(any(name in ("NtCreateFile","WriteFile","NtSetSecurityObject") for name,_ in child.calls))
 
 
-class ModelGraphTests(unittest.TestCase):
+class ModelGraphTests(InertNativeFixtureCase):
     def graph(self, value=None):
         kernel, control = Kernel(), Control()
         owner = n.OriginalWorker(boot(), kernel=kernel, executable="X:/inert/python.exe", worker_root=_root)
@@ -3094,7 +3220,7 @@ class ModelGraphTests(unittest.TestCase):
             with self.assertRaises(n.LaunchUnavailable): self.graph(value)
 
 
-class CommandFrameReaderTests(unittest.TestCase):
+class CommandFrameReaderTests(InertNativeFixtureCase):
     def test_partial_coalesced_lines_and_eof_share_one_bounded_reader(self):
         chunks = iter((b"one\ntw", b"o\nthree\n", b"tail", b"")); calls = []
         def read(count):

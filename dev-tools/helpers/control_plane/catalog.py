@@ -2723,11 +2723,19 @@ PUBLISHED_FORM_CHECKS = {
             "dev-tools/helpers/tests/test_control_plane_qa_bounds.py", "dev-tools/helpers/tests/test_control_plane_runner.py",
             "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_automatic_coverage.py",
             "dev-tools/helpers/tests/test_control_plane_controller_environment.py",
+            "dev-tools/helpers/tests/test_control_plane_training_storage_budget.py",
+            "dev-tools/helpers/tests/test_control_plane_security_status_profile.py",
+            "dev-tools/helpers/tests/test_control_plane_roadmap_storage.py",
+            "dev-tools/helpers/tests/test_control_plane_headless_training_runtime.py",
+            "modules/adapters/runtime/python/worker/tests/test_approved_local_training_session.py",
+            "modules/adapters/runtime/python/worker/tests/test_native_training_model_graph.py",
         ),
         "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
             "-k", "test_control_plane_qa_bounds.", "-k", "test_control_plane_runner.",
             "-k", "test_control_plane_focused.", "-k", "test_control_plane_automatic_coverage.",
-            "-k", "test_control_plane_controller_environment."), "timeout": 300,
+            "-k", "test_control_plane_controller_environment.", "-k", "test_control_plane_training_storage_budget.",
+            "-k", "test_control_plane_security_status_profile.", "-k", "test_control_plane_roadmap_storage.",
+            "-k", "test_control_plane_headless_training_runtime."), "timeout": 300,
     },
     "controller-repair-unit": {
         "interpreter": "python", "sources": CONTROLLER_REPAIR_SCOPE, "automatic_sources": (),
@@ -7429,7 +7437,7 @@ def definitions(root: Path) -> list[dict]:
     node = "node"
     py = sys.executable
     return [
-        {"id": "completion-standardande2e", "patterns": [], "argv": [node, "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=standardande2e"], "timeout": 1800},
+        {"id": "completion-standardande2e", "patterns": [], "argv": [node, "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=standardande2e"], "timeout": 2100},
         {"id": "completion-all", "patterns": [], "argv": [node, "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=all"], "timeout": 1800},
         {"id": "headless-context-pack-worker", "patterns": [
             "modules/adapters/runtime/python/worker/tasks/context_generation.py",

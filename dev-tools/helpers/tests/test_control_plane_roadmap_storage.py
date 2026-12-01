@@ -110,11 +110,14 @@ class RoadmapStorageConsumerTests(unittest.TestCase):
         codec_path = fixture.root / CODEC
         codec_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / CODEC, codec_path)
-        before = projection.project(fixture.root)
-        for state in (fixture.source, fixture.target):
-            path = fixture.root / f'.implementation-roadmaps/{state["slug"]}/state.json'
-            path.write_text(fixtures.roadmap.storage_codec().encode_record(state), encoding="ascii")
-        after = projection.project(fixture.root)
+        # Compare the complete projection at the same explicit fixture time.
+        # Encoding cannot change semantics; generation time is not codec data.
+        with mock.patch.object(projection, "now", return_value="2026-12-01T00:00:00Z"):
+            before = projection.project(fixture.root)
+            for state in (fixture.source, fixture.target):
+                path = fixture.root / f'.implementation-roadmaps/{state["slug"]}/state.json'
+                path.write_text(fixtures.roadmap.storage_codec().encode_record(state), encoding="ascii")
+            after = projection.project(fixture.root)
         self.assertEqual(before, after)
         self.assertEqual([r["id"] for r in after["roadmaps"]], ["owner"])
         self.assertEqual(after["roadmaps"][0]["merged_history"][0]["increments"][0]["criteria"][0]["outcome"], "missing")

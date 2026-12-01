@@ -15,15 +15,18 @@ Its Windows total is 1,470 seconds including the unchanged 30-second cleanup
 reserve, leaving 1,440 seconds of work. Startup/result draining has a further
 30 seconds inside the outer command limit. Filtered controller programs retain
 their 1,200-second ceiling, the finite repair profile retains 1,170/1,200 seconds,
-and metrics retains 270/300 seconds. The aggregate suite remains capped at 1,800
-seconds. No production, model or native-runtime resource limit changes.
+and metrics retains 270/300 seconds. Only the fixed standard-and-E2E completion
+command allows 2,100 seconds. All-suite completion retains 1,800 seconds. No
+generic, production, model or native-runtime resource limit changes.
 The fixed review-site command adds the original 30-second grace at each layer:
 its helper allows 1,530 seconds and its catalog allows 1,560. Only the exact
 registered Node argument vector receives that helper allowance; direct DOM-only
 catalog wrappers retain 1,260 seconds. A profile name,
 modified/unknown vector, different profile or mixed regression request keeps
-the generic limit. `controller-qa-boundaries-unit` executes complete focused
-helper modules and source-parses the real full command without running it twice.
+the generic limit. `controller-qa-boundaries-unit` executes nine complete focused
+helper and actual consumer modules. `scoped-roadmaps-view` executes the real DOM
+budget proof and other roadmap display tests, excluding only the full-controller
+callback. The final configured suite still executes that callback in full.
 Output is bounded, failure tails are reported, and timeout, missing results,
 output overflow or unconfirmed shutdown cannot pass. Each worker has a
 fresh temporary root and UTF-8 environment. The owner stops only its own process
@@ -43,6 +46,12 @@ complete 19-case presentation fixture measured 87.93 MiB peak working set and
 overlap regression preserves the one-heavy/one-ordinary scheduling guards.
 It starts early in the existing priority order so that this long ordinary
 fixture does not leave the second lane idle at the end.
+The in-memory native ABI fixtures snapshot eleven fixed registries per case.
+After assertions and unittest cleanup callbacks, they remove only that case's
+new keys, preserve prior keys and module/registry identities, and collect
+unreachable fake ctypes buffers. They perform no production Native retirement,
+file operation or accounting refund. The actual two-module inert worker check
+keeps its original 90-second bound.
 Routing-selection unit matrices isolate only the unrelated policy-digest
 dependency. Real support-file checks and original commands remain intact.
 Malformed policy-source cases use the real hasher. Fresh source-mutation,
@@ -94,8 +103,9 @@ native effects. Feature Work should use the
 actual registered feature IDs or automatic changed-path selection instead.
 The fixed support-registry source and link files automatically select their
 controller owner; an explicit whole-controller request stays whole there too.
-The nested review wrapper has 1,230 seconds and its enclosing check 1,260 seconds;
-the combined completion gate stays at 1,800 seconds. The earlier 600-second
+The exact full review wrapper has 1,530 seconds and its enclosing check 1,560;
+direct DOM wrappers retain 1,260 seconds. Standard-and-E2E completion allows 2,100
+seconds, while all-suite completion retains 1,800. The earlier 600-second
 partial attempt stays failed. These are pure developer-QA bounds, not changed
 worker/model/native limits or permission for physical effects.
 

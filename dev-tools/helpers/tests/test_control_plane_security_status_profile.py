@@ -27,15 +27,15 @@ class SecurityStatusProfile(unittest.TestCase):
     def test_controller_fixture_deadline_is_fixed_without_other_guard_changes(self):
         from control_plane.execution import MAX_OUTPUT
         checks = {row["id"]: row for row in catalog.definitions(ROOT)}
-        self.assertEqual(checks["control-plane"]["timeout"], 1200)
+        self.assertEqual(checks["control-plane"]["timeout"], 1500)
         self.assertEqual(checks["control-plane"]["argv"], [sys.executable, "-B", "dev-tools/helpers/run_control_plane_tests.py"])
         self.assertEqual(MAX_OUTPUT, 2 * 1024 * 1024)
         for name in catalog.QUALIFICATION_PROFILES:
-            self.assertEqual(checks[name]["timeout"], 1260 if name == "review-site" else 300)
+            self.assertEqual(checks[name]["timeout"], 1560 if name == "review-site" else 300)
         for name in ["documentation", "agent-support", "architecture"]:
             self.assertEqual(checks[name]["timeout"], 120)
-        for name in ["completion-all", "completion-standardande2e"]:
-            self.assertEqual(checks[name]["timeout"], 1800)
+        self.assertEqual(checks["completion-all"]["timeout"], 1800)
+        self.assertEqual(checks["completion-standardande2e"]["timeout"], 2100)
         with tempfile.TemporaryDirectory(prefix="security-profile-") as directory:
             root = Path(directory)
             self.fixture(root, {**self.profile(), "timeout": 36000})

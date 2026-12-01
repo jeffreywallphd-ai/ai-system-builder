@@ -1267,8 +1267,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd() / "dev-tools/helpers"))
 from control_plane import catalog
 import run_focused_checks
-plan = catalog.plan(Path.cwd(), ["dev-tools/review-site/app.js"], ["review-site", "control-plane"], "runner-budget-fixture")
+plan = catalog.plan(Path.cwd(), [], ["review-site", "control-plane"], "runner-budget-fixture")
 limits = {item["id"]: item["timeout"] for item in plan["selected"]}
+dom_plan = catalog.plan(Path.cwd(), ["dev-tools/review-site/app.js"], ["review-site", "control-plane"], "runner-budget-dom-fixture")
+dom = next(item for item in dom_plan["selected"] if item["id"] == "review-site")
+assert any(item.startswith("--test-skip-pattern=") for item in dom["argv"])
 tree = ast.parse(Path("dev-tools/helpers/run_focused_checks.py").read_text())
 calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess" and node.func.attr == "run"]
 assert len(calls) == 1
@@ -1279,9 +1282,11 @@ if isinstance(value, ast.Constant):
 else:
     assert isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "profile_command_timeout"
     assert len(value.args) == 1 and ast.unparse(value.args[0]) == "args.profile"
-    intermediate = run_focused_checks.profile_command_timeout("review-site")
-    ordinary = [run_focused_checks.profile_command_timeout(item) for item in [None, "asset-authoring-ui", "review-site-suffix"]]
-print(json.dumps({"controller": limits["control-plane"], "outer": limits["review-site"], "intermediate": intermediate, "ordinary": ordinary}))
+    keywords = {item.arg: ast.unparse(item.value) for item in value.keywords}
+    assert keywords == {"regression_test": "regression_test", "argv": "argv"}
+    intermediate = run_focused_checks.profile_command_timeout("review-site", argv=list(run_focused_checks.REVIEW_SITE_FULL_COMMAND))
+    ordinary = [run_focused_checks.profile_command_timeout(item) for item in [None, "asset-authoring-ui", "review-site-suffix", "review-site"]]
+print(json.dumps({"controller": limits["control-plane"], "outer": limits["review-site"], "intermediate": intermediate, "ordinary": ordinary, "dom": dom["timeout"]}))
 `;
   const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
   const planned = spawnSync(python, ["-B", "-c", budgetSource], {
@@ -1310,7 +1315,7 @@ print(json.dumps({"controller": limits["control-plane"], "outer": limits["review
       .runInNewContext(sandbox, { timeout: 1_000 });
     return { calls, folders, invoke };
   }
-  for (const elapsed of [203_424, 590_000, 1_190_000]) {
+  for (const elapsed of [203_424, 590_000, 1_190_000, 1_200_001, 1_499_999, 1_500_000]) {
     const trial = exercise(elapsed); trial.invoke();
     assert.equal(trial.calls.length, 1); assert.equal(trial.folders.length, 1);
     assert.equal(trial.calls[0].command, "fixed-python");
@@ -1319,12 +1324,13 @@ print(json.dumps({"controller": limits["control-plane"], "outer": limits["review
     assert.equal(trial.calls[0].temporary, path.resolve(".local-codex/t"));
     assert.equal(trial.calls[0].tmp, trial.calls[0].temporary); assert.equal(trial.folders[0][1], true);
   }
-  const refused = exercise(1_200_001);
+  const refused = exercise(1_500_001);
   assert.throws(refused.invoke, /Contributor qualification failed/);
-  assert.equal(budgets.controller, 1200);
+  assert.equal(budgets.controller, 1500);
   assert.equal(budgets.intermediate, budgets.controller + 30);
   assert.equal(budgets.outer, budgets.intermediate + 30);
-  assert.deepEqual(budgets.ordinary, [270, 270, 270]);
+  assert.equal(budgets.dom, 1260);
+  assert.deepEqual(budgets.ordinary, [270, 270, 270, 270]);
 });
 
 const deliveryExecution = elapsed => ({ id: "execution", source: "execution", title: "Measured work", status: "complete",
