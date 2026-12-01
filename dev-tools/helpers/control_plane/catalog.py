@@ -3999,6 +3999,13 @@ PUBLISHED_FORM_CHECKS = {
         "sources": SAVED_CUSTOMIZATION_TRANSPORT_SCOPE + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS,
     },
+    "saved-customization-transport-routing": {
+        "interpreter": "python", "automatic_sources": (), "automatic_coverage_sources": (),
+        "sources": ("dev-tools/helpers/control_plane/catalog.py",
+                    "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py"),
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p",
+                    "test_control_plane_saved_customization_transport.py"), "timeout": 120,
+    },
     "saved-customization-transport-clients": {
         "companion_to": "saved-customization-transport-unit", "sources": SAVED_CUSTOMIZATION_TRANSPORT_SCOPE + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,
         "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,
@@ -7776,11 +7783,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         required.add(HEADLESS_DESKTOP_READ_CHECK)
     if set(paths).intersection(HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES):
         required.add(HEADLESS_DESKTOP_ACTIVATION_CHECK)
-    saved_view_transport_available = all(_automatic_files_available(root, {"automatic_required_files":
-        SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED[index:index+16]})
-        for index in range(0, len(SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED), 16))
-    if saved_view_transport_available and set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
-            SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS):
+    saved_view_transport_available = _DeferredSupport(root, SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED)
+    if set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
+            SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS) and saved_view_transport_available:
         required.add("saved-customization-transport-unit")
     managed_conversation_available = _DeferredSupport(root, MANAGED_CONVERSATION_REQUIRED)
     if set(paths).intersection(MANAGED_CONVERSATION_CODE + MANAGED_CONVERSATION_NODE_TESTS + MANAGED_CONVERSATION_UI_TESTS

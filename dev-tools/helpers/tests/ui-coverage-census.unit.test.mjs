@@ -1766,9 +1766,46 @@ const pendingControllerQaConsumerCensus=Object.freeze({
   candidate:"e7fdd13d051a1ed88f283413dc887133c41468ca8c9b9e3a6f3673bf2c4eca63",
   facts:"eab6e7ff6bc707fed9b9201456dbb3aed57b8a3ea456e066809a33ba98a027b8",
 });
+// The merged saved-view client adds one still-unexecuted definition. Keep its
+// new gap in the live census; only historical checks use the authenticated43.
+const pendingSavedViewClientCensus=Object.freeze({
+  priorCommit:"d2e2749a62b1879bb4fafa5ad062bb6943bddf53",
+  sourceCommit:"601ea0d1a91cb8c321a038306382c0346fc63a30",
+  priorMap:"7add79dd30868f155aa23cb48009c39bffe8911da392e8a86627bd5c00daff9a",
+  currentMap:"4fe8e9c02d35e66b61a8af7ea53c0e45c2421970d1e4ad659b195d506b6113ff",
+  path:"apps/desktop/src/renderer/features/asset-authoring/tests/desktop-asset-authoring-client.unit.test.ts",
+  previous:"98c78c0a3f7ff1b3121d16314785095c8065ed1217dc07395afe6c71b304cc50",
+  candidate:"0f24aef00e5f8baaa0896fa84d274848ca7b6f831db68b336b744b0bc42e3aab",
+  facts:"f83773ba53193e3de4c8772375340ff226339f5ac535eb5876610397917a6bd2",
+});
+function savedViewClientCensusLegacyView(map,result){
+  const pin=pendingSavedViewClientCensus;
+  if(sha(JSON.stringify(map))!==pin.currentMap)return{map,result};
+  assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
+  assert.equal(sourceDrift(map).length,44);
+  if(Object.hasOwn(result,"executed_tests"))assert.equal(result.executed_tests,0);
+  if(Object.hasOwn(result,"parent_qualification_granted"))assert.equal(result.parent_qualification_granted,false);
+  const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  assert.equal(sha(JSON.stringify(prior)),pin.priorMap);
+  const rows=map.sources.filter(row=>row.path===pin.path),old=prior.sources.filter(row=>row.path===pin.path);
+  assert.equal(rows.length,1);assert.equal(old.length,1);
+  assert.equal(old[0].facts.sha256,pin.previous);assert.equal(old[0].committed_sha256,pin.previous);
+  assert.deepEqual(old[0].facts,sourceFacts(pin.path,historicalSource(pin.priorCommit,pin.path)));
+  assert.deepEqual(rows[0].facts,sourceFacts(pin.path,historicalSource(pin.sourceCommit,pin.path)));
+  assert.equal(rows[0].facts.sha256,pin.candidate);assert.equal(sha(JSON.stringify(rows[0].facts)),pin.facts);
+  assert.deepEqual(rows[0].facts.cases.slice(1).map(row=>row.name),old[0].facts.cases.map(row=>row.name));
+  assert.equal(rows[0].facts.cases[0].name,"uses the original preload channel for an exact saved view and rejects foreign replies");
+  assert.equal(rows[0].facts.cases.length,8);assert.equal(old[0].facts.cases.length,7);
+  assert.equal(rows[0].facts.assertionCount,38);assert.equal(old[0].facts.assertionCount,32);
+  const expected=structuredClone(prior);expected.sources.find(row=>row.path===pin.path).facts=structuredClone(rows[0].facts);
+  assert.deepEqual(map,expected,"Only the exact merged client facts change; pins, scope, statuses and all earlier gaps remain.");
+  assert.deepEqual(sourceDrift(map).filter(gap=>gap.source!==pin.path),sourceDrift(prior));
+  return{map:prior,result:{...result,gaps:[...result.gaps.filter(gap=>gap.kind!=="unreviewed-source-drift"),...sourceDrift(prior)]}};
+}
 // The new exact definition corrects the actual budget consumer. The existing
 // strict boundary below still authenticates every older input or rejects it.
 function controllerQaConsumerCensusLegacyView(map,result){
+  ({map,result}=savedViewClientCensusLegacyView(map,result));
   const pin=pendingControllerQaConsumerCensus;
   if(sha(JSON.stringify(map))!==pin.currentMap)return{map,result};
   assert.deepEqual(result.gaps.filter(gap=>gap.kind==="unreviewed-source-drift"),sourceDrift(map));
@@ -2063,9 +2100,40 @@ test("recovery observation facts retain every pending gap and reject future or a
   assert.throws(()=>recoveryAssertionCensusLegacyView(map,{gaps:[...result.gaps,result.gaps.find(row=>row.source===pendingReviewRecoveryDefinitions[0].path)]}));
 });
 
+test("merged saved-view facts retain all44 live gaps and reject altered or promoted witnesses",()=>{
+  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingSavedViewClientCensus;
+  const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-pending.unit.test.ts"};
+  const result={gaps:[other,...sourceDrift(map)],executed_tests:0,parent_qualification_granted:false};
+  const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
+  assert.equal(sourceDrift(map).length,44);assert.equal(sourceDrift(prior).length,43);
+  assert.deepEqual(map.sources.find(row=>row.path===pin.path).facts,sourceFacts(pin.path,repositoryReader(process.cwd())(pin.path)));
+  const restored=savedViewClientCensusLegacyView(map,result);
+  assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,{...result,gaps:[other,...sourceDrift(prior)]});
+  assert.doesNotThrow(()=>assertCompleteCurrentSourceDrift(map,result));
+  for(const mutate of [copy=>{copy.sources.find(row=>row.path===pin.path).facts.sha256="0".repeat(64);},
+      copy=>{copy.sources.find(row=>row.path===pin.path).facts.assertionCount++;},
+      copy=>{copy.sources.find(row=>row.path===pin.path).committed_sha256="0".repeat(64);},
+      copy=>{copy.sources=copy.sources.filter(row=>row.path!==pin.path);},
+      copy=>{copy.sources.push(structuredClone(copy.sources.find(row=>row.path===pin.path)));},
+      copy=>{copy.full_testing_status="passed";},copy=>{copy.scenarios[0].execution_status="passed";}]){
+    const changed=structuredClone(map);mutate(changed);
+    assert.throws(()=>controllerQaBudgetCensusLegacyView(changed,result));
+  }
+  for(const gaps of [result.gaps.filter(row=>row.source!==pin.path),
+      [...result.gaps,{kind:"unreviewed-source-drift",source:pin.path}],
+      [...result.gaps,{kind:"unreviewed-source-drift",source:"dev-tools/future.unit.test.ts"}]]){
+    assert.throws(()=>savedViewClientCensusLegacyView(map,{...result,gaps}));
+  }
+  assert.throws(()=>savedViewClientCensusLegacyView(map,{...result,executed_tests:1}));
+  assert.throws(()=>savedViewClientCensusLegacyView(map,{...result,parent_qualification_granted:true}));
+  restored.map.sources[0].facts.bytes++;
+  assert.deepEqual(savedViewClientCensusLegacyView(map,result).map,prior);
+  assert.equal(JSON.stringify({map,result}),original);
+});
+
 test("controller QA timeout facts preserve43 gaps and reject future or promoted witnesses",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaBudgetCensus;
-  const result={gaps:sourceDrift(map),executed_tests:0,parent_qualification_granted:false};
+  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaBudgetCensus;
+  const {map,result}=savedViewClientCensusLegacyView(published,{gaps:sourceDrift(published),executed_tests:0,parent_qualification_granted:false});
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   const restored=controllerQaBudgetCensusLegacyView(map,result);
   assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,result);
@@ -2097,8 +2165,8 @@ test("controller QA timeout facts preserve43 gaps and reject future or promoted 
 });
 
 test("actual QA consumer facts preserve original cases, current source and both authenticated prior maps",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaConsumerCensus;
-  const result={gaps:sourceDrift(map),executed_tests:0,parent_qualification_granted:false};
+  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaConsumerCensus;
+  const {map,result}=savedViewClientCensusLegacyView(published,{gaps:sourceDrift(published),executed_tests:0,parent_qualification_granted:false});
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   const restored=controllerQaConsumerCensusLegacyView(map,result);
   assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,result);
@@ -2120,8 +2188,9 @@ test("actual QA consumer facts preserve original cases, current source and both 
   assert.equal(JSON.stringify({map,result}),original);
 });
 
-test("controller repair facts preserve all43 live gaps and authentic historical definitions",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+test("controller repair facts preserve all43 historical gaps and authentic historical definitions",()=>{
+  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const {map}=savedViewClientCensusLegacyView(published,{gaps:sourceDrift(published)});
   const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-pending.unit.test.ts"};
   const result={gaps:[...sourceDrift(map),other],executed_tests:0,parent_qualification_granted:false};
   const serialized=JSON.stringify({map,result});
