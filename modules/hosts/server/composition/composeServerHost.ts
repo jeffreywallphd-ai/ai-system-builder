@@ -1982,6 +1982,8 @@ export function composeServerHost(
             authorize: authorize(workspaceAuthorization),
             authorizeObservation: authorize(observation),
             async resolvePresentation(principal, workspaceId, intent, {passive}) {
+              // The native Asset owner must be wired before admitting this view.
+              if (intent.action === "show-asset") return;
               const scopes = isUiModelPresentationIntent(intent) ? [...readScopes, "model:read"] as const : intent.action === "show-context-query" ? [...readScopes, "artifact:read", "model:read"] as const : intent.action === "show-run" ? [...readScopes, "runtime:read"] as const :
                 intent.action === "show-artifact" || isUiDataPresentationIntent(intent) || isUiContextPresentationIntent(intent) ? [...readScopes, "artifact:read"] as const : readScopes;
               const mayRead = authorize(passive ? observation : workspaceAuthorization, scopes);

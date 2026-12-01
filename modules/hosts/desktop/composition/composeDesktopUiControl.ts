@@ -6,9 +6,9 @@ import type { StructuredDocumentStore } from "../../../adapters/persistence/shar
 import { createLocalWorkspaceRepository } from "../../../adapters/persistence/workspace";
 import type { DesktopHeadlessAuthoringWireGrant } from "../../../adapters/transport/headless-loopback";
 import {
-  UI_CONTROL_VERSION, sameUiControlLease, readUiPresentationDetail, readUiPresentationContext, isUiDataPresentationIntent, isUiContextPresentationIntent, isUiModelPresentationIntent,
+  UI_CONTROL_VERSION, sameUiControlLease, readUiPresentationDetail, readUiPresentationIntent, readUiPresentationContext, captureUiPresentationLeaseBinding, isUiDataPresentationIntent, isUiContextPresentationIntent, isUiModelPresentationIntent,
   type HeadlessHostIncarnationId, type HeadlessWindowRequest, type HeadlessWindowResult, type HeadlessWindowValue,
-  type UiControlAttempt, type UiControlLeaseTarget, type UiPresentationContext, type UiPresentationIntent, type UiPresentationDetail,
+  type UiControlAttempt, type UiControlLeaseTarget, type UiPresentationContext, type UiPresentationIntent, type UiPresentationDetail, type UiPresentationLeaseBinding,
 } from "../../../contracts/headless";
 import type { LocalIdentityProfile } from "../../../contracts/organization";
 import type { SecurityScope } from "../../../contracts/security";
@@ -24,7 +24,8 @@ export function composeDesktopUiControl({
   readonly documents: StructuredDocumentStore;
   readonly rootDirectory: string;
   readonly isOpen: () => boolean;
-  readonly canPresent?: (workspaceId: WorkspaceId, intent: UiPresentationIntent, stillAllowed: () => Promise<boolean>) => Promise<UiPresentationDetail | undefined>;
+  readonly canPresent?: (workspaceId: WorkspaceId, intent: UiPresentationIntent, stillAllowed: () => Promise<boolean>,
+    binding?: UiPresentationLeaseBinding) => Promise<UiPresentationDetail | undefined>;
   readonly now?: () => number;
   readonly audit?: DesktopHeadlessAudit;
 }) {
@@ -51,15 +52,22 @@ export function composeDesktopUiControl({
     } catch { return false; }
   }
   const canObserve = (workspaceId: WorkspaceId) => authorizeWorkspace(workspaceId, ["workspace:read", "asset:read"]);
-  const authorizeIntent = async (workspaceId: WorkspaceId, intent: UiPresentationIntent) => {
+  const authorizeIntent = async (workspaceId: WorkspaceId, rawIntent: UiPresentationIntent, binding?: UiPresentationLeaseBinding) => {
     if (!canPresent) return;
+    const intent = readUiPresentationIntent(rawIntent);
+    if (!intent) return;
+    const lease = binding && captureUiPresentationLeaseBinding(binding.target, binding.isCurrent);
+    if (binding && !lease || intent.action === "show-asset" && !lease ||
+        lease && (lease.target.hostIncarnationId !== hostIncarnationId || lease.target.workspaceId !== workspaceId)) return;
+    const current = () => !lease || lease.isCurrent();
     const extraScopes: readonly SecurityScope[] = isUiModelPresentationIntent(intent) ? ["model:read"] : intent.action === "show-context-query" ? ["artifact:read", "model:read"] : intent.action === "show-run" ? ["runtime:read"] :
       intent.action === "show-artifact" || isUiDataPresentationIntent(intent) || isUiContextPresentationIntent(intent) ? ["artifact:read"] : [];
     const scopes: readonly SecurityScope[] = ["workspace:read", "asset:read", ...extraScopes];
-    if (!await authorizeWorkspace(workspaceId, scopes)) return;
+    const allowed = async () => current() && await authorizeWorkspace(workspaceId, scopes) && current();
+    if (!await allowed()) return;
     try {
-      const detail = readUiPresentationDetail(await canPresent(workspaceId, intent, () => authorizeWorkspace(workspaceId, scopes)));
-      if (detail && await authorizeWorkspace(workspaceId, scopes)) return detail;
+      const detail = readUiPresentationDetail(await canPresent(workspaceId, intent, allowed, lease));
+      if (detail && await allowed()) return detail;
     } catch { return undefined; }
   };
   const authority = createUiControlAuthority({
@@ -82,7 +90,12 @@ export function composeDesktopUiControl({
   }>();
   type ContextProof = { readonly context: UiPresentationContext; readonly deadline: number };
   const contextDeadlines = new WeakMap<object, number>();
-  const ok = (value: HeadlessWindowValue): HeadlessWindowResult => ({ ok: true, value });
+  const publicationBindings = new WeakMap<object, UiPresentationLeaseBinding>();
+  const ok = (value: HeadlessWindowValue, binding?: UiPresentationLeaseBinding): HeadlessWindowResult => {
+    const result = {ok: true, value} as const;
+    if (binding) publicationBindings.set(result, binding);
+    return result;
+  };
   const denied = { ok: false, code: "headless.forbidden" } as const;
   const capacity = { ok: false, code: "headless.operation-capacity" } as const;
   const unavailable = { ok: false, code: "headless.unavailable" } as const;
@@ -154,24 +167,24 @@ export function composeDesktopUiControl({
       const proof = await freshContext(exact);
       if (!proof || now() >= proof.deadline) return unavailable;
       const snapshot = proof.context;
-      if (snapshot?.selection && !await authorizeIntent(exact.workspaceId, snapshot.selection)) return denied;
+      if (snapshot?.selection && !await authorizeIntent(exact.workspaceId, snapshot.selection, {target: exact, isCurrent: current})) return denied;
       if (!current() || now() >= proof.deadline) return denied;
       const value = { kind: "context", context: snapshot } as const;
       contextDeadlines.set(value, proof.deadline);
-      return ok(value);
+      return ok(value, {target: exact, isCurrent: current});
     }
     if (request.operation !== "window.present" || !canPresent) return unavailable;
     const queue = delivery(exact, current);
     if (!queue) return capacity;
     const known = queue.readSubmission(request.input);
     if (known?.status === "conflict") return { ok: false, code: "headless.idempotency-conflict" } as const;
-    if (known?.status === "duplicate") return ok({ kind: "command", receipt: known.receipt, duplicate: true });
-    if (!await authorizeIntent(exact.workspaceId, request.input.intent) || !current()) return denied;
+    if (known?.status === "duplicate") return ok({ kind: "command", receipt: known.receipt, duplicate: true }, {target: exact, isCurrent: current});
+    if (!await authorizeIntent(exact.workspaceId, request.input.intent, {target: exact, isCurrent: current}) || !current()) return denied;
     const result = queue.submit(request.input);
     if (result.status === "conflict") return { ok: false, code: "headless.idempotency-conflict" } as const;
     if (result.status === "busy") return capacity;
     if (result.status === "denied") return denied;
-    return ok({ kind: "command", receipt: result.receipt, duplicate: result.status === "duplicate" });
+    return ok({ kind: "command", receipt: result.receipt, duplicate: result.status === "duplicate" }, {target: exact, isCurrent: current});
   }
 
   function readDelivery(target: UiControlLeaseTarget) {
@@ -251,7 +264,8 @@ export function composeDesktopUiControl({
     const { workspaceId } = "target" in input ? input.target : input;
     const selection = request.operation === "window.present" ? request.input.intent :
       result.value.kind === "context" ? result.value.context?.selection : undefined;
-    return selection ? !!await authorizeIntent(workspaceId, selection) : canObserve(workspaceId);
+    const binding = publicationBindings.get(result);
+    return selection ? !!await authorizeIntent(workspaceId, selection, binding) : canObserve(workspaceId);
   }
 
   function close() {

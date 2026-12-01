@@ -7,6 +7,7 @@ import { isHeadlessHostIncarnationId } from "./headless-read-request";
 import {isWorkspaceId} from "../workspace";
 import {readHeadlessSavedContextReference, type HeadlessSavedContextReference} from "./headless-context-result-plan";
 import {isHeadlessModelRecordId, isHeadlessModelTimestamp} from "./headless-model-metadata";
+import {readHeadlessAssetWindowTarget, type HeadlessAssetWindowTarget} from "./headless-asset-window";
 import { isUiControlId, readUiControlLeaseTarget, type UiControlLeaseTarget } from "./ui-control-authority";
 
 export const UI_PRESENTATION_LIMITS = Object.freeze({
@@ -27,7 +28,29 @@ export type UiPresentationIntent = SystemPresentation
   | { readonly action: "show-context-artifact"; readonly reference: HeadlessSavedContextReference }
   | { readonly action: "show-context-task"; readonly taskId: string }
   | { readonly action: "show-context-query"; readonly taskId: string }
-  | { readonly action: "show-model"; readonly modelRecordId: string; readonly modelUpdatedAt: string };
+  | { readonly action: "show-model"; readonly modelRecordId: string; readonly modelUpdatedAt: string }
+  | { readonly action: "show-asset"; readonly assetTarget: HeadlessAssetWindowTarget };
+
+/** Private host callback identity. This is not a wire grant or a registered client. */
+export type UiPresentationLeaseBinding = {
+  readonly target: UiControlLeaseTarget;
+  readonly isCurrent: () => boolean;
+};
+
+export function captureUiPresentationLeaseBinding(raw: UiControlLeaseTarget,
+  isCurrent: () => boolean): UiPresentationLeaseBinding | undefined {
+  const target = readUiControlLeaseTarget(raw);
+  if (!target || typeof isCurrent !== "function") return;
+  const current = () => {
+    try {
+      const before = readUiControlLeaseTarget(raw);
+      if (!before || !sameUiControlLease(target, before) || isCurrent() !== true) return false;
+      const after = readUiControlLeaseTarget(raw);
+      return !!after && sameUiControlLease(target, after);
+    } catch {return false;}
+  };
+  return current() ? Object.freeze({target: Object.freeze(target), isCurrent: current}) : undefined;
+}
 
 export type UiModelPresentationIntent = Extract<UiPresentationIntent, {action: "show-model"}>;
 export function isUiModelPresentationIntent(intent: UiPresentationIntent): intent is UiModelPresentationIntent {
@@ -141,7 +164,7 @@ export function readUiPresentationPublication(raw: unknown) {
 }
 
 export type UiPresentationContext = {
-  readonly view: "system" | "component" | "run" | "artifact" | "validation" | "data-source" | "dataset-version" | "dataset-task" | "context-artifact" | "context-task" | "context-query" | "model" | "other";
+  readonly view: "system" | "component" | "run" | "artifact" | "validation" | "data-source" | "dataset-version" | "dataset-task" | "context-artifact" | "context-task" | "context-query" | "model" | "asset" | "other";
   readonly ready: boolean;
   readonly dirtyNavigationBlocked: boolean;
   readonly selection?: UiPresentationIntent;
@@ -160,6 +183,7 @@ const contextSelection = {
   "show-context-task": "context-task",
   "show-context-query": "context-query",
   "show-model": "model",
+  "show-asset": "asset",
 } as const;
 
 export function viewForUiPresentationIntent(intent: UiPresentationIntent): UiPresentationContext["view"] {
@@ -173,7 +197,7 @@ export function readUiPresentationContext(raw: unknown): UiPresentationContext |
     if (typeof ready !== "boolean" || typeof dirtyNavigationBlocked !== "boolean") return;
     if (view !== "system" && view !== "component" && view !== "run" && view !== "artifact" &&
         view !== "validation" && view !== "data-source" && view !== "dataset-version" && view !== "dataset-task" &&
-        view !== "context-artifact" && view !== "context-task" && view !== "context-query" && view !== "model" && view !== "other") return;
+        view !== "context-artifact" && view !== "context-task" && view !== "context-query" && view !== "model" && view !== "asset" && view !== "other") return;
     if (!("selection" in row)) return { view, ready, dirtyNavigationBlocked };
     const selection = readUiPresentationIntent(row.selection);
     if (!selection || !ready || contextSelection[selection.action] !== view) return;
@@ -203,10 +227,13 @@ export function sameUiControlLease(left: UiControlLeaseTarget, right: UiControlL
 export function readUiPresentationIntent(raw: unknown): UiPresentationIntent | undefined {
   try {
     const row = readStrictPassiveRecord(raw, ["action", "systemId", "revisionId", "instanceId", "runId", "artifactId",
-      "taskId", "fileId", "taskRevision", "datasetId", "versionId", "versionDigest", "reference", "modelRecordId", "modelUpdatedAt"]);
+      "taskId", "fileId", "taskRevision", "datasetId", "versionId", "versionDigest", "reference", "modelRecordId", "modelUpdatedAt", "assetTarget"]);
     const { action, systemId, revisionId, instanceId, runId, artifactId } = row;
     const keys = Object.keys(row).length;
     switch (action) {
+      case "show-asset":
+        if (keys === 2) return {action, assetTarget: readHeadlessAssetWindowTarget(row.assetTarget)};
+        break;
       case "show-model":
         if (keys === 3 && isHeadlessModelRecordId(row.modelRecordId) && isHeadlessModelTimestamp(row.modelUpdatedAt))
           return {action, modelRecordId: row.modelRecordId, modelUpdatedAt: row.modelUpdatedAt};

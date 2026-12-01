@@ -1,5 +1,21 @@
 # Headless System Builder threat model
 
+## Asset presentation lease identity
+
+The closed Asset presentation intent names only an exact saved definition,
+draft revision or plan timestamp. It grants no edit, installation, validation
+write, publication or code execution. Private resolver callbacks capture the
+original full window lease and its synchronous current predicate. Submission,
+interactive pull/context and publication retain the original principal and
+read permissions and reject identity drift or revocation across awaits. The
+binding is internal, never an external registration or synthetic approval.
+
+Queue deliveries detach nested targets and references so an interactive reader
+cannot rewrite the stored command or change duplicate detection. A generic
+summary cannot establish native Asset readiness. Production hosts and renderers
+refuse Asset delivery until the separate native owner is connected. Actual
+native staging, source separation and real-host qualification remain pending.
+
 ## Interactive saved customization contents
 
 Disposition: `security-relevant`. Saved source, semantic patches and defaults

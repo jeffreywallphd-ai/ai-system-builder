@@ -8,18 +8,79 @@ import type { IpcMainHandlePort } from "../../../../../modules/adapters/transpor
 import { openLocalSqliteDatabase, resolveLocalSqliteDatabasePolicy } from "../../../../../modules/adapters/persistence/sqlite";
 import { createStructuredOrganizationRepositories } from "../../../../../modules/adapters/persistence/organization";
 import { createLocalWorkspaceRepository } from "../../../../../modules/adapters/persistence/workspace";
-import { DESKTOP_UI_CONTROL_CHANNELS, UI_CONTROL_VERSION, isHeadlessHostIncarnationId, readUiControlObservation } from "../../../../../modules/contracts/headless";
+import { DESKTOP_UI_CONTROL_CHANNELS, UI_CONTROL_VERSION, isHeadlessHostIncarnationId, readUiControlObservation,
+  type UiControlLeaseTarget, type UiPresentationLeaseBinding } from "../../../../../modules/contracts/headless";
 import { createOrganizationId } from "../../../../../modules/contracts/organization";
 import { createWorkspaceId } from "../../../../../modules/contracts/workspace";
 import { composeDesktopUiControl, type DesktopUiControlOwner } from "../../../../../modules/hosts/desktop/composition/composeDesktopUiControl";
 import { createUiControlAuthority } from "../../../../../modules/application/services/ui-control/ui-control-authority.service";
 import { registerDesktopUiControlIpc } from "../desktopUiControlIpc";
+import {createUiControlDelivery} from "../../../../../modules/application/services/ui-control/ui-control-delivery.service";
 
 const id = "e38b2781-e605-4de3-83e1-000000000001";
 const hostIncarnationId = (() => {
   assert.ok(isHeadlessHostIncarnationId(id));
   return id;
 })();
+
+for (const lane of ["pull", "context"] as const) test(`Desktop Asset ${lane} binds the authenticated document and denies retirement during resolution`, async () => {
+  const handlers = new Map<string, (event: unknown, input: unknown) => Promise<unknown>>();
+  const ipcMain: IpcMainHandlePort = {handle(channel, listener) {handlers.set(channel, (event, raw) => listener(event, raw as never));}};
+  const identity = {organizationId: createOrganizationId("asset-ipc-org"), principalId: "asset-ipc-reader",
+    principalDisplayName: "Synthetic", createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z"};
+  const workspaceId = createWorkspaceId("asset-ipc-workspace"), window = {}, frame = {}, event = {};
+  const authority = createUiControlAuthority({hostIncarnationId, now: () => 1, issueId: randomUUID, authorize: async () => true});
+  let registered: unknown, interactive: Parameters<typeof authority.registerWindow>[1] | undefined;
+  let queue: ReturnType<typeof createUiControlDelivery> | undefined, visible = true, wait = false, published = 0;
+  let entered!: () => void, finish!: () => void;
+  const waiting = new Promise<void>(resolve => {entered = resolve;}), held = new Promise<void>(resolve => {finish = resolve;});
+  const bindings: UiPresentationLeaseBinding[] = [];
+  const owner: DesktopUiControlOwner = {hostIncarnationId, identity,
+    authority: {...authority, registerWindow(raw, token) {registered = raw; interactive = token; return authority.registerWindow(raw, token);}},
+    canObserve: async () => true, execute: async () => ({ok: false, code: "headless.forbidden"}),
+    canPublish: () => false, authorizePublication: async () => false,
+    readDelivery: () => queue, closeDelivery() {queue?.close();}, close: () => authority.close(),
+    async authorizeIntent(workspace, intent, binding) {
+      assert.equal(workspace, workspaceId); assert.equal(intent.action, "show-asset"); assert.ok(binding); assert.ok(binding.isCurrent());
+      bindings.push(binding); if (wait) {entered(); await held;}
+      return {title: "Studio", summary: "Saved revision 2"};
+    },
+    contextChallenge: () => id,
+    publishContext() {published++; return true;},
+  };
+  const lifecycle = registerDesktopUiControlIpc({ipcMain, getOwner: () => owner,
+    resolve: actual => actual === event && visible ? {window, frame, isCurrent: () => visible} : undefined});
+  try {
+    assert.deepEqual(await handlers.get(DESKTOP_UI_CONTROL_CHANNELS.observe)!(event, workspaceId), {status: "ready"});
+    assert.ok(registered && interactive);
+    const agent = {...identity, registeredClientId: randomUUID(), agentSessionId: randomUUID(), isCurrent: () => true};
+    const request = await authority.request({version: UI_CONTROL_VERSION, target: registered, taskId: randomUUID(), requestKey: randomUUID()}, agent);
+    assert.equal(request.status, "ok"); if (request.status !== "ok") assert.fail("Missing request.");
+    const accepted = await handlers.get(DESKTOP_UI_CONTROL_CHANNELS.accept)!(event, request.value.target) as {target: UiControlLeaseTarget};
+    assert.ok(accepted?.target);
+    const target = accepted.target;
+    assert.ok(await handlers.get(DESKTOP_UI_CONTROL_CHANNELS.ready)!(event, target));
+    const intent = {action: "show-asset", assetTarget: {kind: "studio-draft", draftId: "studio.report", expectedRevision: 2}} as const;
+    queue = createUiControlDelivery({target, now: () => 1, isCurrent: () => !!interactive && !!authority.readInteractiveLease(target, interactive, true)});
+    assert.equal(queue.submit({target, commandId: randomUUID(), intent}).status, "accepted");
+    const pull = handlers.get(DESKTOP_UI_CONTROL_CHANNELS.pull)!;
+    const publish = handlers.get(DESKTOP_UI_CONTROL_CHANNELS.context)!;
+    const pullInput = {target, sequence: 1}, contextInput = {target, challenge: id,
+      context: {view: "asset", ready: true, dirtyNavigationBlocked: false, selection: intent}};
+    const first = await pull(event, pullInput) as {status?: string}; assert.equal(first.status, "command");
+    assert.equal(await publish(event, contextInput), true); assert.equal(published, 1);
+    assert.equal(await pull({}, pullInput).then(value => (value as {status?: string}).status), "unavailable");
+    assert.equal(await publish({}, contextInput), false);
+    for (const binding of bindings) {assert.deepEqual(binding.target, target); assert.ok(binding.isCurrent());}
+    const count = bindings.length; wait = true;
+    const pending = lane === "pull" ? pull(event, pullInput) : publish(event, contextInput);
+    await waiting; visible = false; lifecycle.retire(window); finish();
+    const late = await pending;
+    if (lane === "pull") assert.deepEqual(late, {status: "unavailable"}); else assert.equal(late, false);
+    assert.equal(bindings.length, count + 1); assert.equal(bindings[bindings.length - 1]!.isCurrent(), false);
+    assert.equal(published, 1, "Late metadata cannot publish context after retirement.");
+  } finally {finish(); queue?.close(); authority.close();}
+});
 
 test("only the exact current interactive sender can register a workspace, and a held read cannot restore it after retirement", async () => {
   const handlers = new Map<string, (event: unknown, input: unknown) => Promise<unknown>>();

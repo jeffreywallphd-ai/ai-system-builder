@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createUiControlAuthority, type UiControlAgent } from "../../../application/services/ui-control/ui-control-authority.service";
 import {
   UI_CONTROL_VERSION, isUiControlId, readUiControlAttempt, readUiControlLeaseTarget, readUiControlRevoke, sameUiControlLease,
-  readUiPresentationAcknowledgment, readUiPresentationDetail, readUiPresentationPublication, readUiPresentationPull,
+  readUiPresentationAcknowledgment, readUiPresentationDetail, readUiPresentationPublication, readUiPresentationPull, captureUiPresentationLeaseBinding,
   type HeadlessHostIncarnationId, type HeadlessWindowRequest, type HeadlessWindowResult, type HeadlessWindowValue,
   type UiControlLease, type UiControlLeaseTarget, type UiControlObservation, type UiControlTimedGrant, type UiPresentationIntent,
 } from "../../../contracts/headless";
@@ -36,7 +36,7 @@ export function composeManagedBrowserConsent(options: {
   readonly authorizeObservation?: (principal: Principal, workspaceId: WorkspaceId) => Promise<boolean>;
   readonly planApprovals?: ReturnType<typeof composeManagedHeadlessPlanApprovals>;
   readonly resolvePresentation?: (principal: Principal, workspaceId: WorkspaceId, intent: UiPresentationIntent,
-    mode: {readonly passive: boolean}) => Promise<unknown>;
+    mode: {readonly passive: boolean; readonly target: UiControlLeaseTarget; readonly isCurrent: () => boolean}) => Promise<unknown>;
   readonly now?: () => number;
 }) {
   const {hostIncarnationId, authorize, now = () => performance.now()} = options;
@@ -68,9 +68,14 @@ export function composeManagedBrowserConsent(options: {
     }
   }
 
-  async function detail(principal: Principal, target: UiControlLeaseTarget, intent: UiPresentationIntent, passive = false) {
+  async function detail(principal: Principal, target: UiControlLeaseTarget, intent: UiPresentationIntent,
+    isCurrent: () => boolean, passive = false) {
     try {
-      return readUiPresentationDetail(await options.resolvePresentation?.(principal, target.workspaceId, intent, {passive}));
+      const binding = captureUiPresentationLeaseBinding(target, () => open && isCurrent());
+      if (!binding || binding.target.hostIncarnationId !== hostIncarnationId) return;
+      const value = readUiPresentationDetail(await options.resolvePresentation?.(principal, binding.target.workspaceId, intent,
+        {passive, target: binding.target, isCurrent: binding.isCurrent}));
+      return binding.isCurrent() ? value : undefined;
     } catch { return undefined; }
   }
 
@@ -172,7 +177,7 @@ export function composeManagedBrowserConsent(options: {
       if (!input) return;
       const live = await browserLease(document, input.target, requestIsCurrent, true);
       if (!live) return;
-      const result = await presentation.pull(input, live, intent => detail(document.identity, input.target, intent, true));
+      const result = await presentation.pull(input, live, intent => detail(document.identity, input.target, intent, live, true));
       return {result, canPublish: () => live() && presentation.canPublishPull(input.target, result)};
     },
     async acknowledgePresentation(document: AuthenticatedDocument, raw: unknown, requestIsCurrent: () => boolean) {
@@ -193,7 +198,9 @@ export function composeManagedBrowserConsent(options: {
       const input = readUiPresentationPublication(raw);
       if (!input) return;
       const live = await browserLease(document, input.target, requestIsCurrent, false);
-      if (live) return {result: presentation.publishContext(input, live), canPublish: live};
+      if (!live) return;
+      if (input.context.selection?.action === "show-asset" && !await detail(document.identity, input.target, input.context.selection, live)) return;
+      if (live()) return {result: presentation.publishContext(input, live), canPublish: live};
     },
     async execute(request: HeadlessWindowRequest, identity: AgentRegistration, requestIsCurrent: () => boolean): Promise<HeadlessWindowResult> {
       const input = request.input;
@@ -241,7 +248,7 @@ export function composeManagedBrowserConsent(options: {
           if (!options.resolvePresentation) return unavailable;
           const exact = request.input.target;
           const result = await presentation.submit(request.input, () => exactAgentLease(exact, agent), current,
-            async intent => !!await detail(agent, exact, intent));
+            async intent => !!await detail(agent, exact, intent, () => current() && exactAgentLease(exact, agent)));
           if (!current() || !exactAgentLease(exact, agent) || result.status === "denied") return denied;
           if (result.status === "conflict") return {ok:false, code:"headless.idempotency-conflict"};
           if (result.status === "busy") return busy;
@@ -252,7 +259,7 @@ export function composeManagedBrowserConsent(options: {
           const live = () => current() && exactAgentLease(exact, agent);
           const context = await presentation.readFreshContext(exact, live);
           if (!context || !live()) return unavailable;
-          if (context.snapshot.selection && !await detail(agent, exact, context.snapshot.selection)) return denied;
+          if (context.snapshot.selection && !await detail(agent, exact, context.snapshot.selection, live)) return denied;
           if (!live() || now() >= context.deadline) return unavailable;
           const projection = {kind:"context", context:context.snapshot} as const;
           contextDeadlines.set(projection, context.deadline);

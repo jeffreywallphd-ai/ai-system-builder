@@ -107,6 +107,7 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
       const queue = createPresentationQueue({
         target, now: () => performance.now(), isCurrent: current,
         async prepare(intent) {
+          if (intent.action === "show-asset") return;
           const detail = prepared;
           return () => {
             if (!detail || draft.current?.().status === "dirty") return false;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readUiControlLeaseTarget, UI_PRESENTATION_LIMITS, type UiPresentationSubmission } from "../../../../contracts/headless";
 import { createUiControlDelivery } from "../ui-control-delivery.service";
+import {normalizeAssetId} from "../../../../contracts/asset";
 
 const id = (index: number) => `e38b2781-e605-4de3-83e1-${String(index).padStart(12, "0")}`;
 const target = readUiControlLeaseTarget({
@@ -11,6 +12,31 @@ const target = readUiControlLeaseTarget({
 const command = (index: number): UiPresentationSubmission => ({
   target, commandId: id(10 + index),
   intent: { action: "open-system", systemId: "example", revisionId: `revision.${index}` },
+});
+
+test("nested Asset and Context intents cannot mutate the queue through a delivery or peek", () => {
+  const intents: UiPresentationSubmission["intent"][] = [
+    {action: "show-asset", assetTarget: {kind: "catalog", definitionRef: {kind: "asset-definition-version", id: normalizeAssetId("asset.report"), version: "1.0.0"}}},
+    {action: "show-context-artifact", reference: {workspaceId: target.workspaceId,
+      contextId: id(30), taskId: id(31), kind: "rag-database", artifactDigest: `sha256:${"a".repeat(64)}`}},
+  ];
+  for (const intent of intents) {
+    const saved = structuredClone(intent), delivery = createUiControlDelivery({target, now: () => 1, isCurrent: () => true});
+    const submission = {...command(1), intent};
+    assert.equal(delivery.submit(submission).status, "accepted");
+    for (const mark of [false, true]) {
+      const result = delivery.next(target, 1, mark); assert.equal(result.status, "delivered");
+      if (result.status !== "delivered") assert.fail("Missing exact command.");
+      if (result.command.intent.action === "show-asset" && "definitionRef" in result.command.intent.assetTarget)
+        Object.assign(result.command.intent.assetTarget.definitionRef, {version: "9.0.0"});
+      else if (result.command.intent.action === "show-context-artifact")
+        Object.assign(result.command.intent.reference, {artifactDigest: `sha256:${"b".repeat(64)}`});
+      const next = delivery.next(target, 1, false); assert.equal(next.status, "delivered");
+      if (next.status === "delivered") assert.deepEqual(next.command.intent, saved);
+      assert.equal(delivery.readSubmission({...submission, intent: saved})?.status, "duplicate");
+    }
+    assert.equal(delivery.acknowledge(target, 1, submission.commandId, "applied")?.status, "applied");
+  }
 });
 
 test("places each exact ID once, serializes delivery and preserves original terminal outcomes", () => {

@@ -28,6 +28,48 @@ const agent = {purpose: "agent" as const, organizationId, principalId, registere
   isCurrent: () => true, agentSessionId: randomUUID()};
 const active = () => true;
 
+test("Managed Asset resolver receives exact lease identity on submit, browser pull and context, and denies late revocation", async () => {
+  const intent = {action: "show-asset", assetTarget: {kind: "derived-draft", customizationId: "customization.report", expectedRevision: 3}} as const;
+  const seen: {target: unknown; passive: boolean; current: () => boolean}[] = [];
+  let revoke: (() => Promise<unknown>) | undefined;
+  const service = composeManagedBrowserConsent({hostIncarnationId, authorize: async () => true,
+    async resolvePresentation(principal, workspace, actualIntent, mode) {
+      assert.equal(principal.organizationId, organizationId); assert.equal(principal.principalId, principalId);
+      assert.equal(workspace, workspaceId); assert.deepEqual(actualIntent, intent);
+      assert.ok(mode.isCurrent()); seen.push({target: mode.target, passive: mode.passive, current: mode.isCurrent});
+      await revoke?.();
+      return {title: "Studio", summary: "Saved customization revision 3"};
+    }});
+  try {
+    const registered = await service.register(browser, workspaceId, active); assert.ok(registered?.target);
+    const window = registered.target, document = {target: window, proof: registered.proof, identity: browser};
+    const requested = await service.execute({version: UI_CONTROL_VERSION, operation: "window.request", input: {
+      target: window, taskId: randomUUID(), requestKey: randomUUID()}}, agent, active);
+    assert.ok(requested.ok && requested.value.kind === "request");
+    const accepted = await service.consent(document, requested.value.request.target, "accept", active); assert.ok(accepted);
+    const target = accepted.target; assert.ok(await service.consent(document, target, "ready", active));
+    const present = {version: UI_CONTROL_VERSION, operation: "window.present", input: {target, intent, commandId: randomUUID()}} as const;
+    const queued = await service.execute(present, agent, active); assert.ok(queued.ok);
+    assert.ok((await service.pullPresentation(document, {target, sequence: 1}, active))?.canPublish());
+    const read = {version: UI_CONTROL_VERSION, operation: "window.context", input: {target}} as const;
+    const pending = service.execute(read, agent, active);
+    const challenge = await service.readContextChallenge(document, target, active); assert.ok(challenge?.result);
+    assert.equal((await service.publishContext(document, {target, challenge: challenge.result,
+      context: {view: "asset", ready: true, dirtyNavigationBlocked: false, selection: intent}}, active))?.result, true);
+    const context = await pending; assert.ok(context.ok && context.value.kind === "context");
+    assert.deepEqual(seen.map(row => row.passive), [false, true, false, false]);
+    for (const row of seen) assert.deepEqual(row.target, target);
+    revoke = async () => service.revoke(document, target, active);
+    assert.deepEqual(await service.execute({...present, input: {...present.input, commandId: randomUUID()}}, agent, active),
+      {ok: false, code: "headless.forbidden"});
+    assert.equal(seen[seen.length - 1]?.current(), false);
+    assert.equal(service.canPublish(present, queued, agent), false);
+    const count = seen.length;
+    assert.equal(await service.pullPresentation(document, {target, sequence: 1}, active), undefined);
+    assert.equal(seen.length, count);
+  } finally {service.close();}
+});
+
 test("Managed Root composes exact recorded Model display with fresh ModelRead and separate browser consent", {timeout: 30_000}, async t => {
   const parent = await realpath(tmpdir()), folder = await realpath(await mkdtemp(path.join(parent, "model-window-root-")));
   const documents = createInMemoryStructuredDocumentStore(), partition = documents.forOrganization(organizationId);

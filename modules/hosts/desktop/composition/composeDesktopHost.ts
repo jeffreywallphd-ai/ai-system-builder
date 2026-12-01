@@ -2423,6 +2423,9 @@ export function composeDesktopHost(
               audit: headlessAudit,
               isOpen: () => !headlessReadAdmissionClosed,
               async canPresent(workspaceId, intent, stillAllowed) {
+                // Native Asset delivery is enabled only with its dedicated
+                // saved-view owner; a system or summary fallback cannot qualify it.
+                if (intent.action === "show-asset") return;
                 if (isUiModelPresentationIntent(intent)) {
                   return composeHeadlessModelPresentation({documents: platformDocuments!,
                     rootDirectory: registerOptions.storageRootDirectory, hostIncarnationId})(intent,

@@ -1,5 +1,5 @@
 import {
-  readUiPresentationContext, readUiPresentationSubmission, sameUiControlLease, UI_PRESENTATION_LIMITS,
+  readUiPresentationContext, readUiPresentationIntent, readUiPresentationSubmission, sameUiControlLease, UI_PRESENTATION_LIMITS,
   type UiControlLeaseTarget, type UiPresentationDelivery, type UiPresentationOutcome,
   type UiPresentationContext, type UiPresentationReceipt, type UiPresentationSubmission,
 } from "../../../contracts/headless";
@@ -116,7 +116,8 @@ export function createUiControlDelivery(options: {
         entry.status = "delivered";
         audit(entry, "delivered");
       }
-      const command: UiPresentationDelivery = { ...entry.command, target: { ...target }, intent: { ...entry.command.intent }, sequence, remainingMs };
+      const command: UiPresentationDelivery = { ...entry.command, target: { ...target },
+        intent: readUiPresentationIntent(entry.command.intent)!, sequence, remainingMs };
       return { status: "delivered", command } as const;
     },
     acknowledge(exact: UiControlLeaseTarget, sequence: number, commandId: string, status: UiPresentationOutcome) {

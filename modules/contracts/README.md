@@ -1,5 +1,15 @@
 # Contracts
 
+Asset window presentation has one closed `show-asset` intent. Its `assetTarget`
+uses the existing seven saved-target variants and exact revision/version fields.
+The `asset` context carries identifiers only. Private host callbacks receive a
+detached complete lease and a synchronous current predicate; these are neither
+wire credentials nor a registered agent. Queue reads detach nested intent data.
+The protocol does not establish native readiness. Until the dedicated native
+Asset delivery owner is wired, production hosts and summary renderers refuse it.
+The advertised lease actions and external MCP schema retain their existing
+capabilities until native Asset activation is ready.
+
 Approved saved-step execution has a fixed 75-second response budget and a
 90-second client ceiling. The existing worker startup can take 60 seconds.
 These constants affect response waiting only; they change no request fields,

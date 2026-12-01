@@ -153,7 +153,8 @@ export function registerDesktopUiControlIpc(dependencies: {
     if (!pulled || pulled.status === "empty") return { status: "empty" };
     if (pulled.status === "terminal") return pulled;
     if (pulled.status !== "delivered") return { status: "unavailable" };
-    const detail = await owned.main.authorizeIntent(input.target.workspaceId, pulled.command.intent);
+    const detail = await owned.main.authorizeIntent(input.target.workspaceId, pulled.command.intent,
+      {target: input.target, isCurrent: () => activeLease(event, input.target) === owned});
     if (activeLease(event, input.target) !== owned) return { status: "unavailable" };
     if (!detail) {
       const denied = queue?.rejectUndeliverable(input.target, input.sequence, pulled.command.commandId);
@@ -177,7 +178,8 @@ export function registerDesktopUiControlIpc(dependencies: {
     if (!input || !owned || owned.main.contextChallenge(input.target) !== input.challenge) return false;
     const selected = input.context.selection;
     const allowed = selected
-      ? await owned.main.authorizeIntent(input.target.workspaceId, selected)
+      ? await owned.main.authorizeIntent(input.target.workspaceId, selected,
+        {target: input.target, isCurrent: () => activeLease(event, input.target) === owned})
       : await owned.main.canObserve(input.target.workspaceId);
     if (!allowed || activeLease(event, input.target) !== owned) return false;
     return owned.main.publishContext(input.target, owned.token, input.context, input.challenge);

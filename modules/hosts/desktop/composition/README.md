@@ -1,5 +1,12 @@
 # Desktop host composition
 
+Window presentation passes the original exact lease/current predicate into
+metadata resolution at agent submission, interactive pull/context and final
+publication. Asset intent resolution requires this binding; a workspace alone
+is insufficient. The publication witness is private, result-bound and retains
+the original agent lifetime. The new closed Asset intent stays unavailable
+until native saved-view staging is connected; no summary banner grants readiness.
+
 ## Installed-only startup authority
 
 The shared lifecycle wrapper forwards the exact original startup admission to
