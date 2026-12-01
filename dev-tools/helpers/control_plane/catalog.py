@@ -415,6 +415,27 @@ MANAGED_WORKFLOW_TRANSPORT_SCOPE = MANAGED_WORKFLOW_TRANSPORT_REQUIRED + (
     "modules/adapters/transport/headless-mcp/README.md", "modules/hosts/server/composition/README.md",
     "modules/adapters/transport/api-express/README.md", "docs/security/headless-system-builder-threat-model.md",
     "docs/operations/headless-text-generation-feature.json", "docs/diagnostics/ai-development-control-plane.md")
+ASSET_WINDOW_PREPARATION_CODE = (
+    "modules/contracts/headless/headless-asset-window.ts", "modules/hosts/shared/composition/headlessAssetWindow.ts",
+)
+ASSET_WINDOW_PREPARATION_TESTS = (
+    "modules/contracts/headless/tests/headless-asset-window.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts",
+    "modules/contracts/headless/tests/headless-asset-metadata.unit.test.ts",
+    "modules/contracts/headless/tests/headless-asset-plan-inputs.unit.test.ts",
+    "modules/contracts/headless/tests/headless-asset-composition-preview.unit.test.ts",
+)
+ASSET_WINDOW_PREPARATION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_asset_window.py"
+ASSET_WINDOW_PREPARATION_SCOPE = ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS[:2] + (
+    "modules/contracts/headless/index.ts",
+    "modules/hosts/shared/README.md", "docs/security/headless-system-builder-threat-model.md",
+    "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
+    ASSET_WINDOW_PREPARATION_CONTROLLER,
+)
+ASSET_WINDOW_PREPARATION_REQUIRED = ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS + (
+    "modules/contracts/headless/index.ts",
+    ASSET_WINDOW_PREPARATION_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
 MODEL_PRESENTATION_REQUIRED = (
     "modules/hosts/shared/composition/headlessModelPresentation.ts",
     "modules/hosts/shared/composition/tests/headless-model-presentation.unit.test.ts",
@@ -3715,6 +3736,17 @@ PUBLISHED_FORM_CHECKS = {
         "automatic_required_files": MANAGED_WORKFLOW_TRANSPORT_REQUIRED,
         "sources": MANAGED_WORKFLOW_TRANSPORT_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_WORKFLOW_TRANSPORT_TESTS,
+    },
+    "headless-asset-window-preparation-unit": {
+        "automatic_sources": ASSET_WINDOW_PREPARATION_CODE + ASSET_WINDOW_PREPARATION_TESTS[:2],
+        "automatic_required_files": ASSET_WINDOW_PREPARATION_REQUIRED, "sources": ASSET_WINDOW_PREPARATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_WINDOW_PREPARATION_TESTS,
+    },
+    "headless-asset-window-preparation-types": {
+        "companion_to": "headless-asset-window-preparation-unit", "sources": ASSET_WINDOW_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + ASSET_WINDOW_PREPARATION_TESTS[:2],
     },
     "headless-model-record-presentation-unit": {
         "automatic_sources": MODEL_PRESENTATION_REQUIRED,
@@ -7687,6 +7719,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_model_presentation.", "-k", "test_control_plane_focused."]
+    if (paths and set(paths) <= set(ASSET_WINDOW_PREPARATION_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WINDOW_PREPARATION_CONTROLLER} <= set(paths)
+            and "focused-tests" not in explicit_required
+            and "headless-asset-window-preparation-unit" in selected_ids
+            and _automatic_files_available(root, {"automatic_required_files": ASSET_WINDOW_PREPARATION_REQUIRED})):
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                "-k", "test_control_plane_asset_window.", "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(MODEL_WINDOW_JOURNEY_SCOPE)
             and ("dev-tools/helpers/control_plane/catalog.py" in paths or MODEL_WINDOW_JOURNEY_CONTROLLER in paths)
             and "focused-tests" not in explicit_required

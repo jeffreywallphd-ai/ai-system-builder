@@ -4496,3 +4496,12 @@ before narrowing controller checks. Unknown, partial, missing-support or
 explicit generic impact retains conservative fallback. These checks run no
 model, provider, physical training, installer or full Headless system suite.
 A task pass does not qualify later actual-app/reveal work or the parent.
+
+
+The private `headless-asset-window-preparation-unit` profile runs complete
+contract/preparation files and related original Asset metadata, plan-input and
+preview cases. Its companion checks strict production and test types. Narrowing
+requires every fixed support file; unknown, missing, partial or explicit generic
+impact retains fallback. The controller checks exact routing and denial paths.
+These tests open no app, editor, provider or model. They qualify only passive
+preparation; actual window readiness, host wiring and parent closure stay pending.

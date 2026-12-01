@@ -1,5 +1,20 @@
 # Headless System Builder threat model
 
+## Private exact Asset view preparation
+
+Disposition: `security-relevant`. The internal Asset window helper accepts
+seven closed saved targets, not navigation strings, source, code or permission
+grants. Capture the original scoped read broker and host/client/actor/workspace
+identity before waits. Check current permission before the read and before
+returning a view. Detach replies before post-read policy waits; validate them
+with the existing bounded metadata codecs and exact saved version. User Library
+views require an original linked or copied source. Refuse active values, foreign
+or stale replies and unsupported data. No writer, legacy conversion, artifact
+reader or executable owner is available. This preparation does not display a
+screen or acknowledge UI readiness. The later UI integration must preserve the
+separate revocable lease, original command bounds and synchronous visible-effect
+fence; a summary panel alone cannot prove that an exact Asset screen opened.
+
 ## Private original-command draft saves
 
 Disposition: `security-relevant`. Protect original draft/base metadata, private
