@@ -101,6 +101,24 @@ class SavedCustomizationTransportRoutingTests(unittest.TestCase):
         self.assertEqual(routing["timeout"], 120)
         self.assertEqual(catalog.PUBLISHED_FORM_CHECKS["saved-customization-transport-routing"]["automatic_sources"], ())
 
+    def test_saved_view_edits_select_the_whole_original_sender_denial_file(self):
+        guard = "modules/adapters/transport/ipc-electron/tests/guarded-ipc-main-handle-port.unit.test.ts"
+        self.assertEqual(catalog.SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS[-1], guard)
+        self.assertIn(guard, catalog.SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED)
+        for source in (catalog.SAVED_CUSTOMIZATION_TRANSPORT_CODE[0], guard):
+            selected = self.select([source])
+            self.assertEqual(selected["saved-customization-transport-unit"]["argv"][-len(catalog.SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS):],
+                             list(catalog.SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS))
+        check = self.select([], ("asset-routing-compatibility-unit",))["asset-routing-compatibility-unit"]
+        self.assertEqual(check["argv"], [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+            "-p", "test_control_plane*.py", "-k", "test_control_plane_asset_window.",
+            "-k", "test_control_plane_derived_asset_authorship.", "-k", "test_control_plane_saved_customization_view.",
+            "-k", "test_control_plane_saved_customization_transport."])
+        self.assertEqual(check["timeout"], 120)
+        definition = catalog.PUBLISHED_FORM_CHECKS["asset-routing-compatibility-unit"]
+        self.assertEqual(definition["automatic_sources"], ())
+        self.assertEqual(definition["automatic_coverage_sources"], ())
+
 
 if __name__ == "__main__":
     unittest.main()

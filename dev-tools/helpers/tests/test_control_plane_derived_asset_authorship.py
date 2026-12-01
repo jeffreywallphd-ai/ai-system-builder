@@ -32,8 +32,38 @@ class DerivedAuthorshipRoutingTests(unittest.TestCase):
                 self.assertIn(name, rows, path)
                 self.assertEqual(catalog.PUBLISHED_FORM_CHECKS[name]['sources'], catalog.DERIVED_AUTHORSHIP_COVERAGE)
             if path not in catalog.DERIVED_AUTHORSHIP_COVERAGE:
-                self.assertIn('focused-tests', rows, path)
+                if path in ('modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts',
+                            'modules/application/use-cases/asset-authoring/tests/asset-derived-customization-workflow.unit.test.ts'):
+                    # The newer complete read-view profile now owns this
+                    # producer and executes its original lifecycle/auth files.
+                    self.assertIn(path, catalog.PUBLISHED_FORM_CHECKS['saved-customization-view-unit']['sources'])
+                    self.assertEqual(rows['saved-customization-view-unit']['argv'][-len(catalog.SAVED_CUSTOMIZATION_VIEW_TESTS):],
+                                     list(catalog.SAVED_CUSTOMIZATION_VIEW_TESTS))
+                    for source in catalog.SAVED_CUSTOMIZATION_VIEW_TESTS:
+                        self.assertIn(source, rows['saved-customization-view-types']['argv'])
+                    self.assertIn('--strict', rows['saved-customization-view-types']['argv'])
+                    self.assertIn('--noEmit', rows['saved-customization-view-types']['argv'])
+                    self.assertNotIn('focused-tests', rows)
+                else:
+                    self.assertIn('focused-tests', rows, path)
             self.assertNotIn('test_control_plane_derived_asset_authorship.', rows.get('control-plane', {}).get('argv', []))
+
+    def test_new_complete_owner_keeps_explicit_and_missing_support_fallback(self):
+        path = 'modules/application/use-cases/asset-authoring/asset-derived-customization-workflow.use-case.ts'
+        rows = self.selected([path], ('architecture', 'focused-tests'))
+        self.assertEqual(rows['focused-tests']['argv'],
+                         [sys.executable, '-B', 'dev-tools/helpers/run_focused_checks.py'])
+        whole = self.selected([path], ('architecture', 'control-plane'))['control-plane']
+        self.assertEqual(whole['argv'], [sys.executable, '-B', 'dev-tools/helpers/run_control_plane_tests.py'])
+        self.assertEqual(whole['timeout'], 1500)
+        original = catalog._automatic_files_available
+        for missing in catalog.SAVED_CUSTOMIZATION_VIEW_REQUIRED:
+            with patch.object(catalog, '_automatic_files_available', side_effect=lambda root, check:
+                    False if missing in check.get('automatic_required_files', ()) else original(root, check)):
+                rows = self.selected([path])
+            self.assertNotIn('saved-customization-view-unit', rows, missing)
+            self.assertEqual(rows['focused-tests']['argv'],
+                             [sys.executable, '-B', 'dev-tools/helpers/run_focused_checks.py'], missing)
 
     def test_explicit_generic_unknown_and_missing_each_support_keep_full_fallback(self):
         full = list(catalog.DERIVED_AUTHORSHIP_SCOPE)

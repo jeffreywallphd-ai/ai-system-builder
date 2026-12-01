@@ -29,7 +29,15 @@ class AssetWindowPreparationRoutingTests(unittest.TestCase):
         checks = self.select(catalog.ASSET_WINDOW_PREPARATION_SCOPE)
         self.assertIn("test_control_plane_asset_window.", checks["control-plane"]["argv"])
         self.assertIn("test_control_plane_focused.", checks["control-plane"]["argv"])
-        self.assertNotIn("focused-tests", checks)
+        # The complete scope includes the shared family barrel. Its other
+        # consumers still need generic discovery beside the private checks.
+        self.assertEqual(checks["focused-tests"]["argv"],
+                         [sys.executable, "-B", "dev-tools/helpers/run_focused_checks.py"])
+        private_scope = [path for path in catalog.ASSET_WINDOW_PREPARATION_SCOPE
+                         if path != "modules/contracts/headless/index.ts"]
+        private = self.select(private_scope)
+        self.assertIn("test_control_plane_asset_window.", private["control-plane"]["argv"])
+        self.assertNotIn("focused-tests", private)
         for paths, required in [([*catalog.ASSET_WINDOW_PREPARATION_SCOPE, "modules/hosts/shared/composition/unknown.ts"], ("architecture",)),
                                 (catalog.ASSET_WINDOW_PREPARATION_SCOPE, ("focused-tests",))]:
             checks = self.select(paths, required)
@@ -71,7 +79,8 @@ class AssetWindowPreparationRoutingTests(unittest.TestCase):
                      "headless-asset-window-preparation-types", "headless-asset-public-reads-unit"):
             self.assertIn(name, checks)
         self.assertIn("test_control_plane_asset_window.", checks["control-plane"]["argv"])
-        self.assertNotIn("focused-tests", checks)
+        self.assertEqual(checks["focused-tests"]["argv"],
+                         [sys.executable, "-B", "dev-tools/helpers/run_focused_checks.py"])
 
 
 if __name__ == "__main__":

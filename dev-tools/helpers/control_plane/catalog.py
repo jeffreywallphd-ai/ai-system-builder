@@ -555,6 +555,7 @@ SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS = (
     'modules/contracts/tests/asset-authoring-transport-parity.unit.test.ts',
     'modules/contracts/ipc/tests/desktop-asset-authoring-contract.unit.test.ts',
     'modules/contracts/api/tests/asset-authoring-api-contract.unit.test.ts',
+    'modules/adapters/transport/ipc-electron/tests/guarded-ipc-main-handle-port.unit.test.ts',
 )
 SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS = (
     'apps/desktop/src/renderer/features/asset-authoring/tests/desktop-asset-authoring-client.unit.test.ts',
@@ -589,6 +590,7 @@ SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED = (
     'dev-tools/helpers/run_vitest_checks.mjs',
     'dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py',
     'dev-tools/helpers/tests/test_control_plane_focused.py',
+    'modules/adapters/transport/ipc-electron/tests/guarded-ipc-main-handle-port.unit.test.ts',
 )
 SAVED_CUSTOMIZATION_TRANSPORT_SCOPE = (
     'modules/contracts/asset-authoring/asset-derived-customization-view.ts',
@@ -4005,6 +4007,16 @@ PUBLISHED_FORM_CHECKS = {
                     "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py"),
         "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p",
                     "test_control_plane_saved_customization_transport.py"), "timeout": 120,
+    },
+    "asset-routing-compatibility-unit": {
+        "interpreter": "python", "automatic_sources": (), "automatic_coverage_sources": (),
+        "sources": ("dev-tools/helpers/control_plane/catalog.py", ASSET_WINDOW_PREPARATION_CONTROLLER,
+                    DERIVED_AUTHORSHIP_ROUTING, SAVED_CUSTOMIZATION_VIEW_CONTROLLER,
+                    "dev-tools/helpers/tests/test_control_plane_saved_customization_transport.py"),
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+                    "-k", "test_control_plane_asset_window.", "-k", "test_control_plane_derived_asset_authorship.",
+                    "-k", "test_control_plane_saved_customization_view.",
+                    "-k", "test_control_plane_saved_customization_transport."), "timeout": 120,
     },
     "saved-customization-transport-clients": {
         "companion_to": "saved-customization-transport-unit", "sources": SAVED_CUSTOMIZATION_TRANSPORT_SCOPE + SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS,

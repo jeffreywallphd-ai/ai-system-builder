@@ -13,7 +13,8 @@ const legacyRequests = Object.entries(channels)
   .filter(([key]) => key.startsWith("DESKTOP_ASSET_AUTHORING_") && key.endsWith("_REQUEST_CHANNEL"))
   .map(([, value]) => (value as { value: string }).value);
 const expectedFamilies = [
-  [...legacyRequests, ...Object.values(channels.DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS).map(value => value.request.value)],
+  [...legacyRequests, ...Object.values(channels.DESKTOP_ASSET_DERIVED_CUSTOMIZATION_CHANNELS).map(value => value.request.value),
+    channels.DESKTOP_ASSET_DERIVED_CUSTOMIZATION_VIEW_CHANNELS.request.value],
   Object.values(channels.DESKTOP_ASSET_PACKAGE_CHANNELS).map(value => value.request.value),
   Object.values(channels.DESKTOP_ASSET_STUDIO_CHANNELS).map(value => value.request.value),
 ];
