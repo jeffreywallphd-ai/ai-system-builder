@@ -242,3 +242,35 @@ Confirmed replay returns the original finite result under current authorization.
 Source files and overlays stay private and intact. Controlled feature evidence
 does not qualify actual host journeys or the parent roadmap. Install this guide,
 `SKILL.md` and generated `mcp-tools.json` from the same repository revision.
+
+## Inspect advanced asset trust and lineage
+
+Call `aisb_asset_metadata` with `selection.kind: inspect-trust` and a closed
+`selection.query`. Use these query kinds:
+
+- `derived-draft`: exact `customizationId` and `expectedRevision`.
+- `studio-proposal`: exact `workflowId` and `expectedRevision`.
+- `implementation`: immutable `releaseId` and exact `definitionRef`.
+- `package-inspection`: retained `inspectionId` and exact `packageDigest`.
+- `package`: exact `recordId`, `packageDigest` and `expectedRevision`.
+- `studio-proposals` or `packages`: optional `limit` (1–32) and opaque `cursor`.
+
+Reuse existing draft/base reads to find customization and implementation
+references. Inventory cards supply proposal and package references. Inspection
+IDs come from the original package inspection workflow; no new archive is
+inspected by a metadata read. Keep cursors unchanged and restart a listing if
+the observed view changes.
+
+Results expose only safe metadata, such as exact base/source/review/build and
+package references, lifecycle, declared trust/evidence and bounded counts.
+They exclude source code, semantic patches/defaults, artifact locations, entry
+keys, actors and diagnostic bodies. `admission: not-granted`, `effects: none`
+and `executionReadiness: not-checked` are mandatory. A retained eligible
+inspection or declared trust level is not a fresh byte/signature check or
+permission grant. A revoked implementation can be inspected to explain its
+restriction; original action owners still refuse its use.
+
+Keep raw source in authorized Studio. Original qualified builds, package
+admission, separately approved executable release, activation and execution
+remain separate. Do not invent an executable action or use a metadata result
+to bypass those owners.

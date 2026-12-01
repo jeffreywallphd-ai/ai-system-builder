@@ -1902,6 +1902,10 @@ export function composeServerHost(
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
               return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
             } : undefined,
+            getAssetTrust: organizationDocuments && options.persistence ? async () => {
+              const {composeHeadlessAssetTrust} = await import("../../shared/composition/headlessAssetTrust");
+              return composeHeadlessAssetTrust({documents: options.persistence!.documents, organizationId: organizationDocuments.organizationId!, workspaceAccess: assetWorkspaceAccess});
+            } : undefined,
             getAssetDraftInputs: organizationDocuments && options.persistence ? async () => {
               const {composeHeadlessAssetDraftInputs} = await import("../../shared/composition/headlessAssetDraftInputs");
               return composeHeadlessAssetDraftInputs({documents: options.persistence!.documents, organizationId: organizationDocuments.organizationId!,

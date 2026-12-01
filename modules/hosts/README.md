@@ -566,3 +566,11 @@ publication. The current source/revision, original workspace permissions, causal
 receipts and lifetime fences apply throughout. No source files, executable
 admission, User Library promotion or activation are exposed by this capability.
 Actual application journeys retain their own qualification.
+
+## Headless asset trust reads
+
+Both actual host assemblies provide the optional original trust metadata owner.
+`assets.inspect-trust` is advertised only when that owner is composed and the
+original plan-review read purpose permits it. Preserve actor/client/workspace
+checks and lost-grant rejection around original reads and output. Its descriptive
+trust summaries grant no executable, package admission, release or runtime power.

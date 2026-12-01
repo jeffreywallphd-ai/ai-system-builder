@@ -5268,3 +5268,30 @@ wrappers strip the transition owner and refuse the whole plan. Preserve original
 permission/scope, approval revision/order/deadline, TTL/shared quota, source
 reprepare, rollback and output fences. Strict official-tool/IPC/browser codecs
 release only finite results, with no executable or library authority.
+
+## Advanced asset trust metadata
+
+`assets.inspect-trust` uses the original plan-review read purpose, current
+workspace Asset read authorization and original host/client/principal fences.
+Its closed selectors identify exact saved customization/proposal revisions,
+immutable implementation/definition references and retained package digests.
+There is no caller-supplied actor, scope, trust policy or executable action.
+
+The application owner captures readonly original methods before permission
+waits. It refuses active local values and non-native promise results, detaches
+returned metadata before another policy continuation, checks related source/
+draft/build identities and rechecks current authorization before publication.
+Bounded inventories reject duplicate/cross-workspace records. Their opaque
+cursors bind current reader context and the complete observed safe view.
+
+Only finite metadata is public. Raw source, saved semantics/defaults, paths,
+artifact locators, actors and diagnostic bodies remain private. Retained trust
+labels or inspection eligibility cannot grant admission or readiness. No original
+source reader, package inspection write, build/admission/release, activation or
+runtime owner is invoked. Original executable policy and revocation still apply
+when a later separately authorized action attempts to use an implementation.
+
+Focused contract/application/original-host/official-client tests cover scope,
+revision/digest/lineage substitution, active inputs, borrowed-result mutation,
+revocation, missing owners and late authority withdrawal. Metadata inspection
+is not fresh package-byte verification or parent/application qualification.

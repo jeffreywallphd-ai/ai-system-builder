@@ -650,3 +650,19 @@ gate, exact current source/revision and original workspace policy are mandatory.
 A v18 preview changes no old plan fingerprint. Finite review/publication results
 grant no source or executable admission. Install the entire skill and generated
 catalog from one revision.
+
+## Inspect advanced custom asset lineage
+
+The existing metadata tool supports `inspect-trust` on configured Desktop and
+Managed hosts. Choose exact saved customization/proposal revisions, an immutable
+implementation plus definition reference, or a retained package identity/digest.
+List proposal/package references through its bounded inventory queries.
+
+Use the safe source/review/build/package references to plan the next supported
+action. Read labels as metadata, not permission or execution readiness. Source
+text stays in Studio. Original review, build, admission, executable release,
+activation, execution and revocation controls remain authoritative.
+
+Refresh copied skill and reference files through the existing documented installer.
+This capability needs no new connector, service or installation method. Keep the
+configured plan-review purpose and original workspace Asset read permission.

@@ -2358,6 +2358,10 @@ export function composeDesktopHost(
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
               return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
             } : undefined,
+            getAssetTrust: organizationDocuments && platformDocuments ? async () => {
+              const {composeHeadlessAssetTrust} = await import("../../shared/composition/headlessAssetTrust");
+              return composeHeadlessAssetTrust({documents: platformDocuments, organizationId: organizationDocuments.organizationId!, workspaceAccess: assetWorkspaceAccess});
+            } : undefined,
             getAssetDraftInputs: organizationDocuments && platformDocuments ? async () => {
               const {composeHeadlessAssetDraftInputs} = await import("../../shared/composition/headlessAssetDraftInputs");
               const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");

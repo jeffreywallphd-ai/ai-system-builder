@@ -39,3 +39,11 @@ requests without effects or saved content. Its transition consent/effect adapter
 retains the original plan ledger and commands. Separate capability configuration,
 exact source, current permission and original lifetime checks remain mandatory;
 definition publication is not executable admission or library promotion.
+
+## Headless advanced asset metadata
+
+`composeHeadlessAssetTrust` opens only the original organization-partitioned
+customization, Studio workflow, implementation and package readers. It does not
+initialize Foundation, read artifacts, inspect a new archive or compose an
+executable owner. Both public Roots capture this optional reader, retain current
+read authorization and validate its exact finite result again before output.

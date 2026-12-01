@@ -4585,3 +4585,15 @@ original and fallback modules. All bounded support batches must exist. Shared
 generic owners receive no exclusive coverage. Explicit generic, partial,
 missing and unknown impact retain conservative fallback. No model accuracy,
 provider transfer, native trial or full-system suite runs here.
+
+## Focused advanced asset trust reads
+
+The existing finite Asset metadata/read profile includes whole trust contract,
+application, original-host and official-client files. Its strict production/test
+and MCP companions cover the new owners and both actual host assemblies.
+Related original customization/proposal/package normalization and executable
+resolution regressions remain selected. Complete declared support is required
+before narrowing controller checks. Unknown, partial, missing-support or
+explicit generic impact retains conservative fallback. These checks run no
+model, provider, physical training, installer or full Headless system suite.
+A task pass does not qualify later actual-app/reveal work or the parent.

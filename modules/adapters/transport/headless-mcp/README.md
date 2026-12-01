@@ -531,3 +531,17 @@ Both original approval modes/channels and finite result/source codecs apply to
 Desktop loopback and Managed routes. Old capabilities cannot enable transitions.
 Definition publication grants no executable trust, activation or User Library
 promotion. Install the complete skill and regenerated reference together.
+
+## Advanced asset trust metadata
+
+Use the existing `aisb_asset_metadata` tool with selection kind `inspect-trust`
+and a closed `query`. It can inspect exact derived drafts, Studio proposals,
+implementation releases, retained package inspections and package records. The
+`studio-proposals` and `packages` query kinds list at most 32 safe cards per page.
+Keep opaque cursors unchanged; restart listing if the inventory changes.
+
+The same original host read brokers and finite result codec apply. Returned
+trust/evidence labels are descriptive, with no admission or execution readiness.
+This tool never reads private source or artifact paths, builds, admits packages,
+publishes executable code, activates or runs an implementation. No new tool,
+connector, approval ledger or host mode is added.
