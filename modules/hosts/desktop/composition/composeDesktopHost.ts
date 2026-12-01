@@ -2143,10 +2143,11 @@ export function composeDesktopHost(
             read: async (query) => {
               query = captureStudioDraftRead(query);
               await requireWorkspaceAssetAccess(assetWorkspaceAccess, query.workspaceId, "asset-studio.asset-draft.read", "asset:read");
-              const feature = (await getAssetFeatures()).assetStudio;
-              if (!feature)
-                throw new Error("Asset Studio storage is unavailable.");
-              return feature.useCases.assetDrafts.read(query);
+              if (!organizationDocuments || !platformDocuments) throw new Error("Asset Studio storage is unavailable.");
+              const {composeAssetSavedStudioView} = await import("../../shared/composition/composeAssetSavedStudioView");
+              const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");
+              return composeAssetSavedStudioView({documents: platformDocuments, organizationId: organizationDocuments.organizationId!,
+                workspaceAccess: assetWorkspaceAccess, artifacts: createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)}).execute(query);
             },
             list: async (query) => {
               query = captureStudioDraftList(query);

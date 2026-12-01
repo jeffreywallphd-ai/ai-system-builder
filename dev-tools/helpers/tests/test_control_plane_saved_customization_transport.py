@@ -22,7 +22,18 @@ class SavedCustomizationTransportRoutingTests(unittest.TestCase):
                 self.assertIn(path, selected["saved-customization-transport-unit"]["argv"])
             self.assertIn("--strict", selected["saved-customization-transport-types"]["argv"])
             self.assertIn("--noEmit", selected["saved-customization-transport-types"]["argv"])
-            for unrelated in ("focused-tests", "completion-all", "headless-bounded-text-feature"):
+            # These composition roots and the shared preload expose other
+            # features too. Their generic discovery must remain available.
+            shared = name in ("modules/hosts/desktop/composition/composeDesktopHost.ts",
+                              "modules/hosts/server/composition/composeServerHost.ts",
+                              "apps/desktop/src/preload/exposedApi.ts")
+            if shared:
+                self.assertIn("focused-tests", selected)
+                self.assertEqual(selected["focused-tests"]["argv"],
+                                 [sys.executable, "-B", "dev-tools/helpers/run_focused_checks.py"])
+            else:
+                self.assertNotIn("focused-tests", selected)
+            for unrelated in ("completion-all", "headless-bounded-text-feature"):
                 self.assertNotIn(unrelated, selected)
 
     def test_exact_scope_preserves_unknown_and_explicit_generic_fallback(self):
@@ -59,6 +70,36 @@ class SavedCustomizationTransportRoutingTests(unittest.TestCase):
                     if directory:
                         target.rmdir()
                 target.write_text("// inert\n", encoding="utf-8")
+
+    def test_unrelated_plans_do_not_probe_transport_and_owned_calls_use_fresh_complete_batches(self):
+        required = catalog.SAVED_CUSTOMIZATION_TRANSPORT_REQUIRED
+        batches = [tuple(required[index:index + 16]) for index in range(0, len(required), 16)]
+        observed = []
+        original = catalog._automatic_files_available
+        def inspect(root, check):
+            batch = tuple(check.get("automatic_required_files", ()))
+            if batch in batches:
+                observed.append(batch)
+            return original(root, check)
+        with mock.patch.object(catalog, "_automatic_files_available", side_effect=inspect):
+            for paths in (["docs/unrelated.md"], ["dev-tools/helpers/control_plane/catalog.py"]):
+                self.select(paths)
+                self.assertEqual(observed, [])
+            for count in (1, 2):
+                selected = self.select([catalog.SAVED_CUSTOMIZATION_TRANSPORT_CODE[0]])
+                self.assertIn("saved-customization-transport-unit", selected)
+                self.assertEqual(observed, batches * count)
+
+    def test_explicit_whole_controller_keeps_its_exact_command_and_bound(self):
+        selected = self.select(catalog.SAVED_CUSTOMIZATION_TRANSPORT_SCOPE, ("control-plane",))
+        row = selected["control-plane"]
+        self.assertEqual(row["argv"], [sys.executable, "-B", "dev-tools/helpers/run_control_plane_tests.py"])
+        self.assertEqual(row["timeout"], 1500)
+        routing = self.select([], ("saved-customization-transport-routing",))["saved-customization-transport-routing"]
+        self.assertEqual(routing["argv"], [sys.executable, "-B", "-m", "unittest", "discover", "-s",
+                                          "dev-tools/helpers/tests", "-p", "test_control_plane_saved_customization_transport.py"])
+        self.assertEqual(routing["timeout"], 120)
+        self.assertEqual(catalog.PUBLISHED_FORM_CHECKS["saved-customization-transport-routing"]["automatic_sources"], ())
 
 
 if __name__ == "__main__":

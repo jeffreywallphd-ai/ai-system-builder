@@ -704,3 +704,21 @@ retaining unfinished edits; the host owns staging, the final revocable-lease
 check, synchronous reveal and restoration. Native readiness alone is not an
 applied window acknowledgement or actual-host qualification.
 
+### Read saved Studio contents without authoring startup
+
+The dedicated saved Studio application reader needs only original workspace
+AssetRead authorization, draft point reads and verified artifact reads. Its exact
+query is captured before policy waits. Detach the saved record before another
+continuation, enforce original record/resource normalization and descriptor
+agreement, and recheck policy plus the complete saved record after byte I/O.
+Reject identity, revision, source and dependency changes with fixed errors.
+
+A shared resource helper retains the original decoding and descriptor rules for
+both read and review. The mutable workflow delegates its point read to this
+readonly owner; create/edit/review/publication keep their original commands.
+Desktop composes the reader directly from the original organization partition
+and artifact adapter. Opening a saved draft no longer starts the entire Assets
+feature or Foundation installation. Manual catalog/authoring initialization is
+unchanged. This private data is not a Headless summary or acknowledgement, and
+its availability does not assert an applied window command.
+

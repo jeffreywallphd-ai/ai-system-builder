@@ -4646,3 +4646,23 @@ preservation of a separate unfinished manual draft. They run no model, provider,
 native training or whole-software suite. Task8's actual reveal and host journeys
 remain pending; historical supporting-work references grant no parent pass.
 
+The finite `saved-studio-view-unit` profile runs complete original Studio
+lifecycle and authorization files, immutable artifact adapter tests, the whole
+native Studio file and the new readonly reader/partition-owner cases. Its strict
+companion includes the actual changed Desktop root. Exact-scope controller
+narrowing requires every original support file and runs related routing/fallback
+checks. Its six-check slice also proves that the Desktop root differs only in
+the exact saved-read callback. Any other root byte change restores the broader
+plan. Unknown, missing and explicit generic requests keep normal discovery.
+The profile opens no app, model, provider or native training task and runs no
+aggregate suite. Its evidence qualifies only the saved-read prerequisite; actual
+window reveal, Task8 and parent closure remain pending.
+
+When verifying adopted Studio source, require `saved-studio-view-unit`,
+`saved-studio-view-types` and the opt-in `saved-studio-view-routing` explicitly,
+alongside the applicable gates. Already adopted files may have no new delta;
+implicit impact selection cannot supply their product checks. The routing check
+names each of its three complete Python test files, so a missing file fails.
+Inspect the actual selected commands before running them. This opt-in adds no
+automatic coverage or full-suite authority.
+

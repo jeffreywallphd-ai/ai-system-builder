@@ -5364,3 +5364,18 @@ instance mounted, with independent accessible IDs and unfinished values. Focused
 whole-editor cases prove the component contract; actual window handoff and host
 journeys remain pending.
 
+## Original read-only Studio point reads
+
+Disposition: `security-relevant`. Showing a saved Studio draft must not initialize
+Foundation or mutable authoring. The dedicated application owner accepts only
+original read ports. It captures canonical workspace/draft identity before
+waiting, checks original AssetRead around I/O, detaches saved metadata and uses
+the same verified artifact decoding/descriptor checks as original review. It
+compares the full current saved record after byte I/O and denies changed owners,
+foreign/stale records, revoked policy and corrupt source with fixed safe errors.
+The Desktop point-read composition selects the original organization partition
+and artifact adapter without invoking the mutable feature. No writer, installer,
+trust, activation or execution authority follows. Focused original lifecycle,
+authorization, immutable adapter and native UI cases remain required. Native
+window delivery and actual host journeys are separate pending obligations.
+

@@ -70,3 +70,11 @@ The new IPC/HTTP app read uses its own fixed operation and channels. It is not a
 mutable-workflow loader key or a Headless broker operation. Full saved semantics,
 defaults and source files stay in the authenticated interactive path. Window
 readiness and the separate revocable UI lease remain independent requirements.
+
+`composition/composeAssetSavedStudioView.ts` selects the original organization
+partition, saved Studio repository and verified artifact reader. It accepts no
+mutable Assets initializer, Foundation installer or publication owner. Desktop
+uses it for the existing saved-draft point read; other manual authoring operations
+retain original composition. Invalid or foreign partitions deny. Actual native
+window readiness and revocable presentation authority remain separate.
+
