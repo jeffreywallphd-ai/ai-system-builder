@@ -72,7 +72,21 @@ function addPresentationTools(server: McpServer) {
   const read = { readOnlyHint: true, destructiveHint, openWorldHint };
   const action = { readOnlyHint: false, destructiveHint, openWorldHint, idempotentHint: true };
   const exactResource = z.string().min(1).max(160);
+  const assetRevision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+  const assetIdentity = z.string().min(1).max(200);
+  const assetRecordId = z.string().min(1).max(96);
+  const assetDefinition = z.strictObject({kind: z.enum(["asset-definition", "asset-definition-version"]), id: assetIdentity, version: z.string().min(1).max(128)});
+  const assetTarget = z.discriminatedUnion("kind", [
+    z.strictObject({kind: z.literal("catalog"), definitionRef: assetDefinition}),
+    z.strictObject({kind: z.literal("user-library"), definitionRef: assetDefinition}),
+    z.strictObject({kind: z.literal("studio-draft"), draftId: assetIdentity, expectedRevision: assetRevision}),
+    z.strictObject({kind: z.literal("derived-draft"), customizationId: assetRecordId, expectedRevision: assetRevision}),
+    z.strictObject({kind: z.literal("composition-plan"), planId: assetRecordId, planUpdatedAt: z.string().length(24)}),
+    z.strictObject({kind: z.literal("setup"), planId: assetRecordId, planUpdatedAt: z.string().length(24)}),
+    z.strictObject({kind: z.literal("validation"), planId: assetRecordId, planUpdatedAt: z.string().length(24)}),
+  ]).refine(value => {try {headless.readHeadlessAssetWindowTarget(value); return true;} catch {return false;}});
   const intent = z.discriminatedUnion("action", [
+    z.strictObject({action: z.literal("show-asset"), assetTarget}),
     z.strictObject({ action: z.literal("open-system"), systemId, revisionId: exactResource }),
     z.strictObject({ action: z.literal("select-component"), systemId, revisionId: exactResource, instanceId: exactResource }),
     z.strictObject({ action: z.literal("show-validation"), systemId, revisionId: exactResource }),

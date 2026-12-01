@@ -1,5 +1,11 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The window-consent popup explicitly lists the seven readonly saved Asset views
+and explains that complete source stays in the app window. Root activation uses
+the dedicated original readers; the popup grants no editing, source execution,
+publication or Model runtime permission. Installed-host and parent qualification
+remain separate from these component checks.
+
 `windowDraftHandoffRegistry` composes mounted manual editors. Busy or unavailable
 editors deny takeover; explicit Save runs original dirty-editor saves in order
 and rechecks every current result. Registration changes, failed saves and newer

@@ -87,6 +87,12 @@ test("stacks an out-of-flow consent dialog over an ordinary dialog and restores 
     assert.equal(consent.parentElement?.parentElement, document.body);
     assert.equal(app.querySelector("[role='dialog']"), null);
     assert.match(consent.textContent!, /Fixture workspace/);
+    const assetPermissions = consent.querySelector('[aria-label="Saved Asset views permitted"]');
+    assert.ok(assetPermissions); assert.equal(assetPermissions.querySelectorAll("li").length, 3);
+    for (const view of ["Catalog", "User Library", "Studio", "customization", "Composition plans", "setup", "validation"])
+      assert.match(assetPermissions.textContent!, new RegExp(view));
+    assert.match(consent.textContent!, /Saved source stays in this app window/);
+    assert.match(consent.textContent!, /does not permit editing, importing, processing, saving or publishing/);
     assert.equal(document.activeElement?.textContent, "Decline");
     const accept = [...consent.querySelectorAll("button")].find(button => button.textContent === "Accept automation takeover");
     assert.ok(accept);

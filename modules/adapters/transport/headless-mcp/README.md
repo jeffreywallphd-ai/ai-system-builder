@@ -1,5 +1,18 @@
 # Headless tools over MCP
 
+## Show an exact saved Asset view
+
+`aisb_present_in_window` accepts `intent.action: show-asset` through the existing
+revocable window lease. Its closed `assetTarget` selects Catalog, User Library,
+Studio draft, customization draft, composition plan, setup or validation. Use
+the exact definition version, saved draft revision or plan timestamp; do not
+invent identifiers or substitute a workspace for a lease. The schema requires
+every target field and rejects source, paths, execution and editing flags.
+The host prepares only fixed readonly metadata. Complete saved contents reach
+the original app window privately, never the connector reply or context. Window
+consent permits display only; editing, execution and publication remain separate.
+Existing tools and annotations are retained, with no additional tool card.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 ## Read workspace assets

@@ -2419,6 +2419,7 @@ export function composeDesktopHost(
           if (organizationDocuments?.organizationId === identity.organizationId) {
             headlessAudit = createStoredDesktopHeadlessAudit(organizationDocuments, identity);
             if (platformDocuments) uiControlOwner = composeDesktopUiControl({
+              nativeAssetPresentation: true,
               hostIncarnationId, identity, documents: platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
               audit: headlessAudit,
               isOpen: () => !headlessReadAdmissionClosed,

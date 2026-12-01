@@ -272,7 +272,7 @@ import { composeManagedSavedState } from "./composeManagedSavedState";
 import { composeManagedAgentReads } from "./composeManagedAgentReads";
 import { composeManagedBrowserConsent } from "./composeManagedBrowserConsent";
 import { composeManagedBrowserPresentationResources } from "./composeManagedBrowserPresentationResources";
-import {isUiContextPresentationIntent, isUiDataPresentationIntent, isUiModelPresentationIntent} from "../../../contracts/headless";
+import {isUiContextPresentationIntent, isUiDataPresentationIntent, isUiModelPresentationIntent, readHeadlessAssetWindowTarget} from "../../../contracts/headless";
 import {composeHeadlessModelPresentation} from "../../shared/composition/headlessModelPresentation";
 import {composeHeadlessDataPresentation} from "../../shared/composition/headlessDataPresentation";
 import {composeHeadlessContextPresentation} from "../../shared/composition/headlessContextPresentation";
@@ -1978,12 +1978,52 @@ export function composeServerHost(
             allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
             ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,
               allowModelTrainingReview: true, reviewTrainingSaveCandidate: originalPlanReview.reviewTrainingSaveCandidate} : {})}) : undefined;
+          const assetWindowContents: NonNullable<Parameters<typeof composeManagedBrowserConsent>[0]["assetWindowContents"]> = {
+            async execute(selection, authority) {
+              const context = authority.context, target = authority.target, isCurrent = authority.isCurrent, stillAllowed = authority.stillAllowed;
+              const {organizationId, principalId} = context, workspaceId = target.workspaceId;
+              if (!organizationId || !principalId || organizationId !== organizationDocuments?.organizationId || context.workspaceId !== workspaceId) return;
+              const principal = Object.freeze({organizationId, principalId});
+              const current = () => {
+                const active = contexts.getCurrentOrganizationContext();
+                return authority.context === context && authority.target === target && authority.isCurrent === isCurrent && authority.stillAllowed === stillAllowed &&
+                  context.organizationId === organizationId && context.principalId === principalId && context.workspaceId === workspaceId &&
+                  active?.organizationId === organizationId && active.principalId === principalId && isCurrent.call(authority) === true;
+              };
+              // Reuse the original caller policy; the saved owner also retains
+              // its own Workspace/Asset read checks around original data reads.
+              const allowed = async () => current() && await stillAllowed.call(authority) === true && current();
+              if (!await allowed()) return;
+              const {composeAssetWindowContents} = await import("../../shared/composition/composeAssetWindowContents");
+              if (!current()) return;
+              const value = await composeAssetWindowContents({documents: managedDocuments, organizationId, definitionScope: "platform",
+                rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess,
+                getArtifacts: async () => createAssetImplementationArtifactAdapter(storage),
+                async authorizeRecordedModelRead(selectedWorkspace) {
+                  return selectedWorkspace === workspaceId && current() &&
+                    await authorize(workspaceAuthorization, [...readScopes, "model:read"])(principal, workspaceId) && current();
+                }}).execute(selection, {target, context: Object.freeze({...principal, workspaceId}),
+                  isCurrent: current, stillAllowed: allowed});
+              return current() ? value : undefined;
+            },
+          };
           const browserConsent = composeManagedBrowserConsent({hostIncarnationId, planApprovals,
+            nativeAssetPresentation: true, assetWindowContents,
             authorize: authorize(workspaceAuthorization),
             authorizeObservation: authorize(observation),
-            async resolvePresentation(principal, workspaceId, intent, {passive}) {
-              // The native Asset owner must be wired before admitting this view.
-              if (intent.action === "show-asset") return;
+            async resolvePresentation(principal, workspaceId, intent, {passive, target, isCurrent}) {
+              if (intent.action === "show-asset") {
+                const actor = Object.freeze({organizationId: principal.organizationId, principalId: principal.principalId});
+                const current = () => isCurrent() && principal.organizationId === actor.organizationId && principal.principalId === actor.principalId;
+                const mayRead = authorize(passive ? observation : workspaceAuthorization);
+                const allowed = async () => current() && await mayRead(actor, workspaceId) && current();
+                if (!await allowed()) return;
+                const contents = await assetWindowContents.execute(intent.assetTarget,
+                  {target, context: Object.freeze({...actor, workspaceId}), isCurrent: current, stillAllowed: allowed});
+                if (!contents || !await allowed() || contents.workspaceId !== workspaceId || contents.effects !== "none" ||
+                    contents.executionReadiness !== "not-checked" || JSON.stringify(readHeadlessAssetWindowTarget(contents.target)) !== JSON.stringify(intent.assetTarget)) return;
+                return {title: "Saved Asset", summary: "Read-only saved view. Execution readiness has not been checked."};
+              }
               const scopes = isUiModelPresentationIntent(intent) ? [...readScopes, "model:read"] as const : intent.action === "show-context-query" ? [...readScopes, "artifact:read", "model:read"] as const : intent.action === "show-run" ? [...readScopes, "runtime:read"] as const :
                 intent.action === "show-artifact" || isUiDataPresentationIntent(intent) || isUiContextPresentationIntent(intent) ? [...readScopes, "artifact:read"] as const : readScopes;
               const mayRead = authorize(passive ? observation : workspaceAuthorization, scopes);

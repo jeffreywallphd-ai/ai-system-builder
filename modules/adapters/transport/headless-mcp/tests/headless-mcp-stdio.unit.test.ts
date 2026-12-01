@@ -528,6 +528,38 @@ test("managed stdio binds one verified TLS origin and exact organization and wor
     const modelCommandId = randomUUID();
     assert.deepEqual(await present({...delivery, commandId: modelCommandId, intent: modelIntent}), {ok: true, value: {kind: "command",
       receipt: {sequence: 1, commandId: modelCommandId, status: "accepted"}, duplicate: false}});
+    const definitionRef = {kind: "asset-definition-version", id: "asset.report", version: "1.0.0"};
+    const assetTargets = [{kind: "catalog", definitionRef}, {kind: "user-library", definitionRef},
+      {kind: "studio-draft", draftId: "studio.report", expectedRevision: 2},
+      {kind: "derived-draft", customizationId: "customization.report", expectedRevision: 3},
+      ...["composition-plan", "setup", "validation"].map(kind => ({kind, planId: "plan.report", planUpdatedAt: "2026-12-01T00:00:00.000Z"}))];
+    const maximumDefinition = {kind: "asset-definition-version", id: "a".repeat(200), version: "v".repeat(128)};
+    const boundaryAssetTargets = [{kind: "catalog", definitionRef: maximumDefinition},
+      {kind: "user-library", definitionRef: maximumDefinition},
+      ...["catalog", "user-library"].map(kind => ({kind, definitionRef: {...maximumDefinition, kind: "asset-definition"}})),
+      {kind: "studio-draft", draftId: "s".repeat(200), expectedRevision: Number.MAX_SAFE_INTEGER},
+      {kind: "derived-draft", customizationId: "d".repeat(96), expectedRevision: 1},
+      ...["composition-plan", "setup", "validation"].map(kind => ({kind, planId: "p".repeat(96), planUpdatedAt: "2026-12-01T00:00:00.000Z"}))];
+    for (const assetTarget of [...assetTargets, ...boundaryAssetTargets]) {
+      const commandId = randomUUID();
+      assert.deepEqual(await present({...delivery, commandId, intent: {action: "show-asset", assetTarget}}),
+        {ok: true, value: {kind: "command", receipt: {sequence: 1, commandId, status: "accepted"}, duplicate: false}});
+    }
+    const beforeInvalidAsset = requests.length;
+    for (const assetTarget of [{kind: "studio-draft", draftId: "../private", expectedRevision: 1},
+      {...assetTargets[0], source: "Private saved source"}, {...assetTargets[2], allowEdit: true},
+      {...assetTargets[4], planUpdatedAt: "latest"}, {kind: "run", planId: "plan.report"},
+      {kind: "catalog", definitionRef: {...maximumDefinition, id: "a".repeat(201)}},
+      {kind: "user-library", definitionRef: {...maximumDefinition, version: "v".repeat(129)}},
+      {kind: "catalog", definitionRef: {...maximumDefinition, kind: "asset-instance"}},
+      {kind: "studio-draft", draftId: "s".repeat(201), expectedRevision: 1},
+      {kind: "derived-draft", customizationId: "d".repeat(97), expectedRevision: 1},
+      ...["composition-plan", "setup", "validation"].map(kind => ({kind, planId: "p".repeat(97), planUpdatedAt: "2026-12-01T00:00:00.000Z"})),
+      {kind: "studio-draft", draftId: "studio.report", expectedRevision: Number.MAX_SAFE_INTEGER + 1}]) {
+      const denied = await presentationClient.callTool({name: "aisb_present_in_window", arguments: {...delivery, intent: {action: "show-asset", assetTarget}}});
+      assert.equal(denied.isError, true); assert.equal(requests.length, beforeInvalidAsset);
+      assert.doesNotMatch(JSON.stringify(denied), /Private saved source/);
+    }
     const beforeMalformedContext = requests.length;
     for (const intent of [{...modelIntent, modelUpdatedAt: "latest"}, {...modelIntent, localPath: "private/model"},
       {...modelIntent, modelRecordId: "../model"}, {...modelIntent, load: true}]) {
@@ -1615,6 +1647,15 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   const presentationSchema = assertExactObject("aisb_present_in_window", ["target", "commandId", "intent"]);
   const choices = (presentationSchema.properties?.intent as {oneOf: {additionalProperties: boolean; properties: Record<string, any>}[]}).oneOf;
   assert.deepEqual(choices.map(value => value.properties.action.const).sort(), [...UI_PRESENTATION_ACTIONS].sort());
+  const assetWindow = choices.find(value => value.properties.action.const === "show-asset");
+  assert.ok(assetWindow); assert.equal(assetWindow.additionalProperties, false);
+  assert.deepEqual(Object.keys(assetWindow.properties).sort(), ["action", "assetTarget"]);
+  const targets = assetWindow.properties.assetTarget.oneOf as {additionalProperties: boolean; required: string[]; properties: Record<string, any>}[];
+  assert.deepEqual(targets.map(target => target.properties.kind.const).sort(),
+    ["catalog", "user-library", "studio-draft", "derived-draft", "composition-plan", "setup", "validation"].sort());
+  for (const target of targets) {
+    assert.equal(target.additionalProperties, false); assert.deepEqual([...target.required].sort(), Object.keys(target.properties).sort());
+  }
   const queryWindow = choices.find(value => value.properties.action.const === "show-context-query");
   assert.ok(queryWindow); assert.equal(queryWindow.additionalProperties, false);
   assert.deepEqual(Object.keys(queryWindow.properties).sort(), ["action", "taskId"]);

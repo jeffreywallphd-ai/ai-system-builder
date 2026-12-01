@@ -8,12 +8,12 @@ and unsaved newer edits deny consent/reveal; Save-and-accept invokes the origina
 Save owner and requires a confirmed clean result. Readonly saved presentations
 do not register. Native Asset display suspends manual dialogs without losing
 their fields or trapping focus over the saved view. Retirement restores the same
-manual editor and dialog. Production Asset activation remains separate.
+manual editor and dialog. Installed-host Asset qualification remains separate.
 
 Native Asset takeover reads the exact delivered position through the finite
 preload bridge only after the host enables qualified native delivery. The host
-option is default-off and the current Root does not enable it. Isolated feature
-tests opt in; public activation remains separate. After admission, the renderer
+option is default-off in reusable owners; Root explicitly enables its dedicated
+original reader. Installed-host journeys remain separate. After admission, the renderer
 matches the reply's workspace and saved target before staging.
 The original saved native contents must be connected before synchronous reveal
 and acknowledgement. The manual page stays mounted under a lazy shared surface.

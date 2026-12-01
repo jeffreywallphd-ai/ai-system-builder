@@ -1,5 +1,26 @@
 # Headless System Builder threat model
 
+## Saved Asset native activation
+
+Disposition: `security-relevant`. Both Roots explicitly enable the dedicated
+original saved-view reader; reusable owners stay strict-true/default-off. Desktop
+retains organization definition placement; Managed retains platform definitions
+with original scoped saved data. Managed captures the original principal,
+context, lease and policy methods, checks ambient actor identity synchronously
+around waits, and reuses the original policy and saved owner's Workspace/Asset
+checks. It does not multiply authorization by introducing another policy owner.
+Conditional original ModelRead remains on recorded-model preview reads.
+
+The existing MCP presentation tool advertises seven strict saved selectors,
+without another tool or source/edit/run fields. The existing popup explicitly
+lists readonly Asset views. Fixed metadata and context identifiers go to the
+agent; complete contents remain on private original interactive paths. Original
+command, delivery, actor, document, data, time and read limits remain. Root tests
+exercise actual original composition with synthetic saved definitions/plans,
+scope/revision denial and actor loss during a private read. Controlled Root and
+SDK checks do not qualify installed Desktop/Managed journeys or Task 8/parent
+closure. No model, provider, source execution, authoring or publication is enabled.
+
 ## Manual Asset handoff and portal retirement
 
 Disposition: `security-relevant`. Both hosts aggregate mounted manual editor
@@ -33,9 +54,10 @@ document proof and ready interactive lease remain mandatory. The original queue
 selects the saved target from the exact delivered command; supplied Asset
 selectors, cross-document positions and undelivered commands deny. The owner
 captures principal/workspace and original saved-read authorization around waits.
-Preparation and private reads both require strict-true activation; the unchanged
-production Root stays off while manual-editor, consent and host integration are
-pending. SDK omission alone is not an authorization boundary.
+Preparation and private reads both require strict-true activation. Roots connect
+the dedicated original reader, explicit consent and qualified manual-editor
+components; installed-host journeys remain pending. SDK omission alone is not
+an authorization boundary.
 
 Private reads share the existing 16 policy-read slots and per-position exclusion
 with pulls. A timed-out or retired held read keeps its slot until it settles.
@@ -52,8 +74,8 @@ remain separate evidence. This path executes no saved source or model runtime.
 
 The Desktop owner's native Asset option is strict-true and default-off. Both
 Asset preparation and private contents access deny before original reads when
-it is absent or false. Production Root stays off until consent wording, native
-host integration and activation qualify together. SDK discovery omission alone
+it is absent or false. Root explicitly supplies its original saved reader and
+activation with the matching consent and native components. SDK discovery omission alone
 is not a security gate: raw `window.present` also parses Asset intents.
 
 The Desktop preload accepts only the existing exact lease/sequence/command

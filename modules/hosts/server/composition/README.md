@@ -2,7 +2,10 @@
 
 Managed native Asset components require explicit `nativeAssetPresentation: true`
 and the original `assetWindowContents` reader. Both preparation and private reads
-deny by default; the production Root remains off until integration qualifies.
+deny by default. Root explicitly connects the dedicated original reader, using
+platform definition placement and the original organization's scoped saved data.
+It captures the original actor/context/lease, reuses current original policy and
+keeps ModelRead conditional on the original recorded-model preview path.
 Private reads authenticate the original browser document and ready lease, capture
 the original principal/workspace, and use the delivered command proof around the
 original saved-read policy. They share the 16-read capacity and exact-position
@@ -13,8 +16,8 @@ Managed window metadata resolution receives the original exact lease and its
 synchronous current predicate. Submission, authenticated browser pull and fresh
 context recheck that identity around asynchronous resolution. Passive browser
 observation remains distinct from ordinary authorization. Asset context publication
-also verifies the saved target under the same lease. Production Asset display
-remains unavailable until its native saved-view owner is connected.
+also verifies the saved target under the same lease. The native saved-view owner
+is connected; actual installed-host journeys remain separate qualification.
 
 ## Private message replay key settings
 

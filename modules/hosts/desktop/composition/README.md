@@ -4,8 +4,9 @@ Window presentation passes the original exact lease/current predicate into
 metadata resolution at agent submission, interactive pull/context and final
 publication. Asset intent resolution requires this binding; a workspace alone
 is insufficient. The publication witness is private, result-bound and retains
-the original agent lifetime. The new closed Asset intent stays unavailable
-until native saved-view staging is connected; no summary banner grants readiness.
+the original agent lifetime. Root explicitly enables the closed Asset intent
+through its original saved reader and native staging; no summary banner grants
+readiness. Reusable owners stay default-off without explicit activation.
 
 The private Asset-content IPC path retains the exact original window/frame and
 interactive token. The original delivery queue supplies the selected Asset;
@@ -15,7 +16,7 @@ and private reply publication. Reads share the existing eight-operation and
 per-lease exclusion with command pulls, and release their slot on failure.
 The Root lazily composes original saved readers with its fixed organization and
 definition placement. Model-bound preview reads retain original Model policy.
-This backend connection does not enable public Asset presentation or claim
+The backend alone does not qualify installed-host Asset presentation or claim
 native readiness; the native staging and both-host journeys remain required.
 
 ## Installed-only startup authority

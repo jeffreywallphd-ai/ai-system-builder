@@ -35,8 +35,15 @@ export function WindowTakeoverControls({ workspaceLabel }: { workspaceLabel?: st
             <p>Task <code>{prompt.request.taskId}</code> in {workspaceLabel ?? prompt.request.target.workspaceId}.</p>
             <p>{save ? "Save your draft before giving automation control of this window." :
               "This lets the chat client show saved resources in this window. You can take back control at any time."}</p>
-            <p>Permission: show saved systems, components, validation, runs, artifacts, Data sources, dataset versions, accepted Data tasks, saved Context, accepted Context tasks and Context search summaries.
+            <p>Permission: show saved systems, components, validation, runs, artifacts, Models, Data sources, dataset versions, accepted Data tasks, saved Context, accepted Context tasks and Context search summaries.
               Share only their identifiers and the current view with this chat client. This does not permit editing, importing, processing, saving or publishing data.</p>
+            <p>Read-only saved Asset views:</p>
+            <ul aria-label="Saved Asset views permitted">
+              <li>Catalog and User Library definitions.</li>
+              <li>Studio and customization drafts at the selected revision.</li>
+              <li>Composition plans, setup and validation at the selected saved version.</li>
+            </ul>
+            <p>Saved source stays in this app window. This permission shares only identifiers and view status with the chat client.</p>
           </div>
           <div className="ui-actions">
             <button type="button" className="ui-button ui-button--outline" data-modal-initial-focus onClick={controller.revoke}>

@@ -13,8 +13,13 @@ Native readiness still requires the exact saved view's actual mounted contents.
 The summary panel cannot satisfy this requirement. Until native delivery is
 connected, the production Asset resolver and summary-only paths refuse this
 intent. No new connector tool, writer or execution authority is introduced.
-The advertised action inventory and external MCP schema stay unchanged until
-the native activation checkpoint; the new type is an internal contract only.
+The native activation checkpoint connects the original saved-view readers in
+both Roots, the shared mounted readonly views, manual draft/portal safeguards
+and explicit consent. The existing presentation action inventory and MCP schema
+then advertise the same seven finite targets. No new connector tool is added.
+Reusable owners remain strict-true/default-off; production compositions opt in
+with their dedicated original reader. Installed Desktop/Managed journeys and
+parent qualification remain separate evidence before final roadmap handoff.
 
 ## Bounded approved-step startup responses
 

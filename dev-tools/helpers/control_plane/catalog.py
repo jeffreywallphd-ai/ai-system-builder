@@ -925,6 +925,247 @@ MANUAL_ASSET_HANDOFF_REQUIRED = MANUAL_ASSET_HANDOFF_SCOPE + MANUAL_ASSET_HANDOF
     "dev-tools/helpers/tests/test_control_plane_managed_native_asset.py", "node_modules/vite/bin/vite.js",
     "apps/thin-client/vite.config.ts")
 
+
+# Saved Asset activation: original Roots, finite SDK and current consent only.
+ASSET_NATIVE_ACTIVATION_SCOPE = ('modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/tests/ui-control-authority-contract.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/tests/native-asset-host-roots.unit.test.ts',
+ 'modules/ui/shared/takeover/WindowTakeoverControls.tsx',
+ 'modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_asset_native_activation.py',
+ 'modules/contracts/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'apps/thin-client/README.md',
+ 'apps/desktop/src/renderer/README.md',
+ 'modules/ui/shared/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'skills/control-ai-system-builder/references/mcp-tools.json')
+ASSET_NATIVE_ACTIVATION_NODE_TESTS = ('modules/hosts/shared/composition/tests/native-asset-host-roots.unit.test.ts',
+ 'modules/contracts/headless/tests/ui-control-authority-contract.unit.test.ts')
+ASSET_NATIVE_ACTIVATION_SDK_TESTS = ('modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',)
+ASSET_NATIVE_ACTIVATION_TYPED = ('modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/tests/ui-control-authority-contract.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/tests/native-asset-host-roots.unit.test.ts',
+ 'modules/ui/shared/takeover/WindowTakeoverControls.tsx')
+ASSET_NATIVE_ACTIVATION_BRIDGE_GUARDS = {'modules/hosts/desktop/composition/composeDesktopHost.ts': ('4e86ca545c93b937c7bb28a6cb17aeaae64aa3b2bbe85f729121a991c36c63ba',
+                                                             (('              nativeAssetPresentation: '
+                                                               'true,\n',
+                                                               ''),)),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('0a610f82f40e53fe9a92ad73c0c875d56fa068de1ec4bacb431a8a6041285613',
+                                                           (('import {isUiContextPresentationIntent, '
+                                                             'isUiDataPresentationIntent, '
+                                                             'isUiModelPresentationIntent, '
+                                                             'readHeadlessAssetWindowTarget} from '
+                                                             '"../../../contracts/headless";\n',
+                                                             'import {isUiContextPresentationIntent, '
+                                                             'isUiDataPresentationIntent, '
+                                                             'isUiModelPresentationIntent} from '
+                                                             '"../../../contracts/headless";\n'),
+                                                            ('          const assetWindowContents: '
+                                                             'NonNullable<Parameters<typeof '
+                                                             'composeManagedBrowserConsent>[0]["assetWindowContents"]> '
+                                                             '= {\n'
+                                                             '            async execute(selection, '
+                                                             'authority) {\n'
+                                                             '              const context = '
+                                                             'authority.context, target = authority.target, '
+                                                             'isCurrent = authority.isCurrent, stillAllowed '
+                                                             '= authority.stillAllowed;\n'
+                                                             '              const {organizationId, '
+                                                             'principalId} = context, workspaceId = '
+                                                             'target.workspaceId;\n'
+                                                             '              if (!organizationId || '
+                                                             '!principalId || organizationId !== '
+                                                             'organizationDocuments?.organizationId || '
+                                                             'context.workspaceId !== workspaceId) return;\n'
+                                                             '              const principal = '
+                                                             'Object.freeze({organizationId, principalId});\n'
+                                                             '              const current = () => {\n'
+                                                             '                const active = '
+                                                             'contexts.getCurrentOrganizationContext();\n'
+                                                             '                return authority.context === '
+                                                             'context && authority.target === target && '
+                                                             'authority.isCurrent === isCurrent && '
+                                                             'authority.stillAllowed === stillAllowed &&\n'
+                                                             '                  context.organizationId === '
+                                                             'organizationId && context.principalId === '
+                                                             'principalId && context.workspaceId === '
+                                                             'workspaceId &&\n'
+                                                             '                  active?.organizationId === '
+                                                             'organizationId && active.principalId === '
+                                                             'principalId && isCurrent.call(authority) === '
+                                                             'true;\n'
+                                                             '              };\n'
+                                                             '              // Reuse the original caller '
+                                                             'policy; the saved owner also retains\n'
+                                                             '              // its own Workspace/Asset read '
+                                                             'checks around original data reads.\n'
+                                                             '              const allowed = async () => '
+                                                             'current() && await '
+                                                             'stillAllowed.call(authority) === true && '
+                                                             'current();\n'
+                                                             '              if (!await allowed()) return;\n'
+                                                             '              const '
+                                                             '{composeAssetWindowContents} = await '
+                                                             'import("../../shared/composition/composeAssetWindowContents");\n'
+                                                             '              if (!current()) return;\n'
+                                                             '              const value = await '
+                                                             'composeAssetWindowContents({documents: '
+                                                             'managedDocuments, organizationId, '
+                                                             'definitionScope: "platform",\n'
+                                                             '                rootDirectory: '
+                                                             'registerOptions.storageRootDirectory, '
+                                                             'workspaceAccess: assetWorkspaceAccess,\n'
+                                                             '                getArtifacts: async () => '
+                                                             'createAssetImplementationArtifactAdapter(storage),\n'
+                                                             '                async '
+                                                             'authorizeRecordedModelRead(selectedWorkspace) '
+                                                             '{\n'
+                                                             '                  return selectedWorkspace === '
+                                                             'workspaceId && current() &&\n'
+                                                             '                    await '
+                                                             'authorize(workspaceAuthorization, '
+                                                             '[...readScopes, "model:read"])(principal, '
+                                                             'workspaceId) && current();\n'
+                                                             '                }}).execute(selection, '
+                                                             '{target, context: Object.freeze({...principal, '
+                                                             'workspaceId}),\n'
+                                                             '                  isCurrent: current, '
+                                                             'stillAllowed: allowed});\n'
+                                                             '              return current() ? value : '
+                                                             'undefined;\n'
+                                                             '            },\n'
+                                                             '          };\n',
+                                                             ''),
+                                                            ('            nativeAssetPresentation: true, '
+                                                             'assetWindowContents,\n',
+                                                             ''),
+                                                            ('            async '
+                                                             'resolvePresentation(principal, workspaceId, '
+                                                             'intent, {passive, target, isCurrent}) {\n'
+                                                             '              if (intent.action === '
+                                                             '"show-asset") {\n'
+                                                             '                const actor = '
+                                                             'Object.freeze({organizationId: '
+                                                             'principal.organizationId, principalId: '
+                                                             'principal.principalId});\n'
+                                                             '                const current = () => '
+                                                             'isCurrent() && principal.organizationId === '
+                                                             'actor.organizationId && principal.principalId '
+                                                             '=== actor.principalId;\n'
+                                                             '                const mayRead = '
+                                                             'authorize(passive ? observation : '
+                                                             'workspaceAuthorization);\n'
+                                                             '                const allowed = async () => '
+                                                             'current() && await mayRead(actor, workspaceId) '
+                                                             '&& current();\n'
+                                                             '                if (!await allowed()) return;\n'
+                                                             '                const contents = await '
+                                                             'assetWindowContents.execute(intent.assetTarget,\n'
+                                                             '                  {target, context: '
+                                                             'Object.freeze({...actor, workspaceId}), '
+                                                             'isCurrent: current, stillAllowed: allowed});\n'
+                                                             '                if (!contents || !await '
+                                                             'allowed() || contents.workspaceId !== '
+                                                             'workspaceId || contents.effects !== "none" ||\n'
+                                                             '                    '
+                                                             'contents.executionReadiness !== "not-checked" '
+                                                             '|| '
+                                                             'JSON.stringify(readHeadlessAssetWindowTarget(contents.target)) '
+                                                             '!== JSON.stringify(intent.assetTarget)) '
+                                                             'return;\n'
+                                                             '                return {title: "Saved Asset", '
+                                                             'summary: "Read-only saved view. Execution '
+                                                             'readiness has not been checked."};\n'
+                                                             '              }\n',
+                                                             '            async '
+                                                             'resolvePresentation(principal, workspaceId, '
+                                                             'intent, {passive}) {\n'
+                                                             '              // The native Asset owner must '
+                                                             'be wired before admitting this view.\n'
+                                                             '              if (intent.action === '
+                                                             '"show-asset") return;\n'))),
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts': ('b2fc07735fbe29ee9ae59589fd92d3d5ae8866568b087d9d8867d39de1210f0b',
+                                                                             (('  const assetRevision = '
+                                                                               'z.number().int().positive().max(Number.MAX_SAFE_INTEGER);\n'
+                                                                               '  const assetIdentity = '
+                                                                               'z.string().min(1).max(200);\n'
+                                                                               '  const assetRecordId = '
+                                                                               'z.string().min(1).max(96);\n'
+                                                                               '  const assetDefinition = '
+                                                                               'z.strictObject({kind: '
+                                                                               'z.enum(["asset-definition", '
+                                                                               '"asset-definition-version"]), '
+                                                                               'id: assetIdentity, version: '
+                                                                               'z.string().min(1).max(128)});\n'
+                                                                               '  const assetTarget = '
+                                                                               'z.discriminatedUnion("kind", '
+                                                                               '[\n'
+                                                                               '    z.strictObject({kind: '
+                                                                               'z.literal("catalog"), '
+                                                                               'definitionRef: '
+                                                                               'assetDefinition}),\n'
+                                                                               '    z.strictObject({kind: '
+                                                                               'z.literal("user-library"), '
+                                                                               'definitionRef: '
+                                                                               'assetDefinition}),\n'
+                                                                               '    z.strictObject({kind: '
+                                                                               'z.literal("studio-draft"), '
+                                                                               'draftId: assetIdentity, '
+                                                                               'expectedRevision: '
+                                                                               'assetRevision}),\n'
+                                                                               '    z.strictObject({kind: '
+                                                                               'z.literal("derived-draft"), '
+                                                                               'customizationId: '
+                                                                               'assetRecordId, '
+                                                                               'expectedRevision: '
+                                                                               'assetRevision}),\n'
+                                                                               '    z.strictObject({kind: '
+                                                                               'z.literal("composition-plan"), '
+                                                                               'planId: assetRecordId, '
+                                                                               'planUpdatedAt: '
+                                                                               'z.string().length(24)}),\n'
+                                                                               '    z.strictObject({kind: '
+                                                                               'z.literal("setup"), planId: '
+                                                                               'assetRecordId, '
+                                                                               'planUpdatedAt: '
+                                                                               'z.string().length(24)}),\n'
+                                                                               '    z.strictObject({kind: '
+                                                                               'z.literal("validation"), '
+                                                                               'planId: assetRecordId, '
+                                                                               'planUpdatedAt: '
+                                                                               'z.string().length(24)}),\n'
+                                                                               '  ]).refine(value => {try '
+                                                                               '{headless.readHeadlessAssetWindowTarget(value); '
+                                                                               'return true;} catch {return '
+                                                                               'false;}});\n',
+                                                                               ''),
+                                                                              ('    z.strictObject({action: '
+                                                                               'z.literal("show-asset"), '
+                                                                               'assetTarget}),\n',
+                                                                               '')))}
+ASSET_NATIVE_ACTIVATION_REQUIRED = ASSET_NATIVE_ACTIVATION_SCOPE + ASSET_NATIVE_ACTIVATION_NODE_TESTS + ASSET_NATIVE_ACTIVATION_SDK_TESTS + NATIVE_ASSET_EDITOR_REQUIRED + (
+    "modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts",
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+    "modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts",
+    "modules/adapters/transport/api-express/security/security-enforcement.unit.test.ts",
+    "node_modules/vite/bin/vite.js", "apps/thin-client/vite.config.ts", "apps/server/tsconfig.json")
+
+def _asset_native_activation_bridge_only(root: Path, paths: list[str]) -> bool:
+    return _asset_bridge_only(root, paths, ASSET_NATIVE_ACTIVATION_BRIDGE_GUARDS)
+
 SAVED_CUSTOMIZATION_VIEW_CODE = (
     "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
     "modules/application/services/asset/materialize-derived-customization.ts",
@@ -4557,6 +4798,35 @@ PUBLISHED_FORM_CHECKS = {
     },
     "manual-asset-handoff-thin-build": {
         "companion_to": "manual-asset-handoff-unit", "sources": MANUAL_ASSET_HANDOFF_SCOPE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
+    },
+    "asset-native-activation-unit": {
+        "sources": ASSET_NATIVE_ACTIVATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_NATIVE_ACTIVATION_NODE_TESTS,
+    },
+    "asset-native-activation-sdk": {
+        "companion_to": "asset-native-activation-unit", "sources": ASSET_NATIVE_ACTIVATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_NATIVE_ACTIVATION_SDK_TESTS, "timeout": 180,
+    },
+    "asset-native-activation-types": {
+        "companion_to": "asset-native-activation-unit", "sources": ASSET_NATIVE_ACTIVATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "esnext", "--moduleResolution", "bundler", "--esModuleInterop", "--jsx", "react-jsx",
+            "--lib", "ES2024,DOM,DOM.Iterable", "--types", "node,vite/client") + ASSET_NATIVE_ACTIVATION_TYPED, "timeout": 180,
+    },
+    "asset-native-activation-mcp-types": {
+        "companion_to": "asset-native-activation-unit", "sources": ASSET_NATIVE_ACTIVATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2022,DOM",
+            "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+            "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"), "timeout": 180,
+    },
+    "asset-native-activation-server-build": {
+        "companion_to": "asset-native-activation-unit", "sources": ASSET_NATIVE_ACTIVATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--build", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "asset-native-activation-thin-build": {
+        "companion_to": "asset-native-activation-unit", "sources": ASSET_NATIVE_ACTIVATION_SCOPE,
         "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
     },
     "native-asset-editor-unit": {
@@ -8356,6 +8626,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
             SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS) and saved_view_transport_available:
         required.add("saved-customization-transport-unit")
+    asset_native_activation_available = _DeferredSupport(root, ASSET_NATIVE_ACTIVATION_REQUIRED)
+    if set(paths).intersection(ASSET_NATIVE_ACTIVATION_TYPED) and asset_native_activation_available:
+        required.update({"asset-native-activation-unit", "managed-headless-browser-consent-http"})
     manual_asset_handoff_available = _DeferredSupport(root, MANUAL_ASSET_HANDOFF_REQUIRED)
     if set(paths).intersection(MANUAL_ASSET_HANDOFF_TYPED) and manual_asset_handoff_available:
         required.add("manual-asset-handoff-unit")
@@ -8730,6 +9003,25 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_saved_studio_view.", "-k", "test_control_plane_focused.",
                 "-k", "test_control_plane_saved_customization_transport."]
+    if (paths and set(paths) <= set(ASSET_NATIVE_ACTIVATION_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_asset_native_activation.py"} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and asset_native_activation_available and _asset_native_activation_bridge_only(root, paths)):
+        owned_checks = set(explicit_required) | {"asset-native-activation-unit", "asset-native-activation-sdk", "asset-native-activation-types",
+            "asset-native-activation-server-build", "asset-native-activation-thin-build", "asset-native-activation-mcp-types",
+            "headless-asset-window-preparation-unit", "headless-asset-window-preparation-types", "headless-desktop-takeover-controls",
+            "managed-headless-browser-presentation-host", "managed-headless-browser-consent-http", "managed-native-asset-ui",
+            "native-asset-editor-unit", "native-asset-editor-ui", "native-asset-editor-types", "contract-family-surface-unit",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                "-p", "test_control_plane*.py", "-k", "test_control_plane_asset_native_activation.",
+                "-k", "test_control_plane_native_asset_editor_presentation.", "-k", "test_control_plane_managed_native_asset.",
+                "-k", "test_control_plane_focused."]
     if (paths and set(paths) <= set(MANUAL_ASSET_HANDOFF_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_manual_asset_handoff.py"} <= set(paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required) and manual_asset_handoff_available):

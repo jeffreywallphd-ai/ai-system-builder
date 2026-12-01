@@ -1,5 +1,13 @@
 ## Complete controller qualification
 
+The native Asset activation cohort runs actual original Desktop/Managed Root
+saved reads, original private owner/consent/route/native modules, whole MCP stdio
+and consent UI suites, strict Root/SDK types and relevant builds. Three broad
+entry points can narrow routing only when exact reversible activation/schema
+additions restore their reviewed baseline. Missing, aliased, oversized, unknown
+or broader edits keep the original plan; explicit generic checks remain. Root
+composition evidence does not qualify installed hosts or Task 8/parent closure.
+
 The manual Asset handoff cohort retains whole registry, original modal/controller,
 Studio/customization, native surface and both-host renderer files, strict changed
 source/test types and the related thin build. Only its known complete scope with
@@ -22,7 +30,8 @@ limitations also requires matching source-bound user descriptions in
 The native Desktop Asset cohort includes whole original editor, preload,
 presentation and default-off activation-denial checks. Isolated owner fixtures
 opt in explicitly; neither raw requests nor a generic summary enables native
-Asset presentation in the unchanged production Root. It also includes
+Asset presentation without the dedicated original reader. Root activation is a
+separately checked composition. The component cohort also includes
 presentation-queue, interactive-owner, IPC and renderer feature modules. Three
 broad Desktop entry points permit narrow routing only when reversing the exact
 private bridge/surface additions restores their reviewed baseline. Unknown,

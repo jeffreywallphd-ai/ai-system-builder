@@ -1,5 +1,11 @@
 # Thin Client App
 
+The Managed Root connects the dedicated original saved Asset reader. The existing
+window-consent popup lists its seven readonly views; the shared MCP presentation
+tool accepts only exact saved targets. Host reads retain the original actor,
+current policy and private browser document. Installed-host journeys still need
+their own evidence; this wiring does not complete a roadmap task by itself.
+
 The browser combines all manual draft registrations for consent, context and
 final reveal. Studio/customization Save remains an explicit user action through
 its original owner. Busy work, failed or stale Save and newer edits prevent
