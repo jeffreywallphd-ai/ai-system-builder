@@ -18,16 +18,18 @@ import type { DesktopHeadlessAudit } from "./desktopHeadlessAudit";
 import type {AssetWindowContents, AssetWindowContentsReadAuthority} from "../../../application/ports/asset/asset-window-contents-read.port";
 import {composeHeadlessAssetWindowDeliveredContents} from "../../shared/composition/headlessAssetWindow";
 import {copyHeadlessAssetPlanningData} from "../../../application/use-cases/asset/headless-asset-planning-data";
-import {readUiAssetWindowContentsRequest, type HeadlessAssetWindowTarget} from "../../../contracts/headless";
+import {readUiAssetWindowContentsRequest, readHeadlessAssetWindowTarget, type HeadlessAssetWindowTarget} from "../../../contracts/headless";
 
 export function composeDesktopUiControl({
-  hostIncarnationId, identity, documents, rootDirectory, isOpen, canPresent, readAssetContents, audit, now = () => performance.now(),
+  hostIncarnationId, identity, documents, rootDirectory, isOpen, canPresent, readAssetContents, nativeAssetPresentation, audit, now = () => performance.now(),
 }: {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly identity: LocalIdentityProfile;
   readonly documents: StructuredDocumentStore;
   readonly rootDirectory: string;
   readonly isOpen: () => boolean;
+  /** Enable only after native delivery, consent and host qualification are composed. */
+  readonly nativeAssetPresentation?: boolean;
   readonly canPresent?: (workspaceId: WorkspaceId, intent: UiPresentationIntent, stillAllowed: () => Promise<boolean>,
     binding?: UiPresentationLeaseBinding) => Promise<UiPresentationDetail | undefined>;
   readonly readAssetContents?: (target: HeadlessAssetWindowTarget, authority: AssetWindowContentsReadAuthority,
@@ -59,20 +61,34 @@ export function composeDesktopUiControl({
   }
   const canObserve = (workspaceId: WorkspaceId) => authorizeWorkspace(workspaceId, ["workspace:read", "asset:read"]);
   const authorizeIntent = async (workspaceId: WorkspaceId, rawIntent: UiPresentationIntent, binding?: UiPresentationLeaseBinding) => {
-    if (!canPresent) return;
+    if (!canPresent && !readAssetContents) return;
     const intent = readUiPresentationIntent(rawIntent);
     if (!intent) return;
+    if (intent.action === "show-asset" && nativeAssetPresentation !== true) return;
     const lease = binding && captureUiPresentationLeaseBinding(binding.target, binding.isCurrent);
     if (binding && !lease || intent.action === "show-asset" && !lease ||
         lease && (lease.target.hostIncarnationId !== hostIncarnationId || lease.target.workspaceId !== workspaceId)) return;
-    const current = () => !lease || lease.isCurrent();
+    const {organizationId, principalId} = identity;
+    const current = () => identity.organizationId === organizationId && identity.principalId === principalId && (!lease || lease.isCurrent());
     const extraScopes: readonly SecurityScope[] = isUiModelPresentationIntent(intent) ? ["model:read"] : intent.action === "show-context-query" ? ["artifact:read", "model:read"] : intent.action === "show-run" ? ["runtime:read"] :
       intent.action === "show-artifact" || isUiDataPresentationIntent(intent) || isUiContextPresentationIntent(intent) ? ["artifact:read"] : [];
     const scopes: readonly SecurityScope[] = ["workspace:read", "asset:read", ...extraScopes];
     const allowed = async () => current() && await authorizeWorkspace(workspaceId, scopes) && current();
     if (!await allowed()) return;
     try {
-      const detail = readUiPresentationDetail(await canPresent(workspaceId, intent, allowed, lease));
+      let detail: UiPresentationDetail | undefined;
+      if (intent.action === "show-asset" && readAssetContents && lease) {
+        const context = Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId, workspaceId});
+        const authorizeModels = async (selectedWorkspace: WorkspaceId) => selectedWorkspace === workspaceId && current() &&
+          await authorizeWorkspace(workspaceId, ["workspace:read", "asset:read", "model:read"]) && current();
+        const contents = await readAssetContents(intent.assetTarget, {target: lease.target, context, isCurrent: current, stillAllowed: allowed}, authorizeModels);
+        if (!contents || contents.workspaceId !== workspaceId || contents.effects !== "none" || contents.executionReadiness !== "not-checked" ||
+            JSON.stringify(readHeadlessAssetWindowTarget(contents.target)) !== JSON.stringify(intent.assetTarget)) return;
+        detail = {title: "Saved Asset", summary: "Read-only saved view. Execution readiness has not been checked."};
+      } else {
+        // Compatibility preparation alone cannot satisfy native Asset readiness.
+        detail = readUiPresentationDetail(await canPresent?.(workspaceId, intent, allowed, lease));
+      }
       if (detail && await allowed()) return detail;
     } catch { return undefined; }
   };
@@ -200,7 +216,7 @@ export function composeDesktopUiControl({
   async function readAssetWindowContents(raw: unknown, interactive: UiControlInteractiveOwner, documentIsCurrent: () => boolean) {
     try {
       const input = readUiAssetWindowContentsRequest(copyHeadlessAssetPlanningData(raw));
-      if (!input || !readAssetContents) return;
+      if (!input || !readAssetContents || nativeAssetPresentation !== true) return;
       const {target} = input, queue = readDelivery(target);
       const context = Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId, workspaceId: target.workspaceId});
       const current = () => isOpen() && documentIsCurrent() === true && context.organizationId === identity.organizationId &&

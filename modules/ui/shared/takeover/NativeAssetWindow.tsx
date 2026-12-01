@@ -1,7 +1,7 @@
 import {Component, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode} from "react";
 import type {AssetWindowContents} from "../../../application/ports/asset/asset-window-contents-read.port";
 import {normalizeAssetCompositionPlan, type AssetCompositionPlan} from "../../../contracts/asset-composition";
-import {readHeadlessAssetWindowTarget} from "../../../contracts/headless";
+import {readHeadlessAssetWindowTarget, type HeadlessAssetWindowTarget} from "../../../contracts/headless";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {AssetLibraryDefinitionDetailView} from "../asset-library/assetLibraryDetailPanels";
 import {mapAssetDefinitionDetail} from "../asset-library/assetLibraryMappers";
@@ -48,6 +48,16 @@ function exactContents(contents: AssetWindowContents): AssetWindowContents | und
       }
     }
     return contents;
+  } catch {return undefined;}
+}
+
+/** An authenticated private reply must still name the captured delivered view. */
+export function readNativeAssetWindowContents(raw: unknown, target: HeadlessAssetWindowTarget, workspaceId: string) {
+  try {
+    const captured = structuredClone(raw) as AssetWindowContents;
+    const contents = exactContents(captured);
+    return contents?.workspaceId === workspaceId && JSON.stringify(readHeadlessAssetWindowTarget(contents.target)) ===
+      JSON.stringify(readHeadlessAssetWindowTarget(target)) ? contents : undefined;
   } catch {return undefined;}
 }
 

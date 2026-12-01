@@ -2,6 +2,19 @@
 
 # Desktop renderer startup
 
+Native Asset takeover reads the exact delivered position through the finite
+preload bridge only after the host enables qualified native delivery. The host
+option is default-off and the current Root does not enable it. Isolated feature
+tests opt in; public activation remains separate. After admission, the renderer
+matches the reply's workspace and saved target before staging.
+The original saved native contents must be connected before synchronous reveal
+and acknowledgement. The manual page stays mounted under a lazy shared surface.
+Revocation, visibility loss, workspace replacement and host retirement clear
+private views; a late read cannot show or acknowledge them. Other resource views
+clear an older Asset surface before appearing. Manual state/focus checks and all
+seven native targets run in the focused renderer file. These synthetic feature
+checks do not qualify the installed Desktop journey or Managed browser wiring.
+
 The desktop first loads `index.html`, its local `styles/startup.css` and the small
 `startup.ts` controller. The document supplies the loading screen before the
 larger React graph starts. It uses the existing logo, dark theme and local fonts.

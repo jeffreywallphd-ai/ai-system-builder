@@ -1,5 +1,21 @@
 ## Complete controller qualification
 
+The native Desktop Asset cohort includes whole original editor, preload,
+presentation and default-off activation-denial checks. Isolated owner fixtures
+opt in explicitly; neither raw requests nor a generic summary enables native
+Asset presentation in the unchanged production Root. It also includes
+presentation-queue, interactive-owner, IPC and renderer feature modules. Three
+broad Desktop entry points permit narrow routing only when reversing the exact
+private bridge/surface additions restores their reviewed baseline. Unknown,
+missing, duplicate, oversized, aliased or unrelated entry-point changes retain
+the broader plan. Explicit generic checks are never removed. Strict App/preload
+types accompany this cohort. The complete unchanged preload test file remains
+in runtime coverage; new bridge tests strict-check its production API. Legacy
+fixture typing is not silently adopted as a new gate. App typing includes the
+existing Vite asset declarations. It includes seven saved-view renderer journeys,
+stale/mismatched reply denial, original manual state and focus checks, but no
+installed host, Managed activation, model accuracy or final roadmap pass.
+
 Native Asset component checks include all seven saved targets in connected
 DOMs, exact workspace/revision/time denial, bounded preparation retirement,
 literal source rendering and preservation of mounted manual input. They reuse

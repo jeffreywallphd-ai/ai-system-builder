@@ -7,7 +7,7 @@ import { DESKTOP_HEADLESS_PAIRING_CHANNELS, DESKTOP_SYSTEM_CHANGE_POLL_CHANNEL, 
 import {
   DESKTOP_UI_CONTROL_CHANNELS, readUiControlAttempt, readUiControlLeaseTarget, readUiControlObservation,
   readUiControlRevoke, readUiControlTimedGrant, type UiControlAttempt, type UiControlObservation, type UiControlTimedGrant,
-  readUiPresentationPull, readUiPresentationPullResult, readUiPresentationAcknowledgment, readUiPresentationPublication,
+  readUiPresentationPull, readUiPresentationPullResult, readUiPresentationAcknowledgment, readUiPresentationPublication, readUiAssetWindowContentsRequest,
   type UiPresentationPullResult,
   isDesktopHeadlessClientAccess,
 } from "../../../../modules/contracts/headless";
@@ -784,6 +784,7 @@ export interface DesktopPreloadApi {
   readyWindowTakeover: (target: unknown) => Promise<UiControlTimedGrant | undefined>;
   revokeWindowTakeover: (target: unknown) => Promise<boolean>;
   pullWindowPresentation: (input: unknown) => Promise<UiPresentationPullResult>;
+  readWindowAssetContents: (input: unknown) => Promise<unknown>;
   acknowledgeWindowPresentation: (input: unknown) => Promise<boolean>;
   publishWindowContext: (input: unknown) => Promise<boolean>;
   readHeadlessPairingStatus: () => Promise<DesktopHeadlessPairingStatus>;
@@ -2208,6 +2209,12 @@ export function createDesktopPreloadApi(
       try {
         return readUiPresentationPullResult(await dependencies.ipcRenderer.invoke(DESKTOP_UI_CONTROL_CHANNELS.pull, input));
       } catch { return { status: "unavailable" }; }
+    },
+    async readWindowAssetContents(value) {
+      const input = readUiAssetWindowContentsRequest(value);
+      if (!input) return undefined;
+      try {return await dependencies.ipcRenderer.invoke(DESKTOP_UI_CONTROL_CHANNELS.assetContents, input);}
+      catch {return undefined;}
     },
     async acknowledgeWindowPresentation(value) {
       const input = readUiPresentationAcknowledgment(value);

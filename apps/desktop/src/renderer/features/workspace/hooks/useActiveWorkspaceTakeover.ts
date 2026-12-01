@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createWindowTakeoverController, type DraftHandoff } from "../../../../../../../modules/ui/shared/takeover/windowTakeoverController";
 import { createPresentationQueue } from "../../../../../../../modules/ui/shared/takeover/presentationQueue";
+import {createAssetWindowStaging} from "../../../../../../../modules/ui/shared/takeover/assetWindowStaging";
 import {
   UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, type UiPresentationIntent, type UiPresentationContext,
   type UiPresentationDetail, type UiPresentationReceipt,
@@ -17,6 +18,7 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
   const [presented, setPresented] = useState<{ intent: UiPresentationIntent; detail: UiPresentationDetail; current: () => boolean }>();
   const presentedElement = useRef<HTMLElement | null>(null);
   const selected = useRef<UiPresentationIntent | undefined>(undefined);
+  const assetStaging = useMemo(() => typeof document === "undefined" ? undefined : createAssetWindowStaging(document), []);
   useLayoutEffect(() => { systems.current = isSystemsPage; }, [isSystemsPage]);
   const control = useMemo(() => {
     const controller = createWindowTakeoverController({
@@ -106,12 +108,33 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
       let timer: ReturnType<typeof setTimeout> | undefined;
       const queue = createPresentationQueue({
         target, now: () => performance.now(), isCurrent: current,
-        async prepare(intent) {
-          if (intent.action === "show-asset") return;
+        async prepare(intent, signal, command) {
+          if (intent.action === "show-asset") {
+            if (!assetStaging || !current() || signal.aborted) return;
+            const api = getDesktopApi();
+            const raw = await api.readWindowAssetContents?.({target: command.target, sequence: command.sequence, commandId: command.commandId});
+            if (!current() || signal.aborted || raw === undefined) return;
+            const {readNativeAssetWindowContents} = await import("../../../../../../../modules/ui/shared/takeover/NativeAssetWindow");
+            if (!current() || signal.aborted) return;
+            const contents = readNativeAssetWindowContents(raw, intent.assetTarget, command.target.workspaceId);
+            if (!contents) return;
+            const ready = await assetStaging.stage(contents, signal, current, () => current() && (draft.current?.().status ?? "clean") === "clean");
+            if (!ready) return;
+            return () => {
+              let revealed = false;
+              flushSync(() => {revealed = ready.reveal(); if (revealed) setPresented(undefined);});
+              if (!revealed || !current() || !ready.isVisible()) {
+                flushSync(() => ready.retire());
+                return false;
+              }
+              selected.current = intent;
+              return true;
+            };
+          }
           const detail = prepared;
           return () => {
             if (!detail || draft.current?.().status === "dirty") return false;
-            flushSync(() => setPresented({ intent, detail, current }));
+            flushSync(() => {assetStaging?.clear(); setPresented({ intent, detail, current });});
             if (!current() || !presentedElement.current?.isConnected) return false;
             selected.current = intent;
             return true;
@@ -160,11 +183,11 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
           if (current() && next <= UI_PRESENTATION_LIMITS.receipts) timer = setTimeout(() => void poll(), DELIVERY_POLL_MS);
         }
       }
-      cleanup = () => { clearTimeout(timer); queue.close(); selected.current = undefined; setPresented(undefined); };
+      cleanup = () => { clearTimeout(timer); queue.close(); assetStaging?.clear(); selected.current = undefined; setPresented(undefined); };
       void poll();
     });
     return () => { unsubscribe(); cleanup?.(); };
-  }, [control, workspaceId]);
+  }, [control, workspaceId, assetStaging]);
 
-  return { ...control, presented: presented?.current() ? presented : undefined, presentedElement };
+  return { ...control, presented: presented?.current() ? presented : undefined, presentedElement, assetStaging };
 }

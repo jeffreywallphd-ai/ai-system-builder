@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+`takeover/AssetWindowSurface.tsx` lazily mounts native Asset contents beside the
+manual page. It keeps the manual React tree and layout, input values and scroll
+position while hiding and inerting that surface during a reveal. It restores
+the last manual focus target only when the document has OS focus and no other
+control owns focus. Closing the surface retires its private stage. The shared
+queue supplies a detached, frozen exact delivery to preparation; a private read
+uses that delivery's lease, sequence and command ID rather than mutable state.
+
 `takeover/NativeAssetWindow.tsx` renders exact saved Catalog, User Library,
 Studio and customization views with the original readonly components. Saved
 composition, setup and validation views display the actual plan and planning

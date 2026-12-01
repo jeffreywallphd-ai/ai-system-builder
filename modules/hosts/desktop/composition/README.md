@@ -201,6 +201,21 @@ must still verify their prerequisites and own the runtime process and files.
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Native Asset presentation is default-off in the Desktop owner. Only an explicit
+strict-true host option enables it after consent and native delivery qualify.
+The current Root keeps it off; raw `window.present` and private contents reads
+cannot bypass discovery or use a generic summary to enable it. Isolated feature
+fixtures opt in explicitly. Managed delivery, dirty Asset-editor handoff, consent
+wording, actual host journeys and public activation remain pending.
+
+Desktop Asset presentation preparation uses the same original readonly saved
+contents owner as private delivery, under the captured interactive actor,
+workspace policy and live lease. It returns fixed metadata only. A generic
+summary owner cannot substitute for native readiness. Actual contents still
+require the authenticated document and exact delivered sequence/command at the
+private endpoint. Actor, membership and lease changes across reads deny. This
+wiring grants no authoring, execution, publication or SDK capability by itself.
+
 `composeDesktopHost` wires desktop-host lifecycle dependencies while keeping Electron IPC transport thin.
 
 The main process can obtain an internal headless read handler after IPC

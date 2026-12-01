@@ -676,13 +676,22 @@ NATIVE_ASSET_EDITOR_CODE = (
     "modules/ui/shared/asset-authoring/assetDerivedCustomizationEditorModel.ts",
     "modules/ui/shared/takeover/assetWindowStaging.ts",
     "modules/ui/shared/takeover/NativeAssetWindow.tsx",
+    "modules/ui/shared/takeover/AssetWindowSurface.tsx",
 )
 NATIVE_ASSET_EDITOR_NODE_TESTS = (
     "modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
     "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.unit.test.tsx",
     "modules/ui/shared/takeover/tests/asset-window-staging.unit.test.ts",
     "modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx",
+    "modules/ui/shared/takeover/tests/asset-window-surface.unit.test.tsx",
+    "modules/ui/shared/takeover/tests/presentation-queue.unit.test.ts",
+    "apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts",
+    "apps/desktop/src/preload/tests/exposedApi.unit.test.ts",
 )
+# Retain the entire existing preload suite at runtime. It was not previously
+# strict-typed; new bridge tests already strict-check the same production API.
+NATIVE_ASSET_EDITOR_TYPED_TESTS = tuple(name for name in NATIVE_ASSET_EDITOR_NODE_TESTS
+    if name != "apps/desktop/src/preload/tests/exposedApi.unit.test.ts")
 NATIVE_ASSET_EDITOR_UI_TESTS = (
     "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx",
 )
@@ -695,6 +704,17 @@ NATIVE_ASSET_EDITOR_SCOPE = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_
     "modules/ui/shared/README.md",
     "modules/application/use-cases/asset/tests/asset-window-contents-fixture.ts",
     "modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts",
+    "modules/ui/shared/takeover/presentationQueue.ts",
+    "apps/desktop/src/preload/exposedApi.ts",
+    "apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts",
+    "apps/desktop/src/renderer/lib/desktopApi.ts",
+    "apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts",
+    "apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx",
+    "apps/desktop/src/renderer/App.tsx",
+    "modules/hosts/desktop/composition/composeDesktopUiControl.ts",
+    "modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts",
+    "apps/desktop/src/renderer/README.md",
+    "modules/hosts/desktop/composition/README.md",
 )
 NATIVE_ASSET_EDITOR_REQUIRED = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS + (
     NATIVE_ASSET_EDITOR_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
@@ -706,7 +726,68 @@ NATIVE_ASSET_EDITOR_REQUIRED = NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NO
     "modules/application/ports/asset/asset-window-contents-read.port.ts",
     "modules/ui/shared/asset-library/assetLibraryDetailPanels.tsx",
     "modules/ui/shared/asset-library/assetLibraryMappers.ts",
+    "modules/ui/shared/takeover/presentationQueue.ts",
+    "apps/desktop/src/preload/exposedApi.ts",
+    "apps/desktop/src/renderer/lib/desktopApi.ts",
+    "apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts",
+    "apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx",
+    "apps/desktop/src/renderer/App.tsx",
+    "modules/hosts/desktop/composition/composeDesktopUiControl.ts",
+    "modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts",
+    "apps/desktop/src/renderer/types/assets.d.ts",
+    "apps/desktop/src/main/forge-env.d.ts",
 )
+
+# These three broad entry points change only the private bridge or mounted
+# surface. Reversing those exact additions must restore their reviewed baseline.
+# Unknown edits retain the full impact plan; whole original feature tests remain.
+NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS = {
+    "apps/desktop/src/preload/exposedApi.ts": (
+        "af06ad1074f7116b496660dfe896defe7774fc7df938cda3bac166abc8ef7c34",
+        (("  readUiPresentationPull, readUiPresentationPullResult, readUiPresentationAcknowledgment, readUiPresentationPublication, readUiAssetWindowContentsRequest,\n",
+          "  readUiPresentationPull, readUiPresentationPullResult, readUiPresentationAcknowledgment, readUiPresentationPublication,\n"),
+         ("  readWindowAssetContents: (input: unknown) => Promise<unknown>;\n", ""),
+         ("    },\n    async readWindowAssetContents(value) {\n      const input = readUiAssetWindowContentsRequest(value);\n      if (!input) return undefined;\n      try {return await dependencies.ipcRenderer.invoke(DESKTOP_UI_CONTROL_CHANNELS.assetContents, input);}\n      catch {return undefined;}\n", ""))),
+    "apps/desktop/src/renderer/lib/desktopApi.ts": (
+        "86b9a443827a958aeea24252ec4b7cbb32e4519ca6d924f81a647cc0e8148672",
+        (("  readWindowAssetContents?: (input: unknown) => Promise<unknown>;\n", ""),)),
+    "apps/desktop/src/renderer/App.tsx": (
+        "a28d0561820b4b0c13c3433bd2a19e1b4f88e50d96b30b58d9b4453cb236acfa",
+        (("import {AssetWindowSurface} from \"../../../../modules/ui/shared/takeover/AssetWindowSurface\";\n", ""),
+         ("          <AssetWindowSurface staging={takeover.assetStaging}>\n            <Suspense fallback={lazyPageFallback}>{content}</Suspense>\n          </AssetWindowSurface>\n",
+          "          <Suspense fallback={lazyPageFallback}>{content}</Suspense>\n"))),
+}
+NATIVE_ASSET_DESKTOP_BRIDGE_SOURCES = tuple(NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS)
+
+
+def _native_asset_desktop_bridge_only(root: Path, paths: list[str]) -> bool:
+    try:
+        for name in set(paths).intersection(NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS):
+            target = root
+            for part in name.split("/"):
+                target = target / part
+                entry = target.lstat()
+                if stat.S_ISLNK(entry.st_mode) or getattr(entry, "st_file_attributes", 0) & 0x400:
+                    return False
+            target = confined_path(root, name)
+            info = target.lstat()
+            if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+                return False
+            with target.open("rb") as stream:
+                raw = stream.read(2 * 1024 * 1024 + 1)
+            if len(raw) > 2 * 1024 * 1024:
+                return False
+            source = raw.decode("utf-8").replace("\r\n", "\n")
+            expected, replacements = NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS[name]
+            for new, old in replacements:
+                if source.count(new) != 1:
+                    return False
+                source = source.replace(new, old, 1)
+            if hashlib.sha256(source.encode("utf-8")).hexdigest() != expected:
+                return False
+        return True
+    except (OSError, UnicodeError, ControlError):
+        return False
 
 SAVED_CUSTOMIZATION_VIEW_CODE = (
     "modules/contracts/asset-authoring/asset-derived-customization-view.ts", "modules/contracts/asset-authoring/index.ts",
@@ -4317,7 +4398,18 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "native-asset-editor-unit", "sources": NATIVE_ASSET_EDITOR_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM,DOM.Iterable")
-            + NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS,
+            + NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_TYPED_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS,
+    },
+    "native-asset-desktop-bridge-types": {
+        "automatic_sources": NATIVE_ASSET_DESKTOP_BRIDGE_SOURCES,
+        "automatic_required_files": NATIVE_ASSET_DESKTOP_BRIDGE_SOURCES + (
+            "node_modules/typescript/bin/tsc", "apps/desktop/src/renderer/types/assets.d.ts", "apps/desktop/src/main/forge-env.d.ts"),
+        "sources": NATIVE_ASSET_EDITOR_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "esnext", "--moduleResolution", "bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2022,DOM,DOM.Iterable",
+            "--types", "node,vite/client",
+            "apps/desktop/src/renderer/App.tsx", "apps/desktop/src/preload/exposedApi.ts",
+            "apps/desktop/src/renderer/types/assets.d.ts", "apps/desktop/src/main/forge-env.d.ts"),
     },
     "saved-customization-view-unit": {
         "automatic_sources": SAVED_CUSTOMIZATION_VIEW_CODE + SAVED_CUSTOMIZATION_VIEW_TESTS[:2],
@@ -8094,6 +8186,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     native_asset_editor_available = _DeferredSupport(root, NATIVE_ASSET_EDITOR_REQUIRED)
     if set(paths).intersection(NATIVE_ASSET_EDITOR_CODE + NATIVE_ASSET_EDITOR_NODE_TESTS + NATIVE_ASSET_EDITOR_UI_TESTS) and native_asset_editor_available:
         required.add("native-asset-editor-unit")
+    if set(paths).intersection(NATIVE_ASSET_DESKTOP_BRIDGE_SOURCES) and native_asset_editor_available:
+        required.add("headless-ui-control-authority")
     # The fixed native-contents/delivery cohort spans existing bounded batches.
     # Every support file is still required; the shared per-call cap stays16.
     asset_window_available = _DeferredSupport(root, ASSET_WINDOW_PREPARATION_REQUIRED)
@@ -8460,8 +8554,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (paths and set(paths) <= set(NATIVE_ASSET_EDITOR_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", NATIVE_ASSET_EDITOR_CONTROLLER} <= set(paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
-            and "native-asset-editor-unit" in selected_ids and native_asset_editor_available):
+            and "native-asset-editor-unit" in selected_ids and native_asset_editor_available
+            and _native_asset_desktop_bridge_only(root, paths)):
         selected = [check for check in selected if check["id"] != "focused-tests"]
+        if set(paths).intersection(NATIVE_ASSET_DESKTOP_BRIDGE_SOURCES):
+            owned_checks = set(explicit_required) | {"native-asset-editor-unit", "native-asset-editor-ui", "native-asset-editor-types",
+                "native-asset-desktop-bridge-types", "headless-asset-window-preparation-unit", "headless-asset-window-preparation-types",
+                "headless-model-record-presentation-unit", "headless-model-record-presentation-types", "headless-desktop-window-renderer",
+                "headless-desktop-takeover-controls", "headless-ui-control-authority", "contract-family-surface-unit",
+                "documentation", "agent-support", "architecture", "control-plane"}
+            selected = [check for check in selected if check["id"] in owned_checks]
+            for name in paths:
+                covered[name] = [identity for identity in covered[name] if identity in owned_checks]
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",

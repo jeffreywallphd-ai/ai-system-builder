@@ -12,7 +12,7 @@ import {composeDesktopUiControl} from "../composeDesktopUiControl";
 import {ReadAssetWindowContentsUseCase} from "../../../../application/use-cases/asset/read-asset-window-contents.use-case";
 import {normalizeAssetId} from "../../../../contracts/asset";
 
-async function privateContentsFixture() {
+async function privateContentsFixture(nativeAssetPresentation: boolean | "default" = true) {
   const documents = createInMemoryStructuredDocumentStore(), organizationId = createOrganizationId("private-window-org"),
     workspaceId = createWorkspaceId("private-window-workspace"), at = "2026-12-01T00:00:00.000Z";
   const identity = {organizationId, principalId: "private-window-principal", principalDisplayName: "Synthetic", createdAt: at, updatedAt: at};
@@ -25,10 +25,11 @@ async function privateContentsFixture() {
   const hostIncarnationId = randomUUID(); assert.ok(isHeadlessHostIncarnationId(hostIncarnationId));
   const reference = {kind: "asset-definition-version" as const, id: normalizeAssetId("asset.private-report"), version: "1.0.0"};
   const intent = {action: "show-asset" as const, assetTarget: {kind: "catalog" as const, definitionRef: reference}};
-  const state = {reads: 0, now: 0, onRead: async () => {}};
+  const state = {reads: 0, genericPresentations: 0, now: 0, onRead: async () => {}};
   const owner = {...identity, isCurrent: () => true};
   const control = composeDesktopUiControl({documents, identity, hostIncarnationId, rootDirectory: ".", isOpen: () => true, now: () => state.now,
-    canPresent: async () => ({title: "Saved report", summary: "Original saved report"}),
+    ...(nativeAssetPresentation === "default" ? {} : {nativeAssetPresentation}),
+    canPresent: async () => {state.genericPresentations++; return {title: "Saved report", summary: "Original saved report"};},
     async readAssetContents(selected, scope, modelRead) {
       assert.deepEqual(selected, intent.assetTarget); assert.deepEqual(scope.context, {organizationId, principalId: identity.principalId, workspaceId});
       assert.equal(await modelRead(createWorkspaceId("foreign")), false);
@@ -50,7 +51,11 @@ async function privateContentsFixture() {
   assert.equal(accepted.status, "ok"); if (accepted.status !== "ok") assert.fail("Missing accepted lease.");
   const target = accepted.value.target; assert.equal((await control.authority.ready(target, owner)).status, "ok");
   const commandId = randomUUID(), result = await control.execute({version: UI_CONTROL_VERSION, operation: "window.present",
-    input: {target, commandId, intent}}, grant, session); assert.ok(result.ok);
+    input: {target, commandId, intent}}, grant, session); assert.equal(result.ok, nativeAssetPresentation === true);
+  // Preparation now uses the same original saved owner. Measure the separate
+  // delivered private read below without borrowing preparation's reads.
+  assert.equal(state.reads, nativeAssetPresentation === true ? 2 : 0); state.reads = 0;
+  assert.equal(state.genericPresentations, 0);
   return {control, owner, state, input: {target, sequence: 1, commandId}, repositories, membership};
 }
 
@@ -68,6 +73,47 @@ test("Desktop private contents use the original authenticated principal and actu
     f.control.readDelivery(f.input.target)!.acknowledge(f.input.target, 1, f.input.commandId, "applied");
     assert.equal(await f.control.readAssetWindowContents(f.input, f.owner, () => true), undefined);
     assert.equal(f.state.reads, 2);
+  } finally {f.control.close();}
+});
+for (const enabled of ["default", false, "true" as unknown as boolean] as const) test(`raw Desktop Asset requests remain unavailable with native activation ${enabled}`, async () => {
+  const f = await privateContentsFixture(enabled);
+  try {
+    const target = {kind: "catalog" as const, definitionRef: {kind: "asset-definition-version" as const,
+      id: normalizeAssetId("asset.private-report"), version: "1.0.0"}};
+    assert.equal(await f.control.authorizeIntent(f.input.target.workspaceId, {action: "show-asset", assetTarget: target},
+      {target: f.input.target, isCurrent: () => true}), undefined);
+    assert.equal(await f.control.readAssetWindowContents(f.input, f.owner, () => true), undefined);
+    assert.equal(f.state.reads, 0); assert.equal(f.state.genericPresentations, 0);
+    assert.notEqual(f.control.readDelivery(f.input.target)?.next(f.input.target, 1)?.status, "delivered");
+  } finally {f.control.close();}
+});
+
+test("Desktop Asset preparation uses original readonly contents instead of the generic summary owner", async () => {
+  const f = await privateContentsFixture();
+  try {
+    const intent = f.control.readDelivery(f.input.target)!.captureDelivered(f.input.target, 1, f.input.commandId);
+    assert.equal(intent, undefined); // Preparation does not need to fake delivery.
+    const selected = {action: "show-asset" as const, assetTarget: {kind: "catalog" as const,
+      definitionRef: {kind: "asset-definition-version" as const, id: normalizeAssetId("asset.private-report"), version: "1.0.0"}}};
+    const detail = await f.control.authorizeIntent(f.input.target.workspaceId, selected, {target: f.input.target, isCurrent: () => true});
+    assert.deepEqual(detail, {title: "Saved Asset", summary: "Read-only saved view. Execution readiness has not been checked."});
+    assert.equal(f.state.reads, 2); assert.equal(f.state.genericPresentations, 0);
+    assert.doesNotMatch(JSON.stringify(detail), /Private original description|definitionId|source/);
+  } finally {f.control.close();}
+});
+for (const change of ["lease", "actor", "membership"] as const) test(`Desktop Asset preparation denies ${change} changes during the original read`, async () => {
+  const f = await privateContentsFixture(); let live = true;
+  try {
+    f.state.onRead = async () => {
+      if (change === "lease") live = false;
+      if (change === "actor") Reflect.set(f.control.identity, "principalId", "changed-principal");
+      if (change === "membership") await f.repositories.memberships.saveMembership({...f.membership, status: "removed"});
+    };
+    const detail = await f.control.authorizeIntent(f.input.target.workspaceId, {action: "show-asset", assetTarget: {kind: "catalog",
+      definitionRef: {kind: "asset-definition-version", id: normalizeAssetId("asset.private-report"), version: "1.0.0"}}},
+      {target: f.input.target, isCurrent: () => live});
+    assert.equal(detail, undefined); assert.equal(f.state.genericPresentations, 0);
+    assert.ok(f.state.reads > 0 && f.state.reads <= 2);
   } finally {f.control.close();}
 });
 
@@ -108,6 +154,7 @@ test("Desktop Asset reads carry the exact original live lease through present, c
   const seen: UiControlLeaseTarget[] = [];
   let revoke: (() => void) | undefined, agentLive = true;
   const control = composeDesktopUiControl({documents, identity, hostIncarnationId, rootDirectory: ".", isOpen: () => true,
+    nativeAssetPresentation: true,
     async canPresent(actualWorkspace, actualIntent, stillAllowed, binding) {
       assert.equal(actualWorkspace, workspaceId); assert.deepEqual(actualIntent, intent); assert.ok(binding);
       assert.ok(binding.isCurrent() && await stillAllowed()); seen.push(binding.target);

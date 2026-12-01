@@ -17,7 +17,7 @@ export function createPresentationQueue(options: {
   target: UiControlLeaseTarget;
   now: () => number;
   isCurrent: () => boolean;
-  prepare: (intent: UiPresentationIntent, signal: AbortSignal) => Promise<PreparedEffect | undefined>;
+  prepare: (intent: UiPresentationIntent, signal: AbortSignal, command: UiPresentationDelivery) => Promise<PreparedEffect | undefined>;
   acknowledge: (command: UiPresentationDelivery, outcome: UiPresentationOutcome) => void;
   requestMissing: (sequence: number) => void;
   detach: () => void;
@@ -115,7 +115,7 @@ export function createPresentationQueue(options: {
       }, remainingMs);
       void (async () => {
         let effect: PreparedEffect | undefined;
-        try { effect = await options.prepare(work.command.intent, running.abort.signal); }
+        try { effect = await options.prepare(work.command.intent, running.abort.signal, work.command); }
         catch { /* Unavailable targets produce a bounded rejection. */ }
         if (active !== running || !live()) return;
         let outcome: UiPresentationOutcome = "rejected";
@@ -138,6 +138,15 @@ export function createPresentationQueue(options: {
       const command = readUiPresentationDelivery(raw);
       if (!command || !Number.isFinite(requestStartedAt) || requestStartedAt > options.now() ||
           !sameUiControlLease(target, command.target) || !live()) return "denied";
+      // The exact validated delivery crosses asynchronous preparation. Neither
+      // the caller nor a consumer may rewrite its intent or acknowledgement ID.
+      const freeze = (value: unknown): void => {
+        if (value && typeof value === "object") {
+          for (const child of Object.values(value)) freeze(child);
+          Object.freeze(value);
+        }
+      };
+      freeze(command);
       if (gapExpired()) return fault();
       const prior = terminal.get(command.sequence);
       if (prior) {

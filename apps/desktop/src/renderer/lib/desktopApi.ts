@@ -610,6 +610,7 @@ interface DesktopApiBridge {
   readyWindowTakeover?: (target: unknown) => Promise<import("../../../../../modules/contracts/headless").UiControlTimedGrant | undefined>;
   revokeWindowTakeover?: (target: unknown) => Promise<boolean>;
   pullWindowPresentation?: (input: unknown) => Promise<import("../../../../../modules/contracts/headless").UiPresentationPullResult>;
+  readWindowAssetContents?: (input: unknown) => Promise<unknown>;
   acknowledgeWindowPresentation?: (input: unknown) => Promise<boolean>;
   publishWindowContext?: (input: unknown) => Promise<boolean>;
   readSystemBuilderChangeWatermark?: (workspaceId: string) => Promise<import("../../../../../modules/contracts/headless").DesktopSystemChangeWatermark>;

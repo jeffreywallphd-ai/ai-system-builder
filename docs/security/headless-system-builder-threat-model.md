@@ -2,6 +2,22 @@
 
 ## Private native Asset staging
 
+The Desktop owner's native Asset option is strict-true and default-off. Both
+Asset preparation and private contents access deny before original reads when
+it is absent or false. Production Root stays off until consent wording, native
+host integration and activation qualify together. SDK discovery omission alone
+is not a security gate: raw `window.present` also parses Asset intents.
+
+The Desktop preload accepts only the existing exact lease/sequence/command
+request. The renderer compares the private reply with that captured delivery;
+wrong/missing replies and late results cannot reveal or acknowledge an Asset.
+Preparation reads the original saved owner under the original actor and current
+workspace policy. It publishes fixed metadata, never saved source. The queue
+freezes its detached delivery before asynchronous preparation. The manual page
+remains mounted and becomes hidden/inert only on active native reveal. Focus is
+restored only within the OS-focused document; no window activation is requested.
+These component checks retain separate real-host and Managed qualification.
+
 Saved Asset contents are private UI data, not connector context or a grant.
 The renderer matches workspace, target kind, exact ID/revision or saved plan
 time before native readiness. Original Studio and customization codecs retain

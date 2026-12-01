@@ -14,6 +14,26 @@ const command = (sequence: number): UiPresentationDelivery => ({
 });
 const turn = async () => { await Promise.resolve(); await Promise.resolve(); };
 
+test("preparation receives a detached immutable exact delivered command", async () => {
+  const raw = command(1); let captured: UiPresentationDelivery | undefined;
+  const receipts: unknown[] = [];
+  const queue = createPresentationQueue({target, now: () => 0, isCurrent: () => true,
+    async prepare(intent, signal, delivered) {
+      captured = delivered;
+      assert.equal(signal.aborted, false); assert.equal(delivered.intent, intent);
+      assert.notEqual(delivered, raw); assert.ok(Object.isFrozen(delivered));
+      assert.ok(Object.isFrozen(delivered.target)); assert.ok(Object.isFrozen(delivered.intent));
+      assert.equal(Reflect.set(delivered, "commandId", "changed"), false);
+      return () => true;
+    }, acknowledge(delivered, status) {receipts.push([delivered.commandId, status]);},
+    requestMissing() {assert.fail();}, detach() {assert.fail();}});
+  try {
+    assert.equal(queue.receive(raw, 0), "queued"); Reflect.set(raw, "commandId", "changed-after-preparation");
+    await turn(); assert.ok(captured); assert.deepEqual(receipts, [[captured.commandId, "applied"]]);
+    assert.notEqual(captured.commandId, raw.commandId);
+  } finally {queue.close();}
+});
+
 test("a missing position holds later actions and terminal retries never repeat the effect", async () => {
   const effects: string[] = [];
   const acks: unknown[] = [];
