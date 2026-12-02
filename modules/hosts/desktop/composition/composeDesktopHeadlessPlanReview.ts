@@ -1,3 +1,4 @@
+import type {OwnedHeadlessAssetArtifactFactory} from "../../shared/composition/headlessAssetDraftArtifacts";
 import {captureHeadlessAssetDraftTransitionConfiguration, composeOwnedHeadlessAssetDraftTransitions, createOwnedAssetDraftTransitionReviewValidation,
   runPreparedHeadlessAssetDraftTransition} from "../../shared/composition/headlessAssetDraftTransitions";
 import {prepareStructuredHeadlessPlanStepWithAssetDraftTransitions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
@@ -103,6 +104,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly allowAssetDraftChanges?: boolean;
   readonly allowAssetDraftTransitions?: boolean;
   readonly assetDraftArtifacts?: AssetImplementationArtifactPort;
+  readonly assetDraftArtifactsForOwner?: OwnedHeadlessAssetArtifactFactory;
   readonly assetDraftDefinitionScope?: "organization" | "platform";
   /** Private execution opt-in; public roots remain unconfigured until status/save qualify. */
   readonly getModelDownloadStart?: () => Promise<StartHeadlessModelDownload | undefined>;

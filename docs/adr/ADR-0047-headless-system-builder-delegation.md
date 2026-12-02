@@ -18,6 +18,14 @@ records cannot borrow same-identity organization shadows or another workspace's
 published source. Static legacy artifact consumers and default definition
 placement retain their existing behavior.
 
+Desktop Root uses the same captured factory interface with its original Desktop
+filesystem placement and the supplied SQLite transaction. The lazy Artifact
+feature's ambient metadata port must not be reused inside that transaction.
+SQLite continues to reject ambient or expired ownership. Real SQLite tests
+cover the earlier denied Save, exact committed catalog/binding ownership,
+foreign partitions, retired ports and rollback without erasing immutable bytes.
+Original static private consumers, approvals and separate publication remain.
+
 ## Preserve exact Asset approval proposals in structured storage
 
 PostgreSQL JSONB can reorder nested object members. Recomputing an Asset preview

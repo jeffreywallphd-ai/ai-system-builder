@@ -1,5 +1,14 @@
 # Desktop host composition
 
+Approved Asset draft Save, review and publication use the shared captured
+artifact factory with the original live SQLite transaction. Desktop Root keeps
+its existing filesystem placement, immutable-byte checks, catalog and bindings;
+it does not borrow the lazy Artifact feature's ambient metadata store. Wrong or
+expired owners fail closed. Failed metadata can leave immutable bytes behind;
+no physical rollback or successful Save is implied. Real SQLite regressions
+cover this boundary in addition to the original public owner tests. Actual
+paired-app evidence and final roadmap qualification remain separate.
+
 Window presentation passes the original exact lease/current predicate into
 metadata resolution at agent submission, interactive pull/context and final
 publication. Asset intent resolution requires this binding; a workspace alone

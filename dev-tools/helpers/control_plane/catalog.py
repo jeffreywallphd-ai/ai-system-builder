@@ -1417,7 +1417,8 @@ ASSET_OWNED_ARTIFACT_TESTS = (
     "modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts",
     "modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts",
     "modules/hosts/shared/composition/tests/headless-asset-metadata.unit.test.ts",
-    "modules/adapters/storage/asset-implementation/tests/asset-implementation-artifact-adapter.unit.test.ts")
+    "modules/adapters/storage/asset-implementation/tests/asset-implementation-artifact-adapter.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-owned-asset-artifacts.unit.test.ts")
 ASSET_OWNED_ARTIFACT_CODE = (
     "modules/hosts/shared/composition/headlessAssetDraftArtifacts.ts",
     "modules/hosts/shared/composition/headlessAssetDraftChanges.ts",
@@ -1425,12 +1426,19 @@ ASSET_OWNED_ARTIFACT_CODE = (
     "modules/hosts/shared/composition/headlessAssetMetadata.ts",
     "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts",
     "modules/hosts/server/composition/composeManagedHeadlessAssetDraftArtifacts.ts",
-    "modules/hosts/server/composition/composeServerHost.ts")
-ASSET_OWNED_ARTIFACT_SCOPE = ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS[:2] + ASSET_OWNED_ARTIFACT_TESTS[4:5] + (
+    "modules/hosts/server/composition/composeServerHost.ts",
+    "modules/hosts/desktop/composition/composeDesktopHeadlessAssetDraftArtifacts.ts",
+    "modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts")
+ASSET_OWNED_ARTIFACT_SCOPE = ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS[:2] + ASSET_OWNED_ARTIFACT_TESTS[4:5] + ASSET_OWNED_ARTIFACT_TESTS[-1:] + (
+    "modules/hosts/desktop/composition/README.md",
     "modules/hosts/shared/composition/README.md", "modules/hosts/server/composition/README.md",
     "docs/adr/ADR-0047-headless-system-builder-delegation.md", "dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER,
     "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md") + ASSET_WORKFLOW_REQUIRED[:3]
 ASSET_OWNED_ARTIFACT_GUARDS = {
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('fa54cfb19606cbc536600f880600ab715ce3779fb5d00ce25f7b5700a89c9404', (('import type {OwnedHeadlessAssetArtifactFactory} from "../../shared/composition/headlessAssetDraftArtifacts";\n', ''), ('  readonly assetDraftArtifactsForOwner?: OwnedHeadlessAssetArtifactFactory;\n', ''))),
+    'modules/hosts/desktop/composition/composeDesktopHost.ts': ('fd085fc7f012f36afc58752e4fefdc07a3c111064806b63e9fbeebc0d1da0fae', (('              const {composeDesktopHeadlessAssetDraftArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");\n', '              const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");\n              const draftArtifacts = createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage);\n'), ('                allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftDefinitionScope: "organization",\n                assetDraftArtifactsForOwner: composeDesktopHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,\n                  logging: loggingPort, now: options.now}),\n', '                allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: draftArtifacts, assetDraftDefinitionScope: "organization",\n'))),
+
     ASSET_OWNED_ARTIFACT_CODE[6]: ("d3826628988a2af71ad78f5a1a08b7b8a6ae43cfc6b3fba41e776a6c3580a6ef", (
         ('import {composeManagedHeadlessAssetDraftArtifacts} from "./composeManagedHeadlessAssetDraftArtifacts";\n', ""),
         ('            assetDraftArtifactsForOwner: composeManagedHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,\n'
@@ -5076,8 +5084,8 @@ PUBLISHED_FORM_CHECKS = {
             + (ASSET_WORKFLOW_REQUIRED[2],) + ASSET_WORKFLOW_REQUIRED[-2:] + ASSET_APPROVAL_PUBLICATION_REQUIRED[1:],
     },
     "headless-owned-asset-artifacts-unit": {
-        "automatic_sources": ASSET_OWNED_ARTIFACT_CODE[:4] + ASSET_OWNED_ARTIFACT_TESTS[:2],
-        "automatic_required_files": ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS,
+        "automatic_sources": (),
+        "automatic_required_files": (),
         "sources": ASSET_OWNED_ARTIFACT_SCOPE + ASSET_OWNED_ARTIFACT_TESTS,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_OWNED_ARTIFACT_TESTS,
     },
@@ -5086,7 +5094,7 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
             "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop",
             "--lib", "ES2024,DOM", "--jsx", "react-jsx") + ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS[:2]
-            + (ASSET_WORKFLOW_REQUIRED[1],),
+            + ASSET_OWNED_ARTIFACT_TESTS[-1:] + (ASSET_WORKFLOW_REQUIRED[1],),
     },
     "headless-asset-workflow-control-unit": {
         "automatic_sources": (),
@@ -8867,6 +8875,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if set(paths).intersection(SAVED_CUSTOMIZATION_TRANSPORT_CODE +
             SAVED_CUSTOMIZATION_TRANSPORT_NODE_TESTS + SAVED_CUSTOMIZATION_TRANSPORT_UI_TESTS) and saved_view_transport_available:
         required.add("saved-customization-transport-unit")
+    owned_asset_artifacts_available = _DeferredSupport(root, ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS)
+    if set(paths).intersection(ASSET_OWNED_ARTIFACT_CODE[:4] + ASSET_OWNED_ARTIFACT_CODE[7:] +
+            ASSET_OWNED_ARTIFACT_TESTS[:2] + ASSET_OWNED_ARTIFACT_TESTS[-1:]) and owned_asset_artifacts_available:
+        required.add("headless-owned-asset-artifacts-unit")
     asset_native_activation_available = _DeferredSupport(root, ASSET_NATIVE_ACTIVATION_REQUIRED)
     if set(paths).intersection(ASSET_NATIVE_ACTIVATION_TYPED) and asset_native_activation_available:
         required.update({"asset-native-activation-unit", "managed-headless-browser-consent-http"})

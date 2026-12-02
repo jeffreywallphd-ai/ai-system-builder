@@ -2,6 +2,13 @@
 
 ## Desktop Asset workflow qualification
 
+The related `headless-owned-asset-artifacts-unit` cohort includes real SQLite
+regressions for Desktop transaction-bound artifact storage. Its strict-type
+companion includes the original Desktop Root and review owner. Exact reversible
+Root/option changes can use the known related controller cohort; unknown edits
+or missing support retain conservative coverage. Neither component check starts
+an app or qualifies an installed Desktop workflow.
+
 `headless-desktop-asset-workflow-profile-unit` checks the fixed launcher, explicit
 focus preference, bounded SDK timeouts and original fresh metadata-profile cleanup.
 Its strict-type companion includes the complete native case. These checks do not

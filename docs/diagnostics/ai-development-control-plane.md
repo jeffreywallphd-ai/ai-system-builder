@@ -2,6 +2,14 @@
 
 ### Focused real-host Asset workflow checks
 
+Desktop artifact-owner checks use real SQLite and original filesystem storage.
+They reproduce the old ambient-port rejection, then check the active transaction,
+foreign/retired ownership and rollback that preserves immutable bytes. The same
+cohort retains original draft/transition tests and whole Root/review types.
+Only exact reversible Desktop Root/option wiring with all known support permits
+focused controller routing. Unknown or missing inputs retain normal coverage.
+These component passes grant no installed-host or parent qualification.
+
 Desktop preparation has its own `headless-desktop-asset-workflow-profile-unit`
 and strict-type companion. They check the fixed single-case plan, focus preference,
 short read/original approved-step timeouts and existing metadata-only native owner.

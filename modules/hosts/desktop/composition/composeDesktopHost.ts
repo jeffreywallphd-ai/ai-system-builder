@@ -2559,12 +2559,13 @@ export function composeDesktopHost(
               if (!planReviewOwner || headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
               const resources = await getHeadlessTrainingResources?.();
               if (headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
-              const {createAssetImplementationArtifactAdapter} = await import("../../../adapters/storage/asset-implementation");
-              const draftArtifacts = createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage);
+              const {composeDesktopHeadlessAssetDraftArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
               if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
               return composeDesktopHeadlessPlanReview({
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
-                allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: draftArtifacts, assetDraftDefinitionScope: "organization",
+                allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftDefinitionScope: "organization",
+                assetDraftArtifactsForOwner: composeDesktopHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
+                  logging: loggingPort, now: options.now}),
                 getModelSourcePreview: getHeadlessModelSource,
                 ...(resources ? {trainingResourcePolicy: resources.policy, getModelTrainingInputs: getTrainingInputs,
                   getModelTrainingStart: resolveTrainingStart,
