@@ -5002,6 +5002,29 @@
           "Model accuracy results remain unchanged."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "96d9a7b65fab34e9ef1b8af1dce2c86cd477f7ba85bd2e539055d482d223f396",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The public system read feature passed its focused tests and independent review.",
+          "Both app hosts and official chat tools return saved system, build and release references without private settings or file contents.",
+          "Permission checks and unsupported input cases passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f7bd5419c163fa4c173d4b5b5e10f43f28e56bcee54a54657058778b50585bf1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The public read feature is complete.",
+          "The remaining system workflow still needs implementation and tests."
+        ]
+      }
     }
   ]
 }
