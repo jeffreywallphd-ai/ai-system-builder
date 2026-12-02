@@ -2,6 +2,15 @@
 
 ## Approved typed Form checks
 
+The maintained complete-system scenarios also require the original separate
+Context result-creation/Save/query software test. Its fixed
+`headless-system-design-context-unit` check uses controlled collaborators and
+does not load a model, rerun accuracy or qualify built-system retrieval.
+It is selected for the complete-design scenario source; ordinary Form edits do
+not acquire unrelated RAG execution tests. Original per-check limits remain.
+Complete-design scenarios also require `managed-saved-state-browser-ui`, which
+exercises the original editor's unsaved-input and saved-revision refresh rules.
+
 The closed `headless-form-design-*` cohort covers original contract/application
 and native Form regressions, approved saves on both metadata hosts/stores,
 approval UI, official SDK discovery, strict relevant types and server/thin-client

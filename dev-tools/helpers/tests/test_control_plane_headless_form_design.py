@@ -71,6 +71,35 @@ class HeadlessFormDesignRoutingTests(unittest.TestCase):
             self.assertNotIn(identity, checks)
         self.assertEqual(len(catalog.PUBLISHED_FORM_CHECKS["headless-form-design-unit"]["automatic_required_files"]), 16)
 
+    def test_complete_design_selects_original_separate_context_feature_without_model_checks(self):
+        source = "modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts"
+        checks = self.select([source])
+        self.assertIn(source, checks["headless-form-design-unit"]["argv"])
+        self.assertEqual(checks["headless-system-design-context-unit"]["argv"][1:],
+            ["--import", "tsx", "--test", "--test-concurrency=1", "--",
+             "modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts"])
+        self.assertEqual(checks["headless-system-design-context-unit"]["timeout"], 300)
+        self.assertEqual(checks["managed-saved-state-browser-ui"]["argv"][1:],
+            ["dev-tools/helpers/run_vitest_checks.mjs", "--",
+             "apps/thin-client/src/security/tests/paired-device-token-store.unit.test.ts",
+             "modules/ui/shared/system-builder/tests/SystemBuilderWorkspace.interaction.ui.test.tsx",
+             "modules/ui/shared/system-builder/tests/SystemManagementWorkspace.interaction.ui.test.tsx"])
+        self.assertIn("managed-saved-state-browser-ui", self.select())
+        for path in catalog.HEADLESS_FORM_DESIGN_CODE:
+            with self.subTest(path=path): self.assertNotIn("headless-system-design-context-unit", self.select([path]))
+
+    def test_missing_context_support_preserves_generic_fallback_and_explicit_context_requirement(self):
+        original = catalog._automatic_files_available
+        context = "modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts"
+        def available(root, check):
+            return context not in check.get("automatic_required_files", ()) and original(root, check)
+        with mock.patch.object(catalog, "_automatic_files_available", side_effect=available):
+            checks = self.select()
+            self.assertNotIn("headless-system-design-context-unit", checks)
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"])
+            explicit = self.select(required=("headless-system-design-context-unit",))
+            self.assertIn("headless-system-design-context-unit", explicit)
+
 
 if __name__ == "__main__":
     unittest.main()

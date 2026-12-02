@@ -3952,7 +3952,8 @@ HEADLESS_FORM_DESIGN_NEW_TESTS = ('modules/contracts/headless/tests/headless-for
  'modules/application/services/system-builder/tests/headless-form-design-validation.service.unit.test.ts',
  'modules/hosts/shared/composition/tests/headless-form-design-public.unit.test.ts',
  'modules/adapters/transport/headless-mcp/tests/headless-form-design.unit.test.ts',
- 'modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx')
+ 'modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx',
+ 'modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts')
 HEADLESS_FORM_DESIGN_TESTS = ('modules/contracts/headless/tests/headless-form-design.unit.test.ts',
  'modules/application/services/system-builder/tests/headless-form-design-validation.service.unit.test.ts',
  'modules/hosts/shared/composition/tests/headless-form-design-public.unit.test.ts',
@@ -3966,7 +3967,8 @@ HEADLESS_FORM_DESIGN_TESTS = ('modules/contracts/headless/tests/headless-form-de
  'modules/ui/shared/headless/tests/HeadlessSystemDesignApproval.interaction.ui.test.tsx',
  'modules/application/services/system-builder/tests/system-form-rules.service.unit.test.ts',
  'modules/application/services/system-builder/tests/system-form-action.service.unit.test.ts',
- 'modules/application/services/system-builder/tests/system-form-action-configuration.service.unit.test.ts')
+ 'modules/application/services/system-builder/tests/system-form-action-configuration.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts')
 HEADLESS_FORM_DESIGN_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_form_design.py'
 HEADLESS_FORM_DESIGN_SCOPE = ('modules/contracts/headless/headless-semantic-batch.ts',
  'modules/contracts/headless/headless-system-design-preparation.ts',
@@ -3995,7 +3997,8 @@ HEADLESS_FORM_DESIGN_SCOPE = ('modules/contracts/headless/headless-semantic-batc
  'dev-tools/helpers/tests/test_control_plane_headless_form_design.py',
  'dev-tools/README.md',
  'docs/context/packs/system-builder.pack.md',
- 'skills/control-ai-system-builder/references/build-plans.md')
+ 'skills/control-ai-system-builder/references/build-plans.md',
+ 'modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts')
 HEADLESS_FORM_DESIGN_REQUIRED = ('modules/contracts/headless/headless-semantic-batch.ts',
  'modules/contracts/headless/headless-system-design-preparation.ts',
  'modules/application/use-cases/system-builder/headless-semantic-edit-draft.ts',
@@ -4021,7 +4024,8 @@ HEADLESS_FORM_DESIGN_REQUIRED = ('modules/contracts/headless/headless-semantic-b
  'modules/application/services/system-builder/tests/system-form-rules.service.unit.test.ts',
  'modules/application/services/system-builder/tests/system-form-action.service.unit.test.ts',
  'modules/application/services/system-builder/tests/system-form-action-configuration.service.unit.test.ts',
- 'dev-tools/helpers/tests/test_control_plane_headless_form_design.py')
+ 'dev-tools/helpers/tests/test_control_plane_headless_form_design.py',
+ 'modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts')
 
 FORM_ACTION_CONFIGURATION_CODE = (
     "modules/application/services/system-builder/system-form-action-configuration.service.ts",
@@ -5448,6 +5452,16 @@ PUBLISHED_FORM_CHECKS = {
     "headless-system-lifecycle-public-server-build": {
         "companion_to": "headless-system-lifecycle-public-unit", "sources": SYSTEM_LIFECYCLE_PUBLIC_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-system-design-context-unit": {
+        "automatic_sources": ("modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts",),
+        "automatic_coverage_sources": ("modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts",),
+        "automatic_required_files": (
+            "modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts",
+            "modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts", HEADLESS_FORM_DESIGN_CONTROLLER),
+        "sources": HEADLESS_FORM_DESIGN_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--",
+            "modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts"), "timeout": 300,
     },
     "headless-form-design-unit": {
         "automatic_sources": HEADLESS_FORM_DESIGN_CODE + HEADLESS_FORM_DESIGN_NEW_TESTS + (HEADLESS_FORM_DESIGN_CONTROLLER,),
@@ -8122,10 +8136,12 @@ PUBLISHED_FORM_CHECKS = {
         ),
     },
     "managed-saved-state-browser-ui": {
+        "companion_to": "headless-system-design-context-unit",
         "automatic_sources": (
             "apps/thin-client/src/features/system-builder/api/observeManagedSavedSystems.ts",
         ),
         "sources": (
+            "modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts",
             "apps/thin-client/src/security/pairedDeviceTokenStore.ts",
             "apps/thin-client/src/security/tests/paired-device-token-store.unit.test.ts",
             "modules/ui/shared/system-builder/SystemBuilderWorkspace.tsx",
@@ -10140,10 +10156,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and HEADLESS_FORM_DESIGN_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and "headless-form-design-unit" in selected_ids
-            and _DeferredSupport(root, HEADLESS_FORM_DESIGN_REQUIRED)):
+            and _DeferredSupport(root, HEADLESS_FORM_DESIGN_REQUIRED + (("modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts",) if "modules/hosts/shared/composition/tests/headless-system-design-scenarios.unit.test.ts" in paths else ()))):
         form_design_checks = set(explicit_required) | {
             "headless-form-design-unit", "headless-form-design-types", "headless-form-design-mcp-types",
-            "headless-form-design-server-build", "headless-form-design-thin-types", "headless-form-design-thin-build",
+            "headless-system-design-context-unit", "headless-form-design-server-build", "headless-form-design-thin-types", "headless-form-design-thin-build",
+            "managed-saved-state-browser-ui",
             "documentation", "agent-support", "architecture", "control-plane",
         }
         selected = [check for check in selected if check["id"] in form_design_checks]

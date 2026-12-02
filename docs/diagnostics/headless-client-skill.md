@@ -2,6 +2,14 @@
 
 ## Design a native Form
 
+Complete-design regression scenarios compare immutable saved revisions and
+recover competing approved edits without changing the caller draft. Recorded
+trained-model metadata checks do not load or evaluate a model. Existing RAG
+creation, result Save and query are tested separately from built systems;
+retrieval inside built systems remains future work.
+The original editor-refresh tests also check that a newer saved revision cannot
+overwrite unsaved fields in the open editor.
+
 Use the approved System design workflow. Add a Form, page groups and fields
 with original placements. Use `connect-form-route` for page rules and
 `connect-form-action` for explicit answer mappings to one Create Record asset.
