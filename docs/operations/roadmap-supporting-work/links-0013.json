@@ -664,6 +664,102 @@
         "Component support only. Actual installed Desktop and Managed workflows and Task8/increment qualification remain pending.",
         "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-asset-approval-fixes-checkpoint-20261202-r6",
+      "work_criteria": [
+        "approval-fixes-support"
+      ],
+      "receipt_digest": "1289406f8caf0c8d576300cc26140c35f9a80be885bf95abda593c37437896ab",
+      "review_digest": "d36cfb21bdfe23db46b43f946847e800df721786d73b2088ca8ca950fe457f9d",
+      "scope": "Reviewed Asset approval storage preserves exact normalized proposals across JSONB ordering and retains original current-authority publication fences.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-approval-fixes-checkpoint-20261202-r6",
+      "work_criteria": [
+        "approval-fixes-support"
+      ],
+      "receipt_digest": "1289406f8caf0c8d576300cc26140c35f9a80be885bf95abda593c37437896ab",
+      "review_digest": "d36cfb21bdfe23db46b43f946847e800df721786d73b2088ca8ca950fe457f9d",
+      "scope": "Reviewed Asset approval storage preserves exact normalized proposals across JSONB ordering and retains original current-authority publication fences.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "compatible-asset-plan",
+      "work_id": "headless-owned-asset-workflow-completion-20261202-r3",
+      "work_criteria": [
+        "real-managed-asset-workflow"
+      ],
+      "receipt_digest": "3dacfc49e2dc474ea8a99262e466076c0548435ceb84ec21b46bff6a684ae02e",
+      "review_digest": "5aee06a70c7cbe061e0c1da63dcd760b40d6073c482f77a75d9ac8e8def4ef6f",
+      "scope": "The actual Managed Asset workflow passed current-candidate tests and independent review: original-owner storage, separate approvals, bounded placement compatibility, full-System semantic Save/readback, exact leased views, isolation, revocation and owned cleanup.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "custom-asset-drafts",
+      "work_id": "headless-owned-asset-workflow-completion-20261202-r3",
+      "work_criteria": [
+        "real-managed-asset-workflow"
+      ],
+      "receipt_digest": "3dacfc49e2dc474ea8a99262e466076c0548435ceb84ec21b46bff6a684ae02e",
+      "review_digest": "5aee06a70c7cbe061e0c1da63dcd760b40d6073c482f77a75d9ac8e8def4ef6f",
+      "scope": "The actual Managed Asset workflow passed current-candidate tests and independent review: original-owner storage, separate approvals, bounded placement compatibility, full-System semantic Save/readback, exact leased views, isolation, revocation and owned cleanup.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-owned-asset-workflow-completion-20261202-r3",
+      "work_criteria": [
+        "real-managed-asset-workflow"
+      ],
+      "receipt_digest": "3dacfc49e2dc474ea8a99262e466076c0548435ceb84ec21b46bff6a684ae02e",
+      "review_digest": "5aee06a70c7cbe061e0c1da63dcd760b40d6073c482f77a75d9ac8e8def4ef6f",
+      "scope": "The actual Managed Asset workflow passed current-candidate tests and independent review: original-owner storage, separate approvals, bounded placement compatibility, full-System semantic Save/readback, exact leased views, isolation, revocation and owned cleanup.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-owned-asset-workflow-completion-20261202-r3",
+      "work_criteria": [
+        "real-managed-asset-workflow"
+      ],
+      "receipt_digest": "3dacfc49e2dc474ea8a99262e466076c0548435ceb84ec21b46bff6a684ae02e",
+      "review_digest": "5aee06a70c7cbe061e0c1da63dcd760b40d6073c482f77a75d9ac8e8def4ef6f",
+      "scope": "The actual Managed Asset workflow passed current-candidate tests and independent review: original-owner storage, separate approvals, bounded placement compatibility, full-System semantic Save/readback, exact leased views, isolation, revocation and owned cleanup.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence."
+      ]
     }
   ]
 }

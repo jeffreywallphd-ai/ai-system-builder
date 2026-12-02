@@ -4874,6 +4874,52 @@
           "This evidence does not complete the task or roadmap increment."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e0ec9694a3a12560006bf00772e2982e357acdb2835101dc6af1c5838a03c861",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saved Asset approvals keep the exact changes that the user reviewed.",
+          "Permission changes still prevent late replies."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8c99636d3bd514410ae1fd29b72f5fe47b350007516b71b0d0b8b74aac371f29",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server workflow passed its automated app and tool tests.",
+          "The test created, reviewed and published a synthetic Asset after separate approvals.",
+          "It saved the Asset in a complete system and checked the saved result.",
+          "Window control, revoked access and test cleanup also passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "09c5e8fa4075991eb8100e59b7b852c39a7c3f4a162d9e11b9cf8e9463ce6047",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop workflow still needs its automated check.",
+          "The increment and roadmap are not complete."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "66e670022ab74d349e6b33364caf9508a6bc076f05d97a33c7717ebd942e15fd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These checks do not run models or publish data to an external service.",
+          "Model accuracy results remain unchanged."
+        ]
+      }
     }
   ]
 }
