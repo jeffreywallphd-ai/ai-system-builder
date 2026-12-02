@@ -5116,6 +5116,40 @@
           "Model accuracy results stay unchanged."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7368392a8d32a7fddad61ebfcaa4a2649184edc7d3bce8bfbddb085384f4ca69",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Both hosts can save an approved connection between the selected model and saved conversation history.",
+          "Focused tests cover permissions, invalid targets and retries.",
+          "The original app owners still validate and save the changes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d3cbbe8b49f43024a0129728c8d71d17a25722897ed73435b5e599926d2f388d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app and chat can save the exact model and conversation history design.",
+          "Running a model and qualifying complete systems are separate tasks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d553a0120d21da4353fdc00dcf26585c66cae390cefb7e779c32e0a592718cd7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A saved design does not approve running, building or publishing the system.",
+          "Earlier model accuracy results stay unchanged."
+        ]
+      }
     }
   ]
 }

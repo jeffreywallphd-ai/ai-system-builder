@@ -1018,6 +1018,38 @@
         "This completed task covers public design approval and Save. Complete-System design, lifecycle journeys and parent qualification remain pending.",
         "This public approved System Save does not authorize a build, release, deployment, runtime, model action or outside publication."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-system-conversation-design-binding-20261202-r2",
+      "work_criteria": [
+        "exact-approved-conversation-history-design"
+      ],
+      "receipt_digest": "36c2078298e0d66eca905a8a694a90decf11fbf9f3ab7d95e88ef19970ad9cf0",
+      "review_digest": "99d131c5cd026cc037daa48a12bd3a0ded7070ca305f64a155ff661b831285de",
+      "scope": "Reviewed conversation design Task6 selects the exact saved Model and original persisted-only conversation history through both public hosts and approval channels. Thirteen focused checks passed, including current Model permission, atomic Save/replay, strict schemas, SDK, related edit regressions, types, affected builds and conservative controller checks.",
+      "limitations": [
+        "This completed task qualifies conversation design metadata only. Model execution, real inference, complete-system designs, lifecycle journeys and parent qualification remain pending.",
+        "The new design edits do not grant generic resource configuration, legacy direct-authoring access, retrieval, build, runtime or publication authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-conversation-design-binding-20261202-r2",
+      "work_criteria": [
+        "exact-approved-conversation-history-design"
+      ],
+      "receipt_digest": "36c2078298e0d66eca905a8a694a90decf11fbf9f3ab7d95e88ef19970ad9cf0",
+      "review_digest": "99d131c5cd026cc037daa48a12bd3a0ded7070ca305f64a155ff661b831285de",
+      "scope": "Reviewed conversation design Task6 selects the exact saved Model and original persisted-only conversation history through both public hosts and approval channels. Thirteen focused checks passed, including current Model permission, atomic Save/replay, strict schemas, SDK, related edit regressions, types, affected builds and conservative controller checks.",
+      "limitations": [
+        "This completed task qualifies conversation design metadata only. Model execution, real inference, complete-system designs, lifecycle journeys and parent qualification remain pending.",
+        "The new design edits do not grant generic resource configuration, legacy direct-authoring access, retrieval, build, runtime or publication authority."
+      ]
     }
   ]
 }
