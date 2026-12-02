@@ -2073,6 +2073,22 @@
           "Existing calls and transport limits stay supported."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "system-conversation-design-binding",
+      "source_definition_digest": "7b55c209b5723d9e1ae0af9d5c2c562aabaa4cd3b81a6b6996c2edefd77c664c",
+      "user_description": {
+        "title": "Connect a model conversation to saved history",
+        "purpose": "Let the agent create a model conversation that keeps its saved messages.",
+        "scope": [
+          "Include the exact conversation and history connection in the approval preview.",
+          "Use the existing app rules and current Model read permission.",
+          "Save the approved connection without starting a model."
+        ]
+      }
     }
   ]
 }
