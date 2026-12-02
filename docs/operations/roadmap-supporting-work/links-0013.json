@@ -1050,6 +1050,96 @@
         "This completed task qualifies conversation design metadata only. Model execution, real inference, complete-system designs, lifecycle journeys and parent qualification remain pending.",
         "The new design edits do not grant generic resource configuration, legacy direct-authoring access, retrieval, build, runtime or publication authority."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-form-action-shared-policy-20261202-r2",
+      "work_criteria": [
+        "shared-form-action-compatibility"
+      ],
+      "receipt_digest": "ff77f9593fb4b0bd987898852b257eed7b528ca0cd877428ea5605cd153a5057",
+      "review_digest": "81d3ae168f50f65d2bd5499582e5645ac840b18b1402a6e24ec68b6a33d72a7d",
+      "scope": "Reviewed shared native Form mapping prerequisite. Original choice filtering, exact operation count, record-field ambiguity and type/enum compatibility are reused in an inner application service. Both original native UI exports retain their behavior.",
+      "limitations": [
+        "This is reviewed prerequisite support only; it does not independently complete Task7, qualify a released Form submission or grant runtime authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-form-action-shared-policy-20261202-r2",
+      "work_criteria": [
+        "shared-form-action-compatibility"
+      ],
+      "receipt_digest": "ff77f9593fb4b0bd987898852b257eed7b528ca0cd877428ea5605cd153a5057",
+      "review_digest": "81d3ae168f50f65d2bd5499582e5645ac840b18b1402a6e24ec68b6a33d72a7d",
+      "scope": "Reviewed shared native Form mapping prerequisite. Original choice filtering, exact operation count, record-field ambiguity and type/enum compatibility are reused in an inner application service. Both original native UI exports retain their behavior.",
+      "limitations": [
+        "This is reviewed prerequisite support only; it does not independently complete Task7, qualify a released Form submission or grant runtime authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-typed-form-design-20261202-r2",
+      "work_criteria": [
+        "approved-typed-form-design"
+      ],
+      "receipt_digest": "09cfb8aca067eb4d8109e84144cb2b4ccd926817f3017c3695f7625860902891",
+      "review_digest": "68d3429331ed52362c693ed4413e20284ea0256e55f1274cf7926eba71d63dd9",
+      "scope": "Reviewed closed typed Form design prerequisite. Both metadata hosts/stores and approval modes save canonical routes/actions with exact supporting definitions and original final mapping checks. Legacy unobserved owners and generic resource configuration remain closed.",
+      "limitations": [
+        "This is reviewed typed-design support only. It does not independently complete Task7 or qualify actual installed-host journeys, released record creation, model execution or parent criteria."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-typed-form-design-20261202-r2",
+      "work_criteria": [
+        "approved-typed-form-design"
+      ],
+      "receipt_digest": "09cfb8aca067eb4d8109e84144cb2b4ccd926817f3017c3695f7625860902891",
+      "review_digest": "68d3429331ed52362c693ed4413e20284ea0256e55f1274cf7926eba71d63dd9",
+      "scope": "Reviewed closed typed Form design prerequisite. Both metadata hosts/stores and approval modes save canonical routes/actions with exact supporting definitions and original final mapping checks. Legacy unobserved owners and generic resource configuration remain closed.",
+      "limitations": [
+        "This is reviewed typed-design support only. It does not independently complete Task7 or qualify actual installed-host journeys, released record creation, model execution or parent criteria."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-system-design-scenarios-20261202-r2",
+      "work_criteria": [
+        "complete-system-design-scenarios"
+      ],
+      "receipt_digest": "e7adb8749debd61167e744823fcdb1e9e4f0096177a4a8e6dd6378e561439e23",
+      "review_digest": "5703cfdb149b13e494592c27b611923b7f25ba2a5c3864f4b86c753b0e8bd49c",
+      "scope": "Current reviewed Task7 qualification combines complete saved Form/trained-model designs, persisted old/new revision comparison, competing-edit recovery, original unsaved-editor refresh tests and the existing separate RAG creation/Save/query software workflow. All12 focused gates passed.",
+      "limitations": [
+        "Task7 qualifies software design behavior using synthetic trained-model metadata and controlled Context collaborators. Build/test/release, actual installed-host lifecycle, model execution and parent/final qualification remain pending. Retrieval inside built systems remains future work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-design-scenarios-20261202-r2",
+      "work_criteria": [
+        "complete-system-design-scenarios"
+      ],
+      "receipt_digest": "e7adb8749debd61167e744823fcdb1e9e4f0096177a4a8e6dd6378e561439e23",
+      "review_digest": "5703cfdb149b13e494592c27b611923b7f25ba2a5c3864f4b86c753b0e8bd49c",
+      "scope": "Current reviewed Task7 qualification combines complete saved Form/trained-model designs, persisted old/new revision comparison, competing-edit recovery, original unsaved-editor refresh tests and the existing separate RAG creation/Save/query software workflow. All12 focused gates passed.",
+      "limitations": [
+        "Task7 qualifies software design behavior using synthetic trained-model metadata and controlled Context collaborators. Build/test/release, actual installed-host lifecycle, model execution and parent/final qualification remain pending. Retrieval inside built systems remains future work."
+      ]
     }
   ]
 }

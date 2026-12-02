@@ -5150,6 +5150,73 @@
           "Earlier model accuracy results stay unchanged."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5565ae3f14e92968d0f6082175748a59145922bdd7b66bc538ab67c115195bb9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The visual editor and Headless design use the same Form mapping rules.",
+          "Focused compatibility tests and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d51f9bfcd18c837bac020263bf4ebeadb60638d9e1d1bc9a8e16455f80892c66",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated design work.",
+          "Running, building, publishing and final roadmap qualification need their own checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "372e0d01fc408100110ed37be1575acf72476ddac05b8499ae6f15dce447faee",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Approved designs can save Form page routes and mapped record actions.",
+          "Invalid routes and mappings cannot change the saved system."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b4384e837969fe7bbbcdb80c58e436f8d7054bae81cba59df78b016bf1208b00",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated design work.",
+          "Running, building, publishing and final roadmap qualification need their own checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "27e0f95feae45dd96d881397e5c726916e27eb1805ab1c3528be98577a29d126",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Design tests passed for desktop and server mode.",
+          "The app keeps your unsaved changes when a newer version is saved.",
+          "Existing RAG creation and query tests passed separately."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bdef914e143e90d9b599376d2a2a58ea714772852fff9e6173336b0f9462b369",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated design work.",
+          "Running, building, publishing and final roadmap qualification need their own checks."
+        ]
+      }
     }
   ]
 }
