@@ -5082,6 +5082,40 @@
           "Model accuracy results stay unchanged."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6a495a439011a614bb83ebf2312d905aadbfe905e999b23302dc2c5ed35b0132",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The public approved-save path passed focused tests and independent review.",
+          "It saves one exact approved revision and returns the same result on a retry.",
+          "Both approval views show the changes, permissions and total child removals."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "208c38d8aceb15c4a8583f423b6871215b965158c9161a4feb785cf60eb19ca0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app and chat can save exact approved System changes.",
+          "Building and testing complete systems are the next tasks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "fae99695ea5071990bafbce02a7d46f9deb05e8a7b9f0062fd2d421566c24039",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This saved-design change does not approve building, testing, running or publishing a system.",
+          "Model accuracy results stay unchanged."
+        ]
+      }
     }
   ]
 }

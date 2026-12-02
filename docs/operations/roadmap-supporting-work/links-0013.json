@@ -986,6 +986,38 @@
         "This completed task covers private approval/Save and shared controls only. Public app/chat wiring, complete-System journeys and parent qualification remain pending.",
         "This private approved System Save does not authorize a build, release, deployment, runtime, model action or outside publication."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-system-design-public-save-20261202-r4",
+      "work_criteria": [
+        "safe-public-approved-system-design-save"
+      ],
+      "receipt_digest": "c7aa366e8f6beb7eee91dc64a11dd2435778aa5625e4025fd0afc3f3be30665a",
+      "review_digest": "180062a77b66fba79603f55c31900ee72343aab1246de8b105e5a402040a51b1",
+      "scope": "Current reviewed Task5 connects exact approved System semantic Save to original Desktop and Managed brokers, authenticated transports, official MCP and original app/chat approval clients. Fifteen focused checks passed, including 25 new original-owner/public/permission cases and retained Model, Context, Asset and connection compatibility, affected builds, strict types and controller gates.",
+      "limitations": [
+        "This completed task covers public design approval and Save. Complete-System design, lifecycle journeys and parent qualification remain pending.",
+        "This public approved System Save does not authorize a build, release, deployment, runtime, model action or outside publication."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-design-public-save-20261202-r4",
+      "work_criteria": [
+        "safe-public-approved-system-design-save"
+      ],
+      "receipt_digest": "c7aa366e8f6beb7eee91dc64a11dd2435778aa5625e4025fd0afc3f3be30665a",
+      "review_digest": "180062a77b66fba79603f55c31900ee72343aab1246de8b105e5a402040a51b1",
+      "scope": "Current reviewed Task5 connects exact approved System semantic Save to original Desktop and Managed brokers, authenticated transports, official MCP and original app/chat approval clients. Fifteen focused checks passed, including 25 new original-owner/public/permission cases and retained Model, Context, Asset and connection compatibility, affected builds, strict types and controller gates.",
+      "limitations": [
+        "This completed task covers public design approval and Save. Complete-System design, lifecycle journeys and parent qualification remain pending.",
+        "This public approved System Save does not authorize a build, release, deployment, runtime, model action or outside publication."
+      ]
     }
   ]
 }
