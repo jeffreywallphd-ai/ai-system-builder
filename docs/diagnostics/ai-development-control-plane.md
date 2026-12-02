@@ -1,5 +1,28 @@
 ## Complete controller qualification
 
+### Focused real-host Asset workflow checks
+
+The `headless-asset-workflow-journey-unit` and companion type check validate the
+shared official-MCP test driver, its failure oracles and the original Managed
+database/host cleanup tests. They do not start an application host and cannot
+qualify a Desktop or Managed task. The complete known harness scope may use its
+related controller tests; unknown paths, missing or nonregular dependencies and
+explicit generic check requests retain conservative coverage.
+
+Select `headless-managed-asset-workflow-journey` explicitly for the actual
+background-browser journey. It builds the current thin client, starts only the
+existing owned database and authenticated local server, creates synthetic Asset
+work through the official tools, approves review and publication separately in
+the original popup, checks saved content, exact private display, stale and
+withdrawn access, and closes its owned resources. It uses no model or provider.
+It refuses to invent a missing custom projection or treat a missing saved view
+as a pass. Keep such product findings pending and fix them in scoped Work before
+accepting the real-host result. Fixed stage and Boolean evidence contains no
+credentials or private bodies. This case is a feature check, not full-system or
+parent qualification. Whole-runner strict typing and actual execution remain
+separate from the helper check; the existing Managed fixture has two known
+strict-type diagnostics that still need resolution.
+
 The native Asset activation cohort runs actual original Desktop/Managed Root
 saved reads, original private owner/consent/route/native modules, whole MCP stdio
 and consent UI suites, strict Root/SDK types and relevant builds. Three broad

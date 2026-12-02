@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {lstatSync, realpathSync} from "node:fs";
+import {writeFile} from "node:fs/promises";
+import path from "node:path";
+import {spawnSync} from "node:child_process";
+import {isDeepStrictEqual} from "node:util";
+import {Client} from "@modelcontextprotocol/client";
+import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {chromium, type Browser} from "@playwright/test";
+import {startManagedReferenceHost} from "./managed-reference-host";
+import {assetApprovalUi, assetValue, assertAssetDenied, callAssetFeatureTool, observeAssetState,
+  runAssetAuthoringJourney} from "./headless-asset-workflow-journey";
+
+let stage = "not-started";
+function buildCurrentThinClient() {
+  const candidates = [process.env.npm_execpath,
+    path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
+    process.env.ProgramFiles ? path.join(process.env.ProgramFiles, "nodejs/node_modules/npm/bin/npm-cli.js") : undefined];
+  const npm = candidates.find(value => {
+    if (!value || !path.isAbsolute(value) || path.basename(value) !== "npm-cli.js") return false;
+    try {return lstatSync(value).isFile() && realpathSync(value) === path.resolve(value);} catch {return false;}
+  });
+  assert.ok(npm);
+  const built = spawnSync(process.execPath, [npm, "run", "build:thin-client"], {
+    cwd: process.cwd(), env: process.env, windowsHide: true, stdio: "ignore", timeout: 180_000,
+  });
+  assert.ok(!built.error && built.status === 0, "The current thin-client build did not pass.");
+}
+
+/** Synthetic real host, PostgreSQL, official MCP and background browser. This
+ * does not qualify Desktop, providers, executable trust, models or a parent. */
+async function main() {
+  assert.equal(process.argv.length, 2); assert.equal(process.platform, "win32");
+  const {acquireDatabase, stopDatabase} = await import("./managed-reference-database.mjs");
+  for (const key of ["DOCKER_CONTEXT", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"]) delete process.env[key];
+  process.env.DOCKER_HOST = "npipe:////./pipe/dockerDesktopLinuxEngine";
+  const evidence: Record<string, boolean> = {};
+  let passed = false, cleanupFailed = false;
+  let database: {database_reference: string} | undefined;
+  let fixture: Awaited<ReturnType<typeof startManagedReferenceHost>> | undefined;
+  let browser: Browser | undefined;
+  const clients: Client[] = [];
+  try {
+    stage = "build"; buildCurrentThinClient();
+    stage = "database"; database = await acquireDatabase(process.cwd());
+    stage = "host";
+    fixture = await startManagedReferenceHost(database.database_reference,
+      {headlessAgent: true, headlessBrowser: true, headlessBrowserPresentation: true,
+        headlessPlanReview: true, headlessMembershipLoss: true});
+    const {agent, organizationId, serverOrigin} = fixture;
+    assert.ok(agent?.planReview && "browserPin" in fixture && fixture.frontendOrigin === serverOrigin);
+    assert.match(fixture.browserPin, /^[A-Za-z0-9+/]{43}=$/);
+    const origin = new URL(serverOrigin).origin, auth = {token: agent.browser, organizationId};
+    stage = "workspace";
+    const workspace = await fixture.request("/api/workspaces", {...auth, method: "POST",
+      body: {command: {displayName: "Synthetic Asset workflow"}, selectAfterCreate: true}});
+    assert.equal(workspace.status, 201);
+    const workspaceId = workspace.body.value.workspace.workspaceId;
+    const other = await fixture.request("/api/workspaces", {...auth, method: "POST",
+      body: {command: {displayName: "Separate Asset workspace"}, selectAfterCreate: false}});
+    assert.equal(other.status, 201);
+    const otherWorkspaceId = other.body.value.workspace.workspaceId;
+    const connect = async (credential: string, purpose: "plan-review" | "presentation", selectedOrganization: string = organizationId) => {
+      const client = new Client({name: "managed-asset-workflow-qualification", version: "1.0.0"}); clients.push(client);
+      await client.connect(new StdioClientTransport({command: process.execPath,
+        args: ["--import", "tsx", path.resolve("modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts")],
+        env: {AISB_HEADLESS_MODE: "managed", AISB_HEADLESS_MANAGED_ORIGIN: origin,
+          AISB_HEADLESS_MANAGED_CREDENTIAL: credential, AISB_HEADLESS_MANAGED_ORGANIZATION_ID: selectedOrganization,
+          AISB_HEADLESS_MANAGED_WORKSPACE_ID: workspaceId, NODE_EXTRA_CA_CERTS: agent.caFile,
+          NODE_OPTIONS: "--preserve-symlinks --preserve-symlinks-main", TSX_DISABLE_CACHE: "1",
+          ...(purpose === "plan-review" ? {AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1"}
+            : {AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1"})},
+        stderr: "ignore", maxBufferSize: 256 * 1024}));
+      return (name: string, input: Record<string, unknown> = {}) => callAssetFeatureTool(client, name, input);
+    };
+    stage = "browser";
+    browser = await chromium.launch({channel: "chrome", headless: true,
+      args: [`--ignore-certificate-errors-spki-list=${fixture.browserPin}`]});
+    const context = await browser.newContext({viewport: {width: 1280, height: 900}, acceptDownloads: false, serviceWorkers: "block"});
+    await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.addInitScript(({origin, token}) => {
+      if (location.origin === origin) localStorage.setItem("ai-system-builder.paired-device-token", token);
+    }, {origin, token: agent.browser});
+    const page = await context.newPage(); page.setDefaultTimeout(10_000);
+    await page.goto(`${origin}/systems`, {waitUntil: "domcontentloaded", timeout: 20_000});
+    await page.getByRole("heading", {name: "Systems", exact: true}).waitFor({timeout: 20_000});
+    stage = "asset-client";
+    const call = await connect(agent.planReview, "plan-review");
+    const authoring = await runAssetAuthoringJourney({call, workspaceId, ui: assetApprovalUi(page),
+      stage: value => {stage = value;}, evidence});
+    const {scope, draftIntent, planIntent, draftReference} = authoring;
+    stage = "workspace-isolation";
+    assertAssetDenied(await call("aisb_asset_metadata", {...scope, workspaceId: otherWorkspaceId,
+      selection: {kind: "draft-inputs", query: {kind: "studio-draft", draftId: draftReference.draftId}}}),
+      ["headless.not-found", "headless.forbidden"]);
+    evidence.other_workspace_draft_not_exposed = true;
+    const foreign = await connect(agent.planReview, "plan-review", "qualification.foreign");
+    assertAssetDenied(await foreign("aisb_asset_metadata", {...scope, selection: {kind: "list", limit: 1}}),
+      ["headless.forbidden", "headless.unavailable"]);
+    evidence.forged_organization_refused = true;
+    stage = "unsupported-change";
+    assertAssetDenied(await call("aisb_asset_metadata", {...scope,
+      selection: {kind: "prepare-draft-change", idempotencyKey: randomUUID(), change: {kind: "install-executable", definitionRef: authoring.customRef}}}),
+      ["headless.invalid-request"]);
+    evidence.unsupported_executable_change_refused = true;
+    stage = "window-consent";
+    const present = await connect(agent.access, "presentation");
+    assert.equal(assetValue(await present("aisb_host_describe")).hostIncarnationId, scope.hostIncarnationId);
+    const windows = await observeAssetState(async () => {
+      const value = assetValue(await present("aisb_list_windows", scope));
+      return Array.isArray(value.windows) && value.windows.length === 1 ? value.windows : undefined;
+    });
+    const request = assetValue(await present("aisb_request_window", {target: windows[0], requestKey: randomUUID(), taskId: randomUUID()}));
+    const target = assetValue({ok: true, value: request.request}).target;
+    await page.getByRole("dialog", {name: "Automation takeover request", exact: true})
+      .getByRole("button", {name: "Accept automation takeover", exact: true}).click();
+    const lease = await observeAssetState(async () => {
+      const result = assetValue(await present("aisb_window_status", {target})); return result.lease;
+    });
+    evidence.separate_window_consent = true;
+    stage = "stale-draft";
+    assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: {
+      ...draftIntent, assetTarget: {...draftIntent.assetTarget, expectedRevision: draftReference.revision + 100}}}), ["headless.forbidden"]);
+    evidence.stale_draft_refused = true;
+    for (const [index, intent] of [draftIntent, planIntent].entries()) {
+      stage = index === 0 ? "exact-draft-display" : "exact-validation-display";
+      const command = {target: lease, commandId: randomUUID(), intent};
+      const queued = assetValue(await present("aisb_present_in_window", command));
+      assert.equal(assetValue({ok: true, value: queued.receipt}).commandId, command.commandId);
+      const view = page.locator('[aria-label="Saved Asset view shown by automation"]:not([hidden])');
+      await view.waitFor();
+      if (index === 0) {
+        const displayName = view.getByLabel("Display name", {exact: true});
+        assert.equal(await displayName.inputValue(), "Synthetic review notice");
+        assert.equal(await displayName.isDisabled(), true);
+      } else {
+        await view.getByRole("heading", {name: "Saved asset validation: Synthetic source and review notice", exact: true}).waitFor();
+      }
+      assert.equal(await view.getByRole("button", {name: /^(Save|Publish|Install|Run)( |$)/}).count(), 0);
+      await observeAssetState(async () => {
+        const observed = await present("aisb_window_context", {target: lease});
+        return isDeepStrictEqual(observed, {ok: true, value: {kind: "context", context: {view: "asset", ready: true,
+          dirtyNavigationBlocked: false, selection: intent}}}) ? true : undefined;
+      });
+      assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
+      evidence[index === 0 ? "exact_saved_draft_displayed" : "exact_saved_validation_displayed"] = true;
+    }
+    stage = "revoke";
+    const revoke = page.getByRole("button", {name: "Revoke automation takeover", exact: true});
+    await revoke.click(); await revoke.waitFor({state: "detached"});
+    await observeAssetState(async () => assetValue(await present("aisb_window_status", {target})).kind === "ended" ? true : undefined);
+    assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: planIntent}), ["headless.forbidden"]);
+    assertAssetDenied(await present("aisb_window_context", {target: lease}), ["headless.unavailable"]);
+    evidence.revoked_window_refused = true;
+    stage = "membership-loss";
+    assert.ok(agent.setSyntheticMembershipSuspended);
+    await agent.setSyntheticMembershipSuspended(true);
+    try {
+      assertAssetDenied(await call("aisb_asset_metadata", {...scope, selection: {kind: "list", limit: 1}}),
+        ["headless.forbidden", "headless.unavailable"]);
+      evidence.current_membership_withdrawal_refused = true;
+    } finally {await agent.setSyntheticMembershipSuspended(false);}
+    passed = true;
+  } finally {
+    try {await browser?.close(); evidence.browser_closed = !!browser;} catch {cleanupFailed = true;}
+    for (const client of clients.reverse()) {try {await client.close();} catch {cleanupFailed = true;}}
+    evidence.sdk_clients_closed = clients.length > 0 && !cleanupFailed;
+    try {await fixture?.stop(); evidence.original_host_closed = !!fixture;} catch {cleanupFailed = true;}
+    try {if (database) {stopDatabase(process.cwd(), database.database_reference); evidence.fresh_database_stopped = true;}}
+    catch {cleanupFailed = true;}
+    if (fixture) await writeFile(path.join(fixture.runRoot, "managed-asset-workflow-evidence.json"), JSON.stringify({
+      schema_version: "managed-asset-workflow-v1", source_revision: fixture.sourceRevision,
+      status: passed && !cleanupFailed ? "passed" : "failed", stage, evidence,
+    }, null, 2) + "\n", {flag: "wx"});
+  }
+  assert.ok(passed && !cleanupFailed);
+  process.stdout.write('{"status":"passed","feature":"managed-asset-workflow"}\n');
+}
+if (require.main === module) void main().catch(() => {
+  process.stderr.write(JSON.stringify({status: "failed", code: "managed-asset-workflow.unqualified", stage}) + "\n");
+  process.exitCode = 1;
+});

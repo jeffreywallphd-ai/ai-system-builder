@@ -1334,6 +1334,19 @@ MANAGED_MODEL_WINDOW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_ma
 MANAGED_MODEL_WINDOW_SCOPE = MANAGED_MODEL_WINDOW_REQUIRED + (MANAGED_MODEL_WINDOW_CONTROLLER,
     "dev-tools/helpers/control_plane/catalog.py", "dev-tools/scripts/qualification/headless-training/README.md",
     "docs/diagnostics/ai-development-control-plane.md", "docs/operations/headless-text-generation-feature.json")
+ASSET_WORKFLOW_REQUIRED = (
+    "dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-headless-asset-workflow.ts",
+    "dev-tools/scripts/qualification/tests/headless-asset-workflow-journey.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts",
+    "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/managed-reference-database.unit.test.mjs")
+ASSET_WORKFLOW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_headless_asset_workflow.py"
+ASSET_WORKFLOW_SCOPE = ASSET_WORKFLOW_REQUIRED[:3] + (ASSET_WORKFLOW_CONTROLLER,
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md")
 IMAGE_GENERATION_OWNER_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_headless_image_generation.py"
 IMAGE_GENERATION_OWNER_SCOPE = IMAGE_GENERATION_OWNER_REQUIRED[:2] + IMAGE_GENERATION_OWNER_REQUIRED[-2:] + (IMAGE_GENERATION_OWNER_CONTROLLER,
     IMAGE_GENERATION_ADMISSION_PORT, "dev-tools/helpers/control_plane/catalog.py", "modules/application/README.md", "docs/architecture/runtime-model.md",
@@ -4896,6 +4909,24 @@ PUBLISHED_FORM_CHECKS = {
         "automatic_required_files": MANAGED_MODEL_WINDOW_REQUIRED,
         "sources": MANAGED_MODEL_WINDOW_SCOPE,
         "command": ("--import", "tsx", "--test", "--", MANAGED_MODEL_WINDOW_REQUIRED[1], *MANAGED_MODEL_WINDOW_REQUIRED[-2:]),
+    },
+    "headless-asset-workflow-journey-unit": {
+        "automatic_sources": ASSET_WORKFLOW_REQUIRED[:3],
+        "automatic_required_files": ASSET_WORKFLOW_REQUIRED,
+        "sources": ASSET_WORKFLOW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", ASSET_WORKFLOW_REQUIRED[2])
+            + ASSET_WORKFLOW_REQUIRED[-2:],
+    },
+    "headless-asset-workflow-journey-types": {
+        "companion_to": "headless-asset-workflow-journey-unit", "sources": ASSET_WORKFLOW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2022,DOM",
+            ASSET_WORKFLOW_REQUIRED[0], ASSET_WORKFLOW_REQUIRED[2]),
+    },
+    "headless-managed-asset-workflow-journey": {
+        "automatic_sources": (), "automatic_coverage_sources": (),
+        "automatic_required_files": ASSET_WORKFLOW_REQUIRED, "sources": ASSET_WORKFLOW_SCOPE, "timeout": 900,
+        "command": ("--import", "tsx", ASSET_WORKFLOW_REQUIRED[1]),
     },
     "headless-managed-model-window-journey": {
         "automatic_sources": MANAGED_MODEL_WINDOW_REQUIRED[:2],
@@ -9120,6 +9151,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_managed_model_window.", "-k", "test_control_plane_focused."]
     # Only a complete known storage scope can use the related framework suites.
+    if (paths and set(paths) <= set(ASSET_WORKFLOW_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-asset-workflow-journey-unit" in selected_ids
+            and _automatic_files_available(root, {"automatic_required_files": ASSET_WORKFLOW_REQUIRED +
+                (ASSET_WORKFLOW_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py")})):
+        owned_checks = set(explicit_required) | {"headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                "-p", "test_control_plane*.py", "-k", "test_control_plane_headless_asset_workflow.",
+                "-k", "test_control_plane_focused.", "-k", "test_control_plane_managed_model_window."]
     # Exact story/task sources have complete related controller coverage. Unknown
     # paths, missing support and an explicit generic request retain the fallback.
     if ("scoped-metrics" in selected_ids and paths and set(paths) <= set(SCOPED_METRICS_SCOPE) | {

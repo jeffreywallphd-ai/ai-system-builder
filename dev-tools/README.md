@@ -2543,3 +2543,21 @@ retained. The container still requires actual Windows qualification; parent,
 crash, shared capacity, original worker, receiver/Save and host proof stay separate.
 No model, full-app or parent pass follows from this component.
 
+The shared Asset workflow driver lives in
+`scripts/qualification/visual-composer/headless-asset-workflow-journey.ts`.
+Its focused helper checks use the official MCP SDK and test independent approvals,
+exact replay, withdrawn approval and uncertain-write handling. They are test
+infrastructure evidence, not an actual application journey.
+The explicit `headless-managed-asset-workflow-journey` control-plane check runs
+the real server, its existing owned PostgreSQL fixture and a background browser.
+It uses synthetic declarative content and the original approval popup. No model,
+provider, download, executable activation or accuracy check is requested.
+It preserves fixed stage evidence and uses the original host/database cleanup.
+The 900-second check deadline includes the current thin-client build and cleanup.
+Actual host execution, discovered feature defects and parent qualification must
+remain pending until this separate registered case passes on the final source.
+The helper type check covers the shared driver and its tests. Whole-runner type
+qualification still encounters two pre-existing type errors in the original
+Managed host fixture; retain that diagnostic and resolve it before claiming a
+strict whole-runner pass. Desktop approval also retains its focus requirement.
+
