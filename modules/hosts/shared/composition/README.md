@@ -87,3 +87,18 @@ references add ArtifactRead. Replies are detached and correlated before final
 permission checks. They contain finite identities, statuses and digests/counts,
 with `effects: none` and `executionReadiness: not-checked`. Private settings,
 source, paths, diagnostics and artifact bytes stay with their original owners.
+
+## Original Headless System design owners
+
+`headlessSystemDesignChanges` composes the original semantic author, revision
+validator and private design preparation. It reads workspace-effective Asset
+definitions and recorded Model metadata. Resource policy runs before every
+definition or Model read. Discovery is disabled; templates, preparation writes,
+feature initialization, installation, artifact bytes and runtimes are unavailable.
+
+The approved-plan compiler and review validator use only their supplied actual
+transaction owner. Trusted host configuration selects organization or platform
+definitions. A resource scope must appear in the exact approved descriptor and
+pass original current policy; declaring the scope grants no permission. Replies
+are detached before later authorization, and original atomic Save/replay remains
+authoritative. This shared composition alone activates no Root, route or tool.

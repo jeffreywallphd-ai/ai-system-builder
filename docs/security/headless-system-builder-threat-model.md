@@ -5667,3 +5667,16 @@ This task qualifies private protocol/Save and focused shared interactions only.
 Public host/chat composition and actual full-System lifecycle journeys remain
 separate. Full aggregate controller and product qualification remain pending;
 retained earlier failed attempts are not overwritten or reclassified as passes.
+
+### Shared original design metadata ownership
+
+The shared design composer requires the original organization partition and
+trusted definition placement. Observe and authorize Asset and recorded Model
+metadata before each original read. Approved-step preparation refuses resource
+scopes missing from the exact approved descriptor; the descriptor is never a
+grant. Keep strict current actor/client/workspace/resource authority around waits.
+Preparation has no mutation port, template materialization, discovery, installer,
+artifact bytes, provider or runtime. Review validation and new-step preparation
+compose all repositories from their actual supplied transaction owner. Preserve
+original exact source/scopes/summary checks and atomic Save/replay. These private
+owners alone cannot expose a public capability or complete its owning task.

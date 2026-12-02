@@ -4895,3 +4895,11 @@ source reversals, regular support and the bounded declared scope are required;
 unrelated changes, missing support or explicit generic requests retain fallback.
 This is private feature evidence, with no actual host, runtime, public activation
 or aggregate qualification claim.
+
+The focused `headless-system-design-owner-unit` and companion types checks cover
+the shared original metadata-only design composer and related private design,
+authoring and Save regressions. Complete exact nine-file scope plus available
+support selects its own routing tests, private design controllers and focused
+controller regressions. Unknown/broader changes, explicit generic requests and
+missing or nonregular support keep normal coverage. These checks activate no
+public host and replace no final lifecycle or roadmap qualification.

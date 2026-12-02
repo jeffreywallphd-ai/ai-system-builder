@@ -2678,3 +2678,9 @@ Finite exact-source reversals permit focused controller routing only with all
 regular support files. Related earlier System selectors run in the same cohort;
 unknown/broader changes and explicit generic requests retain normal coverage.
 No physical model, actual host, provider or whole-system test is implied.
+
+The System design metadata-owner check profile runs shared Core/SQLite original
+preparation/approval/Save tests, related private design regressions, strict types
+and bounded controller routing checks. Its exact scope requires regular source,
+fixtures and tests. Broader, explicit generic or unsupported changes keep normal
+coverage. Public app/chat activation and final host qualification stay separate.

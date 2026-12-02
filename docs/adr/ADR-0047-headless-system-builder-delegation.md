@@ -1901,3 +1901,14 @@ its base advances, with current
 authorization and approval, without writing or reloading the historical base.
 The shared approval controls show exact changes and child-removal consequences;
 their compatibility support does not enable any public Root, endpoint or tool.
+
+### Shared original System design composition
+
+The original System design preparation, validator and semantic author share a
+metadata-only host composer. Use workspace-effective definitions in the host's
+existing trusted definition placement and recorded Model metadata with discovery
+disabled. Authorize each resource before its read. Approved-plan preparation and
+review use the supplied original transaction owner, including definition and
+Model repositories; never borrow an ambient connection inside that transaction.
+Original plan approval, semantic validation and atomic receipt Save remain the
+authorities. This private composition does not activate public hosts or tools.

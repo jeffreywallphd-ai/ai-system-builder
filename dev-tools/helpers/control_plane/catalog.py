@@ -1468,6 +1468,13 @@ ASSET_OWNED_ARTIFACT_GUARDS = {
 
 
 # Private original System design approval/Save cohort. Public Roots stay disabled.
+SYSTEM_DESIGN_OWNER_CODE = ('modules/hosts/shared/composition/headlessSystemDesignChanges.ts',)
+SYSTEM_DESIGN_OWNER_TESTS = ('modules/hosts/shared/composition/tests/headless-system-design-changes.unit.test.ts', 'modules/adapters/persistence/system-builder/tests/structured-headless-system-design.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-semantic-edit.unit.test.ts')
+SYSTEM_DESIGN_OWNER_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_design_owner.py'
+SYSTEM_DESIGN_OWNER_CONTROLLERS = ('dev-tools/helpers/tests/test_control_plane_headless_system_design_owner.py', 'dev-tools/helpers/tests/test_control_plane_headless_system_design_execution.py', 'dev-tools/helpers/tests/test_control_plane_headless_system_design_preparation.py', 'dev-tools/helpers/tests/test_control_plane_focused.py')
+SYSTEM_DESIGN_OWNER_REQUIRED = ('modules/hosts/shared/composition/headlessSystemDesignChanges.ts', 'modules/hosts/shared/composition/tests/headless-system-design-changes.unit.test.ts', 'modules/adapters/persistence/system-builder/tests/structured-headless-system-design.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-semantic-edit.unit.test.ts', 'modules/adapters/persistence/system-builder/tests/headless-system-design-plan.fixture.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture.ts')
+SYSTEM_DESIGN_OWNER_SCOPE = ('modules/hosts/shared/composition/headlessSystemDesignChanges.ts', 'modules/hosts/shared/composition/tests/headless-system-design-changes.unit.test.ts', 'modules/hosts/shared/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'docs/diagnostics/ai-development-control-plane.md', 'dev-tools/README.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_headless_system_design_owner.py')
+
 SYSTEM_DESIGN_EXECUTION_CODE = ('modules/contracts/headless/headless-system-design-plan.ts', 'modules/contracts/headless/headless-system-management.ts', 'modules/contracts/headless/headless-plan-review-wire.ts', 'modules/contracts/headless/desktop-headless-plan-approval.ts', 'modules/contracts/headless/managed-browser-plan-approval.ts', 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts', 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts', 'modules/hosts/shared/composition/headlessPlanReview.ts', 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx')
 SYSTEM_DESIGN_EXECUTION_NEW_TESTS = ('modules/contracts/headless/tests/headless-system-design-plan.unit.test.ts', 'modules/adapters/persistence/system-builder/tests/structured-headless-system-design.unit.test.ts', 'modules/ui/shared/headless/tests/HeadlessSystemDesignApproval.interaction.ui.test.tsx')
 SYSTEM_DESIGN_EXECUTION_TESTS = ('modules/contracts/headless/tests/headless-system-design-plan.unit.test.ts', 'modules/adapters/persistence/system-builder/tests/structured-headless-system-design.unit.test.ts', 'modules/ui/shared/headless/tests/HeadlessSystemDesignApproval.interaction.ui.test.tsx', 'modules/application/use-cases/system-builder/tests/headless-semantic-edit.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-authoring.unit.test.ts', 'modules/contracts/headless/tests/headless-system-management.unit.test.ts', 'modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-order.unit.test.ts', 'modules/contracts/headless/tests/headless-asset-draft-transition-public-wire.unit.test.ts', 'modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx', 'modules/ui/shared/headless/tests/HeadlessAssetDraftApproval.interaction.ui.test.tsx', 'modules/ui/shared/headless/tests/HeadlessAssetDraftTransitionApproval.interaction.ui.test.tsx')
@@ -6732,6 +6739,18 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "headless-system-lifecycle-public-unit", "sources": SYSTEM_LIFECYCLE_PUBLIC_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
     },
+    "headless-system-design-owner-unit": {
+        "automatic_sources": SYSTEM_DESIGN_OWNER_CODE + SYSTEM_DESIGN_OWNER_TESTS[:1] + (SYSTEM_DESIGN_OWNER_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_DESIGN_OWNER_CODE + SYSTEM_DESIGN_OWNER_TESTS[:1],
+        "automatic_required_files": SYSTEM_DESIGN_OWNER_REQUIRED + (SYSTEM_DESIGN_OWNER_CONTROLLER,), "sources": SYSTEM_DESIGN_OWNER_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_DESIGN_OWNER_TESTS, "timeout": 180,
+    },
+    "headless-system-design-owner-types": {
+        "companion_to": "headless-system-design-owner-unit", "sources": SYSTEM_DESIGN_OWNER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + SYSTEM_DESIGN_OWNER_CODE + SYSTEM_DESIGN_OWNER_TESTS[:1], "timeout": 180,
+    },
     "headless-system-design-execution-unit": {
         "automatic_sources": SYSTEM_DESIGN_EXECUTION_CODE + SYSTEM_DESIGN_EXECUTION_NEW_TESTS + (SYSTEM_DESIGN_EXECUTION_FIXTURE, SYSTEM_DESIGN_EXECUTION_CONTROLLER),
         "automatic_coverage_sources": SYSTEM_DESIGN_EXECUTION_CODE + SYSTEM_DESIGN_EXECUTION_NEW_TESTS + (SYSTEM_DESIGN_EXECUTION_FIXTURE,),
@@ -11173,6 +11192,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", SYSTEM_DESIGN_PREPARATION_CONTROLLER,
                 "dev-tools/helpers/tests/test_control_plane_focused.py"]
+    if (paths and set(paths) <= set(SYSTEM_DESIGN_OWNER_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", SYSTEM_DESIGN_OWNER_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-design-owner-unit" in selected_ids
+            and _DeferredSupport(root, SYSTEM_DESIGN_OWNER_REQUIRED + SYSTEM_DESIGN_OWNER_CONTROLLERS)):
+        owner_checks = set(explicit_required) | {"headless-system-design-owner-unit", "headless-system-design-owner-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owner_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owner_checks]
+            if name in SYSTEM_DESIGN_OWNER_CODE:
+                covered[name] = sorted(set(covered[name]) | {"headless-system-design-owner-unit", "headless-system-design-owner-types"})
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *SYSTEM_DESIGN_OWNER_CONTROLLERS]
     if (paths and set(paths) <= set(SYSTEM_DESIGN_EXECUTION_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", SYSTEM_DESIGN_EXECUTION_CONTROLLER} <= set(paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
