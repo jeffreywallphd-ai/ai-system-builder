@@ -2581,6 +2581,26 @@ related controller suites. It never replaces an explicitly requested generic
 controller check or grants coverage for unrelated source.
 
 Each actual journey allocates an isolated diagnostic directory before startup.
+The `headless-owned-asset-artifacts-unit` case covers captured factories, original
+draft/transition owners, actual filesystem bytes/catalog writes, failed metadata
+and exact definition-store placement. Its strict-type companion includes the
+Managed Root and actual journey. Reversible Root integration checks permit only
+the known ownership/definition wiring to use the related cohorts; unknown or
+missing support retains conservative coverage. Actual host proof stays explicit.
+The metadata-tool compatibility preview uses the saved System's complete visual
+ancestor chain: System, application layout, page layout, page and custom notice.
+A local contract and byte preflight preserves the existing 8 KiB request limit;
+the full secured-review template exceeds that limit and must not be sent there.
+The original semantic-edit preview and Save still validate and persist the full
+System, with all original components, placements and bindings retained. These are
+separate checks; a bounded candidate is not proof of full-System validation.
+Exact tool selectors omit labels and metadata. Separate close/read stages prevent popup cleanup from hiding the next
+operation's failure. Closing an already closed popup is valid; a still-open
+popup after a failed close remains a test failure.
+The one deliberate unsupported executable-action probe checks the official SDK's
+input-schema rejection before the application handler. Ordinary domain replies
+still require their strict JSON envelope. A generic tool error, timeout or closed
+connection cannot pass this denial check; no error body is retained in evidence.
 Its bounded summary records the failing stage, finite error code, request
 category/status and cleanup booleans. It never records tokens, response bodies,
 raw error messages or screenshots. A failed approval opens no substitute path;

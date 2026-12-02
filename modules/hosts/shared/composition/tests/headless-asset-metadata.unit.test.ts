@@ -12,6 +12,9 @@ import {SYSTEM_FOUNDATION_CURRENT_PACK_VERSION} from "../../../../application/se
 import {composeDesktopHeadlessReads} from "../../../desktop/composition/composeDesktopHeadlessReads";
 import {composeManagedAgentReads} from "../../../server/composition/composeManagedAgentReads";
 import {composeHeadlessAssetMetadata, readHeadlessAssetMetadataResult} from "../headlessAssetMetadata";
+import {draftFixture,organizationId as draftOrganizationId,workspaceId as draftWorkspaceId,exact} from "../../../../application/use-cases/asset/tests/headless-asset-draft-fixture";
+import {createLocalAssetDefinitionRepositoryAdapter} from "../../../../adapters/persistence/asset";
+import {composeInternalAssetRegistry} from "../composeInternalAssetRegistry";
 
 const organizationId = createOrganizationId("asset-host-org"), workspaceId = createWorkspaceId("asset-host-workspace");
 const hostIncarnationId = "ca353bdd-7793-44c6-8c36-c470be8c537c" as HeadlessHostIncarnationId;
@@ -184,6 +187,50 @@ test("actual metadata assembly uses the original organization facade without ins
     assert.equal(result.value.executionReadiness, "not-checked");
   }
   assert.equal(writes, 0);
+});
+
+test("trusted platform definition reads retain workspace publication visibility and never fall back to organization shadows", async () => {
+  const f=await draftFixture(),rootDirectory="synthetic-platform-read-root";
+  await createLocalWorkspaceRepository({documents:f.documents,rootDirectory}).saveWorkspace({workspaceId:draftWorkspaceId,
+    organizationId:draftOrganizationId,displayName:"Synthetic published workspace",status:"active",createdAt:at,updatedAt:at});
+  const reviewed=await f.studioOwner.review({workspaceId:draftWorkspaceId,draftId:"studio.existing" as never,expectedRevision:1,actorId:"synthetic-author"});assert.ok(reviewed.ok);
+  const published=await f.studioOwner.publish({workspaceId:draftWorkspaceId,draftId:reviewed.value.draftId,expectedRevision:reviewed.value.revision,actorId:"synthetic-author"});assert.ok(published.ok);
+  const reference=exact("asset.studio"),definition=await f.definitions.getDefinition(reference);assert.ok(definition);
+  await createLocalAssetDefinitionRepositoryAdapter({documents:f.rootDocuments,rootDir:rootDirectory}).saveDefinition({...definition,displayName:"Platform selected definition"});
+  let writes=0;
+  const noWrite=async ():Promise<never> => {writes++;throw new Error("Read-only metadata must not write.");};
+  function readOnly(store:StructuredDocumentStore):StructuredDocumentStore {
+    return {organizationId:store.organizationId,forOrganization:id=>readOnly(store.forOrganization(id)),
+      readDocument:store.readDocument.bind(store),listDocuments:store.listDocuments.bind(store),listNamespaces:store.listNamespaces.bind(store),
+      writeDocument:noWrite,deleteDocument:noWrite,runInTransaction:visit=>store.runInTransaction(owner=>visit(readOnly(owner)))};
+  }
+  const request={version,operation:"assets.read",input:{hostIncarnationId:f.authority.hostIncarnationId,workspaceId:draftWorkspaceId,definitionRef:reference}};
+  const other=createWorkspaceId("workspace.other-publication");
+  const access={async authorize(id:unknown,_operation:string,permission:unknown) {
+    assert.ok(id===draftWorkspaceId || id===other);assert.equal(permission,"asset:read");
+  }};
+  const ordinary=await composeHeadlessAssetMetadata(readOnly(f.documents),rootDirectory,access);
+  const shadow=await ordinary.execute(request,f.authority);assert.ok(shadow.ok && shadow.operation==="assets.read");
+  assert.notEqual(shadow.value.asset.displayName,"Platform selected definition");
+  const trusted={definitionDocuments:readOnly(f.rootDocuments)};
+  const pending=composeHeadlessAssetMetadata(readOnly(f.documents),rootDirectory,access,trusted);
+  trusted.definitionDocuments=readOnly(f.documents);
+  const platform=await pending;
+  const selected=await platform.execute(request,f.authority);assert.ok(selected.ok && selected.operation==="assets.read");
+  assert.equal(selected.value.asset.displayName,"Platform selected definition");
+  const absent=await composeHeadlessAssetMetadata(readOnly(f.documents),rootDirectory,access,{definitionDocuments:readOnly(createInMemoryStructuredDocumentStore())});
+  assert.deepEqual(await absent.execute(request,f.authority),{ok:false,code:"headless.not-found"});
+  await createLocalWorkspaceRepository({documents:f.documents,rootDirectory}).saveWorkspace({workspaceId:other,
+    organizationId:draftOrganizationId,displayName:"Other workspace",status:"active",createdAt:at,updatedAt:at});
+  await createLocalWorkspaceSystemPackActivationRepository({documents:f.documents,rootDirectory})
+    .saveWorkspaceSystemPackActivation(createSystemFoundationWorkspaceActivation(other,at,undefined,SYSTEM_FOUNDATION_CURRENT_PACK_VERSION));
+  const registry=composeInternalAssetRegistry({documents:readOnly(f.documents),rootDirectory,definitionDocuments:readOnly(f.rootDocuments)});
+  await assert.rejects(registry.workspaceReadFacade.readDefinitionDetail(reference,{workspaceId:other}),
+    {code:"workspace-asset-not-in-effective-view"});
+  assert.deepEqual(await platform.execute({...request,input:{...request.input,workspaceId:other}},
+    {...f.authority,context:{...f.authority.context,workspaceId:other}}),unavailable);
+  f.state.allowed=false;
+  assert.deepEqual(await platform.execute(request,f.authority),{ok:false,code:"headless.forbidden"});assert.equal(writes,0);
 });
 
 test("Node result capture correlates operations and exact definitions, preserves safe errors and rejects active values", () => {

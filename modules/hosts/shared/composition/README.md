@@ -4,6 +4,14 @@
 
 These helpers assemble existing application ports and adapters for the hosts.
 Keep request identity, original lifetime and explicit capability boundaries.
+Private Asset draft and transition owners can receive a captured artifact
+factory. Call it with the supplied transaction and exact organization/workspace;
+retain the original pre/post policy and byte-verification checks. A configured
+factory failure must never borrow a static or ambient metadata store. Existing
+static consumers retain their captured methods when no factory is configured.
+Metadata reads can receive a trusted definition store separately from workspace
+records. Capture it before awaits and retain workspace publication visibility;
+missing platform definitions must not fall back to organization shadows.
 See the [host guide](../../README.md) and
 [runtime model](../../../../docs/architecture/runtime-model.md).
 

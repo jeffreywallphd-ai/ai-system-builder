@@ -20,6 +20,8 @@ import {PrepareHeadlessAssetDraftChangeUseCase} from "../../../application/use-c
 import {captureHeadlessAssetPlanningMethod as capture} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {headlessAssetDraftChangeTarget, readHeadlessSavedAssetDraftReference} from "../../../contracts/headless";
 import {normalizeSha256Digest} from "../../../contracts/asset-implementation";
+import {captureHeadlessAssetArtifactConfiguration, captureHeadlessAssetArtifactSource,
+  type CapturedHeadlessAssetArtifacts} from "./headlessAssetDraftArtifacts";
 
 /** Capture trusted host configuration and original method receivers before any
  * permission continuation. A flag or another Asset capability alone is inert. */
@@ -33,11 +35,10 @@ function captureAssetDraftConfiguration(options: unknown, gate: "allowAssetDraft
   if (!options || typeof options !== "object" || types.isProxy(options)) return;
   const own = (key: string) => {const field = Object.getOwnPropertyDescriptor(options, key); return field && "value" in field ? field.value as unknown : undefined;};
   if (own(gate) !== true) return;
-  const definitionScope = own("assetDraftDefinitionScope"), original = own("assetDraftArtifacts");
+  const definitionScope = own("assetDraftDefinitionScope");
   if (definitionScope !== "organization" && definitionScope !== "platform") return;
-  const putImmutable = capture<AssetImplementationArtifactPort["putImmutable"]>(original, "putImmutable"),
-    readVerified = capture<AssetImplementationArtifactPort["readVerified"]>(original, "readVerified");
-  return putImmutable && readVerified ? Object.freeze({definitionScope, artifacts: Object.freeze({putImmutable, readVerified})}) : undefined;
+  const artifacts = captureHeadlessAssetArtifactConfiguration(options);
+  return artifacts ? Object.freeze({definitionScope, artifacts}) : undefined;
 }
 
 /** Internal composition only. The existing approved-step engine must supply its
@@ -45,15 +46,12 @@ function captureAssetDraftConfiguration(options: unknown, gate: "allowAssetDraft
  * Every metadata repository below belongs to that store's supplied transaction.
  * No public operation, tool, approval ledger, source admission or runtime starts. */
 export function composeOwnedHeadlessAssetDraftChanges(rootDirectory: string,
-  originalArtifacts: AssetImplementationArtifactPort,
+  originalArtifacts: AssetImplementationArtifactPort | CapturedHeadlessAssetArtifacts,
   definitionScope: "organization" | "platform",
   policy: (owner: StructuredDocumentStore, effect: AssetDraftChangeEffect) => Promise<boolean>,
   now: () => number = Date.now): OwnedAssetDraftChanges {
   if (definitionScope !== "organization" && definitionScope !== "platform") throw new Error("Original definition placement is unavailable.");
-  const put = capture<AssetImplementationArtifactPort["putImmutable"]>(originalArtifacts, "putImmutable"),
-    read = capture<AssetImplementationArtifactPort["readVerified"]>(originalArtifacts, "readVerified");
-  if (!put || !read) throw new Error("Original asset artifacts are unavailable.");
-  const originalPut = put, originalRead = read;
+  const source = captureHeadlessAssetArtifactSource(originalArtifacts);
   const allowed = async (owner: StructuredDocumentStore, effect: AssetDraftChangeEffect, current: () => boolean) => {
     if (!current() || await policy(owner, effect) !== true || !current()) throw new Error("Asset draft permission ended.");
   };
@@ -63,6 +61,8 @@ export function composeOwnedHeadlessAssetDraftChanges(rootDirectory: string,
       throw new Error("Asset draft transaction owner is unavailable.");
     const partition = owner.forOrganization(scope.organizationId);
     if (partition.organizationId !== scope.organizationId) throw new Error("Asset draft organization is unavailable.");
+    const {putImmutable: originalPut, readVerified: originalRead} = source.forOwner(owner,
+      {organizationId: scope.organizationId, workspaceId: scope.workspaceId});
     const workspaceAccess = new WorkspaceAssetAccessService({workspaceRepository: createLocalWorkspaceRepository({documents: partition, rootDirectory}),
       workspaceAuthorization: {async authorizeWorkspaceOperation({workspace}) {
         if (workspace.organizationId !== scope.organizationId || workspace.workspaceId !== scope.workspaceId) throw new Error("Asset draft workspace is unavailable.");

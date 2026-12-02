@@ -181,6 +181,7 @@ import {
   type StructuredLogSink,
 } from "../../../adapters/observability/logging";
 import { createArtifactRepoStorageAdapter } from "../../../adapters/storage/artifact-repo";
+import {composeManagedHeadlessAssetDraftArtifacts} from "./composeManagedHeadlessAssetDraftArtifacts";
 import {
   createFilesystemArtifactBrowserReadAdapter,
   createFilesystemArtifactContentRetrievalAdapter,
@@ -1812,6 +1813,8 @@ export function composeServerHost(
         const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
             allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
+            assetDraftArtifactsForOwner: composeManagedHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
+              logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
             placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
             enableFilePreview: Boolean(ingestionTasks && options.managedHeadlessAgent.browserObservationAuthorizer),
             finalizeApprovedLocalFile: localFileSave, finalizeApprovedProviderFile: providerFileSave,
@@ -1900,7 +1903,8 @@ export function composeServerHost(
             } : undefined,
             getAssetMetadata: organizationDocuments ? async () => {
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
-              return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
+              return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess,
+                {definitionDocuments: managedDocuments});
             } : undefined,
             getAssetTrust: organizationDocuments && options.persistence ? async () => {
               const {composeHeadlessAssetTrust} = await import("../../shared/composition/headlessAssetTrust");
@@ -1918,7 +1922,8 @@ export function composeServerHost(
             } : undefined,
             getAssetCompositionPreview: organizationDocuments ? async () => {
               const {composeHeadlessAssetCompositionPreview} = await import("../../shared/composition/headlessAssetCompositionPreview");
-              return composeHeadlessAssetCompositionPreview(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);
+              return composeHeadlessAssetCompositionPreview(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess,
+                {definitionDocuments: managedDocuments});
             } : undefined,
             getModelSource: organizationDocuments && options.managedHeadlessAgent.modelSourceRead === true ? async () => {
               const {composeHeadlessModelSourcePreview} = await import("../../shared/composition/headlessModelSourcePreview");

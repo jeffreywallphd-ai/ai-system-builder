@@ -1394,6 +1394,48 @@ ASSET_APPROVAL_PUBLICATION_GUARDS = {
          "view.fileSave || view.usesModel || view.writesModel || view.training ?"),
     )),
 }
+ASSET_OWNED_ARTIFACT_TESTS = (
+    "modules/hosts/shared/composition/tests/headless-owned-asset-artifacts.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-owned-asset-artifacts.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-draft-change-owners.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-draft-transition-owners.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-asset-metadata.unit.test.ts",
+    "modules/adapters/storage/asset-implementation/tests/asset-implementation-artifact-adapter.unit.test.ts")
+ASSET_OWNED_ARTIFACT_CODE = (
+    "modules/hosts/shared/composition/headlessAssetDraftArtifacts.ts",
+    "modules/hosts/shared/composition/headlessAssetDraftChanges.ts",
+    "modules/hosts/shared/composition/headlessAssetDraftTransitions.ts",
+    "modules/hosts/shared/composition/headlessAssetMetadata.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessAssetDraftArtifacts.ts",
+    "modules/hosts/server/composition/composeServerHost.ts")
+ASSET_OWNED_ARTIFACT_SCOPE = ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS[:2] + ASSET_OWNED_ARTIFACT_TESTS[4:5] + (
+    "modules/hosts/shared/composition/README.md", "modules/hosts/server/composition/README.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md", "dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER,
+    "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md") + ASSET_WORKFLOW_REQUIRED[:3]
+ASSET_OWNED_ARTIFACT_GUARDS = {
+    ASSET_OWNED_ARTIFACT_CODE[6]: ("d3826628988a2af71ad78f5a1a08b7b8a6ae43cfc6b3fba41e776a6c3580a6ef", (
+        ('import {composeManagedHeadlessAssetDraftArtifacts} from "./composeManagedHeadlessAssetDraftArtifacts";\n', ""),
+        ('            assetDraftArtifactsForOwner: composeManagedHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,\n'
+         '              logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),\n', ""),
+        ('              return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess,\n'
+         '                {definitionDocuments: managedDocuments});\n',
+         '              return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);\n'),
+        ('              return composeHeadlessAssetCompositionPreview(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess,\n'
+         '                {definitionDocuments: managedDocuments});\n',
+         '              return composeHeadlessAssetCompositionPreview(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess);\n'),
+    )),
+    ASSET_OWNED_ARTIFACT_CODE[4]: ("8e92856acb75896d0cae1be914e586cc16c370ccf307d55213125be8bf2af4e1", (
+        ('import type {OwnedHeadlessAssetArtifactFactory} from "../../shared/composition/headlessAssetDraftArtifacts";\n', ""),
+        ('  readonly assetDraftArtifactsForOwner?: OwnedHeadlessAssetArtifactFactory;\n', ""),
+    )),
+    ASSET_OWNED_ARTIFACT_CODE[3]: ("9648b79b4db882bfab1ee32db134040a729cfc65ce7072c2b8a8ede210c9457b", (
+        ('  workspaceAccess: WorkspaceAssetAccessPort, options: {readonly definitionDocuments?: StructuredDocumentStore} = {}) {\n',
+         '  workspaceAccess: WorkspaceAssetAccessPort) {\n'),
+        ('  const definitionDocuments = options.definitionDocuments;\n', ""),
+        ('rootDirectory, definitionDocuments});', 'rootDirectory});'),
+    )),
+}
 
 
 def _asset_review_order_only(root: Path, paths: list[str]) -> bool:
@@ -5015,6 +5057,19 @@ PUBLISHED_FORM_CHECKS = {
         "sources": ASSET_REVIEW_ORDER_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_REVIEW_ORDER_REQUIRED[1:]
             + (ASSET_WORKFLOW_REQUIRED[2],) + ASSET_WORKFLOW_REQUIRED[-2:] + ASSET_APPROVAL_PUBLICATION_REQUIRED[1:],
+    },
+    "headless-owned-asset-artifacts-unit": {
+        "automatic_sources": ASSET_OWNED_ARTIFACT_CODE[:4] + ASSET_OWNED_ARTIFACT_TESTS[:2],
+        "automatic_required_files": ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS,
+        "sources": ASSET_OWNED_ARTIFACT_SCOPE + ASSET_OWNED_ARTIFACT_TESTS,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_OWNED_ARTIFACT_TESTS,
+    },
+    "headless-owned-asset-artifacts-types": {
+        "companion_to": "headless-owned-asset-artifacts-unit", "sources": ASSET_OWNED_ARTIFACT_SCOPE + ASSET_OWNED_ARTIFACT_TESTS,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
+            "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop",
+            "--lib", "ES2024,DOM", "--jsx", "react-jsx") + ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS[:2]
+            + (ASSET_WORKFLOW_REQUIRED[1],),
     },
     "headless-asset-workflow-control-unit": {
         "automatic_sources": (),
@@ -9310,6 +9365,25 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
                 "-p", "test_control_plane*.py", "-k", "test_control_plane_headless_asset_workflow.",
                 "-k", "test_control_plane_focused.", "-k", "test_control_plane_managed_model_window."]
+    if (paths and set(paths) <= set(ASSET_OWNED_ARTIFACT_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-owned-asset-artifacts-unit" in selected_ids
+            and _asset_bridge_only(root, paths, ASSET_OWNED_ARTIFACT_GUARDS)
+            and _DeferredSupport(root, ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS + ASSET_WORKFLOW_REQUIRED +
+                (ASSET_WORKFLOW_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"))):
+        owned_checks = set(explicit_required) | {"headless-owned-asset-artifacts-unit", "headless-owned-asset-artifacts-types",
+            "headless-asset-draft-change-unit", "headless-asset-draft-change-types", "headless-asset-draft-transition-unit", "headless-asset-draft-transition-types",
+            "headless-asset-draft-public-unit", "headless-asset-draft-public-types", "headless-asset-draft-public-mcp-types", "headless-asset-draft-public-server-build",
+            "headless-asset-metadata-unit", "headless-asset-metadata-types", "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types",
+            "headless-asset-workflow-runner-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", ASSET_WORKFLOW_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"]
     # paths, missing support and an explicit generic request retain the fallback.
     if ("scoped-metrics" in selected_ids and paths and set(paths) <= set(SCOPED_METRICS_SCOPE) | {
             ".implementation-roadmaps/stories-tasks-control-plane/state.json", "docs/stories-tasks-control-plane-implementation-roadmap.md",

@@ -28,6 +28,33 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
             for broad in ("completion-all", "headless-model-window-desktop-journey", "headless-bounded-text-feature"):
                 self.assertNotIn(broad, checks)
 
+    def test_owned_artifact_scope_retains_original_suites_and_guards_broad_host_edits(self):
+        checks=self.select(catalog.ASSET_OWNED_ARTIFACT_SCOPE)
+        self.assertEqual(checks["headless-owned-asset-artifacts-unit"]["argv"][1:],
+            ["--import","tsx","--test","--test-concurrency=1","--",*catalog.ASSET_OWNED_ARTIFACT_TESTS])
+        self.assertIn("-B",checks["control-plane"]["argv"])
+        self.assertNotIn("discover",checks["control-plane"]["argv"])
+        self.assertIn(catalog.ASSET_WORKFLOW_CONTROLLER,checks["control-plane"]["argv"])
+        for name in ("headless-asset-draft-public-unit","headless-asset-draft-transition-unit"):
+            self.assertIn(name,checks)
+        self.assertNotIn("headless-managed-asset-workflow-journey",checks)
+        for required in (("control-plane",),("focused-tests",)):
+            self.assertNotIn(catalog.ASSET_WORKFLOW_CONTROLLER,self.select(catalog.ASSET_OWNED_ARTIFACT_SCOPE,required)["control-plane"]["argv"])
+        with tempfile.TemporaryDirectory(prefix="owned-artifact-routing-") as temporary:
+            root=Path(temporary)
+            names=set(catalog.ASSET_OWNED_ARTIFACT_CODE+catalog.ASSET_OWNED_ARTIFACT_TESTS+catalog.ASSET_WORKFLOW_REQUIRED+
+                (catalog.ASSET_WORKFLOW_CONTROLLER,"dev-tools/helpers/tests/test_control_plane_focused.py",
+                 "dev-tools/helpers/tests/test_control_plane_managed_model_window.py","dev-tools/config/contributor-check-profiles.json"))
+            for name in names:
+                target=root/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes((self.root/name).read_bytes())
+            self.assertNotIn("discover",self.select(catalog.ASSET_OWNED_ARTIFACT_SCOPE,root=root)["control-plane"]["argv"])
+            target=root/catalog.ASSET_OWNED_ARTIFACT_CODE[-1]
+            with target.open("a") as out:out.write("\n// unrelated Root change\n")
+            self.assertNotIn(catalog.ASSET_WORKFLOW_CONTROLLER,self.select(catalog.ASSET_OWNED_ARTIFACT_SCOPE,root=root)["control-plane"]["argv"])
+            target.write_bytes((self.root/catalog.ASSET_OWNED_ARTIFACT_CODE[-1]).read_bytes())
+            missing=root/catalog.ASSET_OWNED_ARTIFACT_TESTS[0];missing.unlink()
+            self.assertNotIn(catalog.ASSET_WORKFLOW_CONTROLLER,self.select(catalog.ASSET_OWNED_ARTIFACT_SCOPE,root=root)["control-plane"]["argv"])
+
     def test_actual_host_case_requires_explicit_selection_and_keeps_deadline(self):
         case = self.select(catalog.ASSET_WORKFLOW_SCOPE, ("headless-managed-asset-workflow-journey",))["headless-managed-asset-workflow-journey"]
         self.assertEqual(case["argv"][1:], ["--import", "tsx", catalog.ASSET_WORKFLOW_REQUIRED[1]])

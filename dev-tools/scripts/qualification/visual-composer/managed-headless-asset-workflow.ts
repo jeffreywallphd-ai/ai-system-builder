@@ -11,7 +11,7 @@ import {chromium, type Browser, type Page} from "@playwright/test";
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
-import {AssetWorkflowDiagnosticError, assetApprovalUi, assetValue, assertAssetDenied, callAssetFeatureTool, observeAssetState,
+import {AssetWorkflowDiagnosticError, assetApprovalUi, assetValue, assertAssetDenied, assertUnsupportedAssetExecutionRejected, callAssetFeatureTool, observeAssetState,
   runAssetAuthoringJourney} from "./headless-asset-workflow-journey";
 
 let stage = "not-started";
@@ -47,7 +47,7 @@ async function main() {
   let passed = false, cleanupFailed = false;
   let failureKind: "assertion" | "execution-error" | undefined;
   let failureCode: string | undefined;
-  let failureMetadata: {received_ok: boolean | null; denial_shape_valid: boolean | null} | undefined;
+  let failureMetadata: {received_ok: boolean | null; denial_shape_valid: boolean | null; tool_code?: number | string | null} | undefined;
   let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
   let database: {database_reference: string} | undefined;
   let fixture: Awaited<ReturnType<typeof startManagedReferenceHost>> | undefined;
@@ -88,7 +88,9 @@ async function main() {
             : purpose === "author" ? {AISB_HEADLESS_ENABLE_AUTHORING: "1"}
             : {AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1"})},
         stderr: "ignore", maxBufferSize: 256 * 1024}));
-      return (name: string, input: Record<string, unknown> = {}) => callAssetFeatureTool(client, name, input);
+      return {call: (name: string, input: Record<string, unknown> = {}) => callAssetFeatureTool(client, name, input),
+        denyUnsupportedExecution: (scope: Parameters<typeof assertUnsupportedAssetExecutionRejected>[1], definitionRef: Parameters<typeof assertUnsupportedAssetExecutionRejected>[2]) =>
+          assertUnsupportedAssetExecutionRejected(client, scope, definitionRef)};
     };
     stage = "browser";
     browser = await chromium.launch({channel: "chrome", headless: true,
@@ -115,8 +117,8 @@ async function main() {
     await switchFunctionalWorkspace(page, workspaceId);
     evidence.expected_browser_workspace_committed = true;
     stage = "asset-client";
-    const call = await connect(agent.planReview, "plan-review");
-    const authorCall = await connect(agent.access, "author");
+    const {call, denyUnsupportedExecution} = await connect(agent.planReview, "plan-review");
+    const {call: authorCall} = await connect(agent.access, "author");
     const readRevision = async (reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision> => {
       const query = new URLSearchParams({workspaceId, systemId: reference.systemId, revisionId: reference.revisionId});
       const result = await fixture!.request(`/api/systems/revision?${query}`, auth);
@@ -137,17 +139,15 @@ async function main() {
       selection: {kind: "draft-inputs", query: {kind: "studio-draft", draftId: draftReference.draftId}}}),
       ["headless.not-found", "headless.forbidden"]);
     evidence.other_workspace_draft_not_exposed = true;
-    const foreign = await connect(agent.planReview, "plan-review", "qualification.foreign");
+    const {call: foreign} = await connect(agent.planReview, "plan-review", "qualification.foreign");
     assertAssetDenied(await foreign("aisb_asset_metadata", {...scope, selection: {kind: "list", limit: 1}}),
       ["headless.forbidden", "headless.unavailable"]);
     evidence.forged_organization_refused = true;
     stage = "unsupported-change";
-    assertAssetDenied(await call("aisb_asset_metadata", {...scope,
-      selection: {kind: "prepare-draft-change", idempotencyKey: randomUUID(), change: {kind: "install-executable", definitionRef: authoring.customRef}}}),
-      ["headless.invalid-request"]);
+    await denyUnsupportedExecution(scope, authoring.customRef);
     evidence.unsupported_executable_change_refused = true;
     stage = "window-consent";
-    const present = await connect(agent.access, "presentation");
+    const {call: present} = await connect(agent.access, "presentation");
     assert.equal(assetValue(await present("aisb_host_describe")).hostIncarnationId, scope.hostIncarnationId);
     const windows = await observeAssetState(async () => {
       const value = assetValue(await present("aisb_list_windows", scope));
@@ -209,9 +209,9 @@ async function main() {
     stage = "registered-client-revocation";
     assert.ok(agent.revokeSyntheticAssetPlanClient);
     await agent.revokeSyntheticAssetPlanClient();
-    const withdrawnClient = await connect(agent.planReview, "plan-review");
+    const {call: withdrawnClient} = await connect(agent.planReview, "plan-review");
     assertAssetDenied(await withdrawnClient("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
-    const stillAuthorized = await connect(agent.access, "author");
+    const {call: stillAuthorized} = await connect(agent.access, "author");
     const successor = assetValue(await stillAuthorized("aisb_host_describe"));
     assert.notEqual(successor.hostIncarnationId, scope.hostIncarnationId);
     const saved = assetValue(await stillAuthorized("aisb_read_system", {...scope,
@@ -223,7 +223,8 @@ async function main() {
   } catch (error) {
     failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
     failureCode = error instanceof AssetWorkflowDiagnosticError ? error.code : undefined;
-    if (error instanceof AssetWorkflowDiagnosticError) failureMetadata = {received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid};
+    if (error instanceof AssetWorkflowDiagnosticError) failureMetadata = {received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid,
+      tool_code: error.toolCode};
     if (currentPage && !currentPage.isClosed()) {
       try {
         const dialog = currentPage.getByRole("dialog", {name: "Review plan requests", exact: true});

@@ -2,6 +2,19 @@
 
 ### Focused real-host Asset workflow checks
 
+Use `headless-owned-asset-artifacts-unit` and its type companion for the private
+transaction-owned storage and trusted definition-store repair. They retain
+original draft/transition owners and cover metadata failure, immutable bytes,
+factory denial and workspace publication visibility. The actual journey remains
+a separate explicit case. Its compatibility preview keeps the actual System,
+application layout, page layout and page ancestors for the inserted custom notice.
+Contract and byte preflight reject fixtures outside the existing 8 KiB body limit.
+The full saved graph retains separate original semantic-edit preview/Save/readback
+proof; do not mistake this bounded placement check for full-System validation.
+Exact selectors omit saved labels and metadata, and closing/read stages identify
+the actual failing operation. Fixed SDK error codes distinguish transport closure,
+timeout and reply-validation failures without retaining private error bodies.
+
 The `headless-asset-workflow-journey-unit` and companion type check validate the
 shared official-MCP test driver, its failure oracles and the original Managed
 database/host cleanup tests. They do not start an application host and cannot

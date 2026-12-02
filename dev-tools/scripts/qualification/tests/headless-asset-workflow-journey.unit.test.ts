@@ -5,8 +5,11 @@ import {InMemoryTransport, McpServer} from "@modelcontextprotocol/server";
 import {z} from "zod/v4";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
+import {randomUUID} from "node:crypto";
+import {SystemBuilderReferenceTemplateRegistry} from "../../../../modules/application/services/system-builder/system-builder-reference-template-registry.service";
+import {materializeReferenceSystemTemplateStructure} from "../../../../modules/application/services/system-builder/materialize-reference-system-template-structure.service";
 import {AssetWorkflowDiagnosticError, assetObject, assetValue, assertAssetDenied, callAssetFeatureTool, observeAssetState,
-  saveApprovedAssetStep, type AssetToolCall} from "../visual-composer/headless-asset-workflow-journey";
+  assetApprovalUi, exactAssetDefinitionReference, systemAssetCandidate, systemAssetPlacementCandidate, previewAssetPlacement, assertUnsupportedAssetExecutionRejected, saveApprovedAssetStep, type AssetToolCall} from "../visual-composer/headless-asset-workflow-journey";
 
 async function pair(t: TestContext, handler: () => Promise<{content: {type: "text"; text: string}[]; isError?: boolean}>) {
   const server = new McpServer({name: "in-memory-asset-oracle", version: "1"});
@@ -16,6 +19,88 @@ async function pair(t: TestContext, handler: () => Promise<{content: {type: "tex
   const [left, right] = InMemoryTransport.createLinkedPair(); await server.connect(right); await client.connect(left);
   return client;
 }
+
+test("an unsupported executable action is rejected by the real SDK schema before its handler",async t=>{
+  const server=new McpServer({name:"asset-schema-denial",version:"1"});let handled=0;
+  server.registerTool("aisb_asset_metadata",{inputSchema:z.strictObject({hostIncarnationId:z.string(),workspaceId:z.string(),
+    selection:z.strictObject({kind:z.literal("prepare-draft-change"),idempotencyKey:z.string(),
+      change:z.strictObject({kind:z.literal("create-studio"),definitionRef:z.unknown()})})})},async()=>{handled++;return {content:[{type:"text",text:'{"ok":true}'}]};});
+  const client=new Client({name:"asset-schema-denial",version:"1"});
+  t.after(async()=>{try{await client.close();}finally{await server.close();}});
+  const [left,right]=InMemoryTransport.createLinkedPair();await server.connect(right);await client.connect(left);
+  await assertUnsupportedAssetExecutionRejected(client,{hostIncarnationId:randomUUID() as never,workspaceId:createWorkspaceId(randomUUID())},
+    {kind:"asset-definition-version",id:"synthetic.notice" as never,version:"1.0.0"});
+  assert.equal(handled,0);
+});
+for(const failure of ["timeout","closed","arbitrary-error","success","multiple-contents","oversized"])test(`the schema-denial oracle rejects ${failure}`,async()=>{
+  const client={async callTool(){
+    if(failure==="timeout"||failure==="closed")throw Object.assign(new Error("Synthetic private body"),{code:failure==="timeout"?"REQUEST_TIMEOUT":"CONNECTION_CLOSED"});
+    return {isError:failure!=="success",content:Array.from({length:failure==="multiple-contents"?2:1},()=>({type:"text" as const,
+      text:failure==="oversized"?"x".repeat(65537):"Unexpected private response"}))};
+  }} as unknown as Pick<Client,"callTool">;
+  await assert.rejects(assertUnsupportedAssetExecutionRejected(client,{hostIncarnationId:randomUUID() as never,workspaceId:createWorkspaceId(randomUUID())},
+    {kind:"asset-definition-version",id:"synthetic.notice" as never,version:"1.0.0"}));
+});
+
+test("a saved System reference becomes an exact selector without forwarding its label or private metadata", () => {
+  const reference={kind:"asset-definition" as const,id:"synthetic.page" as never,version:"3.0.0" as never,
+    label:"Synthetic page",metadata:{privateNote:"Synthetic data that must stay out of selectors"}};
+  assert.deepEqual(exactAssetDefinitionReference(reference),{kind:"asset-definition-version",id:reference.id,version:reference.version});
+  assert.throws(()=>exactAssetDefinitionReference({...reference,kind:"asset-instance"}));
+  assert.throws(()=>exactAssetDefinitionReference({...reference,version:undefined}));
+});
+
+for (const code of [-32602,-32001,"REQUEST_TIMEOUT","INVALID_RESULT"]) test(`SDK failure ${code} retains only its bounded code`,async () => {
+  const client={async callTool(){throw Object.assign(new Error("Synthetic private error body"),{code,data:{private:"Synthetic credential-shaped data"}});}} as unknown as Pick<Client,"callTool">;
+  await assert.rejects(callAssetFeatureTool(client,"fixture"),error=> {
+    assert.ok(error instanceof AssetWorkflowDiagnosticError);assert.equal(error.code,"qualification.tool-failure");assert.equal(error.toolCode,code);
+    assert.ok(!JSON.stringify(error).includes("Synthetic"));return true;
+  });
+});
+
+test("composition planning retains the actual System root, layout, existing components, placements and binding endpoints", () => {
+  const definition={kind:"asset-definition",id:"synthetic.page",version:"3.0.0",label:"Synthetic private label"};
+  const base={structure:{profile:"interactive",layoutPresetRef:definition},composition:{rootInstanceRefs:[{id:"system-root"}]},
+    instances:[{instanceId:"system-root",definitionRef:{...definition,id:"synthetic.system"},selectedConfiguration:{name:"Synthetic system"}},
+      {instanceId:"page",definitionRef:definition,selectedConfiguration:{title:"Synthetic page"}}],
+    placements:[{parentInstanceRef:{id:"system-root"},childInstanceRef:{id:"page"},slotId:"pages",order:2}],
+    bindings:[{bindingId:"binding.source",bindingKind:"event",sourceRef:{id:"system-root"},targetRef:{id:"page"},
+      sourcePortRef:{id:"source"},targetPortRef:{id:"target"}}]} as unknown as Parameters<typeof systemAssetCandidate>[0];
+  const candidate=systemAssetCandidate(base);
+  assert.deepEqual(candidate.roots,["system-root"]);assert.equal(candidate.nodes.length,2);
+  assert.deepEqual(candidate.nodes[1]?.configuration,{title:"Synthetic page"});assert.equal(candidate.layoutPresetRef?.id,definition.id);
+  assert.deepEqual(candidate.placements,[{parentNodeId:"system-root",childNodeId:"page",slotId:"pages",order:2}]);
+  assert.deepEqual(candidate.bindings,[{bindingId:"binding.source",bindingKind:"event",sourceNodeId:"system-root",targetNodeId:"page",sourcePortId:"source",targetPortId:"target"}]);
+  assert.ok(!JSON.stringify(candidate).includes("Synthetic private label"));
+});
+
+test("a full secured-review System keeps its real wrapper for bounded placement planning and its full graph for semantic Save", async () => {
+  const input={systemId:`system.${randomUUID()}`,name:"Synthetic review",actorId:"synthetic-actor",timestamp:"2026-12-02T08:00:00.000Z"};
+  const materialized=new SystemBuilderReferenceTemplateRegistry().materialize("reference.secured-data-review@1.0.0",input)!;
+  const base=materializeReferenceSystemTemplateStructure({...input,materialized}) as Parameters<typeof systemAssetCandidate>[0];
+  const complete=systemAssetCandidate(base), parentId=`${input.systemId}.page`;
+  const candidate=systemAssetPlacementCandidate(base,parentId);
+  assert.ok(complete.nodes.length>30 && complete.bindings.length>20);
+  assert.equal(candidate.nodes.length,4);assert.equal(candidate.placements.length,3);
+  assert.equal(candidate.nodes.find(node=>node.nodeId===candidate.roots[0])?.definitionRef.id,"builtin.system.system");
+  assert.ok(candidate.nodes.some(node=>node.definitionRef.id==="builtin.layout.application.minimal"));
+  assert.ok(candidate.nodes.some(node=>node.definitionRef.id==="builtin.layout.page.single"));
+  assert.ok(candidate.nodes.some(node=>node.nodeId===parentId));
+  const scope={hostIncarnationId:randomUUID() as never,workspaceId:createWorkspaceId(randomUUID())};
+  const added={...candidate,nodes:[...candidate.nodes,{nodeId:"notice",definitionRef:{kind:"asset-definition-version" as const,id:"synthetic.notice" as never,version:"1.0.0"},configuration:{text:"Review before accepting."}}],
+    placements:[...candidate.placements,{parentNodeId:parentId,childNodeId:"notice",slotId:"content",order:0}]};
+  let calls=0;
+  const call:AssetToolCall=async(name,args)=>{calls++;assert.equal(name,"aisb_asset_metadata");assert.equal((args?.selection as {kind:string}).kind,"composition-preview");return {ok:true};};
+  assert.deepEqual(await previewAssetPlacement(call,scope,added),{ok:true});assert.equal(calls,1);
+  // Preserve the large original System. It is not a legal metadata-tool body.
+  await assert.rejects(previewAssetPlacement(call,scope,complete));assert.equal(calls,1);
+  assert.equal(base.instances.length,complete.nodes.length);assert.equal(base.bindings.length,complete.bindings.length);
+  for(const changed of [
+    {...base,placements:base.placements!.filter(edge=>String(edge.childInstanceRef.id)!==parentId)},
+    {...base,placements:[...base.placements!,base.placements!.find(edge=>String(edge.childInstanceRef.id)===parentId)!]},
+    {...base,placements:base.placements!.map(edge=>String(edge.childInstanceRef.id)===parentId?{...edge,parentInstanceRef:{kind:"asset-instance" as const,id:parentId as never}}:edge)},
+  ]) assert.throws(()=>systemAssetPlacementCandidate(changed,parentId));
+});
 test("the Asset helper uses the official SDK and preserves a bounded response", async t => {
   const client = await pair(t, async () => ({content: [{type: "text", text: '{"ok":true,"value":{"effects":"none"}}'}]}));
   assert.deepEqual(assetValue(await callAssetFeatureTool(client, "fixture")), {effects: "none"});
@@ -98,11 +183,36 @@ test("the same approval helper preserves original saved-System result contracts"
   assert.ok(!("operation" in result)); assert.equal(result.reference.systemId, "system.synthetic");
   assert.equal(f.calls.at(-1), "popup-close");
 });
+
+for (const mode of ["already-closed","visible","concurrently-closed","close-fails"] as const) test(`approval cleanup ${mode} requires the actual hidden end state`, async () => {
+  let visible=mode!=="already-closed",clicks=0,waited=false;
+  const dialog={async isVisible(){return visible;},getByRole(role:string,options:{name:string;exact:boolean}) {
+    assert.equal(role,"button");assert.deepEqual(options,{name:"Close plan review",exact:true});
+    return {async click(options:{timeout:number}) {
+      assert.equal(options.timeout,1000);clicks++;
+      if (mode==="close-fails") throw new Error("Synthetic close failure.");
+      visible=false;
+      if (mode==="concurrently-closed") throw new Error("Synthetic removed control.");
+    }};
+  },async waitFor(options:{state:string}){assert.equal(options.state,"hidden");assert.equal(visible,false);waited=true;}};
+  const page={getByRole(role:string){assert.equal(role,"dialog");return dialog;}} as unknown as Parameters<typeof assetApprovalUi>[0];
+  const ui=assetApprovalUi(page);
+  if (mode==="close-fails") {await assert.rejects(ui.close(),/Synthetic close failure/);assert.equal(waited,false);}
+  else {await ui.close();assert.equal(waited,true);assert.equal(visible,false);}
+  assert.equal(clicks,mode==="already-closed"?0:1);
+});
+
+test("a real popup cleanup failure is attributed after strict approval/replay/withdrawal checks and never retries a write",async () => {
+  const f=oracle("system"),phases:string[]=[];
+  f.ui.close=async () => {throw new Error("Synthetic close failure.");};
+  await assert.rejects(saveApprovedAssetStep(f.call,f.scope,{operation:"systems.create"},f.ui,phase=>phases.push(phase)),/Synthetic close failure/);
+  assert.equal(phases.at(-1),"close");assert.equal(f.calls.filter(name=>name==="aisb_run_approved_build_step").length,4);
+});
 test("original strict prepare denial stays distinct from an unconfirmed mutation", async () => {
   const f = oracle("strict-denial"), phases: string[] = [];
   const result = await saveApprovedAssetStep(f.call, f.scope, {operation: "assets.change-plan"}, f.ui, phase => phases.push(phase));
   assert.equal(result.kind, "committed");
-  assert.deepEqual(phases, ["preview", "submit", "preapproval-denial", "popup", "status", "save", "replay", "withdraw", "withdrawn-denial"]);
+  assert.deepEqual(phases, ["preview", "submit", "preapproval-denial", "popup", "status", "save", "replay", "withdraw", "withdrawn-denial", "close"]);
 });
 test("approval and withdrawal wait for original UI decisions without repeating writes", async () => {
   const f = oracle("strict-denial"); let reads = 0;

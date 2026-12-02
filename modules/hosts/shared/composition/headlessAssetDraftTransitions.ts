@@ -23,21 +23,19 @@ import {headlessAssetDraftTransitionTarget, readHeadlessAssetDraftTransitionRefe
 import {normalizeSha256Digest, normalizeAssetImplementationBackingResourceBundle} from "../../../contracts/asset-implementation";
 import {normalizeAssetStudioAssetDraftId} from "../../../contracts/asset-studio";
 import {normalizeAssetCustomizationId} from "../../../contracts/asset-authoring";
+import {captureHeadlessAssetArtifactSource, type CapturedHeadlessAssetArtifacts} from "./headlessAssetDraftArtifacts";
 
 /** Internal composition only. The existing approved-step engine must supply its
  * exact original authorization and approval fence before calling the store.
  * Every metadata repository below belongs to that store's supplied transaction.
  * No public operation, tool, approval ledger, source admission or runtime starts. */
 export function composeOwnedHeadlessAssetDraftTransitions(rootDirectory: string,
-  originalArtifacts: AssetImplementationArtifactPort,
+  originalArtifacts: AssetImplementationArtifactPort | CapturedHeadlessAssetArtifacts,
   definitionScope: "organization" | "platform",
   policy: (owner: StructuredDocumentStore, effect: AssetDraftTransitionEffect) => Promise<boolean>,
   now: () => number = Date.now): OwnedAssetDraftTransitions {
   if (definitionScope !== "organization" && definitionScope !== "platform") throw new Error("Original definition placement is unavailable.");
-  const put = capture<AssetImplementationArtifactPort["putImmutable"]>(originalArtifacts, "putImmutable"),
-    read = capture<AssetImplementationArtifactPort["readVerified"]>(originalArtifacts, "readVerified");
-  if (!put || !read) throw new Error("Original asset artifacts are unavailable.");
-  const originalPut = put, originalRead = read;
+  const source = captureHeadlessAssetArtifactSource(originalArtifacts);
   const allowed = async (owner: StructuredDocumentStore, effect: AssetDraftTransitionEffect, current: () => boolean) => {
     if (!current() || await policy(owner, effect) !== true || !current()) throw new Error("Asset draft permission ended.");
   };
@@ -47,6 +45,8 @@ export function composeOwnedHeadlessAssetDraftTransitions(rootDirectory: string,
       throw new Error("Asset draft transaction owner is unavailable.");
     const partition = owner.forOrganization(scope.organizationId);
     if (partition.organizationId !== scope.organizationId) throw new Error("Asset draft organization is unavailable.");
+    const {putImmutable: originalPut, readVerified: originalRead} = source.forOwner(owner,
+      {organizationId: scope.organizationId, workspaceId: scope.workspaceId});
     const workspaceAccess = new WorkspaceAssetAccessService({workspaceRepository: createLocalWorkspaceRepository({documents: partition, rootDirectory}),
       workspaceAuthorization: {async authorizeWorkspaceOperation({workspace}) {
         if (workspace.organizationId !== scope.organizationId || workspace.workspaceId !== scope.workspaceId) throw new Error("Asset draft workspace is unavailable.");

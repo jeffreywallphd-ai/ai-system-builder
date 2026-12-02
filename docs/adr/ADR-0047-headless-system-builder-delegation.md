@@ -1,5 +1,23 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Preserve original Asset storage and definition owners
+
+Private Asset draft and transition composition supports a captured per-owner
+artifact factory. Managed Root reuses the original filesystem artifact adapter,
+catalog, bindings, context and logging, with metadata bound to the supplied live
+transaction partition. PostgreSQL continues to reject ambient store operations
+inside a guarded transaction. A malformed or failing configured factory denies
+instead of falling back. Original policy, approval, byte-readback and publication
+checks remain; no storage service, execution grant or physical rollback is added.
+
+Managed metadata and candidate previews explicitly use the original platform
+definition store that publication writes. Workspace records and publication
+visibility remain organization-scoped. Definition placement is trusted Root
+configuration, captured before asynchronous metadata assembly. Missing platform
+records cannot borrow same-identity organization shadows or another workspace's
+published source. Static legacy artifact consumers and default definition
+placement retain their existing behavior.
+
 ## Preserve exact Asset approval proposals in structured storage
 
 PostgreSQL JSONB can reorder nested object members. Recomputing an Asset preview

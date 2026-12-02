@@ -9,13 +9,14 @@ import {copyHeadlessModelPlanData} from "./headlessModelDownloadReview";
 
 /** Original metadata repositories/facade only. Never run the headed installer. */
 export async function composeHeadlessAssetMetadata(documents: StructuredDocumentStore, rootDirectory: string,
-  workspaceAccess: WorkspaceAssetAccessPort) {
+  workspaceAccess: WorkspaceAssetAccessPort, options: {readonly definitionDocuments?: StructuredDocumentStore} = {}) {
+  const definitionDocuments = options.definitionDocuments;
   const organizationId = documents.organizationId;
   if (!isOrganizationId(organizationId)) throw new Error("Asset metadata requires an organization partition.");
   const partition = documents.forOrganization(organizationId);
   if (partition.organizationId !== organizationId) throw new Error("Asset metadata partition is unavailable.");
   const {composeInternalAssetRegistry} = await import("./composeInternalAssetRegistry");
-  const registry = composeInternalAssetRegistry({documents: partition, rootDirectory});
+  const registry = composeInternalAssetRegistry({documents: partition, rootDirectory, definitionDocuments});
   return new ReadHeadlessAssetMetadataUseCase({organizationId, workspaceAccess, registry: registry.workspaceReadFacade});
 }
 

@@ -2,6 +2,7 @@ import {captureHeadlessAssetDraftTransitionConfiguration, composeOwnedHeadlessAs
   runPreparedHeadlessAssetDraftTransition} from "../../shared/composition/headlessAssetDraftTransitions";
 import {prepareStructuredHeadlessPlanStepWithAssetDraftTransitions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import type {AssetImplementationArtifactPort} from "../../../application/ports/asset-implementation";
+import type {OwnedHeadlessAssetArtifactFactory} from "../../shared/composition/headlessAssetDraftArtifacts";
 import {captureHeadlessAssetDraftConfiguration, composeOwnedHeadlessAssetDraftChanges, createOwnedAssetDraftReviewValidation,
   runPreparedHeadlessAssetDraftChange} from "../../shared/composition/headlessAssetDraftChanges";
 import {readHeadlessTrainingTaskReadResult, readHeadlessTrainingCancellationResult, readHeadlessTrainingCompletionResult} from "../../../contracts/headless";
@@ -103,6 +104,7 @@ export function composeManagedHeadlessPlanReview(options: {
   readonly allowAssetDraftChanges?: boolean;
   readonly allowAssetDraftTransitions?: boolean;
   readonly assetDraftArtifacts?: AssetImplementationArtifactPort;
+  readonly assetDraftArtifactsForOwner?: OwnedHeadlessAssetArtifactFactory;
   readonly assetDraftDefinitionScope?: "organization" | "platform";
   /** Private opt-in. Both callbacks are required; host lifetime is not an HTTP lifetime. */
   readonly getModelDownloadStart?: () => Promise<StartHeadlessModelDownload | undefined>;

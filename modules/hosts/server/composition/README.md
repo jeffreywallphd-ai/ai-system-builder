@@ -1,5 +1,13 @@
 # Server host composition
 
+Managed headless Asset writes use the original filesystem artifact adapter with
+catalog and binding metadata bound to the supplied transaction. The original
+context, logging, immutable verification and ownership guard remain. Physical
+bytes can outlive failed metadata; keep that uncertainty separate from rollback.
+Asset metadata and candidate previews read the same trusted platform definitions
+as publication, while workspace records and publication visibility stay pinned
+to their original organization. This does not expose a global user-selected store.
+
 Asset-only plan approval views and decision replies use the existing stable-read
 publication owner, with current workspace/Asset permissions and browser document
 identity. The original HTTP decoder requires this publisher before accepting an
