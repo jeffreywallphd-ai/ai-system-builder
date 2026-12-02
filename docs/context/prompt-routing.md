@@ -21,6 +21,11 @@ from the same source revision.
 
 Headless workspace asset reads use the asset-kernel and security context packs,
 the existing read broker and the portable Asset guide linked below.
+Requests to show exact saved Assets also use that guide's saved-view section and
+the existing revocable window-control contract. Preserve the current Assets tabs,
+saved ID/version or revision, original read permission and private native contents.
+Presentation grants no editing, publication, installation or execution authority.
+Keep actual Desktop/Managed whole-workflow qualification separate from component checks.
 Compatibility previews add only the owning asset-composition planning and
 System Builder validator sources. Use `assets.preview-composition` through the
 existing read-only tool; original Model read policy applies to Model bindings.

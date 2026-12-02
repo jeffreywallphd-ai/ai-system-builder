@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import ts from "typescript";
 
 import {
-  HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentResult,
+  HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentResult, readUiPresentationIntent,
   readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
   type HeadlessHostIncarnationId,
 } from "../../../../modules/contracts/headless";
@@ -31,6 +31,24 @@ test("portable Managed conversation guidance distinguishes key setup, passive re
 const hostIncarnationId = "130707f1-04a5-43ca-9bed-d750a674fe53" as HeadlessHostIncarnationId;
 const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
+
+test("portable saved Asset examples execute the canonical finite readonly presentation codec", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/assets.md", "utf8");
+  const marker = "<!-- saved-asset-window-intents-v1 -->";
+  assert.equal(guide.split(marker).length, 2, "One maintained executable example set");
+  const block = guide.slice(guide.indexOf(marker) + marker.length).match(/```json\s*([\s\S]*?)```/);
+  assert.ok(block);
+  const examples = JSON.parse(block[1]) as {action: string; assetTarget: {kind: string}}[];
+  assert.equal(examples.length, 7);
+  assert.deepEqual(examples.map(intent => intent.assetTarget.kind).sort(),
+    ["catalog", "user-library", "studio-draft", "derived-draft", "composition-plan", "setup", "validation"].sort());
+  for (const intent of examples) {
+    assert.equal(intent.action, "show-asset");
+    assert.deepEqual(readUiPresentationIntent(intent), intent);
+    for (const forbidden of [{source: "Private saved source"}, {allowEdit: true}, {execute: true}])
+      assert.equal(readUiPresentationIntent({...intent, assetTarget: {...intent.assetTarget, ...forbidden}}), undefined);
+  }
+});
 const planModes = new Set(["plan-review", "managed-plan-review", "model-task-control", "managed-model-task-control"]);
 
 test("portable asset guidance uses bounded workspace reads without implying installation or execution", () => {

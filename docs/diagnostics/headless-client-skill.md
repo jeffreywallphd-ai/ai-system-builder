@@ -1,5 +1,17 @@
 # Headless client skill
 
+## Show saved Asset views
+
+Install the complete portable skill, including its Asset guide and generated
+catalog from one revision. Follow the guide's seven `show-asset` intent examples
+through the existing presentation tool, current saved references and a separate
+interactive window lease. Metadata and plan approvals grant no window authority.
+The original read-only views preserve manual tabs, drafts and dialogs. Complete
+contents stay in the app; the connector receives identifiers and status only.
+Missing, stale or revoked selections deny without a substitute. Display grants
+no editing, publication, executable trust or runtime readiness. Component checks
+remain separate from the actual Desktop/Managed whole Asset workflows.
+
 ## Read workspace assets
 
 For an asset compatibility preview, the same tool accepts `composition-preview`
@@ -25,7 +37,7 @@ The narrow Root assembly uses original organization repositories and the
 workspace-effective facade without the ordinary headed install/refresh path.
 It starts no provider, model, discovery, runtime or write operation.
 
-The fixed catalog has at most 34 entries: the prior 33 control-mode tools plus
+Each discovery mode has at most 34 entries: the prior 33 control-mode tools plus
 this one read-only tool. Single-page discovery, 256 KiB capture, exact names and
 closed schemas remain. Other modes keep their existing tool set. Model control
 adds no Asset permission; read discovery grants no action or approval.

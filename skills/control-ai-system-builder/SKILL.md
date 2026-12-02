@@ -10,6 +10,8 @@ coding agent's supported skill location. Include `SKILL.md` and every file in
 `references/`, including the generated `mcp-tools.json`. Keep them from the same
 repository revision. Installing the skill does not install an MCP server or
 grant app access; configure the supported connector and pair it separately.
+Keep the Asset guide with the generated catalog when installing saved Asset
+presentation support; installing instructions grants no window permission.
 
 Start with `aisb_host_describe`. Use the current host incarnation and exact
 workspace and record IDs returned by the host where the user's work is saved.
@@ -142,7 +144,11 @@ reconnect, reconcile through saved state or the app. Report the saved result sep
 whether a window displayed it. A canceled
 local wait does not establish cancellation or rollback.
 
-## Show a saved resource in a desktop window
+## Show a saved resource in an app window
+
+For exact saved Asset views, read [Show saved Asset views](references/assets.md#show-saved-asset-views).
+Use the existing window-control connection and separate interactive consent.
+Asset metadata and approved editing connections do not grant window control.
 
 1. Use this workflow only when the user asks to attach a window. List windows
    in the exact paired workspace with `aisb_list_windows`. If the choice is

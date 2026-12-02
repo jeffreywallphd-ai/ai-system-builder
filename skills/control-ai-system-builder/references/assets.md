@@ -274,3 +274,53 @@ Keep raw source in authorized Studio. Original qualified builds, package
 admission, separately approved executable release, activation and execution
 remain separate. Do not invent an executable action or use a metadata result
 to bypass those owners.
+
+## Show saved Asset views
+
+Use `show-asset` only when the current host advertises it through
+`aisb_present_in_window`. Follow the skill's existing window workflow: select
+the exact authorized workspace/window, request control, and wait for the app to
+accept a separate revocable lease. A metadata or plan-review connection alone
+does not grant window control. Use its separately configured presentation
+connection when the host requires one.
+
+Read the saved reference through the original Asset tools before presenting it.
+Catalog and User Library need an exact definition ID and version. User Library
+also requires a current workspace-effective library entry; a Catalog record alone
+is insufficient. Studio and customization views need their saved ID and revision.
+Plan, setup and validation views need the exact saved plan ID and update time.
+
+The following examples show intent shapes. Replace every example reference with
+one returned by the current host. Place the chosen intent in the existing
+presentation request with its current lease and a fresh command ID.
+
+<!-- saved-asset-window-intents-v1 -->
+```json
+[
+  {"action":"show-asset","assetTarget":{"kind":"catalog","definitionRef":{"kind":"asset-definition-version","id":"asset.report","version":"1.0.0"}}},
+  {"action":"show-asset","assetTarget":{"kind":"user-library","definitionRef":{"kind":"asset-definition-version","id":"asset.report","version":"1.0.0"}}},
+  {"action":"show-asset","assetTarget":{"kind":"studio-draft","draftId":"studio.report","expectedRevision":1}},
+  {"action":"show-asset","assetTarget":{"kind":"derived-draft","customizationId":"customization.report","expectedRevision":1}},
+  {"action":"show-asset","assetTarget":{"kind":"composition-plan","planId":"plan.report","planUpdatedAt":"2026-12-01T00:00:00.000Z"}},
+  {"action":"show-asset","assetTarget":{"kind":"setup","planId":"plan.report","planUpdatedAt":"2026-12-01T00:00:00.000Z"}},
+  {"action":"show-asset","assetTarget":{"kind":"validation","planId":"plan.report","planUpdatedAt":"2026-12-01T00:00:00.000Z"}}
+]
+```
+
+These target kinds are selectors, not renamed Assets tabs. The app keeps its
+existing Browse, Import Assets, Studio, Saved and Customizations tabs and manual
+work intact. The separate saved-view surface uses the original read-only views.
+Saved source stays passive in that approved app window. Chat receives reference
+and delivery/context status, not the private saved contents.
+
+An accepted command is queued, not proof of a mounted view. Check the current
+receipt and exact ready selection through `aisb_window_context` before reporting
+display. An `unconfirmed` outcome remains unknown; preserve its command ID.
+Missing, changed, foreign or revoked targets must not become a latest-version
+substitution. Refresh the authorized saved reference instead. Stop presenting
+on revoke or expiry; the app restores manual controls and retains manual edits.
+
+Showing a saved view grants no editing, installation, publication, code trust
+or execution permission. Setup/validation display keeps
+`executionReadiness: not-checked`; it starts no model or runtime. Install this
+guide and the generated catalog from the same repository revision.
