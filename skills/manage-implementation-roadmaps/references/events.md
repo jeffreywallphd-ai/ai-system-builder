@@ -682,6 +682,41 @@ separate review. The profile grants no run, retry, credentials, external transfe
 publication, new implementation approval or final qualification. It does not
 revise any other roadmap's accepted model-quality policy.
 
+#### Fixed Headless existing-RAG capability scope
+
+The `headless-i9-existing-rag-capability-scope` profile applies only the user's
+approved Increment 9 clarification. Existing RAG creation and query are qualified
+separately. Built Systems still require trained-model and asset-backed Form
+journeys. Retrieval inside built Systems remains future work under ADR-0023.
+
+Install `scripts/roadmap_system_scope_alignment.py` with the pinned
+[scope policy](headless-existing-rag-scope.json), its test fixture and direct-runner
+bridge. The profile pins the original approved scope, definition, local criterion,
+formal plan, story tracking and six completed task proofs. The adapter computes
+the replacement criterion, two unfinished task outcomes, corresponding steps and
+one clarifying assumption. It accepts no arbitrary replacement fields. Generic
+technical amendment rules and the I7 restriction remain unchanged.
+
+Use the existing `technical-acceptance-revised` event with this profile and all
+normal authority/policy/criterion/retained/superseded/summary fields. Also supply
+the exact `expectedDefinitionDigest`, `expectedPlanDigest`,
+`expectedTrackingDigest`, original complete `storyAssignments` and owning
+`metadataWork`. Read the fixed policy for the exact values. Run `apply --dry-run`
+before publication. Commit the tested and reviewed adapter first, then use a
+separate metadata-only Work before its checks or review. The original metadata
+publication guard remains authoritative.
+
+The event archives the original definition, criterion, plan, approval, tracking,
+six proofs and complete event. It updates task tracking in the same publication,
+preserves all evidence and completed definitions, and invalidates old approval and
+semantic receipt bindings. Record `roadmap-approved` using the user's already-given
+narrow direction. Update source-bound criterion/task descriptions. This records
+no pass: existing RAG qualification, complete System journeys, immutable builds,
+tests, releases, security and final qualification remain required. Read-time
+checks join the unique archive, history and later in-scope task refinements.
+These local consistency checks do not authenticate user authority or historical
+records against a writer who can replace the complete repository.
+
 ### `contextual-form-scope-aligned`
 
 This one-time legacy amendment records the accepted contextual Form design for

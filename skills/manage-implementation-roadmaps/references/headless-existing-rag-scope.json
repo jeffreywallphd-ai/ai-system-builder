@@ -1,0 +1,55 @@
+{
+  "schema_version": "headless-existing-rag-scope-v1",
+  "profile": "headless-i9-existing-rag-capability-scope",
+  "authorityRef": "user-approved-existing-rag-features-20261202",
+  "policyRef": "headless-existing-rag-capability-scope",
+  "userDecision": "Qualify the existing RAG features: keep this roadmap focused on current software capabilities and revise the criterion. Retrieval inside built systems remains future work.",
+  "roadmapId": "headless-skills-ui-takeover",
+  "incrementId": "compose-build-test-publish",
+  "approvedScopeDigest": "6f42a448371883a074b5f95d79000420e3cec5005dd9f1563b9d72356689c916",
+  "revisedScopeDigest": "7cb0f435750a9cd7cea8e73b0f88f1059295641db613b25278ee0ed78a60e4ad",
+  "pins": {
+    "originalDefinition": "140011538a453d6aaf4c23aa7341235a6625b71b43c6e9e348c88fb83f2a1f2c",
+    "originalCriterion": "e67eaefa0c510196c2b4f4433ac7864598e15878649295262d5f256df2a45367",
+    "originalPlan": "1757ca99a82620ecaf912e2305ab4a8f848d61ff12c23698d54a7b2e36ddfb15",
+    "originalTracking": "b64f1165451fef8089dc5cea802bed33333b65cf6e1b2c130d174d9af48888be",
+    "completedTasks": "547d3df20d18b6df0172dd8ce875a775010859897f298ca53081d9a418fb71a2"
+  },
+  "completedTaskIds": [
+    "system-lifecycle-inputs",
+    "public-system-lifecycle-inputs",
+    "system-design-preparation",
+    "system-design-plan-execution",
+    "system-design-public-approval",
+    "system-conversation-design-binding"
+  ],
+  "revisedCriterion": {
+    "description": "Use exact system, workspace, resource and revision IDs. Qualify the existing RAG creation/query workflow separately. Exercise a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable. Retrieval inside built systems remains future work.",
+    "id": "validated-system-design",
+    "qualification": "local"
+  },
+  "taskOutcomeReplacements": [
+    {
+      "taskId": "approved-system-design",
+      "original": "Reuse original semantic authoring preview/commit, revision-conflict recovery and separately scoped plan steps to construct and update RAG, trained-model and asset-backed Form systems with exact Context/Dataset/Model/Asset references and tested behavioral bindings. Fill only demonstrated gaps in the original approved authoring seam. Compare old/new revisions, save/reopen and preserve independent manual drafts with no silent fallback.",
+      "revised": "Reuse original semantic authoring preview/commit, revision-conflict recovery and separately scoped plan steps to construct and update trained-model and asset-backed Form systems with exact Model/Asset references and tested behavioral bindings. Qualify exact Context/Dataset references through the existing separate RAG creation/query workflow. Fill only demonstrated gaps in the original approved authoring seam. Compare old/new revisions, save/reopen and preserve independent manual drafts with no silent fallback. Retrieval inside built systems remains outside this scope."
+    },
+    {
+      "taskId": "desktop-system-lifecycle",
+      "original": "Use the actual original Desktop app and official MCP for written-request-to-build journeys covering working RAG, trained-model and asset-backed Form/interactive systems with exact resource/behavior bindings. Test original approvals, progress, failure repair, save/reopen, saved views, controlled publication to synthetic targets and safe rollback/revocation. Respect native focus preferences and prove owned cleanup; do not rerun accepted model accuracy or claim unsupported executable qualification.",
+      "revised": "Use the actual original Desktop app and official MCP for written-request-to-build journeys covering trained-model and asset-backed Form/interactive systems with exact resource/behavior bindings, plus the existing separate RAG creation/query workflow. Test original approvals, progress, failure repair, save/reopen, saved views, controlled publication to synthetic targets and safe rollback/revocation. Respect native focus preferences and prove owned cleanup; do not rerun accepted model accuracy or claim unsupported executable qualification."
+    }
+  ],
+  "assumption": "The user approved qualifying existing RAG creation/query separately from built systems. Retrieval inside built systems remains future work. Preserve trained-model and Form systems, exact references, behavior, resource limits, cleanup, host journeys, build, release and security qualification.",
+  "supersededRequirements": [
+    "Retrieval inside a built System as an Increment9 acceptance requirement."
+  ],
+  "retainedRequirements": [
+    "Existing RAG creation and query software with exact Context/Dataset references, permissions, bounded resources and cleanup.",
+    "Trained-model and asset-backed Form/interactive System designs with exact resource and behavior bindings.",
+    "Revision comparison, saved design reopening, recoverable conflicts and preservation of independent drafts.",
+    "Actual Desktop/Managed host journeys, immutable build/test/release evidence and separately approved operations.",
+    "Every security criterion, approval boundary, isolation and fail-closed control.",
+    "All six completed task definitions and proofs, all historical evidence and final comprehensive qualification."
+  ]
+}

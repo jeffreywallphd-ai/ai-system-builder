@@ -22,6 +22,8 @@ from urllib.parse import urlsplit
 
 SCHEMA_VERSION = 1
 MAX_JSON_BYTES = 1024 * 1024
+HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE = "headless-i9-existing-rag-capability-scope"
+HEADLESS_SYSTEM_SCOPE_CRITERION_DIGEST = "5195e550241d521330e8d72fbcded6a225660f99eac9f65c3309444280b8a5b7"
 IDENTIFIER = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SECURITY_DISPOSITIONS = {"not-security-relevant", "security-relevant"}
 INCREMENT_DONE = {"completed", "implemented-pending-qualification"}
@@ -51,6 +53,20 @@ def scope_deferral_module():
 
 def handle_technical_scope_deferred(state: dict[str, Any], event: dict[str, Any]) -> None:
     scope_deferral_module().handle(globals(), state, event)
+
+
+def system_scope_alignment_module():
+    """Load the fixed optional sibling only for its known archived correction."""
+    spec = importlib.util.spec_from_file_location(
+        "roadmap_system_scope_alignment", Path(__file__).with_name("roadmap_system_scope_alignment.py"))
+    if spec is None or spec.loader is None:
+        raise RoadmapError("The compatible System scope alignment adapter is unavailable.")
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except (OSError, ImportError, SyntaxError):
+        raise RoadmapError("The compatible System scope alignment adapter is unavailable.") from None
+    return module
 
 
 def now_utc() -> str:
@@ -996,6 +1012,13 @@ def validate_story_tracking(state: dict[str, Any]) -> None:
             plan = archive[key]
             plan_versions[identity][fingerprint(plan)] = plan
         refinement_versions[(identity, fingerprint(archive["event"]), fingerprint(archive))] = archive["revisedPlan"]
+    for archive in state.get("technicalAcceptanceRevisions", []):
+        if archive.get("restrictionProfile") != HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE:
+            continue
+        identity = archive["incrementId"]
+        for key in ("originalPlan", "revisedPlan"):
+            plan_versions[identity][fingerprint(archive[key])] = archive[key]
+        refinement_versions[(identity, fingerprint(archive["event"]), fingerprint(archive))] = archive["revisedPlan"]
     keys = {"incrementId", "revision", "priorDigest", "planDigest", "storiesDigest", "assignments",
             "approvedScopeDigest", "authorityRef", "reason", "recordedAt", "eventFingerprint"}
     for row, (history_index, event) in zip(revisions, events):
@@ -1005,7 +1028,8 @@ def validate_story_tracking(state: dict[str, Any]) -> None:
             raise RoadmapError("Story revisions require every exact audit field.")
         identity = require_identifier(row["incrementId"], "story increment")
         previous = latest.get(identity)
-        expected_type = ("technical-scope-deferred" if event.get("type") == "technical-scope-deferred"
+        expected_type = ("technical-acceptance-revised" if "systemScopeRevisionDigest" in event
+                         else "technical-scope-deferred" if event.get("type") == "technical-scope-deferred"
                          else "work-chunks-reconfigured") if previous else "story-tasks-assigned"
         if (type(row["revision"]) is not int or row["revision"] != (previous or {}).get("revision", 0) + 1
                 or row["priorDigest"] != (fingerprint(previous) if previous else None)
@@ -1039,7 +1063,7 @@ def validate_story_tracking(state: dict[str, Any]) -> None:
             owners[item["taskId"]] = item["storyId"]
             seen.add(item["taskId"])
         plan = plan_versions.get(identity, {}).get(row["planDigest"])
-        refined = refinement_versions.get((identity, row["eventFingerprint"], event.get("chunkPlanRevisionDigest") or event.get("scopeDeferralDigest")))
+        refined = refinement_versions.get((identity, row["eventFingerprint"], event.get("chunkPlanRevisionDigest") or event.get("scopeDeferralDigest") or event.get("systemScopeRevisionDigest")))
         if plan is None or (previous and refined != plan):
             raise RoadmapError("Story revisions must bind the exact adoption or refinement plan lineage.")
         tasks = require_list(plan.get("chunks"), "historical task plan", minimum=1)
@@ -2064,6 +2088,8 @@ def validate_headless_workflow_chunk_lineage(state: dict[str, Any], restriction:
 def validate_technical_replacement(value: Any, label: str) -> dict[str, Any]:
     """Validate the bounded archive; policy authority still needs semantic review."""
     value = require_object(value, label)
+    if value.get("restrictionProfile") == HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE:
+        return system_scope_alignment_module().validate_archive(globals(), value)
     reject_unknown(value, {"incrementId", "originalCriterion", "revisedCriterion", "originalPlan",
                            "previousApproval", "authorityRef", "policyRef", "policyDigest", "summary",
                            "supersededRequirements", "retainedRequirements", "status", "recordedAt",
@@ -2099,6 +2125,9 @@ def validate_technical_replacement(value: Any, label: str) -> dict[str, Any]:
 
 def handle_technical_acceptance_revised(state: dict[str, Any], event: dict[str, Any]) -> None:
     """Amend explicitly authorized technical policy, without supplying a test pass."""
+    if event.get("restrictionProfile") == HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE:
+        system_scope_alignment_module().handle(globals(), state, event)
+        return
     reject_unknown(event, {"type", "incrementId", "approvedFingerprint", "authorityRef", "policyRef",
                            "policyDigest", "criterion", "supersededRequirements", "retainedRequirements", "summary",
                            "restrictionProfile"}, "event")
@@ -2868,6 +2897,8 @@ def apply_event(state: dict[str, Any], event: dict[str, Any]) -> dict[str, Any]:
     if event_type == "technical-acceptance-revised" and event.get("restrictionProfile") == HEADLESS_WORKFLOW_RESTRICTION:
         history_row.update(restrictionProfile=HEADLESS_WORKFLOW_RESTRICTION,
                            revisionDigest=fingerprint(updated["technicalAcceptanceRevisions"][-1]))
+    if event_type == "technical-acceptance-revised" and event.get("restrictionProfile") == HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE:
+        history_row["systemScopeRevisionDigest"] = fingerprint(updated["technicalAcceptanceRevisions"][-1])
     if event_type == "technical-scope-deferred":
         history_row["scopeDeferralDigest"] = fingerprint(updated["technicalScopeDeferrals"][-1])
     if event_type == "work-chunks-reconfigured":
@@ -2922,6 +2953,15 @@ def validate_state_shape(repo: Path, state: dict[str, Any]) -> None:
             isinstance(row, dict) and row.get("type") == "technical-scope-deferred"
             for row in require_list(state.get("history"), "state.history"))):
         scope_deferral_module().validate_history(globals(), state)
+    if (any(isinstance(v, dict) and v.get("restrictionProfile") == HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE
+            for v in state.get("technicalAcceptanceRevisions", []))
+            or any(isinstance(row, dict) and "systemScopeRevisionDigest" in row
+                   for row in require_list(state.get("history"), "state.history"))
+            or any(fingerprint(c) == HEADLESS_SYSTEM_SCOPE_CRITERION_DIGEST
+                   for i in require_list(state.get("increments"), "state.increments")
+                   if isinstance(i, dict) and isinstance(i.get("acceptanceCriteria"), list)
+                   for c in i["acceptanceCriteria"])):
+        system_scope_alignment_module().validate_history(globals(), state)
     validate_story_tracking(state)
     validate_task_completion_history(state)
     for revision in require_list(state.get("workChunkPlanRevisions", []), "state.workChunkPlanRevisions"):
@@ -3040,6 +3080,8 @@ def validate_state_shape(repo: Path, state: dict[str, Any]) -> None:
         revision = validate_technical_replacement(revision, "technical revision")
         if state.get("evidencePolicy") != "control-plane-v1":
             raise RoadmapError("Technical acceptance revisions retain governed completion policy.")
+        if revision.get("restrictionProfile") == HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE:
+            continue  # Its exact local identity, scope, proofs and lineage were validated above.
         increment = find_increment(state, revision["incrementId"])
         if not any(c["id"] == revision["originalCriterion"]["id"] and c["qualification"] == "controlled-environment"
                    for c in increment["acceptanceCriteria"]):

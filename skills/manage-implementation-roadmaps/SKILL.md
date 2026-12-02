@@ -107,7 +107,13 @@ user instruction may supply that authority without another question. Obtain fres
 current checks/review for technical closure. Human-only scope events cannot revise
 model accuracy or other technical policy. Keep real resource/native/runtime gaps.
 
-The same event has one closed `headless-i7-workflow-only-tests` restriction profile
+The event also has the closed `headless-i9-existing-rag-capability-scope` profile
+for the explicitly approved separation of existing RAG creation/query from built
+Systems. Use its exact policy, archive, metadata ownership and reapproval procedure
+in `references/events.md`. Preserve completed tasks and every remaining technical
+requirement; qualify the existing RAG workflow separately.
+
+The same event has the closed `headless-i7-workflow-only-tests` restriction profile
 for the user's explicit exclusion of real model-quality tests from the active
 Headless Model increment. See `references/events.md` and the versioned
 `docs/operations/headless-workflow-testing-policy.json`. This profile requires the

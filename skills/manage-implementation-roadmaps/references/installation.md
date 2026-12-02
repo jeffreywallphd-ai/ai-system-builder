@@ -1,5 +1,14 @@
 # Installing the implementation-roadmap skill
 
+Install `scripts/roadmap_system_scope_alignment.py` with the engine, pinned
+`references/headless-existing-rag-scope.json`, scope fixture, focused tests and
+direct-runner bridge. Its optional I9 profile preserves the original local
+criterion, completed proofs and approved history while recording the user's
+exact existing-RAG scope clarification. Legacy records do not load the adapter;
+aligned records require it and its exact policy. Preserve metadata-only ownership,
+atomic publication, archive/history/tracking checks and generic/I7 denials.
+Installation creates no scope change, approval or qualification.
+
 Install the bounded publication encoder with its read limit and publication
 tests. It retains complete state and fingerprints while choosing indented or
 compact JSON, checks LF/CRLF byte size and admits the whole recovery envelope

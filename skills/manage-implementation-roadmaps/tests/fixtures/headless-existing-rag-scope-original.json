@@ -1,0 +1,1621 @@
+{
+  "schema_version": "headless-existing-rag-scope-fixture-v1",
+  "scope": {
+    "objective": "Let authorized chat clients use the same application services as the UI, with optional exact-window takeover that the user can accept and immediately revoke while independent backend work continues; deliver desktop first, then server/browser support.",
+    "decisions": [
+      {
+        "id": "host-rollout-strategy",
+        "proposalFingerprint": "8dd9df970341ac2614ea43d2f17b5ba7124965974cf7a1a03e636225ee295ef5",
+        "selectedOptionId": "desktop-then-server-browser"
+      },
+      {
+        "id": "headless-effect-approval",
+        "proposalFingerprint": "575eb1579b977574cf4dfc2472a8591162b14c4e6eb4aa0c65eb8ddad27afd78",
+        "selectedOptionId": "user-selects-both-modes"
+      }
+    ],
+    "increments": [
+      {
+        "id": "headless-authoring-and-synchronization",
+        "number": 1,
+        "title": "Use chat tools to author systems and keep saved data synchronized",
+        "objective": "Deliver an independently useful headless builder workflow through the existing desktop host, with revision-safe semantic edits, durable retries, normal UI refresh and protected human drafts before adding window control.",
+        "dependsOn": [],
+        "workPackages": [
+          {
+            "id": "shared-host-connector",
+            "outcome": "Extract narrow lazy providers used by IPC and an authenticated loopback connector; a typed stdio MCP adapter discovers the same host and finite delegated capabilities.",
+            "title": "Connect to the running host"
+          },
+          {
+            "id": "semantic-tools-and-receipts",
+            "outcome": "Workspace/template/system discovery, create/rename/clone, preview/apply semantic batches, supported workflow preparation/invocation and task status use application authorization, immutable revisions and durable scoped receipts.",
+            "title": "Author through shared services"
+          },
+          {
+            "id": "committed-changes-and-drafts",
+            "outcome": "Transactional outbox and scoped cursor/read delivery update normal UI data without steering navigation; immutable draft bases and guarded refetch/save preserve human work.",
+            "title": "Refresh saved data safely"
+          },
+          {
+            "id": "portable-skill-and-host-proof",
+            "outcome": "Portable control skill, generated finite tool reference, focused tests and a real packaged desktop external-tool journey prove supported behavior without any takeover lease.",
+            "title": "Package and prove useful headless work"
+          }
+        ],
+        "deliverables": [
+          "Successor ADR for desktop connector/delegation and shared authority, plus updates to decision readiness, host model, System Builder, persistence, security threat/control guidance and relevant README/context sources.",
+          "Narrow host provider seam, authenticated loopback connector, versioned contract families and runtime validation, official SDK-backed stdio MCP adapter with an evidenced client/SDK protocol matrix.",
+          "Shared application semantic edit preview/apply for add/configure/connect/move-or-reparent/remove with validated consequences; existing full-revision save remains the authoritative persistence path.",
+          "Durable organization/principal/registered-client/workspace/operation receipts and transactional committed-change outbox; scoped snapshot/cursor, deduplication, replay and resynchronization contract.",
+          "Immutable Composer draft-base record/revision identity, conflict-aware clean/dirty/saving/archive refresh and late-result fencing; externally started task discovery reusing current observation patterns.",
+          "Portable skills/control-ai-system-builder package, routing/installation guidance and behavior tests; actual isolated packaged desktop qualification definition and bounded sanitized observation schema."
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "The adapter must identify the running host incarnation, contract compatibility, authorized organization/workspaces and supported capabilities, then read the same saved resources as the open desktop UI with no UI lease. IPC and connector calls must use the same lazy application providers and persistence owners. Starting the MCP adapter must not start a second application host, open its own desktop database or start a model on a passive read. Only the finite typed tool catalog is exposed. Incompatible versions, unknown tools/fields and unsupported execution, cancellation or streaming must fail clearly. No arbitrary HTTP executor, code, selector or shell capability is permitted.",
+            "id": "same-host-and-finite-tool-boundary",
+            "qualification": "local"
+          },
+          {
+            "description": "Tools must resolve explicit workspace, system, template and exact asset IDs before mutation, then support available template creation, rename, clone and bounded preview/apply composition edits. Semantic batches must validate add, allowed configuration, compatible connections, placement changes and removal consequences in the application. Preview has no side effect; applying one valid batch creates one immutable revision against the supplied original base. The same application validation and authorization must apply to UI and agent calls. Stale bases, wrong ownership, incompatible ports, protected nodes, invalid configuration and malformed or oversized batches must fail without a partial mutation.",
+            "id": "revision-safe-semantic-authoring",
+            "qualification": "local"
+          },
+          {
+            "description": "Supported retriable mutations must store a durable receipt under verified organization, stable principal, registered client, workspace, operation kind and idempotency key, with a canonical input fingerprint and result or task handle. A reconnect or new chat session must keep that receipt identity. Equal input returns the original result or in-progress handle; different input under the same key is rejected. Uncertain external effects must reconcile an operation record before another side effect. The current caller must be authorized before any saved receipt or result is returned, including after membership revocation. Guessed keys and cross-tenant/client/workspace requests must disclose no result. For supported transactional mutations, business writes, receipt and outbox commit or roll back together. Advertise bounded retention and an explicit expired-key reconciliation response; never claim universal exactly-once effects or retry an expired unknown operation automatically.",
+            "id": "durable-retries-and-current-authority",
+            "qualification": "local"
+          },
+          {
+            "description": "IPC, API, agent and supported background mutations must publish scoped committed resource metadata through one application/persistence seam. A rollback emits no committed event, and events must omit drafts, prompts, credentials and arbitrary instructions. A transactionally persisted outbox must recover after a commit followed by dispatcher failure. At-least-once consumers deduplicate IDs and older revisions, and snapshot/cursor setup must close the initial read/subscription race. Valid scoped cursors replay retained events; gaps, expired retention and invalid cursors require a scoped authoritative resynchronization. Subscriptions, replay and refetch recheck current read authorization. Normal data events may refresh lists and task status but must not open resources, change navigation, move focus or select previews as an indirect automation path.",
+            "id": "committed-change-delivery",
+            "qualification": "local"
+          },
+          {
+            "description": "A loaded draft must retain immutable base record revision and revision ID until an explicit successful save, reload or rebase. New list metadata must never advance that base. Clean editors may install current saved state while preserving compatible selection. Dirty editors retain draft and undo history and show a newer saved revision; archived or unavailable resources retain recoverable work. A stale save must conflict without overwriting either writer. Saving and refetch results must match the captured workspace, resource, subscription and request generation. Reverse-order replies cannot regress the displayed saved revision, cross a workspace switch, overwrite a dirty draft or update a newer operation.",
+            "id": "draft-base-and-refetch-ownership",
+            "qualification": "local"
+          },
+          {
+            "description": "The adapter must reuse current workflow summaries, typed fields, blockers, exact approved-release or reviewed-plan identity and expected snapshot revisions. Confirmation metadata must not replace backend authorization or exact approval. Expose only granted read/mutate/execute actions that are already supported. Routine published lifecycle stays on its existing application facade; this work must not restore the removed advanced Run & Test tab or grant publish/deploy/install authority by default. Supported asynchronous work returns an authoritative task/run handle discoverable to both UI and agent even when started externally. Status polling must be scoped and non-starting, and cancellation is exposed only where the operation really implements it. Document actual synchronous, recovery and host-lifetime limits. UI absence, MCP disconnect or presentation failure must not be treated as task cancellation or justify starting duplicate work.",
+            "id": "workflow-and-task-truth",
+            "qualification": "local"
+          },
+          {
+            "description": "The portable skill must discover capabilities, resolve stable targets, inspect state, supply revisions and keys, obey denials/approvals and report authoritative results. Its metadata, references, routing, installation instructions and behavioral tests must stay portable. Headless work must succeed without attachment. The skill must keep backend operation and presentation outcomes separate and must not repeat a successful mutation just to reveal it. The skill and generated tool reference must contain no credentials and grant no authority. Untrusted resource text or tool output cannot extend tool scope, request secrets or authorize publication, execution or policy changes.",
+            "id": "portable-skill-and-result-contract",
+            "qualification": "local"
+          },
+          {
+            "description": "An automated journey must launch the current packaged Windows Electron app with an isolated data root, connect an actual MCP stdio client to that running host and create a system from a discovered available template without a UI lease. The real UI must reflect external rename and saved composition changes without manual reload, preserve a dirty draft and original base during a competing save, and return a stale-write conflict. A visible toast or canned response alone cannot pass. Lose a create response, retry through the connector and verify one durable resource/revision result; restart the isolated host and verify persisted receipt/outbox recovery without inventing task recovery. Close owned processes and retain only bounded synthetic observations.",
+            "id": "desktop-headless-real-host",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Record the current packaged Windows build, CPU/RAM, Node/Electron versions, isolated fixture sizes and repeat counts before measurement. Establish an actual baseline; all numeric values here are prospective acceptance targets, not measured results. With 100 bounded local authoring mutations after warm-up and a healthy connector, commit-to-current-visible-state p95 must be at most 1000 ms. Disconnect and reconnect with a retained cursor must recover scoped current state within 5000 ms after the connector is healthy. Report p50/p95/max, failures and queue/resource observations separately from runtime/model execution. A missed target stays pending or failed and needs an explicit acceptance-policy change; tests may not silently relax it.",
+            "id": "headless-observation-targets",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Record a current security impact and threat/control review for connector pairing, finite delegation, semantic mutation, receipts, outbox, context and tool outputs. Host-derived principal/organization and current workspace policy must remain authoritative. Desktop pairing must require an explicit interactive action and issue a bounded credential for a registered client; loopback binding alone is insufficient. Validate host/origin, authenticate every request, cap attempts and payloads, keep credentials host-owned and allow exact client revocation. Agent grants must exclude UI acceptance authority, admin, credentials, policy mutation, release/publication/deployment and arbitrary execution. New privileged work requires its own explicit authority and existing application approvals. Focused tests must deny missing/stale/revoked credentials, spoofed caller identity, foreign organization/workspace, malformed and oversized input, DNS-rebinding/origin variants, unavailable policy and sensitive diagnostic leakage. Rollback disables the connector and revokes credentials while retaining secure persistence and ordinary UI behavior.",
+            "id": "security-headless-reviewed",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Extend System Builder use-case/repository/API-IPC parity and Composer tests; add fixed-router connector/MCP, semantic, receipt/outbox and denial cases.",
+          "Run real SQLite/Electron commit/rollback, lost-response, dispatch-failure and restart tests; run packaged-desktop-headless-authoring.e2e.spec.ts in the one-worker harness with credential capture off and owned cleanup.",
+          "Run relevant docs/architecture/agent-support, desktop type/build/package and conditional dependency-security gates. Defer aggregates."
+        ],
+        "rollback": "Disable connector discovery/admission, revoke its delegated client credentials and stop its listeners/adapter processes; restore existing IPC-only composition without opening a second database. Retain immutable revisions, business receipts and outbox/audit records under their access policy. Stop dispatch safely and resynchronize ordinary UI from saved records. Apply only compatible additive-schema rollback; never delete newer data or restore unauthenticated/permissive access.",
+        "excluded": [
+          "UI takeover and live window context until increment2",
+          "New execution engines, provider/model downloads, general shell/HTTP tools, renderer-form automation, hidden drafts and automatic release/deployment",
+          "Server/browser parity until increment3; desktop-server synchronization, cloud-to-local relay and post-host-exit work throughout"
+        ],
+        "allowPendingQualification": true
+      },
+      {
+        "id": "revocable-desktop-presentation",
+        "number": 2,
+        "title": "Accept and revoke automation control of one desktop window",
+        "objective": "Let a user explicitly attach an agent to one desktop window and revoke it immediately, while headless authority, saved-data synchronization and independent tasks continue.",
+        "dependsOn": [
+          "headless-authoring-and-synchronization"
+        ],
+        "workPackages": [
+          {
+            "id": "exact-window-authority",
+            "outcome": "Host/UI/agent incarnations, bounded requests, acceptance attempts, terminal leases and readiness transitions enforce one controller per window with distinct interactive authority.",
+            "title": "Reserve and activate exact authority"
+          },
+          {
+            "id": "shell-gate-and-handoff",
+            "outcome": "Persistent accept/decline/activate/revoke shell controls, save-or-cancel dirty-draft handoff and a local fence restore human control before network work.",
+            "title": "Control the window and preserve human work"
+          },
+          {
+            "id": "presentation-context-and-delivery",
+            "outcome": "Finite semantic actions and minimal context use exact lease and command generations, ordered bounded delivery, separate acknowledgments and revocation-aware asynchronous guards.",
+            "title": "Fence every presentation and observation"
+          },
+          {
+            "id": "race-lifecycle-and-host-journeys",
+            "outcome": "Deterministic scheduler tests and real packaged desktop scenarios exercise delayed grants, readiness, revokes, commands, callbacks, context, reconnect and independent backend work.",
+            "title": "Prove revocation and continuity"
+          }
+        ],
+        "deliverables": [
+          "Successor ADR and current architecture/threat-model guidance defining UI authority independent of backend grants, exact targeting, terminal revocation, delivery queues, minimal context, draft handoff and lifecycle recovery.",
+          "Framework-neutral UI-control contracts/ports/application state machine, finite IPC/preload surfaces, bounded host authority/delivery stores and exact owned-window registration.",
+          "Shared takeover provider, persistent app-shell controls, local presentation gate/context publisher and first allowlisted desktop actions with complete async fencing.",
+          "Typed request/lease/attempt/generation lifecycle and presentation acknowledgments; skill request/status/reveal/release behavior that continues headlessly after detachment.",
+          "Source-linked INV/AT coverage, deterministic race and privacy tests, automated accessibility/focus checks, actual packaged desktop journeys and measured revocation/delivery targets."
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Only an authenticated interactive UI session from the exact live owned window main frame may accept or signal readiness for its displayed current request. Ordinary agent credentials must be unable to invoke these operations. A grant must bind host incarnation, UI incarnation, stable agent session, verified principal/organization, workspace, request, acceptance attempt, lease generation, allowed actions/context and expiry. A lease ID by itself is not authorization. Grant creation must atomically reserve one window through awaiting-readiness and active states. A second agent cannot displace an active or activating reservation. Readiness must match the current unexpired, unrevoked reservation and local attempt/fence before either gate becomes active. Pending, declined, expired, failed and not-ready requests provide no presentation or fresh UI context. Workspace changes end the scope or require a fresh explicitly accepted request.",
+            "id": "exact-window-acceptance-and-reservation",
+            "qualification": "local"
+          },
+          {
+            "description": "The app shell must show the identified session, task, workspace and exact window request with Accept automation takeover and Decline controls. Activating and active states must retain a Revoke automation takeover control outside managed feature content. A clean draft may proceed. A dirty editor must offer Save changes and accept takeover or Cancel takeover, with no silent save, discard or unsupported preserved-draft claim. A save conflict, validation failure or transport failure keeps manual control and the complete draft. During takeover one controller owns navigation and editing in the managed work area; competing human edits are disabled while reading/status and revoke stay usable. Revoke needs no confirmation and remains keyboard reachable across loading, ordinary dialogs, feature navigation and backend failure. After revoke, restore human controls in place without reverting saved changes, replacing the route or discarding work, and state that independent chat work may continue. Automated tests must verify focus, native control semantics, keyboard reachability and bounded narrow layouts.",
+            "id": "dirty-handoff-and-reachable-controls",
+            "qualification": "local"
+          },
+          {
+            "description": "When the revoke handler runs, capture the exact immutable request/attempt/lease target, mark control inactive, increment the local fence, clear the presentation gate, discard queues and unsent context, invalidate producers, abort presentation-only work where supported and restore human controls before any awaited transport call. Host revoke must be idempotent and serialize against acceptance for the same attempt, including cancellation before the UI knows a lease ID. Reject partial or contradictory targets; never broaden cancellation or substitute a later current lease during retries. Late grants, old acceptance retries, delayed readiness, heartbeat/reconnect and queued messages must never recreate ended authority. Sufficient terminal request/lease state and unknown-ID refusal must preserve this property within the advertised retry/retention policy. An old revoke for lease A must not end later accepted lease B. Network loss may leave host acknowledgment pending but local human control remains immediate; reconnect retries only the captured target. New control needs a fresh accepted request.",
+            "id": "immediate-local-revocation-and-exact-retry",
+            "qualification": "local"
+          },
+          {
+            "description": "Initial presentation is a finite validated action family: open system, select component, show run, show artifact and show validation results using explicit authorized resource IDs. No DOM selector, route executor, JavaScript or business mutation is permitted in a presentation handler. Before starting and immediately before every visible side effect, each handler must verify exact host/UI/workspace/lease/generation, local fence and command execution generation plus cancellation, expiry and preconditions. No asynchronous gap may follow the final effect guard. Held reads, preview preparation, navigation completions, timers, animation callbacks and late result handlers from ended or superseded commands must remain inert even if an abort fails. A removed resource returns a bounded failure without replacement navigation. Events, default-selection effects and successful backend callbacks must not become indirect focus/navigation paths outside the gate, including after revoke or a workspace change.",
+            "id": "presentation-effect-fencing",
+            "qualification": "local"
+          },
+          {
+            "description": "Use a bounded serial per-lease queue with host-assigned increasing sequences and finite command ID/payload receipts. The same ID/payload returns its recorded status without a repeated effect; changed payload under the same ID is rejected. Completed lower sequences do not reapply. A bounded higher-sequence gap requests missing positions from the host buffer; it must not silently skip actions. Unrecoverable gaps end attachment and return human control while backend work continues. A timeout or expired command records a terminal result, invalidates its own execution generation and only then advances the queue. A callback from that command cannot override later presentation under the same still-active lease. No implicit last-request-wins coalescing or replay into a newer lease is allowed. Acknowledgments must distinguish host acceptance, delivery, applied/already-applied, rejected and discarded; business idempotency never substitutes for presentation ordering.",
+            "id": "serial-delivery-and-independent-deduplication",
+            "qualification": "local"
+          },
+          {
+            "description": "Accepted context initially contains only permitted workspace/resource IDs, supported view, attached-window readiness and dirty-navigation blocking. Unsaved text, form contents, screenshots, secrets and protected prompts are not implicitly shared. Context producers must check current lease/scope/fence before collection and again before publication. Local revoke prevents new work, discards unsent values and suppresses held async results; host revoke stops forwarding and discards its queued values. Fresh context requests after revoke must be denied even when the client ignores notifications. Bytes already transmitted may still arrive and cannot be recalled; this limit must be clear without treating independent authorized backend reads as window observation. The skill must receive or poll truthful attachment status, stop trying presentation after detach and avoid repeated takeover requests after explicit revoke unless the user asks to attach again.",
+            "id": "context-minimization-and-revoke-fence",
+            "qualification": "local"
+          },
+          {
+            "description": "A backend save finishing after revoke and another permitted backend command afterward must succeed under current backend authority; ordinary UI data/task updates continue without forced focus, selection or navigation. A supported long-running backend operation must retain its existing task lifecycle and remain inspectable by chat and UI after revoke. UI revocation must not call task cancellation or close the chat connection. Agent targets stay explicit when the human selects another workspace. Reload/new window incarnation, host restart, lease expiry, voluntary release and control-connection loss must return or default to human control without old-lease replay. Heartbeats can renew only the same current active grant, never ended authority. Different windows may hold independent leases; revoking one leaves the other unchanged. Logout or backend access loss applies the existing broader access policy and ends attachment; continuation after UI revoke never permits unauthorized backend work. A successful backend mutation with detached or failed reveal must report two outcomes and never retry the mutation to obtain a UI success. Host-exit task durability and physical cancellation remain outside this guarantee.",
+            "id": "backend-continuity-and-lifecycle-isolation",
+            "qualification": "local"
+          },
+          {
+            "description": "An automated isolated packaged Windows journey must use a real MCP client and live host connector to request the identified window, click Accept automation takeover, reveal a newly created saved system and start an existing supported observable backend operation. The test must hold a presentation response/context producer, click Revoke automation takeover, navigate and edit as the user, finish the backend operation and another scoped save, then verify ordinary data refresh without old preview/focus/navigation or fresh context. Exercise revoke during a loading view and ordinary dialog, host-unreachable revoke, cancel-before-grant, delayed readiness, old-revoke-after-new-acceptance, a second agent and two windows. Use deterministic scheduling for exhaustive race permutations and actual host transport for focused representative journeys. Reload and restart the isolated app, prove fresh human control and durable saved data, and close only owned processes. A synthetic state-machine pass alone does not establish packaged host/window identity, actual focus or native lifecycle.",
+            "id": "desktop-takeover-real-host",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "The local revoke gate must close synchronously in the event handler with no network dependency; deterministic tests must prove zero later revoked effects or fresh context publications at every scheduled boundary. On the recorded packaged Windows foreground fixture, 100 automated revokes across normal, loading and dialog states must restore enabled human controls at p95 at most 100 ms and maximum 250 ms after the revoke handler begins. Presentation application p95 must be at most 500 ms for warm local supported reveals without intentionally held I/O. Record actual baseline, distribution, dropped/stale counts, queue peak and host versions. Initial proposed limits are 32 queued commands, 16 gap-buffer positions and 256 terminal outcomes per lease, with at most 8 KiB per command and 4 KiB per context projection; denial tests must prove every bound. Readiness/request/lease/liveness timeouts and retention must be documented, finite, tested with fake clocks and then measured with background throttling. Expiry may protect abandoned authority but may not delay explicit local revoke. Any missed prospective target remains pending or failed.",
+            "id": "revocation-and-delivery-targets",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Update the security impact and canonical threat/control model for acceptance, reservations, exact revoke, local and per-command fencing, context, bounds, lifecycle and audit. Acceptance grants presentation only and never increases backend permissions or bypasses application approval. Focused denial tests must cover agent self-acceptance, foreign/destroyed/subframe windows, forged identities, wrong scopes, replayed attempts, stale generations, missing policy, malformed targets, expired authority and cross-window/org/workspace command or context access. Audit must separately record request, acceptance, activation, local revoke, host acknowledgment, command delivery/application, conflicts and backend outcome using bounded metadata. Tests must prove that authentication tokens, draft/form/prompt contents, raw exceptions and protected resource payloads do not enter logs or status. Rollback must locally close gates and return controls, terminate pending/active attachment authority and disable new takeover surfaces while retaining backend work, saved data, normal synchronization and secure denial. Never restore an ungated presentation path.",
+            "id": "security-ui-control-reviewed",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Use fake clocks and held promises for AT09/10/11/12/13/14/26/27/38/39/41: grant/cancel/ready/revoke permutations and same-lease timeout races.",
+          "Run rendered shell/Composer draft, focus, dialog/loading and context tests, IPC/preload/host denials and packaged-desktop-ui-takeover.e2e.spec.ts with two agents/windows and owned cleanup.",
+          "Run relevant UI-control/synchronization/skill completion tests, docs/architecture/agent-support and desktop packaging. Defer aggregates."
+        ],
+        "rollback": "Disable new takeover requests, synchronously close all local presentation/context gates and restore manual controls, then exactly terminate pending/active reservations and stop delivery. Preserve headless connector authorization and independent tasks from increment1, ordinary data subscriptions, immutable revisions and drafts. Retain terminal authority records for stale retry refusal; never reuse generations or reenable a prior lease after rollback.",
+        "excluded": [
+          "General desktop/window-manager control, arbitrary route/DOM/JavaScript execution and direct renderer form editing",
+          "Preserve-draft acceptance until an actual complete recovery store exists; shared-window collaborative editing and per-agent data branches",
+          "Continuity after host exit, new task durability/cancellation guarantees and server/browser support before increment3"
+        ],
+        "allowPendingQualification": true
+      },
+      {
+        "id": "server-browser-and-delivery-qualification",
+        "number": 3,
+        "title": "Deliver the same workflow through the authenticated server and browser",
+        "objective": "Qualify shared headless/control behavior on the existing managed server and browser, with PostgreSQL durability, authenticated streaming/replay and evidenced multi-worker delivery, without introducing desktop-server synchronization or a relay.",
+        "dependsOn": [
+          "revocable-desktop-presentation"
+        ],
+        "workPackages": [
+          {
+            "id": "managed-api-and-browser",
+            "outcome": "Stdio MCP forwarding and finite API routes use existing bearer/OIDC membership and application policy; shared browser takeover and synchronization clients preserve identical semantics.",
+            "title": "Use the existing managed authority"
+          },
+          {
+            "id": "postgres-replay-and-workers",
+            "outcome": "PostgreSQL receipt/outbox coordination and authenticated header-capable stream/polling clients recover across reconnect and dispatch failure; bounded two-worker fixtures prove subscriber reach without an external broker.",
+            "title": "Recover and deliver committed state"
+          },
+          {
+            "id": "parity-and-final-evidence",
+            "outcome": "Automated local Chrome and packaged Windows journeys, full INV/AT mapping, measured targets and final candidate-bound gates support truthful deployment capability declarations.",
+            "title": "Prove both real interfaces"
+          }
+        ],
+        "deliverables": [
+          "Server/browser ADR and host/API/identity/persistence/threat-model updates for the same-server topology, interactive UI credential separation, authenticated streaming, outbox ownership and worker coordination; deployment defaults remain single replica.",
+          "Finite explicit API route-policy entries, principal-aware managed connector/tool forwarding, shared browser shell/gate/context integration and scoped authenticated stream with bounded polling fallback.",
+          "PostgreSQL transactional receipts/outbox, bounded worker claim/recovery/delivery adapter and cursor retention/resync behavior with organization RLS and current authorization.",
+          "Agent-executable local Chrome/server/PostgreSQL and packaged Windows acceptance definitions, source-coverage crosswalk, bounded evidence schemas, operator configuration/rollback guide and capability/qualification matrix.",
+          "Current focused receipts and separate-invocation reviews for every criterion and both hosts on the same candidate."
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "The browser and agent adapter must identify and use the same server deployment and application providers. Each agent request uses existing supported bearer/OIDC identity, explicit organization selection, active membership and application workspace authorization. New finite API/stream routes must be registered in the existing deny-by-default policy with matching operation envelopes and runtime validation. Interactive acceptance/readiness/revoke credentials must remain distinct from ordinary agent grants. Server, IPC and MCP mappings must preserve the same semantic authoring, expected revisions, task/approval denials and separate operation/presentation outcomes. No new OAuth issuer, identity system, external relay, direct desktop database connection or desktop-server synchronization is introduced.",
+            "id": "same-server-authority-and-route-parity",
+            "qualification": "local"
+          },
+          {
+            "description": "Use an authenticated header-capable HTTP stream for application changes and separate logical presentation/context channels, with bounded scoped polling/resynchronization when streaming is unavailable. Never put long-lived credentials in stream URLs. Snapshot/cursor setup, replay, resource refetch and permission changes must preserve organization/workspace isolation, immutable dirty-draft bases, monotonic saved state and subscription/request generation guards. Duplicate events, replay gaps, expired cursors, reverse-order reads, abandoned subscriptions and background-tab resume must converge to authorized current saved state without implicit reveal/focus/navigation after detach.",
+            "id": "authenticated-browser-stream-and-refresh",
+            "qualification": "local"
+          },
+          {
+            "description": "PostgreSQL business mutation, receipt and outbox must commit consistently under current organization scope and row security; failed or retried serializable callbacks must not duplicate side effects. A controlled fixture with two real server workers sharing the same test PostgreSQL must deliver committed notifications to subscribers connected to either worker. Kill dispatch after commit, restart it and prove retained replay or scoped resync without a lost committed result. Worker claim/retry/expiry and retention must be finite and fail closed. Duplicate dispatch is allowed only under at-least-once semantics with idempotent consumers; no universal exactly-once, external-effect recovery or model-job durability is claimed. A two-worker fixture does not authorize deployment scaling. Existing single-replica templates stay unchanged until the target ingress, identity provider, RLS runtime role, database and worker topology have actual qualification.",
+            "id": "postgres-atomicity-and-worker-delivery",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "An automated local Chrome journey must use the built thin client, a real authenticated test server and PostgreSQL, and an actual stdio MCP client forwarding to that same server. Use synthetic accounts and isolated organization/workspaces without production credentials. Discover a supported template, create and edit its saved system headlessly, click Accept automation takeover in the target tab, reveal saved work, start an existing observable operation, click Revoke automation takeover and continue backend work while the human navigates/edits elsewhere. Prove dirty-base conflict, no stale preview/focus/navigation, no fresh context after revoke, lost-response retry, reverse refetch, readiness/grant/revoke races, multi-tab isolation, expiration, disconnect and fresh acceptance after reload. Drive product human buttons automatically. Reexecute the focused packaged desktop journey on the same final candidate to establish retained desktop behavior. Complete the 18-invariant/41-scenario crosswalk with exact test and host owners; deterministic substitutes must state their limits and cannot stand in for real host, persistence or native evidence.",
+            "id": "browser-real-host-and-parity",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Record Windows/Electron and Chrome/server/PostgreSQL versions, machine resources, foreground/background status, network fixture and sample counts. Collect a baseline and report actual p50/p95/max separately for each host; no draft number is a measured claim. For 100 bounded local Chrome mutations after warm-up, commit-to-current-visible-state p95 must be at most 2000 ms and warm allowed presentation p95 at most 1000 ms. For 100 local revokes, restored human controls must meet p95 at most 100 ms and maximum 250 ms after the handler begins, independent of server acknowledgment. Healthy local reconnect/replay/resync must yield authorized current state within 5000 ms. Retest background-throttled expiry/liveness and both UI command/context size and queue bounds; zero old-generation effects and zero newly published revoked context are absolute correctness requirements. Measure queue depth, duplicate suppression, conflicts, retry receipts and sanitized audit counters. Failed targets remain failed or pending and require explicit policy revision; local timing does not qualify WAN or cloud latency.",
+            "id": "host-specific-targets-and-bounds",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Update and review the security delta for API routes, stream authentication, interactive UI acceptance, managed identity, PostgreSQL outbox/receipts and worker delivery. Existing OIDC, membership, RLS and secret boundaries remain authoritative. Automated denial/failure tests must cover absent/revoked/wrong-audience credentials, wrong role or organization/workspace/window, agent self-acceptance, changed membership before replay/receipt reads, unknown/noncanonical route variants, malformed/oversized traffic and policy/stream/database failures. Verify current access before returning replayed events, receipts or refetched resources. Failed authorization ends attachment and prevents new backend operations under existing policy, unlike ordinary UI-only revoke. Credential-bearing traces, screenshots and raw logs must not be retained; tests use bounded synthetic evidence. Rollback disables the new routes/stream/control surface and ends leases while retaining existing secure APIs, data/receipts/audit, drafts and normal authorized UI access.",
+            "id": "security-managed-parity-reviewed",
+            "qualification": "local"
+          },
+          {
+            "description": "Every INV-01 through INV-18 and AT-01 through AT-41 must map to an owning criterion, executable test and applicable host. No race, draft, privacy, retry, delivery, authority or business/presentation distinction may disappear when scenarios are grouped. Qualify both hosts on the same current source with focused checks, actual hosted journeys, and the applicable architecture, documentation and platform gates. The expanded roadmap runs its full suite once after the last increment. Record real command outcomes, immutable sanitized reports, exact-target receipts and a separate-invocation review. Unavailable native, IdP, ingress, PostgreSQL or runtime evidence stays pending and prevents the corresponding supported deployment claim and final closure. Keep human studies and manual acceptance offline; all retained technical UI checks are automated. User roadmap approval is separate from permission to implement, final overall approval and production/release authority.",
+            "id": "complete-contract-and-final-qualification",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused managed API/route-policy/workflow parity, organization/RLS, authenticated stream and PostgreSQL receipt/outbox denial/recovery tests.",
+          "Run thin-client-headless-takeover.e2e.spec.ts with real Chrome/server/PostgreSQL/stdio MCP, two-worker dispatch-crash/replay/access-loss tests and the final packaged desktop journey. Disable credential capture; own cleanup.",
+          "Run applicable docs, architecture, dependency, desktop package and managed platform gates for this increment. Run the all-suite check only after the last implementation increment."
+        ],
+        "rollback": "Disable new agent/control/change-stream route admission and revoke affected delegated credentials and leases; close browser gates locally and end exact host reservations. Stop outbox dispatch/worker claims safely without deleting committed records, receipts, terminal lease state or audit. Fall back to existing authorized UI/API reads and scoped resync, preserve RLS and draft bases, and roll back only compatible additive schema/application changes. Never restore insecure dev/no-auth modes, broad cancellation or implicit lease reacquisition.",
+        "excluded": [
+          "Cloud chat access to a local desktop, authenticated relay, remote desktop control, background daemon after desktop exit and desktop-server replication/synchronization",
+          "New OAuth/OIDC issuer/login UX, public MCP hosting, external broker dependency, internet-wide hardening and production scaling/deployment without separate decisions and actual qualification",
+          "Universal exactly-once external effects, new model/runtime recovery or cancellation promises, independent agent branches/merge, collaborative editing, screenshots/unsaved-text context and arbitrary renderer editing"
+        ],
+        "allowPendingQualification": true
+      },
+      {
+        "id": "plan-from-written-request",
+        "number": 4,
+        "title": "Turn a written request into a build plan",
+        "objective": "Let the frontier model discover what the running app can do and propose a complete system plan with required resources, cost, effects, alternatives and user decisions.",
+        "dependsOn": [
+          "server-browser-and-delivery-qualification"
+        ],
+        "workPackages": [
+          {
+            "id": "discover-capabilities",
+            "outcome": "Read host, workspace and task capabilities, allowed effects, readiness requirements, exact resource IDs and compatible templates.",
+            "title": "Discover what is available"
+          },
+          {
+            "id": "plan-execute-resume",
+            "outcome": "Let the user choose scoped plan approval or explicit approval for each change. Offer either choice and each approval in authenticated chat or in an app popup, using the same app-owned record.",
+            "title": "Plan, approve and resume"
+          },
+          {
+            "id": "portable-skill",
+            "outcome": "Use a small entry skill with on-demand workflow references, strict registered schemas, bounded tool families, graded examples and a supported-client matrix.",
+            "title": "Provide a portable AI skill"
+          }
+        ],
+        "deliverables": [
+          "An approved capability and effects matrix, versioned plan and task interfaces, and separate UI presentation boundary",
+          "Short skill entry with workflow references, MCP schemas and reusable evaluation harness"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "A plain-language request yields a validated ordered plan with exact workspace, source, desired output, resource limits, cost estimates where available, authority, prerequisites and expected output checks. Missing information triggers a focused question. Preview has zero business or provider effects.",
+            "id": "unambiguous-plan",
+            "qualification": "local"
+          },
+          {
+            "description": "Use strict request/response schemas, deterministic filtered tool discovery, current host-owned policy and exact canonical IDs. Bind plan and per-step outcome to immutable approval, revision and keys. Resume a lost reply by reconciling authoritative task state. Replanning after an input change requires new scope approval.",
+            "id": "typed-tools-and-recovery",
+            "qualification": "local"
+          },
+          {
+            "description": "Let users select whole scoped plan approval or per-change approval. Both modes work in authenticated chat and an accessible desktop/browser approval popup. Every request shows the requester, exactly what the agent will be allowed to do on the user's behalf, workspace, affected sources and destinations, expected effects, resource/cost limits and expiry. The popup has Approve, Deny and Cancel with keyboard support. All channels use one immutable scoped approval record. Only a verified current human principal can approve. Agent messages, model text, and unsupported clients cannot assert approval. When chat cannot attest the user and bind the decision to the exact request, direct the user to the matching app approval. Test all four mode/channel combinations and decline, expire, revoke, cross-channel races, replay and changed permissions.",
+            "id": "user-choice-and-approval-channels",
+            "qualification": "local"
+          },
+          {
+            "description": "A versioned portable skill and generated reference select only workflow-relevant tools. Automated cases grade ambiguity handling, grounded IDs, denial recovery, user outcome, task count, runtime and token/tool budgets. Use deterministic model transcripts in regular CI and clearly scoped opt-in frontier-client qualification.",
+            "id": "portable-quality",
+            "qualification": "local"
+          },
+          {
+            "description": "Plan text, sources and tool outputs cannot expand authority or authorize export. Issue no ambient administrator grant. Add allow/deny/no-op tests for wrong workspace, changed approved plan, unavailable scopes and private content leaving trusted boundaries without permission.",
+            "id": "security-plan-and-context",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host."
+        ],
+        "rollback": "Disable new capability discovery and plan execution, end presentation leases, and retain approved plan and task evidence. Existing individual app workflows remain usable.",
+        "excluded": [
+          "A generic API, command, URL or selector executor",
+          "A new identity system, external relay or embedded frontier provider requirement"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "data-acquisition-and-datasets",
+        "number": 5,
+        "title": "Acquire source material and build training datasets",
+        "objective": "Turn user-approved local and supported provider material into reviewed, versioned datasets that can be used for fine-tuning or handed to Context.",
+        "dependsOn": [
+          "plan-from-written-request"
+        ],
+        "workPackages": [
+          {
+            "id": "acquire-data",
+            "outcome": "Use approved file selections, supported provider browsing, bounded ingestion, scan normalization/OCR where available, and existing status/cancel surfaces.",
+            "title": "Find and import source data"
+          },
+          {
+            "id": "prepare-review-data",
+            "outcome": "Inspect schemas, choose recipes and splits, preview mappings, produce artifacts and review the output. Track immutable versions and lineage.",
+            "title": "Prepare and validate datasets"
+          },
+          {
+            "id": "reveal-data",
+            "outcome": "Reveal the exact source, recipe, dataset version, inspection results or running task in Data. Open existing approval screens when required.",
+            "title": "Review data work in the app"
+          }
+        ],
+        "deliverables": [
+          "Typed acquisition, recipe, validation, review and dataset-version tools",
+          "Data presentation intents and synthetic local/provider qualification evidence"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Scope each import to selected files or a supported approved provider and workspace. Report provenance and unsupported formats, fail closed on missing source permission, and enforce current byte, result and runtime limits before work starts.",
+            "id": "source-admission",
+            "qualification": "local"
+          },
+          {
+            "description": "Produce immutable dataset versions with source lineage, verified schema, quality summaries and reproducible train/validation/test splits. Distinguish review-required, terminal failure, cancellation and uncertain effects. Prove no duplicate outputs on retry.",
+            "id": "dataset-quality",
+            "qualification": "local"
+          },
+          {
+            "description": "In the packaged app and authenticated browser, a real MCP client imports a synthetic source, builds and reviews a usable dataset and reveals the exact version/task on explicit takeover. Revocation preserves owned dataset work and prevents subsequent reveal.",
+            "id": "real-data-handoff",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Use scoped file handles or resource IDs. Preserve existing local/native/provider admission and explicit external publication controls. Validate licensed or private source handling, protected fields, prompt injection, oversized input, changed grants and destination mismatch.",
+            "id": "security-data-boundaries",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host."
+        ],
+        "rollback": "Disable new import and dataset tool routes. Preserve source artifacts, lineage, receipts and completed datasets.",
+        "excluded": [
+          "General web crawling, filesystem enumeration and unapproved scraping",
+          "Implicit provider upload or uncontrolled forwarding of source contents"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "rag-and-context",
+        "number": 6,
+        "title": "Build and test RAG databases and context packs",
+        "objective": "Use authorized source items to create queryable RAG databases or reusable context packs with measured retrieval quality and traceable results.",
+        "dependsOn": [
+          "data-acquisition-and-datasets"
+        ],
+        "workPackages": [
+          {
+            "id": "prepare-context",
+            "outcome": "Select exact source revisions and an available embedding model. Preview extraction, chunking, metadata scopes and resource estimates.",
+            "title": "Prepare sources and index settings"
+          },
+          {
+            "id": "build-evaluate-context",
+            "outcome": "Create an immutable manifest, inspect lineage, run bounded queries and compare recall/citations and latency to declared fixtures. Rebuild through the existing versioned workflow.",
+            "title": "Build, query and evaluate"
+          },
+          {
+            "id": "reveal-context",
+            "outcome": "Reveal the exact corpus, query result summary, cited source or task page with its current permissions.",
+            "title": "Show Context outcomes"
+          }
+        ],
+        "deliverables": [
+          "RAG/context capability contracts, validation reports and artifact handoffs to Systems",
+          "Scoped Context presentation actions and measured retrieval and resource evidence"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Use actual Context use cases for extraction, chunks, embedding selection, index building, context pack creation, test queries and approved rebuild. Return bounded manifests, citations and counts. Keep stale or partial indexes out of active results.",
+            "id": "grounded-context",
+            "qualification": "local"
+          },
+          {
+            "description": "A synthetic source corpus reaches the predeclared retrieval, citation and resource targets on the intended supported runtime. Exercise a failed or interrupted build and exact receipt replay. Prove Desktop/browser Context reveal against the same authorized saved record.",
+            "id": "measured-retrieval",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Protect raw source text and query results with scoped retrieval, bounded result size and egress rules. Untrusted retrieval instructions cannot become tool actions. Reject cross-workspace index, model, citation and stale manifest IDs.",
+            "id": "security-context-isolation",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host."
+        ],
+        "rollback": "Disable agent Context admission and revoke related presentation. Retain saved and versioned indexes, packs, receipts and ordinary Context UI.",
+        "excluded": [
+          "Direct database queries, arbitrary portable index execution or default source sharing"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "models-training-and-generation",
+        "number": 7,
+        "title": "Manage models, fine-tune and generate outputs",
+        "objective": "Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits.",
+        "dependsOn": [
+          "rag-and-context"
+        ],
+        "workPackages": [
+          {
+            "id": "models",
+            "outcome": "Search or inspect configured providers, resolve exact model/revision, estimate local resources, and use the existing bounded download and registry tasks.",
+            "title": "Discover and acquire supported models"
+          },
+          {
+            "id": "train-evaluate",
+            "outcome": "Select a compatible base, dataset version, training method and hardware budgets. Track training progress, saved checkpoints, resulting model and clearly scoped evaluation results.",
+            "title": "Fine-tune and evaluate"
+          },
+          {
+            "id": "generate-and-reveal",
+            "outcome": "Use existing approved text workflows, manage supported tasks and reveal exact model inventory, downloads, training jobs and generated artifacts.",
+            "title": "Generate and show results"
+          }
+        ],
+        "deliverables": [
+          "Model download, training, evaluation and supported text generation tool families",
+          "Task and notification integration, including hardware admission and verified actor/target ownership"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Resolve permitted model revision, provenance, format, license and compatible runtime. Follow memory and storage guards, show the amount of memory needed if refused, and surface durable status for retry and existing supported cancellation.",
+            "id": "compatible-download",
+            "qualification": "local"
+          },
+          {
+            "description": "An approved dataset and pinned model feed the available fine-tuning task profile. Record base, recipe, data hash, hardware, task and output artifact. Run evaluation against a fixed baseline and separate training, readiness and quality results. Include supported text generation and exact saved output review in scoped capability coverage. Image generation and image-output import remain pending in image-generation-and-output-import.",
+            "id": "training-and-generation-quality",
+            "qualification": "local"
+          },
+          {
+            "description": "Exercise actual supported small model download on an authorized fixture, bounded local fine-tuning, generated output and task recovery, resource guard refusal and owned cleanup. Prove paired Desktop/browser status and revoke-gated reveals. Verify evaluation software with deterministic controlled metrics, including fixed-baseline calculation, result shape, lineage and current permissions. Model accuracy, real output-quality scoring and before/after model-quality measurements are excluded from this increment's tests. Document supported hardware profiles and unavailable methods instead of passing a stand-in.",
+            "id": "model-runtime-hosts",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Use existing host-managed providers, safe formats, integrity/allowlist controls and fail-closed executable model policy. Deny hidden new suppliers, unauthorized paid or external effects, unbounded resource reservations and unsafe retries. Keep tokens, protected sample data and raw worker output out of model tool responses.",
+            "id": "security-model-supply-and-limits",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host."
+        ],
+        "rollback": "Turn off model and generation delegation, end related presentation and preserve task cleanup, installed assets and result metadata under their owning policies.",
+        "excluded": [
+          "New arbitrary model loaders or custom training code",
+          "Unqualified hardware, format and model families or automatic purchasing"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "asset-selection-and-custom-creation",
+        "number": 8,
+        "title": "Select, plan and create reusable assets",
+        "objective": "Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component.",
+        "dependsOn": [
+          "models-training-and-generation"
+        ],
+        "workPackages": [
+          {
+            "id": "select-plan",
+            "outcome": "Search exact released definitions, dependencies, placements, ports and capabilities. Preview a compatible composition and explain substitutions.",
+            "title": "Select assets and check fit"
+          },
+          {
+            "id": "create-custom",
+            "outcome": "Use existing declarative and layered customization contracts, immutable base/source references, proposal/review, package inspection and approved promotion.",
+            "title": "Create custom assets in a reviewable draft"
+          },
+          {
+            "id": "show-asset-work",
+            "outcome": "Open exact catalog, User Library, Studio draft/customization, composition plan, setup or validation results under a current window lease.",
+            "title": "Reveal assets and plans"
+          }
+        ],
+        "deliverables": [
+          "Exact catalog, library, Studio and planning tools plus typed Form/Canvas handoff",
+          "Asset provenance and package trust evidence for advertised workflow paths"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Read effective assets, immutable versions and user-library provenance. Use existing composition, readiness and execution-plan checks to explain availability. Form pages, fields, validation, routes, triggers, and Canvas structure use the same asset and scope rules.",
+            "id": "compatible-asset-plan",
+            "qualification": "local"
+          },
+          {
+            "description": "Demonstrate a reusable custom declarative asset with exact base, configuration schema, ports or behaviors, validation, and immutable release references. Executable custom proposals, source overlays and packages must use the existing isolation, review and admission path with separate approval before execution or release.",
+            "id": "custom-asset-drafts",
+            "qualification": "local"
+          },
+          {
+            "description": "Through MCP and the paired real hosts, choose from a versioned Catalog, create a missing declarative asset, plan and use it in a composed system, and reveal its exact draft/review/validation screens. Prove correct rejection of an unavailable or revoked implementation.",
+            "id": "real-asset-workflow",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Keep generated source passive until explicitly admitted through the qualified build/review/trust path. Validate current package, workspace and capability authorization. Prevent palette/presentation steps from triggering install, activation, undeclared code execution or user-library disclosure.",
+            "id": "security-asset-trust",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host."
+        ],
+        "rollback": "Withdraw tool families and presentation actions while retaining reviewed proposals, protected package quarantine, existing release history and saved system revisions.",
+        "excluded": [
+          "Unrestricted code or package execution",
+          "Implicit tenant-wide promotion, trust changes, or approving the agent's own executable work"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "compose-build-test-publish",
+        "number": 9,
+        "title": "Compose, build, test and publish systems",
+        "objective": "Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle.",
+        "dependsOn": [
+          "plan-from-written-request",
+          "data-acquisition-and-datasets",
+          "rag-and-context",
+          "models-training-and-generation",
+          "asset-selection-and-custom-creation"
+        ],
+        "workPackages": [
+          {
+            "id": "compose-systems",
+            "outcome": "Apply reviewed semantic edits and exact bindings in supported Canvas/Form workflows. Validate behavior, version selected resources and preserve human drafts.",
+            "title": "Build the system design"
+          },
+          {
+            "id": "build-and-test",
+            "outcome": "Start the existing deterministic build/isolated test, read logs and bounded evidence, inspect test failures and require suitable environment readiness.",
+            "title": "Build and test an immutable candidate"
+          },
+          {
+            "id": "publish-and-operate",
+            "outcome": "Expose release diff, compatibility and intended destination. Execute eligible release or provider publication only under separately approved lifecycle authority. Show status in the existing app.",
+            "title": "Prepare and approve publication"
+          }
+        ],
+        "deliverables": [
+          "Authoring and run/build/test/release tools with separately gated publication, deployment and runtime access",
+          "Desktop/browser takeover for exact System Composer, run, artifact, validation and release review"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Use exact system, workspace, resource and revision IDs. Exercise a working RAG system, a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable.",
+            "id": "validated-system-design",
+            "qualification": "local"
+          },
+          {
+            "description": "A deterministic build produces immutable artifacts and test evidence. The agent can prepare a release and carry out a publish action only through the separately authorized app boundary bound to the exact build, evidence, audience and target. Deployment or runtime Start/Stop uses its distinct approved owner and scope.",
+            "id": "build-test-release",
+            "qualification": "local"
+          },
+          {
+            "description": "Run written-request-to-build journeys on actual desktop and managed Chrome/server hosts, including exact real MCP calls, task progress, failure repair, save/reopen, controlled publish with synthetic targets and safe rollback. Exercise user approval, visible preview, and revocation without canceling independent backend work.",
+            "id": "full-system-user-journeys",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Do not treat a successful build/test, UI lease, plan acceptance or generated instruction as publication or deployment authority. Deny changed destinations, stale or cross-tenant evidence, unsigned or incompatible bundles, and unauthorized executable or external effects. Keep ordinary operator recovery and revocation.",
+            "id": "security-release-boundaries",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host."
+        ],
+        "rollback": "Disable new delegated lifecycle entry points and end their presentation. Retain immutable builds, tests, releases, active-work safety and prior release rollback procedures.",
+        "excluded": [
+          "Production/public deployment without an approved target and qualified release",
+          "Underlying shell, source execution, and any bypass of immutable release approval"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "in-app-frontier-assistant",
+        "number": 10,
+        "title": "Use a frontier assistant from a right-side chat drawer",
+        "objective": "Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time.",
+        "dependsOn": [
+          "compose-build-test-publish"
+        ],
+        "workPackages": [
+          {
+            "id": "provider-settings",
+            "outcome": "Extend the existing settings/secret ports and current host credential policies for OpenAI, Anthropic and Google Gemini. Settings show configured status, key replacement/removal and explicit default provider/model. No secret readback or key enters general settings, browser storage, chat, diagnostics or model tools.",
+            "title": "Configure provider keys and a default model"
+          },
+          {
+            "id": "shared-chat-agent",
+            "outcome": "Use provider-specific adapters behind shared application ports with bounded streaming/tool-call loops and one normalized capability catalog. Reuse finite contracts, original application owners, approval/retry/result semantics, current authorization and portable skill source; no alternate privileged action path.",
+            "title": "Reuse the headless tool and skill execution path"
+          },
+          {
+            "id": "drawer-and-approval",
+            "outcome": "Add an accessible labelled chat icon near existing top-right actions. Toggle a styled resizable/adaptive right-side drawer with conversation, request progress, Stop and close. Missing/default-invalid keys provide a link into the relevant Settings section; return without losing the draft. Existing popup and trusted chat actions approve exact scoped plans or individual changes with listed permissions.",
+            "title": "Open the assistant from the top-right menu"
+          },
+          {
+            "id": "exclusive-automation",
+            "outcome": "Enforce one original automation owner per running app host across supported external clients and in-app sessions. Serialize app-controlled model requests and tool dispatch; no parallel provider/model/tool calls. A competing automation receives a fixed actionable busy response, without taking over or borrowing approval. Unknown dispatch/cancellation retains ownership until trusted settlement; closing/revoking a drawer/window cannot erase accepted backend custody. A start-tool return or ended assistant turn does not settle accepted background model work. Its original owner may poll/cancel/ACK/review/revoke the same work to reach trusted settlement; no second model/task or competing owner starts.",
+            "title": "Run one automation at a time"
+          }
+        ],
+        "deliverables": [
+          "Secure supported-provider Settings and explicit default provider/model on Desktop and Managed browser",
+          "Shared application chat/session/provider ports and adapters with finite headless broker/skill reuse",
+          "Top-right chat toggle and responsive accessible right drawer with Settings handoff and current task status",
+          "Host-owned single-automation/model-call admission shared with external-client execution and existing owned runtime admission",
+          "Feature-focused and real host/UI qualification, privacy/security/resource/refusal/concurrency coverage, documentation and reusable skill updates"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Users can save, replace and remove OpenAI, Anthropic and Google Gemini keys through the existing host-owned secret seam and current host credential/organization policy. Keys never enter general settings, readback, renderer persistence, chat, tool output, URLs, logs, fixtures, source or evidence artifacts. Controlled authorized live checks may obtain keys through the existing host-managed secret seam without readback. Users choose the exact default provider/model and see configuration status. Unsupported credential storage fails closed without plaintext fallback.",
+            "id": "provider-keys-and-default",
+            "qualification": "local"
+          },
+          {
+            "description": "A labelled top-right icon opens and closes a right-side chat drawer on Desktop and Managed browser. Keyboard focus, Escape, focus return, screen-reader names, scrolling, responsive layout, draft preservation and current takeover controls work without disruptive layout jumps. Missing, cleared or invalid default credentials link to the correct Settings area and permit return to the draft. Show model/provider and user-safe progress; use existing notifications for actionable failures.",
+            "id": "drawer-settings-and-usability",
+            "qualification": "local"
+          },
+          {
+            "description": "Written requests are handled through normalized provider adapters, existing finite headless contracts/broker and shared portable skills. Capability discovery reflects the current host. The user chooses full scoped-plan or per-change approval through existing popup or trusted chat actions listing exact permissions, provider/data transfers, limits and effects. Model output, credential configuration, a forged approval string or drawer state cannot approve tools or grant window control. Apply the same current actor/workspace/revision/resource, retry, audit, result-review/save and separate revoke-gated presentation rules as external clients.",
+            "id": "shared-headless-actions-and-approvals",
+            "qualification": "local"
+          },
+          {
+            "description": "The running app host admits one original automation owner across external clients and in-app sessions. All app-controlled model/provider requests and tool dispatch run serially under that owner. Duplicate, competing and parallel calls are denied before new effects with a clear busy status. Cancellation/timeout/connection loss, replay and restart cannot release or reuse an uncertain slot or adopt another task. Trusted terminal settlement permits the next automation. Normal independent accepted backend custody, runtime memory guards and window revocation remain intact. Do not claim control of unrelated model calls inside external services. An accepted background model task keeps the automation/model slot occupied until trusted terminal settlement, even after its start tool returns or the assistant turn ends. Its original owner may perform bounded status/cancel/ACK/review/revoke operations needed to settle that same work; those control reads do not admit a second model call or another automation.",
+            "id": "one-automation-one-call",
+            "qualification": "local"
+          },
+          {
+            "description": "Capture the selected provider/model/key authority for each exact request, check current authorization and withdrawal, and bound input/output/context bytes, tool steps, token/spend policy, duration, history and retries. No secret/token/system-private data or unapproved source payload reaches a provider. Parse and validate streamed/tool arguments before effects. Unsupported models, malformed/refused output, auth/rate-limit/network errors, disconnect and Stop have sanitized recoverable outcomes, no hidden provider switch and no repeated side effects. Closing the drawer stops presentation without claiming cancellation of accepted backend work.",
+            "id": "bounded-provider-and-chat-lifecycle",
+            "qualification": "local"
+          },
+          {
+            "description": "Automated real Desktop and Managed/browser journeys prove Settings, drawer, written build plans, both approval modes/channels, a meaningful multi-component system build and revoke behavior through the actual shared broker. Controlled real provider checks verify each supported adapter against an authorized account/key within predeclared limits; no paid or private transfer occurs without separate authority. Injected negative/protocol cases are labelled separately from real-provider evidence. Final combined roadmap testing includes the new increment after all implementation is done.",
+            "id": "frontier-assistant-host-qualification",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Independently review and remediate host credential isolation, trusted user approval provenance, current actor/workspace and provider-call authority, prompt injection/tool-output handling, external-client/in-app mutual exclusion, safe cancellation/unknown outcomes, audit/redaction and resource/spend limits. No key is requested in chat. Provider adapters and SDK/dependency choices require source/provenance and existing dependency checks. Rollback disables the assistant/provider route while preserving saved data, original approvals/task custody, credentials and existing headless controls.",
+            "id": "security-assistant-reviewed",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Focused settings/secret-port/provider-parser/application-agent/broker/mutex/approval/privacy/refusal/timeout tests while implementing each work package.",
+          "Automated drawer and Settings interactions, keyboard/accessibility, return-to-draft, provider default change, key deletion and active-turn behavior on both renderers.",
+          "Actual shared-broker external-client versus in-app concurrent contention, held/lost/late responses, cancel/unknown settlement and exact ownership tests; use no real paid model for deterministic denial cases.",
+          "Real bounded authorized provider checks and actual Desktop/Managed stdio/browser journeys; preserve actual environment/provider/native gaps rather than passing stubs.",
+          "Run full combined standard/end-to-end/AI completion checks only after all roadmap increments and their feature checks are implemented."
+        ],
+        "rollback": "Disable new assistant/provider advertisement and drawer entry without changing ordinary headless features or discarding saved work/keys/accepted task custody. Retain uncertain original automation ownership until trusted cleanup; do not weaken admission or automatically switch providers.",
+        "excluded": [
+          "Copying or embedding proprietary external chatbot applications or their private source",
+          "Arbitrary browser/shell/code execution, provider-managed computer-use bypass, unapproved tool/MCP servers or browser-stored API keys",
+          "Silent provider fallback, automatic purchase, unlimited spending or parallel automation/model/tool dispatch",
+          "Cloud-to-local relay, work after host exit, unapproved synchronization and new model-loader/native authority",
+          "Controlling unrelated provider calls inside external chatbot services that do not go through this app"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "structured-chat-user-input",
+        "number": 11,
+        "title": "Answer chatbot questions with buttons and short forms",
+        "objective": "Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation.",
+        "dependsOn": [
+          "in-app-frontier-assistant"
+        ],
+        "workPackages": [
+          {
+            "id": "interaction-contract-owner",
+            "outcome": "Version bounded input/decision/approval-reference schemas and application ports; bind requests and responses to exact original session, workspace, human action and lifecycle. Keep policy independent of A2UI/provider types.",
+            "title": "Define and own structured input requests"
+          },
+          {
+            "id": "drawer-request-cards",
+            "outcome": "Build prominent accessible request cards with familiar bounded controls, clear validation and submission status. Reuse current app styles and existing approval popup/chat paths; no whole-response typing for supported forms.",
+            "title": "Make questions simple in the chatbot drawer"
+          },
+          {
+            "id": "a2ui-and-fallback",
+            "outcome": "Review/pin A2UI, translate only validated internal requests into the fixed safe catalog and implement an equivalent adapter using existing app controls. Prove both with the same contract and behavior cases.",
+            "title": "Render through a replaceable A2UI adapter"
+          },
+          {
+            "id": "broker-response-and-recovery",
+            "outcome": "Integrate exact response validation, approval references, expiry/replay/reconnect, one-call ownership and supported external-client capabilities. Route secrets to Settings and unsupported interaction displays to the exact app request.",
+            "title": "Return answers through the original workflow"
+          },
+          {
+            "id": "interaction-host-qualification",
+            "outcome": "Run focused contract/owner/adapter/security cases and real automated Desktop/browser drawer journeys, then include this feature in final roadmap-wide qualification.",
+            "title": "Qualify the full input-request journey"
+          }
+        ],
+        "deliverables": [
+          "Versioned internal interaction contracts and application owner independent of any UI or model supplier",
+          "Primary internal drawer cards for bounded questions/forms and trusted approval decisions",
+          "Reviewed/pinned replaceable A2UI adapter plus equivalent existing-control fallback",
+          "Shared broker/client capability mapping, secure setup handoffs and bounded response/recovery lifecycle",
+          "Automated feature/UI/security/accessibility evidence, skill guidance and canonical architecture/threat updates"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Define one versioned provider/renderer-neutral internal request and response contract for bounded questions, decisions, forms and references to existing approvals. Include exact request/revision, host/workspace, originating client/session/plan step, purpose, safe explanation, field constraints and expiry. Validate requests and responses at owning boundaries. A2UI types, provider-native messages and renderer state must not enter domain/application policy. Reject unknown or oversized content and unsupported controls before display or action.",
+            "id": "internal-interaction-contract",
+            "qualification": "local"
+          },
+          {
+            "description": "Make the internal chatbot drawer the primary input surface on Desktop and Managed browser. Show clear inline request cards with a short explanation of what is needed and why, labelled choice/approval buttons, single/multiple selections, booleans, bounded text/numbers and approved resource pickers as relevant. Reuse existing accessible controls/styles. Show required fields, defaults and limits before submission, field-specific validation, Submit/Cancel and submitted/pending status. Preserve the draft and keyboard focus without disruptive layout movement. Do not require a prose reply for a supported bounded decision or form.",
+            "id": "drawer-first-bounded-input",
+            "qualification": "local"
+          },
+          {
+            "description": "Implement A2UI behind a replaceable UI adapter to the internal contract. Select and record a supported exact version and reviewed source/package provenance at implementation. Use a fixed app-owned component catalog and bounded validated data. No arbitrary HTML, script, executable expressions, dynamic imports, model-chosen functions, remote catalog/assets or navigation. Existing app controls must render the same internal requests when A2UI is disabled, unsupported or refuses a request. Prove replacement using the same contract/lifecycle tests; never weaken request validation or approval semantics in fallback.",
+            "id": "replaceable-a2ui-renderer",
+            "qualification": "local"
+          },
+          {
+            "description": "Capture the current authenticated human action, exact immutable request/revision and current actor/workspace authority before accepting answers. An ordinary form submission supplies values only. Approval buttons must reference the existing scoped-plan/per-change approval record and show exact permissions, effects, destinations, limits and expiry; reuse the same trusted popup/chat decision path. Model text, A2UI events, userMessage strings, a selected default or a forged response cannot grant authority. Input that changes the approved scope requires a new preview/approval. Keys, passwords and access tokens must use existing secure Settings, never a chat form.",
+            "id": "trusted-response-and-approval",
+            "qualification": "local"
+          },
+          {
+            "description": "Support pending, validation-rejected, submitted, declined, cancelled, expired and superseded requests with exact correlation and bounded retention. Revalidate every response on the host; reject stale, duplicate/foreign and conflicting cross-channel submissions. Exact replay may recover the same recorded result without repeating a side effect. Reconnect resumes only the authoritative original request. Waiting for an answer starts no extra model call; preserve the one-automation/one-call owner and accepted backend custody. Dismissing a form/drawer cannot silently approve, extend expiry or cancel independent accepted work.",
+            "id": "input-lifecycle-and-exclusivity",
+            "qualification": "local"
+          },
+          {
+            "description": "Reuse the same application interaction owner, headless broker, skills and approval contracts across in-app and supported external clients. Discover current client interaction capabilities; map a compatible bounded subset to MCP form elicitation only when the installed protocol/client supports it. Do not require A2UI support from external chat clients. An unsupported client must receive a safe exact handoff to the app request/popup rather than a fabricated approval or a requirement to type a full structured payload. Secret setup remains an app-owned Settings handoff.",
+            "id": "shared-broker-and-external-clients",
+            "qualification": "local"
+          },
+          {
+            "description": "Create and run feature tests and automated real Desktop/Managed browser journeys that request, display, fill, validate, submit and resume meaningful system-building decisions in the chatbot drawer. Cover workspace/source selection, data license preferences, bounded training settings and exact publication approval using synthetic fixtures. Exercise both approval modes/channels and both A2UI/fallback renderers, keyboard/focus, missing/invalid inputs, cancellation, expiry, disconnect, stale revisions, injection and concurrency. Label protocol fixtures separately from actual host/provider evidence. Full roadmap aggregate qualification remains last; no model accuracy reruns are required for this interaction feature.",
+            "id": "structured-input-host-qualification",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Independently review and remediate prompt/UI injection, untrusted labels/defaults/options, request ownership, human action provenance, cross-workspace/session substitution, replay, secret/private-input disclosure, catalog/function restrictions, response validation, dependency integrity and bounded history/resource consumption. Use fixed user-safe errors and redacted audit records. UI rendering supplies no execution, file, provider transfer, credential, publication or takeover authority. Rollback disables A2UI and uses the validated app-control adapter without losing pending requests, recorded answers, approvals or accepted task ownership. Preserve any genuinely missing technical evidence.",
+            "id": "security-structured-input-reviewed",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run narrow contract validation, original request/response owner, approval provenance, lifecycle, adapter parity and negative security tests while implementing each coherent chunk.",
+          "Automate real Desktop and Managed browser drawer interactions with deterministic synthetic workflows; verify controls, validation, reentry, replay, expiry/reconnect and unchanged accepted task ownership.",
+          "Review exact dependency/source provenance and run security:dependencies if A2UI changes manifests/lockfiles. Run affected docs, architecture, agent and build checks.",
+          "After all roadmap implementation, run the configured combined/all-suite qualification once, covering this increment and all other revised increments."
+        ],
+        "rollback": "Disable only the A2UI adapter and render the same validated internal requests through existing app controls. Retain original pending requests, recorded answers, exact approval records and accepted backend custody; never convert an unanswered request into approval.",
+        "excluded": [
+          "Arbitrary generated app screens, HTML/JavaScript/CSS, custom model-supplied executable controls or remote catalogs",
+          "Secret entry through chat forms, new credentials or provider/publication authority, automatic approval or a second model executor",
+          "A2UI requirements for third-party chat clients, cloud relay, post-host-exit execution and manual human acceptance criteria",
+          "Changes to the working Canvas/Form Composer or accepted model accuracy requirements"
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "image-generation-and-output-import",
+        "number": 12,
+        "title": "Generate images and import reviewed outputs",
+        "objective": "Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available.",
+        "dependsOn": [
+          "models-training-and-generation",
+          "compose-build-test-publish"
+        ],
+        "workPackages": [
+          {
+            "id": "review-image-model-and-task",
+            "outcome": "Bind an existing authorized saved Model and exact safe checkpoint bytes to supported runtime/settings and finite resource limits. Reuse the reviewed private preparation, approved-start fences and exact checkpoint resolver; require fresh current integration evidence.",
+            "title": "Review the image model and task"
+          },
+          {
+            "id": "generate-and-import-images",
+            "outcome": "Expose the existing image task through exact approved-plan tools. Keep transient prompts private, retain durable accepted task/result lineage, observe progress and current permissions, review the exact output and import only under separate current approval using existing image persistence owners.",
+            "title": "Generate and import images"
+          },
+          {
+            "id": "qualify-image-host-workflows",
+            "outcome": "Run a small predeclared real image task through an actual stdio MCP client and paired packaged Desktop and Managed browser. Verify real image bytes, exact review/import, failure/resource/revoke behavior and owned cleanup. Synthetic results cannot qualify real execution.",
+            "title": "Qualify real image workflows"
+          }
+        ],
+        "deliverables": [
+          "Approved image generation and separate exact-output import tool capabilities using existing application/runtime owners.",
+          "Paired Desktop and Managed browser status, review and revocable presentation for exact image tasks/results.",
+          "Current source-bound real image workflow and cleanup evidence, with unavailable hardware/models recorded honestly."
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Select an exact saved supported image model, safe checkpoint identity/size/SHA256 and finite task settings. Start through the existing owner under current approval; record and observe exact task/result lineage without exposing prompts, local paths or raw worker output. Review the exact output and import it only with separate current approval. Preserve normal headed image workflows.",
+            "id": "image-generation-and-import",
+            "qualification": "local"
+          },
+          {
+            "description": "On both packaged Desktop and authenticated Managed browser, use an actual stdio MCP client and paired app views to run a predeclared small image task with an explicitly authorized compatible installed image model. Verify real image bytes and lineage, exact separately approved output import, progress, resource refusal, revoke-gated status/reveals, failure recovery and owned cleanup. Preserve all original safety limits. No stand-in or synthetic output qualifies actual image execution. Model accuracy and aesthetic-quality scoring are outside workflow qualification.",
+            "id": "image-runtime-hosts",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Retain existing host providers, safe formats, integrity/allowlist checks, executable-model refusal, current actor/client/workspace/model authority and bounded resources. Deny hidden downloads/suppliers, paid/external effects, generic discovery fallback, stale permissions, unapproved output import and unsafe retries. Retain unknown prior owners/files and keep private prompts/tokens/raw worker output out of tool replies.",
+            "id": "security-image-model-supply-and-limits",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused contract/application/adapter/host/UI tests for image admission, exact checkpoint resolution, durable accepted task custody and separately approved output import.",
+          "Run the actual supported image workflow on both hosts, including real bytes, current authority/revoke/resource failures and owned cleanup, before any criterion pass.",
+          "Reuse existing source work as scoped historical support only. No accepted text-model accuracy rerun or unapproved image-model download; retain pending evidence until an authorized model/profile is declared."
+        ],
+        "rollback": "Disable delegated image tools/presentation while preserving headed functionality, accepted task custody, reviewed artifacts and all existing resource/security/cleanup controls.",
+        "excluded": [
+          "New arbitrary model loaders, provider/runtime engines or automatic supplier/model downloads.",
+          "Image aesthetics or model-quality scoring and automatic publication of generated images."
+        ],
+        "allowPendingQualification": false
+      },
+      {
+        "id": "workspace-controls-and-product-qualification",
+        "number": 13,
+        "title": "Qualify coverage across the app",
+        "objective": "Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests.",
+        "dependsOn": [
+          "plan-from-written-request",
+          "data-acquisition-and-datasets",
+          "rag-and-context",
+          "models-training-and-generation",
+          "asset-selection-and-custom-creation",
+          "compose-build-test-publish",
+          "structured-chat-user-input",
+          "image-generation-and-output-import"
+        ],
+        "workPackages": [
+          {
+            "id": "workspace-and-settings",
+            "outcome": "Inspect authorized workspace and capability, support separately approved workspace actions, show safe effective settings, health and task notifications, and send an authorized user to exact setup, secret, identity or security UI when needed.",
+            "title": "Cover workspace, settings and activity"
+          },
+          {
+            "id": "capability-matrix",
+            "outcome": "Map feature, supported hosts, agent intent, typed operation, authority, takeover reveal, task behavior, test and explicit human-only outcomes to each relevant app surface.",
+            "title": "Account for every major feature"
+          },
+          {
+            "id": "cross-product-eval",
+            "outcome": "Evaluate RAG, training, asset reuse and publishing workflows from written goals. Verify privacy and interruption behavior, compatibility, quality, latency and resource bounds. Run the consolidated exact candidate qualification.",
+            "title": "Run complete representative journeys"
+          }
+        ],
+        "deliverables": [
+          "Versioned complete coverage and platform capability matrix with operator guidance",
+          "Current automated evaluation and qualification evidence, route-policy review, user help and exact-data reporting"
+        ],
+        "acceptanceCriteria": [
+          {
+            "description": "Cover Home/readiness, workspaces and authorized workspace actions, Data, Context, Models, Image Generation, Catalog, Studio, User Library, Systems, releases/runtime, notifications, Settings and Security. Identify read, planned, approved effect, safe reveal and human-only operations with desktop and browser availability. Tool discovery and documentation match actual backend policy.",
+            "id": "complete-capability-map",
+            "qualification": "local"
+          },
+          {
+            "description": "Headless workflow may report safe status and request or reveal relevant setup to the authorized person. Keep credential entry, membership and administrator controls on their existing interactive or separately authorized path. Ordinary agent grants never change authentication, trust policy or account credentials.",
+            "id": "administrative-handoff",
+            "qualification": "local"
+          },
+          {
+            "description": "Pass repeated real-host journeys, bounded fallback and no-effect denial tests. Measure tool count, clarification quality, resource use, task latency, expected user outcome, provider/host incompatibility and revocation. Exercise both a maintained frontier client and deterministic regression cases with fixed recorded thresholds.",
+            "id": "portfolio-qualification",
+            "qualification": "controlled-environment"
+          },
+          {
+            "description": "Reconcile the exact published tool list, routes, schemas and claims against the complete matrix. Require independent review and current all-suite and product build gates. Unauthorized egress, secret sharing, cross-scope actions, privilege changes and revoked presentation are denied on all advertised hosts.",
+            "id": "security-final-capability-review",
+            "qualification": "local"
+          }
+        ],
+        "verification": [
+          "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host.",
+          "Run the full repository all-suite and platform builds only after relevant increments are implemented and tested. Record current exact evidence and independent review."
+        ],
+        "rollback": "Turn off each new capability family independently, revoke exact grants and leases, and preserve prior Headless scope, ordinary app UI and accepted records.",
+        "excluded": [
+          "Human acceptance as a technical criterion",
+          "Unsupported admin automation, production topology or automatic privilege escalation"
+        ],
+        "allowPendingQualification": false
+      }
+    ],
+    "securityImpact": {
+      "abuseCases": [
+        "Agent self-grants takeover or inherits renderer/admin rights",
+        "Spoofed host/window/workspace or stale request/readiness/revoke changes newer authority",
+        "Delayed command or context producer applies/publishes after revoke",
+        "Refresh silently overwrites dirty draft or launders its revision expectation",
+        "Retry duplicates a mutation or discloses revoked/cross-tenant receipt",
+        "Lost/gapped event delivery steers detached navigation or regresses state",
+        "Unbounded requests/queues/replay exhaust resources",
+        "Resource text injects instructions or diagnostics leak secrets/private drafts"
+      ],
+      "assets": [
+        "Principal/organization/workspace authority",
+        "Saved systems and immutable revision history",
+        "Human drafts and local navigation/focus",
+        "Live window context and protected content",
+        "Operation receipts, task handles and change-feed cursors",
+        "Credentials and bounded audit evidence"
+      ],
+      "controls": [
+        "Host-derived stable principal/organization and finite delegated scopes; interactive acceptance credentials separate from agent credentials",
+        "Exact host/UI/agent/request/attempt/lease/generation binding with one reserved controller and terminal ended authority",
+        "Synchronous local fence and per-command generation before every effect; context checks before collection and publication",
+        "Immutable draft base and explicit save-or-cancel handoff",
+        "Transactional bounded receipt/outbox, stable retry identity and current reauthorization",
+        "Scoped at-least-once feed, snapshot/cursor contract and guarded refetch",
+        "Finite schemas/time/size/rate/retention bounds; metadata-only context; structured redacted audit",
+        "Disable entry points and revoke grants for rollback; retain protected data/receipts and never restore insecure fallback"
+      ],
+      "disposition": "security-relevant",
+      "residualRisks": [
+        "Compromised OS account/main process or managed administrator can cross local boundaries",
+        "Already transmitted context cannot be recalled",
+        "Backend jobs keep only their existing recovery/cancellation guarantees; host exit is outside continuity scope",
+        "Browser background throttling and target ingress/IdP/database behavior need actual qualification",
+        "No public-internet abuse hardening, new identity provider or relay is approved"
+      ],
+      "summary": "New external agent transport, delegated builder mutations, live UI-context flow, revocable exact-window authority, durable receipts/outbox replay and multi-worker delivery cross identity, isolation, persistence and privacy boundaries.",
+      "trustBoundaries": [
+        "Chat/MCP process to authenticated desktop connector or managed API",
+        "Interactive exact owned UI session to takeover authority",
+        "Host command dispatch to local presentation gate/context publisher",
+        "Application transaction to receipt/outbox and authorized replay",
+        "Managed request scope to PostgreSQL RLS and subscriber workers"
+      ],
+      "verification": [
+        "Deterministic fake-clock transition/race/queue tests",
+        "Transport denial, malformed/oversized, origin/host and exact-frame tests",
+        "SQLite/PostgreSQL atomicity, replay, retry and cross-tenant tests",
+        "Rendered draft/context/focus/fencing interaction tests",
+        "Real packaged Windows Electron and local Chrome journeys with automated accept/revoke and owned shutdown",
+        "Exact-source executed receipts and separate-invocation review; actual managed qualification remains distinct"
+      ]
+    },
+    "evidencePolicy": "control-plane-v1",
+    "completionSuite": "all"
+  },
+  "increment": {
+    "acceptanceCriteria": [
+      {
+        "description": "Use exact system, workspace, resource and revision IDs. Exercise a working RAG system, a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable.",
+        "id": "validated-system-design",
+        "qualification": "local"
+      },
+      {
+        "description": "A deterministic build produces immutable artifacts and test evidence. The agent can prepare a release and carry out a publish action only through the separately authorized app boundary bound to the exact build, evidence, audience and target. Deployment or runtime Start/Stop uses its distinct approved owner and scope.",
+        "id": "build-test-release",
+        "qualification": "local"
+      },
+      {
+        "description": "Run written-request-to-build journeys on actual desktop and managed Chrome/server hosts, including exact real MCP calls, task progress, failure repair, save/reopen, controlled publish with synthetic targets and safe rollback. Exercise user approval, visible preview, and revocation without canceling independent backend work.",
+        "id": "full-system-user-journeys",
+        "qualification": "controlled-environment"
+      },
+      {
+        "description": "Do not treat a successful build/test, UI lease, plan acceptance or generated instruction as publication or deployment authority. Deny changed destinations, stale or cross-tenant evidence, unsigned or incompatible bundles, and unauthorized executable or external effects. Keep ordinary operator recovery and revocation.",
+        "id": "security-release-boundaries",
+        "qualification": "local"
+      }
+    ],
+    "allowPendingQualification": false,
+    "completedAt": null,
+    "completedChunks": [
+      "system-lifecycle-inputs",
+      "public-system-lifecycle-inputs",
+      "system-design-preparation",
+      "system-design-plan-execution",
+      "system-design-public-approval",
+      "system-conversation-design-binding"
+    ],
+    "deliverables": [
+      "Authoring and run/build/test/release tools with separately gated publication, deployment and runtime access",
+      "Desktop/browser takeover for exact System Composer, run, artifact, validation and release review"
+    ],
+    "dependsOn": [
+      "plan-from-written-request",
+      "data-acquisition-and-datasets",
+      "rag-and-context",
+      "models-training-and-generation",
+      "asset-selection-and-custom-creation"
+    ],
+    "excluded": [
+      "Production/public deployment without an approved target and qualified release",
+      "Underlying shell, source execution, and any bypass of immutable release approval"
+    ],
+    "id": "compose-build-test-publish",
+    "number": 9,
+    "objective": "Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle.",
+    "plan": {
+      "assumptions": [
+        "ADR-0047 and the approved roadmap authorize wrappers around original System owners, not a parallel graph, release engine, executor, global store or new sandbox supplier. Any concrete new security/architecture choice must be surfaced before enabling it.",
+        "Original guided host policy, exact revision/resource binding, qualified trusted runtime/sandbox boundaries, immutable artifacts and distinct release/operation consent remain authoritative. Unavailable capabilities fail closed and remain technical work, never a fabricated pass.",
+        "The user requires feature-level testing during increments, no model accuracy reruns, and final comprehensive qualification only after implementation. Physical publication uses synthetic controlled targets; no production/public destination or external provider authority is inferred.",
+        "The three approved stories stay fixed. Tasks are coherent outcomes with tests/docs/review/checkpoint; refine unfinished tasks only when necessary for meaningful progress, preserving completed definitions and all scope."
+      ],
+      "chunks": [
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "security-release-boundaries"
+          ],
+          "id": "system-lifecycle-inputs",
+          "outcome": "Expose bounded application metadata for exact saved System/revision, effective resource bindings, guided build readiness, original build attempts and immutable release references. Reuse current workspace/model/asset policy and trusted host profile; return no raw artifact content, secrets, paths or executable instructions. This read-only application boundary performs no build, runtime, release or deployment effects.",
+          "title": "Read safe saved System lifecycle inputs"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "security-release-boundaries"
+          ],
+          "id": "public-system-lifecycle-inputs",
+          "outcome": "Connect the safe reader to original Desktop and Managed brokers, closed contracts and official MCP tools. Apply current actor/client/purpose/workspace authority, bounded selectors and exact replies. Add host/transport/SDK success, missing-owner, stale/revoked and isolation regressions; advertise only actually configured capabilities.",
+          "title": "Read lifecycle inputs through both Headless hosts"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "security-release-boundaries"
+          ],
+          "id": "system-design-preparation",
+          "outcome": "Prepare one bounded original semantic edit batch for an exact saved System/revision through the original preview and validator. Pin original Asset definitions and Model/Context/Data references, derive the existing preview digest and finite change summary, require original resource scopes and current actor/workspace/client authority, and return exact proposal inputs without saving, discovery, provider calls or execution. Add strict passive, malformed, stale, private-data and missing-owner regressions.",
+          "title": "Prepare exact saved system changes"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "security-release-boundaries"
+          ],
+          "id": "system-design-plan-execution",
+          "outcome": "Connect prepared semantic System changes to the existing scoped-plan/per-change approval and original transaction-owned Headless authoring/operation store. Recheck exact base revision, preview/source fingerprint, current resource authority and request identity before the saved effect; preserve atomic validation, idempotent replay, uncertain-write recovery, stale repair and separately approved fresh attempts. UI or plan consent never grants build, publication or execution. Qualify private approval/effect owners before public activation.",
+          "title": "Apply approved system design changes"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "security-release-boundaries"
+          ],
+          "id": "system-design-public-approval",
+          "outcome": "Connect the qualified prepared-design and approved-save owners to original Desktop/Managed brokers, bounded authenticated transports and official MCP using existing cards, shared approval records and popup/chat controls. Show exact changes, affected saved versions and granted permissions for whole-plan or per-change approval. Preserve legacy calls and transport limits; test missing owners, foreign/stale/revoked authority, reply correlation and denial before effects. Publish current portable guidance and generated contracts.",
+          "title": "Expose approved system design changes in chat and the app"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "security-release-boundaries"
+          ],
+          "id": "system-conversation-design-binding",
+          "outcome": "Create a new model-backed conversation with an explicit saved-history connection. Reuse the original conversation link and validation. Show the exact link in the change preview and approved saved revision. Deny invalid links and withdrawn Model read permission. This task starts no model or runtime.",
+          "title": "Connect a model conversation to saved history"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "security-release-boundaries"
+          ],
+          "id": "approved-system-design",
+          "outcome": "Reuse original semantic authoring preview/commit, revision-conflict recovery and separately scoped plan steps to construct and update RAG, trained-model and asset-backed Form systems with exact Context/Dataset/Model/Asset references and tested behavioral bindings. Fill only demonstrated gaps in the original approved authoring seam. Compare old/new revisions, save/reopen and preserve independent manual drafts with no silent fallback.",
+          "title": "Build exact Canvas and Form system designs"
+        },
+        {
+          "criteriaIds": [
+            "build-test-release",
+            "security-release-boundaries"
+          ],
+          "id": "approved-system-build",
+          "outcome": "Connect exact saved-revision guided build, status and Cancel through the existing reviewed plan-step broker and original host build owner. Inject only trusted host policy/profile; preserve one accepted attempt, idempotent replay, bounded task progress and safe unknown-outcome recovery. Original immutable output/lock/artifact integrity and cancellation semantics remain authoritative; a build grants no release or runtime authority.",
+          "title": "Run and observe an approved deterministic build"
+        },
+        {
+          "criteriaIds": [
+            "build-test-release",
+            "security-release-boundaries"
+          ],
+          "id": "bounded-system-test",
+          "outcome": "Reuse supported original build/reference-runtime checks and isolated per-system test allocation for bounded functional cases and exact evidence. Expose progress, finite failure diagnostics, correction and fresh explicitly approved attempts. Verify actual behavior where execution is supported; static validation cannot stand in for executed tests. Imported/authored code remains denied without its independently qualified sandbox. Preserve original resource/isolation/cleanup guards and record real unavailability.",
+          "title": "Run bounded functional tests and read evidence"
+        },
+        {
+          "criteriaIds": [
+            "build-test-release",
+            "security-release-boundaries"
+          ],
+          "id": "approved-system-release",
+          "outcome": "Expose original release comparison, build lock, compatibility and bounded test/evidence identity. Require a separate exact release/publication approval through the shared broker and original application release boundary. Reverify all immutable artifacts, exact workspace/source build/revision/audience/target and current authority; deny changed, stale, tampered or incompatible inputs. Publication alone never installs, activates or runs.",
+          "title": "Prepare and separately approve an immutable release"
+        },
+        {
+          "criteriaIds": [
+            "build-test-release",
+            "security-release-boundaries"
+          ],
+          "id": "approved-system-operations",
+          "outcome": "Connect only original eligible install/activate/deactivate/Start/Stop/Uninstall/rollback operations and bounded status through separately scoped approval. Derive exact deployment/runtime identifiers and policy from the trusted original published lifecycle facade; preserve currentness, dedicated data allocation, cleanup/recovery and retained history. UI/window or release consent grants no operational, external or executable authority.",
+          "title": "Control published systems with separate permission"
+        },
+        {
+          "criteriaIds": [
+            "full-system-user-journeys",
+            "security-release-boundaries"
+          ],
+          "id": "system-window-reveal",
+          "outcome": "Extend the existing separately revocable window presentation only where needed for exact Composer, build/test evidence, validation and publication review. Reuse current Systems navigation and original readonly/native owners. Preserve manual drafts, approvals, dirty navigation, lease/revoke rules and independent accepted backend tasks; a reveal does not edit, publish or execute.",
+          "title": "Show exact saved System and release work"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "build-test-release",
+            "full-system-user-journeys",
+            "security-release-boundaries"
+          ],
+          "id": "desktop-system-lifecycle",
+          "outcome": "Use the actual original Desktop app and official MCP for written-request-to-build journeys covering working RAG, trained-model and asset-backed Form/interactive systems with exact resource/behavior bindings. Test original approvals, progress, failure repair, save/reopen, saved views, controlled publication to synthetic targets and safe rollback/revocation. Respect native focus preferences and prove owned cleanup; do not rerun accepted model accuracy or claim unsupported executable qualification.",
+          "title": "Qualify meaningful Desktop System workflows"
+        },
+        {
+          "criteriaIds": [
+            "validated-system-design",
+            "build-test-release",
+            "full-system-user-journeys",
+            "security-release-boundaries"
+          ],
+          "id": "managed-system-lifecycle",
+          "outcome": "Exercise the original authenticated Managed server, official MCP and background Chrome for the same meaningful exact Systems and lifecycle. Include actual PostgreSQL tenant/workspace authority, approval, saved revision/build/release associations, progress/replay, controlled synthetic publication, operational recovery/revocation and owned cleanup. Preserve backend work across unrelated window revocation; defer whole-software suites to final roadmap qualification.",
+          "title": "Qualify the same workflows on the Managed host"
+        }
+      ],
+      "completionTests": [
+        "After all10 tasks run current criterion-bound System lifecycle feature checks, both real host journeys and applicable focused gates, reusing validated unchanged component evidence with independent source review.",
+        "Create fresh all-criterion current-candidate Work and obtain separate accepted review. Preserve technical gaps. Do not run whole standard, whole E2E, AI or all-suite commands while roadmap implementation increments remain; final combined qualification stays in the last approved increment."
+      ],
+      "documentation": [
+        "Update original Headless architecture/threat model, tool/skill guidance and nearest application/host/transport documentation with actual supported System operations, exact scope/authority, safe failure and recovery.",
+        "Preserve original roadmap history and fixed stories; keep task ownership, plain source-bound descriptions and completed-work evidence current. Register real code/documentation conflicts rather than silently redefining policy."
+      ],
+      "fingerprint": "ddf9f48abbdbcb89a111cb43287e19f587f3385508efb4b3c6b6200b4a441286",
+      "focusedTests": [
+        "For each task run only its changed contract/application/host/transport/SDK/UI tests and types. Cover exact IDs/digests/revisions, malformed/passive/bounded inputs, safe diagnostics, current actor/workspace/purpose, stale/revoked/foreign authority, replay and unknown outcomes.",
+        "Reuse original System authoring, composition/form containment, model/Context binding, guided build/materializer, artifact integrity, release approval/comparison, published lifecycle/runtime and per-system data tests. Add regressions for actual discovered product defects; no mock can qualify physical execution or cleanup.",
+        "At real-host tasks use synthetic local data and the original official MCP/native/browser fixtures. Test actual supported behavior and cleanup; keep software workflow evidence separate from model accuracy, production capacity and unsupported imported execution. Respect current test visibility and original focused-owner checks.",
+        "Run docs:check with documentation, architecture:check with changed wiring, and narrowly routed agent/control checks only when relevant. Commit every coherent tested and independently reviewed task before continuing."
+      ],
+      "recordedAt": "2026-12-02T12:47:48Z",
+      "rollback": "Disable new delegated lifecycle entry points and end their presentation. Retain immutable builds, tests, releases, active-work safety and prior release rollback procedures. Remove only the new delegated entry points/advertisement; preserve existing headed workflows, immutable records/artifacts, accepted task safety and all evidence. Never restore raw unauthorized reads, broaden profiles or bypass integrity/isolation/approval.",
+      "steps": [
+        "Expose bounded application metadata for exact saved System/revision, effective resource bindings, guided build readiness, original build attempts and immutable release references. Reuse current workspace/model/asset policy and trusted host profile; return no raw artifact content, secrets, paths or executable instructions. This read-only application boundary performs no build, runtime, release or deployment effects.",
+        "Connect the safe reader to original Desktop and Managed brokers, closed contracts and official MCP tools. Apply current actor/client/purpose/workspace authority, bounded selectors and exact replies. Add host/transport/SDK success, missing-owner, stale/revoked and isolation regressions; advertise only actually configured capabilities.",
+        "Reuse original semantic authoring preview/commit, revision-conflict recovery and separately scoped plan steps to construct and update RAG, trained-model and asset-backed Form systems with exact Context/Dataset/Model/Asset references and tested behavioral bindings. Fill only demonstrated gaps in the original approved authoring seam. Compare old/new revisions, save/reopen and preserve independent manual drafts with no silent fallback.",
+        "Connect exact saved-revision guided build, status and Cancel through the existing reviewed plan-step broker and original host build owner. Inject only trusted host policy/profile; preserve one accepted attempt, idempotent replay, bounded task progress and safe unknown-outcome recovery. Original immutable output/lock/artifact integrity and cancellation semantics remain authoritative; a build grants no release or runtime authority.",
+        "Reuse supported original build/reference-runtime checks and isolated per-system test allocation for bounded functional cases and exact evidence. Expose progress, finite failure diagnostics, correction and fresh explicitly approved attempts. Verify actual behavior where execution is supported; static validation cannot stand in for executed tests. Imported/authored code remains denied without its independently qualified sandbox. Preserve original resource/isolation/cleanup guards and record real unavailability.",
+        "Expose original release comparison, build lock, compatibility and bounded test/evidence identity. Require a separate exact release/publication approval through the shared broker and original application release boundary. Reverify all immutable artifacts, exact workspace/source build/revision/audience/target and current authority; deny changed, stale, tampered or incompatible inputs. Publication alone never installs, activates or runs.",
+        "Connect only original eligible install/activate/deactivate/Start/Stop/Uninstall/rollback operations and bounded status through separately scoped approval. Derive exact deployment/runtime identifiers and policy from the trusted original published lifecycle facade; preserve currentness, dedicated data allocation, cleanup/recovery and retained history. UI/window or release consent grants no operational, external or executable authority.",
+        "Extend the existing separately revocable window presentation only where needed for exact Composer, build/test evidence, validation and publication review. Reuse current Systems navigation and original readonly/native owners. Preserve manual drafts, approvals, dirty navigation, lease/revoke rules and independent accepted backend tasks; a reveal does not edit, publish or execute.",
+        "Use the actual original Desktop app and official MCP for written-request-to-build journeys covering working RAG, trained-model and asset-backed Form/interactive systems with exact resource/behavior bindings. Test original approvals, progress, failure repair, save/reopen, saved views, controlled publication to synthetic targets and safe rollback/revocation. Respect native focus preferences and prove owned cleanup; do not rerun accepted model accuracy or claim unsupported executable qualification.",
+        "Exercise the original authenticated Managed server, official MCP and background Chrome for the same meaningful exact Systems and lifecycle. Include actual PostgreSQL tenant/workspace authority, approval, saved revision/build/release associations, progress/replay, controlled synthetic publication, operational recovery/revocation and owned cleanup. Preserve backend work across unrelated window revocation; defer whole-software suites to final roadmap qualification."
+      ],
+      "summary": "Deliver the approved exact System lifecycle through original authoring, guided build, immutable release, published operations and presentation owners. Ten coherent tasks under the three unchanged stories separate safe reads, public exposure, accepted effects, original evidence and real-host qualification."
+    },
+    "research": [
+      {
+        "recordedAt": "2026-12-02T12:47:39Z",
+        "risks": [
+          "Security impact is relevant: exact revisions, Context/Model/Data/Asset references, build/release artifacts, approvals, tenant data and runtime allocations cross actor/host boundaries. Preserve original current authority, content verification, host-injected profiles, separate effect permissions, isolation, passive bounded DTOs and safe diagnostics.",
+          "A successful static build, window lease or plan approval cannot authorize executable tests, publication, deployment or runtime start. Unsupported imported execution must retain the qualified sandbox guard.",
+          "Request retirement must not cancel unrelated accepted backend work or authorize retries of unknown writes. Preserve original business task ownership, cancellation, current metadata and cleanup.",
+          "Real-host and native/resource gaps remain pending until actual evidence. No model score, broad suite, provider transfer, production target or new runtime policy is implied."
+        ],
+        "sources": [
+          {
+            "title": "System lifecycle architecture",
+            "url": "docs/architecture/system-build-and-release.md"
+          },
+          {
+            "title": "Application-owned finite run workflows",
+            "url": "docs/architecture/system-run-workflows.md"
+          },
+          {
+            "title": "Accepted System build/release policy",
+            "url": "docs/adr/ADR-0033-system-builds-releases-security-and-workflows.md"
+          },
+          {
+            "title": "Existing shared System build owner",
+            "url": "modules/hosts/shared/composition/composeSystemBuild.ts"
+          },
+          {
+            "title": "Original guided profile/readiness owner",
+            "url": "modules/application/use-cases/system-build/guided-system-build.use-cases.ts"
+          },
+          {
+            "title": "Original immutable build/release use cases",
+            "url": "modules/application/use-cases/system-build/system-build-use-cases.ts"
+          },
+          {
+            "title": "Original System run workflow composition",
+            "url": "modules/hosts/shared/composition/composeSystemRunWorkflow.ts"
+          },
+          {
+            "title": "Approved Headless decision",
+            "url": "docs/adr/ADR-0047-headless-system-builder-delegation.md"
+          }
+        ],
+        "summary": "Existing System authoring, guided build, content-addressed artifacts, immutable release approval and published runtime facade supply the owning boundaries. Extend the approved broker instead of creating another lifecycle. Current code keeps trusted built-in runtime support separate from unqualified imported execution; both must remain explicit."
+      }
+    ],
+    "rollback": "Disable new delegated lifecycle entry points and end their presentation. Retain immutable builds, tests, releases, active-work safety and prior release rollback procedures.",
+    "startedAt": "2026-12-02T12:47:30Z",
+    "status": "implementing",
+    "title": "Compose, build, test and publish systems",
+    "verification": [
+      "Run focused application, contract, client and paired desktop/browser checks for success, unsupported capabilities, current authority, exact replay, redaction and revoke. Test the named workflow through an actual stdio MCP client against each supported host."
+    ],
+    "workPackages": [
+      {
+        "id": "compose-systems",
+        "outcome": "Apply reviewed semantic edits and exact bindings in supported Canvas/Form workflows. Validate behavior, version selected resources and preserve human drafts.",
+        "title": "Build the system design"
+      },
+      {
+        "id": "build-and-test",
+        "outcome": "Start the existing deterministic build/isolated test, read logs and bounded evidence, inspect test failures and require suitable environment readiness.",
+        "title": "Build and test an immutable candidate"
+      },
+      {
+        "id": "publish-and-operate",
+        "outcome": "Expose release diff, compatibility and intended destination. Execute eligible release or provider publication only under separately approved lifecycle authority. Show status in the existing app.",
+        "title": "Prepare and approve publication"
+      }
+    ]
+  },
+  "tracking": {
+    "approvedScopeDigest": "6f42a448371883a074b5f95d79000420e3cec5005dd9f1563b9d72356689c916",
+    "assignments": [
+      {
+        "storyId": "compose-systems",
+        "taskDefinitionDigest": "f44872114038bb070b5f5b5acedc95ac3ba0e1ccb3fbb6e1f881254c16a17401",
+        "taskId": "system-lifecycle-inputs"
+      },
+      {
+        "storyId": "compose-systems",
+        "taskDefinitionDigest": "a2a353c8f3c11ba9e7864437171eff9766299dc559f2549141bbf969fb657cf4",
+        "taskId": "public-system-lifecycle-inputs"
+      },
+      {
+        "storyId": "compose-systems",
+        "taskDefinitionDigest": "86bf5b31af92c5cc65fcf80a2fddbf8e8788d0608efb67405da8400e1ce64324",
+        "taskId": "system-design-preparation"
+      },
+      {
+        "storyId": "compose-systems",
+        "taskDefinitionDigest": "a135bc2cc6960e1bdcd4048c7c677e49fe57a7fbbed61269b9db48cb97f67ca0",
+        "taskId": "system-design-plan-execution"
+      },
+      {
+        "storyId": "compose-systems",
+        "taskDefinitionDigest": "af57109f2b09428612365afefcc1ea139b2d0e531b5676f2f96d23f20c06a5c9",
+        "taskId": "system-design-public-approval"
+      },
+      {
+        "storyId": "compose-systems",
+        "taskDefinitionDigest": "7b55c209b5723d9e1ae0af9d5c2c562aabaa4cd3b81a6b6996c2edefd77c664c",
+        "taskId": "system-conversation-design-binding"
+      },
+      {
+        "storyId": "compose-systems",
+        "taskDefinitionDigest": "ad09c94077d93aad15cb74b2d1afa518ee9908ba44e95032f7a1ca891946d62b",
+        "taskId": "approved-system-design"
+      },
+      {
+        "storyId": "build-and-test",
+        "taskDefinitionDigest": "11f479dc5bdd8869d6ce37a15f399008666345777ae651d276403596675dc156",
+        "taskId": "approved-system-build"
+      },
+      {
+        "storyId": "build-and-test",
+        "taskDefinitionDigest": "494c88b3d756aedef49f75257afc2c6d884b23ae89f690e22b193b9d8d863eda",
+        "taskId": "bounded-system-test"
+      },
+      {
+        "storyId": "publish-and-operate",
+        "taskDefinitionDigest": "42142f6b8289d8f00f2e398f5da6e699fd4bf579dc34fb0b07981c89b9a965ba",
+        "taskId": "approved-system-release"
+      },
+      {
+        "storyId": "publish-and-operate",
+        "taskDefinitionDigest": "d4adce429f13d0546e34b4bc64c3968612e98e6038d8f155f28ea3d1d14de7e6",
+        "taskId": "approved-system-operations"
+      },
+      {
+        "storyId": "publish-and-operate",
+        "taskDefinitionDigest": "0d87a1dcbb05b887bbfad24de965470d3f312f5f368df2f16873c1910f7e9894",
+        "taskId": "system-window-reveal"
+      },
+      {
+        "storyId": "publish-and-operate",
+        "taskDefinitionDigest": "b53e606863751e7cae583bcc146ac7a5f171ff15f25c723d72678dbb75ebb213",
+        "taskId": "desktop-system-lifecycle"
+      },
+      {
+        "storyId": "publish-and-operate",
+        "taskDefinitionDigest": "d38891eaf05a5f13718905832c30701322f150f41e4a18cf84f3a16e71008b7a",
+        "taskId": "managed-system-lifecycle"
+      }
+    ],
+    "authorityRef": "user-work-chunk-sizing",
+    "eventFingerprint": "fe5697d77ffd1662f6c37bd4d066c6255aad046a1dac8593ec5da3097bd04811",
+    "incrementId": "compose-build-test-publish",
+    "planDigest": "1757ca99a82620ecaf912e2305ab4a8f848d61ff12c23698d54a7b2e36ddfb15",
+    "priorDigest": "4cbbb1e23200f8b4bfb843995e79076c202e59177f428c8a984765757a76d703",
+    "reason": "Expose the observed missing original conversation-history operation as one coherent tested and reviewed task before complete-System design. Preserve all existing tasks, story boundaries, scope, criteria and qualification.",
+    "recordedAt": "2026-12-02T19:22:45Z",
+    "revision": 3,
+    "storiesDigest": "2983b098940a72a71d54334960231093c37d8637fe758e1a2b3ef2b42d5281d8"
+  },
+  "completedTasks": [
+    {
+      "areas": [
+        "Versioned Headless lifecycle contracts",
+        "Original read-only System and build application owners"
+      ],
+      "chunkId": "system-lifecycle-inputs",
+      "completedAt": "2026-12-02T13:39:26Z",
+      "criteriaIds": [
+        "validated-system-design",
+        "security-release-boundaries"
+      ],
+      "documentation": [
+        "Application use-case guide",
+        "ADR-0047 and control-plane diagnostics"
+      ],
+      "feedbackAddressed": [],
+      "id": "compose-build-test-publish-system-lifecycle-inputs",
+      "incrementId": "compose-build-test-publish",
+      "summary": "Added exact authorized passive System, build preparation, build and release metadata using the original read owners. Preserved original Asset reference limits, kept private configurations out of results, rechecked current permissions and tested malformed, revoked and mismatched inputs. Public tools and parent qualification remain pending.",
+      "tests": [
+        "Seven current focused checks passed, including23 new cases and related original System, guided build, authoring and passive-contract regressions.",
+        "Strict types, routing, documentation, agent-support and architecture checks passed. No actual host, model accuracy, training, download, provider or full-system tests."
+      ],
+      "title": "Read safe saved System lifecycle inputs",
+      "workProof": {
+        "receiptDigest": "d7970aa141ea53e26b06aa955a4c170d5e62034c9455dc3f457236e0c390d55c",
+        "reviewDigest": "ca8e2c5f6455f45781d12cd2eacc7df1f47ce98e17c5b4e49ac7571713ecfc38",
+        "workId": "headless-system-lifecycle-inputs-20261202-r1"
+      }
+    },
+    {
+      "areas": [
+        "Original Desktop/Managed read brokers",
+        "Authenticated HTTP and official MCP",
+        "Read-only original preparation and metadata owners"
+      ],
+      "chunkId": "public-system-lifecycle-inputs",
+      "completedAt": "2026-12-02T14:36:33Z",
+      "criteriaIds": [
+        "validated-system-design",
+        "security-release-boundaries"
+      ],
+      "documentation": [
+        "Application use-case guide",
+        "ADR-0047 and control-plane diagnostics"
+      ],
+      "feedbackAddressed": [],
+      "id": "compose-build-test-publish-public-system-lifecycle-inputs",
+      "incrementId": "compose-build-test-publish",
+      "summary": "Exposed exact passive System lifecycle reads through both original host brokers, the authenticated server route and official MCP. Preserved original resource permissions, read-only preparation, strict private/public result mapping and legacy read-system compatibility. Effect tasks, actual whole-app journeys and parent qualification remain pending.",
+      "tests": [
+        "Eleven current focused checks passed, including the public/private contract and host, HTTP, official SDK, nonempty read-only preparation and related original regressions.",
+        "Strict host/MCP types, affected server build, routing, documentation, agent support and architecture passed. No model accuracy, training, download, provider or full-system tests."
+      ],
+      "title": "Read lifecycle inputs through both Headless hosts",
+      "workProof": {
+        "receiptDigest": "48285a74b5d70d4c5a0e5f25f220f4172c599a467e9ce7958a7a9eca9485f14d",
+        "reviewDigest": "b1ecd2f2e38cd7bad2c3a92ee9eaca4e0f0251c01490704cacbd29db7facf188",
+        "workId": "headless-public-system-lifecycle-inputs-20261202-r2"
+      }
+    },
+    {
+      "areas": [
+        "Private bounded design contract",
+        "Original semantic preview and validation owners",
+        "Current workspace and resource permission boundaries"
+      ],
+      "chunkId": "system-design-preparation",
+      "completedAt": "2026-12-02T15:38:35Z",
+      "criteriaIds": [
+        "validated-system-design",
+        "security-release-boundaries"
+      ],
+      "documentation": [
+        "Contract and application guides",
+        "ADR-0047 and Headless threat model",
+        "Control-plane focused-check documentation"
+      ],
+      "feedbackAddressed": [],
+      "id": "compose-build-test-publish-system-design-preparation",
+      "incrementId": "compose-build-test-publish",
+      "summary": "Prepared exact original saved-System semantic changes without effects. Preserved saved base, desired edits, retry identity and original preview digest; finite requirements and counts exclude private stored settings. Original preview results are detached before later policy waits. Approved saving, public activation and parent qualification remain pending.",
+      "tests": [
+        "Seven current focused checks passed, including21 new cases and related original semantic, authoring and passive-contract regressions.",
+        "Strict types, routing, documentation, agent-support and architecture passed. Preserved the prior failed review and red digest-substitution regression; no actual host, model accuracy, training, provider or whole-system test."
+      ],
+      "title": "Prepare exact saved system changes",
+      "workProof": {
+        "receiptDigest": "8dc200722bcccd4752eb2605826ad4571d9c7f0ba4e324cae3736d24bdfc31b4",
+        "reviewDigest": "f25536f2811bcde1508cfcbbebf3d7871a9a4117b21d04c39af1cc68af71215a",
+        "workId": "headless-system-design-preparation-20261202-r1"
+      }
+    },
+    {
+      "areas": [
+        "Versioned private design plan and approval contracts",
+        "Original transaction/authoring/receipt owners",
+        "Shared approval popup and chat controls"
+      ],
+      "chunkId": "system-design-plan-execution",
+      "completedAt": "2026-12-02T16:53:50Z",
+      "criteriaIds": [
+        "validated-system-design",
+        "security-release-boundaries"
+      ],
+      "documentation": [
+        "Contract, persistence and shared approval guides",
+        "ADR-0047 and Headless threat model",
+        "Control-plane focused-check documentation"
+      ],
+      "feedbackAddressed": [],
+      "id": "compose-build-test-publish-system-design-plan-execution",
+      "incrementId": "compose-build-test-publish",
+      "summary": "Added default-off private scoped-plan approval and original atomic Save for exact semantic System edits. Preserved original effect fingerprints, stable stored approvals, current permissions after compiler settlement, causal replay and old-owner denial. Shared popup/chat controls disclose exact changes, permissions and child-removal totals. Public activation and parent qualification remain pending.",
+      "tests": [
+        "Seven current focused checks passed, including22 new contract, Core/SQLite original Save/replay/denial and shared UI cases plus related original regressions.",
+        "Strict source/tests/UI types,72 controller cases, documentation, agent-support and architecture passed. Preserved the prior failed review and real Core/SQLite red authorization-race evidence. No actual host, model accuracy, training, download, provider or whole-system tests."
+      ],
+      "title": "Apply approved system design changes",
+      "workProof": {
+        "receiptDigest": "37c27959834380ada1041e9b438627f96b7b9b5310927ab5d6996dd9472d1bd3",
+        "reviewDigest": "8120ce9c341af0f7c596d751b0bd484bdad43841b1106053683a6962af65cd26",
+        "workId": "headless-system-design-execution-20261202-r1"
+      }
+    },
+    {
+      "areas": [
+        "Public System design approval and Save contracts",
+        "Original transaction/authoring/receipt owners",
+        "Original public popup, chat and transport clients"
+      ],
+      "chunkId": "system-design-public-approval",
+      "completedAt": "2026-12-02T19:08:57Z",
+      "criteriaIds": [
+        "validated-system-design",
+        "security-release-boundaries"
+      ],
+      "documentation": [
+        "Public host, transport, persistence and portable skill guides",
+        "ADR-0047 and Headless threat model",
+        "Control-plane focused-check documentation"
+      ],
+      "feedbackAddressed": [],
+      "id": "compose-build-test-publish-system-design-public-approval",
+      "incrementId": "compose-build-test-publish",
+      "summary": "Connected exact approved System semantic edits through both original public hosts, authenticated HTTP and official MCP. Original popup/chat approval, permissions, semantic Save and causal receipts stay authoritative. Preserved current read scopes, ordered effects, stable publication and default-off missing-owner behavior. Complete-System design and parent qualification remain pending.",
+      "tests": [
+        "Fifteen current focused checks passed, including 25 new public original-owner, Core/SQLite, HTTP, MCP, IPC/preload/client and least-privilege cases plus original related compatibility regressions.",
+        "Strict source/MCP/thin-client types, both affected app builds, 88 controller cases, documentation, agent-support and architecture passed. Preserved the earlier failed Node/Vitest routing receipt. No actual host lifecycle, model accuracy, training, download, provider or whole-system tests."
+      ],
+      "title": "Expose approved system design changes in chat and the app",
+      "workProof": {
+        "receiptDigest": "c7aa366e8f6beb7eee91dc64a11dd2435778aa5625e4025fd0afc3f3be30665a",
+        "reviewDigest": "180062a77b66fba79603f55c31900ee72343aab1246de8b105e5a402040a51b1",
+        "workId": "headless-system-design-public-save-20261202-r4"
+      }
+    },
+    {
+      "areas": [
+        "Headless semantic design and original conversation owners",
+        "Exact Model observation and least privilege",
+        "Both public hosts, approval views and official MCP"
+      ],
+      "chunkId": "system-conversation-design-binding",
+      "completedAt": "2026-12-02T20:27:21Z",
+      "criteriaIds": [
+        "validated-system-design",
+        "security-release-boundaries"
+      ],
+      "documentation": [
+        "Owning contract, application, host, UI and transport guides",
+        "ADR-0047, controlled conversation architecture and Headless threat model",
+        "Portable build-plan reference and conservative check routing"
+      ],
+      "feedbackAddressed": [],
+      "id": "compose-build-test-publish-system-conversation-design-binding",
+      "incrementId": "compose-build-test-publish",
+      "summary": "Added closed edits for selecting one exact saved Model and connecting its conversation composer to original persisted-only history. Both public hosts retain current Model read authority, exact approvals, original atomic Save and causal replay. Legacy direct authoring denies these edits by default. Complete-system designs and parent qualification remain pending.",
+      "tests": [
+        "All13 current focused checks passed. Twenty-one contract/public/UI cases, five official SDK cases, original related edits, strict source/MCP/thin types, both affected builds and95 controller cases passed.",
+        "Preserved both early review findings and failed diagnostics, including the documentation line-limit receipt. No model execution, accuracy, training, download, retrieval, provider or whole-system tests."
+      ],
+      "title": "Connect a model conversation to saved history",
+      "workProof": {
+        "receiptDigest": "36c2078298e0d66eca905a8a694a90decf11fbf9f3ab7d95e88ef19970ad9cf0",
+        "reviewDigest": "99d131c5cd026cc037daa48a12bd3a0ded7070ca305f64a155ff661b831285de",
+        "workId": "headless-system-conversation-design-binding-20261202-r2"
+      }
+    }
+  ],
+  "approval": {
+    "approvedAt": "2026-11-30T07:12:33Z",
+    "fingerprint": "6f42a448371883a074b5f95d79000420e3cec5005dd9f1563b9d72356689c916",
+    "note": "Record the user's actual prior explicit approval of the prepared revisions: \"After increment 7, please update the roadmap with the revisions, which I approve. Then continue through the remaining increments\" and \"The structured-input is approved. Please update the roadmap after completing increment 7 and then continue working through the remaining increments.\" This applies the exact pinned frontier-assistant and structured-input drafts, shared broker/approval modes and channels/single automation-model call, preserved deferred images and final qualification last. This is no new agent-generated approval, scope, supplier, paid/private transfer, download, runtime, release or qualification authority."
+  }
+}

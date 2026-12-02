@@ -47,6 +47,10 @@ User-directed technical deferral routes to the roadmap skill and its
 `technical-scope-deferred` event. Use docs-standards and security for the
 authority/history boundary. Preserve requirements in a pending recipient;
 human-acceptance events cannot defer model or runtime qualification.
+The approved Headless I9 existing-RAG clarification uses the skill's fixed
+`headless-i9-existing-rag-capability-scope` profile. Load its event reference and
+exact policy; retain completed proofs, security and separate existing-RAG checks.
+Commit the adapter before the original guarded metadata writer applies the scope.
 
 Use this guide to select **minimum-sufficient** context packs. Start with `index.pack.md`, then add only packs that materially affect the requested work.
 
