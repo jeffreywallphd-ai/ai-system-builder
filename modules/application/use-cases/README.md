@@ -1,5 +1,16 @@
 # Application Use Cases
 
+`ReadHeadlessSystemLifecycleInputsUseCase` reads only exact saved System,
+build/release and guided-preparation metadata through captured original readers.
+It checks current actor/workspace policy around each await, independently checks
+selected resource references, and strips configuration, labels, diagnostic bodies,
+private profile data and artifact contents. DTOs are passive, correlated and bounded;
+recorded readiness grants no execution, release or operational authority.
+Resource references reuse the original Asset identity/version codecs and bounds.
+Preparation must use an already-ready read-only resolver, never a lazy installer
+or catalog initializer. Missing selected owners fail closed. Public tool/host
+activation and actual lifecycle effects are separate from this application reader.
+
 `ReadAssetWindowContentsUseCase` privately combines the original Definition,
 saved Studio/customization, composition-plan and readonly preview point readers.
 It keeps complete original records and source separate from connector summaries.

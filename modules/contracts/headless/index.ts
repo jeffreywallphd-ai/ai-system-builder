@@ -143,3 +143,4 @@ export * from "./headless-asset-draft-inputs";
 export * from "./headless-asset-trust";
 export * from "./headless-asset-draft-transition";
 export * from "./headless-asset-window";
+export * from "./headless-system-lifecycle-inputs";

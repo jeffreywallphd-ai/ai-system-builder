@@ -1,5 +1,15 @@
 ## Complete controller qualification
 
+### Read-only System lifecycle input checks
+
+The `headless-system-lifecycle-inputs-unit` profile combines passive request/result,
+current-authority/private-data and exact original System build/release tests.
+Its strict-type companion covers the new application and contract files/tests.
+Only complete known support and exact reversible family-barrel additions permit
+the related controller cohort. Explicit generic requests and unknown, missing,
+nonregular or broader changes retain normal checks. These checks execute no host,
+runtime, provider or model. Public tool wiring and actual workflows remain separate.
+
 ### Focused real-host Asset workflow checks
 
 Desktop artifact-owner checks use real SQLite and original filesystem storage.

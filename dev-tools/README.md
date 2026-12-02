@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Read-only Headless System lifecycle inputs
+
+`headless-system-lifecycle-inputs-unit` runs the new passive contract/application
+tests and original guided build, immutable release, authoring and passive-data
+regressions. Its strict-type companion checks the complete new source/tests.
+The complete known Source scope may use related controller checks only when
+both family-barrel exports reverse exactly to their original source. Missing,
+nonregular, unknown or broader changes retain normal coverage. No app, worker,
+model or public lifecycle activation follows from these component checks.
+
 ## Desktop Asset workflow qualification
 
 The related `headless-owned-asset-artifacts-unit` cohort includes real SQLite

@@ -1,5 +1,18 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Passive System lifecycle inputs
+
+The private application reader projects only exact authorized System revisions,
+recorded build/release identities, bounded resource references and original guided
+readiness statuses. Captured original readers retain their receivers across policy
+awaits. Current host/client/actor/workspace and resource permissions fence reads and
+final replies; missing selected owners cannot borrow a fallback. Private names,
+configuration, diagnostics, profiles and artifact bytes are not public metadata.
+Preparation may use only an already-ready read-only resolver, never an initializing
+catalog/runtime factory. Host/tool activation remains separate. Recorded status
+does not verify physical resources or grant build, execution, release or operation
+authority. This adds no runtime, sandbox, storage or permission policy.
+
 ## Preserve original Asset storage and definition owners
 
 Private Asset draft and transition composition supports a captured per-owner

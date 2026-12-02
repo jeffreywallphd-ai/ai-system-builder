@@ -1463,6 +1463,19 @@ ASSET_OWNED_ARTIFACT_GUARDS = {
 }
 
 
+# Read-only System lifecycle input cohort; broader barrel changes retain normal coverage.
+SYSTEM_LIFECYCLE_INPUTS_CODE = ('modules/contracts/headless/headless-system-lifecycle-inputs.ts', 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts')
+SYSTEM_LIFECYCLE_INPUTS_TESTS = ('modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts', 'modules/application/use-cases/system-build/tests/guided-system-build.use-cases.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-authoring.unit.test.ts', 'modules/contracts/shared/passive-data.unit.test.ts')
+SYSTEM_LIFECYCLE_INPUTS_INDEXES = ('modules/contracts/headless/index.ts', 'modules/application/use-cases/system-builder/index.ts')
+SYSTEM_LIFECYCLE_INPUTS_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_lifecycle.py'
+SYSTEM_LIFECYCLE_INPUTS_REQUIRED = SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS + SYSTEM_LIFECYCLE_INPUTS_INDEXES
+SYSTEM_LIFECYCLE_INPUTS_SCOPE = ('modules/contracts/headless/headless-system-lifecycle-inputs.ts', 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts', 'modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/contracts/headless/index.ts', 'modules/application/use-cases/system-builder/index.ts', 'modules/application/use-cases/README.md', 'dev-tools/README.md', 'docs/diagnostics/ai-development-control-plane.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_headless_system_lifecycle.py')
+SYSTEM_LIFECYCLE_INPUTS_GUARDS = {
+    'modules/contracts/headless/index.ts': ('953626907c44b71890f6b1dc1473efb4a375b54c1de9f83adf6e5abdbc2ab979', (('export * from "./headless-system-lifecycle-inputs";\n', ""),)),
+    'modules/application/use-cases/system-builder/index.ts': ('d28f68d210fba6a5f46599ce9a035cfde25965d94e9a0f03d75ea47317b683f4', (('export * from "./headless-system-lifecycle-inputs.use-case";\n', ""),)),
+}
+
+
 def _asset_review_order_only(root: Path, paths: list[str]) -> bool:
     """Permit the new codec to evolve; protect every unrelated original gate."""
     name = ASSET_REVIEW_ORDER_REQUIRED[0]
@@ -5095,6 +5108,19 @@ PUBLISHED_FORM_CHECKS = {
             "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop",
             "--lib", "ES2024,DOM", "--jsx", "react-jsx") + ASSET_OWNED_ARTIFACT_CODE + ASSET_OWNED_ARTIFACT_TESTS[:2]
             + ASSET_OWNED_ARTIFACT_TESTS[-1:] + (ASSET_WORKFLOW_REQUIRED[1],),
+    },
+    "headless-system-lifecycle-inputs-unit": {
+        "automatic_sources": SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2],
+        "automatic_coverage_sources": SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2],
+        "automatic_required_files": SYSTEM_LIFECYCLE_INPUTS_REQUIRED, "sources": SYSTEM_LIFECYCLE_INPUTS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_LIFECYCLE_INPUTS_TESTS,
+        "timeout": 180,
+    },
+    "headless-system-lifecycle-inputs-types": {
+        "companion_to": "headless-system-lifecycle-inputs-unit", "sources": SYSTEM_LIFECYCLE_INPUTS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2022,DOM")
+            + SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2], "timeout": 180,
     },
     "headless-asset-workflow-control-unit": {
         "automatic_sources": (),
@@ -9447,6 +9473,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", ASSET_WORKFLOW_CONTROLLER,
                 "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"]
+    if (paths and set(paths) <= set(SYSTEM_LIFECYCLE_INPUTS_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", SYSTEM_LIFECYCLE_INPUTS_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-lifecycle-inputs-unit" in selected_ids
+            and _asset_bridge_only(root, paths, SYSTEM_LIFECYCLE_INPUTS_GUARDS)
+            and _DeferredSupport(root, SYSTEM_LIFECYCLE_INPUTS_REQUIRED + (SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py"))):
+        lifecycle_checks = set(explicit_required) | {"headless-system-lifecycle-inputs-unit", "headless-system-lifecycle-inputs-types",
+            "contract-family-surface-unit", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in lifecycle_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in lifecycle_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py"]
     # paths, missing support and an explicit generic request retain the fallback.
     if ("scoped-metrics" in selected_ids and paths and set(paths) <= set(SCOPED_METRICS_SCOPE) | {
             ".implementation-roadmaps/stories-tasks-control-plane/state.json", "docs/stories-tasks-control-plane-implementation-roadmap.md",
