@@ -13,8 +13,13 @@ import type {HeadlessSystemDesignResourceObserver} from "../../../application/us
 import {captureHeadlessAssetPlanningMethod as capture, copyHeadlessAssetPlanningData as copy,
   freezeHeadlessAssetPlanningData as freeze} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {headlessOriginalSystemDesignRequest, headlessSystemDesignResourceScope, readHeadlessSystemDesignPlanRequest,
-  readHeadlessPreparedSystemDesignChange, serializeHeadlessMutationInput,
-  type HeadlessSystemDesignPlanRequest, type HeadlessSystemDesignPreparationRequest, type HeadlessSystemDesignResource} from "../../../contracts/headless";
+  readHeadlessPreparedSystemDesignChange, readHeadlessSystemDesignPreparationRequest, readHeadlessSystemDesignPreparationReply, serializeHeadlessMutationInput,
+  type HeadlessSystemDesignPlanRequest, type HeadlessSystemDesignPreparationRequest, type HeadlessSystemDesignResource,
+  type HeadlessHostIncarnationId, type HeadlessReadResult} from "../../../contracts/headless";
+import type {HeadlessSystemLifecycleAuthority} from "../../../application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case";
+import type {WorkspaceRepository} from "../../../application/ports/workspace";
+import type {WorkspaceOperationAuthorizationPort} from "../../../application/ports/security";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {isOrganizationId} from "../../../contracts/organization";
 import type {AssetReference} from "../../../contracts/asset";
 import type {WorkspaceId} from "../../../contracts/workspace";
@@ -165,5 +170,79 @@ export function createOwnedSystemDesignReviewValidation(changes: OwnedSystemDesi
       }
       return isHeadlessReadCurrent(isCurrent);
     } catch {return false;}
+  };
+}
+
+export type GetHeadlessSystemDesignPreparation = (authorizeResource: HeadlessSystemDesignResourceObserver) => Promise<Pick<PrepareHeadlessSystemDesignChangeUseCase, "execute">>;
+export function captureHeadlessSystemDesignPreparationRequest(raw: unknown, host: HeadlessHostIncarnationId) {
+  try {
+    const parsed = readHeadlessSystemDesignPreparationRequest(copy(raw), host);
+    if (parsed.ok) freeze(parsed.request);
+    return parsed;
+  } catch {return {ok: false, code: "headless.invalid-request"} as const;}
+}
+function captureDesignOwnerReply(raw: unknown, request: HeadlessSystemDesignPreparationRequest) {
+  try {
+    const original = readStrictPassiveRecord(copy(raw), ["ok", "value", "code"]);
+    if (Object.keys(original).length !== 2) return {ok: false, code: "headless.unavailable"} as const;
+    const code = original.code === "headless.stale-revision" ? "headless.stale"
+      : original.code === "headless.invalid-edit-batch" ? "headless.invalid-request" : original.code;
+    return readHeadlessSystemDesignPreparationReply(original.ok === true ? {ok: true, operation: request.operation, value: original.value}
+      : {ok: original.ok, code}, request);
+  } catch {return {ok: false, code: "headless.unavailable"} as const;}
+}
+
+/** Read-only public bridge. Retain the original request/actor/methods, authorize
+ * each resource before its original read, and own the reply before later waits. */
+export function composeHeadlessSystemDesignRead(dependencies: {
+  readonly hostIncarnationId: HeadlessHostIncarnationId;
+  readonly getPreparation?: GetHeadlessSystemDesignPreparation;
+  readonly workspaces: Pick<WorkspaceRepository, "readWorkspace">;
+  readonly authorization: WorkspaceOperationAuthorizationPort;
+}) {
+  const host = dependencies.hostIncarnationId;
+  const factory = capture<GetHeadlessSystemDesignPreparation>(dependencies, "getPreparation"),
+    readWorkspace = capture<WorkspaceRepository["readWorkspace"]>(dependencies.workspaces, "readWorkspace"),
+    authorize = capture<WorkspaceOperationAuthorizationPort["authorizeWorkspaceOperation"]>(dependencies.authorization, "authorizeWorkspaceOperation");
+  return async (raw: HeadlessSystemDesignPreparationRequest, authority: HeadlessSystemLifecycleAuthority): Promise<HeadlessReadResult> => {
+    const forbidden = {ok: false, code: "headless.forbidden"} as const, unavailable = {ok: false, code: "headless.unavailable"} as const;
+    const parsed = captureHeadlessSystemDesignPreparationRequest(raw, host);
+    if (!parsed.ok) return parsed;
+    if (!factory) return {ok: false, code: "headless.unsupported-operation"};
+    if (!readWorkspace || !authorize) return unavailable;
+    const request = parsed.request, target = request.input.workspaceId, context = Object.freeze({...authority.context}), clientId = authority.clientId;
+    const check = capture<HeadlessSystemLifecycleAuthority["isCurrent"]>(authority, "isCurrent"),
+      registrationAllowed = capture<HeadlessSystemLifecycleAuthority["stillAllowed"]>(authority, "stillAllowed");
+    let live = true;
+    const current = () => live = live && authority.hostIncarnationId === host && authority.clientId === clientId &&
+      authority.context.organizationId === context.organizationId && authority.context.principalId === context.principalId &&
+      authority.context.workspaceId === target && isHeadlessReadCurrent(check);
+    const allowed = async (resource?: HeadlessSystemDesignResource) => {
+      try {
+        if (!current() || !registrationAllowed || await registrationAllowed() !== true || !current()) return live = false;
+        const original = await readWorkspace(target);
+        if (!current() || !original) return live = false;
+        const workspace = copy(original) as typeof original;
+        if (workspace.workspaceId !== target || workspace.organizationId !== context.organizationId || workspace.status !== "active") return live = false;
+        const resourceScope = resource ? headlessSystemDesignResourceScope(resource) : undefined;
+        const requiredScopes = ["workspace:read", "asset:read", "asset:write",
+          ...(resourceScope && resourceScope !== "asset:read" ? [resourceScope] : [])] as const;
+        await authorize({workspace, operation: "headless.systems.prepare-design-change", requiredScopes});
+        return current() && await registrationAllowed() === true && current() || (live = false);
+      } catch {return live = false;}
+    };
+    try {
+      if (!await allowed()) return forbidden;
+      const owner = await factory(async (workspaceId, resource) => {
+        if (workspaceId !== target || !await allowed(resource)) throw new Error("System design resource is unavailable.");
+      });
+      const execute = capture<PrepareHeadlessSystemDesignChangeUseCase["execute"]>(owner, "execute");
+      if (!await allowed()) return forbidden;
+      if (!execute) return unavailable;
+      const original = await execute(request, {hostIncarnationId: host, clientId, context, isCurrent: current, stillAllowed: allowed});
+      if (!current()) return forbidden;
+      const result = captureDesignOwnerReply(original, request);
+      return await allowed() && current() ? result : forbidden;
+    } catch {return current() ? unavailable : forbidden;}
   };
 }

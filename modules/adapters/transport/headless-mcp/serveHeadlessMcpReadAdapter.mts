@@ -913,11 +913,19 @@ serveStdio(() => {
     z.strictObject({kind: z.literal("build"), buildId: z.string().min(1).max(160)}),
     z.strictObject({kind: z.literal("release"), releaseId: z.string().min(1).max(160)}),
   ]);
+  const designChange = z.strictObject({systemId, baseRecordRevision: z.number().int().min(1),
+    baseRevisionId: z.string().min(1).max(160), edits: z.array(z.unknown()).min(1).max(24), idempotencyKey: z.string().uuid()});
   server.registerTool("aisb_read_system", {
-    description: "Read one saved system's name, status and revision using systemId. On a plan-review connection that advertises systems.lifecycle-inputs, instead select lifecycle: an exact system/revision, build-preparation, build ID or release ID. Specify exactly one of systemId or lifecycle. Lifecycle replies contain bounded original readiness, resource references and saved build/release digests/counts, never private settings, source, artifact bytes or model discovery. Resource references require their original permissions. Preparation installs and executes nothing; effects stays none and executionReadiness stays not-checked. Build, test, publication and runtime actions require separate approval.",
-    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional()})
-      .refine(value => (value.systemId === undefined) !== (value.lifecycle === undefined), "Choose exactly one systemId or lifecycle selector."), annotations,
+    description: "Read one saved system using systemId. On a configured plan-review connection, lifecycle reads an exact saved system/revision, build-preparation, build ID or release ID; designChange prepares exact semantic edits to an exact current saved revision with an idempotency key. Specify exactly one of systemId, lifecycle or designChange. Design preparation requires current AssetWrite plus original resource permissions and returns only the requested proposal, change/removal counts and required scopes. It performs no Save and grants no approval. Lifecycle replies contain only bounded original readiness, resource references and saved digests/counts. Private settings, source, artifact bytes, model discovery, installation and execution remain unavailable. effects stays none and executionReadiness stays not-checked. Saving, building, testing, publication and runtime require separate approval.",
+    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional()})
+      .refine(value => [value.systemId, value.lifecycle, value.designChange].filter(item => item !== undefined).length === 1, "Choose exactly one systemId, lifecycle or designChange selector."), annotations,
   }, (input, context) => {
+    if (input.designChange !== undefined) {
+      if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
+      const parsed = headless.readHeadlessSystemDesignPreparationRequest({version, operation: "systems.prepare-design-change",
+        input: {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, ...input.designChange}}, input.hostIncarnationId as HeadlessHostIncarnationId);
+      return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+    }
     if (input.lifecycle !== undefined) {
       if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
       const parsed = headless.readHeadlessSystemLifecycleInputsRequest({version, operation: "systems.lifecycle-inputs",

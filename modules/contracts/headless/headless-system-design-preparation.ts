@@ -12,7 +12,7 @@ export type HeadlessSystemDesignScope = typeof HEADLESS_SYSTEM_DESIGN_SCOPES[num
 export type HeadlessSystemDesignResource =
   | {readonly kind: "model-record"; readonly modelRecordId: string}
   | {readonly kind: "asset-reference"; readonly reference: HeadlessAssetReference};
-/** Private preparation only. Shared read/plan parsers do not advertise it. */
+/** Read-only preparation. Its proposal is data, never an approval or Save. */
 export interface HeadlessSystemDesignPreparationRequest {
   readonly version: typeof HEADLESS_CONTRACT_VERSION;
   readonly operation: "systems.prepare-design-change";
@@ -102,4 +102,21 @@ export function readHeadlessPreparedSystemDesignChange(raw: unknown, request: He
     summary: {...counts, removedInstanceCount: count(summary.removedInstanceCount, 513), removedBindingCount: count(summary.removedBindingCount, 1024), validation: summary.validation}};
   budget(result, HEADLESS_SYSTEM_DESIGN_REPLY_BYTES);
   return result;
+}
+
+/** Independent public reply correlation; private failures never cross the wire. */
+export function readHeadlessSystemDesignPreparationReply(raw: unknown, request: HeadlessSystemDesignPreparationRequest) {
+  const unavailable = {ok: false, code: "headless.unavailable"} as const;
+  try {
+    const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "code", "operation", "value"]);
+    if (row.ok === false) {
+      if (Object.keys(row).length !== 2) return unavailable;
+      switch (row.code) {
+        case "headless.forbidden": case "headless.stale": case "headless.invalid-request": return {ok: false, code: row.code} as const;
+        default: return unavailable;
+      }
+    }
+    if (row.ok !== true || Object.keys(row).length !== 3 || row.operation !== request.operation) return unavailable;
+    return {ok: true, operation: request.operation, value: readHeadlessPreparedSystemDesignChange(row.value, request)} as const;
+  } catch {return unavailable;}
 }

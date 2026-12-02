@@ -1918,6 +1918,11 @@ export function composeServerHost(
               const {composeHeadlessModelMetadata} = await import("../../shared/composition/headlessModelMetadata");
               return composeHeadlessModelMetadata(organizationDocuments, registerOptions.storageRootDirectory);
             } : undefined,
+            getSystemDesignPreparation: organizationDocuments ? async authorizeResource => {
+              const {composeHeadlessSystemDesignPreparation} = await import("../../shared/composition/headlessSystemDesignChanges");
+              return composeHeadlessSystemDesignPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
+                workspaceAccess: assetWorkspaceAccess, authorizeResource, definitionDocuments: managedDocuments});
+            } : undefined,
             getSystemLifecycleInputs: organizationDocuments ? async authorizeResource => {
               const {composeHeadlessSystemLifecycleInputs} = await import("../../shared/composition/headlessSystemLifecycleInputs");
               return composeHeadlessSystemLifecycleInputs({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,

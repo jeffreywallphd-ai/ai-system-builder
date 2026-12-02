@@ -2684,3 +2684,9 @@ preparation/approval/Save tests, related private design regressions, strict type
 and bounded controller routing checks. Its exact scope requires regular source,
 fixtures and tests. Broader, explicit generic or unsupported changes keep normal
 coverage. Public app/chat activation and final host qualification stay separate.
+
+Public System design preparation checks cover original host and local HTTP/MCP boundaries, exact passive request/reply correlation, permission withdrawal, old selector compatibility, strict types, server build and closed routing. New Source profiles retain normal fallback for unrelated changes or missing/nonregular support. Actual full-host lifecycle and aggregate qualification stay separate.
+
+Legacy design-owner, design-preparation and lifecycle profiles retain the public
+design family checks for colocated Source. Reviewed shared lifecycle guards are
+pinned to the exact replacement Source; any other change restores fallback.

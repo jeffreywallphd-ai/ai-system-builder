@@ -239,3 +239,38 @@ load or runtime start. No configuration, source or artifact bytes are returned.
 Do not treat metadata, a build record or a window lease as approval to build,
 publish, deploy or run. Use each original action and its separate approval only
 when that exact capability is advertised. Missing support stays unavailable.
+
+## Prepare exact saved-System changes
+
+On a plan-review connection that advertises `systems.prepare-design-change`, pass
+`designChange` to `aisb_read_system`, with the current host and workspace. Choose
+exactly one selector: `systemId`, `lifecycle`, or `designChange`. Read the current
+record/revision first. The key and exact edits stay bound to that saved base.
+
+<!-- system-design-preparation-v1 -->
+```json
+{
+  "systemId": "system.example",
+  "baseRecordRevision": 1,
+  "baseRevisionId": "revision.1",
+  "idempotencyKey": "aa3f9e7b-10c6-4699-95b3-ef04d6e19801",
+  "edits": [
+    {
+      "kind": "configure",
+      "instanceId": "node.form",
+      "values": {
+        "label": "Contact"
+      }
+    }
+  ]
+}
+```
+
+Current AssetWrite, Model read permission and Artifact read permission remain
+with the original owners; resource permissions are required only when observed.
+The result contains the requested proposal, change/removal counts and required
+scopes. It has `effects: none` and `executionReadiness: not-checked`. This call
+does not save a revision or grant approval. A stale result requires a new current
+read and preview. Missing support stays unavailable. Public approved design Save
+and complete-System journeys remain separate; never infer permission from a
+returned proposal.

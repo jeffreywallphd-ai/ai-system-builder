@@ -573,3 +573,5 @@ separate approval. Unknown, revoked, foreign or mismatched replies deny safely;
 cancellation after HTTPS settlement also suppresses the result. The tool count,
 discovery page, request/result sizes and concurrency/time limits are unchanged.
 Install the portable guide and SDK-generated reference from this same revision.
+
+`aisb_read_system` accepts exactly one selector: legacy `systemId`, `lifecycle`, or `designChange`. The new selector requires a configured plan-review host advertising `systems.prepare-design-change`; it prepares a bounded exact semantic proposal and returns finite scopes/summary only. AssetWrite and original resource permissions are required. It starts no Save, model, provider or runtime and grants no approval. The original 47 distinct tools, ten discovery modes, maximum34 tools per mode and transport limits remain unchanged. Install the generated reference and portable guide from this same revision.

@@ -102,3 +102,5 @@ definitions. A resource scope must appear in the exact approved descriptor and
 pass original current policy; declaring the scope grants no permission. Replies
 are detached before later authorization, and original atomic Save/replay remains
 authoritative. This shared composition alone activates no Root, route or tool.
+
+The shared public design-read bridge captures the original request, actor, factory, policy and method receivers before permission waits. It requires current WorkspaceRead, AssetRead and AssetWrite plus each original resource scope before reading metadata. Capture and correlate the private owner reply before later policy continuations. A missing owner stays unavailable; preparation never initializes other features or performs a Save.

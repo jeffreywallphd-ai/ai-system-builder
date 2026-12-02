@@ -5680,3 +5680,5 @@ artifact bytes, provider or runtime. Review validation and new-step preparation
 compose all repositories from their actual supplied transaction owner. Preserve
 original exact source/scopes/summary checks and atomic Save/replay. These private
 owners alone cannot expose a public capability or complete its owning task.
+
+Public System design preparation requires configured plan-review purpose, current exact actor/client/workspace authority and original AssetWrite/resource policy before metadata reads. Detach passive inputs and private replies before later awaits. Host, authenticated HTTP and MCP decoders independently bind System/base/edits/key and reject unknown fields, active objects, private envelopes and altered effects. Private failure details do not cross the boundary; original stale/invalid-edit codes map to existing finite read codes. Root metadata factories do not install, discover, load or execute. Returned proposals grant no approval or design Save capability.

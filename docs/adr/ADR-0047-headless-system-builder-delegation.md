@@ -1912,3 +1912,5 @@ review use the supplied original transaction owner, including definition and
 Model repositories; never borrow an ambient connection inside that transaction.
 Original plan approval, semantic validation and atomic receipt Save remain the
 authorities. This private composition does not activate public hosts or tools.
+
+Public design preparation reuses the existing read-system tool with an exclusive `designChange` selector, alongside unchanged legacy System and lifecycle selectors. Original paired Desktop and authenticated Managed owners use the metadata-only design composer with their existing definition placement. Enforce current AssetWrite and resource scopes before reads and independently correlate bounded replies at host, HTTP and MCP boundaries. Existing plan approval/Save gates are separate; a prepared proposal is never authority.

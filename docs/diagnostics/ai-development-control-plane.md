@@ -4903,3 +4903,9 @@ support selects its own routing tests, private design controllers and focused
 controller regressions. Unknown/broader changes, explicit generic requests and
 missing or nonregular support keep normal coverage. These checks activate no
 public host and replace no final lifecycle or roadmap qualification.
+
+The focused public System design preparation profile runs exact public codecs, original both-host metadata/authority tests, authenticated local HTTP and official SDK Desktop/Managed TLS/cancellation regressions, related lifecycle and private owner regressions, strict source/MCP types and the affected server build. Exact guarded scope and regular support are mandatory for narrowing; broader or unknown changes and explicit generic requests retain normal coverage. Preparation tests perform no Model accuracy, download, training or whole-software run. Public approved Save and later complete-System journeys remain separate.
+
+Legacy design-owner, design-preparation and lifecycle profiles retain the public
+design family checks for colocated Source. Reviewed shared lifecycle guards are
+pinned to the exact replacement Source; any other change restores fallback.

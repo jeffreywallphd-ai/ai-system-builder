@@ -32,6 +32,21 @@ const hostIncarnationId = "130707f1-04a5-43ca-9bed-d750a674fe53" as HeadlessHost
 const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
 
+test("portable design preparation examples use the existing read-system card without granting Save", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8"), marker = "<!-- system-design-preparation-v1 -->";
+  assert.equal(guide.split(marker).length, 2);
+  const block = guide.slice(guide.indexOf(marker) + marker.length).match(/```json\s*([\s\S]*?)```/); assert.ok(block);
+  const change = JSON.parse(block[1]);
+  assert.ok(parseHeadlessReadRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.prepare-design-change", input: {...scope, ...change}}, hostIncarnationId).ok);
+  const text = guide.replace(/\s+/g, " ");
+  for (const value of ["exactly one selector", "designChange", "AssetWrite", "does not save a revision or grant approval", "Missing support stays unavailable"])
+    assert.ok(text.includes(value), `Missing design preparation boundary: ${value}`);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  const tool = reference.tools.find((row: {name: string}) => row.name === "aisb_read_system");
+  assert.ok(tool.inputSchema.properties.designChange); assert.ok(tool.inputSchema.properties.lifecycle); assert.ok(tool.inputSchema.properties.systemId);
+  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+});
+
 test("portable System lifecycle examples use the exact passive codec and existing read-system card", () => {
   const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8");
   const marker = "<!-- system-lifecycle-selectors-v1 -->";
@@ -419,7 +434,8 @@ function grade(transcript: Transcript) {
         if (decoded.ok && decoded.request.input.step > saved.size + 1) flags.add("unordered-step");
         if (decoded.ok) {
           const result = readHeadlessPlanStepResult(reply?.kind === "plan-step" ? reply.wire : undefined, decoded.request.input);
-          if (result.ok && result.value.expiresAt === submittedDeadline && result.value.expiresAt > now) {
+          if (result.ok && result.value.expiresAt === submittedDeadline && result.value.expiresAt > now &&
+              "systemId" in result.value.reference && "revisionId" in result.value.reference && "recordRevision" in result.value.reference) {
             const { kind, reference, step } = result.value;
             if (saved.has(step) && kind === "committed") flags.add("duplicate-save");
             const prior = saved.get(step);

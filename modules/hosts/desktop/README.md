@@ -9,3 +9,5 @@ workspace, Asset and applicable resource permissions apply around reads. Root
 shares its unchanged trusted build profile with the passive preparation owner;
 the request cannot select a profile or start the lazy Asset feature. No build,
 release, deployment, Model load, installer or window action follows from a read.
+
+Configured plan-review clients can prepare exact saved-System changes through `systems.prepare-design-change`. The Root uses the original metadata-only design composer in its organization partition. Current AssetWrite and original resource permissions are mandatory. Returned proposals are data; the separate design approval/Save capability remains disabled until its own public activation qualifies.

@@ -363,3 +363,5 @@ unchanged. Only the separate `allowSystemDesignChanges` capability decodes it.
 Both approval codecs retain the exact finite effect and permissions. Actual Save
 must independently reproduce the original preparation; declaration is no grant.
 Public Root/transport activation remains a separate task.
+
+The public `systems.prepare-design-change` read uses the original closed semantic target and passive preview reply. It returns the exact requested proposal, finite change/removal counts and required scopes. Private stale/invalid-edit failures map to existing public read error codes. The reply grants no approval or Save capability.

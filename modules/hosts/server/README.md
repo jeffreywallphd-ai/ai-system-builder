@@ -123,3 +123,5 @@ saved implementation/package metadata, without initialization or Model discovery
 The original Model/Artifact scopes protect sensitive references. Missing owners,
 changed actors, revoked registration and mismatched replies deny safely. This
 adds no API route, provider transfer, build, publication or execution authority.
+
+Configured plan-review clients can prepare exact saved-System changes through `systems.prepare-design-change`. Use the original metadata-only design composer with organization records and the existing platform definition placement. Current AssetWrite and per-resource permissions precede reads. Preserve original authenticated identity and exact request/reply correlation. Preparation performs no Save or approval.
