@@ -4883,3 +4883,15 @@ Changes to that controller test also select its existing feature units and stric
 types. Exact supported controller/catalog changes run the related controller and
 focused-check tests; explicit generic requests and unrelated scope retain the
 broader controller command. Aggregate controller qualification remains separate.
+
+Private System design approval/Save has fixed
+`headless-system-design-execution-unit` and
+`headless-system-design-execution-types` profiles. They run original Core/SQLite
+preview/approval/Save/replay and denial cases, both shared approval surfaces and
+modes, related original contracts/authoring/stable review tests and strict types.
+The controller cohort also checks earlier lifecycle/public/preparation selectors
+so a new known barrel export cannot leave their finite baselines stale. Exact
+source reversals, regular support and the bounded declared scope are required;
+unrelated changes, missing support or explicit generic requests retain fallback.
+This is private feature evidence, with no actual host, runtime, public activation
+or aggregate qualification claim.

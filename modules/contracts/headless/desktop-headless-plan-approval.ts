@@ -107,6 +107,14 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.apply-edits") {
+        const design = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "executionReadiness"]);
+        const input = readStrictPassiveRecord(design.input, ["idempotencyKey", "systemId", "baseRecordRevision", "baseRevisionId", "edits", "previewDigest", "requiredScopes", "summary"]);
+        if (design.effect !== "saved-system-design-write" || design.externalProviderCalls !== 0 || design.modelCalls !== 0 ||
+            design.executionReadiness !== "not-checked" || JSON.stringify(design.requiredScopes) !== JSON.stringify(input.requiredScopes))
+          throw new Error("Invalid System design approval.");
+        return {operation: design.operation, ...input};
+      }
       // A separately enabled asset owner supplies this exact metadata-only
       // effect. Keep every older family's allowed fields unchanged below.
       if (step && typeof step === "object" && !Array.isArray(step) &&

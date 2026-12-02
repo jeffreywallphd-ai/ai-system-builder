@@ -2668,3 +2668,13 @@ real original semantic previews, related authoring regressions and strict types.
 Its exact guarded source cohort narrows controller checks only when all support
 files exist; unknown/broader changes or explicit generic checks retain normal
 coverage. It never runs models, actual hosts or whole-system suites.
+
+Private System design approval/Save uses
+`headless-system-design-execution-unit` and
+`headless-system-design-execution-types`. The fixed cohort covers new contract,
+Core/SQLite original Save/replay/denial and shared approval interactions, plus
+related semantic, authoring, stable review and approval compatibility cases.
+Finite exact-source reversals permit focused controller routing only with all
+regular support files. Related earlier System selectors run in the same cohort;
+unknown/broader changes and explicit generic requests retain normal coverage.
+No physical model, actual host, provider or whole-system test is implied.

@@ -26,6 +26,8 @@ import {readHeadlessModelTrainingPlanRequest, readHeadlessModelTrainingSavePlanR
   type HeadlessModelTrainingPlanRequest, type HeadlessModelTrainingSavePlanRequest} from "./headless-model-training-plan";
 import {projectHeadlessModelTrainingBuildPlanStep, projectHeadlessModelTrainingSaveBuildPlanStep} from "./headless-model-training-build-plan";
 import {readHeadlessAssetPlanChangeRequest, headlessAssetPlanChangeTarget, type HeadlessAssetPlanChangeRequest} from "./headless-asset-plan-change";
+import {readHeadlessSystemDesignPlanRequest, headlessOriginalSystemDesignRequest, projectHeadlessSystemDesignPlanStep,
+  type HeadlessSystemDesignPlanRequest} from "./headless-system-design-plan";
 
 interface ManagementTarget {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -56,7 +58,8 @@ type PreTrainingSaveBuildPlanRequest = PreTrainingBuildPlanRequest | HeadlessMod
 type PreAssetBuildPlanRequest = PreTrainingSaveBuildPlanRequest | HeadlessModelTrainingSavePlanRequest;
 type PreDraftBuildPlanRequest = PreAssetBuildPlanRequest | HeadlessAssetPlanChangeRequest;
 type PreTransitionBuildPlanRequest = PreDraftBuildPlanRequest | HeadlessAssetDraftChangeRequest;
-export type HeadlessBuildPlanRequest = PreTransitionBuildPlanRequest | HeadlessAssetDraftTransitionRequest;
+type PreSystemDesignBuildPlanRequest = PreTransitionBuildPlanRequest | HeadlessAssetDraftTransitionRequest;
+export type HeadlessBuildPlanRequest = PreSystemDesignBuildPlanRequest | HeadlessSystemDesignPlanRequest;
 type PreContextResultBuildPlanRequest = Exclude<PreQueryBuildPlanRequest, HeadlessContextResultSavePlanRequest>;
 type LegacyBuildPlanRequest = Exclude<PreContextResultBuildPlanRequest, HeadlessContextGenerationPlanRequest>;
 export interface HeadlessBuildPlanCapabilities {
@@ -80,13 +83,17 @@ export interface HeadlessBuildPlanCapabilities {
   readonly allowAssetDraftChanges?: boolean;
   /** Original review/publication owner; draft Save cannot enable transitions. */
   readonly allowAssetDraftTransitions?: boolean;
+  /** Separate original preview/Save owner; existing System/Asset gates cannot enable it. */
+  readonly allowSystemDesignChanges?: boolean;
 }
 
 /** Serialize the saved effect without the connection identity or its receipt key. */
 export function serializeHeadlessMutationInput(
   request: HeadlessBuildPlanRequest | Extract<HeadlessSemanticBatchRequest, { operation: "systems.apply-edits" }>,
 ): string {
-  const { hostIncarnationId: _host, idempotencyKey: _key, ...input } = request.input;
+  const original = request.operation === "systems.apply-edits" && Object.prototype.hasOwnProperty.call(request.input, "requiredScopes")
+    ? headlessOriginalSystemDesignRequest(request as HeadlessSystemDesignPlanRequest) : request;
+  const { hostIncarnationId: _host, idempotencyKey: _key, ...input } = original.input;
   return JSON.stringify({ version: request.version, operation: request.operation, input }, (_name, item: unknown) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return item;
     return Object.fromEntries(Object.entries(item).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0));
@@ -118,7 +125,7 @@ const ASSET_DRAFT_PREVIEW_VERSION = "aisb-build-plan-preview-v17";
 const proposalFields = ["operation", "idempotencyKey", "name", "templateId", "systemId",
   "baseRecordRevision", "baseRevisionId", "description", "taskId", "fileId", "taskRevision", "sources", "recipe", "split", "qualityPreset",
   "reportFingerprint", "outputBaseName", "settings", "rebuildOf", "reference", "queryDigest", "modelRecordId", "modelUpdatedAt", "maximumResults", "embeddingDevice",
-  "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode", "model", "dataset", "training", "candidateDigest", "resourcePolicy", "change", "sourceFingerprint"];
+  "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode", "model", "dataset", "training", "candidateDigest", "resourcePolicy", "change", "sourceFingerprint", "previewDigest", "edits", "requiredScopes", "summary"];
 
 /** A decoded request carries data only. The running host supplies and checks identity. */
 export function parseHeadlessSystemManagementRequest(value: unknown, host: HeadlessHostIncarnationId):
@@ -274,11 +281,15 @@ function projectDraftOrExistingPlanStep(request: PreTransitionBuildPlanRequest) 
 }
 
 const ASSET_DRAFT_TRANSITION_PREVIEW_VERSION = "aisb-build-plan-preview-v18" as const;
-function projectTransitionOrExistingPlanStep(request: HeadlessBuildPlanRequest) {
+function projectTransitionOrExistingPlanStep(request: PreSystemDesignBuildPlanRequest) {
   if (request.operation !== "assets.transition-draft") return projectDraftOrExistingPlanStep(request);
   const {hostIncarnationId: _host, workspaceId: _workspace, ...input} = request.input;
   return {operation: request.operation, input, effect: "custom-asset-transition" as const, externalProviderCalls: 0 as const, modelCalls: 0 as const,
     requiredScopes: ["workspace:read", "asset:read", "asset:write"] as const, executionReadiness: "not-checked" as const};
+}
+const SYSTEM_DESIGN_PREVIEW_VERSION = "aisb-build-plan-preview-v19" as const;
+function projectSystemDesignOrExistingPlanStep(request: HeadlessBuildPlanRequest) {
+  return request.operation === "systems.apply-edits" ? projectHeadlessSystemDesignPlanStep(request) : projectTransitionOrExistingPlanStep(request);
 }
 
 type PlanScope = { readonly hostIncarnationId: HeadlessHostIncarnationId; readonly workspaceId: WorkspaceId };
@@ -311,7 +322,8 @@ type MixedPreview = PlanPreview<typeof LOCAL_FILE_PLAN_PREVIEW_VERSION, SystemSt
   PlanPreview<typeof MODEL_TRAINING_RESOURCE_PLAN_PREVIEW_VERSION, ReturnType<typeof projectTrainingSaveOrExistingPlanStep>> |
   PlanPreview<typeof ASSET_PLAN_PREVIEW_VERSION, ReturnType<typeof projectAssetOrExistingPlanStep>> |
   PlanPreview<typeof ASSET_DRAFT_PREVIEW_VERSION, ReturnType<typeof projectDraftOrExistingPlanStep>> |
-  PlanPreview<typeof ASSET_DRAFT_TRANSITION_PREVIEW_VERSION, ReturnType<typeof projectTransitionOrExistingPlanStep>>;
+  PlanPreview<typeof ASSET_DRAFT_TRANSITION_PREVIEW_VERSION, ReturnType<typeof projectTransitionOrExistingPlanStep>> |
+  PlanPreview<typeof SYSTEM_DESIGN_PREVIEW_VERSION, ReturnType<typeof projectSystemDesignOrExistingPlanStep>>;
 type PlanSuccess<Request, Preview> = { readonly ok: true; readonly scope: PlanScope; readonly requests: readonly Request[];
   readonly preview: Preview };
 type PlanFailure = typeof invalid | { readonly ok: false; readonly code: "headless.host-changed" };
@@ -348,7 +360,9 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
     for (const step of steps) {
       const { operation, ...fields } = readStrictPassiveRecord(step, proposalFields);
       const input = { version: HEADLESS_CONTRACT_VERSION, operation, input: { ...scope, ...fields } };
-      const decoded = operation === "assets.transition-draft" && options?.allowAssetDraftTransitions === true
+      const decoded = operation === "systems.apply-edits" && options?.allowSystemDesignChanges === true
+        ? readHeadlessSystemDesignPlanRequest(input, host)
+        : operation === "assets.transition-draft" && options?.allowAssetDraftTransitions === true
         ? readHeadlessAssetDraftTransitionRequest(input, host)
         : operation === "assets.change-draft" && options?.allowAssetDraftChanges === true
         ? readHeadlessAssetDraftChangeRequest(input, host)
@@ -440,14 +454,17 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
       } else if (request.operation !== "systems.create" && request.operation !== "context.query" && request.operation !== "models.train") {
         // A saved revision cannot be reused after a previous change to that system.
         if (renamedSystems.has(request.input.systemId)) return invalid;
-        if (request.operation === "systems.rename") renamedSystems.add(request.input.systemId);
+        if (request.operation === "systems.rename" || request.operation === "systems.apply-edits") renamedSystems.add(request.input.systemId);
       }
       proposed.push(request);
     }
     const previewScope = { ...scope, approval: "required" as const };
-    if (hasAssetDraftTransition) return {ok: true, scope, requests: proposed,
-      preview: {version: ASSET_DRAFT_TRANSITION_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectTransitionOrExistingPlanStep)}};
-    const preTransition = proposed.filter((request): request is PreTransitionBuildPlanRequest => request.operation !== "assets.transition-draft");
+    if (proposed.some(request => request.operation === "systems.apply-edits")) return {ok: true, scope, requests: proposed,
+      preview: {version: SYSTEM_DESIGN_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectSystemDesignOrExistingPlanStep)}};
+    const preSystemDesign = proposed.filter((request): request is PreSystemDesignBuildPlanRequest => request.operation !== "systems.apply-edits");
+    if (hasAssetDraftTransition) return {ok: true, scope, requests: preSystemDesign,
+      preview: {version: ASSET_DRAFT_TRANSITION_PREVIEW_VERSION, ...previewScope, steps: preSystemDesign.map(projectTransitionOrExistingPlanStep)}};
+    const preTransition = preSystemDesign.filter((request): request is PreTransitionBuildPlanRequest => request.operation !== "assets.transition-draft");
     if (changedAssetDrafts.size) return {ok: true, scope, requests: proposed,
       preview: {version: ASSET_DRAFT_PREVIEW_VERSION, ...previewScope, steps: preTransition.map(projectDraftOrExistingPlanStep)}};
     const preDraft = preTransition.filter((request): request is PreDraftBuildPlanRequest => request.operation !== "assets.change-draft");

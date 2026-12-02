@@ -5633,3 +5633,37 @@ qualification. Actual complete System workflows remain separate roadmap work.
   `required`, and execution readiness stays `not-checked`. This private adapter
   exposes no approval or effect port. Public host/tool activation, original Save
   integration and two-host lifecycle qualification remain pending separate tasks.
+
+## Private approved System design Save boundary
+
+- **Unapproved or broader intent:** Version 19 binds exact saved base, desired
+  semantic edits, retry key, preview digest, finite requirements and removal
+  summary. Separate default-off new/stored/execution gates prevent older owners
+  or a caller's declaration from granting the effect. Same-System revision
+  guesses after another rename/design write are refused in compound plans.
+- **Stale or substituted preparation:** Recompute original metadata preparation
+  through the supplied transaction owner before new Save. Capture its Node-safe
+  detached reply immediately; compare original effect, required scopes and
+  summary. Freeze target/request data before policy waits and capture original
+  compiler method/receiver. Malformed, changed, private or active replies deny.
+- **Loss of authority or approval:** Strict currentness and policy results retire
+  the private step on denial. The original approval fence, exact actor/client/
+  organization/workspace, deadline and prior-step receipt checks remain. Repeat
+  exact captured owner/scope/request authorization after compiler/receipt awaits,
+  before the mutation selection returns. An outward denial after commit is not
+  sufficient protection. Denial, withdrawal after preparation, concurrent base
+  changes and corrupt quotas must
+  leave the saved source unchanged.
+- **Duplicate effects or broken historical replay:** Reuse the original atomic
+  System receipt and plan-scoped key. Exact completed replay checks current
+  authority but does not demand the historical base again. Unknown, expired or
+  corrupt receipts grant no replacement. No second writer or approval ledger.
+- **Misleading consent or stored JSON order:** Reuse the existing encoded review
+  envelope. Both approval codecs and shared popup/chat controls retain the exact
+  permissions, changes and total child/binding removals. Proposed values remain
+  inert text. No model call, build, runtime, transfer or publication is implied.
+
+This task qualifies private protocol/Save and focused shared interactions only.
+Public host/chat composition and actual full-System lifecycle journeys remain
+separate. Full aggregate controller and product qualification remain pending;
+retained earlier failed attempts are not overwritten or reclassified as passes.

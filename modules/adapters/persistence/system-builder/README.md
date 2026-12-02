@@ -2,7 +2,7 @@
 
 ## Stable Asset approval storage
 
-New reviews containing `assets.change-draft` use a private version-6 envelope.
+New reviews containing `assets.change-draft` or scoped `systems.apply-edits` use a private version-6 envelope.
 It stores the exact validated, normalized proposal as canonical JSON text within
 the existing 32 KiB request limit. PostgreSQL JSONB may reorder object members;
 keeping the proposal as text preserves its original public preview fingerprint.
@@ -375,3 +375,27 @@ owner. Every older wrapper strips it and refuses a transition-containing plan
 as a whole. Original order/revision/deadline and current actor/client/host/
 organization/workspace authorization govern fresh changes and replay. The
 public finite result has no executable or User Library authority.
+
+## Private approved System design Save
+
+The separate System design review options require an original owning-transaction
+validator for new proposals. Stored read/decide permission is independent and
+cannot propose or execute. Design reviews reuse the existing version-6 encoded
+proposal envelope so JSONB member order cannot change their version-19 public
+fingerprint. No new storage format or ledger is introduced.
+
+`prepareStructuredHeadlessPlanStepWithSystemDesigns` captures the original
+metadata compiler and receiver, freezes exact target/request data, and keeps
+strict denial-only lifetime and policy checks. Every older wrapper strips this
+owner and denies the entire design-containing plan. A new Save independently
+prepares through the supplied transaction owner and compares original source,
+desired changes, requirements and removal summary before using the original
+authoring/atomic receipt service. Detached compiler output is captured before
+later policy waits. Repeat exact owner/scope/request authorization after compiler
+settlement or receipt lookup, before selecting a mutation. A later response
+denial is not enough to prevent a saved write. Completed causal receipts replay
+under current authority without requiring their historical base again;
+expired/corrupt receipts do not
+authorize replacement. Existing approval fences, quota, ordering and rollback
+controls remain. Core and real SQLite tests are feature evidence; public host
+activation and actual whole-app lifecycle qualification remain separate.

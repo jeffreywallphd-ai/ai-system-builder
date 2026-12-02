@@ -207,6 +207,9 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const assetPlanChanges = view.preview.steps.some(step => step.operation === "assets.change-plan");
   const assetDraftTransitions = view.preview.steps.some(step => step.operation === "assets.transition-draft");
   const assetDraftChanges = view.preview.steps.some(step => step.operation === "assets.change-draft");
+  const systemDesignChanges = view.preview.steps.some(step => step.operation === "systems.apply-edits");
+  const systemModelRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("model:read"));
+  const systemArtifactRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("artifact:read"));
   const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
     : { kind: "approve", mode, step: state.approvedSteps + 1 } as const;
@@ -214,6 +217,14 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
       <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      {systemDesignChanges ? <>
+        <li>Read the selected saved system and asset definitions. Save only the exact design changes listed below.</li>
+        <li>Each listed batch is one saved revision. Check the saved source and your permissions again before saving. A repeated request returns its existing saved result.</li>
+        {systemModelRead ? <li>Read the selected Model records to check the design. No model is loaded, trained or run.</li> : null}
+        {systemArtifactRead ? <li>Read the saved Data and Context references needed to check the design. Do not return file contents or source text.</li> : null}
+        <li>Removing an asset also removes its child assets and connected bindings. The total removal counts are shown for each change.</li>
+        <li>Building, testing, running, publication, downloads and window control need separate permission.</li>
+      </> : null}
       {assetPlanChanges ? <>
         <li>Read the selected assets and saved composition plan in this workspace. Save only the listed plan changes.</li>
         <li>Recheck your permissions and the exact source before each new save. Repeating a saved change returns its existing result.</li>
@@ -418,6 +429,23 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
             {" "}Overlap: {step.input.settings.overlapCharacters} characters. Maximum chunks: {step.input.settings.maximumChunks}.</div>
           <div>{step.operation === "context.generate-rag" ? "Use local embeddings." : "No summarization or model calls."}
             {" "}Result review and a separate save request are required.</div>
+        </> : step.operation === "systems.apply-edits" ? <>
+          <strong>Save system design changes</strong>
+          <div>Saved system: {step.input.systemId}. Saved revision: {step.input.baseRevisionId}. Record version: {step.input.baseRecordRevision}.</div>
+          <div>{step.input.summary.editCount} edits. {step.input.summary.removedInstanceCount || step.input.summary.removedBindingCount
+            ? <>Remove {step.input.summary.removedInstanceCount} assets in total, including child assets, and {step.input.summary.removedBindingCount} connected bindings.</>
+            : <>No assets or bindings will be removed.</>}</div>
+          <div>Validation: {step.input.summary.validation === "valid" ? "Passed" : "Passed with warnings"}. Execution has not been checked.</div>
+          <ul aria-label="System design edits">{step.input.edits.map((edit, editIndex) => <li key={editIndex}>
+            {edit.kind === "add" ? <>Add asset {edit.instanceId}: {edit.definitionId}@{edit.version}.
+              Parent: {edit.parentInstanceId}. Section: {edit.slotId}. Position: {edit.order}.
+              <pre>{JSON.stringify(edit.configuration, null, 2)}</pre></>
+              : edit.kind === "configure" ? <>Update asset {edit.instanceId}. <pre>{JSON.stringify(edit.values, null, 2)}</pre></>
+              : edit.kind === "connect" ? <>Connect {edit.sourceInstanceId}/{edit.sourcePortId} to {edit.targetInstanceId}/{edit.targetPortId}.
+                Connection: {edit.bindingId}. Type: {edit.bindingKind}.</>
+              : edit.kind === "move" ? <>Move asset {edit.instanceId} into {edit.parentInstanceId}, section {edit.slotId}, position {edit.order}.</>
+              : <>Remove asset {edit.instanceId} and all its child assets.</>}
+          </li>)}</ul>
         </> : <>
           <strong>{step.operation === "systems.create" ? "Create " : step.operation === "systems.clone" ? "Copy as " : "Rename to "}
             {step.input.name}</strong>

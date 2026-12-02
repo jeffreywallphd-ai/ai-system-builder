@@ -1878,3 +1878,26 @@ unobserved proposed Model bindings fail closed. The proposal contains no stored
 settings or private diagnostics, has no effects and requires approval. Shared
 tool exposure and approved Save integration remain later tasks; Save must prepare
 again and compare the pinned source under the original transaction and retry owner.
+
+## Private approval and Save for semantic System changes
+
+The approved scoped-plan workflow adds a default-off System design capability.
+It uses the original semantic apply operation with a finite change summary and
+required scopes, validated again against original preparation. Preview version 19
+binds this metadata; all older preview/fingerprint encodings stay unchanged.
+The original authoring effect fingerprint excludes descriptive summary/scopes,
+while the immutable plan fingerprint binds them. The original plan-scoped key,
+approval revision and source comparison bind that effect to the exact approval.
+
+Reuse the existing version-6 encoded proposal representation, owned transaction,
+System authoring writer and receipt. New/stored review permissions and execution
+ownership are separately configured; older owners deny the whole new-effect
+plan. Capture the original compiler, own returned data before policy waits and
+compare source/edits/scopes/summary inside the supplied transaction before a new
+Save. Reauthorize the exact captured owner, scope and request after the compiler
+or receipt lookup settles; the original author's later outward denial cannot
+prevent an already committed write. An exact causal receipt can replay after
+its base advances, with current
+authorization and approval, without writing or reloading the historical base.
+The shared approval controls show exact changes and child-removal consequences;
+their compatibility support does not enable any public Root, endpoint or tool.

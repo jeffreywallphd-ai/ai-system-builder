@@ -352,3 +352,14 @@ required scope names are descriptive only: effects are `none`, approval is
 `required`, and execution readiness is `not-checked`. Original saved settings and
 private diagnostics are excluded. Shared read/build-plan parsers do not yet expose
 this private operation; approved saving and public activation are separate tasks.
+
+## Private approved System design plans
+
+`headless-system-design-plan.ts` extends the original semantic apply request with
+finite required scopes and the original change summary. Preview version 19 binds
+all desired edits, the saved base, retry key, preview digest and these descriptive
+requirements. Older previews and original authoring mutation fingerprints stay
+unchanged. Only the separate `allowSystemDesignChanges` capability decodes it.
+Both approval codecs retain the exact finite effect and permissions. Actual Save
+must independently reproduce the original preparation; declaration is no grant.
+Public Root/transport activation remains a separate task.

@@ -18,3 +18,11 @@ The Node/JSDOM interaction tests exercise both surfaces and decision modes,
 including exact policy display and original decision identity. They do not call
 models, providers or a physical worker. Host composition and actual runtime
 qualification remain separate.
+
+Private System design previews list the exact saved System/revision and all
+proposed add, update, connection, move and removal actions. Show total removed
+assets, children and connections, original validation status and the selected
+Model/Data/Context read permissions. One batch produces one saved revision.
+Both existing approval surfaces and modes use the same controls and decision
+identity. Render proposed values as inert text. The new view requires its
+separate decoder capability; no public Root is enabled by this renderer change.

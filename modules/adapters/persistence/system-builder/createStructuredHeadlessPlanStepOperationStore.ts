@@ -55,6 +55,9 @@ import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {createStructuredHeadlessAssetPlanChangeStore, inspectStructuredHeadlessAssetPlanChange,
   type OwnedAssetPlanChanges, type AssetPlanChangeEffect} from "./createStructuredHeadlessAssetPlanChangeStore";
 import type {HeadlessAssetPlanChangeRequest} from "../../../contracts/headless";
+import {readHeadlessSystemDesignPlanRequest, headlessOriginalSystemDesignRequest, readHeadlessSystemDesignPreparationRequest,
+  readHeadlessPreparedSystemDesignChange, type HeadlessSystemDesignPlanRequest, type HeadlessPreparedSystemDesignChange} from "../../../contracts/headless";
+import {copyHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod, freezeHeadlessAssetPlanningData} from "../../../application/use-cases/asset/headless-asset-planning-data";
 
 const denied = { kind: "denied" } as const;
 
@@ -64,6 +67,12 @@ type StepQuery = HeadlessPlanReviewQuery & {
   readonly approvalRevision: number;
   readonly step: number;
 };
+/** Original metadata preparation through the supplied platform transaction only.
+ * This owner has no mutation method; the original System author commits Save. */
+export interface OwnedSystemDesignChanges {
+  prepare(owner: StructuredDocumentStore, request: HeadlessSystemDesignPlanRequest, scope: HeadlessOperationScope,
+    isCurrent: () => boolean): Promise<HeadlessPreparedSystemDesignChange | undefined>;
+}
 type CompiledDataset = Extract<Awaited<ReturnType<PrepareHeadlessDatasetInputsUseCase["execute"]>>, {ok: true}>["prepared"];
 export type CompileApprovedDataset = (owner: StructuredDocumentStore, request: HeadlessLocalDatasetPlanRequest,
   scope: HeadlessOperationScope) => Promise<CompiledDataset | undefined>;
@@ -90,6 +99,7 @@ export type CompileApprovedTrainingMetadata = (owner: StructuredDocumentStore, r
 
 /** Legacy hosts remain explicitly unable to execute Model-containing plans. */
 export async function prepareStructuredHeadlessPlanStep(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[19] = undefined;
   input[18] = undefined;
   input[12] = false;
   input[13] = false;
@@ -104,6 +114,7 @@ export async function prepareStructuredHeadlessPlanStep(...input: Parameters<typ
 /** Internal opt-in owner; public hosts must not select it before their exact
  * Model admission/status/save composition is qualified. */
 export async function prepareStructuredHeadlessPlanStepWithModels(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[19] = undefined;
   input[18] = undefined;
   // Preserve the original download-only wrapper's omitted gate. A caller which
   // opts into reference saving must still be able to explicitly disable downloads.
@@ -119,6 +130,7 @@ export async function prepareStructuredHeadlessPlanStepWithModels(...input: Para
 /** Internal metadata protocol only. This advertises no route or runtime support.
  * Both older wrappers discard this compiler and refuse the whole training plan. */
 export async function prepareStructuredHeadlessPlanStepWithTraining(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[19] = undefined;
   input[18] = undefined;
   if (typeof input[14] !== "function" || types.isProxy(input[14])) return;
   input[15] = false;
@@ -130,6 +142,7 @@ export async function prepareStructuredHeadlessPlanStepWithTraining(...input: Pa
 
 /** Separate trusted Save opt-in. Original App publication remains a host duty. */
 export async function prepareStructuredHeadlessPlanStepWithTrainingSave(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[19] = undefined;
   input[18] = undefined;
   if (input[15] !== true || input[14] !== undefined && (typeof input[14] !== "function" || types.isProxy(input[14]))) return;
   input[16] = undefined;
@@ -140,6 +153,7 @@ export async function prepareStructuredHeadlessPlanStepWithTrainingSave(...input
 
 /** Private asset owner only. Existing public and Model wrappers stay disabled. */
 export async function prepareStructuredHeadlessPlanStepWithAssetPlans(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[19] = undefined;
   input[18] = undefined;
   if (!input[16] || types.isProxy(input[16])) return;
   input[17] = undefined;
@@ -149,6 +163,7 @@ export async function prepareStructuredHeadlessPlanStepWithAssetPlans(...input: 
 
 /** Separate original authoring capability; older wrappers refuse the whole draft plan. */
 export async function prepareStructuredHeadlessPlanStepWithAssetDrafts(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[19] = undefined;
   input[18] = undefined;
   if (!input[17] || types.isProxy(input[17])) return;
   return prepareStoredPlanStep(...input);
@@ -156,8 +171,36 @@ export async function prepareStructuredHeadlessPlanStepWithAssetDrafts(...input:
 
 /** Separate trusted original review/publication owner; every older wrapper strips it. */
 export async function prepareStructuredHeadlessPlanStepWithAssetDraftTransitions(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[19] = undefined;
   if (!input[18] || types.isProxy(input[18])) return;
   return prepareStoredPlanStep(...input);
+}
+
+/** Separate opt-in. Every older wrapper discards this owner and refuses the
+ * entire new-effect plan, including attempts to execute a different step. */
+export async function prepareStructuredHeadlessPlanStepWithSystemDesigns(...input: Parameters<typeof prepareStoredPlanStep>) {
+  try {
+    const owner = input[19], prepare = captureHeadlessAssetPlanningMethod<OwnedSystemDesignChanges["prepare"]>(owner, "prepare");
+    if (!prepare || types.isProxy(input[1]) || types.isProxy(input[2]) || typeof input[2] !== "function") return;
+    const query = readStrictPassiveRecord(input[1], ["target", "isCurrent", "approvalRevision", "step"]);
+    const gate = captureHeadlessAssetPlanningMethod<StepQuery["isCurrent"]>(input[1], "isCurrent");
+    if (!gate) return;
+    const target = copyHeadlessAssetPlanningData(query.target) as StepQuery["target"]; freezeHeadlessAssetPlanningData(target);
+    let live = true;
+    const current = () => {try {if (!live) return false; const result: unknown = gate();
+      if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+      return live = result === true;} catch {return live = false;}};
+    const authorize = input[2];
+    input[2] = async (...args) => {
+      try {if (!current()) return false;
+        if (await authorize(...args) !== true || !current()) return live = false;
+        return true;
+      } catch {return live = false;}
+    };
+    input[1] = {target, isCurrent: current, approvalRevision: query.approvalRevision as number, step: query.step as number};
+    input[19] = Object.freeze({prepare});
+    return prepareStoredPlanStep(...input);
+  } catch {return;}
 }
 
 /** Prepare the stored request, then independently enforce the same exact plan inside the mutation transaction. */
@@ -178,9 +221,12 @@ async function prepareStoredPlanStep(
   assetChanges?: OwnedAssetPlanChanges,
   assetDraftChanges?: OwnedAssetDraftChanges,
   assetDraftTransitions?: OwnedAssetDraftTransitions,
+  systemDesigns?: OwnedSystemDesignChanges,
 ) {
   const { approvalRevision, step, isCurrent } = query;
   const target: HeadlessPlanReviewTarget = { ...query.target, scope: { ...query.target.scope } };
+  const compileSystemDesign = captureHeadlessAssetPlanningMethod<OwnedSystemDesignChanges["prepare"]>(systemDesigns, "prepare");
+  if (compileSystemDesign) freezeHeadlessAssetPlanningData(target);
   const ownedTransaction = documents.runInOwnedTransaction?.bind(documents);
   const stableReads = documents.publishWithStableReads?.bind(documents);
   if (!ownedTransaction || documents.organizationId !== undefined || !isCurrent() ||
@@ -197,6 +243,7 @@ async function prepareStoredPlanStep(
     const partition = owner.forOrganization(target.scope.organizationId);
     const approved = await readStructuredApprovedPlan(partition, target, approvalRevision, step);
     if (!approved || !isCurrent() || !timestampBefore(approved.expiresAt)) return;
+    if (!compileSystemDesign && approved.requests.some(candidate => candidate.operation === "systems.apply-edits")) return;
     // Asset writes require their separately qualified private owner. Legacy
     // preparation must never treat a new asset intent as a System operation.
     if (!assetDraftTransitions && approved.requests.some(candidate => candidate.operation === "assets.transition-draft")) return;
@@ -206,7 +253,12 @@ async function prepareStoredPlanStep(
     if (!compileTraining && approved.requests.some(candidate => candidate.operation === "models.train")) return;
     if (allowModelDownload !== true && approved.requests.some(candidate => candidate.operation === "models.download")) return;
     if ((allowModelReferenceSave !== true || !contextResultRootDirectory) && approved.requests.some(candidate => candidate.operation === "models.save-download")) return;
-    const request = approved.requests[step - 1];
+    let request = approved.requests[step - 1];
+    if (request?.operation === "systems.apply-edits") {
+      const captured = readHeadlessSystemDesignPlanRequest(copyHeadlessAssetPlanningData(request), target.hostIncarnationId);
+      if (!captured.ok) return;
+      request = captured.request; freezeHeadlessAssetPlanningData(request);
+    }
     if (!request || (!allowLocalFileSave && approved.requests.some(candidate => candidate.operation === "data.save-local-source")) ||
         (!publishProvider && approved.requests.some(candidate => candidate.operation === "data.save-provider-source")) ||
         (!compileDataset && approved.requests.some(candidate => candidate.operation === "data.prepare-local-dataset")) ||
@@ -216,7 +268,7 @@ async function prepareStoredPlanStep(
         (!compileQuery && approved.requests.some(candidate => candidate.operation === "context.query")) ||
         ((request.operation === "data.save-local-source" || request.operation === "data.save-provider-source" ||
           request.operation === "data.prepare-local-dataset" || request.operation === "data.save-prepared-dataset" ||
-          request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-plan" || request.operation === "assets.change-draft" || request.operation === "assets.transition-draft") &&
+          request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-plan" || request.operation === "assets.change-draft" || request.operation === "assets.transition-draft" || request.operation === "systems.apply-edits") &&
           !await authorize(owner, target.scope, request))) return;
     for (let index = 0; index < step - 1; index++) {
       const previous = approved.requests[index];
@@ -253,6 +305,30 @@ async function prepareStoredPlanStep(
           stepKey(target, previous, index + 1), sum(serializeHeadlessMutationInput(previous)));
       if (!received) return;
       if (!isCurrent() || !timestampBefore(approved.expiresAt)) return;
+    }
+    if (request.operation === "systems.apply-edits") {
+      if (!compileSystemDesign) return;
+      const original = headlessOriginalSystemDesignRequest(request);
+      const received = await hasStructuredHeadlessOperationReceipt(partition, target.scope, request.operation,
+        stepKey(target, request, step), sum(serializeHeadlessMutationInput(original)));
+      if (!isCurrent() || !timestampBefore(approved.expiresAt)) return;
+      // Successful Save advances the source. Its exact causal receipt replays
+      // under current permission without requiring the old base to exist again.
+      if (!received) {
+        const {previewDigest: _digest, ...input} = original.input;
+        const expected = readHeadlessSystemDesignPreparationRequest({version: original.version, operation: "systems.prepare-design-change", input}, target.hostIncarnationId);
+        if (!expected.ok) return;
+        const raw = await compileSystemDesign(owner, request, target.scope, isCurrent);
+        if (!isCurrent()) return;
+        // Capture before any later policy wait can substitute the original result.
+        const prepared = readHeadlessPreparedSystemDesignChange(copyHeadlessAssetPlanningData(raw), expected.request);
+        if (serializeHeadlessMutationInput(prepared.proposal.request) !== serializeHeadlessMutationInput(original) ||
+            !isDeepStrictEqual(prepared.requiredScopes, request.input.requiredScopes) || !isDeepStrictEqual(prepared.summary, request.input.summary) ||
+            !isCurrent() || !timestampBefore(approved.expiresAt)) return;
+      }
+      // Compilation and receipt lookup both await original owners. Permission
+      // loss there must deny before the mutation, not only its later response.
+      if (!await authorize(owner, target.scope, request) || !isCurrent() || !timestampBefore(approved.expiresAt)) return;
     }
     const contextModel = approved.contextModels.find(binding => binding.step === step)?.model;
     if (request.operation === "context.generate-rag" && !contextModel) return;
@@ -1049,7 +1125,7 @@ async function prepareStoredPlanStep(
   };
   return {
     kind: "system" as const,
-    request: structuredClone(request), isCurrent: current, operations, expiresAt: prepared.expiresAt,
+    request: structuredClone(request.operation === "systems.apply-edits" ? headlessOriginalSystemDesignRequest(request) : request), isCurrent: current, operations, expiresAt: prepared.expiresAt,
     publishIfCurrent: (publish: () => boolean) => publishIfCurrent(publish),
   };
 }
