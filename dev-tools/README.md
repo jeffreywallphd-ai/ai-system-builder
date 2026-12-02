@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Approved typed Form checks
+
+The closed `headless-form-design-*` cohort covers original contract/application
+and native Form regressions, approved saves on both metadata hosts/stores,
+approval UI, official SDK discovery, strict relevant types and server/thin-client
+builds. The exact owned inventory plus its controller permits focused controller
+tests. Missing/nonregular support, unknown broader work and explicit generic
+requests retain original fallback. These checks grant no installed-host, model,
+submission-runtime, parent or global-controller pass.
+
 ## Shared Form configuration checks
 
 `form-action-configuration-unit` checks the shared choice/mapping policy and its

@@ -441,6 +441,15 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
               Parent: {edit.parentInstanceId}. Section: {edit.slotId}. Position: {edit.order}.
               <pre>{JSON.stringify(edit.configuration, null, 2)}</pre></>
               : edit.kind === "configure" ? <>Update asset {edit.instanceId}. <pre>{JSON.stringify(edit.values, null, 2)}</pre></>
+              : edit.kind === "add-supporting-asset" ? <>Add supporting data or action asset {edit.instanceId}: {edit.definitionId}@{edit.version}.
+                This asset has no canvas position. <pre>{JSON.stringify(edit.configuration, null, 2)}</pre></>
+              : edit.kind === "connect-form-route" ? <>Set route from form page {edit.fromPageId} to {edit.destinationId}.
+                Connection: {edit.bindingId}. Rule position: {edit.priority}.
+                {edit.when ? <pre>{JSON.stringify(edit.when, null, 2)}</pre> : <> Use as the default route.</>}</>
+              : edit.kind === "connect-form-action" ? <>Send mapped answers from form {edit.formInstanceId} to Create Record action {edit.operationInstanceId}.
+                Connection: {edit.bindingId}. <ul>{edit.mappings.map(mapping => <li key={mapping.fieldId}>
+                  Answer {mapping.fieldId} → record field {mapping.recordField}.</li>)}</ul>
+                Save these settings only. Record creation requires the original released-system runtime.</>
               : edit.kind === "select-model" ? <>Use saved model {edit.modelRecordId} for conversation {edit.instanceId}.</>
               : edit.kind === "connect-conversation" ? <>Connect conversation {edit.composerInstanceId} to saved history {edit.historyInstanceId}.
                 Connection: {edit.bindingId}. Use saved messages only.</>

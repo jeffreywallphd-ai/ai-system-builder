@@ -8,6 +8,7 @@ import {
 import { copyBoundedPassiveData, hasKnownPassiveCredential, readStrictPassiveRecord } from "../shared";
 import {
   isSystemBuilderSystemId, normalizeSystemBuilderRevisionId,
+  type SystemFormRouteCondition, type SystemFormActionMapping,
   type SystemBuilderRevisionId, type SystemBuilderSystemId,
 } from "../system-builder";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
@@ -31,6 +32,12 @@ export type HeadlessSemanticEdit =
       readonly targetInstanceId: string; readonly targetPortId: string }
   | { readonly kind: "connect-conversation"; readonly bindingId: string;
       readonly composerInstanceId: string; readonly historyInstanceId: string }
+  | { readonly kind: "add-supporting-asset"; readonly instanceId: string; readonly definitionId: string;
+      readonly version: string; readonly configuration: AssetConfigurationValues }
+  | { readonly kind: "connect-form-route"; readonly bindingId: string; readonly fromPageId: string;
+      readonly destinationId: string; readonly when: SystemFormRouteCondition | null; readonly priority: number }
+  | { readonly kind: "connect-form-action"; readonly bindingId: string; readonly formInstanceId: string;
+      readonly operationInstanceId: string; readonly mappings: readonly SystemFormActionMapping[] }
   | ({ readonly kind: "move"; readonly instanceId: string } & HeadlessAssetPlacementTarget)
   | { readonly kind: "remove"; readonly instanceId: string };
 
@@ -116,6 +123,40 @@ function readEdit(value: unknown): HeadlessSemanticEdit {
       const values = configuration(input.values);
       if (!Object.keys(values).length) return invalid();
       return { kind: "configure", instanceId: identifier(input.instanceId), values };
+    }
+    case "add-supporting-asset": {
+      const input = readStrictPassiveRecord(value, ["kind", "instanceId", "definitionId", "version", "configuration"]);
+      return {kind: "add-supporting-asset", instanceId: identifier(input.instanceId), definitionId: identifier(input.definitionId),
+        version: exactVersion(input.version), configuration: configuration(input.configuration)};
+    }
+    case "connect-form-route": {
+      const input = readStrictPassiveRecord(value, ["kind", "bindingId", "fromPageId", "destinationId", "when", "priority"]);
+      if (typeof input.priority !== "number" || !Number.isInteger(input.priority) || input.priority < 0 || input.priority > 7 ||
+          (input.when === null && input.priority !== 0)) return invalid();
+      let when: SystemFormRouteCondition | null = null;
+      if (input.when !== null) {
+        const condition = readStrictPassiveRecord(input.when, ["fieldId", "operator", "value"]);
+        const operator = condition.operator, value = condition.value;
+        if (operator !== "equals" && operator !== "not-equals" && operator !== "less-than" && operator !== "greater-than") return invalid();
+        if (!(typeof value === "boolean" || typeof value === "number" && Number.isFinite(value) ||
+            typeof value === "string" && value.length > 0 && value.length <= 200 && !hasKnownPassiveCredential(value))) return invalid();
+        when = {fieldId: identifier(condition.fieldId), operator, value};
+      }
+      return {kind: "connect-form-route", bindingId: identifier(input.bindingId), fromPageId: identifier(input.fromPageId),
+        destinationId: identifier(input.destinationId), when, priority: input.priority};
+    }
+    case "connect-form-action": {
+      const input = readStrictPassiveRecord(value, ["kind", "bindingId", "formInstanceId", "operationInstanceId", "mappings"]);
+      if (!Array.isArray(input.mappings) || input.mappings.length < 1 || input.mappings.length > 32) return invalid();
+      const fields = new Set<string>(), targets = new Set<string>();
+      const mappings = input.mappings.map(raw => {
+        const row = readStrictPassiveRecord(raw, ["fieldId", "recordField"]), fieldId = identifier(row.fieldId), recordField = identifier(row.recordField);
+        if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(recordField) || Object.prototype.hasOwnProperty.call(Object.prototype, recordField) ||
+            fields.has(fieldId) || targets.has(recordField)) return invalid();
+        fields.add(fieldId); targets.add(recordField); return {fieldId, recordField};
+      });
+      return {kind: "connect-form-action", bindingId: identifier(input.bindingId), formInstanceId: identifier(input.formInstanceId),
+        operationInstanceId: identifier(input.operationInstanceId), mappings};
     }
     case "select-model": {
       const input = readStrictPassiveRecord(value, ["kind", "instanceId", "modelRecordId"]);

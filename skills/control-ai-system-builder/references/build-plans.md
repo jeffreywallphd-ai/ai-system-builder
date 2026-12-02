@@ -1,5 +1,32 @@
 # Build from a written request
 
+## Design a form with pages and record mappings
+
+Use the approved System design workflow. Add the original Form, page groups and
+fields with required placements. Each page group belongs to its Form; each field
+belongs to its page. Use closed commands for a page rule or submission mapping:
+
+```json
+[
+  {"kind":"connect-form-route","bindingId":"form.small-order","fromPageId":"form.intro","destinationId":"form.main","when":{"fieldId":"form.quantity","operator":"less-than","value":2},"priority":1},
+  {"kind":"connect-form-action","bindingId":"form.save-record","formInstanceId":"form.main","operationInstanceId":"record.create","mappings":[{"fieldId":"form.quantity","recordField":"quantity"}]}
+]
+```
+
+All IDs must exist or be added earlier in the same batch. A route may finish its
+containing Form or reach another page in that Form. Use `when: null` with
+`priority: 0` for a default route. Routes cannot form cycles or leave pages
+unreachable. An action requires one configured original Create Record asset and
+compatible, unambiguous record fields. Never invent metadata or port bindings.
+
+Use `add-supporting-asset` only for an exact Foundation 3.0.0 entity, field,
+scalar, validation, Create Record, authorization or audit definition. Give its
+instance ID and bounded configuration, with no placement. Read the actual
+definition and preserve workspace permissions. Visual assets still need their
+original parent/slot/order. Request approval for the exact prepared proposal.
+Saving settings does not submit answers, create records, build, publish or run
+the system. Legacy direct-authoring tools do not support these commands.
+
 ## Include a requested model download
 
 Read [the Model guide](models.md) before adding `models.download` or

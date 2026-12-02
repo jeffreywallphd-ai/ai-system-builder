@@ -5,11 +5,13 @@ import {
 } from "../../../contracts/asset";
 import type { HeadlessSemanticEdit } from "../../../contracts/headless";
 import { createSystemBuilderConversationInteractionMetadata, readSystemBuilderConversationInteraction,
+  createSystemFormRouteBinding, createSystemFormActionBinding,
   createSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID,
   minimumSystemBuilderSlotItems, type SystemBuilderRevision } from "../../../contracts/system-builder";
 import {
   MAX_SYSTEM_BUILDER_BINDINGS, MAX_SYSTEM_BUILDER_INSTANCES, MAX_SYSTEM_BUILDER_PLACEMENT_REFERENCES,
 } from "../../services/system-builder/validate-system-builder-revision.service";
+import {isHeadlessFormSupportingDefinition, isHeadlessFormDesignValid} from "../../services/system-builder/headless-form-design-validation.service";
 
 type DefinitionResolver = (reference: AssetReference) => Promise<AssetDefinition | undefined>;
 const provenance = { sourceKind: "ai-generated" } as const;
@@ -24,6 +26,7 @@ export async function prepareHeadlessEditDraft(
   revision: SystemBuilderRevision,
   edits: readonly HeadlessSemanticEdit[],
   resolve: DefinitionResolver,
+  allowFormDesignChanges = false,
 ) {
   if (revision.instances.length > MAX_SYSTEM_BUILDER_INSTANCES ||
       revision.bindings.length > MAX_SYSTEM_BUILDER_BINDINGS ||
@@ -105,17 +108,34 @@ export async function prepareHeadlessEditDraft(
 
   for (const edit of edits) {
     switch (edit.kind) {
-      case "add": {
+      case "add":
+      case "add-supporting-asset": {
         if (instances.has(edit.instanceId) || removedIds.has(edit.instanceId)) throw rejected();
         const definitionRef = { kind: "asset-definition-version", id: normalizeAssetId(edit.definitionId), version: edit.version } as const;
         const definition = await definitionFor(definitionRef);
+        if (edit.kind === "add-supporting-asset" && (!allowFormDesignChanges || edit.version !== "3.0.0" ||
+            !isHeadlessFormSupportingDefinition(edit.definitionId) || !["schema", "tool", "policy"].includes(definition.assetType))) throw rejected();
         validateConfigurableFields(definition, edit.configuration);
         instances.set(edit.instanceId, {
           instanceId: normalizeAssetId(edit.instanceId), definitionRef, displayName: definition.displayName,
           lifecycleStatus: "draft", provenance, selectedConfiguration: edit.configuration,
           parentCompositionRef: { kind: "asset-composition", id: normalizeAssetId(revision.composition.compositionId) },
         });
-        await place(edit.instanceId, edit.parentInstanceId, edit.slotId, edit.order);
+        if (edit.kind === "add") await place(edit.instanceId, edit.parentInstanceId, edit.slotId, edit.order);
+        break;
+      }
+      case "connect-form-route":
+      case "connect-form-action": {
+        if (!allowFormDesignChanges || bindings.length >= MAX_SYSTEM_BUILDER_BINDINGS ||
+            bindings.some(binding => binding.bindingId === edit.bindingId)) throw rejected();
+        const source = edit.kind === "connect-form-route" ? edit.fromPageId : edit.formInstanceId,
+          target = edit.kind === "connect-form-route" ? edit.destinationId : edit.operationInstanceId;
+        await definitionFor(requireInstance(source).definitionRef);
+        await definitionFor(requireInstance(target).definitionRef);
+        const binding = edit.kind === "connect-form-route"
+          ? createSystemFormRouteBinding(edit.bindingId, {fromStepId: edit.fromPageId, destinationId: edit.destinationId, when: edit.when, priority: edit.priority})
+          : createSystemFormActionBinding(edit.bindingId, {formId: edit.formInstanceId, operationId: edit.operationInstanceId, mappings: edit.mappings});
+        bindings.push({...binding, provenance});
         break;
       }
       case "configure": {
@@ -198,6 +218,7 @@ export async function prepareHeadlessEditDraft(
     }
   }
   const resultInstances = [...instances.values()];
+  if (allowFormDesignChanges && !isHeadlessFormDesignValid({instances: resultInstances, placements, bindings})) throw rejected();
   return {
     instances: resultInstances, placements, bindings,
     structure: revision.structure,

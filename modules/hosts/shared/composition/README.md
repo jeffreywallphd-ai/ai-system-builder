@@ -1,5 +1,12 @@
 # Shared host composition
 
+## Approved Form design composition
+
+Only the observed-resource System design composition enables typed Form edits.
+Legacy semantic and authoring owners capture a separate strict-true/default-off
+Form capability. Exact definition reads retain workspace policy before original
+preview and Save. Model, runtime, build and publication remain separate actions.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 These helpers assemble existing application ports and adapters for the hosts.

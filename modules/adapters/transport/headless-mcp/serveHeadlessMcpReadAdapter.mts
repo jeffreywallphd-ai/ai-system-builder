@@ -157,6 +157,12 @@ function createSystemSemanticEditSchemas() {
   const designEdits = z.array(z.discriminatedUnion("kind", [...legacyEditKinds,
     z.strictObject({kind: z.literal("select-model"), instanceId: id, modelRecordId: id}),
     z.strictObject({kind: z.literal("connect-conversation"), bindingId: id, composerInstanceId: id, historyInstanceId: id}),
+    z.strictObject({kind: z.literal("add-supporting-asset"), instanceId: id, definitionId: id, version: z.string().min(1).max(128), configuration}),
+    z.strictObject({kind: z.literal("connect-form-route"), bindingId: id, fromPageId: id, destinationId: id,
+      when: z.strictObject({fieldId: id, operator: z.enum(["equals", "not-equals", "less-than", "greater-than"]),
+        value: z.union([z.string().min(1).max(200), z.number(), z.boolean()])}).nullable(), priority: z.number().int().min(0).max(7)}),
+    z.strictObject({kind: z.literal("connect-form-action"), bindingId: id, formInstanceId: id, operationInstanceId: id,
+      mappings: z.array(z.strictObject({fieldId: id, recordField: z.string().min(1).max(64)})).min(1).max(32)}),
   ])).min(1).max(headless.HEADLESS_MAX_SEMANTIC_EDITS);
   return {legacyEdits, designEdits};
 }

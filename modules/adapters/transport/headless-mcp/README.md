@@ -1,5 +1,16 @@
 # Headless tools over MCP
 
+## Approved Form design commands
+
+Approved design preparation and plan tools accept `add-supporting-asset`,
+`connect-form-route` and `connect-form-action`. Routes use `fromPageId`, an exact
+destination, a bounded field comparison or a default route. Actions list the
+exact Form, Create Record asset and answer-to-record-field mappings. The host
+reuses native Form validation and rejects invalid final mappings. These commands
+save draft settings only; they create no records or runtime permission. Legacy
+direct tools keep their original five edit kinds. The SDK-generated reference
+changes only three existing schemas; tool and transport bounds stay unchanged.
+
 ## Show an exact saved Asset view
 
 `aisb_present_in_window` accepts `intent.action: show-asset` through the existing

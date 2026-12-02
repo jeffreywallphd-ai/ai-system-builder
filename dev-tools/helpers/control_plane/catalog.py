@@ -3937,6 +3937,92 @@ BACKGROUND_PROCESS_VISIBILITY_SCOPE = (
     'docs/standards/security-by-design-standards.md',
 )
 
+HEADLESS_FORM_DESIGN_CODE = ('modules/contracts/headless/headless-semantic-batch.ts',
+ 'modules/contracts/headless/headless-system-design-preparation.ts',
+ 'modules/application/use-cases/system-builder/headless-semantic-edit-draft.ts',
+ 'modules/application/use-cases/system-builder/headless-semantic-edit.use-case.ts',
+ 'modules/application/use-cases/system-builder/headless-system-authoring.use-case.ts',
+ 'modules/application/use-cases/system-builder/headless-system-design-preparation.use-case.ts',
+ 'modules/application/services/system-builder/headless-form-design-validation.service.ts',
+ 'modules/hosts/shared/composition/headlessSystemDesignChanges.ts',
+ 'modules/hosts/shared/composition/tests/headless-form-design.fixture.ts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx')
+HEADLESS_FORM_DESIGN_NEW_TESTS = ('modules/contracts/headless/tests/headless-form-design.unit.test.ts',
+ 'modules/application/services/system-builder/tests/headless-form-design-validation.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-form-design-public.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-form-design.unit.test.ts',
+ 'modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx')
+HEADLESS_FORM_DESIGN_TESTS = ('modules/contracts/headless/tests/headless-form-design.unit.test.ts',
+ 'modules/application/services/system-builder/tests/headless-form-design-validation.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-form-design-public.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-form-design.unit.test.ts',
+ 'modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx',
+ 'modules/contracts/headless/tests/headless-semantic-batch.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-semantic-edit.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-conversation-design-public.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-design-public-save.unit.test.ts',
+ 'modules/ui/shared/headless/tests/HeadlessSystemDesignApproval.interaction.ui.test.tsx',
+ 'modules/application/services/system-builder/tests/system-form-rules.service.unit.test.ts',
+ 'modules/application/services/system-builder/tests/system-form-action.service.unit.test.ts',
+ 'modules/application/services/system-builder/tests/system-form-action-configuration.service.unit.test.ts')
+HEADLESS_FORM_DESIGN_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_form_design.py'
+HEADLESS_FORM_DESIGN_SCOPE = ('modules/contracts/headless/headless-semantic-batch.ts',
+ 'modules/contracts/headless/headless-system-design-preparation.ts',
+ 'modules/contracts/headless/tests/headless-form-design.unit.test.ts',
+ 'modules/application/use-cases/system-builder/headless-semantic-edit-draft.ts',
+ 'modules/application/use-cases/system-builder/headless-semantic-edit.use-case.ts',
+ 'modules/application/use-cases/system-builder/headless-system-authoring.use-case.ts',
+ 'modules/application/use-cases/system-builder/headless-system-design-preparation.use-case.ts',
+ 'modules/application/services/system-builder/headless-form-design-validation.service.ts',
+ 'modules/application/services/system-builder/tests/headless-form-design-validation.service.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemDesignChanges.ts',
+ 'modules/hosts/shared/composition/tests/headless-form-design.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-form-design-public.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-form-design.unit.test.ts',
+ 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+ 'modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx',
+ 'modules/application/services/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'docs/architecture/system-builder.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/diagnostics/headless-client-skill.md',
+ 'skills/control-ai-system-builder/references/mcp-tools.json',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_form_design.py',
+ 'dev-tools/README.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'skills/control-ai-system-builder/references/build-plans.md')
+HEADLESS_FORM_DESIGN_REQUIRED = ('modules/contracts/headless/headless-semantic-batch.ts',
+ 'modules/contracts/headless/headless-system-design-preparation.ts',
+ 'modules/application/use-cases/system-builder/headless-semantic-edit-draft.ts',
+ 'modules/application/use-cases/system-builder/headless-semantic-edit.use-case.ts',
+ 'modules/application/use-cases/system-builder/headless-system-authoring.use-case.ts',
+ 'modules/application/use-cases/system-builder/headless-system-design-preparation.use-case.ts',
+ 'modules/application/services/system-builder/headless-form-design-validation.service.ts',
+ 'modules/hosts/shared/composition/headlessSystemDesignChanges.ts',
+ 'modules/hosts/shared/composition/tests/headless-form-design.fixture.ts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx',
+ 'modules/contracts/headless/tests/headless-form-design.unit.test.ts',
+ 'modules/application/services/system-builder/tests/headless-form-design-validation.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-form-design-public.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-form-design.unit.test.ts',
+ 'modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx',
+ 'modules/contracts/headless/tests/headless-semantic-batch.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-semantic-edit.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-conversation-design-public.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-design-public-save.unit.test.ts',
+ 'modules/ui/shared/headless/tests/HeadlessSystemDesignApproval.interaction.ui.test.tsx',
+ 'modules/application/services/system-builder/tests/system-form-rules.service.unit.test.ts',
+ 'modules/application/services/system-builder/tests/system-form-action.service.unit.test.ts',
+ 'modules/application/services/system-builder/tests/system-form-action-configuration.service.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_form_design.py')
+
 FORM_ACTION_CONFIGURATION_CODE = (
     "modules/application/services/system-builder/system-form-action-configuration.service.ts",
     "modules/ui/shared/system-builder/SystemFormActionEditor.tsx",
@@ -5362,6 +5448,38 @@ PUBLISHED_FORM_CHECKS = {
     "headless-system-lifecycle-public-server-build": {
         "companion_to": "headless-system-lifecycle-public-unit", "sources": SYSTEM_LIFECYCLE_PUBLIC_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-form-design-unit": {
+        "automatic_sources": HEADLESS_FORM_DESIGN_CODE + HEADLESS_FORM_DESIGN_NEW_TESTS + (HEADLESS_FORM_DESIGN_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_FORM_DESIGN_CODE + HEADLESS_FORM_DESIGN_NEW_TESTS,
+        "automatic_required_files": (HEADLESS_FORM_DESIGN_CONTROLLER,) + HEADLESS_FORM_DESIGN_CODE + HEADLESS_FORM_DESIGN_NEW_TESTS[:4],
+        "sources": HEADLESS_FORM_DESIGN_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_FORM_DESIGN_TESTS, "timeout": 300,
+    },
+    "headless-form-design-types": {
+        "companion_to": "headless-form-design-unit", "sources": HEADLESS_FORM_DESIGN_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + tuple(n for n in HEADLESS_FORM_DESIGN_CODE if n.endswith((".ts", ".tsx"))) + HEADLESS_FORM_DESIGN_NEW_TESTS,
+        "timeout": 180,
+    },
+    "headless-form-design-mcp-types": {
+        "companion_to": "headless-form-design-unit", "sources": HEADLESS_FORM_DESIGN_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "nodenext", "--moduleResolution", "nodenext", "--esModuleInterop", "--lib", "ES2022,DOM")
+            + tuple(n for n in HEADLESS_FORM_DESIGN_CODE if n.endswith(".mts")), "timeout": 180,
+    },
+    "headless-form-design-server-build": {
+        "companion_to": "headless-form-design-unit", "sources": HEADLESS_FORM_DESIGN_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-form-design-thin-types": {
+        "companion_to": "headless-form-design-unit", "sources": HEADLESS_FORM_DESIGN_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
+    "headless-form-design-thin-build": {
+        "companion_to": "headless-form-design-unit", "sources": HEADLESS_FORM_DESIGN_SCOPE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
     },
     "headless-conversation-design-unit": {
         "automatic_sources": CONVERSATION_DESIGN_CODE + CONVERSATION_DESIGN_NEW_TESTS + (CONVERSATION_DESIGN_CONTROLLER,),
@@ -10018,6 +10136,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *CONVERSATION_DESIGN_CONTROLLERS]
+    if (paths and set(paths) <= set(HEADLESS_FORM_DESIGN_SCOPE)
+            and HEADLESS_FORM_DESIGN_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-form-design-unit" in selected_ids
+            and _DeferredSupport(root, HEADLESS_FORM_DESIGN_REQUIRED)):
+        form_design_checks = set(explicit_required) | {
+            "headless-form-design-unit", "headless-form-design-types", "headless-form-design-mcp-types",
+            "headless-form-design-server-build", "headless-form-design-thin-types", "headless-form-design-thin-build",
+            "documentation", "agent-support", "architecture", "control-plane",
+        }
+        selected = [check for check in selected if check["id"] in form_design_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in form_design_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_headless_form_design"]
     if (paths and set(paths) <= set(FORM_ACTION_CONFIGURATION_SCOPE)
             and FORM_ACTION_CONFIGURATION_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

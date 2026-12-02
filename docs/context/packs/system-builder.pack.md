@@ -1,9 +1,8 @@
 # Context Pack: System Builder
 
-- Pack name: `system-builder`
-
 ## Purpose
 
+- Headless Form design reuses original routes, actions and final native mapping rules through observed resources; draft Save grants no runtime or record-write authority. See the System Builder architecture and Headless threat model.
 - Keep composed-system work aligned to the Asset Kernel and the Systems product area.
 - Prevent builder-application status from being modeled as user system state.
 

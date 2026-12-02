@@ -70,7 +70,7 @@ export function composeHeadlessSystemDesignAuthoring(options: MetadataOptions & 
     const definition = detail?.definition;
     return definition?.definitionId === reference.id && definition.version === reference.version ? definition : undefined;
   };
-  return new HeadlessSystemAuthoringUseCase({organizationId, allowConversationDesignChanges: true,
+  return new HeadlessSystemAuthoringUseCase({organizationId, allowConversationDesignChanges: true, allowFormDesignChanges: true,
     repository: createStructuredSystemBuilderRepository(partition), operations,
     access: {async authorize(...args) {
       if (documents.organizationId !== organizationId || partition.organizationId !== organizationId) throw new Error("System design organization changed.");

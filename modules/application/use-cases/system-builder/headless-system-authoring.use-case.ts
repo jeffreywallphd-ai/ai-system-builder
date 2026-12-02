@@ -11,7 +11,8 @@ import type {
   HeadlessMutationReference, HeadlessOperationScope, HeadlessOperationStorePort, SystemBuilderRepositoryPort,
 } from "../../ports/system-builder";
 import type { SystemBuilderReferenceTemplateRegistry, ValidateSystemBuilderRevisionService } from "../../services/system-builder";
-import { HeadlessSemanticEditUseCase, captureHeadlessConversationDesignSupport, hasHeadlessConversationDesignEdits } from "./headless-semantic-edit.use-case";
+import { HeadlessSemanticEditUseCase, captureHeadlessConversationDesignSupport, hasHeadlessConversationDesignEdits,
+  captureHeadlessFormDesignSupport, hasHeadlessFormDesignEdits } from "./headless-semantic-edit.use-case";
 import {
   CloneSystemBuilderSystemUseCase, CreateSystemBuilderFromTemplateUseCase,
   RenameSystemBuilderSystemUseCase, SaveSystemBuilderRevisionUseCase,
@@ -40,6 +41,7 @@ const unavailable = () => systemBuilderFailure("headless.unavailable", "The requ
 
 export class HeadlessSystemAuthoringUseCase {
   private readonly allowConversationDesignChanges: boolean;
+  private readonly allowFormDesignChanges: boolean;
   public constructor(private readonly dependencies: {
     readonly organizationId: HeadlessOperationScope["organizationId"];
     readonly repository: SystemBuilderRepositoryPort;
@@ -53,7 +55,11 @@ export class HeadlessSystemAuthoringUseCase {
     readonly now?: () => string;
     /** Only the original observed-resource design composition enables this. */
     readonly allowConversationDesignChanges?: true;
-  }) {this.allowConversationDesignChanges = captureHeadlessConversationDesignSupport(dependencies);}
+    readonly allowFormDesignChanges?: true;
+  }) {
+    this.allowConversationDesignChanges = captureHeadlessConversationDesignSupport(dependencies);
+    this.allowFormDesignChanges = captureHeadlessFormDesignSupport(dependencies);
+  }
 
   public async execute(raw: unknown, host: HeadlessHostIncarnationId, grant: HeadlessAuthoringGrant): Promise<HeadlessAuthoringResult> {
     const semantic = parseHeadlessSemanticBatchRequest(raw, host);
@@ -66,6 +72,8 @@ export class HeadlessSystemAuthoringUseCase {
     }
     if ((request.operation === "systems.preview-edits" || request.operation === "systems.apply-edits") &&
         hasHeadlessConversationDesignEdits(request.input.edits) && !this.allowConversationDesignChanges) return forbidden();
+    if ((request.operation === "systems.preview-edits" || request.operation === "systems.apply-edits") &&
+        hasHeadlessFormDesignEdits(request.input.edits) && !this.allowFormDesignChanges) return forbidden();
     const { organizationId, principalId, registeredClientId, canUse, isCurrent: currentGrant } = grant;
     const { operation, input } = request;
     const { workspaceId } = input;
@@ -90,6 +98,7 @@ export class HeadlessSystemAuthoringUseCase {
         systems: repository, access: this.dependencies.access, resolveDefinition: this.dependencies.resolveDefinition, validator,
         saveRevision: new SaveSystemBuilderRevisionUseCase({ ...shared, repository }), digest: this.dependencies.digest,
         ...(this.allowConversationDesignChanges ? {allowConversationDesignChanges: true as const} : {}),
+        ...(this.allowFormDesignChanges ? {allowFormDesignChanges: true as const} : {}),
       });
       const authority = { hostIncarnationId: host, actorId: principalId, canUse: authorize };
       if (request.operation === "systems.preview-edits") {

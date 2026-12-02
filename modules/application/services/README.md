@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Approved Headless Form design
+
+`system-builder/headless-form-design-validation.service.ts` checks the complete
+edit batch with the original route/action compilers and native mapping policy.
+It requires one exact Create Record operation, unambiguous record fields,
+compatible types and enabled choice subsets. It writes no records. Supporting
+definitions are limited to existing Foundation data/action/security dependencies;
+visual assets still need their original placements.
+
 `system-builder/system-form-action-configuration.service.ts` owns the existing
 pure Form choice and record-mapping configuration rules. Native routing/action
 controls reuse this leaf through their original exports. It retains exact

@@ -1,5 +1,25 @@
 # Headless System Builder threat model
 
+## Approved Form design
+
+Disposition: `security-relevant`. Three closed passive edits express native
+routes, mappings and original nonvisual dependencies. Generic metadata,
+resource-reference, hidden and credential-like configuration remain closed.
+The separate Form capability is captured from an own enumerable strict-true
+data property, never request data, inheritance, accessors or a Proxy. Only the
+observed-resource host composition enables it. Both legacy owners deny before
+dependency access. Exact registry/workspace permissions, approval, revocation,
+source revision and atomic idempotent Save remain unchanged.
+
+The final graph reuses native route validation and mapping policy: same-form
+fields, reachable acyclic routes, one exact Create Record operation, unique
+record fields and compatible types/choice subsets. Later edits cannot bypass
+that check. No arbitrary unplaced visual or executable definition is admitted.
+Focused tests cover both metadata hosts/stores, approval modes/channels,
+denial without writes, passive decoding, UI disclosure and official SDK schema
+isolation. They do not qualify released submission, record creation, installed
+host journeys or parent/runtime/model behavior.
+
 ## Saved Asset native activation
 
 Disposition: `security-relevant`. Both Roots explicitly enable the dedicated

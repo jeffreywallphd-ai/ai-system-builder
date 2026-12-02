@@ -43,9 +43,18 @@ export function captureHeadlessConversationDesignSupport(options: unknown): bool
 export function hasHeadlessConversationDesignEdits(edits: readonly HeadlessSemanticEdit[]): boolean {
   return edits.some(edit => edit.kind === "select-model" || edit.kind === "connect-conversation");
 }
+export function captureHeadlessFormDesignSupport(options: unknown): boolean {
+  if (!options || typeof options !== "object" || types.isProxy(options)) return false;
+  const descriptor = Object.getOwnPropertyDescriptor(options, "allowFormDesignChanges");
+  return descriptor?.enumerable === true && "value" in descriptor && descriptor.value === true;
+}
+export function hasHeadlessFormDesignEdits(edits: readonly HeadlessSemanticEdit[]): boolean {
+  return edits.some(edit => edit.kind === "add-supporting-asset" || edit.kind === "connect-form-route" || edit.kind === "connect-form-action");
+}
 
 export class HeadlessSemanticEditUseCase {
   private readonly allowConversationDesignChanges: boolean;
+  private readonly allowFormDesignChanges: boolean;
   public constructor(private readonly dependencies: {
     readonly systems: Pick<SystemBuilderRepositoryPort, "readRecord" | "readRevision">;
     readonly access: WorkspaceAssetAccessPort;
@@ -56,7 +65,12 @@ export class HeadlessSemanticEditUseCase {
     readonly digest: (canonicalInput: string) => string;
     /** Enable only with original observed Model/resource policy. */
     readonly allowConversationDesignChanges?: true;
-  }) {this.allowConversationDesignChanges = captureHeadlessConversationDesignSupport(dependencies);}
+    /** Enable only in the original observed-resource design composition. */
+    readonly allowFormDesignChanges?: true;
+  }) {
+    this.allowConversationDesignChanges = captureHeadlessConversationDesignSupport(dependencies);
+    this.allowFormDesignChanges = captureHeadlessFormDesignSupport(dependencies);
+  }
 
   public async execute(raw: unknown, authority: {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -71,6 +85,7 @@ export class HeadlessSemanticEditUseCase {
     const { operation, input } = parsed.request;
     const { workspaceId, systemId, baseRecordRevision, baseRevisionId, edits } = input;
     if (hasHeadlessConversationDesignEdits(edits) && !this.allowConversationDesignChanges) return forbidden();
+    if (hasHeadlessFormDesignEdits(edits) && !this.allowFormDesignChanges) return forbidden();
     if (!actorId || actorId !== actorId.trim() || actorId.length > 160 || /[\u0000-\u001f\u007f]/.test(actorId)) return forbidden();
     const matchesBase = (value: Awaited<ReturnType<SystemBuilderRepositoryPort["readRecord"]>>) =>
       value && value.targetWorkspaceId === workspaceId && value.systemId === systemId &&
@@ -95,7 +110,7 @@ export class HeadlessSemanticEditUseCase {
         draft = await prepareHeadlessEditDraft({
           ...current, composition: preserveDefaultFormPreference(current.composition, record.composition),
         }, edits,
-          (reference) => this.dependencies.resolveDefinition(workspaceId, reference));
+          (reference) => this.dependencies.resolveDefinition(workspaceId, reference), this.allowFormDesignChanges);
       } catch {
         return invalid();
       }

@@ -1,5 +1,15 @@
 # System Builder
 
+## Approved Headless Form design
+
+Closed commands construct the original `SystemFormRoute` and `SystemFormAction`
+bindings and validate the final batch with the original Form compilers and shared
+native mapping policy. Only the observed-resource composition enables this
+capability; legacy authoring stays default-off. Unplaced supporting assets are
+limited to exact Foundation 3.0.0 entity, field, scalar, validation, Create Record,
+authorization and audit definitions. Original registry admission and workspace
+permissions remain authoritative. Draft Save never executes a record action.
+
 - Status: current
 - Related decisions: `docs/adr/ADR-0005-builder-core-platform-capabilities-and-user-composable-assets.md`, `docs/adr/ADR-0016-asset-kernel-terminology-and-architecture-baseline.md`, `docs/adr/ADR-0020-asset-composition-planning.md`, `docs/adr/ADR-0024-system-builder-area-and-software-status-placement.md`, `docs/adr/ADR-0033-system-builds-releases-security-and-workflows.md`, `docs/adr/ADR-0036-canonical-slot-composition-and-foundation-layouts.md`
 - Verification: `docs/architecture/architecture-verification.md`

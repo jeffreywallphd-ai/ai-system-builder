@@ -1,5 +1,16 @@
 # Headless client skill
 
+## Design a native Form
+
+Use the approved System design workflow. Add a Form, page groups and fields
+with original placements. Use `connect-form-route` for page rules and
+`connect-form-action` for explicit answer mappings to one Create Record asset.
+`add-supporting-asset` adds only an exact existing native data/action/security
+dependency without a canvas position. Inspect the returned preview and request
+approval before Save. This saves settings; it does not submit answers, create
+records or run a released system. Legacy direct edit tools do not support these
+commands. See the portable build-plan guide for examples.
+
 ## Show saved Asset views
 
 Install the complete portable skill, including its Asset guide and generated
