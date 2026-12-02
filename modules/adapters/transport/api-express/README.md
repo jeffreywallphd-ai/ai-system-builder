@@ -156,3 +156,15 @@ extra fields or private replies fail closed. Capture methods and detach/freeze
 the exact target before awaiting the original host. Repeat permission and closed
 reply validation before disclosure. A successful reply contains only turn/run
 IDs; it grants no new message, model download, Save or publication authority.
+
+## Managed lifecycle read boundary
+
+The existing authenticated Headless agent read route accepts
+`systems.lifecycle-inputs` only with a configured plan-review handler. It captures
+an independent exact selector before the original host callback and validates
+the whole passive reply before sending it. Private/unknown fields, a substituted
+system/revision/build/release, mixed success/error envelopes and current-authority
+loss deny without exposing internal diagnostics. Discovery filters the new
+operation unless that planning path is configured. Original inner workspace,
+Asset, Model and Artifact policies still apply; route admission is not authority
+to build, publish, deploy or run. No route or route-policy scope is added.

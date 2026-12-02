@@ -5581,3 +5581,29 @@ authenticate the exact document, derive selection from the original delivered
 command, fence private reply publication and retire it on cancellation. Native
 staging/reveal, actual host journeys and parent qualification remain pending.
 
+## Passive System lifecycle reads
+
+The exact System/revision, build and release identities, mixed Model/Artifact
+resource references and private saved settings cross the original Headless
+planning boundary. Threats include foreign or substituted targets, stale actor
+or registration grants, replacement owner/policy methods, active getters/proxies,
+mixed/private replies, fabricated readiness and passive reads starting installers.
+
+The existing authenticated Desktop/Managed brokers require planning purpose and
+current exact workspace authority. Original policy/factory/reader methods are
+captured before waits; denial-only lifetime checks and repeated policy decisions
+protect both factory calls and final replies. Model references require ModelRead;
+opaque resource references require ArtifactRead as well as workspace/Asset read.
+Application results, host replies, HTTP results and MCP replies are copied,
+bounded and independently correlated. Unknown/mixed/private/error details deny.
+
+Preparation uses only original saved metadata and its trusted host profile. It
+does not initialize features, seed implementations, discover/load Models, read
+artifact bytes, fetch providers or start a runtime. Missing prerequisites remain
+failed readiness checks. `effects: none` and `executionReadiness: not-checked`
+are enforced. MCP retains its fixed tool/byte/time/concurrency bounds and legacy
+summary read; lifecycle selectors are denied outside plan-review. Focused
+tests cover success, original read-only preparation, active data, scope/actor/
+client changes, exact correlation, private replies and post-HTTPS cancellation.
+This read evidence grants no build, publication, deployment, executable or parent
+qualification. Actual complete System workflows remain separate roadmap work.

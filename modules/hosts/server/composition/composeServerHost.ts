@@ -1117,6 +1117,23 @@ export function composeServerHost(
             })
           : undefined;
       const assetWorkspaceAccess = new WorkspaceAssetAccessService({ workspaceRepository: workspaceFoundation.workspaceRepositories.workspaceRepository, workspaceAuthorization });
+      const systemDeploymentProfile = resolveServerSystemDeploymentProfile(env);
+      const headlessLifecycleProfile = {
+        id: systemDeploymentProfile,
+        label:
+          systemDeploymentProfile === "cloud-server"
+            ? "Cloud workspace"
+            : "Organization server",
+        deploymentProfile: systemDeploymentProfile,
+        availableCapabilities: [],
+        permittedTrustLevels: [
+          "system-trusted",
+          "organization-approved",
+          "workspace-approved",
+        ],
+        hostApiVersion: "1.0.0",
+        toolchainProfile: "ai-system-builder/1.0.0",
+      } as const;
       const storeArtifactUploadUseCase = new StoreArtifactUploadUseCase({
         storage,
         logging: loggingPort,
@@ -1901,6 +1918,11 @@ export function composeServerHost(
               const {composeHeadlessModelMetadata} = await import("../../shared/composition/headlessModelMetadata");
               return composeHeadlessModelMetadata(organizationDocuments, registerOptions.storageRootDirectory);
             } : undefined,
+            getSystemLifecycleInputs: organizationDocuments ? async authorizeResource => {
+              const {composeHeadlessSystemLifecycleInputs} = await import("../../shared/composition/headlessSystemLifecycleInputs");
+              return composeHeadlessSystemLifecycleInputs({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
+                workspaceAccess: assetWorkspaceAccess, authorizeResource, profile: headlessLifecycleProfile, definitionDocuments: managedDocuments});
+            } : undefined,
             getAssetMetadata: organizationDocuments ? async () => {
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");
               return composeHeadlessAssetMetadata(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess,
@@ -2049,7 +2071,6 @@ export function composeServerHost(
         }
       }
       const systemBuildArtifacts = createSystemBuildArtifactAdapter(storage);
-      const systemDeploymentProfile = resolveServerSystemDeploymentProfile(env);
       const systemBuild =
         organizationDocuments && systemBuilder && assetImplementation
           ? composeSystemBuild({
@@ -2061,22 +2082,7 @@ export function composeServerHost(
               },
               artifacts: systemBuildArtifacts,
               hasher: createSha256SystemBuildHasher(),
-              guidedProfile: {
-                id: systemDeploymentProfile,
-                label:
-                  systemDeploymentProfile === "cloud-server"
-                    ? "Cloud workspace"
-                    : "Organization server",
-                deploymentProfile: systemDeploymentProfile,
-                availableCapabilities: [],
-                permittedTrustLevels: [
-                  "system-trusted",
-                  "organization-approved",
-                  "workspace-approved",
-                ],
-                hostApiVersion: "1.0.0",
-                toolchainProfile: "ai-system-builder/1.0.0",
-              },
+              guidedProfile: headlessLifecycleProfile,
               now: options.now,
             })
           : undefined;

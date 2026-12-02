@@ -112,3 +112,14 @@ replace or disable it in Settings. It stays masked and separate from frontier
 API credentials. Preserve its protected storage and saved reservations across
 restarts; rotation is not a retry permission. See the composition README for
 custody, shutdown, platform protection and remaining host qualification limits.
+
+## Managed Headless System lifecycle metadata
+
+`systems.lifecycle-inputs` uses the original authenticated plan-review broker,
+current organization context and exact configured workspace. Its organization
+partition supplies the original System/build/release repositories. Read-only
+preparation uses the same trusted deployment profile as the build owner and
+saved implementation/package metadata, without initialization or Model discovery.
+The original Model/Artifact scopes protect sensitive references. Missing owners,
+changed actors, revoked registration and mismatched replies deny safely. This
+adds no API route, provider transfer, build, publication or execution authority.

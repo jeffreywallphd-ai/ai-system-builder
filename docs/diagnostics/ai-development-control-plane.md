@@ -4851,3 +4851,14 @@ names each of its three complete Python test files, so a missing file fails.
 Inspect the actual selected commands before running them. This opt-in adds no
 automatic coverage or full-suite authority.
 
+### Focused public System lifecycle metadata checks
+
+The `headless-system-lifecycle-public` unit, host/MCP type and server build checks
+cover the original passive System lifecycle reader, both host brokers, HTTP
+boundary and official SDK. The same MCP read-system card gains a closed selector;
+its existing catalog capacity stays fixed. Exact known bridge reversals permit
+this reviewed metadata-only cohort to avoid unrelated runtime/whole-app suites.
+Unknown/broader entry-point edits, explicit generic checks and missing or
+nonregular support keep conservative coverage. No Model accuracy, download,
+Tiny training, provider transfer or actual whole-app journey runs in this cohort.
+Parent and final roadmap qualification remain separate.

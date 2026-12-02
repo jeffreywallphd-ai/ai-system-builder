@@ -558,3 +558,18 @@ trust/evidence labels are descriptive, with no admission or execution readiness.
 This tool never reads private source or artifact paths, builds, admits packages,
 publishes executable code, activates or runs an implementation. No new tool,
 connector, approval ledger or host mode is added.
+
+## Read exact System lifecycle inputs
+
+The existing `aisb_read_system` tool preserves legacy `systemId` calls and adds
+an exclusive `lifecycle` selector. Specify exactly one of them. Lifecycle reads
+require a plan-review connection and advertised `systems.lifecycle-inputs`.
+Select an exact saved system/revision, build preparation, build ID or release ID.
+The original host and resource permissions remain authoritative. Replies expose
+only bounded passive identities/statuses and digests/counts; they never expose
+private configuration, source, resource bytes or raw diagnostics. Preparation
+installs and executes nothing. Build, test, release and runtime actions keep
+separate approval. Unknown, revoked, foreign or mismatched replies deny safely;
+cancellation after HTTPS settlement also suppresses the result. The tool count,
+discovery page, request/result sizes and concurrency/time limits are unchanged.
+Install the portable guide and SDK-generated reference from this same revision.

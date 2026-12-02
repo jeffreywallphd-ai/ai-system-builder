@@ -2651,3 +2651,12 @@ category/status and cleanup booleans. It never records tokens, response bodies,
 raw error messages or screenshots. A failed approval opens no substitute path;
 diagnose the original saved request and preserve the failed evidence.
 
+### Public System lifecycle input cohort
+
+The control plane registers focused contract, original read-only preparation,
+Desktop/Managed broker, HTTP and official MCP cases for System lifecycle inputs.
+Host and MCP strict types plus the affected server build accompany those tests.
+Known bridge edits retain exact original-code reversals; unknown or broader
+changes keep normal coverage. This metadata cohort starts no models, training,
+downloads, external providers or full-system journeys. Original scope, output,
+timeout, concurrent-request and separate effect-approval limits remain.

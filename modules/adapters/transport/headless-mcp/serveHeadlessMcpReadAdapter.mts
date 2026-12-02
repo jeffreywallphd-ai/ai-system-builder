@@ -907,13 +907,28 @@ serveStdio(() => {
   }, (input, context) => invoke({ version, operation: "systems.list", input: {
     hostIncarnationId: input.hostIncarnationId as HeadlessHostIncarnationId, workspaceId: input.workspaceId as WorkspaceId,
   } }, context.mcpReq.signal));
+  const lifecycle = z.discriminatedUnion("kind", [
+    z.strictObject({kind: z.literal("system"), systemId, revisionId: z.string().min(1).max(160)}),
+    z.strictObject({kind: z.literal("build-preparation"), systemId, revisionId: z.string().min(1).max(160)}),
+    z.strictObject({kind: z.literal("build"), buildId: z.string().min(1).max(160)}),
+    z.strictObject({kind: z.literal("release"), releaseId: z.string().min(1).max(160)}),
+  ]);
   server.registerTool("aisb_read_system", {
-    description: "Read one saved system's name, status, and revision from its workspace.",
-    inputSchema: z.strictObject({ hostIncarnationId, workspaceId, systemId }), annotations,
-  }, (input, context) => invoke({ version, operation: "systems.read", input: {
-    hostIncarnationId: input.hostIncarnationId as HeadlessHostIncarnationId, workspaceId: input.workspaceId as WorkspaceId,
-    systemId: input.systemId as SystemBuilderSystemId,
-  } }, context.mcpReq.signal));
+    description: "Read one saved system's name, status and revision using systemId. On a plan-review connection that advertises systems.lifecycle-inputs, instead select lifecycle: an exact system/revision, build-preparation, build ID or release ID. Specify exactly one of systemId or lifecycle. Lifecycle replies contain bounded original readiness, resource references and saved build/release digests/counts, never private settings, source, artifact bytes or model discovery. Resource references require their original permissions. Preparation installs and executes nothing; effects stays none and executionReadiness stays not-checked. Build, test, publication and runtime actions require separate approval.",
+    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional()})
+      .refine(value => (value.systemId === undefined) !== (value.lifecycle === undefined), "Choose exactly one systemId or lifecycle selector."), annotations,
+  }, (input, context) => {
+    if (input.lifecycle !== undefined) {
+      if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
+      const parsed = headless.readHeadlessSystemLifecycleInputsRequest({version, operation: "systems.lifecycle-inputs",
+        input: {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, selection: input.lifecycle}}, input.hostIncarnationId as HeadlessHostIncarnationId);
+      return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+    }
+    return invoke({version, operation: "systems.read", input: {
+      hostIncarnationId: input.hostIncarnationId as HeadlessHostIncarnationId, workspaceId: input.workspaceId as WorkspaceId,
+      systemId: input.systemId as SystemBuilderSystemId,
+    }}, context.mcpReq.signal);
+  });
   server.registerTool("aisb_list_templates", {
     description: "List the supported System Builder templates in one authorized workspace.",
     inputSchema: z.strictObject({ hostIncarnationId, workspaceId }), annotations,

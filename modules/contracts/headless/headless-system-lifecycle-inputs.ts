@@ -137,3 +137,19 @@ export function readHeadlessSystemLifecycleInputs(raw: unknown, request: Headles
   if (new TextEncoder().encode(JSON.stringify(result)).length > HEADLESS_SYSTEM_LIFECYCLE_REPLY_BYTES) fail();
   return result;
 }
+
+/** Decode and detach the entire reply before another authority callback. Node
+ * entry points must reject proxies before invoking the portable passive codec. */
+export function readHeadlessSystemLifecycleInputsReply(raw: unknown, request: HeadlessSystemLifecycleInputsRequest) {
+  const unavailable = {ok: false, code: "headless.unavailable"} as const;
+  try {
+    const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "code", "operation", "value"]);
+    if (row.ok === false) {
+      if (Object.keys(row).length !== 2) return unavailable;
+      if (row.code === "headless.forbidden" || row.code === "headless.not-found") return {ok: false, code: row.code} as const;
+      return unavailable;
+    }
+    if (row.ok !== true || Object.keys(row).length !== 3 || row.operation !== request.operation) return unavailable;
+    return {ok: true, operation: request.operation, value: readHeadlessSystemLifecycleInputs(row.value, request)} as const;
+  } catch {return unavailable;}
+}

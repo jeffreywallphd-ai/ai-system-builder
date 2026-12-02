@@ -886,6 +886,19 @@ export function composeDesktopHost(
             })
           : undefined;
       const assetWorkspaceAccess = new WorkspaceAssetAccessService({ workspaceRepository: startupWorkspaceShell.workspaceRepository, workspaceAuthorization });
+      const headlessLifecycleProfile = {
+        id: "local-desktop",
+        label: "This computer",
+        deploymentProfile: "local-desktop",
+        availableCapabilities: [],
+        permittedTrustLevels: [
+          "system-trusted",
+          "organization-approved",
+          "workspace-approved",
+        ],
+        hostApiVersion: "1.0.0",
+        toolchainProfile: "ai-system-builder/1.0.0",
+      } as const;
       const imageTaskAuthority = new ImageGenerationTaskAuthorityService({ workspaceRepository: startupWorkspaceShell.workspaceRepository, workspaceAuthorization, organizationContextProvider: options.localIdentity ? { getCurrentOrganizationContext: () => ({ organizationId: options.localIdentity!.organizationId, principalId: options.localIdentity!.principalId }) } : undefined });
       const runtimeReadiness = createDesktopRuntimeReadinessService({
         readPythonSupervisorState: () => {
@@ -1227,19 +1240,7 @@ export function composeDesktopHost(
               },
               artifacts: systemBuildArtifacts,
               hasher: createSha256SystemBuildHasher(),
-              guidedProfile: {
-                id: "local-desktop",
-                label: "This computer",
-                deploymentProfile: "local-desktop",
-                availableCapabilities: [],
-                permittedTrustLevels: [
-                  "system-trusted",
-                  "organization-approved",
-                  "workspace-approved",
-                ],
-                hostApiVersion: "1.0.0",
-                toolchainProfile: "ai-system-builder/1.0.0",
-              },
+              guidedProfile: headlessLifecycleProfile,
               now: options.now,
             })
           : undefined;
@@ -2367,6 +2368,11 @@ export function composeDesktopHost(
             getModelMetadata: organizationDocuments ? async () => {
               const {composeHeadlessModelMetadata} = await import("../../shared/composition/headlessModelMetadata");
               return composeHeadlessModelMetadata(organizationDocuments, registerOptions.storageRootDirectory);
+            } : undefined,
+            getSystemLifecycleInputs: organizationDocuments ? async authorizeResource => {
+              const {composeHeadlessSystemLifecycleInputs} = await import("../../shared/composition/headlessSystemLifecycleInputs");
+              return composeHeadlessSystemLifecycleInputs({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
+                workspaceAccess: assetWorkspaceAccess, authorizeResource, profile: headlessLifecycleProfile});
             } : undefined,
             getAssetMetadata: organizationDocuments ? async () => {
               const {composeHeadlessAssetMetadata} = await import("../../shared/composition/headlessAssetMetadata");

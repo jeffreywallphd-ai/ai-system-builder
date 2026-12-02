@@ -8,7 +8,7 @@ import ts from "typescript";
 import {
   HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentResult, readUiPresentationIntent,
   readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
-  type HeadlessHostIncarnationId,
+  type HeadlessHostIncarnationId, parseHeadlessReadRequest,
 } from "../../../../modules/contracts/headless";
 import { createWorkspaceId } from "../../../../modules/contracts/workspace";
 
@@ -31,6 +31,23 @@ test("portable Managed conversation guidance distinguishes key setup, passive re
 const hostIncarnationId = "130707f1-04a5-43ca-9bed-d750a674fe53" as HeadlessHostIncarnationId;
 const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
+
+test("portable System lifecycle examples use the exact passive codec and existing read-system card", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8");
+  const marker = "<!-- system-lifecycle-selectors-v1 -->";
+  assert.equal(guide.split(marker).length, 2);
+  const block = guide.slice(guide.indexOf(marker) + marker.length).match(/```json\s*([\s\S]*?)```/); assert.ok(block);
+  const examples = JSON.parse(block[1]) as {kind: string}[];
+  assert.deepEqual(examples.map(value => value.kind), ["system", "build-preparation", "build", "release"]);
+  for (const selection of examples) {
+    assert.ok(parseHeadlessReadRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.lifecycle-inputs", input: {...scope, selection}}, hostIncarnationId).ok);
+    assert.equal(parseHeadlessReadRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.lifecycle-inputs", input: {...scope, selection: {...selection, approved: true}}}, hostIncarnationId).ok, false);
+  }
+  const text = guide.replace(/\s+/g, " ");
+  for (const value of ["plan-review", "systems.lifecycle-inputs", "aisb_read_system", "exactly one", "Model read permission", "Artifact read permission", "effects: none", "not-checked", "separate approval", "Missing support stays unavailable"])
+    assert.ok(text.includes(value), `Missing System read guidance: ${value}`);
+  assert.ok(catalog.modes.every(mode => mode.tools.length <= 34 && mode.tools.filter(name => name === "aisb_read_system").length === 1));
+});
 
 test("portable saved Asset examples execute the canonical finite readonly presentation codec", () => {
   const guide = readFileSync("skills/control-ai-system-builder/references/assets.md", "utf8");

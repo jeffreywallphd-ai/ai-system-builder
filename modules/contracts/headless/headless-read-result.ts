@@ -1,4 +1,5 @@
 import type {HeadlessAssetTrustValue} from "./headless-asset-trust";
+import type {HeadlessSystemLifecycleInputs} from "./headless-system-lifecycle-inputs";
 import type {HeadlessAssetDraftInputs, HeadlessPreparedAssetDraftChange, HeadlessPreparedAssetDraftTransition} from "./headless-asset-draft-inputs";
 import type {HeadlessModelTrainingInputsValue} from "./headless-model-training-inputs";
 import type { SystemBuilderRecord, SystemBuilderRevisionId, SystemBuilderSystemId, SystemBuilderTemplateId } from "../system-builder";
@@ -71,6 +72,7 @@ import type {HeadlessModelTaskValue, HeadlessModelDownloadReviewValue} from "./h
 import type {HeadlessTrainingTaskValue, HeadlessTrainingCompletionValue} from "./headless-model-training-task";
 
 export type HeadlessReadResult =
+  | {readonly ok: true; readonly operation: "systems.lifecycle-inputs"; readonly value: HeadlessSystemLifecycleInputs}
   | {readonly ok: true; readonly operation: "assets.inspect-trust"; readonly value: HeadlessAssetTrustValue}
   | {readonly ok: true; readonly operation: "assets.prepare-draft-transition"; readonly value: HeadlessPreparedAssetDraftTransition}
   | {readonly ok: true; readonly operation: "assets.draft-inputs"; readonly value: HeadlessAssetDraftInputs}

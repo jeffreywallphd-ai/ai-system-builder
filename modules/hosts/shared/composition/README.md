@@ -70,3 +70,20 @@ and publication rules remain authoritative, including pinned-base eligibility,
 verified snapshots, semantic validation, revision conflicts and AI provenance.
 Nested publication uses the same transaction. No public flag, source admission,
 implementation release, library promotion, provider or runtime is enabled here.
+
+## Passive Headless System lifecycle inputs
+
+`headlessSystemLifecycleInputs` composes original organization-scoped System,
+build, release and guided-preparation readers. Preparation uses the original
+validator, recorded Model metadata and read-only implementation/package
+repositories. It never calls feature initializers, trusted-seed installation,
+Model discovery, artifact storage, providers or a runtime. Missing saved support
+remains unavailable or produces the original failed preparation checks.
+
+The shared read owner captures original repository, policy and factory receivers
+before permission waits. It requires current plan-review registration and the
+original workspace/Asset policy. Model references add ModelRead; opaque resource
+references add ArtifactRead. Replies are detached and correlated before final
+permission checks. They contain finite identities, statuses and digests/counts,
+with `effects: none` and `executionReadiness: not-checked`. Private settings,
+source, paths, diagnostics and artifact bytes stay with their original owners.

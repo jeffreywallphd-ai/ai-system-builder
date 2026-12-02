@@ -24,6 +24,7 @@ test("accepts only the declared finite read inputs and returns a detached reques
     "workspaces.list": { hostIncarnationId: host },
     "systems.list": scope,
     "systems.read": target,
+    "systems.lifecycle-inputs": {...scope, selection: {kind: "system", systemId: "system-1", revisionId: "revision.1"}},
     "templates.list": scope,
     "systems.snapshot": scope,
     "systems.changes": { ...scope, cursor },

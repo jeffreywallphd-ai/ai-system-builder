@@ -29,6 +29,7 @@ import {readHeadlessModelSourcePreviewRequest, type HeadlessModelSourcePreviewRe
 import {readHeadlessModelTaskRequest, type HeadlessModelTaskRequest,
   HEADLESS_MODEL_TASK_READ_OPERATIONS, readHeadlessModelDownloadReviewRequest, type HeadlessModelDownloadReviewRequest} from "./headless-model-task";
 import {readHeadlessTrainingTaskReadRequest, type HeadlessTrainingTaskReadRequest, readHeadlessTrainingCompletionRequest, type HeadlessTrainingCompletionRequest} from "./headless-model-training-task";
+import {readHeadlessSystemLifecycleInputsRequest, type HeadlessSystemLifecycleInputsRequest} from "./headless-system-lifecycle-inputs";
 
 export const HEADLESS_DATA_READ_OPERATIONS = Object.freeze([
   "data.ingestion-status", "data.dataset-versions", "data.compare-dataset-versions", "data.preview-dataset-preparation", "data.dataset-task-status", "data.dataset-task-review",
@@ -42,6 +43,7 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   "workspaces.list",
   "systems.list",
   "systems.read",
+  "systems.lifecycle-inputs",
   "templates.list",
   "systems.snapshot",
   "systems.changes",
@@ -90,6 +92,7 @@ type ReadRequest<Operation extends HeadlessReadOperation, Input> = {
 };
 
 export type HeadlessReadRequest =
+  | HeadlessSystemLifecycleInputsRequest
   | HeadlessAssetDraftReadRequest
   | HeadlessAssetTrustRequest
   | HeadlessAssetPlanningReadRequest
@@ -206,6 +209,7 @@ export function parseHeadlessReadRequest(
   if (!isHeadlessReadOperation(operation)) return { ok: false, code: "headless.unsupported-operation" };
 
   const version = HEADLESS_CONTRACT_VERSION;
+  if (operation === "systems.lifecycle-inputs") return readHeadlessSystemLifecycleInputsRequest(value, currentHost);
   if (operation === HEADLESS_ASSET_TRUST_OPERATION) return readHeadlessAssetTrustRequest(value, currentHost);
   if (operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION) return readHeadlessAssetCompositionPreviewRequest(value, currentHost);
   if (isHeadlessAssetDraftInputOperation(operation)) return readHeadlessAssetDraftReadRequest(value, currentHost);

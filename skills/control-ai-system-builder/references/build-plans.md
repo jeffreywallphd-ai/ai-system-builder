@@ -211,3 +211,31 @@ If the user says “go ahead” in a client without verified app approval,
 show the request fingerprint and ask them to decide in the app. If an
 approved step loses its reply, keep the exact request. Check current
 approval and verify the saved reference after reconciliation.
+
+## Read saved System lifecycle inputs
+
+Use `aisb_host_describe` first. Only a plan-review connection that advertises
+`systems.lifecycle-inputs` can use `aisb_read_system` with `lifecycle`. Specify
+exactly one of `systemId` (the existing summary read) or `lifecycle`. Use the
+host/workspace IDs and exact saved references returned by their original owners.
+Do not guess a revision or use a path in place of an ID.
+
+<!-- system-lifecycle-selectors-v1 -->
+```json
+[
+  {"kind":"system","systemId":"system.example","revisionId":"revision.1"},
+  {"kind":"build-preparation","systemId":"system.example","revisionId":"revision.1"},
+  {"kind":"build","buildId":"build.1"},
+  {"kind":"release","releaseId":"release.1"}
+]
+```
+
+These reads return bounded saved metadata, resource references and readiness
+checks. Model references require Model read permission; opaque resources require
+Artifact read permission. Keep `effects: none` and `executionReadiness:
+not-checked`. A failed preparation check means saved prerequisites are missing;
+preparation does not install them. It makes no saved change, provider call, Model
+load or runtime start. No configuration, source or artifact bytes are returned.
+Do not treat metadata, a build record or a window lease as approval to build,
+publish, deploy or run. Use each original action and its separate approval only
+when that exact capability is advertised. Missing support stays unavailable.

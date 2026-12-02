@@ -1839,3 +1839,23 @@ closure. Unknown outcomes require reconciliation with the same saved handle/key;
 neither rotation nor a lost reply authorizes another dispatch. Source/software
 qualification does not replace physical worker, platform storage, PostgreSQL/RLS,
 resource/cleanup, paired-app or final roadmap qualification.
+
+## Read-only System lifecycle exposure
+
+The approved System lifecycle increment reuses the original read brokers and
+`aisb_read_system` card. Its exclusive `lifecycle` selector binds an exact saved
+system/revision, preparation, build or release; legacy `systemId` reads remain.
+The capability is planning-only and advertised only for configured owners.
+Original actor/client/workspace/resource permissions and currentness surround
+every asynchronous boundary. Passive reply decoding independently correlates
+selectors at the application, host and transport boundaries.
+
+Preparation composes the original validator, recorded Model authority and
+read-only implementation resolver against the same trusted host profile as the
+build owner. It cannot call installer/feature initialization, seed registration,
+artifact storage, discovery, provider or runtime methods. Missing support stays
+unavailable or appears as original failed readiness checks. Fixed references,
+counts and digests are planning data, with no raw content, private settings,
+execution readiness or effect authority. Existing separate build, publication,
+deployment, sandbox and runtime policies remain unchanged. Actual two-host
+System lifecycle journeys and parent qualification are later roadmap tasks.
