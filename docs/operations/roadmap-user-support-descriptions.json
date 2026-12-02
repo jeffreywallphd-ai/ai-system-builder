@@ -4944,6 +4944,30 @@
           "The agent will keep the test app closed until you allow this."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3e1cdb677d149bc477d992456160750c2b57ef16c7ce47fab1e307e2f51e4ab0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop workflow passed its automated app and tool tests.",
+          "The test saved, reviewed and published a synthetic Asset after separate approvals.",
+          "It added the Asset to a complete system and checked the saved result.",
+          "Saved screens, revoked access and test cleanup also passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bc32668aa3925036f49558006bf7934de226061cc92aa6bf6fc8d19b4b090ffd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop task passed its automated app test.",
+          "The increment and roadmap still need their separate checks."
+        ]
+      }
     }
   ]
 }
