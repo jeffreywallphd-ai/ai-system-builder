@@ -94,8 +94,8 @@ export function readHeadlessPreparedSystemDesignChange(raw: unknown, request: He
   const requiredScopes = HEADLESS_SYSTEM_DESIGN_SCOPES.filter(value => scopes.includes(value));
   const summary = readStrictPassiveRecord(row.summary, ["editCount", "addCount", "configureCount", "connectCount", "moveCount", "removeCount", "removedInstanceCount", "removedBindingCount", "validation"]);
   const edits = request.input.edits;
-  const counts = {editCount: edits.length, addCount: edits.filter(v => v.kind === "add").length, configureCount: edits.filter(v => v.kind === "configure").length,
-    connectCount: edits.filter(v => v.kind === "connect").length, moveCount: edits.filter(v => v.kind === "move").length, removeCount: edits.filter(v => v.kind === "remove").length};
+  const counts = {editCount: edits.length, addCount: edits.filter(v => v.kind === "add").length, configureCount: edits.filter(v => v.kind === "configure" || v.kind === "select-model").length,
+    connectCount: edits.filter(v => v.kind === "connect" || v.kind === "connect-conversation").length, moveCount: edits.filter(v => v.kind === "move").length, removeCount: edits.filter(v => v.kind === "remove").length};
   if (Object.entries(counts).some(([key, value]) => summary[key] !== value) || (summary.validation !== "valid" && summary.validation !== "valid-with-warnings")) fail();
   const result: HeadlessPreparedSystemDesignChange = {workspaceId: request.input.workspaceId, effects: "none", approval: "required", executionReadiness: "not-checked",
     proposal: {request: applied.request, sourceFingerprint: proposal.sourceFingerprint}, requiredScopes,

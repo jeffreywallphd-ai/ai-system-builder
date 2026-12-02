@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {mkdtemp, rm, writeFile} from "node:fs/promises";
+import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {createServer} from "node:https";
 import {tmpdir} from "node:os";
 import path from "node:path";
@@ -9,9 +9,12 @@ import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 import selfsigned from "selfsigned";
 import {createDesktopHeadlessClientAuthority} from "../../../security/headless";
 import {startDesktopHeadlessLoopback} from "../../headless-loopback";
-import {readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepRequest} from "../../../../contracts/headless";
+import {parseHeadlessReadRequest, readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepRequest} from "../../../../contracts/headless";
 import {composeDesktopHeadlessPlanApprovals} from "../../../../hosts/desktop/composition/composeDesktopHeadlessPlanApprovals";
+import {composeDesktopHeadlessReads} from "../../../../hosts/desktop/composition/composeDesktopHeadlessReads";
+import {composeManagedAgentReads} from "../../../../hosts/server/composition/composeManagedAgentReads";
 import {publicSystemDesignFixture, systemDesignCapabilities} from "../../../../hosts/shared/composition/tests/headless-system-design-public-save.fixture";
+import {conversationDesignEdits} from "../../../../hosts/shared/composition/tests/headless-conversation-design.fixture";
 
 const entrypoint = path.resolve("modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts");
 function text(result: Awaited<ReturnType<Client["callTool"]>>) {
@@ -19,14 +22,18 @@ function text(result: Awaited<ReturnType<Client["callTool"]>>) {
   return JSON.parse(block.text) as {ok: boolean; code?: string; value: {kind: string; reference: unknown; revision: number}};
 }
 
-for (const kind of ["Desktop", "Managed"] as const) test(`official SDK submits, approves outside the model, saves and replays an original ${kind} System design`, {timeout: 60_000}, async t => {
+for (const kind of ["Desktop", "Managed"] as const) for (const variant of ["basic", "conversation"] as const)
+test(`official SDK prepares, submits, approves outside the model, saves and replays an original ${kind} ${variant} System design`, {timeout: 60_000}, async t => {
   const f = await publicSystemDesignFixture(t, kind), client = new Client({name: "design-approval", version: "1.0.0"});
   let close: (() => Promise<void>) | undefined, env: Record<string, string>;
   let desktopApproval: ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
   if (kind === "Desktop") {
     const registrations = createDesktopHeadlessClientAuthority({documents: f.documents, identity: f.identity,
       canReadWorkspace: async () => f.current(), canReviewPlans: async () => f.current()});
-    const connector = await startDesktopHeadlessLoopback({registrations, read: async () => ({ok: false, code: "headless.forbidden"}), planReview: f.desktop});
+    const read = composeDesktopHeadlessReads({hostIncarnationId: f.host, identity: f.identity, workspaceRepository: f.workspaces,
+      authorization: f.authorization, getUseCases() {throw new Error("No generic feature initialization in design preparation");},
+      getSystemDesignPreparation: f.getInputs, isOpen: () => f.state.live});
+    const connector = await startDesktopHeadlessLoopback({registrations, read, planReview: f.desktop});
     close = connector.close;
     const pending = await registrations.beginPairing(f.scope.workspaceId, f.current, "plan-review"); assert.equal(pending.status, "ready");
     const paired = await registrations.completePairing(pending.pairingCode); assert.equal(paired.status, "paired"); f.bindTestClient(paired.registeredClientId);
@@ -40,16 +47,23 @@ for (const kind of ["Desktop", "Managed"] as const) test(`official SDK submits, 
     const certificate = await selfsigned.generate([{name: "commonName", value: "127.0.0.1"}], {keySize: 2048,
       extensions: [{name: "subjectAltName", altNames: [{type: 7, ip: "127.0.0.1"}]}]});
     const ca = path.join(directory, "synthetic-ca.pem"); await writeFile(ca, certificate.cert, {flag: "wx"});
+    const read = composeManagedAgentReads({hostIncarnationId: f.host, contexts: f.contexts, workspaces: f.workspaces,
+      authorization: f.authorization, systems: {} as never, getSystemDesignPreparation: f.getInputs});
     const server = createServer({key: certificate.private, cert: certificate.cert}, (request, response) => {
       let body = ""; request.on("data", chunk => {body += String(chunk);}); request.on("end", () => {void (async () => {
         assert.equal(request.headers.authorization, "Bearer synthetic-design"); assert.equal(request.headers["x-organization-id"], f.identity.organizationId);
         const raw = JSON.parse(body), step = request.url?.endsWith("/plan-step");
-        const parsed = step ? readHeadlessPlanStepRequest(raw, f.host) : readHeadlessPlanReviewAgentRequest(raw, f.host, systemDesignCapabilities); assert.ok(parsed.ok);
         let result: unknown;
-        if (parsed.request.operation === "plan.run-step") {
-          const outcome = await f.managed.runStep!(parsed.request, f.registration, f.current); result = outcome.result;
-          if (outcome.result.ok) assert.equal(await outcome.publishIfCurrent?.(() => true), true);
-        } else result = await f.managed(parsed.request, f.registration, f.current);
+        if (request.url?.endsWith("/read")) {
+          const parsed = parseHeadlessReadRequest(raw, f.host); assert.ok(parsed.ok);
+          result = await read(parsed.request, f.registration, f.current);
+        } else {
+          const parsed = step ? readHeadlessPlanStepRequest(raw, f.host) : readHeadlessPlanReviewAgentRequest(raw, f.host, systemDesignCapabilities); assert.ok(parsed.ok);
+          if (parsed.request.operation === "plan.run-step") {
+            const outcome = await f.managed.runStep!(parsed.request, f.registration, f.current); result = outcome.result;
+            if (outcome.result.ok) assert.equal(await outcome.publishIfCurrent?.(() => true), true);
+          } else result = await f.managed(parsed.request, f.registration, f.current);
+        }
         const payload = JSON.stringify(result); response.writeHead((result as {ok: boolean}).ok ? 200 : 403,
           {"Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(payload)}).end(payload);
       })().catch(error => response.destroy(error));});
@@ -63,10 +77,17 @@ for (const kind of ["Desktop", "Managed"] as const) test(`official SDK submits, 
       AISB_HEADLESS_MANAGED_WORKSPACE_ID: f.scope.workspaceId, NODE_EXTRA_CA_CERTS: ca};
   }
   try {
-    const p = await f.propose(); assert.ok(p.submitted.ok);
+    const p = await f.propose(variant === "conversation" ? await conversationDesignEdits(f) : undefined); assert.ok(p.submitted.ok);
     await client.connect(new StdioClientTransport({command: process.execPath, args: ["--import", "tsx", entrypoint], stderr: "ignore", maxBufferSize: 256 * 1024,
       env: {...env, AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1", TSX_DISABLE_CACHE: "1"}}));
     const tools = await client.listTools(); assert.ok(tools.tools.length <= 34); assert.equal(tools.tools.some(tool => /approve_plan|grant_permission/.test(tool.name)), false);
+    const reference = JSON.parse(await readFile("skills/control-ai-system-builder/references/mcp-tools.json", "utf8")) as {tools: {name: string; inputSchema: unknown}[]};
+    for (const name of ["aisb_read_system", "aisb_request_build_plan_approval"]) {
+      assert.deepEqual(tools.tools.find(tool => tool.name === name)?.inputSchema, reference.tools.find(tool => tool.name === name)?.inputSchema);
+    }
+    const {hostIncarnationId: _host, workspaceId: _workspace, previewDigest: _digest, ...designChange} = p.prepared.proposal.request.input;
+    const prepared = text(await client.callTool({name: "aisb_read_system", arguments: {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId, designChange}}));
+    assert.ok(prepared.ok, JSON.stringify(prepared)); assert.deepEqual(prepared.value, p.prepared);
     const submitted = text(await client.callTool({name: "aisb_request_build_plan_approval", arguments: {...p.proposal, fingerprint: p.selection.fingerprint}})); assert.ok(submitted.ok, JSON.stringify(submitted));
     const args = {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId, fingerprint: p.selection.fingerprint, step: 1};
     assert.equal(text(await client.callTool({name: "aisb_run_approved_build_step", arguments: {...args, approvalRevision: submitted.value.revision}})).ok, false);
@@ -83,4 +104,16 @@ for (const kind of ["Desktop", "Managed"] as const) test(`official SDK submits, 
     assert.equal((await f.repository.listRevisions(f.scope.workspaceId, f.record.systemId)).length, 2);
     f.state.grant = false; assert.equal(text(await run()).ok, false);
   } finally {await client.close(); await close?.();}
+});
+
+test("generated conversation edit schemas keep legacy direct authoring closed", async () => {
+  const reference = JSON.parse(await readFile("skills/control-ai-system-builder/references/mcp-tools.json", "utf8")) as {tools: {name: string; inputSchema: unknown}[]};
+  for (const name of ["aisb_preview_edits", "aisb_apply_edits"]) {
+    const tool = reference.tools.find(tool => tool.name === name); assert.ok(tool);
+    for (const kind of ["select-model", "connect-conversation"]) assert.equal(JSON.stringify(tool.inputSchema).includes(`"${kind}"`), false);
+  }
+  for (const name of ["aisb_read_system", "aisb_request_build_plan_approval"]) {
+    const tool = reference.tools.find(tool => tool.name === name); assert.ok(tool);
+    for (const kind of ["select-model", "connect-conversation"]) assert.ok(JSON.stringify(tool.inputSchema).includes(`"${kind}"`));
+  }
 });

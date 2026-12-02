@@ -276,3 +276,24 @@ and complete-System journeys remain separate; never infer permission from a
 returned proposal.
 
 For approved System design Save, submit the exact prepared proposal through `aisb_request_build_plan_approval`. Preserve the edits, source revision, digest, summary and required scopes. Wait for the user to approve through the existing app popup or authenticated chat; the tool cannot approve itself. Use the current decision revision with `aisb_run_approved_build_step`. Whole-plan and each-change approval use the same exact preview. Retrying a completed step returns its original saved reference while current authority remains valid. Revoked, expired, changed or stale unexecuted work needs a new valid decision or preview; never invent permissions. Model metadata read permission does not grant Model write, download or execution. A host without the explicit design capability stays unavailable.
+
+
+For a new model conversation, use `systems.prepare-design-change` with the
+original saved System/revision and exact saved Model record ID. Add the original
+message-history and message-composer assets, then use these explicit edits:
+
+```json
+[
+  {"kind":"select-model","instanceId":"conversation.composer","modelRecordId":"model.saved"},
+  {"kind":"connect-conversation","bindingId":"conversation.history-link","composerInstanceId":"conversation.composer","historyInstanceId":"conversation.history"}
+]
+```
+
+The composer/history IDs must exist in that System or be added earlier in the
+same batch. Their exact original definitions and Model read permission are
+required. Selection and connection appear in the original popup or chat approval.
+Submit the exact returned plan and wait for approval before running its saved
+design step. These operations are unavailable through legacy direct-authoring
+tools. Do not replace the generic resource-reference guard, supply interaction
+metadata or invent a port. Saved history is the original persisted-only
+conversation behavior. Design approval does not start a model or a runtime.

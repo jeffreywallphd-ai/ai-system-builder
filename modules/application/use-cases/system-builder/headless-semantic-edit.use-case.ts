@@ -1,8 +1,10 @@
+import {types} from "node:util";
 import { systemBuilderFailure, systemBuilderSuccess, type SystemBuilderResult } from "../../../contracts/system-builder";
 import {
   parseHeadlessSemanticBatchRequest,
   type HeadlessHostIncarnationId,
   type HeadlessSemanticBatchRequest,
+  type HeadlessSemanticEdit,
 } from "../../../contracts/headless";
 import type { AssetDefinition, AssetReference } from "../../../contracts/asset";
 import type { WorkspaceId } from "../../../contracts/workspace";
@@ -31,7 +33,19 @@ const forbidden = () => systemBuilderFailure("headless.forbidden", "Workspace ac
 const stale = () => systemBuilderFailure("headless.stale-revision", "The saved system changed. Read its current revision and preview again.");
 const unavailable = () => systemBuilderFailure("headless.unavailable", "The edit could not be completed.");
 
+/** Trusted composition flag, captured once. A request or legacy owner cannot
+ * enable Model-reading design edits through inheritance, accessors or a Proxy. */
+export function captureHeadlessConversationDesignSupport(options: unknown): boolean {
+  if (!options || typeof options !== "object" || types.isProxy(options)) return false;
+  const descriptor = Object.getOwnPropertyDescriptor(options, "allowConversationDesignChanges");
+  return descriptor?.enumerable === true && "value" in descriptor && descriptor.value === true;
+}
+export function hasHeadlessConversationDesignEdits(edits: readonly HeadlessSemanticEdit[]): boolean {
+  return edits.some(edit => edit.kind === "select-model" || edit.kind === "connect-conversation");
+}
+
 export class HeadlessSemanticEditUseCase {
+  private readonly allowConversationDesignChanges: boolean;
   public constructor(private readonly dependencies: {
     readonly systems: Pick<SystemBuilderRepositoryPort, "readRecord" | "readRevision">;
     readonly access: WorkspaceAssetAccessPort;
@@ -40,7 +54,9 @@ export class HeadlessSemanticEditUseCase {
     readonly validator: Pick<ValidateSystemBuilderRevisionService, "execute">;
     readonly saveRevision: Pick<SaveSystemBuilderRevisionUseCase, "executeStrict">;
     readonly digest: (canonicalInput: string) => string;
-  }) {}
+    /** Enable only with original observed Model/resource policy. */
+    readonly allowConversationDesignChanges?: true;
+  }) {this.allowConversationDesignChanges = captureHeadlessConversationDesignSupport(dependencies);}
 
   public async execute(raw: unknown, authority: {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -54,6 +70,7 @@ export class HeadlessSemanticEditUseCase {
       : invalid();
     const { operation, input } = parsed.request;
     const { workspaceId, systemId, baseRecordRevision, baseRevisionId, edits } = input;
+    if (hasHeadlessConversationDesignEdits(edits) && !this.allowConversationDesignChanges) return forbidden();
     if (!actorId || actorId !== actorId.trim() || actorId.length > 160 || /[\u0000-\u001f\u007f]/.test(actorId)) return forbidden();
     const matchesBase = (value: Awaited<ReturnType<SystemBuilderRepositoryPort["readRecord"]>>) =>
       value && value.targetWorkspaceId === workspaceId && value.systemId === systemId &&

@@ -25,9 +25,12 @@ export type HeadlessSemanticEdit =
   | ({ readonly kind: "add"; readonly instanceId: string; readonly definitionId: string; readonly version: string;
       readonly configuration: AssetConfigurationValues } & HeadlessAssetPlacementTarget)
   | { readonly kind: "configure"; readonly instanceId: string; readonly values: AssetConfigurationValues }
+  | { readonly kind: "select-model"; readonly instanceId: string; readonly modelRecordId: string }
   | { readonly kind: "connect"; readonly bindingId: string; readonly bindingKind: "input" | "output" | "event" | "control";
       readonly sourceInstanceId: string; readonly sourcePortId: string;
       readonly targetInstanceId: string; readonly targetPortId: string }
+  | { readonly kind: "connect-conversation"; readonly bindingId: string;
+      readonly composerInstanceId: string; readonly historyInstanceId: string }
   | ({ readonly kind: "move"; readonly instanceId: string } & HeadlessAssetPlacementTarget)
   | { readonly kind: "remove"; readonly instanceId: string };
 
@@ -113,6 +116,15 @@ function readEdit(value: unknown): HeadlessSemanticEdit {
       const values = configuration(input.values);
       if (!Object.keys(values).length) return invalid();
       return { kind: "configure", instanceId: identifier(input.instanceId), values };
+    }
+    case "select-model": {
+      const input = readStrictPassiveRecord(value, ["kind", "instanceId", "modelRecordId"]);
+      return {kind: "select-model", instanceId: identifier(input.instanceId), modelRecordId: identifier(input.modelRecordId)};
+    }
+    case "connect-conversation": {
+      const input = readStrictPassiveRecord(value, ["kind", "bindingId", "composerInstanceId", "historyInstanceId"]);
+      return {kind: "connect-conversation", bindingId: identifier(input.bindingId),
+        composerInstanceId: identifier(input.composerInstanceId), historyInstanceId: identifier(input.historyInstanceId)};
     }
     case "connect": {
       const input = readStrictPassiveRecord(value, ["kind", "bindingId", "bindingKind",

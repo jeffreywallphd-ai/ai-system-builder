@@ -26,3 +26,5 @@ Model/Data/Context read permissions. One batch produces one saved revision.
 Both existing approval surfaces and modes use the same controls and decision
 identity. Render proposed values as inert text. The new view requires its
 separate decoder capability; no public Root is enabled by this renderer change.
+
+Both existing approval surfaces show an explicit saved Model selection and the exact conversation-to-history connection. The preview identifies the selected Model, composer, history and binding; transcript behavior stays saved-messages-only. Configuration and connection counts include their typed variants. The same current selection/view/revision and whole-plan/per-change controls remain authoritative. Displaying a model or link grants no approval, Model write or execution permission.

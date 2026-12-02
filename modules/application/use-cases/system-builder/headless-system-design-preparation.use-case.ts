@@ -127,6 +127,10 @@ export class PrepareHeadlessSystemDesignChangeUseCase {
       if (!projected.ok) return projected;
       // A permissive/miswired validator may not silently skip Model policy.
       for (const edit of request.input.edits) {
+        if (edit.kind === "select-model") {
+          if (!observed.has(resourceKey({kind: "model-record", modelRecordId: edit.modelRecordId}))) return unavailable;
+          continue;
+        }
         const values = edit.kind === "add" ? edit.configuration : edit.kind === "configure" ? edit.values : undefined;
         const rawBinding = values?.[SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID];
         if (rawBinding === undefined) continue;
@@ -138,8 +142,8 @@ export class PrepareHeadlessSystemDesignChangeUseCase {
       const result = readHeadlessPreparedSystemDesignChange(copy({workspaceId, effects: "none", approval: "required", executionReadiness: "not-checked",
         proposal: {request: {version: request.version, operation: "systems.apply-edits", input: {...target, workspaceId, idempotencyKey, previewDigest: value.previewDigest}},
           sourceFingerprint: `sha256:${value.previewDigest}`}, requiredScopes: [...scopes],
-        summary: {editCount: edits.length, addCount: edits.filter(v => v.kind === "add").length, configureCount: edits.filter(v => v.kind === "configure").length,
-          connectCount: edits.filter(v => v.kind === "connect").length, moveCount: edits.filter(v => v.kind === "move").length, removeCount: edits.filter(v => v.kind === "remove").length,
+        summary: {editCount: edits.length, addCount: edits.filter(v => v.kind === "add").length, configureCount: edits.filter(v => v.kind === "configure" || v.kind === "select-model").length,
+          connectCount: edits.filter(v => v.kind === "connect" || v.kind === "connect-conversation").length, moveCount: edits.filter(v => v.kind === "move").length, removeCount: edits.filter(v => v.kind === "remove").length,
           removedInstanceCount: value.removedInstanceIds.length, removedBindingCount: value.removedBindingIds.length, validation: value.validation}}), request);
       if (!await allowed()) return forbidden;
       freeze(result); return {ok: true, value: result} as const;

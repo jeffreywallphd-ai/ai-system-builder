@@ -20,8 +20,10 @@ test("System design approval shows exact edits, resource permissions and child r
       {kind: "configure", instanceId: "node.saved", values: {label: "Reviewed form"}},
       {kind: "connect", bindingId: "binding.event", bindingKind: "event", sourceInstanceId: "node.source", sourcePortId: "changed", targetInstanceId: "node.target", targetPortId: "receive"},
       {kind: "move", instanceId: "node.move", parentInstanceId: "node.new", slotId: "content", order: 0},
-      {kind: "remove", instanceId: "node.remove"}],
-    summary: {editCount: 5, addCount: 1, configureCount: 1, connectCount: 1, moveCount: 1, removeCount: 1,
+      {kind: "remove", instanceId: "node.remove"},
+      {kind: "select-model", instanceId: "node.composer", modelRecordId: "model.synthetic"},
+      {kind: "connect-conversation", bindingId: "binding.history", composerInstanceId: "node.composer", historyInstanceId: "node.history"}],
+    summary: {editCount: 7, addCount: 1, configureCount: 2, connectCount: 2, moveCount: 1, removeCount: 1,
       removedInstanceCount: 3, removedBindingCount: 2, validation: "valid-with-warnings"}};
   const other = {...step, idempotencyKey: randomUUID(), systemId: "system.report", baseRevisionId: "system.report.r2"};
   const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId: host, workspaceId, steps: [step, other]}, host, caps); assert.ok(parsed.ok);
@@ -58,9 +60,11 @@ test("System design approval shows exact edits, resource permissions and child r
           /Read the selected Model records/, /No model is loaded, trained or run/, /Data and Context references/, /Do not return file contents/,
           /child assets and connected bindings/, /separate permission/, /No outside service calls or provider charges/]) assert.match(permissions, expected);
         const edits = dom.window.document.querySelector('[aria-label="Requested changes"]')?.textContent ?? "";
-        for (const expected of ["system.form", "system.report", "system.form.r2", "Record version: 2", "5 edits", "3 assets in total", "2 connected bindings",
+        for (const expected of ["system.form", "system.report", "system.form.r2", "Record version: 2", "7 edits", "3 assets in total", "2 connected bindings",
           "Passed with warnings", "Execution has not been checked", "node.new", "builtin.ui.container@3.0.0", label, "node.saved", "Reviewed form",
-          "node.source/changed", "node.target/receive", "binding.event", "node.move", "node.remove and all its child assets"])
+          "node.source/changed", "node.target/receive", "binding.event", "node.move", "node.remove and all its child assets",
+          "Use saved model model.synthetic for conversation node.composer", "Connect conversation node.composer to saved history node.history",
+          "binding.history", "Use saved messages only"])
           assert.ok(edits.includes(expected), expected);
         assert.equal(dom.window.document.querySelector("img"), null);
         if (mode === "whole-plan") {

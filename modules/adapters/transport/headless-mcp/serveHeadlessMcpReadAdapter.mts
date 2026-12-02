@@ -141,6 +141,26 @@ function addPresentationTools(server: McpServer) {
   }, (input, context) => call("window.context", input, context.mcpReq.signal));
 }
 
+function createSystemSemanticEditSchemas() {
+  const id = z.string().min(1).max(160);
+  const place = { parentInstanceId: id, slotId: id, order: z.number().int().nonnegative().max(511) };
+  const configuration = z.record(z.string().min(1).max(64), z.unknown());
+  const legacyEditKinds = [
+    z.strictObject({ kind: z.literal("add"), instanceId: id, definitionId: id, version: z.string().min(1).max(128), configuration, ...place }),
+    z.strictObject({ kind: z.literal("configure"), instanceId: id, values: configuration }),
+    z.strictObject({ kind: z.literal("connect"), bindingId: id, bindingKind: z.enum(["input", "output", "event", "control"]),
+      sourceInstanceId: id, sourcePortId: id, targetInstanceId: id, targetPortId: id }),
+    z.strictObject({ kind: z.literal("move"), instanceId: id, ...place }),
+    z.strictObject({ kind: z.literal("remove"), instanceId: id }),
+  ] as const;
+  const legacyEdits = z.array(z.discriminatedUnion("kind", legacyEditKinds)).min(1).max(headless.HEADLESS_MAX_SEMANTIC_EDITS);
+  const designEdits = z.array(z.discriminatedUnion("kind", [...legacyEditKinds,
+    z.strictObject({kind: z.literal("select-model"), instanceId: id, modelRecordId: id}),
+    z.strictObject({kind: z.literal("connect-conversation"), bindingId: id, composerInstanceId: id, historyInstanceId: id}),
+  ])).min(1).max(headless.HEADLESS_MAX_SEMANTIC_EDITS);
+  return {legacyEdits, designEdits};
+}
+
 function addSystemBuilderTools(server: McpServer) {
   const displayName = z.string().min(1).max(120);
   const idempotencyKey = z.string().refine(headless.isHeadlessHostIncarnationId, "Invalid retry key");
@@ -154,17 +174,7 @@ function addSystemBuilderTools(server: McpServer) {
   const savedChange = { ...savedRevision, idempotencyKey, name: displayName };
   const rename = { ...savedChange, description: z.string().min(1).max(1_000).optional() };
   const target = { ...workspaceTarget, ...savedChange };
-  const id = z.string().min(1).max(160);
-  const place = { parentInstanceId: id, slotId: id, order: z.number().int().nonnegative().max(511) };
-  const configuration = z.record(z.string().min(1).max(64), z.unknown());
-  const edits = z.array(z.discriminatedUnion("kind", [
-    z.strictObject({ kind: z.literal("add"), instanceId: id, definitionId: id, version: z.string().min(1).max(128), configuration, ...place }),
-    z.strictObject({ kind: z.literal("configure"), instanceId: id, values: configuration }),
-    z.strictObject({ kind: z.literal("connect"), bindingId: id, bindingKind: z.enum(["input", "output", "event", "control"]),
-      sourceInstanceId: id, sourcePortId: id, targetInstanceId: id, targetPortId: id }),
-    z.strictObject({ kind: z.literal("move"), instanceId: id, ...place }),
-    z.strictObject({ kind: z.literal("remove"), instanceId: id }),
-  ])).min(1).max(headless.HEADLESS_MAX_SEMANTIC_EDITS);
+  const {legacyEdits: edits, designEdits} = createSystemSemanticEditSchemas();
   const writeHints = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
   const queryHints = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
   async function author(operation: HeadlessSemanticBatchRequest["operation"] | HeadlessSystemManagementRequest["operation"],
@@ -594,7 +604,7 @@ function addSystemBuilderTools(server: McpServer) {
     removedInstanceCount: z.number().int().min(0).max(513), removedBindingCount: z.number().int().min(0).max(1024),
     validation: z.enum(["valid", "valid-with-warnings"])});
   const step = z.discriminatedUnion("operation", [
-    z.strictObject({operation: z.literal("systems.apply-edits"), ...savedRevision, edits, idempotencyKey,
+    z.strictObject({operation: z.literal("systems.apply-edits"), ...savedRevision, edits: designEdits, idempotencyKey,
       previewDigest: z.string().regex(/^[a-f0-9]{64}$/), summary: designSummary,
       requiredScopes: z.array(z.enum(headless.HEADLESS_SYSTEM_DESIGN_SCOPES)).min(3).max(5)}),
     z.strictObject({operation: z.literal("models.download"), idempotencyKey, name: z.string().min(1).max(160),
@@ -923,7 +933,7 @@ serveStdio(() => {
     z.strictObject({kind: z.literal("release"), releaseId: z.string().min(1).max(160)}),
   ]);
   const designChange = z.strictObject({systemId, baseRecordRevision: z.number().int().min(1),
-    baseRevisionId: z.string().min(1).max(160), edits: z.array(z.unknown()).min(1).max(24), idempotencyKey: z.string().uuid()});
+    baseRevisionId: z.string().min(1).max(160), edits: createSystemSemanticEditSchemas().designEdits, idempotencyKey: z.string().uuid()});
   server.registerTool("aisb_read_system", {
     description: "Read one saved system using systemId. On a configured plan-review connection, lifecycle reads an exact saved system/revision, build-preparation, build ID or release ID; designChange prepares exact semantic edits to an exact current saved revision with an idempotency key. Specify exactly one of systemId, lifecycle or designChange. Design preparation requires current AssetWrite plus original resource permissions and returns only the requested proposal, change/removal counts and required scopes. It performs no Save and grants no approval. Lifecycle replies contain only bounded original readiness, resource references and saved digests/counts. Private settings, source, artifact bytes, model discovery, installation and execution remain unavailable. effects stays none and executionReadiness stays not-checked. Saving, building, testing, publication and runtime require separate approval.",
     inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional()})

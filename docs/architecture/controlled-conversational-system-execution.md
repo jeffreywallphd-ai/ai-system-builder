@@ -370,3 +370,5 @@ qualification and previously uncomposed families remain pending/default-denied.
 Recognizable credential representations (including short provider-token prefixes)
 are rejected in public free text and nested metadata; a length-only encoded-data
 check cannot establish non-disclosure. Typed identities retain their own schemas.
+
+Headless design can explicitly select an existing Model and connect the original message composer to its original saved history through the scoped design workflow. Only the existing `conversation-turn` / `persisted-only` interaction metadata is constructed. The typed Model selection uses the original Model binding and ModelRead authority; generic resource edits remain unavailable. This is saved design data. It neither starts a conversation turn nor expands the accepted execution, retrieval, memory, tool or adapter boundaries. Legacy direct-authoring owners and schemas keep these typed actions unavailable.

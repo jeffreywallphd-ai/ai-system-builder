@@ -4,7 +4,9 @@ import {
   type AssetPlacement, type AssetReference,
 } from "../../../contracts/asset";
 import type { HeadlessSemanticEdit } from "../../../contracts/headless";
-import { minimumSystemBuilderSlotItems, type SystemBuilderRevision } from "../../../contracts/system-builder";
+import { createSystemBuilderConversationInteractionMetadata, readSystemBuilderConversationInteraction,
+  createSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID,
+  minimumSystemBuilderSlotItems, type SystemBuilderRevision } from "../../../contracts/system-builder";
 import {
   MAX_SYSTEM_BUILDER_BINDINGS, MAX_SYSTEM_BUILDER_INSTANCES, MAX_SYSTEM_BUILDER_PLACEMENT_REFERENCES,
 } from "../../services/system-builder/validate-system-builder-revision.service";
@@ -121,6 +123,27 @@ export async function prepareHeadlessEditDraft(
         const definition = await definitionFor(instance.definitionRef);
         validateConfigurableFields(definition, edit.values);
         instances.set(edit.instanceId, { ...instance, selectedConfiguration: { ...instance.selectedConfiguration, ...edit.values } });
+        break;
+      }
+      case "select-model": {
+        const instance = requireInstance(edit.instanceId), definition = await definitionFor(instance.definitionRef);
+        const field = definition.configurationSchema?.fields.find(row => row.fieldId === SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID);
+        if (definition.definitionId !== "conversation.message-composer" || field?.valueKind !== "resource-reference" ||
+            field.uiHint?.hintKind === "hidden") throw rejected();
+        instances.set(edit.instanceId, {...instance, selectedConfiguration: {...instance.selectedConfiguration,
+          [SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID]: createSystemBuilderModelBinding(edit.modelRecordId)}});
+        break;
+      }
+      case "connect-conversation": {
+        if (edit.composerInstanceId === edit.historyInstanceId || bindings.length >= MAX_SYSTEM_BUILDER_BINDINGS ||
+            bindings.some(binding => binding.bindingId === edit.bindingId ||
+              readSystemBuilderConversationInteraction(binding)?.composerInstanceId === edit.composerInstanceId)) throw rejected();
+        const composer = await definitionFor(requireInstance(edit.composerInstanceId).definitionRef);
+        const history = await definitionFor(requireInstance(edit.historyInstanceId).definitionRef);
+        if (composer.definitionId !== "conversation.message-composer" || history.definitionId !== "conversation.message-history-display") throw rejected();
+        bindings.push({bindingId: normalizeAssetId(edit.bindingId), bindingKind: "control",
+          sourceRef: instanceRef(edit.composerInstanceId), targetRef: instanceRef(edit.historyInstanceId), lifecycleStatus: "draft", provenance,
+          metadata: createSystemBuilderConversationInteractionMetadata()});
         break;
       }
       case "connect": {

@@ -441,6 +441,9 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
               Parent: {edit.parentInstanceId}. Section: {edit.slotId}. Position: {edit.order}.
               <pre>{JSON.stringify(edit.configuration, null, 2)}</pre></>
               : edit.kind === "configure" ? <>Update asset {edit.instanceId}. <pre>{JSON.stringify(edit.values, null, 2)}</pre></>
+              : edit.kind === "select-model" ? <>Use saved model {edit.modelRecordId} for conversation {edit.instanceId}.</>
+              : edit.kind === "connect-conversation" ? <>Connect conversation {edit.composerInstanceId} to saved history {edit.historyInstanceId}.
+                Connection: {edit.bindingId}. Use saved messages only.</>
               : edit.kind === "connect" ? <>Connect {edit.sourceInstanceId}/{edit.sourcePortId} to {edit.targetInstanceId}/{edit.targetPortId}.
                 Connection: {edit.bindingId}. Type: {edit.bindingKind}.</>
               : edit.kind === "move" ? <>Move asset {edit.instanceId} into {edit.parentInstanceId}, section {edit.slotId}, position {edit.order}.</>

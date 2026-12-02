@@ -16,6 +16,8 @@ const edits = [
     targetInstanceId: "fixture.target", targetPortId: "target" },
   { kind: "move", instanceId: "fixture.node", parentInstanceId: "fixture.container", slotId: "content", order: 1 },
   { kind: "remove", instanceId: "fixture.node" },
+  {kind: "select-model", instanceId: "fixture.composer", modelRecordId: "model.synthetic"},
+  {kind: "connect-conversation", bindingId: "fixture.history-link", composerInstanceId: "fixture.composer", historyInstanceId: "fixture.history"},
 ];
 const input = {
   hostIncarnationId: host, workspaceId: "fixture-workspace", systemId: "fixture-system",
@@ -58,6 +60,15 @@ test("preserves literal installed asset versions without admitting floating sele
   for (const version of ["stable", "Latest", "^3.0.0", "1.x *", "edition/7", "x".repeat(129)]) {
     assert.deepEqual(parseHeadlessSemanticBatchRequest({ ...request, input: { ...input, edits: [{ ...edits[0], version }] } }, host), invalid);
   }
+});
+
+test("conversation and model edits accept only explicit saved identifiers and no caller metadata", () => {
+  for (const edit of [
+    {...edits[5], modelRecordId: "provider/model"}, {...edits[5], modelRecordId: ""}, {...edits[5], runtime: "python"},
+    {...edits[5], modelBinding: {kind: "raw-reference"}}, {...edits[6], transcriptMode: "memory"},
+    {...edits[6], metadata: {systemBuilderInteraction: {kind: "other"}}}, {...edits[6], sourcePortId: "arbitrary"},
+    {...edits[6], historyInstanceId: "foreign/path"}, {...edits[6], bindingKind: "input"},
+  ]) assert.deepEqual(parseHeadlessSemanticBatchRequest({...request, input: {...input, edits: [edit]}}, host), invalid);
 });
 
 test("rejects oversized, accessor-backed and nonpassive configuration without reflecting contents", () => {

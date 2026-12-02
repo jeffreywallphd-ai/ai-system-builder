@@ -2692,3 +2692,5 @@ design family checks for colocated Source. Reviewed shared lifecycle guards are
 pinned to the exact replacement Source; any other change restores fallback.
 
 The `headless-system-design-public-save-*` check family validates exact public approval/Save wiring and related original permission, replay and publication behavior. Its bounded controller requires complete regular support and exact guarded Source; unrelated or explicitly generic changes keep normal coverage. Legacy colocated profiles retain the new family checks. It runs no model accuracy, training or whole-software qualification.
+
+The `headless-conversation-design-*` check family covers the explicit saved Model and conversation-history design task. It retains exact Model observation, default-off legacy admission, original semantic/approval/Save compatibility and generated SDK/UI contracts. Fixed Source guards and support validation prevent unrelated changes from borrowing its bounded cohort. No model runtime, download, training, accuracy or full-software suite is included.
