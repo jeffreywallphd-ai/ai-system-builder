@@ -4968,6 +4968,40 @@
           "The increment and roadmap still need their separate checks."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4779edeb3f4cde1fccfc5b3c1c1a5fa9df5b01cf67a99dcd0da2eabbede91859",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal system read feature passed its focused tests and independent review.",
+          "It returns saved system, build and release references without private settings or file contents.",
+          "Permission checks and unsupported input cases passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4aa73c676c1f54c32f44fbb4caa2f1fe2221045ef746d158907600fe32529226",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The safe internal read feature is complete.",
+          "Public tools and the remaining system workflow still need implementation and tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9978c37c2f48089a2ca83125c379521586b4e0530afe36bb8a1717bee597a8ce",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These read tests do not grant permission to build, publish or run a system.",
+          "Model accuracy results remain unchanged."
+        ]
+      }
     }
   ]
 }
