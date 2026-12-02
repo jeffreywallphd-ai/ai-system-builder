@@ -562,6 +562,108 @@
         "Partial component support only. Managed browser delivery, dirty Asset-editor handoff, SDK activation, actual host journeys and Task8/parent qualification remain pending.",
         "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-managed-native-asset-20261201-r3",
+      "work_criteria": [
+        "managed-private-delivery",
+        "browser-retirement-and-boundaries"
+      ],
+      "receipt_digest": "30d2980d85b49e3116a86d2cb25d748a48dafcb2b66de35f71e7011ca88a0387",
+      "review_digest": "848f0f699f5b2082c7d81d955f11a470e453a8ee89ccae0e1b5e5ff38ed0ec1e",
+      "scope": "Reviewed Managed delivery sends complete saved Asset contents only to the approved app document and preserves current actor, workspace, lease, command and policy checks.",
+      "limitations": [
+        "Component support only. Actual installed Desktop and Managed workflows and Task8/increment qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-managed-native-asset-20261201-r3",
+      "work_criteria": [
+        "managed-private-delivery",
+        "browser-retirement-and-boundaries"
+      ],
+      "receipt_digest": "30d2980d85b49e3116a86d2cb25d748a48dafcb2b66de35f71e7011ca88a0387",
+      "review_digest": "848f0f699f5b2082c7d81d955f11a470e453a8ee89ccae0e1b5e5ff38ed0ec1e",
+      "scope": "Reviewed Managed delivery sends complete saved Asset contents only to the approved app document and preserves current actor, workspace, lease, command and policy checks.",
+      "limitations": [
+        "Component support only. Actual installed Desktop and Managed workflows and Task8/increment qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-manual-asset-handoff-20261201-r1",
+      "work_criteria": [
+        "manual-draft-handoff",
+        "manual-portal-retirement"
+      ],
+      "receipt_digest": "42f993b63a7cb61095472f0632e41adab32d26a131f78ca09f6a8f66d2404401",
+      "review_digest": "fd722c377abdf02eb7af0a67a411c3ed3e575821439b1db0c1772f130201a9e5",
+      "scope": "Reviewed manual editor handoff preserves unsaved Asset edits, uses original Save owners and restores dialogs, values and keyboard ownership after native display.",
+      "limitations": [
+        "Component support only. Actual installed Desktop and Managed workflows and Task8/increment qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-manual-asset-handoff-20261201-r1",
+      "work_criteria": [
+        "manual-draft-handoff",
+        "manual-portal-retirement"
+      ],
+      "receipt_digest": "42f993b63a7cb61095472f0632e41adab32d26a131f78ca09f6a8f66d2404401",
+      "review_digest": "fd722c377abdf02eb7af0a67a411c3ed3e575821439b1db0c1772f130201a9e5",
+      "scope": "Reviewed manual editor handoff preserves unsaved Asset edits, uses original Save owners and restores dialogs, values and keyboard ownership after native display.",
+      "limitations": [
+        "Component support only. Actual installed Desktop and Managed workflows and Task8/increment qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-asset-native-activation-20261201-r2",
+      "work_criteria": [
+        "original-host-asset-owners",
+        "finite-tool-and-consent"
+      ],
+      "receipt_digest": "fca48a6cda9ef079ee865a960db63460d4d0cc5f2e71654e53ba64514ad20c2a",
+      "review_digest": "ff2cbb6b3c5b4f3e4f6852f98d1f6709d6f502185be9c7a83046f235f4d167fd",
+      "scope": "Reviewed production host compositions connect the original saved Asset owners, finite seven-target SDK schema and explicit readonly consent without exposing private contents to chat.",
+      "limitations": [
+        "Component support only. Actual installed Desktop and Managed workflows and Task8/increment qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-asset-native-activation-20261201-r2",
+      "work_criteria": [
+        "original-host-asset-owners",
+        "finite-tool-and-consent"
+      ],
+      "receipt_digest": "fca48a6cda9ef079ee865a960db63460d4d0cc5f2e71654e53ba64514ad20c2a",
+      "review_digest": "ff2cbb6b3c5b4f3e4f6852f98d1f6709d6f502185be9c7a83046f235f4d167fd",
+      "scope": "Reviewed production host compositions connect the original saved Asset owners, finite seven-target SDK schema and explicit readonly consent without exposing private contents to chat.",
+      "limitations": [
+        "Component support only. Actual installed Desktop and Managed workflows and Task8/increment qualification remain pending.",
+        "No authoring, executable trust, publication, provider, model, training or execution authority follows from this support. Accepted model accuracy is not rerun."
+      ]
     }
   ]
 }

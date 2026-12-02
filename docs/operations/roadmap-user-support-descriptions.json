@@ -4829,6 +4829,51 @@
           "The app keeps this feature off until the remaining integration checks pass."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bdefba682adee7d007ab635c35d742532fd6958e8022aed804fe781946c161cb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server sends saved Asset contents only to the approved app window.",
+          "The focused tests cover permission changes and stopped requests."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "62f6b9a4f0ae39098c52ad94b775d246022eadc4f789cfa42b4790c38302e4c5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Unsaved Asset edits remain protected during window control.",
+          "The app uses the existing Save action and restores manual dialogs and fields."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ddc84604f6ad5a44c3c551450a4fbf48a642ef4284ff0228cef3b6af330468fd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Both hosts can show exact saved Asset views after the user approves window control.",
+          "The tool reference and consent popup describe these views.",
+          "Saved contents stay in the app window."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "82c25754dcb8786ec3eee83dbfeff6f58a15cc72a66c332c79609f0ca7577553",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The installed Desktop and server workflows still need their automated journeys.",
+          "This evidence does not complete the task or roadmap increment."
+        ]
+      }
     }
   ]
 }
