@@ -2028,6 +2028,51 @@
           "Clean up owned test resources. Keep full-software testing for the final roadmap check."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "system-design-preparation",
+      "source_definition_digest": "86bf5b31af92c5cc65fcf80a2fddbf8e8788d0608efb67405da8400e1ce64324",
+      "user_description": {
+        "title": "Prepare saved system changes",
+        "purpose": "The agent can preview changes to one exact saved system before requesting approval.",
+        "scope": [
+          "The preview checks the original assets and resource references.",
+          "It saves and runs nothing."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "system-design-plan-execution",
+      "source_definition_digest": "a135bc2cc6960e1bdcd4048c7c677e49fe57a7fbbed61269b9db48cb97f67ca0",
+      "user_description": {
+        "title": "Save approved system changes",
+        "purpose": "The agent can save the exact changes after the user approves the whole plan or each change.",
+        "scope": [
+          "A changed saved version or withdrawn permission stops the save.",
+          "Repeated requests can recover the existing result without saving it twice."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "system-design-public-approval",
+      "source_definition_digest": "af57109f2b09428612365afefcc1ea139b2d0e531b5676f2f96d23f20c06a5c9",
+      "user_description": {
+        "title": "Use design approvals through chat and the app",
+        "purpose": "Desktop and server chat tools use the same prepared changes and approval records.",
+        "scope": [
+          "The approval popup or chat request explains what will change and which permissions are granted.",
+          "Existing calls and transport limits stay supported."
+        ]
+      }
     }
   ]
 }

@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-02T14:36:33Z`
+- Updated: `2026-12-02T14:51:31Z`
 
 ## Objective
 
@@ -646,9 +646,12 @@ Build the planned Canvas or Form system from exact data, Context, model and asse
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Build the system design**: 2 of 3 tasks complete
+- **Build the system design**: 2 of 6 tasks complete
   - Read safe saved System lifecycle inputs (`system-lifecycle-inputs`): complete
   - Read lifecycle inputs through both Headless hosts (`public-system-lifecycle-inputs`): complete
+  - Prepare exact saved system changes (`system-design-preparation`): planned
+  - Apply approved system design changes (`system-design-plan-execution`): planned
+  - Expose approved system design changes in chat and the app (`system-design-public-approval`): planned
   - Build exact Canvas and Form system designs (`approved-system-design`): planned
 - **Build and test an immutable candidate**: 0 of 2 tasks complete
   - Run and observe an approved deterministic build (`approved-system-build`): planned
