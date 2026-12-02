@@ -1820,6 +1820,214 @@
           "Clean up the owned test resources. Save the full software test run for the final roadmap increment."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "compose-systems",
+      "source_definition_digest": "4afaf036ae7926740971ebdaf7ecc038b8d8fa91ed43804b13b9378954afa49b",
+      "user_description": {
+        "title": "Build the system design",
+        "purpose": "The agent will create and edit systems with exact saved data, model and Asset versions.",
+        "scope": [
+          "Support Canvas and Form designs.",
+          "Keep manual edits and recover changed versions without losing work.",
+          "Verify data, model and behavior connections without choosing silent substitutes."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "build-and-test",
+      "source_definition_digest": "b82a93fdede0eb5c96728b3fa4ad7b6efc4e4e781fa22ff8e724a7e3c87b32e8",
+      "user_description": {
+        "title": "Build and test a saved version",
+        "purpose": "The agent will build one exact saved design and inspect bounded test results.",
+        "scope": [
+          "Use the app's existing build and test controls.",
+          "Report progress and failures, and verify the saved evidence.",
+          "Do not treat a successful build as permission to publish or run."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "publish-and-operate",
+      "source_definition_digest": "b29899aa4e6741fe850e9a910c82854bec5b912f8e0be480c8c3d669d3a9e09f",
+      "user_description": {
+        "title": "Approve publication and control the published system",
+        "purpose": "The agent will use separate permissions to publish a tested version and manage its runtime.",
+        "scope": [
+          "Show the exact version, test evidence and intended target before approval.",
+          "Use separate permission to install, start, stop or remove an installation.",
+          "Test the complete supported workflow in Desktop and the server-based app."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "system-lifecycle-inputs",
+      "source_definition_digest": "f44872114038bb070b5f5b5acedc95ac3ba0e1ccb3fbb6e1f881254c16a17401",
+      "user_description": {
+        "title": "Read safe build and publication information",
+        "purpose": "The agent will inspect one exact saved system and its build or publication state.",
+        "scope": [
+          "Read only information that the current user and workspace may access.",
+          "Return bounded readiness and saved-version details.",
+          "Do not read private files, start builds or run a system."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "public-system-lifecycle-inputs",
+      "source_definition_digest": "a2a353c8f3c11ba9e7864437171eff9766299dc559f2549141bbf969fb657cf4",
+      "user_description": {
+        "title": "Connect the information to Desktop and server tools",
+        "purpose": "The paired chat client will read the same safe information through both app hosts.",
+        "scope": [
+          "Check the current user, client and workspace.",
+          "Refuse old or withdrawn access and requests for another workspace.",
+          "Expose only features that the app has connected."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "approved-system-design",
+      "source_definition_digest": "ad09c94077d93aad15cb74b2d1afa518ee9908ba44e95032f7a1ca891946d62b",
+      "user_description": {
+        "title": "Create connected Canvas and Form systems",
+        "purpose": "The agent will build useful systems from exact saved resources.",
+        "scope": [
+          "Cover a search system with source data, a system with a trained model, and an interactive form system.",
+          "Check behavior and connections, save and reopen, and compare versions.",
+          "Preserve manual drafts and recover version conflicts."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "approved-system-build",
+      "source_definition_digest": "11f479dc5bdd8869d6ce37a15f399008666345777ae651d276403596675dc156",
+      "user_description": {
+        "title": "Run an approved build and show progress",
+        "purpose": "The agent will build one exact saved version after the required approval.",
+        "scope": [
+          "Use the app's existing build settings and storage checks.",
+          "Report progress, failure and cancellation for that attempt.",
+          "A repeated request must not start an extra build."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "bounded-system-test",
+      "source_definition_digest": "494c88b3d756aedef49f75257afc2c6d884b23ae89f690e22b193b9d8d863eda",
+      "user_description": {
+        "title": "Run supported functional tests and inspect results",
+        "purpose": "The agent will test supported system behavior and keep bounded evidence.",
+        "scope": [
+          "Use the existing isolated test and runtime controls.",
+          "Report real failures and verify a separately approved correction attempt.",
+          "Keep unavailable execution checks pending; a design check is not proof that code ran."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "approved-system-release",
+      "source_definition_digest": "42142f6b8289d8f00f2e398f5da6e699fd4bf579dc34fb0b07981c89b9a965ba",
+      "user_description": {
+        "title": "Publish the exact tested version after separate approval",
+        "purpose": "The agent will show the build, evidence and destination before requesting publication permission.",
+        "scope": [
+          "Verify the saved artifacts and exact build version.",
+          "Refuse changed, damaged or incompatible inputs.",
+          "Publication does not install or start the system."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "approved-system-operations",
+      "source_definition_digest": "d4adce429f13d0546e34b4bc64c3968612e98e6038d8f155f28ea3d1d14de7e6",
+      "user_description": {
+        "title": "Manage a published system with separate permission",
+        "purpose": "The agent will use the app's existing install and runtime controls.",
+        "scope": [
+          "Use only actions that are currently available for the exact published version.",
+          "Require separate permission to install, start, stop or remove an installation.",
+          "Preserve safe recovery, saved history and isolated system data."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "system-window-reveal",
+      "source_definition_digest": "0d87a1dcbb05b887bbfad24de965470d3f312f5f368df2f16873c1910f7e9894",
+      "user_description": {
+        "title": "Show the exact system, build or published version",
+        "purpose": "The agent will show saved work through the existing window-control permission.",
+        "scope": [
+          "Use the current Composer, validation, build and publication views.",
+          "Preserve manual drafts and stop window control when permission ends.",
+          "Ending window control must not cancel separate backend work."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "desktop-system-lifecycle",
+      "source_definition_digest": "b53e606863751e7cae583bcc146ac7a5f171ff15f25c723d72678dbb75ebb213",
+      "user_description": {
+        "title": "Test the complete supported Desktop workflow",
+        "purpose": "The agent will test meaningful systems through the real Desktop app and paired chat client.",
+        "scope": [
+          "Check design, approval, progress, save and reopen, tests and controlled publication.",
+          "Check recovery, withdrawn permission and independent backend work.",
+          "Clean up owned test resources and preserve accepted model-accuracy results."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "managed-system-lifecycle",
+      "source_definition_digest": "d38891eaf05a5f13718905832c30701322f150f41e4a18cf84f3a16e71008b7a",
+      "user_description": {
+        "title": "Test the same workflow in the server-based app",
+        "purpose": "The agent will test the authenticated server and browser with the same useful systems.",
+        "scope": [
+          "Check exact saved versions, approvals and progress.",
+          "Verify account and workspace separation, recovery and withdrawn permission.",
+          "Clean up owned test resources. Keep full-software testing for the final roadmap check."
+        ]
+      }
     }
   ]
 }
