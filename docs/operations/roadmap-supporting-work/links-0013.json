@@ -760,6 +760,40 @@
         "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
         "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "real-asset-workflow",
+      "work_id": "headless-desktop-asset-workflow-support-20261202-r1",
+      "work_criteria": [
+        "prepared-desktop-asset-workflow"
+      ],
+      "receipt_digest": "d403755cec757c92829e60df4ac3e647b7caec7078873fa4dbbbcd1f658a91c5",
+      "review_digest": "669b0a5c2007d4a72386837ecdd3c5c0cb1fe60a59bffd0fe2823bfc5f604b21",
+      "scope": "Reviewed Desktop Asset fixture and fixed launcher preserve original focused-window pairing/approval, shared official-MCP workflow, bounded timeouts, readonly views and original native-exit/fresh-profile cleanup. Nine component/type/routing/docs checks passed; no actual app was launched.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence.",
+        "The actual Desktop Asset workflow is pending the user choice about allowing the isolated native test window to take focus. The background UI preference and original focus guard remain; no answer or actual qualification is inferred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "asset-selection-and-custom-creation",
+      "criterion_id": "security-asset-trust",
+      "work_id": "headless-desktop-asset-workflow-support-20261202-r1",
+      "work_criteria": [
+        "prepared-desktop-asset-workflow"
+      ],
+      "receipt_digest": "d403755cec757c92829e60df4ac3e647b7caec7078873fa4dbbbcd1f658a91c5",
+      "review_digest": "669b0a5c2007d4a72386837ecdd3c5c0cb1fe60a59bffd0fe2823bfc5f604b21",
+      "scope": "Reviewed Desktop Asset fixture and fixed launcher preserve original focused-window pairing/approval, shared official-MCP workflow, bounded timeouts, readonly views and original native-exit/fresh-profile cleanup. Nine component/type/routing/docs checks passed; no actual app was launched.",
+      "limitations": [
+        "Support records do not qualify the parent increment or roadmap. The separate actual Desktop Asset workflow and final combined qualification remain pending.",
+        "No model accuracy, download, training, provider, executable admission or external publication authority follows from this evidence.",
+        "The actual Desktop Asset workflow is pending the user choice about allowing the isolated native test window to take focus. The background UI preference and original focus guard remain; no answer or actual qualification is inferred."
+      ]
     }
   ]
 }

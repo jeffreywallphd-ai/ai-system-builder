@@ -4920,6 +4920,30 @@
           "Model accuracy results remain unchanged."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d2c3b60b994f434fe4f1d3b68bed20927d339c9e61647dd29f54a661979b905a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop test setup is ready.",
+          "Its component checks passed.",
+          "The installed Desktop workflow still needs its automated test."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "77cccc3927eb2523516bd5696c8f76129c7873f9b4a9d9737b32e9e06e6d3aab",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "You must choose whether the separate test window can take focus.",
+          "Reply to the focus choice in this chat.",
+          "The agent will keep the test app closed until you allow this."
+        ]
+      }
     }
   ]
 }
