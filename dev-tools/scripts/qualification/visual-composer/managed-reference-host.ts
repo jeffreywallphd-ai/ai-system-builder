@@ -104,6 +104,7 @@ async function interruptOwnedDeliveryProcess(child: ChildProcess, allowExited = 
 export async function startManagedReferenceHost(databaseReference: string,
   options: { readonly headlessDelivery?: boolean; readonly headlessAgent?: boolean; readonly headlessBrowser?: boolean;
     readonly headlessPlanReview?: boolean;
+    readonly headlessAssetWorkflow?: boolean;
     readonly headlessProvidedDatasets?: boolean;
     readonly headlessContext?: boolean;
     readonly headlessBrowserPresentation?: boolean; readonly headlessMembershipLoss?: boolean; readonly headlessRollback?: boolean } = {}) {
@@ -113,6 +114,7 @@ export async function startManagedReferenceHost(databaseReference: string,
   assert.ok(!options.headlessContext || options.headlessProvidedDatasets && options.headlessPlanReview && options.headlessBrowser);
   assert.ok(!options.headlessBrowserPresentation || options.headlessBrowser);
   assert.ok(!options.headlessMembershipLoss || options.headlessBrowserPresentation);
+  assert.ok(!options.headlessAssetWorkflow || options.headlessPlanReview && options.headlessBrowserPresentation && !options.headlessRollback && !options.headlessProvidedDatasets);
   assert.ok(!options.headlessRollback || options.headlessBrowserPresentation &&
     process.env.MANAGED_HEADLESS_BROWSER_ROLLBACK === "1");
   const root = path.resolve(process.cwd());
@@ -272,7 +274,7 @@ export async function startManagedReferenceHost(databaseReference: string,
     const nonmemberToken = await new SignJWT({roles: ["operator"]}).setProtectedHeader({alg: "RS256", kid: id}).setIssuer(issuerOrigin).setSubject("synthetic-nonmember").setAudience("aisb-controlled-qualification").setIssuedAt().setExpirationTime("2h").sign(privateKey);
     const ca = path.join(runRoot, "tls/local-dev-ca.pem");
     const runtimeRoot = path.join(runRoot, "runtime");
-    const base = {...process.env, NODE_EXTRA_CA_CERTS: ca};
+    const base: NodeJS.ProcessEnv = {...process.env, NODE_EXTRA_CA_CERTS: ca};
     for (const key of ["HF_TOKEN", "HUGGING_FACE_TOKEN", "HUGGINGFACE_HUB_TOKEN", "NODE_TLS_REJECT_UNAUTHORIZED",
       "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION", "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID"]) delete base[key];
     const environment = {...base, NODE_ENV: "test", DEPLOYMENT_SHAPE: "campus-server", DATABASE_URL: runtimeUrl, POSTGRES_SSL_MODE: "disable", PORT: String(serverPort), SERVER_STORAGE_ROOT: path.join(runRoot, "storage"), SERVER_RUNTIME_ROOT: runtimeRoot,
@@ -317,7 +319,8 @@ export async function startManagedReferenceHost(databaseReference: string,
     // Both rollback successors must pass the ordinary server readiness check.
     if (options.headlessRollback) await mkdir(environment.SERVER_STORAGE_ROOT, {recursive:false});
     async function launchServer(env: typeof environment = environment, delivery = false) {
-      const child = fork(path.join(root, "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts"), [], {execArgv: ["--import", "tsx"], env, silent: true, windowsHide: true});
+      const launchOptions = {execArgv: ["--import", "tsx"], env, silent: true, windowsHide: true};
+      const child = fork(path.join(root, "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts"), [], launchOptions);
       if (delivery) deliveryServer = child;
       else children[0] = child;
       const datasetObservations = new Set(["readiness-ready", "readiness-denied", "owner-accepted", "owner-unconfirmed", "owner-threw"]);
@@ -414,6 +417,14 @@ export async function startManagedReferenceHost(databaseReference: string,
         "Managed Assets restart requires the explicit bounded fixture.");
       return restartOwnedServer(environment, () => {checks.assets_graceful_restarts = ++assetsRestarts;});
     }
+    let assetClientRevocationUsed = false;
+    const revokeSyntheticAssetPlanClient = options.headlessAssetWorkflow ? () => {
+      assert.ok(!assetClientRevocationUsed, "The isolated Asset client withdrawal is one-use.");
+      assetClientRevocationUsed = true;
+      const successorEnvironment = {...environment, AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID: undefined};
+      return restartOwnedServer(successorEnvironment,
+        () => {checks.synthetic_asset_plan_client_revoked = true;});
+    } : undefined;
     const restartHeadlessServer = options.headlessRollback ? (enable: boolean) => {
       assert.equal(headlessRestarts, enable ? 1 : 0);
       const env = enable ? environment : {
@@ -538,6 +549,7 @@ export async function startManagedReferenceHost(databaseReference: string,
         ordinaryClientToken({client_id:planClient}), ordinaryClientToken({azp:planClient}),
       ]) : undefined,
       setSyntheticMembershipSuspended, restartHeadlessServer,
+      revokeSyntheticAssetPlanClient,
     } : undefined;
     if (options.headlessBrowser) {
       const spki = new X509Certificate(material.certPem).publicKey.export({type: "spki", format: "der"});

@@ -21,6 +21,9 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
             self.assertEqual(unit["argv"][1:], ["--import", "tsx", "--test", "--test-concurrency=1", "--",
                 catalog.ASSET_WORKFLOW_REQUIRED[2], *catalog.ASSET_WORKFLOW_REQUIRED[-2:]])
             self.assertIn("headless-asset-workflow-journey-types", checks)
+            runner = checks["headless-asset-workflow-runner-types"]
+            self.assertIn("--strict", runner["argv"])
+            self.assertIn(catalog.ASSET_WORKFLOW_REQUIRED[1], runner["argv"])
             self.assertNotIn("headless-managed-asset-workflow-journey", checks)
             for broad in ("completion-all", "headless-model-window-desktop-journey", "headless-bounded-text-feature"):
                 self.assertNotIn(broad, checks)
@@ -29,6 +32,16 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
         case = self.select(catalog.ASSET_WORKFLOW_SCOPE, ("headless-managed-asset-workflow-journey",))["headless-managed-asset-workflow-journey"]
         self.assertEqual(case["argv"][1:], ["--import", "tsx", catalog.ASSET_WORKFLOW_REQUIRED[1]])
         self.assertEqual(case["timeout"], 900)
+
+    def test_explicit_related_controller_case_is_fixed_and_never_replaces_generic_requests(self):
+        identity = "headless-asset-workflow-control-unit"
+        self.assertNotIn(identity, self.select(catalog.ASSET_WORKFLOW_SCOPE))
+        checks = self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, (identity,))
+        self.assertEqual(checks[identity]["argv"], [sys.executable, "-B", "-m", "unittest", catalog.ASSET_WORKFLOW_CONTROLLER,
+            "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"])
+        self.assertNotIn("headless-managed-asset-workflow-journey", checks)
+        generic = self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, (identity, "control-plane"))
+        self.assertNotIn("-k", generic["control-plane"]["argv"])
 
     def test_controller_narrowing_requires_the_exact_known_complete_scope(self):
         self.assertIn("-k", self.select(catalog.ASSET_WORKFLOW_SCOPE)["control-plane"]["argv"])
@@ -56,6 +69,67 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
                     self.assertNotIn("-k", checks["control-plane"]["argv"])
                     if directory: target.rmdir()
                 target.write_text("// inert\n")
+
+    def test_other_fixture_changes_cannot_borrow_the_bounded_extension(self):
+        with tempfile.TemporaryDirectory(prefix="asset-workflow-fixture-routing-") as temporary:
+            root = Path(temporary)
+            configuration = "dev-tools/config/contributor-check-profiles.json"
+            target = root / configuration; target.parent.mkdir(parents=True)
+            target.write_bytes((self.root / configuration).read_bytes())
+            for name in (*catalog.ASSET_WORKFLOW_REQUIRED, catalog.ASSET_WORKFLOW_CONTROLLER,
+                         "dev-tools/helpers/tests/test_control_plane_focused.py"):
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n")
+            target = root / catalog.ASSET_WORKFLOW_REQUIRED[3]
+            target.write_bytes((self.root / catalog.ASSET_WORKFLOW_REQUIRED[3]).read_bytes())
+            self.assertIn("-k", self.select(catalog.ASSET_WORKFLOW_SCOPE, root=root)["control-plane"]["argv"])
+            with target.open("a") as stream: stream.write("\n// another fixture change\n")
+            self.assertNotIn("-k", self.select(catalog.ASSET_WORKFLOW_SCOPE, root=root)["control-plane"]["argv"])
+
+    def test_asset_storage_fix_runs_related_original_suites_and_strict_types(self):
+        checks = self.select(catalog.ASSET_REVIEW_ORDER_SCOPE)
+        unit = checks["headless-asset-review-order-unit"]
+        self.assertEqual(unit["argv"][1:], ["--import", "tsx", "--test", "--test-concurrency=1", "--",
+            *catalog.ASSET_REVIEW_ORDER_REQUIRED[1:], catalog.ASSET_WORKFLOW_REQUIRED[2],
+            *catalog.ASSET_WORKFLOW_REQUIRED[-2:], *catalog.ASSET_APPROVAL_PUBLICATION_REQUIRED[1:]])
+        types = checks["headless-asset-review-order-types"]["argv"]
+        self.assertIn("--strict", types)
+        for name in catalog.ASSET_REVIEW_ORDER_REQUIRED[:2] + catalog.ASSET_WORKFLOW_REQUIRED[:3] + catalog.ASSET_APPROVAL_PUBLICATION_REQUIRED:
+            self.assertIn(name, types)
+        self.assertIn("-k", checks["control-plane"]["argv"])
+        for broad in ("completion-all", "headless-managed-asset-workflow-journey", "headless-bounded-text-feature"):
+            self.assertNotIn(broad, checks)
+        for required in (("control-plane",), ("focused-tests",)):
+            self.assertNotIn("-k", self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, required)["control-plane"]["argv"])
+
+    def test_missing_storage_support_or_unrelated_gate_edits_restore_conservative_coverage(self):
+        with tempfile.TemporaryDirectory(prefix="asset-review-order-routing-") as temporary:
+            root = Path(temporary)
+            names = set(catalog.ASSET_REVIEW_ORDER_REQUIRED + catalog.ASSET_WORKFLOW_REQUIRED + catalog.ASSET_APPROVAL_PUBLICATION_REQUIRED +
+                (catalog.ASSET_WORKFLOW_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py",
+                 "dev-tools/config/contributor-check-profiles.json"))
+            for name in names:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((self.root / name).read_bytes())
+            self.assertIn("-k", self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, root=root)["control-plane"]["argv"])
+            store = root / catalog.ASSET_REVIEW_ORDER_REQUIRED[0]
+            original = store.read_bytes()
+            store.write_bytes(original + b"\n// unrelated original authorization change\n")
+            self.assertNotIn("-k", self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, root=root)["control-plane"]["argv"])
+            store.write_bytes(original)
+            owner = root / catalog.ASSET_APPROVAL_PUBLICATION_REQUIRED[0]
+            untouched = owner.read_bytes()
+            owner.write_bytes(untouched + b"\n// another unrelated approval gate change\n")
+            self.assertNotIn("-k", self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, root=root)["control-plane"]["argv"])
+            owner.write_bytes(untouched)
+            for name in catalog.ASSET_REVIEW_ORDER_REQUIRED + catalog.ASSET_APPROVAL_PUBLICATION_REQUIRED:
+                target = root / name; original = target.read_bytes(); target.unlink()
+                for directory in (False, True):
+                    if directory: target.mkdir()
+                    checks = self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, root=root)
+                    self.assertNotIn("headless-asset-review-order-unit", checks)
+                    self.assertNotIn("-k", checks["control-plane"]["argv"])
+                    if directory: target.rmdir()
+                target.write_bytes(original)
 
 
 if __name__ == "__main__":

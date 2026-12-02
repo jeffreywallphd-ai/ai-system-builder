@@ -32,7 +32,7 @@ import { normalizeIngestionTaskFileId, normalizeIngestionTaskId } from "../../..
 import { createOrganizationId } from "../../../../contracts/organization";
 import { createOidcBearerConfig } from "../../../../contracts/security";
 import { MANAGED_BROWSER_DOCUMENT_HEADER, parseManagedBrowserRegistration } from "../../../../contracts/headless";
-import { MANAGED_BROWSER_PLAN_APPROVAL_PATH } from "../../../../contracts/headless";
+import { MANAGED_BROWSER_PLAN_APPROVAL_PATH, readManagedBrowserPlanApprovalValue } from "../../../../contracts/headless";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import { composeSystemBuilder } from "../../../shared/composition/composeSystemBuilder";
 import { composeManagedHeadlessAuthoring } from "../composeManagedHeadlessAuthoring";
@@ -73,7 +73,6 @@ test("managed edits and retry receipts require current workspace permission with
         const decision = await policy.authorize(input);
         if (!decision.allowed) throw new Error("Fixture policy denied.");
         authorizationCompleted?.();
-        return decision;
       },
     }});
     const systems = composeSystemBuilder({documents, generateSystemId: () => `system.${randomUUID()}`,
@@ -501,6 +500,68 @@ test("managed edits and retry receipts require current workspace permission with
       assert.ok(saved.ok);
       assert.equal(saved.snapshot.state.status,"approved");
       assert.equal(saved.snapshot.state.revision,2);
+    });
+
+    for (const kind of ["draft", "transition"] as const) await t.test(`Asset-only ${kind} approval uses the original stable publisher and route decoder`, async () => {
+      const document = {hostIncarnationId, workspaceId, windowId:randomUUID(), uiIncarnationId:randomUUID()};
+      const scope = {organizationId, principalId, workspaceId, registeredClientId:registration.registeredClientId};
+      const step = {operation:kind === "draft" ? "assets.change-draft" : "assets.transition-draft", idempotencyKey:randomUUID(),
+        sourceFingerprint:"sha256:" + "b".repeat(64), change:kind === "draft" ? {kind:"create-studio",
+          definitionRef:{kind:"asset-definition-version",id:"synthetic.publication",version:"1.0.0"},
+          semanticDefinition:{assetType:"ui-component",assetFamily:"structural",displayName:"Synthetic notice",description:"Synthetic publication check",
+            configurationSchema:{strict:true,fields:[{fieldId:"text",valueKind:"string",label:"Notice",required:true}]},defaultConfiguration:{text:"Synthetic notice"}}} :
+          {kind:"review-studio",draftId:"studio.synthetic-publication",expectedRevision:1}};
+      const proposal = {hostIncarnationId,workspaceId,steps:[step]};
+      const caps = {allowLocalFileSave:false,allowAssetDraftChanges:true,allowAssetDraftTransitions:true};
+      const parsed = parseHeadlessBuildPlanProposal(proposal,hostIncarnationId,caps); assert.ok(parsed.ok);
+      const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
+      const target = {hostIncarnationId,fingerprint,scope};
+      const args: Parameters<typeof createStructuredHeadlessPlanReviewRepository> = [platform,async () => true];
+      args[19] = {allowNew:true,allowStored:true,validate:async () => true};
+      args[20] = {allowNew:true,allowStored:true,validate:async () => true};
+      const plans = createStructuredHeadlessPlanReviewRepository(...args);
+      assert.ok((await plans.propose({target,isCurrent:() => true,proposal})).ok);
+      let hold: {entered:PromiseWithResolvers<void>;release:PromiseWithResolvers<void>} | undefined;
+      const checkpoint: StructuredDocumentStore = {...platform, async publishWithStableReads(check,publish) {
+        const pending = hold; pending?.entered.resolve(); await pending?.release.promise;
+        return platform.runInOwnedTransaction!(async owner => await check(owner) && publish(),() => {});
+      }};
+      let documentLive = true;
+      const approval = composeManagedHeadlessPlanApprovals({hostIncarnationId,planClientId:scope.registeredClientId,
+        platform:checkpoint,rootDirectory:fixture,contexts,placement,allowAssetDraftChanges:true,allowAssetDraftTransitions:true});
+      const selection = {workspaceId,fingerprint,registeredClientId:scope.registeredClientId};
+      const request = {operation:"open",document,selection} as const;
+      const open = () => approval(request,{organizationId,principalId},() => documentLive,() => true);
+      async function retireBeforeSend(publish: (send: () => boolean) => Promise<boolean>, retirement: "membership" | "document" | "principal") {
+        const held = {entered:Promise.withResolvers<void>(),release:Promise.withResolvers<void>()}; hold = held;
+        let sent = 0; const pending = publish(() => {sent++; return true;}); await held.entered.promise;
+        try {
+          if (retirement === "membership") await repositories.memberships.saveMembership({...membership,status:"removed"});
+          if (retirement === "document") documentLive = false;
+          if (retirement === "principal") context = {organizationId,principalId:"principal.other"};
+          held.release.resolve(); assert.equal(await pending,false); assert.equal(sent,0);
+        } finally {
+          held.release.resolve(); hold = undefined; documentLive = true; context = {organizationId,principalId};
+          await repositories.memberships.saveMembership(membership);
+        }
+      }
+      for (const retirement of ["membership","document","principal"] as const) {
+        const opened = await open(); assert.ok(opened.ok && "publishIfCurrent" in opened && opened.publishIfCurrent);
+        const decoded = readManagedBrowserPlanApprovalValue(request,opened.value,
+          {allowLocalFileSave:false,allowAssetDraftChanges:Boolean(opened.publishIfCurrent),allowAssetDraftTransitions:Boolean(opened.publishIfCurrent)});
+        assert.ok(decoded); assert.equal(await opened.publishIfCurrent(() => true),true);
+        await retireBeforeSend(opened.publishIfCurrent,retirement);
+      }
+      const ready = await open(); assert.ok(ready.ok && typeof ready.value === "object" && "viewId" in ready.value);
+      const decision = {operation:"decide",document,decision:{selection,viewId:ready.value.viewId,
+        expectedRevision:1,decision:{kind:"approve",mode:"whole-plan"}}} as const;
+      const decided = await approval(decision,{organizationId,principalId},() => documentLive,() => true);
+      assert.ok(decided.ok && "publishIfCurrent" in decided && decided.publishIfCurrent);
+      assert.ok(readManagedBrowserPlanApprovalValue(decision,decided.value,caps));
+      assert.equal(await decided.publishIfCurrent(() => true),true);
+      for (const retirement of ["membership","document","principal"] as const) await retireBeforeSend(decided.publishIfCurrent,retirement);
+      const saved = await plans.read({target,isCurrent:() => true}); assert.ok(saved.ok && saved.snapshot.state.status === "approved");
+      assert.deepEqual(await approval(decision,{organizationId,principalId},() => true,() => true),{ok:false,code:"forbidden"});
     });
 
     await t.test("managed HTTP approval hides replies that expire during delivery while retaining the committed decision", async () => {

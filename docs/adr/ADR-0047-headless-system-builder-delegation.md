@@ -1,5 +1,29 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Preserve exact Asset approval proposals in structured storage
+
+PostgreSQL JSONB can reorder nested object members. Recomputing an Asset preview
+fingerprint after that change can make a valid saved approval unavailable. New
+Asset-containing reviews therefore use private stored format 6: canonical JSON
+text for the already validated normalized proposal, bounded by the existing
+32 KiB proposal limit. Decoding retains the original parser, semantic limits,
+fingerprint and authority checks. Decisions preserve this storage envelope.
+Private Model and Context readers still receive logical binding versions 1–5
+and their original witnesses. Public preview formats and fingerprints do not
+change, and the representation grants no additional permission.
+
+Legacy records remain untouched. An unreadable old proposal requires a fresh
+request; no hash is inferred and no approval is revived. Unknown, oversized,
+noncanonical or corrupt encoded proposals remain unavailable. Original storage
+and permission regressions accompany the JSONB-order simulation. The actual
+Managed workflow must pass separately before its task can close.
+
+Asset-only approval views and decision replies also use the original Managed
+stable-read publisher. The HTTP decoder deliberately requires that publisher
+before admitting an Asset preview. Preserve the decoder gate and recheck the
+same workspace/Asset scopes, principal and browser document at publication;
+do not use a successful read or committed decision as authority for a late reply.
+
 ## Exact saved Asset presentation
 
 The existing revocable window contract has a closed `show-asset` intent using

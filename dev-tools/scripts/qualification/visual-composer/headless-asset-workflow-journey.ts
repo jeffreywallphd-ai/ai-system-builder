@@ -4,19 +4,36 @@ import {setTimeout as pause} from "node:timers/promises";
 import type {Client} from "@modelcontextprotocol/client";
 import type {Page} from "@playwright/test";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, readHeadlessAssetInventory,
-  readHeadlessAssetRecord, readHeadlessAssetPlanInputs, readHeadlessPreparedAssetDraftChange,
-  readHeadlessPreparedAssetDraftTransition, readHeadlessPreparedAssetPlanChange,
-  readHeadlessPlanReviewAgentResult, readHeadlessPlanStepResult, readUiPresentationIntent,
-  type HeadlessAssetDraftChange, type HeadlessAssetDraftTransition, type HeadlessAssetPlanChange,
+  readHeadlessAssetRecord, readHeadlessPreparedAssetDraftChange,
+  readHeadlessPreparedAssetDraftTransition, readHeadlessAssetCompositionPreview,
+  readHeadlessPlanReviewAgentResult, readHeadlessPlanStepResult, readHeadlessAuthoringWireResult, readUiPresentationIntent,
+  type HeadlessAssetDraftChange, type HeadlessAssetDraftTransition, type HeadlessAssetCandidate,
   type HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {isWorkspaceId, type WorkspaceId} from "../../../../modules/contracts/workspace";
 import {normalizeAssetId} from "../../../../modules/contracts/asset";
+import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
 
 export type AssetToolCall = (name: string, input?: Record<string, unknown>) => Promise<Record<string, unknown>>;
 export type AssetScope = {hostIncarnationId: HeadlessHostIncarnationId; workspaceId: WorkspaceId};
 export type AssetApprovalUi = {approve(fingerprint: string): Promise<void>; withdraw(): Promise<void>; close(): Promise<void>};
 const capabilities = {allowLocalFileSave: false, allowAssetPlanChanges: true,
   allowAssetDraftChanges: true, allowAssetDraftTransitions: true} as const;
+const diagnosticCodes = ["headless.invalid-request", "headless.forbidden", "headless.unavailable", "headless.not-found",
+  "headless.stale", "headless.stale-revision", "headless.host-changed", "headless.operation-unconfirmed",
+  "headless.idempotency-conflict", "headless.idempotency-expired", "headless.invalid-edit-batch",
+  "headless.plan-expired", "headless.operation-capacity"] as const;
+export class AssetWorkflowDiagnosticError extends Error {
+  readonly code: string;
+  readonly receivedOk: boolean | null;
+  readonly denialShapeValid: boolean | null;
+  constructor(code: unknown, metadata: {receivedOk?: boolean; denialShapeValid?: boolean} = {}) {
+    super("The original Asset operation did not succeed.");
+    this.name = "AssetWorkflowDiagnosticError";
+    this.code = typeof code === "string" && (diagnosticCodes as readonly string[]).includes(code) ? code : "unexpected-reply";
+    this.receivedOk = typeof metadata.receivedOk === "boolean" ? metadata.receivedOk : null;
+    this.denialShapeValid = typeof metadata.denialShapeValid === "boolean" ? metadata.denialShapeValid : null;
+  }
+}
 
 export function assetObject(value: unknown): Record<string, unknown> {
   assert.ok(value && typeof value === "object" && !Array.isArray(value));
@@ -24,21 +41,29 @@ export function assetObject(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 export function assetValue(result: Record<string, unknown>) {
-  assert.equal(result.ok, true, "The original Asset operation did not succeed.");
+  if (result.ok !== true) throw new AssetWorkflowDiagnosticError(result.code);
   return assetObject(result.value);
 }
 /** One bounded SDK call. Never print a provider reply, semantic body or token. */
 export async function callAssetFeatureTool(client: Pick<Client, "callTool">, name: string, input: Record<string, unknown> = {}) {
   const result = await client.callTool({name, arguments: input}, {timeout: 8_000});
-  assert.notEqual(result.isError, true);
   assert.ok(result.content?.length === 1 && result.content[0].type === "text");
   assert.ok(Buffer.byteLength(result.content[0].text, "utf8") <= 64 * 1024);
-  return assetObject(JSON.parse(result.content[0].text));
+  const decoded = assetObject(JSON.parse(result.content[0].text));
+  if (result.isError === true) {
+    // The original adapter deliberately sets isError for every domain denial.
+    // Preserve only its closed failure envelope, never an arbitrary tool error.
+    assert.deepEqual(Object.keys(decoded).sort(), ["code", "ok"]);
+    assert.equal(decoded.ok, false);
+    assert.ok(typeof decoded.code === "string" && (diagnosticCodes as readonly string[]).includes(decoded.code));
+  }
+  return decoded;
 }
 export function assertAssetDenied(result: Record<string, unknown>, codes: readonly string[]) {
-  assert.deepEqual(Object.keys(result).sort(), ["code", "ok"]);
-  assert.equal(result.ok, false);
-  assert.ok(typeof result.code === "string" && codes.includes(result.code), "The expected denial did not occur.");
+  const keys = Object.keys(result).sort(), shape = keys.length === 2 && keys[0] === "code" && keys[1] === "ok";
+  if (!shape || result.ok !== false || typeof result.code !== "string" || !codes.includes(result.code))
+    throw new AssetWorkflowDiagnosticError(result.code, {denialShapeValid: shape,
+      ...(typeof result.ok === "boolean" ? {receivedOk: result.ok} : {})});
 }
 export async function observeAssetState<T>(read: () => Promise<T | undefined>): Promise<T> {
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -50,17 +75,22 @@ export async function observeAssetState<T>(read: () => Promise<T | undefined>): 
 }
 
 /** Original popup, real controls. An answer is not synthesized in storage. */
-export function assetApprovalUi(page: Page): AssetApprovalUi {
+export function assetApprovalUi(page: Page, report: (phase: "settings" | "requests" | "select" | "details" | "permissions" | "approve") => void = () => {}): AssetApprovalUi {
   const dialog = page.getByRole("dialog", {name: "Review plan requests", exact: true});
   return {
     async approve(fingerprint) {
+      report("settings");
       await page.locator('button.ui-shell__settings-button[aria-label="Settings"]').click();
       await page.getByRole("heading", {name: "Settings", exact: true}).waitFor();
-      await page.getByRole("button", {name: "Review plan requests", exact: true}).click();
+      report("requests"); await page.getByRole("button", {name: "Review plan requests", exact: true}).click();
+      report("select");
       await dialog.getByRole("button", {name: new RegExp("^Review request " + fingerprint.slice(0, 8) + " from Client ")}).click();
+      report("details");
       await dialog.getByRole("list", {name: "Requested changes"}).waitFor();
+      report("permissions");
       await dialog.getByRole("list", {name: "Permissions and limits"})
-        .getByText("Limit of 1 saved change for this plan.", {exact: true}).waitFor();
+        .getByText(/^Limit of 1 (?:saved )?change for this plan\.$/).waitFor();
+      report("approve");
       await dialog.getByRole("radio", {name: "Approve all listed changes"}).check();
       await dialog.getByRole("button", {name: "Approve all changes", exact: true}).click();
     },
@@ -72,34 +102,54 @@ export function assetApprovalUi(page: Page): AssetApprovalUi {
 /** Every mutation gets its own exact proposal, original popup approval, replay
  * and revocation check. An unconfirmed write never starts a new mutation. */
 export async function saveApprovedAssetStep(call: AssetToolCall, scope: AssetScope,
-  proposal: Record<string, unknown>, ui: AssetApprovalUi) {
+  proposal: Record<string, unknown>, ui: AssetApprovalUi,
+  report: (phase: "preview" | "submit" | "preapproval-denial" | "popup" | "status" | "save" | "replay" | "withdraw" | "withdrawn-denial") => void = () => {}) {
   const steps = [proposal];
+  report("preview");
   const preview = assetValue(await call("aisb_preview_build_plan", {...scope, steps}));
   assert.ok(typeof preview.fingerprint === "string" && /^[a-f0-9]{64}$/.test(preview.fingerprint));
   const fingerprint = preview.fingerprint;
+  report("submit");
   const submitted = readHeadlessPlanReviewAgentResult(await call("aisb_request_build_plan_approval", {...scope, steps, fingerprint}), fingerprint, 1);
   assert.ok(submitted.ok && submitted.value.status === "pending");
   const run = (approvalRevision: number) => call("aisb_run_approved_build_step", {...scope, fingerprint, approvalRevision, step: 1});
-  assertAssetDenied(await run(submitted.value.revision), ["headless.operation-unconfirmed"]);
+  report("preapproval-denial");
+  assertAssetDenied(await run(submitted.value.revision), ["headless.operation-unconfirmed", "headless.forbidden"]);
+  report("popup");
   await ui.approve(fingerprint);
-  const status = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
+  report("status");
+  const status = await observeAssetState(async () => {
+    const state = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
+    if (!state.ok) throw new AssetWorkflowDiagnosticError(state.code);
+    return state.value.status === "pending" ? undefined : state;
+  });
   assert.ok(status.ok && status.value.status === "approved" && status.value.approvedSteps === 1);
   const target = {...scope, fingerprint, approvalRevision: status.value.revision, step: 1};
+  report("save");
   const saved = readHeadlessPlanStepResult(await run(status.value.revision), target, capabilities);
-  assert.ok(saved.ok && saved.value.kind === "committed" && "operation" in saved.value);
+  if (!saved.ok) throw new AssetWorkflowDiagnosticError(saved.code);
+  assert.ok(saved.ok && saved.value.kind === "committed");
+  report("replay");
   const replay = readHeadlessPlanStepResult(await run(status.value.revision), target, capabilities);
+  if (!replay.ok) throw new AssetWorkflowDiagnosticError(replay.code);
   assert.ok(replay.ok && replay.value.kind === "replayed");
   assert.deepEqual(replay.value.reference, saved.value.reference);
-  await ui.withdraw();
-  const withdrawn = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
+  report("withdraw"); await ui.withdraw();
+  const withdrawn = await observeAssetState(async () => {
+    const state = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
+    if (!state.ok) throw new AssetWorkflowDiagnosticError(state.code);
+    return state.value.status === "approved" || state.value.status === "pending" ? undefined : state;
+  });
   assert.ok(withdrawn.ok && withdrawn.value.status === "revoked");
-  assertAssetDenied(await run(status.value.revision), ["headless.operation-unconfirmed"]);
+  report("withdrawn-denial");
+  assertAssetDenied(await run(status.value.revision), ["headless.operation-unconfirmed", "headless.forbidden"]);
   await ui.close();
   return saved.value;
 }
 
 /** Only synthetic declarative content; no executable source or provider work. */
-export async function runAssetAuthoringJourney(input: {call: AssetToolCall; workspaceId: string; ui: AssetApprovalUi;
+export async function runAssetAuthoringJourney(input: {call: AssetToolCall; authorCall: AssetToolCall; workspaceId: string; ui: AssetApprovalUi;
+  readRevision(reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision>;
   stage(value: string): void; evidence: Record<string, boolean>}) {
   const {call, ui, evidence, stage} = input;
   const described = assetValue(await call("aisb_host_describe"));
@@ -115,13 +165,17 @@ export async function runAssetAuthoringJourney(input: {call: AssetToolCall; work
   stage("create-custom-draft");
   const customRef = {kind: "asset-definition-version" as const, id: normalizeAssetId(`qualification.notice.${randomUUID()}`), version: "1.0.0"};
   const change: HeadlessAssetDraftChange = {kind: "create-studio", definitionRef: customRef,
-    semanticDefinition: {assetType: "tool", assetFamily: "behavioral", displayName: "Synthetic review notice",
-      description: "Declarative review notice for a synthetic source and report workflow."}};
+    semanticDefinition: {assetType: "ui-component", assetFamily: "structural", displayName: "Synthetic review notice",
+      description: "Declarative review notice for the secured data review page.",
+      configurationSchema: {strict: true, fields: [{fieldId: "text", valueKind: "string", label: "Review notice", required: true}]},
+      defaultConfiguration: {text: "Review source details before accepting this record."}}};
   const inputChange = {...scope, idempotencyKey: randomUUID(), change};
+  stage("prepare-custom-draft");
   const prepared = readHeadlessPreparedAssetDraftChange(assetValue(await metadata({kind: "prepare-draft-change", idempotencyKey: inputChange.idempotencyKey, change})),
     {version: HEADLESS_CONTRACT_VERSION, operation: "assets.prepare-draft-change", input: inputChange});
-  const created = await saveApprovedAssetStep(call, scope, prepared.proposal, ui);
-  assert.ok(created.operation === "assets.change-draft" && created.reference.kind === "studio");
+  stage("approve-create-draft");
+  const created = await saveApprovedAssetStep(call, scope, prepared.proposal, ui, phase => stage(`create-draft.${phase}`));
+  assert.ok("operation" in created && created.operation === "assets.change-draft" && created.reference.kind === "studio");
   assert.deepEqual(created.reference.definitionRef, customRef);
   evidence.custom_draft_saved_with_own_approval = true;
   let reference = created.reference;
@@ -132,8 +186,8 @@ export async function runAssetAuthoringJourney(input: {call: AssetToolCall; work
     const transition = readHeadlessPreparedAssetDraftTransition(assetValue(await metadata({kind: "prepare-draft-transition",
       idempotencyKey: transitionInput.idempotencyKey, change})),
       {version: HEADLESS_CONTRACT_VERSION, operation: "assets.prepare-draft-transition", input: transitionInput});
-    const saved = await saveApprovedAssetStep(call, scope, transition.proposal, ui);
-    assert.ok(saved.operation === "assets.transition-draft" && saved.reference.kind === "studio");
+    const saved = await saveApprovedAssetStep(call, scope, transition.proposal, ui, phase => stage(`${kind}.${phase}`));
+    assert.ok("operation" in saved && saved.operation === "assets.transition-draft" && saved.reference.kind === "studio");
     assert.deepEqual(saved.reference.definitionRef, customRef);
     assert.equal(saved.reference.draftStatus, kind === "review-studio" ? "reviewed" : "published");
     reference = {...reference, revision: saved.reference.revision, updatedAt: saved.reference.updatedAt};
@@ -142,42 +196,63 @@ export async function runAssetAuthoringJourney(input: {call: AssetToolCall; work
   stage("published-definition");
   assert.ok(readHeadlessAssetRecord(assetValue(await metadata({kind: "definition", definitionRef: customRef})), {...scope, definitionRef: customRef}));
   evidence.published_exact_definition_read = true;
-  stage("plan-projections");
-  const projectionQuery = {kind: "projections" as const, limit: 32};
-  const projections = readHeadlessAssetPlanInputs(assetValue(await metadata({kind: "plan-inputs", query: projectionQuery})),
-    {version: HEADLESS_CONTRACT_VERSION, operation: "assets.plan-inputs", input: {...scope, selection: projectionQuery}});
-  assert.ok(projections.kind === "projections");
-  const custom = projections.projections.find(p => p.effectiveAssetReference?.id === customRef.id && p.effectiveAssetReference.version === customRef.version);
-  const existing = projections.projections.find(p => p.projectionId !== custom?.projectionId && p.status === "ready");
-  assert.ok(custom && existing, "The original host must expose selectable custom and existing projections.");
-  stage("compose-custom-plan");
-  const build: HeadlessAssetPlanChange = {kind: "build", name: "Synthetic source and review notice", assets: [
-    {projectionId: existing.projectionId, role: "data-source"}, {projectionId: custom.projectionId, role: "processor"}],
-    connections: [{sourceProjectionId: existing.projectionId, targetProjectionId: custom.projectionId, relationshipKind: "feeds-into"}]};
-  const planInput = {...scope, idempotencyKey: randomUUID(), change: build};
-  const planProposal = readHeadlessPreparedAssetPlanChange(assetValue(await metadata({kind: "prepare-plan-change",
-    idempotencyKey: planInput.idempotencyKey, change: build})),
-    {version: HEADLESS_CONTRACT_VERSION, operation: "assets.prepare-plan-change", input: planInput});
-  const savedPlan = await saveApprovedAssetStep(call, scope, planProposal.proposal, ui);
-  assert.ok(savedPlan.operation === "assets.change-plan");
-  const query = {kind: "plan" as const, planId: savedPlan.reference.planId};
-  const readback = readHeadlessAssetPlanInputs(assetValue(await metadata({kind: "plan-inputs", query})),
-    {version: HEADLESS_CONTRACT_VERSION, operation: "assets.plan-inputs", input: {...scope, selection: query}});
-  assert.ok(readback.kind === "plan" && readback.plan.nodes.length === 2 && readback.plan.relationships.length === 1);
-  assert.ok(readback.plan.nodes.some(node => node.projectionId === custom.projectionId));
-  evidence.custom_asset_used_in_saved_plan = true;
-  const validate: HeadlessAssetPlanChange = {kind: "validate", planId: savedPlan.reference.planId};
-  const validateInput = {...scope, idempotencyKey: randomUUID(), change: validate};
-  const validationProposal = readHeadlessPreparedAssetPlanChange(assetValue(await metadata({kind: "prepare-plan-change",
-    idempotencyKey: validateInput.idempotencyKey, change: validate})),
-    {version: HEADLESS_CONTRACT_VERSION, operation: "assets.prepare-plan-change", input: validateInput});
-  const validated = await saveApprovedAssetStep(call, scope, validationProposal.proposal, ui);
-  assert.ok(validated.operation === "assets.change-plan");
-  evidence.saved_plan_validated_without_execution = true;
+  stage("unavailable-implementation");
+  assertAssetDenied(await metadata({kind: "prepare-draft-change", idempotencyKey: randomUUID(), change: {
+    kind: "create-derived", baseDefinitionRef: customRef, baseImplementationReleaseId: "qualification.missing-release",
+    derivedDefinitionRef: {...customRef, id: normalizeAssetId(`${customRef.id}.derived`)}, semanticPatch: {"display-name": "Unavailable derived notice"},
+  }}), ["headless.stale"]);
+  evidence.unavailable_implementation_cannot_be_used_as_base = true;
+  stage("system-template");
+  const templates = await call("aisb_list_templates", scope);
+  assert.ok(templates.ok && Array.isArray(templates.value));
+  const template = templates.value.map(assetObject).find(row => row.templateId === "reference.secured-data-review@1.0.0");
+  assert.ok(template);
+  const system = await saveApprovedAssetStep(call, scope, {operation: "systems.create", idempotencyKey: randomUUID(),
+    templateId: template.templateId, name: "Synthetic source and review notice"}, ui, phase => stage(`create-system.${phase}`));
+  assert.ok(!("operation" in system));
+  const base = await input.readRevision(system.reference);
+  const parent = base.instances.find(instance => String(instance.instanceId) === `${system.reference.systemId}.page`);
+  assert.ok(parent && parent.definitionRef.version);
+  const parentRef = {...parent.definitionRef, kind: "asset-definition-version" as const, version: parent.definitionRef.version};
+  const parentDetail = readHeadlessAssetRecord(assetValue(await metadata({kind: "definition", definitionRef: parentRef})), {...scope, definitionRef: parentRef});
+  assert.ok(parentDetail?.asset.slots.some(slot => slot.slotId === "content"));
+  const instanceId = `${system.reference.systemId}.review-notice`, text = "Review source details before accepting this record.";
+  stage("candidate-composition");
+  const candidate: HeadlessAssetCandidate = {profile: "interactive", nodes: [
+    {nodeId: String(parent.instanceId), definitionRef: parentRef, configuration: parent.selectedConfiguration},
+    {nodeId: instanceId, definitionRef: customRef, configuration: {text}}],
+    roots: [String(parent.instanceId)], placements: [{parentNodeId: String(parent.instanceId), childNodeId: instanceId, slotId: "content", order: 0}], bindings: []};
+  const selection = {kind: "candidate" as const, candidate};
+  const compatibility = readHeadlessAssetCompositionPreview(assetValue(await metadata({kind: "composition-preview", preview: selection})),
+    {version: HEADLESS_CONTRACT_VERSION, operation: "assets.preview-composition", input: {...scope, selection}});
+  assert.ok(compatibility && !compatibility.issues.some(issue => issue.severity === "error"));
+  evidence.custom_definition_compatibility_checked = true;
+  stage("persist-composed-system");
+  const editInput = {...scope, systemId: system.reference.systemId, baseRecordRevision: system.reference.recordRevision,
+    baseRevisionId: system.reference.revisionId, edits: [{kind: "add", instanceId, definitionId: customRef.id, version: customRef.version,
+      configuration: {text}, parentInstanceId: String(parent.instanceId), slotId: "content", order: 0}]};
+  const preview = readHeadlessAuthoringWireResult(await input.authorCall("aisb_preview_edits", editInput));
+  assert.ok(preview.ok && preview.value.kind === "preview");
+  const exact = {...editInput, previewDigest: preview.value.previewDigest, idempotencyKey: randomUUID()};
+  const applied = readHeadlessAuthoringWireResult(await input.authorCall("aisb_apply_edits", exact));
+  assert.ok(applied.ok && applied.value.kind === "committed");
+  const replay = readHeadlessAuthoringWireResult(await input.authorCall("aisb_apply_edits", exact));
+  assert.ok(replay.ok && replay.value.kind === "replayed"); assert.deepEqual(replay.value.reference, applied.value.reference);
+  assertAssetDenied(await input.authorCall("aisb_apply_edits", {...exact, idempotencyKey: randomUUID()}), ["headless.stale-revision"]);
+  const persisted = await input.readRevision(applied.value.reference);
+  const savedSummary = assetValue(await call("aisb_read_system", {...scope, systemId: applied.value.reference.systemId}));
+  assert.equal(savedSummary.currentRevisionId, applied.value.reference.revisionId);
+  assert.equal(savedSummary.revision, applied.value.reference.recordRevision);
+  const notice = persisted.instances.find(instance => String(instance.instanceId) === instanceId);
+  assert.ok(notice && notice.definitionRef.id === customRef.id && notice.definitionRef.version === customRef.version && notice.selectedConfiguration?.text === text);
+  assert.ok(persisted.instances.length === base.instances.length + 1 && persisted.bindings.length === base.bindings.length);
+  assert.ok(persisted.placements?.some(placement => placement.childInstanceRef.id === instanceId && placement.parentInstanceRef.id === parent.instanceId));
+  evidence.custom_asset_used_in_real_saved_system = true;
+  evidence.exact_semantic_preview_save_replay_and_stale_denial = true;
   const draftIntent = readUiPresentationIntent({action: "show-asset", assetTarget: {kind: "studio-draft", draftId: reference.draftId,
     expectedRevision: reference.revision}});
-  const planIntent = readUiPresentationIntent({action: "show-asset", assetTarget: {kind: "validation", planId: validated.reference.planId,
-    planUpdatedAt: validated.reference.updatedAt}});
-  assert.ok(draftIntent?.action === "show-asset" && planIntent?.action === "show-asset");
-  return {scope, draftIntent, planIntent, customRef, draftReference: reference, planReference: validated.reference};
+  const planIntent = readUiPresentationIntent({action: "show-validation", systemId: applied.value.reference.systemId,
+    revisionId: applied.value.reference.revisionId});
+  assert.ok(draftIntent?.action === "show-asset" && planIntent?.action === "show-validation");
+  return {scope, draftIntent, planIntent, customRef, draftReference: reference, systemReference: applied.value.reference};
 }

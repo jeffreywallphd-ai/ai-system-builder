@@ -2556,8 +2556,33 @@ It preserves fixed stage evidence and uses the original host/database cleanup.
 The 900-second check deadline includes the current thin-client build and cleanup.
 Actual host execution, discovered feature defects and parent qualification must
 remain pending until this separate registered case passes on the final source.
-The helper type check covers the shared driver and its tests. Whole-runner type
-qualification still encounters two pre-existing type errors in the original
-Managed host fixture; retain that diagnostic and resolve it before claiming a
-strict whole-runner pass. Desktop approval also retains its focus requirement.
+The original saved System composition is the actual-use proof: create from the
+advertised secured data-review template, preview the custom component and its
+placement, save the exact semantic edit, and read back the persisted revision.
+Do not seed legacy effective projections or treat a candidate preview as a save.
+The separate `headless-asset-workflow-runner-types` check compiles the full runner,
+shared driver, tests and original Managed fixture. Its two former strict-type
+errors are corrected with the same environment and hidden fork options.
+The Asset-only fixture can withdraw its one synthetic plan-client registration
+once through the existing owned graceful-restart path. Old credentials must fail
+while the other original client and saved System remain available. This is not
+an administrative feature or authority over another server. Desktop approval
+retains its focus requirement.
+
+The related `headless-asset-review-order-unit` case runs the private Asset review
+codec and original approval, mixed Model-binding, draft and transport regressions.
+Its strict-type companion covers the store and whole workflow runner. Only the
+complete known storage/harness scope with the original unrelated gates intact
+can narrow controller coverage. Missing support, other source changes and
+explicit generic checks keep conservative coverage. These tests start no model
+and cannot replace the explicitly selected actual Managed journey.
+An explicit `headless-asset-workflow-control-unit` check runs the three fixed
+related controller suites. It never replaces an explicitly requested generic
+controller check or grants coverage for unrelated source.
+
+Each actual journey allocates an isolated diagnostic directory before startup.
+Its bounded summary records the failing stage, finite error code, request
+category/status and cleanup booleans. It never records tokens, response bodies,
+raw error messages or screenshots. A failed approval opens no substitute path;
+diagnose the original saved request and preserve the failed evidence.
 

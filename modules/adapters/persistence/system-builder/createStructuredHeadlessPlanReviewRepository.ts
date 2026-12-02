@@ -6,7 +6,7 @@ import type {
   HeadlessPlanReviewListEntry, HeadlessPlanReviewListResult, HeadlessPlanReviewListTarget,
 } from "../../../application/ports/system-builder/headless-build-plan-review.port";
 import { HEADLESS_MAX_BUILD_PLAN_STEPS, isDesktopHeadlessClientId, isHeadlessHostIncarnationId,
-  parseHeadlessBuildPlanProposal, type HeadlessBuildPlanRequest } from "../../../contracts/headless";
+  parseHeadlessBuildPlanProposal, HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES, type HeadlessBuildPlanRequest } from "../../../contracts/headless";
 import {serializeHeadlessMutationInput, type HeadlessContextGenerationPlanRequest, type HeadlessContextQueryPlanRequest} from "../../../contracts/headless";
 import type {ApprovedContextEmbeddingModelWitness} from "../../../application/ports/context-management";
 import {readApprovedContextEmbeddingModelWitness} from "../../../application/use-cases/context-management/approved-context-embedding-model";
@@ -43,6 +43,41 @@ type RecordValue = {readonly version: 1; readonly proposal: unknown; readonly st
   {readonly version: 5; readonly proposal: unknown; readonly state: HeadlessPlanReviewState;
     readonly modelTrainings?: readonly ModelTrainingReviewBinding[];
     readonly modelDownloads?: readonly ModelDownloadReviewBinding[]; readonly contextModels?: readonly ContextPlanModelBinding[]};
+
+/** JSONB can reorder nested objects. Preserve the exact validated proposal's
+ * representation without changing any public preview or approval fingerprint. */
+type EncodedAssetReview = {readonly version: 6; readonly bindingVersion: RecordValue["version"];
+  readonly proposalEncoding: "json-v1"; readonly proposalJson: string; readonly state: HeadlessPlanReviewState;
+  readonly modelTrainings?: readonly ModelTrainingReviewBinding[];
+  readonly modelDownloads?: readonly ModelDownloadReviewBinding[]; readonly contextModels?: readonly ContextPlanModelBinding[]};
+type StoredRecordValue = RecordValue | EncodedAssetReview;
+function encodeAssetReview(record: RecordValue): EncodedAssetReview {
+  const {version, proposal, ...metadata} = record;
+  const proposalJson = JSON.stringify(proposal);
+  if (typeof proposalJson !== "string" || Buffer.byteLength(proposalJson, "utf8") > HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES)
+    throw new Error("Stored plan review exceeds its original proposal bound.");
+  return {version: 6, bindingVersion: version, proposalEncoding: "json-v1", proposalJson, ...metadata};
+}
+function decodeStoredAssetReview(value: unknown) {
+  const raw = readStrictPassiveRecord(value, ["version", "proposal", "state", "contextModels", "modelDownloads", "modelTrainings",
+    "bindingVersion", "proposalEncoding", "proposalJson"]);
+  const encoded = raw.version === 6;
+  let version = raw.version, proposal = raw.proposal;
+  const {state} = raw;
+  if (encoded) {
+    readStrictPassiveRecord(raw, ["version", "bindingVersion", "proposalEncoding", "proposalJson", "state", "contextModels", "modelDownloads", "modelTrainings"]);
+    if (raw.proposalEncoding !== "json-v1" || typeof raw.bindingVersion !== "number" ||
+        !Number.isInteger(raw.bindingVersion) || raw.bindingVersion < 1 || raw.bindingVersion > 5 ||
+        typeof raw.proposalJson !== "string" || Buffer.byteLength(raw.proposalJson, "utf8") > HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES)
+      throw new Error("Stored plan review encoding is unavailable.");
+    proposal = JSON.parse(raw.proposalJson);
+    if (JSON.stringify(proposal) !== raw.proposalJson) throw new Error("Stored plan review encoding is unavailable.");
+    version = raw.bindingVersion;
+  } else {
+    readStrictPassiveRecord(raw, ["version", "proposal", "state", "contextModels", "modelDownloads", "modelTrainings"]);
+  }
+  return {raw, encoded, version, proposal, state};
+}
 
 /** Metadata only inside the owned transaction. Provider IO must have finished
  * before propose(); compare that prepared data to this exact target and selection. */
@@ -265,7 +300,9 @@ export function createStructuredHeadlessPlanReviewRepository(
           : modelTrainings ? {version: 4, proposal: raw, state, modelTrainings,
           ...(modelDownloads ? {modelDownloads} : {}), ...(contextModels ? {contextModels} : {})} : modelDownloads ? {version: 3, proposal: raw, state, modelDownloads,
           ...(contextModels ? {contextModels} : {})} : contextModels ? {version: 2, proposal: raw, state, contextModels} : {version: 1, proposal: raw, state};
-        await store.writeDocument(REVIEWS, key, record, { expectedRevision: 0 });
+        const stored: StoredRecordValue = proposal.requests.some(request => request.operation === "assets.change-draft")
+          ? encodeAssetReview(record) : record;
+        await store.writeDocument(REVIEWS, key, stored, { expectedRevision: 0 });
         await store.writeDocument(COUNTS, countKey, { value: used + 1 }, { expectedRevision: count?.revision ?? 0 });
         await store.writeDocument(APPROVAL_LIST, list.key, { requests: [{
           registeredClientId: target.scope.registeredClientId, fingerprint: target.fingerprint, expiresAt: state.expiresAt,
@@ -304,7 +341,7 @@ export function createStructuredHeadlessPlanReviewRepository(
         if (!outcome.ok) return outcome;
         const state = readState(outcome.state, previous.revision + 1, previous.stepCount);
         if (state.expiresAt !== previous.expiresAt) return unconfirmed;
-        await store.writeDocument(REVIEWS, key, {...review.record, state} satisfies RecordValue,
+        await store.writeDocument(REVIEWS, key, {...review.persistedRecord, state} satisfies StoredRecordValue,
           { expectedRevision: previous.revision });
         if (!await writeExecutionFence(store, key, previous.revision, state.revision))
           throw new Error("The approval execution fence changed.");
@@ -369,11 +406,12 @@ function decodeProposal(value: unknown, target: HeadlessPlanReviewTarget, allowL
 async function readReview(store: StructuredDocumentStore, target: HeadlessPlanReviewTarget, key: string) {
   const document = await store.readDocument(REVIEWS, key);
   if (!document) return;
-  const raw = readStrictPassiveRecord(document.value, ["version", "proposal", "state", "contextModels", "modelDownloads", "modelTrainings"]);
-  const {version, proposal, state} = raw;
+  const {raw, encoded, version, proposal, state} = decodeStoredAssetReview(document.value);
   const parsed = decodeProposal(proposal, target, true, true, true, true, true, true, true, true,
     version === 3 || version === 4 || version === 5, true, version === 4 || version === 5, version === 5, true, true, true);
   if (!parsed) throw new Error("Stored plan review is unavailable.");
+  if (encoded && !parsed.requests.some(request => request.operation === "assets.change-draft"))
+    throw new Error("Stored Asset review encoding is unavailable.");
   const normalizedState = readState(state, document.revision, parsed.requests.length);
   const hasRag = parsed.requests.some(request => request.operation === "context.generate-rag");
   const hasDownloads = parsed.requests.some(request => request.operation === "models.download");
@@ -399,7 +437,7 @@ async function readReview(store: StructuredDocumentStore, target: HeadlessPlanRe
     ...(contextModels ? {contextModels} : {})} : version === 2 && contextModels ? {version: 2, proposal, state: normalizedState, contextModels}
       : {version: 1, proposal, state: normalizedState};
   return { proposal, preview: parsed.preview, requests: parsed.requests,
-    state: normalizedState, record };
+    state: normalizedState, record, persistedRecord: encoded ? encodeAssetReview(record) : record };
 }
 
 /** Finite permission facts only; the caller must authorize this exact owner/target first. */

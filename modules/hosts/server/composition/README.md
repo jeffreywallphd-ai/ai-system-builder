@@ -1,5 +1,11 @@
 # Server host composition
 
+Asset-only plan approval views and decision replies use the existing stable-read
+publication owner, with current workspace/Asset permissions and browser document
+identity. The original HTTP decoder requires this publisher before accepting an
+Asset preview. Retain that gate: neither a valid stored review nor a committed
+decision permits publication after membership, document or principal retirement.
+
 Managed native Asset components require explicit `nativeAssetPresentation: true`
 and the original `assetWindowContents` reader. Both preparation and private reads
 deny by default. Root explicitly connects the dedicated original reader, using

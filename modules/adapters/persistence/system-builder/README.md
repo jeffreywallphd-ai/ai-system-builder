@@ -1,5 +1,23 @@
 # Saved System Builder and Headless plan persistence
 
+## Stable Asset approval storage
+
+New reviews containing `assets.change-draft` use a private version-6 envelope.
+It stores the exact validated, normalized proposal as canonical JSON text within
+the existing 32 KiB request limit. PostgreSQL JSONB may reorder object members;
+keeping the proposal as text preserves its original public preview fingerprint.
+Reads still apply the original decoded limits, fingerprint, binding, authority
+and state checks. Decisions retain the envelope. Model and Context readers see
+the original logical binding version (1 through 5), with all witnesses intact.
+This changes no public preview, tool, permission or approval semantics.
+
+Versions 1 through 5 remain readable without migration or rewriting. An old
+review whose fingerprint was damaged by reordered storage stays unavailable;
+the user must create a fresh proposal. Corrupt, noncanonical, oversized or
+unknown encodings fail closed. Regression tests simulate JSONB reordering through
+the original SQLite/Core store and cover mixed bindings, approval, withdrawal
+and malformed records. Live Managed qualification remains a separate check.
+
 ## Private custom-draft saves
 
 `createStructuredHeadlessAssetDraftChangeStore` requires the original owned

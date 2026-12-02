@@ -15,13 +15,40 @@ existing owned database and authenticated local server, creates synthetic Asset
 work through the official tools, approves review and publication separately in
 the original popup, checks saved content, exact private display, stale and
 withdrawn access, and closes its owned resources. It uses no model or provider.
-It refuses to invent a missing custom projection or treat a missing saved view
-as a pass. Keep such product findings pending and fix them in scoped Work before
-accepting the real-host result. Fixed stage and Boolean evidence contains no
-credentials or private bodies. This case is a feature check, not full-system or
-parent qualification. Whole-runner strict typing and actual execution remain
-separate from the helper check; the existing Managed fixture has two known
-strict-type diagnostics that still need resolution.
+It uses the original persisted System composition and exact semantic-edit
+preview/save path for the new component. Legacy effective-projection plans keep
+their separate original checks; no projection is invented or seeded. Verify the
+saved immutable definition, actual revision and custom configuration, not just a
+candidate preview. Fixed stage and Boolean evidence contains no credentials or
+private bodies. This case is a feature check, not full-system or parent
+qualification. The separate whole-runner strict-type check includes the original
+fixture; its environment and hidden fork options retain their runtime values.
+The Asset-only fixture can withdraw its synthetic plan-client registration once
+through the existing owned graceful restart, proving that an unexpired old
+credential fails while a different original registered client still reads the
+saved System. The exact fixture extension has reversible source checks. Other
+fixture changes retain conservative coverage, not an exemption from testing.
+
+The private saved-approval fix has a separate
+`headless-asset-review-order-unit` cohort. It retains the original operation,
+mixed Model-binding, Asset draft/transition and public transport tests alongside
+JSONB-order, corruption and legacy compatibility checks. Its strict-type case
+includes the actual runner. A reversible source check protects unrelated
+authorization logic; missing support or unknown changes retain generic coverage.
+No model is run and no parent completion follows from these unit checks.
+The same cohort retains the original Managed approval-owner tests. Asset-only
+open and decision replies must use the original stable publisher and original
+HTTP value decoder; loss of membership, document or principal withholds the
+reply. Storage and approval regression passes do not establish that draft Save
+or the remaining actual journey has succeeded.
+Use `headless-asset-workflow-control-unit` for the three fixed related controller
+suites when checkpointing adopted same-author support. Explicit generic
+controller requests retain their complete coverage.
+
+The actual Managed runner writes a fresh bounded summary even when startup fails.
+It records fixed stages, finite denial codes, approval HTTP status categories and
+owned cleanup booleans. Raw payloads, credentials, error text and screenshots are
+excluded. Preserve each failed run and use these diagnostics before a retry.
 
 The native Asset activation cohort runs actual original Desktop/Managed Root
 saved reads, original private owner/consent/route/native modules, whole MCP stdio

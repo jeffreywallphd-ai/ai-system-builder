@@ -1342,11 +1342,103 @@ ASSET_WORKFLOW_REQUIRED = (
     "dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs",
     "dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs",
     "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/functional-host-common.ts",
     "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",
     "dev-tools/scripts/qualification/tests/managed-reference-database.unit.test.mjs")
 ASSET_WORKFLOW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_headless_asset_workflow.py"
-ASSET_WORKFLOW_SCOPE = ASSET_WORKFLOW_REQUIRED[:3] + (ASSET_WORKFLOW_CONTROLLER,
+ASSET_WORKFLOW_SCOPE = ASSET_WORKFLOW_REQUIRED[:4] + (ASSET_WORKFLOW_CONTROLLER,
     "dev-tools/helpers/control_plane/catalog.py", "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md")
+ASSET_WORKFLOW_FIXTURE_GUARDS = {
+    ASSET_WORKFLOW_REQUIRED[3]: ("c981bac44a735065a1c9b11a0f6f7c2acdae941a68e3be625fd0bb04a100b983", (
+        ("    const base: NodeJS.ProcessEnv = {...process.env, NODE_EXTRA_CA_CERTS: ca};\n",
+         "    const base = {...process.env, NODE_EXTRA_CA_CERTS: ca};\n"),
+        ('      const launchOptions = {execArgv: ["--import", "tsx"], env, silent: true, windowsHide: true};\n'
+         '      const child = fork(path.join(root, "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts"), [], launchOptions);\n',
+         '      const child = fork(path.join(root, "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts"), [], {execArgv: ["--import", "tsx"], env, silent: true, windowsHide: true});\n'),
+        ("    readonly headlessAssetWorkflow?: boolean;\n", ""),
+        ("  assert.ok(!options.headlessAssetWorkflow || options.headlessPlanReview && options.headlessBrowserPresentation && !options.headlessRollback && !options.headlessProvidedDatasets);\n", ""),
+        ('    let assetClientRevocationUsed = false;\n'
+         '    const revokeSyntheticAssetPlanClient = options.headlessAssetWorkflow ? () => {\n'
+         '      assert.ok(!assetClientRevocationUsed, "The isolated Asset client withdrawal is one-use.");\n'
+         '      assetClientRevocationUsed = true;\n'
+         '      const successorEnvironment = {...environment, AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID: undefined};\n'
+         '      return restartOwnedServer(successorEnvironment,\n'
+         '        () => {checks.synthetic_asset_plan_client_revoked = true;});\n'
+         '    } : undefined;\n', ""),
+        ("      revokeSyntheticAssetPlanClient,\n", ""),
+    )),
+}
+ASSET_REVIEW_ORDER_REQUIRED = (
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-order.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-operation-store.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-model-training-review.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-change.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-draft-transition.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-asset-draft-public.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-asset-draft-transition-public.unit.test.ts")
+ASSET_REVIEW_ORDER_SCOPE = ASSET_WORKFLOW_SCOPE + ASSET_REVIEW_ORDER_REQUIRED[:2] + (
+    "modules/adapters/persistence/system-builder/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts",
+    "modules/hosts/server/composition/tests/managed-headless-authoring.unit.test.ts", "modules/hosts/server/composition/README.md")
+ASSET_APPROVAL_PUBLICATION_REQUIRED = ASSET_REVIEW_ORDER_SCOPE[-3:-1]
+ASSET_APPROVAL_PUBLICATION_GUARDS = {
+    ASSET_APPROVAL_PUBLICATION_REQUIRED[0]: ("b53f79ffdab456005844f73e591b7a83e7036874bae31c6d17c8b6a734834f73", (
+        ("  assetPlan?: boolean;\n", ""),
+        ('        const assetPlan = ready.preview.steps.some(step => step.operation === "assets.change-plan" ||\n'
+         '          step.operation === "assets.change-draft" || step.operation === "assets.transition-draft");\n', ""),
+        ("        view.assetPlan = assetPlan;\n", ""),
+        ("fileSave || usesModel || writesModel || training || assetPlan ?", "fileSave || usesModel || writesModel || training ?"),
+        ("view.fileSave || view.usesModel || view.writesModel || view.training || view.assetPlan ?",
+         "view.fileSave || view.usesModel || view.writesModel || view.training ?"),
+    )),
+}
+
+
+def _asset_review_order_only(root: Path, paths: list[str]) -> bool:
+    """Permit the new codec to evolve; protect every unrelated original gate."""
+    name = ASSET_REVIEW_ORDER_REQUIRED[0]
+    if name not in paths:
+        return True
+    try:
+        target = root
+        for part in name.split("/"):
+            target = target / part
+            facts = target.lstat()
+            if stat.S_ISLNK(facts.st_mode) or getattr(facts, "st_file_attributes", 0) & 0x400:
+                return False
+        with confined_path(root, name).open("rb") as stream:
+            payload = stream.read(2 * 1024 * 1024 + 1)
+        if len(payload) > 2 * 1024 * 1024:
+            return False
+        source = payload.decode("utf-8").replace("\r\n", "\n")
+        begin, end = "/** JSONB can reorder nested objects.", "/** Metadata only inside the owned transaction."
+        if source.count(begin) != 1 or source.count(end) != 1:
+            return False
+        start, stop = source.index(begin), source.index(end)
+        if not 0 < stop - start <= 64 * 1024:
+            return False
+        guards = {name: ("dee3ef8df82c301581afbcac3e9ab74318c5fc25b189c71f9df0cfa2ef007af5", (
+            (source[start:stop], ""),
+            ("parseHeadlessBuildPlanProposal, HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES, type HeadlessBuildPlanRequest",
+             "parseHeadlessBuildPlanProposal, type HeadlessBuildPlanRequest"),
+            ('        const stored: StoredRecordValue = proposal.requests.some(request => request.operation === "assets.change-draft")\n'
+             '          ? encodeAssetReview(record) : record;\n'
+             '        await store.writeDocument(REVIEWS, key, stored, { expectedRevision: 0 });\n',
+             '        await store.writeDocument(REVIEWS, key, record, { expectedRevision: 0 });\n'),
+            ('{...review.persistedRecord, state} satisfies StoredRecordValue', '{...review.record, state} satisfies RecordValue'),
+            ('  const {raw, encoded, version, proposal, state} = decodeStoredAssetReview(document.value);\n',
+             '  const raw = readStrictPassiveRecord(document.value, ["version", "proposal", "state", "contextModels", "modelDownloads", "modelTrainings"]);\n'
+             '  const {version, proposal, state} = raw;\n'),
+            ('  if (encoded && !parsed.requests.some(request => request.operation === "assets.change-draft"))\n'
+             '    throw new Error("Stored Asset review encoding is unavailable.");\n', ""),
+            ('state: normalizedState, record, persistedRecord: encoded ? encodeAssetReview(record) : record };',
+             'state: normalizedState, record };'),
+        ))}
+        return _asset_bridge_only(root, paths, guards)
+    except (OSError, UnicodeError, ValueError, ControlError):
+        return False
 IMAGE_GENERATION_OWNER_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_headless_image_generation.py"
 IMAGE_GENERATION_OWNER_SCOPE = IMAGE_GENERATION_OWNER_REQUIRED[:2] + IMAGE_GENERATION_OWNER_REQUIRED[-2:] + (IMAGE_GENERATION_OWNER_CONTROLLER,
     IMAGE_GENERATION_ADMISSION_PORT, "dev-tools/helpers/control_plane/catalog.py", "modules/application/README.md", "docs/architecture/runtime-model.md",
@@ -4917,11 +5009,40 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", ASSET_WORKFLOW_REQUIRED[2])
             + ASSET_WORKFLOW_REQUIRED[-2:],
     },
+    "headless-asset-review-order-unit": {
+        "automatic_sources": ASSET_REVIEW_ORDER_REQUIRED[:2] + ASSET_APPROVAL_PUBLICATION_REQUIRED,
+        "automatic_required_files": ASSET_REVIEW_ORDER_REQUIRED + ASSET_APPROVAL_PUBLICATION_REQUIRED,
+        "sources": ASSET_REVIEW_ORDER_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSET_REVIEW_ORDER_REQUIRED[1:]
+            + (ASSET_WORKFLOW_REQUIRED[2],) + ASSET_WORKFLOW_REQUIRED[-2:] + ASSET_APPROVAL_PUBLICATION_REQUIRED[1:],
+    },
+    "headless-asset-workflow-control-unit": {
+        "automatic_sources": (),
+        "automatic_required_files": (ASSET_WORKFLOW_CONTROLLER,
+            "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"),
+        "sources": ASSET_REVIEW_ORDER_SCOPE,
+        "command": ("-m", "unittest", ASSET_WORKFLOW_CONTROLLER,
+            "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"),
+        "interpreter": "python",
+    },
+    "headless-asset-review-order-types": {
+        "companion_to": "headless-asset-review-order-unit", "sources": ASSET_REVIEW_ORDER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
+            "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop",
+            "--lib", "ES2024,DOM", "--jsx", "react-jsx") + ASSET_REVIEW_ORDER_REQUIRED[:2] + ASSET_WORKFLOW_REQUIRED[:3]
+            + ASSET_APPROVAL_PUBLICATION_REQUIRED,
+    },
     "headless-asset-workflow-journey-types": {
         "companion_to": "headless-asset-workflow-journey-unit", "sources": ASSET_WORKFLOW_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2022,DOM",
             ASSET_WORKFLOW_REQUIRED[0], ASSET_WORKFLOW_REQUIRED[2]),
+    },
+    "headless-asset-workflow-runner-types": {
+        "companion_to": "headless-asset-workflow-journey-unit", "sources": ASSET_WORKFLOW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
+            "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop",
+            "--lib", "ES2022,DOM", "--jsx", "react-jsx") + ASSET_WORKFLOW_REQUIRED[:3],
     },
     "headless-managed-asset-workflow-journey": {
         "automatic_sources": (), "automatic_coverage_sources": (),
@@ -9155,9 +9276,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER} <= set(paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and "headless-asset-workflow-journey-unit" in selected_ids
+            and _asset_bridge_only(root, paths, ASSET_WORKFLOW_FIXTURE_GUARDS)
             and _automatic_files_available(root, {"automatic_required_files": ASSET_WORKFLOW_REQUIRED +
                 (ASSET_WORKFLOW_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py")})):
         owned_checks = set(explicit_required) | {"headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types",
+            "headless-asset-workflow-runner-types", "headless-approved-dataset-task-wiring", "managed-assets-restart-loader",
             "documentation", "agent-support", "architecture", "control-plane"}
         selected = [check for check in selected if check["id"] in owned_checks]
         for name in paths:
@@ -9168,6 +9291,25 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "-p", "test_control_plane*.py", "-k", "test_control_plane_headless_asset_workflow.",
                 "-k", "test_control_plane_focused.", "-k", "test_control_plane_managed_model_window."]
     # Exact story/task sources have complete related controller coverage. Unknown
+    if (paths and set(paths) <= set(ASSET_REVIEW_ORDER_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-asset-review-order-unit" in selected_ids
+            and _asset_review_order_only(root, paths) and _asset_bridge_only(root, paths, ASSET_WORKFLOW_FIXTURE_GUARDS)
+            and _asset_bridge_only(root, paths, ASSET_APPROVAL_PUBLICATION_GUARDS)
+            and _DeferredSupport(root, ASSET_REVIEW_ORDER_REQUIRED + ASSET_WORKFLOW_REQUIRED + ASSET_APPROVAL_PUBLICATION_REQUIRED +
+                (ASSET_WORKFLOW_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py"))):
+        owned_checks = set(explicit_required) | {"headless-asset-review-order-unit", "headless-asset-review-order-types",
+            "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types", "headless-asset-workflow-runner-types",
+            "headless-approved-dataset-task-wiring", "managed-assets-restart-loader", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                "-p", "test_control_plane*.py", "-k", "test_control_plane_headless_asset_workflow.",
+                "-k", "test_control_plane_focused.", "-k", "test_control_plane_managed_model_window."]
     # paths, missing support and an explicit generic request retain the fallback.
     if ("scoped-metrics" in selected_ids and paths and set(paths) <= set(SCOPED_METRICS_SCOPE) | {
             ".implementation-roadmaps/stories-tasks-control-plane/state.json", "docs/stories-tasks-control-plane-implementation-roadmap.md",

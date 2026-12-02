@@ -47,6 +47,7 @@ type View = {
   writesModel?: boolean;
   training?: boolean;
   trainingSave?: boolean;
+  assetPlan?: boolean;
   deciding: boolean;
 };
 
@@ -326,6 +327,8 @@ export function composeManagedHeadlessPlanApprovals(options: {
         const writesModel = ready.preview.steps.some(step => step.operation === "models.download" || step.operation === "models.save-download" || step.operation === "models.save-training");
         const training = ready.preview.steps.some(step => step.operation === "models.train");
         const trainingSave = ready.preview.steps.some(step => step.operation === "models.save-training");
+        const assetPlan = ready.preview.steps.some(step => step.operation === "assets.change-plan" ||
+          step.operation === "assets.change-draft" || step.operation === "assets.transition-draft");
         const requiredScopes = [...(usesModel ? fileSave ? ragScopes : [...planScopes, "artifact:read", "model:read"] as const : fileSave ? filePlanScopes : planScopes),
           ...(writesModel ? ["model:read", "model:write"] as const : []), ...(training || trainingSave ? HEADLESS_TRAINING_REVIEW_SCOPES : [])];
         if (!await verifyAccess(identity, workspaceId, active, requiredScopes,
@@ -338,9 +341,10 @@ export function composeManagedHeadlessPlanApprovals(options: {
         view.writesModel = writesModel;
         view.training = training;
         view.trainingSave = trainingSave;
+        view.assetPlan = assetPlan;
         const canPublish = () => active() && now() < ready.state.expiresAt;
         return {ok:true, value:ready, canPublish,
-          ...(fileSave || usesModel || writesModel || training ? {publishIfCurrent:publishFilePlanReply(canPublish, requiredScopes,
+          ...(fileSave || usesModel || writesModel || training || assetPlan ? {publishIfCurrent:publishFilePlanReply(canPublish, requiredScopes,
             training || trainingSave ? owner => trainingPolicy(owner, canPublish, true) : undefined)} : {})} as const;
       } finally {
         if (views.get(documentKey) === view && view.revision === undefined) views.delete(documentKey);
@@ -380,7 +384,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
       if (!receipt.ok) return unconfirmed;
       const canPublish = () => current() && now() < receipt.value.expiresAt;
       return {...receipt, canPublish,
-        ...(view.fileSave || view.usesModel || view.writesModel || view.training ? {publishIfCurrent: async (publish: () => boolean) => {
+        ...(view.fileSave || view.usesModel || view.writesModel || view.training || view.assetPlan ? {publishIfCurrent: async (publish: () => boolean) => {
           // The one-use decision view is retired below. Refresh only the
           // original task/file proof under the surviving document lifetime,
           // outside the stable-read transaction; never revive the old view.
