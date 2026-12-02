@@ -2,21 +2,12 @@ import { useState, type FormEvent } from "react";
 import type { AssetBinding, AssetInstance } from "../../../contracts/asset";
 import { readSystemFormRoute, type SystemFormRoute, type SystemFormRouteOperator, type SystemFormValue } from "../../../contracts/system-builder";
 
+import { isFormChoiceAsset, readFormChoiceOptions } from "../../../application/services/system-builder/system-form-action-configuration.service";
+export { isFormChoiceAsset, readFormChoiceOptions } from "../../../application/services/system-builder/system-form-action-configuration.service";
+
 const OPERATORS: Readonly<Record<SystemFormRouteOperator, string>> = {
   equals: "is", "not-equals": "is not", "less-than": "is less than", "greater-than": "is greater than",
 };
-
-export function isFormChoiceAsset(id: string): boolean {
-  return id === "builtin.form.select-field" || id === "builtin.form.radio-group";
-}
-
-export function readFormChoiceOptions(field: AssetInstance) {
-  const values = field.selectedConfiguration?.staticOptions;
-  if (!Array.isArray(values)) return [];
-  return values.filter((item): item is { optionId: string; label: string; value: string; disabled?: boolean } =>
-    Boolean(item && typeof item === "object" && !Array.isArray(item) && typeof item.optionId === "string" &&
-      typeof item.label === "string" && typeof item.value === "string"));
-}
 
 export function SystemFormRoutingEditor({ form, steps, step, fields, bindings, onSave, onRemove }: {
   readonly form: AssetInstance;

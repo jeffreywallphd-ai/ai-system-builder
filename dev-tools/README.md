@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Shared Form configuration checks
+
+`form-action-configuration-unit` checks the shared choice/mapping policy and its
+native forwarding exports with original Form action, route and draft regressions.
+Its companions run the related Vitest Form control case and strict types. The
+known complete source/controller scope uses its related controller tests; missing
+or nonregular support, broader changes and explicit generic requests retain
+normal coverage. These checks run no model, host, publication or whole-system
+qualification. Later Headless form bindings remain separate implementation work.
+
 ## Read-only Headless System lifecycle inputs
 
 `headless-system-lifecycle-inputs-unit` runs the new passive contract/application

@@ -308,6 +308,11 @@ customization, and single-asset Studio workflows.
   A form submission binding connects the exact Foundation `submitted-values`
   port to the existing Create Record operation's `input` port. It lists the
   form fields the action may receive and their destination record fields.
+  Native choice and mapping configuration rules live in the pure application
+  `system-form-action-configuration.service` leaf. Both Form controls reuse its
+  original definition/version, entity/name, ambiguity and type/enum checks.
+  Existing UI helper exports remain compatible forwarding surfaces. This shared
+  configuration policy performs no authorization, submission or runtime work.
   Revision validation rejects duplicate actions, other operations, incompatible
   ports, and fields outside the form. A saved binding by itself has no effect.
   A successful build pins each supported form action in its lock. Runtime

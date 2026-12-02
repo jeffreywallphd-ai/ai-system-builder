@@ -3937,6 +3937,30 @@ BACKGROUND_PROCESS_VISIBILITY_SCOPE = (
     'docs/standards/security-by-design-standards.md',
 )
 
+FORM_ACTION_CONFIGURATION_CODE = (
+    "modules/application/services/system-builder/system-form-action-configuration.service.ts",
+    "modules/ui/shared/system-builder/SystemFormActionEditor.tsx",
+    "modules/ui/shared/system-builder/SystemFormRoutingEditor.tsx",
+)
+FORM_ACTION_CONFIGURATION_OWNED_TESTS = (
+    "modules/application/services/system-builder/tests/system-form-action-configuration.service.unit.test.ts",
+    "modules/ui/shared/system-builder/tests/SystemFormActionConfiguration.unit.test.ts",
+)
+FORM_ACTION_CONFIGURATION_UNIT_TESTS = FORM_ACTION_CONFIGURATION_OWNED_TESTS + (
+    "modules/application/services/system-builder/tests/system-form-action.service.unit.test.ts",
+    "modules/application/services/system-builder/tests/system-form-rules.service.unit.test.ts",
+    "modules/ui/shared/system-builder/tests/systemFormComposerDraft.unit.test.ts",
+)
+FORM_ACTION_CONFIGURATION_UI_TEST = "modules/ui/shared/system-builder/tests/SystemFormComposerStyling.interaction.ui.test.tsx"
+FORM_ACTION_CONFIGURATION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_form_action_configuration.py"
+FORM_ACTION_CONFIGURATION_SCOPE = FORM_ACTION_CONFIGURATION_CODE + FORM_ACTION_CONFIGURATION_OWNED_TESTS + (
+    "modules/application/services/README.md", "modules/ui/shared/README.md", "docs/architecture/system-builder.md",
+    "dev-tools/helpers/control_plane/catalog.py", FORM_ACTION_CONFIGURATION_CONTROLLER, "dev-tools/README.md",
+)
+FORM_ACTION_CONFIGURATION_REQUIRED = FORM_ACTION_CONFIGURATION_CODE + FORM_ACTION_CONFIGURATION_UNIT_TESTS + (
+    FORM_ACTION_CONFIGURATION_UI_TEST, FORM_ACTION_CONFIGURATION_CONTROLLER, "dev-tools/helpers/run_vitest_checks.mjs",
+)
+
 PUBLISHED_FORM_CHECKS = {
     "background-process-visibility-unit": {
         "interpreter": "python", "automatic_sources": (), "automatic_coverage_sources": (),
@@ -8775,6 +8799,28 @@ PUBLISHED_FORM_CHECKS = {
 # A feature's support list is not complete ownership of a shared host, barrel,
 # transport or multi-feature journey. Explicit profiles and the existing exact
 # closed-scope guards retain their full registered sources.
+PUBLISHED_FORM_CHECKS.update({
+    "form-action-configuration-unit": {
+        "automatic_sources": FORM_ACTION_CONFIGURATION_CODE + FORM_ACTION_CONFIGURATION_OWNED_TESTS + (FORM_ACTION_CONFIGURATION_CONTROLLER,),
+        "automatic_coverage_sources": FORM_ACTION_CONFIGURATION_CODE + FORM_ACTION_CONFIGURATION_OWNED_TESTS + (FORM_ACTION_CONFIGURATION_CONTROLLER,),
+        "automatic_required_files": FORM_ACTION_CONFIGURATION_REQUIRED,
+        "sources": FORM_ACTION_CONFIGURATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + FORM_ACTION_CONFIGURATION_UNIT_TESTS,
+        "timeout": 120,
+    },
+    "form-action-configuration-ui": {
+        "companion_to": "form-action-configuration-unit", "sources": FORM_ACTION_CONFIGURATION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", FORM_ACTION_CONFIGURATION_UI_TEST), "timeout": 120,
+    },
+    "form-action-configuration-types": {
+        "companion_to": "form-action-configuration-unit", "sources": FORM_ACTION_CONFIGURATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--jsx", "react-jsx", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + FORM_ACTION_CONFIGURATION_CODE + FORM_ACTION_CONFIGURATION_OWNED_TESTS,
+        "timeout": 120,
+    },
+})
+
 _SHARED_HEADLESS_SUPPORT_SOURCES = frozenset((
     "modules/contracts/settings/index.ts",
     "apps/desktop/src/preload/exposedApi.ts",
@@ -9972,6 +10018,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *CONVERSATION_DESIGN_CONTROLLERS]
+    if (paths and set(paths) <= set(FORM_ACTION_CONFIGURATION_SCOPE)
+            and FORM_ACTION_CONFIGURATION_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "form-action-configuration-unit" in selected_ids
+            and _automatic_files_available(root, {"automatic_required_files": FORM_ACTION_CONFIGURATION_REQUIRED})):
+        form_configuration_checks = set(explicit_required) | {
+            "form-action-configuration-unit", "form-action-configuration-ui", "form-action-configuration-types",
+            "documentation", "agent-support", "architecture", "control-plane",
+        }
+        selected = [check for check in selected if check["id"] in form_configuration_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in form_configuration_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_form_action_configuration"]
     # paths, missing support and an explicit generic request retain the fallback.
     if ("scoped-metrics" in selected_ids and paths and set(paths) <= set(SCOPED_METRICS_SCOPE) | {
             ".implementation-roadmaps/stories-tasks-control-plane/state.json", "docs/stories-tasks-control-plane-implementation-roadmap.md",

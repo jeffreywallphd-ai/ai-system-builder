@@ -1,5 +1,11 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Native Form action and routing controls use the pure application-level Form
+configuration rules. Their existing helper exports forward to that same leaf,
+preserving callers and supported mapping behavior. This keeps the reusable rules
+free of React and lets later Headless design use the native policy without an
+application-to-UI dependency. It grants no submission or execution authority.
+
 The window-consent popup explicitly lists the seven readonly saved Asset views
 and explains that complete source stays in the app window. Root activation uses
 the dedicated original readers; the popup grants no editing, source execution,

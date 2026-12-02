@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+`system-builder/system-form-action-configuration.service.ts` owns the existing
+pure Form choice and record-mapping configuration rules. Native routing/action
+controls reuse this leaf through their original exports. It retains exact
+definition/version, entity/name, duplicate-operation/field and type/enum checks.
+It performs no authorization, mutation, submission or runtime work. Headless
+route/action commands and released execution remain separately qualified work.
+
 Imported-package semantic assessment verifies mandatory entry fingerprints and
 any supplied checksum on one detached validated copy. Legacy/mismatched claims
 remain unchanged and ineligible. Creators still support immutable Foundation
