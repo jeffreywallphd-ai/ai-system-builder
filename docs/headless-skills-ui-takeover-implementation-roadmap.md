@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-02T20:27:21Z`
+- Updated: `2026-12-02T21:26:39Z`
 
 ## Objective
 
@@ -673,10 +673,17 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `validated-system-design`: Use exact system, workspace, resource and revision IDs. Exercise a working RAG system, a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable. | local | not recorded |
+| `validated-system-design`: Use exact system, workspace, resource and revision IDs. Qualify the existing RAG creation/query workflow separately. Exercise a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable. Retrieval inside built systems remains future work. | local | not recorded |
 | `build-test-release`: A deterministic build produces immutable artifacts and test evidence. The agent can prepare a release and carry out a publish action only through the separately authorized app boundary bound to the exact build, evidence, audience and target. Deployment or runtime Start/Stop uses its distinct approved owner and scope. | local | not recorded |
 | `full-system-user-journeys`: Run written-request-to-build journeys on actual desktop and managed Chrome/server hosts, including exact real MCP calls, task progress, failure repair, save/reopen, controlled publish with synthetic targets and safe rollback. Exercise user approval, visible preview, and revocation without canceling independent backend work. | controlled-environment | not recorded |
 | `security-release-boundaries`: Do not treat a successful build/test, UI lease, plan acceptance or generated instruction as publication or deployment authority. Deny changed destinations, stale or cross-tenant evidence, unsigned or incompatible bundles, and unauthorized executable or external effects. Keep ordinary operator recovery and revocation. | local | not recorded |
+
+### Technical policy amendment history
+
+- Apply the user-approved separate existing RAG creation/query workflow. Preserve trained-model and Form designs, exact references, recoverable drafts, actual host journeys, resource/cleanup/build/release/security checks and all completed history. Retrieval inside built systems remains future work; no pass is recorded. (`user-approved-existing-rag-features-20261202`); no test pass or completion is asserted.
+  - Original `validated-system-design`: Use exact system, workspace, resource and revision IDs. Exercise a working RAG system, a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable.
+  - Superseded requirements: Retrieval inside a built System as an Increment9 acceptance requirement.
+  - Retained requirements: Existing RAG creation and query software with exact Context/Dataset references, permissions, bounded resources and cleanup.; Trained-model and asset-backed Form/interactive System designs with exact resource and behavior bindings.; Revision comparison, saved design reopening, recoverable conflicts and preservation of independent drafts.; Actual Desktop/Managed host journeys, immutable build/test/release evidence and separately approved operations.; Every security criterion, approval boundary, isolation and fail-closed control.; All six completed task definitions and proofs, all historical evidence and final comprehensive qualification.
 
 ### Verification
 

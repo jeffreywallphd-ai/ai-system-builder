@@ -1906,14 +1906,15 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "compose-build-test-publish",
       "record_id": "approved-system-design",
-      "source_definition_digest": "ad09c94077d93aad15cb74b2d1afa518ee9908ba44e95032f7a1ca891946d62b",
+      "source_definition_digest": "8840480d6877584c4ed8ee74c3c1ca7551a88e207d3c73c1c68accb0302db0ed",
       "user_description": {
         "title": "Create connected Canvas and Form systems",
         "purpose": "The agent will build useful systems from exact saved resources.",
         "scope": [
-          "Cover a search system with source data, a system with a trained model, and an interactive form system.",
+          "Check existing data-search creation and query separately. Build a system with a trained model and an interactive form system.",
           "Check behavior and connections, save and reopen, and compare versions.",
-          "Preserve manual drafts and recover version conflicts."
+          "Preserve manual drafts and recover version conflicts.",
+          "Retrieval inside built systems remains future work. Keep all existing security, resource and cleanup checks."
         ]
       }
     },
@@ -2002,14 +2003,16 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "compose-build-test-publish",
       "record_id": "desktop-system-lifecycle",
-      "source_definition_digest": "b53e606863751e7cae583bcc146ac7a5f171ff15f25c723d72678dbb75ebb213",
+      "source_definition_digest": "916a4b22487e5c815c088e9cde14cb808f53435892073884fae41f14870d0394",
       "user_description": {
         "title": "Test the complete supported Desktop workflow",
         "purpose": "The agent will test meaningful systems through the real Desktop app and paired chat client.",
         "scope": [
           "Check design, approval, progress, save and reopen, tests and controlled publication.",
           "Check recovery, withdrawn permission and independent backend work.",
-          "Clean up owned test resources and preserve accepted model-accuracy results."
+          "Clean up owned test resources and preserve accepted model-accuracy results.",
+          "Run the existing data-search creation and query workflow separately from built systems.",
+          "Retrieval inside built systems remains future work. Keep all existing security, resource and cleanup checks."
         ]
       }
     },
