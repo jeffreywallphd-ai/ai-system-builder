@@ -446,3 +446,15 @@ separate; controlled software metrics are not model-quality qualification.
 A non-null historical serialization format must agree with the method and
 verified unsharded layout. Null remains an unrecorded historical fact; it is
 not inferred model readiness or a model-quality result.
+
+## Private saved-System design preparation
+
+`PrepareHeadlessSystemDesignChangeUseCase` reuses the original semantic preview
+owner and validator. Its captured metadata-only factory reports Model and
+Artifact reads through the original resource policy before reading. Actor,
+client, workspace, policy and lifetime checks surround waits; denied resource
+checks remain denied even when an owner swallows them. Capture the returned
+original private preview before later policy waits. Proposed Model bindings
+need observed authorized record identities. No mutation, approval or runtime port
+is present. The returned exact apply proposal needs independent current preview
+and approval at the later original effect owner; it cannot authorize Save.

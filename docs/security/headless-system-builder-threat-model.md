@@ -5607,3 +5607,29 @@ tests cover success, original read-only preparation, active data, scope/actor/
 client changes, exact correlation, private replies and post-HTTPS cancellation.
 This read evidence grants no build, publication, deployment, executable or parent
 qualification. Actual complete System workflows remain separate roadmap work.
+
+## Private System design preparation boundary
+
+- **Actor or workspace drift:** Capture the original client, organization,
+  principal, workspace and policy methods. Strict synchronous lifetime checks and
+  deny-only policy checks surround every asynchronous continuation.
+- **Unapproved or hidden resource reads:** The original metadata-only preview
+  factory awaits the captured resource authorizer before Model/Artifact reads.
+  Bound unique resource identities to 64. Retain denial even if the preview owner
+  swallows an error; pending checks cannot certify a proposal. Proposed Model
+  bindings need an observed authorized record. No discovery, installation,
+  runtime or provider fallback is available.
+- **Changed edits or stale preview:** Reuse original semantic parsing, validation
+  and preview digest. Bind exact host, workspace, System/base revision, desired
+  changes and retry key. A later approved Save must independently preview again
+  and compare the pinned source through the original transaction owner.
+- **Private data or active replies:** Reject Node Proxies and accessors before
+  portable reflection. Capture the original private preview result synchronously
+  before any later policy wait can mutate a shared reply. Rebuild closed passive request/result data within the
+  existing 8 KiB request and 16 KiB reply limits. Project only original finite
+  failure codes, change counts, required scope names, desired edits and digest.
+  Existing settings, diagnostics, removed-ID lists and internal errors stay private.
+- **Preview mistaken for permission:** Effects stay `none`, approval stays
+  `required`, and execution readiness stays `not-checked`. This private adapter
+  exposes no approval or effect port. Public host/tool activation, original Save
+  integration and two-host lifecycle qualification remain pending separate tasks.

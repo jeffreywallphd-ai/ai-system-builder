@@ -2660,3 +2660,11 @@ Known bridge edits retain exact original-code reversals; unknown or broader
 changes keep normal coverage. This metadata cohort starts no models, training,
 downloads, external providers or full-system journeys. Original scope, output,
 timeout, concurrent-request and separate effect-approval limits remain.
+
+The private System design-preparation cohort uses
+`headless-system-design-preparation-unit` and
+`headless-system-design-preparation-types`. It exercises the new passive boundary,
+real original semantic previews, related authoring regressions and strict types.
+Its exact guarded source cohort narrows controller checks only when all support
+files exist; unknown/broader changes or explicit generic checks retain normal
+coverage. It never runs models, actual hosts or whole-system suites.

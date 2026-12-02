@@ -341,3 +341,14 @@ preview version 15; policy-absent previews 1–14 keep their existing fingerprin
 Both approval codecs preserve the exact policy. The owning host binds the selected
 fingerprint to its original proposal; the browser codec validates structure and
 correlation and does not independently authenticate a proposal hash.
+
+## Private System design preparation
+
+`headless-system-design-preparation.ts` adds a standalone closed request and result
+for preparing original semantic System edits. An exact saved base, up to 24 edits,
+caller retry key and original preview digest bind the future apply proposal.
+Requests are limited to 8 KiB and results to 16 KiB. Finite change counts and
+required scope names are descriptive only: effects are `none`, approval is
+`required`, and execution readiness is `not-checked`. Original saved settings and
+private diagnostics are excluded. Shared read/build-plan parsers do not yet expose
+this private operation; approved saving and public activation are separate tasks.

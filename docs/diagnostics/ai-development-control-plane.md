@@ -4862,3 +4862,13 @@ Unknown/broader entry-point edits, explicit generic checks and missing or
 nonregular support keep conservative coverage. No Model accuracy, download,
 Tiny training, provider transfer or actual whole-app journey runs in this cohort.
 Parent and final roadmap qualification remain separate.
+
+Private System design preparation has focused
+`headless-system-design-preparation-unit` and
+`headless-system-design-preparation-types` checks. The unit cohort includes the
+new contract/application tests and original semantic-preview, authoring, reply and
+passive-data regressions. Exact guarded barrel changes and complete regular-file
+support permit focused controller routing. Missing support, broader source edits
+or an explicitly requested generic check preserve normal coverage. These receipts
+qualify private preparation only; public activation, Save and parent qualification
+remain separate and no actual host or model test is implied.

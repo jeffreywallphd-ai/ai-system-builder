@@ -9,3 +9,4 @@ export * from "./list-system-builder-model-options.use-case";
 export * from "./headless-system-authoring.use-case";
 export * from "./headless-committed-changes.use-case";
 export * from "./headless-system-lifecycle-inputs.use-case";
+export * from "./headless-system-design-preparation.use-case";

@@ -1859,3 +1859,22 @@ counts and digests are planning data, with no raw content, private settings,
 execution readiness or effect authority. Existing separate build, publication,
 deployment, sandbox and runtime policies remain unchanged. Actual two-host
 System lifecycle journeys and parent qualification are later roadmap tasks.
+
+## Private preparation of saved System design changes
+
+Within the approved System lifecycle scope, a private adapter compiles the
+original bounded semantic preview into an exact apply proposal. It reuses the
+original graph, validator and digest; it does not introduce another design store,
+writer or validator. The digest binds the saved base and normalized desired edits.
+Designs select original Model record identities; immutable Model revision digests
+are pinned later by the existing Build lock, not invented as design bindings.
+
+Capture original factory, preview and policy methods with their receivers before
+permission continuations. Capture a detached original private preview result
+immediately on settlement, before any further policy wait. The factory supplies only the original metadata-only
+preview owner, with awaited original resource-policy observation before each
+Model/Artifact read. Missing owners, unsafe replies, denied/revoked authority or
+unobserved proposed Model bindings fail closed. The proposal contains no stored
+settings or private diagnostics, has no effects and requires approval. Shared
+tool exposure and approved Save integration remain later tasks; Save must prepare
+again and compare the pinned source under the original transaction and retry owner.

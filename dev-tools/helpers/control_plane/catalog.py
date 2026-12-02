@@ -1463,6 +1463,18 @@ ASSET_OWNED_ARTIFACT_GUARDS = {
 }
 
 
+
+
+# Private exact System design preparation; no public advertisement or effects.
+SYSTEM_DESIGN_PREPARATION_CODE = ('modules/contracts/headless/headless-system-design-preparation.ts', 'modules/application/use-cases/system-builder/headless-system-design-preparation.use-case.ts')
+SYSTEM_DESIGN_PREPARATION_TESTS = ('modules/contracts/headless/tests/headless-system-design-preparation.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-semantic-edit.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-authoring.unit.test.ts', 'modules/contracts/headless/tests/headless-semantic-batch.unit.test.ts', 'modules/contracts/shared/passive-data.unit.test.ts')
+SYSTEM_DESIGN_PREPARATION_FIXTURE = 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture.ts'
+SYSTEM_DESIGN_PREPARATION_INDEXES = ('modules/contracts/headless/index.ts', 'modules/application/use-cases/system-builder/index.ts')
+SYSTEM_DESIGN_PREPARATION_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_design_preparation.py'
+SYSTEM_DESIGN_PREPARATION_REQUIRED = ('modules/contracts/headless/headless-system-design-preparation.ts', 'modules/application/use-cases/system-builder/headless-system-design-preparation.use-case.ts', 'modules/contracts/headless/tests/headless-system-design-preparation.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-semantic-edit.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-authoring.unit.test.ts', 'modules/contracts/headless/tests/headless-semantic-batch.unit.test.ts', 'modules/contracts/shared/passive-data.unit.test.ts', 'modules/contracts/headless/index.ts', 'modules/application/use-cases/system-builder/index.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture.ts')
+SYSTEM_DESIGN_PREPARATION_SCOPE = ('modules/contracts/headless/headless-system-design-preparation.ts', 'modules/contracts/headless/tests/headless-system-design-preparation.unit.test.ts', 'modules/contracts/headless/index.ts', 'modules/application/use-cases/system-builder/headless-system-design-preparation.use-case.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture.ts', 'modules/application/use-cases/system-builder/index.ts', 'modules/application/use-cases/README.md', 'modules/contracts/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/README.md', 'docs/diagnostics/ai-development-control-plane.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_headless_system_design_preparation.py')
+SYSTEM_DESIGN_PREPARATION_GUARDS = {'modules/contracts/headless/index.ts': ('1186d2e229ec3b7561206200bfb6322a6d434041efc034edcfecda757d053569', (('export * from "./headless-system-design-preparation";\n', ''),)), 'modules/application/use-cases/system-builder/index.ts': ('6f5baa08a8eff40c7d8ead1b9bbd246c8fc1c0bd772ad69ce27d09f413eea08a', (('export * from "./headless-system-design-preparation.use-case";\n', ''),))}
+
 # Read-only System lifecycle input cohort; broader barrel changes retain normal coverage.
 SYSTEM_LIFECYCLE_INPUTS_CODE = ('modules/contracts/headless/headless-system-lifecycle-inputs.ts', 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts')
 SYSTEM_LIFECYCLE_INPUTS_TESTS = ('modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts', 'modules/application/use-cases/system-build/tests/guided-system-build.use-cases.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-authoring.unit.test.ts', 'modules/contracts/shared/passive-data.unit.test.ts')
@@ -6706,6 +6718,18 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "headless-system-lifecycle-public-unit", "sources": SYSTEM_LIFECYCLE_PUBLIC_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
     },
+    "headless-system-design-preparation-unit": {
+        "automatic_sources": SYSTEM_DESIGN_PREPARATION_CODE + SYSTEM_DESIGN_PREPARATION_TESTS[:2] + (SYSTEM_DESIGN_PREPARATION_FIXTURE,),
+        "automatic_coverage_sources": SYSTEM_DESIGN_PREPARATION_CODE + SYSTEM_DESIGN_PREPARATION_TESTS[:2] + (SYSTEM_DESIGN_PREPARATION_FIXTURE,),
+        "automatic_required_files": SYSTEM_DESIGN_PREPARATION_REQUIRED, "sources": SYSTEM_DESIGN_PREPARATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_DESIGN_PREPARATION_TESTS, "timeout": 180,
+    },
+    "headless-system-design-preparation-types": {
+        "companion_to": "headless-system-design-preparation-unit", "sources": SYSTEM_DESIGN_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2022,DOM")
+            + SYSTEM_DESIGN_PREPARATION_CODE + SYSTEM_DESIGN_PREPARATION_TESTS[:2], "timeout": 180,
+    },
     "headless-system-lifecycle-inputs-unit": {
         "automatic_sources": SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2],
         "automatic_coverage_sources": SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2],
@@ -11107,6 +11131,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", SYSTEM_LIFECYCLE_PUBLIC_CONTROLLER,
                 SYSTEM_LIFECYCLE_INPUTS_CONTROLLER, "dev-tools/helpers/tests/test_control_plane_focused.py"]
+    if (paths and set(paths) <= set(SYSTEM_DESIGN_PREPARATION_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", SYSTEM_DESIGN_PREPARATION_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-design-preparation-unit" in selected_ids
+            and _asset_bridge_only(root, paths, SYSTEM_DESIGN_PREPARATION_GUARDS)
+            and _DeferredSupport(root, SYSTEM_DESIGN_PREPARATION_REQUIRED + (SYSTEM_DESIGN_PREPARATION_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py"))):
+        preparation_checks = set(explicit_required) | {"headless-system-design-preparation-unit", "headless-system-design-preparation-types",
+            "contract-family-surface-unit", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in preparation_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in preparation_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", SYSTEM_DESIGN_PREPARATION_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py"]
     # paths, missing support and an explicit generic request retain the fallback.
     if ("scoped-metrics" in selected_ids and paths and set(paths) <= set(SCOPED_METRICS_SCOPE) | {
             ".implementation-roadmaps/stories-tasks-control-plane/state.json", "docs/stories-tasks-control-plane-implementation-roadmap.md",
