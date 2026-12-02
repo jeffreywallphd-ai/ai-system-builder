@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-12-02T09:14:17Z`
+- Status: `blocked`
+- Updated: `2026-12-02T10:16:34Z`
 
 ## Objective
 
@@ -141,7 +141,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 5: Acquire source material and build training datasets | Turn user-approved local and supported provider material into reviewed, versioned datasets that can be used for fine-tuning or handed to Context. | plan-from-written-request | `completed` |
 | 6: Build and test RAG databases and context packs | Use authorized source items to create queryable RAG databases or reusable context packs with measured retrieval quality and traceable results. | data-acquisition-and-datasets | `completed` |
 | 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `completed` |
-| 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `implementing` |
+| 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `blocked` |
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `pending` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `pending` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `pending` |
@@ -572,7 +572,7 @@ Turn off model and generation delegation, end related presentation and preserve 
 ## Increment 8: Select, plan and create reusable assets
 
 - Id: `asset-selection-and-custom-creation`
-- Status: `implementing`
+- Status: `blocked`
 - Dependencies: `models-training-and-generation`
 
 Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component.
@@ -863,3 +863,11 @@ Turn off each new capability family independently, revoke exact grants and lease
 
 - Human acceptance as a technical criterion
 - Unsupported admin automation, production topology or automatic privilege escalation
+
+## Human action needed
+
+- **desktop-asset-focus-choice**: The automated Desktop Asset test needs permission to focus its separate test window. The user previously chose background tests. The fixture is ready, but this test has not run.
+  - Owner: User
+  - Action: Allow the separate Desktop test window to take focus for automatic pairing and approval checks, or keep this test pending.
+  - Where: The focus-choice question in this chat
+  - Done when: The user explicitly permits this isolated automated Desktop test window to take focus. This permission does not pass the test or complete the increment.
