@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {lstatSync, realpathSync} from "node:fs";
+import path from "node:path";
+import {spawnSync} from "node:child_process";
+import {DESKTOP_ASSET_WORKFLOW_ARGUMENTS, DesktopAssetFocusRequiredError, requireDesktopAssetFocusConsent} from "./desktop-asset-workflow-profile";
+
+// Fixed, explicitly selected developer case. Refuse before package/setup/app
+// launch unless the operator has chosen to allow this native focus test.
+try {
+  requireDesktopAssetFocusConsent(process.env);
+  assert.equal(process.argv.length, 2); assert.equal(process.platform, "win32");
+  const candidates = [process.env.npm_execpath,
+    path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
+    process.env.ProgramFiles ? path.join(process.env.ProgramFiles, "nodejs/node_modules/npm/bin/npm-cli.js") : undefined];
+  const npm = candidates.find(value => {
+    if (!value || !path.isAbsolute(value) || path.basename(value) !== "npm-cli.js") return false;
+    try {return lstatSync(value).isFile() && realpathSync(value) === path.resolve(value);} catch {return false;}
+  });
+  assert.ok(npm);
+  const result = spawnSync(process.execPath, [...DESKTOP_ASSET_WORKFLOW_ARGUMENTS], {
+    cwd: process.cwd(), env: {...process.env, npm_execpath: npm, VISUAL_COMPOSER_MODEL_WINDOW_NODE_SEED: "1"},
+    windowsHide: true, stdio: "inherit", timeout: 840_000,
+  });
+  assert.ok(!result.error && result.status === 0);
+  process.stdout.write('{"status":"passed","feature":"desktop-asset-workflow"}\n');
+} catch (error) {
+  process.stderr.write(JSON.stringify({status: "not-qualified", feature: "desktop-asset-workflow",
+    code: error instanceof DesktopAssetFocusRequiredError ? "qualification.foreground-preference-required" : "qualification.feature-failed"}) + "\n");
+  process.exitCode = 1;
+}

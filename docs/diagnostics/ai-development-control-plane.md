@@ -2,6 +2,16 @@
 
 ### Focused real-host Asset workflow checks
 
+Desktop preparation has its own `headless-desktop-asset-workflow-profile-unit`
+and strict-type companion. They check the fixed single-case plan, focus preference,
+short read/original approved-step timeouts and existing metadata-only native owner.
+They never launch the application. The actual `headless-desktop-asset-workflow-journey`
+is opt-in, requires the separately chosen `AISB_QUALIFICATION_ALLOW_ASSET_FOCUS=1`,
+and keeps original focused-window pairing/approval and revocable consent. It reuses
+the original package/source checks, SDK/Asset driver, saved views and owned cleanup.
+No Model, accuracy, provider or full-system work is requested. Do not count fixture
+preparation as the pending installed Desktop workflow or parent qualification.
+
 Use `headless-owned-asset-artifacts-unit` and its type companion for the private
 transaction-owned storage and trusted definition-store repair. They retain
 original draft/transition owners and cover metadata failure, immutable bytes,

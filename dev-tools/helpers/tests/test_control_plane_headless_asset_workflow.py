@@ -60,6 +60,34 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
         self.assertEqual(case["argv"][1:], ["--import", "tsx", catalog.ASSET_WORKFLOW_REQUIRED[1]])
         self.assertEqual(case["timeout"], 900)
 
+    def test_desktop_fixture_preparation_cannot_start_an_actual_focused_app(self):
+        checks=self.select(catalog.ASSET_DESKTOP_WORKFLOW_SCOPE)
+        self.assertEqual(checks["headless-desktop-asset-workflow-profile-unit"]["argv"][1:],
+            ["--import","tsx","--test","--test-concurrency=1","--",catalog.ASSET_DESKTOP_WORKFLOW_REQUIRED[3],catalog.ASSET_DESKTOP_WORKFLOW_REQUIRED[7]])
+        self.assertIn("headless-desktop-asset-workflow-profile-types",checks)
+        self.assertIn(catalog.ASSET_WORKFLOW_CONTROLLER,checks["control-plane"]["argv"])
+        for case in ("headless-desktop-asset-workflow-journey","headless-managed-asset-workflow-journey","headless-model-window-desktop-journey","completion-all"):
+            self.assertNotIn(case,checks)
+        actual=self.select(catalog.ASSET_DESKTOP_WORKFLOW_SCOPE,("headless-desktop-asset-workflow-journey",))["headless-desktop-asset-workflow-journey"]
+        self.assertEqual(actual["argv"][1:],["--import","tsx",catalog.ASSET_DESKTOP_WORKFLOW_REQUIRED[0]])
+        self.assertEqual(actual["timeout"],900)
+        for required in (("control-plane",),("focused-tests",)):
+            self.assertNotIn(catalog.ASSET_WORKFLOW_CONTROLLER,self.select(catalog.ASSET_DESKTOP_WORKFLOW_SCOPE,required)["control-plane"]["argv"])
+
+    def test_desktop_profile_unknown_or_missing_support_keeps_generic_checks(self):
+        checks=self.select([*catalog.ASSET_DESKTOP_WORKFLOW_SCOPE,"modules/hosts/desktop/composition/composeDesktopHost.ts"])
+        self.assertNotIn(catalog.ASSET_WORKFLOW_CONTROLLER,checks["control-plane"]["argv"])
+        with tempfile.TemporaryDirectory(prefix="desktop-asset-routing-") as temporary:
+            root=Path(temporary)
+            names=set(catalog.ASSET_DESKTOP_WORKFLOW_REQUIRED+(catalog.ASSET_WORKFLOW_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py","dev-tools/helpers/tests/test_control_plane_managed_model_window.py",
+                "dev-tools/config/contributor-check-profiles.json"))
+            for name in names:
+                target=root/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes((self.root/name).read_bytes())
+            self.assertIn(catalog.ASSET_WORKFLOW_CONTROLLER,self.select(catalog.ASSET_DESKTOP_WORKFLOW_SCOPE,root=root)["control-plane"]["argv"])
+            (root/catalog.ASSET_DESKTOP_WORKFLOW_REQUIRED[3]).unlink()
+            self.assertNotIn(catalog.ASSET_WORKFLOW_CONTROLLER,self.select(catalog.ASSET_DESKTOP_WORKFLOW_SCOPE,root=root)["control-plane"]["argv"])
+
     def test_explicit_related_controller_case_is_fixed_and_never_replaces_generic_requests(self):
         identity = "headless-asset-workflow-control-unit"
         self.assertNotIn(identity, self.select(catalog.ASSET_WORKFLOW_SCOPE))

@@ -1,5 +1,33 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Desktop Asset workflow qualification
+
+`headless-desktop-asset-workflow-profile-unit` checks the fixed launcher, explicit
+focus preference, bounded SDK timeouts and original fresh metadata-profile cleanup.
+Its strict-type companion includes the complete native case. These checks do not
+launch an app and do not qualify the Desktop task.
+
+The separate `headless-desktop-asset-workflow-journey` case is explicitly selected.
+It requires `AISB_QUALIFICATION_ALLOW_ASSET_FOCUS=1` before package/setup or app
+launch. Set this only after the user permits the isolated native test window to
+take focus. Background test preparation never sets it. Preserve the original
+focused-window pairing and approval checks; do not override `isFocused`.
+
+The case reuses the original packaged-app builder and metadata-only window fixture
+(historically named Model reveal) for source-bound seeding, original native process
+ownership and fresh-profile cleanup. It creates no Model. Official MCP clients,
+separate original approvals, a meaningful saved System, readonly leased Asset views,
+workspace isolation, stale/replay/revoke denials and client removal use the actual
+app. The original full-System semantic preview/Save/readback remains distinct from
+the bounded placement candidate. Only the exact approved-step tool gets the existing
+90-second startup ceiling; reads retain eight seconds. No accuracy, provider,
+download, training or broad system test runs in this case. Preserve failed evidence
+and require confirmed original app/SDK shutdown before removing fresh test storage.
+
+The known complete developer scope may use related routing checks. Missing support,
+unknown changes and explicit generic requests retain their existing fallback. A
+fixture or type-check pass never grants actual Desktop or parent qualification.
+
 ## Authored Node fixtures in the combined suite
 
 The source-tree guard allows only exact reviewed authored JavaScript fixtures.

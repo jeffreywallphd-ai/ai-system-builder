@@ -1346,6 +1346,23 @@ ASSET_WORKFLOW_REQUIRED = (
     "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",
     "dev-tools/scripts/qualification/tests/managed-reference-database.unit.test.mjs")
 ASSET_WORKFLOW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_headless_asset_workflow.py"
+ASSET_DESKTOP_WORKFLOW_REQUIRED = (
+    "dev-tools/scripts/qualification/visual-composer/desktop-headless-asset-workflow.ts",
+    "dev-tools/scripts/qualification/visual-composer/desktop-asset-workflow-profile.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts",
+    "dev-tools/scripts/qualification/tests/desktop-asset-workflow-profile.unit.test.ts",
+    ASSET_WORKFLOW_REQUIRED[0],
+    "dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts",
+    "dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts",
+    "dev-tools/scripts/qualification/tests/headless-model-window-profile.unit.test.ts",
+    "dev-tools/scripts/qualification/asset-system-source-identity.mjs",
+    "dev-tools/scripts/qualification/visual-composer/visual-composer-global-setup.mjs",
+    "dev-tools/scripts/qualification/visual-composer/owned-native-process-exit.mjs",
+    "dev-tools/scripts/qualification/visual-composer/e2e/functional-host-common.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/form-composer-authoring-journey.ts",
+    "dev-tools/config/playwright.visual-composer.config.ts")
+ASSET_DESKTOP_WORKFLOW_SCOPE = ASSET_DESKTOP_WORKFLOW_REQUIRED[:4] + (ASSET_WORKFLOW_CONTROLLER,
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md")
 ASSET_WORKFLOW_SCOPE = ASSET_WORKFLOW_REQUIRED[:4] + (ASSET_WORKFLOW_CONTROLLER,
     "dev-tools/helpers/control_plane/catalog.py", "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md")
 ASSET_WORKFLOW_FIXTURE_GUARDS = {
@@ -5103,6 +5120,23 @@ PUBLISHED_FORM_CHECKS = {
         "automatic_sources": (), "automatic_coverage_sources": (),
         "automatic_required_files": ASSET_WORKFLOW_REQUIRED, "sources": ASSET_WORKFLOW_SCOPE, "timeout": 900,
         "command": ("--import", "tsx", ASSET_WORKFLOW_REQUIRED[1]),
+    },
+    "headless-desktop-asset-workflow-profile-unit": {
+        "automatic_sources": ASSET_DESKTOP_WORKFLOW_REQUIRED[:4],
+        "automatic_required_files": ASSET_DESKTOP_WORKFLOW_REQUIRED, "sources": ASSET_DESKTOP_WORKFLOW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--",
+            ASSET_DESKTOP_WORKFLOW_REQUIRED[3], ASSET_DESKTOP_WORKFLOW_REQUIRED[7]),
+    },
+    "headless-desktop-asset-workflow-profile-types": {
+        "companion_to": "headless-desktop-asset-workflow-profile-unit", "sources": ASSET_DESKTOP_WORKFLOW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
+            "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop",
+            "--lib", "ES2024,DOM", "--jsx", "react-jsx") + ASSET_DESKTOP_WORKFLOW_REQUIRED[:4],
+    },
+    "headless-desktop-asset-workflow-journey": {
+        "automatic_sources": (), "automatic_coverage_sources": (),
+        "automatic_required_files": ASSET_DESKTOP_WORKFLOW_REQUIRED, "sources": ASSET_DESKTOP_WORKFLOW_SCOPE,
+        "timeout": 900, "command": ("--import", "tsx", ASSET_DESKTOP_WORKFLOW_REQUIRED[0]),
     },
     "headless-managed-model-window-journey": {
         "automatic_sources": MANAGED_MODEL_WINDOW_REQUIRED[:2],
@@ -9326,6 +9360,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 "-k", "test_control_plane_managed_model_window.", "-k", "test_control_plane_focused."]
+    # Preparing a Desktop fixture never starts its focus-dependent actual case.
+    if (paths and set(paths) <= set(ASSET_DESKTOP_WORKFLOW_SCOPE)
+            and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER} <= set(paths)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-desktop-asset-workflow-profile-unit" in selected_ids
+            and _DeferredSupport(root, ASSET_DESKTOP_WORKFLOW_REQUIRED + (ASSET_WORKFLOW_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"))):
+        owned_checks = set(explicit_required) | {"headless-desktop-asset-workflow-profile-unit", "headless-desktop-asset-workflow-profile-types",
+            "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types", "headless-asset-workflow-runner-types",
+            "headless-asset-workflow-control-unit", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in owned_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in owned_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", ASSET_WORKFLOW_CONTROLLER,
+                "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_managed_model_window.py"]
     # Only a complete known storage scope can use the related framework suites.
     if (paths and set(paths) <= set(ASSET_WORKFLOW_SCOPE)
             and {"dev-tools/helpers/control_plane/catalog.py", ASSET_WORKFLOW_CONTROLLER} <= set(paths)
