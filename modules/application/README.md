@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Trusted Headless build profile
+
+`use-cases/system-build/headless-build-profile.ts` captures the host's own passive
+profile once. It copies and freezes existing fields/arrays, reuses original
+deployment/trust enums and retains optional ABI semantics. It grants no build,
+artifact, release or runtime permission. Dynamic permission checks remain separate.
+
 Private approved training can capture an explicit local staging root at
 construction. It checks the existing canonical directory under current original
 authority before session preparation and before creating owned stages. Invalid

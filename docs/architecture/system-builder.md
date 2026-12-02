@@ -1,5 +1,15 @@
 # System Builder
 
+## Trusted profile capture for Headless preparation
+
+Read-only lifecycle preparation uses a copied, frozen guided host profile captured
+before metadata access and awaits. Only an own enumerable data property is
+accepted; accessors, inheritance, Proxy traps and unsupported original enum values
+deny with a fixed error. The snapshot preserves original valid values and optional
+ABI behavior. It changes no ordinary build owner or native editor. Profile capture
+is configuration integrity, not build/release/runtime authority. Actual approved
+execution, status, Cancel and parent qualification remain separate Task8 work.
+
 ## Approved Headless Form design
 
 Closed commands construct the original `SystemFormRoute` and `SystemFormAction`

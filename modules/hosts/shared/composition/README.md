@@ -1,5 +1,13 @@
 # Shared host composition
 
+## Stable build preparation configuration
+
+The no-effects lifecycle owner captures a trusted guided build profile before
+opening metadata stores or awaiting permissions. Caller mutation cannot replace
+deployment, capabilities or trust levels in that owner. New owners capture new
+configuration; registration and resource-permission revocation remain live.
+Original preparation uses recorded metadata only and starts no installer/model.
+
 ## Approved Form design composition
 
 Only the observed-resource System design composition enables typed Form edits.

@@ -11,6 +11,7 @@ import {HEADLESS_CONTRACT_VERSION as version, HEADLESS_READ_OPERATIONS, type Hea
 import {composeDesktopHeadlessReads} from "../../../desktop/composition/composeDesktopHeadlessReads";
 import {composeManagedAgentReads} from "../../../server/composition/composeManagedAgentReads";
 import {composeHeadlessSystemLifecycleInputs, type GetHeadlessSystemLifecycleInputs} from "../headlessSystemLifecycleInputs";
+import {PrepareGuidedSystemBuildUseCase, type GuidedSystemBuildProfile} from "../../../../application/use-cases/system-build";
 
 export const organizationId = createOrganizationId("organization.lifecycle"), workspaceId = createWorkspaceId("workspace.lifecycle");
 export const hostIncarnationId = "c425ba17-cf4b-4eac-8bb9-294a4d7afc6e" as HeadlessSystemLifecycleInputsRequest["input"]["hostIncarnationId"];
@@ -127,7 +128,7 @@ for (const host of ["desktop", "managed"] as const) {
   });
 }
 
-test("actual original organization-scoped preparation and metadata remain read-only without installation", async () => {
+test("actual original organization-scoped preparation and metadata remain read-only with a captured profile and without installation", async t => {
   const root = createInMemoryStructuredDocumentStore(), documents = root.forOrganization(organizationId), systems = createStructuredSystemBuilderRepository(documents);
   const composition: SystemBuilderRevision["composition"] = {compositionId: "composition.test", compositionType: "system", displayName: "PRIVATE", version: "1.0.0", lifecycleStatus: "validated", rootInstanceRefs: [], instanceRefs: [], provenance: {sourceKind: "system-generated"}};
   const record: SystemBuilderRecord = {systemId, targetWorkspaceId: workspaceId, name: "PRIVATE", status: "validated", revision: 1, currentRevisionId: revisionId,
@@ -145,13 +146,24 @@ test("actual original organization-scoped preparation and metadata remain read-o
       runInTransaction: work => store.runInTransaction(transaction => work(readOnly(transaction)))};
   }
   const profile = {id: "local-desktop", label: "Synthetic", deploymentProfile: "local-desktop", availableCapabilities: [], permittedTrustLevels: ["system-trusted"], hostApiVersion: "1.0.0", toolchainProfile: "synthetic/1"} as const;
+  const expected = structuredClone(profile), seen: GuidedSystemBuildProfile[] = [];
+  const originalPrepare = PrepareGuidedSystemBuildUseCase.prototype.execute;
+  t.mock.method(PrepareGuidedSystemBuildUseCase.prototype, "execute", async function(this: PrepareGuidedSystemBuildUseCase, command: Parameters<typeof originalPrepare>[0]) {
+    // Inspect the actual original owner's injected profile, then execute its
+    // unmodified metadata behavior. This supplies no ready/build substitute.
+    seen.push(Object.getOwnPropertyDescriptor(this, "profile")!.value as GuidedSystemBuildProfile);
+    return originalPrepare.call(this, command);
+  });
   const options = {documents: readOnly(documents), rootDirectory: "synthetic-lifecycle", workspaceAccess: {async authorize() {}}, authorizeResource: async () => {}, profile};
   const owner = composeHeadlessSystemLifecycleInputs(options), authority = {hostIncarnationId, clientId, context: {organizationId, principalId, workspaceId}, isCurrent: () => true, stillAllowed: async () => true};
+  Object.assign(profile, {id: "changed-after-construction", deploymentProfile: "cloud-server", availableCapabilities: ["network.request"], permittedTrustLevels: ["workspace-approved"]});
   const read = await owner.execute(query, authority); assert.ok(read.ok && read.value.kind === "system"); assert.equal(read.value.instanceCount, 3);
   const prepared = await owner.execute({...query, input: {...query.input, selection: {kind: "build-preparation", systemId, revisionId}}}, authority);
   assert.ok(prepared.ok && prepared.value.kind === "build-preparation"); assert.equal(prepared.value.checks.length, 5);
   assert.equal(prepared.value.ready, false); assert.equal(prepared.value.checks.find(row => row.id === "implementations")?.status, "blocked");
   assert.equal(prepared.value.effects, "none"); assert.equal(prepared.value.executionReadiness, "not-checked");
+  assert.deepEqual(seen[0], expected); assert.ok(Object.isFrozen(seen[0]) && Object.isFrozen(seen[0]!.availableCapabilities) && Object.isFrozen(seen[0]!.permittedTrustLevels));
+  assert.notStrictEqual(seen[0], profile); assert.notStrictEqual(seen[0]!.availableCapabilities, profile.availableCapabilities);
   assert.doesNotMatch(JSON.stringify([read, prepared]), /PRIVATE|toolchain|sourceCode|configuration/); assert.equal(writes, 0);
   for (const host of ["desktop", "managed"] as const) {
     const f = lifecycleHostFixture(host, true, async authorizeResource => composeHeadlessSystemLifecycleInputs({...options, authorizeResource}));
@@ -162,4 +174,12 @@ test("actual original organization-scoped preparation and metadata remain read-o
     assert.equal(publicPreparation.value.ready, false); assert.equal(writes, 0);
   }
   assert.throws(() => composeHeadlessSystemLifecycleInputs({...options, documents: root}));
+});
+
+test("invalid trusted profile denies before metadata stores, getters or Proxy traps are touched", () => {
+  let reads = 0; const unexpected = () => {reads++; throw new Error("PRIVATE dependency");};
+  const accessor = Object.defineProperties({}, {profile: {enumerable: true, get: unexpected}, documents: {enumerable: true, get: unexpected}});
+  const proxy = new Proxy({}, {get: unexpected, getOwnPropertyDescriptor: unexpected, getPrototypeOf: unexpected});
+  for (const options of [accessor, proxy]) assert.throws(() => composeHeadlessSystemLifecycleInputs(options as never), /^Error: The trusted build profile is unavailable\.$/);
+  assert.equal(reads, 0);
 });

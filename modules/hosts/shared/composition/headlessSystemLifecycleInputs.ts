@@ -9,6 +9,7 @@ import type {WorkspaceRepository} from "../../../application/ports/workspace";
 import type {WorkspaceOperationAuthorizationPort} from "../../../application/ports/security";
 import {ReadHeadlessSystemLifecycleInputsUseCase, type HeadlessSystemLifecycleAuthority} from "../../../application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case";
 import {PrepareGuidedSystemBuildUseCase, type GuidedSystemBuildProfile} from "../../../application/use-cases/system-build";
+import {captureHeadlessSystemBuildProfile} from "../../../application/use-cases/system-build/headless-build-profile";
 import {ResolveAssetImplementationUseCase} from "../../../application/use-cases/asset-implementation";
 import {SystemBuilderModelAuthorityService, ValidateSystemBuilderRevisionService} from "../../../application/services/system-builder";
 import {copyHeadlessAssetPlanningData, freezeHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod} from "../../../application/use-cases/asset/headless-asset-planning-data";
@@ -32,6 +33,7 @@ export function composeHeadlessSystemLifecycleInputs(options: {
   readonly authorizeResource: HeadlessSystemResourceAuthorizer;
   readonly profile: GuidedSystemBuildProfile;
 }) {
+  const profile = captureHeadlessSystemBuildProfile(options);
   const organizationId = options.documents.organizationId;
   if (!isOrganizationId(organizationId)) throw new Error("System lifecycle inputs require an organization partition.");
   const documents = options.documents.forOrganization(organizationId);
@@ -57,7 +59,7 @@ export function composeHeadlessSystemLifecycleInputs(options: {
       const definition = detail?.definition;
       return reference.kind === "asset-definition-version" && definition?.definitionId === reference.id && definition.version === reference.version ? definition : undefined;
     }}, undefined, modelAuthority);
-    return new PrepareGuidedSystemBuildUseCase(systems, validator, options.profile, {resolve: request => resolver.execute(request)}).execute(query);
+    return new PrepareGuidedSystemBuildUseCase(systems, validator, profile, {resolve: request => resolver.execute(request)}).execute(query);
   }};
   return new ReadHeadlessSystemLifecycleInputsUseCase({organizationId, systems, builds, workspaceAccess: options.workspaceAccess,
     preparation: prepare, resourceAccess: {authorize: options.authorizeResource}});

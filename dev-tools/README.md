@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Trusted build profile checks
+
+The closed `headless-build-profile-*` cohort runs passive capture/mutation tests,
+original lifecycle contract/application/both-host metadata regressions, strict
+relevant types and the server build. Exact owned work plus its controller permits
+focused controller tests. Unknown broader work, missing/nonregular support and
+explicit generic requests keep original fallback. No build/model execution or
+parent/global-controller qualification is implied.
+
 ## Approved typed Form checks
 
 The maintained complete-system scenarios also require the original separate

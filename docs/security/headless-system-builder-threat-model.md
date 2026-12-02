@@ -1,5 +1,21 @@
 # Headless System Builder threat model
 
+## Trusted guided-profile stability
+
+Disposition: `security-relevant`. The private no-effects lifecycle composition
+captures its original guided profile before metadata stores and permission waits.
+Only an own enumerable passive value is accepted. Existing bounded passive copy
+and original deployment/trust enums prevent executable, inherited, getter/Proxy
+and malformed policy data. Copied arrays and the profile are frozen, leaving the
+caller object mutable without changing the captured owner. Fixed failures do not
+echo configuration. Original dynamic actor/resource permission checks remain.
+
+Focused tests mutate the caller after real owner construction and observe the
+profile passed to unmodified original guided preparation. Both host read paths,
+metadata-only behavior and denial before dependency reads remain covered. This
+prerequisite enables no execution, installation, artifact write or public command;
+one-attempt build ownership, status/Cancel and actual host qualification remain.
+
 ## Approved Form design
 
 Disposition: `security-relevant`. Three closed passive edits express native

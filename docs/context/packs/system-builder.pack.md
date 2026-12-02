@@ -2,6 +2,7 @@
 
 ## Purpose
 
+- Headless build preparation captures an immutable trusted profile before metadata reads/awaits; original permission revocation remains live. See the System Builder architecture and Headless threat model.
 - Headless Form design reuses original routes, actions and final native mapping rules through observed resources; draft Save grants no runtime or record-write authority. See the System Builder architecture and Headless threat model.
 - Keep composed-system work aligned to the Asset Kernel and the Systems product area.
 - Prevent builder-application status from being modeled as user system state.
