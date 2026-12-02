@@ -5025,6 +5025,29 @@
           "The remaining system workflow still needs implementation and tests."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "9a4d301685eaf0e7af4293a0170f16d97e667579a11d21fe273e005ba3dccd49",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal system change proposal passed focused tests and independent review.",
+          "It reuses saved-system validation and keeps exact changes tied to their preview.",
+          "It does not save changes or disclose existing private settings."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d07604c3d5cf854cf5efa5c5c9ef0e715b7a9c79429b1a6042d30f70a5b26c60",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal change proposal is complete.",
+          "Saving approved changes and connecting public chat tools are the next tasks."
+        ]
+      }
     }
   ]
 }

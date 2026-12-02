@@ -1483,8 +1483,8 @@ SYSTEM_LIFECYCLE_INPUTS_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane
 SYSTEM_LIFECYCLE_INPUTS_REQUIRED = SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS + SYSTEM_LIFECYCLE_INPUTS_INDEXES
 SYSTEM_LIFECYCLE_INPUTS_SCOPE = ('modules/contracts/headless/headless-system-lifecycle-inputs.ts', 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts', 'modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/contracts/headless/index.ts', 'modules/application/use-cases/system-builder/index.ts', 'modules/application/use-cases/README.md', 'dev-tools/README.md', 'docs/diagnostics/ai-development-control-plane.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_headless_system_lifecycle.py')
 SYSTEM_LIFECYCLE_INPUTS_GUARDS = {
-    'modules/contracts/headless/index.ts': ('953626907c44b71890f6b1dc1473efb4a375b54c1de9f83adf6e5abdbc2ab979', (('export * from "./headless-system-lifecycle-inputs";\n', ""),)),
-    'modules/application/use-cases/system-builder/index.ts': ('d28f68d210fba6a5f46599ce9a035cfde25965d94e9a0f03d75ea47317b683f4', (('export * from "./headless-system-lifecycle-inputs.use-case";\n', ""),)),
+    'modules/contracts/headless/index.ts': ('fd063f270629dbb4c474da20e0fd06b44f78381fd527d500c51beefcb350e3fa', (('export * from "./headless-system-lifecycle-inputs";\n', ""),)),
+    'modules/application/use-cases/system-builder/index.ts': ('7c33e00e051f3099d1d1f8cf4260c74fa36960c3fc97f534ec7cdbd45e79fe42', (('export * from "./headless-system-lifecycle-inputs.use-case";\n', ""),)),
 }
 
 
@@ -6731,9 +6731,9 @@ PUBLISHED_FORM_CHECKS = {
             + SYSTEM_DESIGN_PREPARATION_CODE + SYSTEM_DESIGN_PREPARATION_TESTS[:2], "timeout": 180,
     },
     "headless-system-lifecycle-inputs-unit": {
-        "automatic_sources": SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2],
+        "automatic_sources": SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2] + (SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_LIFECYCLE_INPUTS_CODE + SYSTEM_LIFECYCLE_INPUTS_TESTS[:2],
-        "automatic_required_files": SYSTEM_LIFECYCLE_INPUTS_REQUIRED, "sources": SYSTEM_LIFECYCLE_INPUTS_SCOPE,
+        "automatic_required_files": SYSTEM_LIFECYCLE_INPUTS_REQUIRED + (SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,), "sources": SYSTEM_LIFECYCLE_INPUTS_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_LIFECYCLE_INPUTS_TESTS,
         "timeout": 180,
     },

@@ -4872,3 +4872,14 @@ support permit focused controller routing. Missing support, broader source edits
 or an explicitly requested generic check preserve normal coverage. These receipts
 qualify private preparation only; public activation, Save and parent qualification
 remain separate and no actual host or model test is implied.
+
+The earlier lifecycle-input cohort preserves the qualified design-preparation
+exports in both current barrels. Its finite reverse-export guards still require
+the exact remaining baseline; removal or change of either known design export,
+other unrelated edits, or missing support restores ordinary coverage. Refreshing
+these known baselines does not remove any regression, change a check limit or
+qualify a System workflow.
+Changes to that controller test also select its existing feature units and strict
+types. Exact supported controller/catalog changes run the related controller and
+focused-check tests; explicit generic requests and unrelated scope retain the
+broader controller command. Aggregate controller qualification remains separate.

@@ -82,6 +82,37 @@ class SystemLifecycleInputsRoutingTests(unittest.TestCase):
                         target.rmdir()
                 target.write_bytes(original)
 
+    def test_current_design_exports_are_preserved_by_the_exact_older_cohort(self):
+        with tempfile.TemporaryDirectory(prefix="system-lifecycle-design-exports-") as temporary:
+            root = Path(temporary)
+            self.fixture(root)
+            exports = ('export * from "./headless-system-design-preparation";\n',
+                       'export * from "./headless-system-design-preparation.use-case";\n')
+            for name, declaration in zip(catalog.SYSTEM_LIFECYCLE_INPUTS_INDEXES, exports):
+                target = root / name
+                original = target.read_bytes()
+                text = original.decode().replace("\r\n", "\n")
+                self.assertEqual(text.count(declaration), 1)
+                self.assertIn(catalog.SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,
+                    self.select(catalog.SYSTEM_LIFECYCLE_INPUTS_SCOPE, root=root)["control-plane"]["argv"])
+                target.write_text(text.replace(declaration, "", 1), encoding="utf-8")
+                self.assertNotIn(catalog.SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,
+                    self.select(catalog.SYSTEM_LIFECYCLE_INPUTS_SCOPE, root=root)["control-plane"]["argv"])
+                target.write_bytes(original)
+
+    def test_exact_controller_changes_select_the_related_feature_and_controller_cases(self):
+        paths = ["dev-tools/helpers/control_plane/catalog.py", catalog.SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,
+                 "docs/diagnostics/ai-development-control-plane.md"]
+        checks = self.select(paths)
+        self.assertIn("headless-system-lifecycle-inputs-unit", checks)
+        self.assertIn("headless-system-lifecycle-inputs-types", checks)
+        self.assertIn(catalog.SYSTEM_LIFECYCLE_INPUTS_CONTROLLER, checks["control-plane"]["argv"])
+        self.assertNotIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"])
+        for required in (("control-plane",), ("focused-tests",)):
+            self.assertNotIn(catalog.SYSTEM_LIFECYCLE_INPUTS_CONTROLLER, self.select(paths, required)["control-plane"]["argv"])
+        self.assertNotIn(catalog.SYSTEM_LIFECYCLE_INPUTS_CONTROLLER,
+            self.select([*paths, "modules/domain/synthetic-unrelated.ts"])["control-plane"]["argv"])
+
 
 if __name__ == "__main__":
     unittest.main()
