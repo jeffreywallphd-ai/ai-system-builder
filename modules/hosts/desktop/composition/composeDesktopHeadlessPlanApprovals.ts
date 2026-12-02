@@ -1,3 +1,4 @@
+import {captureHeadlessSystemDesignConfiguration} from "../../shared/composition/headlessSystemDesignChanges";
 import {captureHeadlessTrainingPolicyOption} from "../../shared/composition/headlessTrainingPlanInputs";
 import type {HeadlessTrainingResourcePolicy} from "../../../contracts/headless";
 import {
@@ -59,6 +60,8 @@ export function composeDesktopHeadlessPlanApprovals(options: {
   readonly allowAssetPlanChanges?: boolean;
   readonly allowAssetDraftChanges?: boolean;
   readonly allowAssetDraftTransitions?: boolean;
+  readonly allowSystemDesignChanges?: boolean;
+  readonly systemDesignDefinitionScope?: "organization" | "platform";
   /** Original private host task book; never a caller-supplied candidate. */
   readonly reviewTrainingSaveCandidate?: HeadlessTrainingSaveOriginalReviewer;
 }) {
@@ -70,7 +73,8 @@ export function composeDesktopHeadlessPlanApprovals(options: {
   const allowAssetPlanChanges = options.allowAssetPlanChanges === true;
   const allowAssetDraftChanges = options.allowAssetDraftChanges === true;
   const allowAssetDraftTransitions = options.allowAssetDraftTransitions === true;
-  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions;
+  const allowSystemDesignChanges = Boolean(captureHeadlessSystemDesignConfiguration(options));
+  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges;
   const identity = strictCapture ? Object.freeze(copyHeadlessTrainingPlanInput(configuredIdentity)) : configuredIdentity;
   const isOpen = strictCapture ? captureHeadlessTrainingMethod<() => boolean>(options, "isOpen") ?? (() => false) : configuredIsOpen;
   const capturePlanReviewClients = strictCapture
@@ -81,7 +85,8 @@ export function composeDesktopHeadlessPlanApprovals(options: {
   const { organizationId, principalId } = identity;
 
   async function authorize(owner: StructuredDocumentStore, workspaceId: WorkspaceId, operation: "list" | "read" | "decide",
-    current: () => boolean, usesModel = false, savesContext = false, writesModel = false, training = false) {
+    current: () => boolean, usesModel = false, savesContext = false, writesModel = false, training = false,
+    additionalScopes: readonly ("model:read" | "artifact:read")[] = []) {
     try {
       if (!current() || !isWorkspaceId(workspaceId)) return false;
       const documents = owner.forOrganization(organizationId);
@@ -93,7 +98,7 @@ export function composeDesktopHeadlessPlanApprovals(options: {
         workspace, operation: `headless.plan-approval.${operation}`, requiredScopes: [
           ...(usesModel ? ragScopes : savesContext ? contextSaveScopes : requiredScopes),
           ...(writesModel ? ["model:read", "model:write"] as const : []),
-          ...(training ? HEADLESS_TRAINING_REVIEW_SCOPES : [])],
+          ...(training ? HEADLESS_TRAINING_REVIEW_SCOPES : []), ...additionalScopes],
       });
       return current();
     } catch { return false; }
@@ -115,13 +120,21 @@ export function composeDesktopHeadlessPlanApprovals(options: {
     async function canAccess(owner: StructuredDocumentStore, preparingSave = false) {
       if (!await authorize(owner, workspaceId, kind, current)) return false;
       const partition = owner.forOrganization(organizationId);
-      const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges, allowAssetDraftTransitions);
+      const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges);
       const savePermissions = !modelPermissions && allowTrainingSave
         ? await readStructuredHeadlessTrainingSavePlanPermission(partition, target, async () => current()) : undefined;
       const trainingPermissions = !modelPermissions && (!savePermissions || savePermissions.requiresTrainingInputs) && allowModelTraining
         ? await readStructuredHeadlessTrainingPlanPermission(partition, target, async () => current()) : undefined;
       const permissions = modelPermissions ?? savePermissions ?? trainingPermissions;
-      if (!permissions || !current() || (!savePermissions && permissions.requiresModelRead && !await authorize(owner, workspaceId, kind, current, true))) return false;
+      if (!permissions || !current()) return false;
+      const contextModelRead = permissions.requiresModelRead && (!("requiresSystemDesignModelRead" in permissions) ||
+        "requiresContextModelRead" in permissions && permissions.requiresContextModelRead === true);
+      if (!savePermissions && contextModelRead && !await authorize(owner, workspaceId, kind, current, true)) return false;
+      const designScopes: ("model:read" | "artifact:read")[] = [
+        ...("requiresSystemDesignModelRead" in permissions && permissions.requiresSystemDesignModelRead === true ? ["model:read" as const] : []),
+        ...("requiresArtifactRead" in permissions && permissions.requiresArtifactRead === true ? ["artifact:read" as const] : []),
+      ];
+      if (designScopes.length && !await authorize(owner, workspaceId, kind, current, false, false, false, false, designScopes)) return false;
       if (permissions.requiresModelWrite && !await authorize(owner, workspaceId, kind, current, false, false, true)) return false;
       if (permissions.requiresArtifactWrite && !await authorize(owner, workspaceId, kind, current, permissions.requiresModelRead, true)) return false;
       if (savePermissions) {
@@ -157,7 +170,7 @@ export function composeDesktopHeadlessPlanApprovals(options: {
       action === kind && actual.hostIncarnationId === hostIncarnationId && actual.fingerprint === fingerprint &&
       actual.scope.organizationId === organizationId && actual.scope.principalId === principalId &&
       actual.scope.workspaceId === workspaceId && actual.scope.registeredClientId === registeredClientId &&
-      await canAccess(owner), now, options.allowModelDownloadReview === true, options.allowModelReferenceSaveReview === true, allowModelTraining, allowTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions);
+      await canAccess(owner), now, options.allowModelDownloadReview === true, options.allowModelReferenceSaveReview === true, allowModelTraining, allowTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges);
     async function prepare() {
       if (!reviewTrainingSaveCandidate || !freshMetadata) return;
       saveProof = await prepareStoredHeadlessModelTrainingSaveReviews({documents: platform, target, isCurrent: current,

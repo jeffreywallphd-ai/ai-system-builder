@@ -4909,3 +4909,5 @@ The focused public System design preparation profile runs exact public codecs, o
 Legacy design-owner, design-preparation and lifecycle profiles retain the public
 design family checks for colocated Source. Reviewed shared lifecycle guards are
 pinned to the exact replacement Source; any other change restores fallback.
+
+The focused public System design Save family covers original Core/SQLite both-host plan/approval/Save/replay and denial paths, authenticated HTTP, official MCP SDK, Desktop IPC/preload and Managed client codecs, strict types and affected app builds. It retains public preparation coverage and exact conservative Source guards. Missing/nonregular support, unrelated edits or explicit generic requests keep normal fallback checks. This feature evidence does not qualify complete-System journeys, runtime, final roadmap or model quality.

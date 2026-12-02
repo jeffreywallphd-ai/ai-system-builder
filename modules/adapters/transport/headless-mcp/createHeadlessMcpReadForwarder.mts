@@ -208,7 +208,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
-    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
     // Require the independent client capability as well as the server's current
     // actor policy. Default Managed readers keep their previous closed shape.
@@ -261,7 +261,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   const authorization = `Bearer ${credential}`;
   return createForwarder({address, authoringAddress, conversationAddress, presentationAddress, planReviewAddress, planStepAddress, modelTaskControlAddress,
     localFilePreviewAddress, providerFilePreviewAddress,
-    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enablePresentation,
     allowApprovedSessionIds: true});
 }
@@ -288,6 +288,7 @@ function createForwarder(options: {
   allowAssetPlanChanges?: boolean;
   allowAssetDraftChanges?: boolean;
   readonly allowAssetDraftTransitions?: boolean;
+  readonly allowSystemDesignChanges?: boolean;
   agent: Agent | undefined; authorization: string; headers?: Readonly<Record<string, string>>;
   presentationHeaders?: Readonly<Record<string, string>>;
   enableAuthoring: boolean; enableConversation: boolean; enablePresentation: boolean;
@@ -458,7 +459,7 @@ function createForwarder(options: {
             allowContextRagGeneration: options.allowContextRagGeneration === true,
             allowContextResultSave: options.allowContextResultSave === true, allowContextQuery: options.allowContextQuery === true,
             allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true, allowModelTraining: options.allowModelTraining === true, allowModelTrainingSave: options.allowModelTrainingSave === true,
-            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true, allowAssetDraftTransitions: options.allowAssetDraftTransitions === true });
+            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true, allowAssetDraftTransitions: options.allowAssetDraftTransitions === true, allowSystemDesignChanges: options.allowSystemDesignChanges === true });
         if (status === 200 && result.ok)
           return result.value.expiresAt > Date.now() ? result : unknownWrite;
         if (status === 503 && !result.ok && result.code === "headless.not-started") return result;
@@ -494,6 +495,7 @@ function createForwarder(options: {
           input.proposal.requests.some(step => step.operation === "context.save-result"))
         return {ok: false, code: "headless.forbidden"};
       if (input.operation === "plan.submit" && input.proposal.requests.some(step =>
+          step.operation === "systems.apply-edits" && options.allowSystemDesignChanges !== true ||
           step.operation === "assets.transition-draft" && options.allowAssetDraftTransitions !== true ||
           step.operation === "assets.change-draft" && options.allowAssetDraftChanges !== true ||
           step.operation === "assets.change-plan" && options.allowAssetPlanChanges !== true ||

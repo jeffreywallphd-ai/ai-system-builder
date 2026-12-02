@@ -55,3 +55,5 @@ closes its in-memory authority during app shutdown. If the wait expires,
 shutdown is unconfirmed and can be retried. No request or bearer bytes enter
 logs. The app starts the connector only after explicit desktop confirmation;
 see ADR-0047 and the Headless System Builder threat model.
+
+System design plans require the original configured `planReview.allowSystemDesignChanges` capability. The paired credential does not approve its own plan. Existing submit/status/run-step endpoints retain current client/grant, expiry, exact approval revision, ordered effects and original reply validation. Default-off or changed capabilities deny new design effects.

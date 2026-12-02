@@ -2575,6 +2575,7 @@ export function composeDesktopHost(
               return composeDesktopHeadlessPlanReview({
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftDefinitionScope: "organization",
+                allowSystemDesignChanges: true, systemDesignDefinitionScope: "organization",
                 assetDraftArtifactsForOwner: composeDesktopHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
                   logging: loggingPort, now: options.now}),
                 getModelSourcePreview: getHeadlessModelSource,
@@ -2615,6 +2616,7 @@ export function composeDesktopHost(
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
               allowModelTraining: true, allowModelTrainingSave: true,
               allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true,
+              allowSystemDesignChanges: true,
               allowLocalFileSave: true as const, allowProviderFileSave: true as const,
               allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
               allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
@@ -2667,6 +2669,7 @@ export function composeDesktopHost(
                   capturePlanReviewClients: headlessConnection.capturePlanReviewClients,
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,
+                  allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",
                   allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
                   ...(resources ? {allowModelTrainingReview: true, trainingResourcePolicy: resources.policy,
                     reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate} : {})});

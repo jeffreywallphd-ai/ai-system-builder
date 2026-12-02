@@ -521,6 +521,7 @@ export async function createServer(
           allowModelTrainingSave: planReview.allowModelTrainingSave,
           allowAssetPlanChanges: planReview.allowAssetPlanChanges,
           allowAssetDraftChanges: planReview.allowAssetDraftChanges, allowAssetDraftTransitions: planReview.allowAssetDraftTransitions,
+          allowSystemDesignChanges: planReview.allowSystemDesignChanges,
           ...(planReview.allowModelTraining && planReview.cancelTrainingTask ? {trainingTaskControl: async (input, agent, current) =>
             agent.purpose === "plan-review" ? planReview.cancelTrainingTask!(input, agent, current) : denied} : {}),
           ...(planReview.cancelModelDownload ? {modelTaskControl: async (input, agent, current) =>

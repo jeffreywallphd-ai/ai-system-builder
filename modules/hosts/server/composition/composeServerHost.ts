@@ -690,6 +690,7 @@ export interface ServerHostComposition {
       readonly allowAssetPlanChanges?: boolean;
       readonly allowAssetDraftChanges?: boolean;
       readonly allowAssetDraftTransitions?: boolean;
+      readonly allowSystemDesignChanges?: boolean;
     };
   } | undefined;
   closeRuntimeDatabases: () => Promise<void>;
@@ -1830,6 +1831,7 @@ export function composeServerHost(
         const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
             allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
+            allowSystemDesignChanges: true, systemDesignDefinitionScope: "platform",
             assetDraftArtifactsForOwner: composeManagedHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
               logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
             placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
@@ -2006,6 +2008,7 @@ export function composeServerHost(
             allowContextQuery: Boolean(managedDocuments.publishWithStableReads),
             allowAssetPlanChanges: originalPlanReview?.allowAssetPlanChanges === true,
             allowAssetDraftChanges: originalPlanReview?.allowAssetDraftChanges === true, allowAssetDraftTransitions: originalPlanReview?.allowAssetDraftTransitions === true,
+            allowSystemDesignChanges: originalPlanReview?.allowSystemDesignChanges === true, systemDesignDefinitionScope: "platform",
             allowModelDownloadReview: options.managedHeadlessAgent.modelSourceRead === true,
             allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
             ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,

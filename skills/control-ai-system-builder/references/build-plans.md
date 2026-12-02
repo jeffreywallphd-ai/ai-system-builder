@@ -274,3 +274,5 @@ does not save a revision or grant approval. A stale result requires a new curren
 read and preview. Missing support stays unavailable. Public approved design Save
 and complete-System journeys remain separate; never infer permission from a
 returned proposal.
+
+For approved System design Save, submit the exact prepared proposal through `aisb_request_build_plan_approval`. Preserve the edits, source revision, digest, summary and required scopes. Wait for the user to approve through the existing app popup or authenticated chat; the tool cannot approve itself. Use the current decision revision with `aisb_run_approved_build_step`. Whole-plan and each-change approval use the same exact preview. Retrying a completed step returns its original saved reference while current authority remains valid. Revoked, expired, changed or stale unexecuted work needs a new valid decision or preview; never invent permissions. Model metadata read permission does not grant Model write, download or execution. A host without the explicit design capability stays unavailable.

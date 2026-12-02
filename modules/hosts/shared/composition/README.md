@@ -104,3 +104,5 @@ are detached before later authorization, and original atomic Save/replay remains
 authoritative. This shared composition alone activates no Root, route or tool.
 
 The shared public design-read bridge captures the original request, actor, factory, policy and method receivers before permission waits. It requires current WorkspaceRead, AssetRead and AssetWrite plus each original resource scope before reading metadata. Capture and correlate the private owner reply before later policy continuations. A missing owner stays unavailable; preparation never initializes other features or performs a Save.
+
+Public System design Save uses a separate captured `allowSystemDesignChanges` flag and explicit definition placement. The original Desktop/Managed plan, approval and step owners share the original metadata compiler, author, business policy, causal receipts and owning transaction. A design Model read does not acquire Model write or unrelated Context permissions. Permission withdrawal also denies replay and late publication. Missing configuration remains off; parsing a proposal grants no authority.

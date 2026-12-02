@@ -399,3 +399,5 @@ expired/corrupt receipts do not
 authorize replacement. Existing approval fences, quota, ordering and rollback
 controls remain. Core and real SQLite tests are feature evidence; public host
 activation and actual whole-app lifecycle qualification remain separate.
+
+The original stored permission projection distinguishes design Model metadata reads from Context query reads. Keep ModelRead and declared ArtifactRead separate for a design; do not inherit Context's broader ArtifactRead or infer ModelWrite. The additional private flags contain no resource payload and change neither stored review bytes nor older projections.

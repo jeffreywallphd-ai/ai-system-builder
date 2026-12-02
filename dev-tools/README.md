@@ -2690,3 +2690,5 @@ Public System design preparation checks cover original host and local HTTP/MCP b
 Legacy design-owner, design-preparation and lifecycle profiles retain the public
 design family checks for colocated Source. Reviewed shared lifecycle guards are
 pinned to the exact replacement Source; any other change restores fallback.
+
+The `headless-system-design-public-save-*` check family validates exact public approval/Save wiring and related original permission, replay and publication behavior. Its bounded controller requires complete regular support and exact guarded Source; unrelated or explicitly generic changes keep normal coverage. Legacy colocated profiles retain the new family checks. It runs no model accuracy, training or whole-software qualification.

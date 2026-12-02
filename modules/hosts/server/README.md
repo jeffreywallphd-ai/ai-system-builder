@@ -125,3 +125,5 @@ changed actors, revoked registration and mismatched replies deny safely. This
 adds no API route, provider transfer, build, publication or execution authority.
 
 Configured plan-review clients can prepare exact saved-System changes through `systems.prepare-design-change`. Use the original metadata-only design composer with organization records and the existing platform definition placement. Current AssetWrite and per-resource permissions precede reads. Preserve original authenticated identity and exact request/reply correlation. Preparation performs no Save or approval.
+
+The Root configures approved System design changes with existing platform definition placement. Authenticated plan review and the original browser/chat approval require exact declared resource scopes and original workspace authority. Save and reply publication use the original owned transaction and stable-read fence. A missing stable publication owner keeps the capability unavailable. Model metadata reads grant no download, Model write, runtime or provider access.

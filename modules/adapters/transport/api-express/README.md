@@ -170,3 +170,5 @@ Asset, Model and Artifact policies still apply; route admission is not authority
 to build, publish, deploy or run. No route or route-policy scope is added.
 
 The original authenticated Headless read route independently captures and correlates `systems.prepare-design-change` against its exact host/workspace/System/base/edits/key. Only configured plan-review handlers admit it. Active, private, mixed or foreign replies become finite unavailable failures. Original current identity, framing and limits remain authoritative; this read performs no Save.
+
+Managed System design submit and run-step reuse existing authenticated plan routes with an explicit `allowSystemDesignChanges` capability forwarded from the original Root. Original business policy and approval still govern effects. The original stable publication fence must remain current through reply dispatch. Existing routes and authentication are unchanged.

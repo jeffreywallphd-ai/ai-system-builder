@@ -10,4 +10,6 @@ shares its unchanged trusted build profile with the passive preparation owner;
 the request cannot select a profile or start the lazy Asset feature. No build,
 release, deployment, Model load, installer or window action follows from a read.
 
-Configured plan-review clients can prepare exact saved-System changes through `systems.prepare-design-change`. The Root uses the original metadata-only design composer in its organization partition. Current AssetWrite and original resource permissions are mandatory. Returned proposals are data; the separate design approval/Save capability remains disabled until its own public activation qualifies.
+Configured plan-review clients can prepare exact saved-System changes through `systems.prepare-design-change`. The Root uses the original metadata-only design composer in its organization partition. Current AssetWrite and original resource permissions are mandatory. Returned proposals are data; the separate design approval/Save capability is configured explicitly by the Root and uses the original approval ledger and semantic Save owner.
+
+The Root configures organization-scoped approved System design changes separately from Asset draft changes. A paired plan-review client submits the exact prepared edits, permissions and removal counts. The existing popup or authenticated chat grants whole-plan or each-change approval. Save creates one original System revision; completed retry retains the same causal reference. Current client, workspace, actor, grant and original resource permission remain required, including for replay.

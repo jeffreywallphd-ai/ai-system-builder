@@ -475,6 +475,12 @@ export async function readStructuredHeadlessPlanModelPermission(partition: Struc
   return review ? {requiresModelRead: review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query" ||
       request.operation === "systems.apply-edits" && request.input.requiredScopes.includes("model:read")),
     requiresArtifactWrite: review.requests.some(request => request.operation === "context.save-result"),
+    // Preserve the old context permission projection. A design's Model metadata
+    // read must not silently acquire the context reader's ArtifactRead requirement.
+    ...(review.requests.some(request => request.operation === "systems.apply-edits" && request.input.requiredScopes.includes("model:read")) ? {
+      requiresSystemDesignModelRead: true as const,
+      ...(review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query") ? {requiresContextModelRead: true as const} : {}),
+    } : {}),
     ...(review.requests.some(request => request.operation === "systems.apply-edits" && request.input.requiredScopes.includes("artifact:read")) ? {requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "models.download" || request.operation === "models.save-download") ? {requiresModelWrite: true as const} : {})} : undefined;
 }

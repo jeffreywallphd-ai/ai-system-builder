@@ -4012,6 +4012,332 @@
                   "properties": {
                     "operation": {
                       "type": "string",
+                      "const": "systems.apply-edits"
+                    },
+                    "systemId": {
+                      "type": "string"
+                    },
+                    "baseRecordRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "baseRevisionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "edits": {
+                      "minItems": 1,
+                      "maxItems": 24,
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "add"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "definitionId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "version": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "configuration": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "additionalProperties": {}
+                              },
+                              "parentInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "slotId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "order": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 511
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "definitionId",
+                              "version",
+                              "configuration",
+                              "parentInstanceId",
+                              "slotId",
+                              "order"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "configure"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "values": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "additionalProperties": {}
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "values"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "connect"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "bindingKind": {
+                                "type": "string",
+                                "enum": [
+                                  "input",
+                                  "output",
+                                  "event",
+                                  "control"
+                                ]
+                              },
+                              "sourceInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "sourcePortId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "targetInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "targetPortId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "bindingId",
+                              "bindingKind",
+                              "sourceInstanceId",
+                              "sourcePortId",
+                              "targetInstanceId",
+                              "targetPortId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "move"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "parentInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "slotId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "order": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 511
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "parentInstanceId",
+                              "slotId",
+                              "order"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "remove"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "previewDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "editCount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 24
+                        },
+                        "addCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "configureCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "connectCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "moveCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "removeCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "removedInstanceCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 513
+                        },
+                        "removedBindingCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1024
+                        },
+                        "validation": {
+                          "type": "string",
+                          "enum": [
+                            "valid",
+                            "valid-with-warnings"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "editCount",
+                        "addCount",
+                        "configureCount",
+                        "connectCount",
+                        "moveCount",
+                        "removeCount",
+                        "removedInstanceCount",
+                        "removedBindingCount",
+                        "validation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "requiredScopes": {
+                      "minItems": 3,
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "workspace:read",
+                          "asset:read",
+                          "asset:write",
+                          "model:read",
+                          "artifact:read"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "systemId",
+                    "baseRecordRevision",
+                    "baseRevisionId",
+                    "edits",
+                    "idempotencyKey",
+                    "previewDigest",
+                    "summary",
+                    "requiredScopes"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
                       "const": "models.download"
                     },
                     "idempotencyKey": {
@@ -7899,6 +8225,332 @@
             "type": "array",
             "items": {
               "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "systems.apply-edits"
+                    },
+                    "systemId": {
+                      "type": "string"
+                    },
+                    "baseRecordRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "baseRevisionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "edits": {
+                      "minItems": 1,
+                      "maxItems": 24,
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "add"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "definitionId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "version": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "configuration": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "additionalProperties": {}
+                              },
+                              "parentInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "slotId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "order": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 511
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "definitionId",
+                              "version",
+                              "configuration",
+                              "parentInstanceId",
+                              "slotId",
+                              "order"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "configure"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "values": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "additionalProperties": {}
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "values"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "connect"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "bindingKind": {
+                                "type": "string",
+                                "enum": [
+                                  "input",
+                                  "output",
+                                  "event",
+                                  "control"
+                                ]
+                              },
+                              "sourceInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "sourcePortId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "targetInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "targetPortId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "bindingId",
+                              "bindingKind",
+                              "sourceInstanceId",
+                              "sourcePortId",
+                              "targetInstanceId",
+                              "targetPortId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "move"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "parentInstanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "slotId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "order": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 511
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "parentInstanceId",
+                              "slotId",
+                              "order"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "remove"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "previewDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "editCount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 24
+                        },
+                        "addCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "configureCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "connectCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "moveCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "removeCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "removedInstanceCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 513
+                        },
+                        "removedBindingCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1024
+                        },
+                        "validation": {
+                          "type": "string",
+                          "enum": [
+                            "valid",
+                            "valid-with-warnings"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "editCount",
+                        "addCount",
+                        "configureCount",
+                        "connectCount",
+                        "moveCount",
+                        "removeCount",
+                        "removedInstanceCount",
+                        "removedBindingCount",
+                        "validation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "requiredScopes": {
+                      "minItems": 3,
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "workspace:read",
+                          "asset:read",
+                          "asset:write",
+                          "model:read",
+                          "artifact:read"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "systemId",
+                    "baseRecordRevision",
+                    "baseRevisionId",
+                    "edits",
+                    "idempotencyKey",
+                    "previewDigest",
+                    "summary",
+                    "requiredScopes"
+                  ],
+                  "additionalProperties": false
+                },
                 {
                   "type": "object",
                   "properties": {

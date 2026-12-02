@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {createStructuredSystemBuilderRepository} from "../../../adapters/persistence/system-builder";
 import {createLocalModelRegistryAdapter} from "../../../adapters/persistence/model";
@@ -100,6 +100,17 @@ export function composeHeadlessSystemDesignPreparation(options: MetadataOptions)
 
 export type HeadlessSystemDesignPolicy = (owner: StructuredDocumentStore, request: HeadlessSystemDesignPlanRequest,
   scope: HeadlessOperationScope, resource?: HeadlessSystemDesignResource) => Promise<boolean>;
+
+/** A separate original System capability. Another Asset flag, an accessor or
+ * an invalid definition placement cannot silently enable design mutations. */
+export function captureHeadlessSystemDesignConfiguration(options: unknown) {
+  if (!options || typeof options !== "object" || types.isProxy(options)) return;
+  const enabled = Object.getOwnPropertyDescriptor(options, "allowSystemDesignChanges"),
+    placement = Object.getOwnPropertyDescriptor(options, "systemDesignDefinitionScope");
+  if (!enabled || !("value" in enabled) || enabled.value !== true || !placement || !("value" in placement) ||
+      placement.value !== "organization" && placement.value !== "platform") return;
+  return Object.freeze({definitionScope: placement.value as "organization" | "platform"});
+}
 
 /** Called by the existing plan engine with its actual root transaction owner.
  * Definition placement is trusted host configuration, never proposal data. */

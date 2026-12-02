@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import {mkdtemp, rm, writeFile} from "node:fs/promises";
+import {createServer} from "node:https";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {Client} from "@modelcontextprotocol/client";
+import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import selfsigned from "selfsigned";
+import {createDesktopHeadlessClientAuthority} from "../../../security/headless";
+import {startDesktopHeadlessLoopback} from "../../headless-loopback";
+import {readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepRequest} from "../../../../contracts/headless";
+import {composeDesktopHeadlessPlanApprovals} from "../../../../hosts/desktop/composition/composeDesktopHeadlessPlanApprovals";
+import {publicSystemDesignFixture, systemDesignCapabilities} from "../../../../hosts/shared/composition/tests/headless-system-design-public-save.fixture";
+
+const entrypoint = path.resolve("modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts");
+function text(result: Awaited<ReturnType<Client["callTool"]>>) {
+  const block = result.content?.[0]; assert.equal(block?.type, "text"); if (block?.type !== "text") throw new Error("Expected text");
+  return JSON.parse(block.text) as {ok: boolean; code?: string; value: {kind: string; reference: unknown; revision: number}};
+}
+
+for (const kind of ["Desktop", "Managed"] as const) test(`official SDK submits, approves outside the model, saves and replays an original ${kind} System design`, {timeout: 60_000}, async t => {
+  const f = await publicSystemDesignFixture(t, kind), client = new Client({name: "design-approval", version: "1.0.0"});
+  let close: (() => Promise<void>) | undefined, env: Record<string, string>;
+  let desktopApproval: ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
+  if (kind === "Desktop") {
+    const registrations = createDesktopHeadlessClientAuthority({documents: f.documents, identity: f.identity,
+      canReadWorkspace: async () => f.current(), canReviewPlans: async () => f.current()});
+    const connector = await startDesktopHeadlessLoopback({registrations, read: async () => ({ok: false, code: "headless.forbidden"}), planReview: f.desktop});
+    close = connector.close;
+    const pending = await registrations.beginPairing(f.scope.workspaceId, f.current, "plan-review"); assert.equal(pending.status, "ready");
+    const paired = await registrations.completePairing(pending.pairingCode); assert.equal(paired.status, "paired"); f.bindTestClient(paired.registeredClientId);
+    desktopApproval = composeDesktopHeadlessPlanApprovals({...f.base, identity: f.identity, isOpen: () => f.state.live,
+      capturePlanReviewClients: registrations.capturePlanReviewClients});
+    env = {AISB_HEADLESS_ENDPOINT: connector.endpoint, AISB_HEADLESS_FINGERPRINT: connector.fingerprint, AISB_HEADLESS_CREDENTIAL: paired.credential};
+  } else {
+    // TLS/framing uses the same original Managed domain owners. Express
+    // authentication and stable publication are separately covered by the route test.
+    const directory = await mkdtemp(path.join(tmpdir(), "mcp-design-approval-"));
+    const certificate = await selfsigned.generate([{name: "commonName", value: "127.0.0.1"}], {keySize: 2048,
+      extensions: [{name: "subjectAltName", altNames: [{type: 7, ip: "127.0.0.1"}]}]});
+    const ca = path.join(directory, "synthetic-ca.pem"); await writeFile(ca, certificate.cert, {flag: "wx"});
+    const server = createServer({key: certificate.private, cert: certificate.cert}, (request, response) => {
+      let body = ""; request.on("data", chunk => {body += String(chunk);}); request.on("end", () => {void (async () => {
+        assert.equal(request.headers.authorization, "Bearer synthetic-design"); assert.equal(request.headers["x-organization-id"], f.identity.organizationId);
+        const raw = JSON.parse(body), step = request.url?.endsWith("/plan-step");
+        const parsed = step ? readHeadlessPlanStepRequest(raw, f.host) : readHeadlessPlanReviewAgentRequest(raw, f.host, systemDesignCapabilities); assert.ok(parsed.ok);
+        let result: unknown;
+        if (parsed.request.operation === "plan.run-step") {
+          const outcome = await f.managed.runStep!(parsed.request, f.registration, f.current); result = outcome.result;
+          if (outcome.result.ok) assert.equal(await outcome.publishIfCurrent?.(() => true), true);
+        } else result = await f.managed(parsed.request, f.registration, f.current);
+        const payload = JSON.stringify(result); response.writeHead((result as {ok: boolean}).ok ? 200 : 403,
+          {"Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(payload)}).end(payload);
+      })().catch(error => response.destroy(error));});
+    });
+    await new Promise<void>((resolve, reject) => {server.once("error", reject); server.listen(0, "127.0.0.1", resolve);});
+    const address = server.address(); assert.ok(address && typeof address !== "string");
+    close = async () => {server.closeAllConnections(); await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      assert.equal(path.dirname(directory), path.resolve(tmpdir())); assert.ok(path.basename(directory).startsWith("mcp-design-approval-")); await rm(directory, {recursive: true, force: true});};
+    env = {AISB_HEADLESS_MODE: "managed", AISB_HEADLESS_MANAGED_ORIGIN: `https://127.0.0.1:${address.port}`,
+      AISB_HEADLESS_MANAGED_CREDENTIAL: "synthetic-design", AISB_HEADLESS_MANAGED_ORGANIZATION_ID: f.identity.organizationId,
+      AISB_HEADLESS_MANAGED_WORKSPACE_ID: f.scope.workspaceId, NODE_EXTRA_CA_CERTS: ca};
+  }
+  try {
+    const p = await f.propose(); assert.ok(p.submitted.ok);
+    await client.connect(new StdioClientTransport({command: process.execPath, args: ["--import", "tsx", entrypoint], stderr: "ignore", maxBufferSize: 256 * 1024,
+      env: {...env, AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1", TSX_DISABLE_CACHE: "1"}}));
+    const tools = await client.listTools(); assert.ok(tools.tools.length <= 34); assert.equal(tools.tools.some(tool => /approve_plan|grant_permission/.test(tool.name)), false);
+    const submitted = text(await client.callTool({name: "aisb_request_build_plan_approval", arguments: {...p.proposal, fingerprint: p.selection.fingerprint}})); assert.ok(submitted.ok, JSON.stringify(submitted));
+    const args = {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId, fingerprint: p.selection.fingerprint, step: 1};
+    assert.equal(text(await client.callTool({name: "aisb_run_approved_build_step", arguments: {...args, approvalRevision: submitted.value.revision}})).ok, false);
+    if (desktopApproval) {
+      const caller = {channel: "app-popup" as const, isCurrent: f.current};
+      const view = await desktopApproval.open(p.selection, caller); assert.ok(view.ok); assert.deepEqual(view.snapshot.preview, p.parsed.preview);
+      assert.ok((await desktopApproval.decide(p.selection, {fingerprint: p.selection.fingerprint, expectedRevision: submitted.value.revision,
+        decision: {kind: "approve", mode: "whole-plan"}}, caller)).ok);
+    } else assert.ok((await p.decide({kind: "approve", mode: "each-change", step: 1}, "authenticated-chat")).ok);
+    const approved = await p.status(); assert.ok(approved.ok);
+    const run = () => client.callTool({name: "aisb_run_approved_build_step", arguments: {...args, approvalRevision: approved.value.revision}});
+    const saved = text(await run()); assert.ok(saved.ok, JSON.stringify(saved)); assert.equal(saved.value.kind, "committed");
+    const replay = text(await run()); assert.ok(replay.ok); assert.equal(replay.value.kind, "replayed"); assert.deepEqual(replay.value.reference, saved.value.reference);
+    assert.equal((await f.repository.listRevisions(f.scope.workspaceId, f.record.systemId)).length, 2);
+    f.state.grant = false; assert.equal(text(await run()).ok, false);
+  } finally {await client.close(); await close?.();}
+});
