@@ -5048,6 +5048,40 @@
           "Saving approved changes and connecting public chat tools are the next tasks."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "469ad4dc1cc2ebf7b3ccade6ce23640dab46398f4da0d00654e02fa34a9552df",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal approved-save path passed focused tests and independent review.",
+          "It saves one exact approved revision and returns the same result on a retry.",
+          "Both approval views show the changes, permissions and total child removals."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c193420e191313ca980a520d5de873f681d335021b2179e3350fb46e5ca1657f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal approved-save path and approval controls are complete.",
+          "Connecting public app and chat tools and testing complete system workflows are the next tasks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b3a61aa33b5477da3f3619aa0c1eb263ac7db5060f52eef3c1f66ba7d00f8dc0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This saved-design change does not approve building, testing, running or publishing a system.",
+          "Model accuracy results stay unchanged."
+        ]
+      }
     }
   ]
 }
