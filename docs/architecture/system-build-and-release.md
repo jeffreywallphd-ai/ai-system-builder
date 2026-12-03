@@ -377,3 +377,14 @@ saving fail, without successful task status. A terminal predecessor outcome prov
 ordering only, never release eligibility. Public Root/stable transport publication,
 installed hosts and parent qualification remain pending; no model or executable
 test profile is enabled. The case deadline is cooperative, not process isolation.
+
+The shared test-step bridge keeps one original execution owner across response,
+status and Stop requests. Its separate opt-in started/replayed result contains
+only the exact original scoped task ID, not a test-pass claim. Recheck original
+approved decision/expiry before disclosing that reference. Status/Stop use current
+task scope and original action policy independently of renewed approval. Publish
+only exact observed task facts through the original serialized-owner or stable-read
+boundary and a synchronous send; changed progress or permissions require a fresh
+read. The internal task reader uses that actual view without nesting transactions.
+Caller/grant withdrawal blocks disclosure while independent accepted work drains.
+Root/transport/tool activation and installed-host qualification remain separate.

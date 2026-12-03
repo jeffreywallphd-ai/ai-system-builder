@@ -4308,6 +4308,88 @@ HEADLESS_SYSTEM_TEST_EXECUTION_REQUIRED = ('modules/adapters/persistence/system-
  'modules/hosts/shared/composition/headlessSystemBuildStep.ts',
  'dev-tools/helpers/tests/test_control_plane_headless_system_test_execution.py')
 
+HEADLESS_SYSTEM_TEST_PUBLICATION_GUARDS = {
+    'modules/contracts/headless/headless-plan-step-wire.ts': ('5e977cf8ee8ed84f4ccfd0a86bfae6a4cb861bb71399e28887b6fa6f62826a01', (('export type HeadlessStartedSystemBuildEffect = {readonly kind: "started" | "replayed"; readonly operation: "systems.request-build";\n  readonly reference: {readonly workspaceId: WorkspaceId; readonly systemId: SystemBuilderSystemId;\n    readonly revisionId: SystemBuilderRevisionId; readonly buildId: SystemBuildId}};\nexport type HeadlessStartedSystemTestEffect = {readonly kind: "started" | "replayed"; readonly operation: "systems.test-build";\n  readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};\nexport type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |\n  {readonly ok: false; readonly code: "headless.not-started"} |\n  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &\n    { readonly expiresAt: number } };\n\nconst invalid = { ok: false, code: "headless.invalid-request" } as const;\n', 'export type HeadlessStartedSystemBuildEffect = {readonly kind: "started" | "replayed"; readonly operation: "systems.request-build";\n  readonly reference: {readonly workspaceId: WorkspaceId; readonly systemId: SystemBuilderSystemId;\n    readonly revisionId: SystemBuilderRevisionId; readonly buildId: SystemBuildId}};\nexport type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |\n  {readonly ok: false; readonly code: "headless.not-started"} |\n  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &\n    { readonly expiresAt: number } };\n\nconst invalid = { ok: false, code: "headless.invalid-request" } as const;\n'), ('        !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;\n    if ("operation" in operationField) {\n      const operation = operationField.operation;\n      if (operation === "systems.test-build") {\n        if (options?.allowSystemTests !== true || (kind !== "started" && kind !== "replayed")) return unavailable;\n        const data = readStrictPassiveRecord(reference, ["workspaceId", "taskId"]);\n        if (Object.keys(data).length !== 2 || data.workspaceId !== exact.workspaceId || !isHeadlessHostIncarnationId(data.taskId)) return unavailable;\n        return {ok: true, value: {kind, operation, fingerprint, step, approvalRevision, expiresAt,\n          reference: {workspaceId: exact.workspaceId, taskId: data.taskId}}};\n      }\n      if (operation === "systems.request-build") {\n        if (options?.allowSystemBuilds !== true || (kind !== "started" && kind !== "replayed")) return unavailable;\n        const data = readStrictPassiveRecord(reference, ["workspaceId", "systemId", "revisionId", "buildId"]);\n', '        !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;\n    if ("operation" in operationField) {\n      const operation = operationField.operation;\n      if (operation === "systems.request-build") {\n        if (options?.allowSystemBuilds !== true || (kind !== "started" && kind !== "replayed")) return unavailable;\n        const data = readStrictPassiveRecord(reference, ["workspaceId", "systemId", "revisionId", "buildId"]);\n'))),
+    'modules/contracts/headless/headless-system-test.ts': ('ab2baf408512a40ed128a3dd3f4e4b256b4141c1b1ec3a489ade9ad768054a9b', ()),
+    'modules/hosts/shared/composition/headlessSystemTestExecution.ts': ('b70972d148adb18a8b88f80ed347a047728132e7912102fc4b6518bf50b9bf40', (('    authorize = capture<ApprovedSystemTestPolicy>(options, "authorize"), validate = capture<ApprovedSystemTestValidation>(options, "validate");\n  const transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction");\n  if (!transaction || !authorizeTask || !getBuild || !authorize || !validate || !isHeadlessHostIncarnationId(raw.hostIncarnationId) || raw.now !== undefined && !configuredClock) throw unavailable();\n  const transact = transaction, resolveBuild = getBuild, taskPolicy = authorizeTask;\n  const host = raw.hostIncarnationId, now = configuredClock ?? Date.now,\n    owner = createStructuredApprovedSystemTestStep({documents, rootDirectory: raw.rootDirectory as string, authorize, validate, now});\n  const jobs = new Map<string, Lease>(), active = new Set<Promise<unknown>>();\n', '    authorize = capture<ApprovedSystemTestPolicy>(options, "authorize"), validate = capture<ApprovedSystemTestValidation>(options, "validate");\n  const transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction");\n  if (!transaction || !authorizeTask || !getBuild || !authorize || !validate || !isHeadlessHostIncarnationId(raw.hostIncarnationId) || raw.now !== undefined && !configuredClock) throw unavailable();\n  const transact = transaction, resolveBuild = getBuild;\n  const host = raw.hostIncarnationId, now = configuredClock ?? Date.now,\n    owner = createStructuredApprovedSystemTestStep({documents, rootDirectory: raw.rootDirectory as string, authorize, validate, now});\n  const jobs = new Map<string, Lease>(), active = new Set<Promise<unknown>>();\n'), ('      progress: {...value.progress, phase: "finished"}} : value;\n    return readHeadlessSystemTestTaskValue(projected, request);\n  }\n  async function readTaskOwned(original: StructuredDocumentStore, rawRequest: unknown, incomingScope: unknown,\n    check: () => boolean, action: "read" | "cancel" = "read") {\n    const current = lifetime(check);\n    try {\n      if (types.isProxy(original)) return;\n      const request = readHeadlessSystemTestTaskRequest(copy(rawRequest), host), scope = captureSystemTestTaskScope(incomingScope),\n        forOrganization = capture<StructuredDocumentStore["forOrganization"]>(original, "forOrganization");\n      if (original.organizationId !== undefined || original.runInOwnedTransaction !== undefined || !forOrganization ||\n          action !== "read" && action !== "cancel" || !request.ok || request.request.input.workspaceId !== scope.workspaceId || !current() ||\n          await taskPolicy(original, scope, action) !== true || !current()) return;\n      const partition = forOrganization(scope.organizationId); if (partition.organizationId !== scope.organizationId) return;\n      const selection = request.request.input.selection;\n      const record = selection.kind === "task" ? await readStructuredOwnedSystemTestTask(partition, scope, selection.taskId) :\n        await readStructuredSystemTestTaskByPlan(partition, {scope, hostIncarnationId: host, fingerprint: selection.fingerprint}, selection.step);\n      return record && await taskPolicy(original, scope, action) === true && current() ? project(record, request.request) : undefined;\n    } catch {return undefined;}\n  }\n  return Object.freeze({\n    runApproved(rawQuery: unknown, check: () => boolean) {\n      const request = dispatch(rawQuery, check); active.add(request); void request.finally(() => active.delete(request)); return request;\n', '      progress: {...value.progress, phase: "finished"}} : value;\n    return readHeadlessSystemTestTaskValue(projected, request);\n  }\n  return Object.freeze({\n    runApproved(rawQuery: unknown, check: () => boolean) {\n      const request = dispatch(rawQuery, check); active.add(request); void request.finally(() => active.delete(request)); return request;\n'), ('      try {\n        const request = readHeadlessSystemTestTaskRequest(copy(rawRequest), host), scope = captureSystemTestTaskScope(incomingScope);\n        if (!request.ok || request.request.input.workspaceId !== scope.workspaceId || !current()) return;\n        return await transact(original => readTaskOwned(original, request.request, scope, current), () => {if (!current()) throw unavailable();});\n      } catch {return undefined;}\n    },\n    async cancelTask(rawRequest: unknown, incomingScope: unknown, check: () => boolean) {\n', '      try {\n        const request = readHeadlessSystemTestTaskRequest(copy(rawRequest), host), scope = captureSystemTestTaskScope(incomingScope);\n        if (!request.ok || request.request.input.workspaceId !== scope.workspaceId || !current()) return;\n        return await transact(async original => {\n          const forOrganization = capture<StructuredDocumentStore["forOrganization"]>(original, "forOrganization");\n          if (!forOrganization || await authorizeTask(original, scope, "read") !== true || !current()) return;\n          const partition = forOrganization(scope.organizationId), selection = request.request.input.selection;\n          const record = selection.kind === "task" ? await readStructuredOwnedSystemTestTask(partition, scope, selection.taskId) :\n            await readStructuredSystemTestTaskByPlan(partition, {scope, hostIncarnationId: host, fingerprint: selection.fingerprint}, selection.step);\n          return record && await authorizeTask(original, scope, "read") === true && current() ? project(record, request.request) : undefined;\n        }, () => {if (!current()) throw unavailable();});\n      } catch {return undefined;}\n    },\n    async cancelTask(rawRequest: unknown, incomingScope: unknown, check: () => boolean) {\n'), ('      } catch {return undefined;}\n    },\n    readRecorded: owner.readRecorded,\n    // Trusted callers must supply their actual owned/stable view. This reads\n    // original facts and current action policy without starting a transaction.\n    readTaskOwned,\n  });\n}\n', '      } catch {return undefined;}\n    },\n    readRecorded: owner.readRecorded,\n  });\n}\n'))),
+    'modules/hosts/shared/composition/tests/headless-system-test-execution.fixture.ts': ('3ebc02064ad6b4d3c5761f8164800b176055e6dc81282c68024fff121943290a', ()),
+    'modules/adapters/persistence/system-builder/headlessApprovedSystemTestStep.ts': ('96794d6c02336cc64834fbc9f9f1a2f11764595698a813e8a21e257ed318474b', ()),
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('1a2879a43bdc12930367e0bd35cddf11f3b712135a7eed66abb17473a512da00', ()),
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts': ('86a9858e98cc9b0be3441d249e2c93fb59dc2cb192ab3a3424c8dc7b11554e67', ()),
+    'modules/contracts/headless/tests/headless-system-test.unit.test.ts': ('9b2461085a3b02ebffef9b17c30313b3ccda980c852f84b671720e74cb17156e', ()),
+    'modules/hosts/shared/composition/tests/headless-system-test-execution.unit.test.ts': ('50883ba56d0997f49b1ac1a14e51183fd7fa7ae8a2857389a080e252e12e45ab', ()),
+    'modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-test-step.unit.test.ts': ('b511a9a294125bd26fbe111b60f6d6cd1d0686823f7f32091abc62e39c128248', ()),
+    'modules/hosts/shared/composition/headlessSystemBuildStep.ts': ('2580f078b4b2d90c009e9b7b79bc6aa63d661c16e7067cfab0014b8a76042eb9', ()),
+}
+HEADLESS_SYSTEM_TEST_PUBLICATION_CODE = ('modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestExecution.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.fixture.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts',
+ 'modules/adapters/persistence/system-builder/headlessApprovedSystemTestStep.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts')
+HEADLESS_SYSTEM_TEST_PUBLICATION_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-test-step.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-test-step.unit.test.ts')
+HEADLESS_SYSTEM_TEST_PUBLICATION_TESTS = ('modules/contracts/headless/tests/headless-system-test-step.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-test-step.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-test-task-store.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-step.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-operation-store.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-build-step.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-build-execution.unit.test.ts')
+HEADLESS_SYSTEM_TEST_PUBLICATION_CONSUMERS = ('modules/hosts/shared/composition/headlessSystemBuildStep.ts',)
+HEADLESS_SYSTEM_TEST_PUBLICATION_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_test_publication.py'
+HEADLESS_SYSTEM_TEST_PUBLICATION_SCOPE = ('modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/tests/headless-system-test-step.unit.test.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestExecution.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.fixture.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/headlessApprovedSystemTestStep.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-test-step.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/adapters/persistence/system-builder/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_test_publication.py')
+HEADLESS_SYSTEM_TEST_PUBLICATION_REQUIRED = ('modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestExecution.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.fixture.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts',
+ 'modules/adapters/persistence/system-builder/headlessApprovedSystemTestStep.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/contracts/headless/tests/headless-system-test-step.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-test-step.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-test-task-store.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-step.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-operation-store.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-build-step.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-build-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildStep.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_test_publication.py')
+
 HEADLESS_OWNED_BUILD_CANCEL_GUARDS = {
     'modules/contracts/headless/index.ts': ('7b27596c9d4bba6e8877831eb3c7fb7e702e03e9aea5752840906f401dbb9b87', (('export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\n', 'export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\n'),)),
     'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts': ('67874f470860e5fbdac78e0dfc55e358ca0542af565a293fb4124e05432493a5', (('    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Historical build input only. Callers must independently prove accepted\n * causal/business ownership and current authority. This never grants execution. */\nexport async function readStructuredRecordedSystemBuild(partition: StructuredDocumentStore,\n  target: HeadlessPlanReviewTarget, expectedRevision: number, step: number) {\n  if (!validTarget(target) || partition.organizationId !== target.scope.organizationId ||\n      !Number.isSafeInteger(expectedRevision) || expectedRevision < 1 ||\n      !Number.isSafeInteger(step) || step < 1 || step > HEADLESS_MAX_BUILD_PLAN_STEPS) return;\n  const review = await readReview(partition, target, planKey(target));\n  if (!review || expectedRevision > review.state.revision) return;\n  const request = review.requests[step - 1];\n  return request?.operation === "systems.request-build" ? structuredClone(request) : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n', '    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n'),)),
@@ -15247,6 +15329,18 @@ PUBLISHED_FORM_CHECKS = {
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
             + HEADLESS_SYSTEM_TEST_EXECUTION_CODE + HEADLESS_SYSTEM_TEST_EXECUTION_OWNED_TESTS + HEADLESS_SYSTEM_TEST_EXECUTION_CONSUMERS, "timeout": 240,
     },
+    "headless-system-test-publication-unit": {
+        "automatic_sources": HEADLESS_SYSTEM_TEST_PUBLICATION_CODE + HEADLESS_SYSTEM_TEST_PUBLICATION_OWNED_TESTS + (HEADLESS_SYSTEM_TEST_PUBLICATION_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_SYSTEM_TEST_PUBLICATION_CODE + HEADLESS_SYSTEM_TEST_PUBLICATION_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_SYSTEM_TEST_PUBLICATION_REQUIRED[:16], "sources": HEADLESS_SYSTEM_TEST_PUBLICATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_SYSTEM_TEST_PUBLICATION_TESTS, "timeout": 240,
+    },
+    "headless-system-test-publication-types": {
+        "companion_to": "headless-system-test-publication-unit", "sources": HEADLESS_SYSTEM_TEST_PUBLICATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + HEADLESS_SYSTEM_TEST_PUBLICATION_CODE + HEADLESS_SYSTEM_TEST_PUBLICATION_OWNED_TESTS + HEADLESS_SYSTEM_TEST_PUBLICATION_CONSUMERS, "timeout": 240,
+    },
     "headless-owned-build-cancel-unit": {
         "automatic_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS + (HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER,),
         "automatic_coverage_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS,
@@ -20231,6 +20325,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_test_execution"]
+    if (paths and set(paths) <= set(HEADLESS_SYSTEM_TEST_PUBLICATION_SCOPE)
+            and HEADLESS_SYSTEM_TEST_PUBLICATION_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-test-publication-unit" in selected_ids
+            and _asset_bridge_only(root, paths, HEADLESS_SYSTEM_TEST_PUBLICATION_GUARDS)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_TEST_PUBLICATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-system-test-publication-unit", "headless-system-test-publication-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_test_publication"]
     if (paths and set(paths) <= set(HEADLESS_OWNED_BUILD_CANCEL_SCOPE)
             and HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

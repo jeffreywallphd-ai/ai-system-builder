@@ -2041,3 +2041,14 @@ byte readback before success. Late source/evidence failures preserve observed ca
 facts without a qualified outcome. This extends no storage boundary or model/code
 execution authority; public Roots/transports and installed-host qualification are
 separate. Optional predecessor test receipts prove ordering, not release quality.
+
+## Reuse original test response publication
+
+Compose one original execution owner with a shared response bridge. Keep test start
+results separately opt-in, exact and reference-only. Original accepted decision and
+expiry gate start-response disclosure; current task/action policy gates historical
+status and Stop without renewed approval. Reuse original serialized/stable-read
+publication and an internal owned-reader instead of opening ambient nested
+transactions. Compare exact current task facts before synchronous send. Captured
+callbacks preserve their original receivers. This prepares no actual Root/tool
+activation, new storage boundary, model authority or publication/deployment grant.

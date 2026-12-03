@@ -5983,3 +5983,17 @@ case deadlines do not isolate arbitrary callbacks or prove OS worker exit. Actua
 Core/SQLite built-System fixtures qualify this private composition under controlled
 policy callbacks; public Roots, PostgreSQL, installed-host and parent qualification
 remain separate. No model, executable facet or provider call is enabled.
+
+The shared response bridge also guards delayed disclosure, changed grants/roles,
+cross-scope task references, stale progress and weakened Stop permissions. Capture
+original callback receivers, use exact opt-in reference-only result decoding and
+retain one accepted execution owner across requests. Original decision/expiry
+gates start responses. Status/Stop recheck full current task/action policy in the
+caller's actual owned/stable-read view, without a nested transaction. Compare exact
+current task facts and synchronously send only while caller/grant lifetime remains
+current. Stop publication retains cancel policy, not only read permission. Caller
+loss blocks disclosure but grants no backend cancellation/adoption. This shared
+component does not activate public Roots/transports or qualify installed hosts.
+Recheck and latch the channel grant after awaited publication reads and before
+send. Pass the original view to storage-backed grant checks; never substitute an
+ambient lookup or downgrade Stop authorization to read access.

@@ -5027,3 +5027,14 @@ routing; broader/missing support and explicit generic requests retain fallback.
 Controlled Core/SQLite fixtures do not qualify public policy/transport, PostgreSQL,
 installed hosts or Task9/parent closure. Preserve failed evidence and unknown
 custody. No model accuracy, download, provider, native or full-software suite runs.
+
+## Shared System-test response-publication evidence limits
+
+Use `headless-system-test-publication-*` for opt-in reference results and the shared
+original same-owner start/status/Stop response bridge. Actual Core/SQLite fixtures
+exercise serialized/stable-read publication, current action policy, withdrawal,
+original decision revocation and exact task-fact checks. Retain related original
+execution/approval/build-result regressions and strict affected consumers. Exact
+guarded scope and complete regular support keep focused routing; broader or
+explicit generic requests retain fallback. This qualifies no actual Root/tool,
+installed host, Task9 or parent closure and runs no models or whole-software suite.

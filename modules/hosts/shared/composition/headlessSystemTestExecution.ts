@@ -48,7 +48,7 @@ export function composeHeadlessSystemTestExecution(options: {
     authorize = capture<ApprovedSystemTestPolicy>(options, "authorize"), validate = capture<ApprovedSystemTestValidation>(options, "validate");
   const transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction");
   if (!transaction || !authorizeTask || !getBuild || !authorize || !validate || !isHeadlessHostIncarnationId(raw.hostIncarnationId) || raw.now !== undefined && !configuredClock) throw unavailable();
-  const transact = transaction, resolveBuild = getBuild;
+  const transact = transaction, resolveBuild = getBuild, taskPolicy = authorizeTask;
   const host = raw.hostIncarnationId, now = configuredClock ?? Date.now,
     owner = createStructuredApprovedSystemTestStep({documents, rootDirectory: raw.rootDirectory as string, authorize, validate, now});
   const jobs = new Map<string, Lease>(), active = new Set<Promise<unknown>>();
@@ -172,6 +172,23 @@ export function composeHeadlessSystemTestExecution(options: {
       progress: {...value.progress, phase: "finished"}} : value;
     return readHeadlessSystemTestTaskValue(projected, request);
   }
+  async function readTaskOwned(original: StructuredDocumentStore, rawRequest: unknown, incomingScope: unknown,
+    check: () => boolean, action: "read" | "cancel" = "read") {
+    const current = lifetime(check);
+    try {
+      if (types.isProxy(original)) return;
+      const request = readHeadlessSystemTestTaskRequest(copy(rawRequest), host), scope = captureSystemTestTaskScope(incomingScope),
+        forOrganization = capture<StructuredDocumentStore["forOrganization"]>(original, "forOrganization");
+      if (original.organizationId !== undefined || original.runInOwnedTransaction !== undefined || !forOrganization ||
+          action !== "read" && action !== "cancel" || !request.ok || request.request.input.workspaceId !== scope.workspaceId || !current() ||
+          await taskPolicy(original, scope, action) !== true || !current()) return;
+      const partition = forOrganization(scope.organizationId); if (partition.organizationId !== scope.organizationId) return;
+      const selection = request.request.input.selection;
+      const record = selection.kind === "task" ? await readStructuredOwnedSystemTestTask(partition, scope, selection.taskId) :
+        await readStructuredSystemTestTaskByPlan(partition, {scope, hostIncarnationId: host, fingerprint: selection.fingerprint}, selection.step);
+      return record && await taskPolicy(original, scope, action) === true && current() ? project(record, request.request) : undefined;
+    } catch {return undefined;}
+  }
   return Object.freeze({
     runApproved(rawQuery: unknown, check: () => boolean) {
       const request = dispatch(rawQuery, check); active.add(request); void request.finally(() => active.delete(request)); return request;
@@ -183,14 +200,7 @@ export function composeHeadlessSystemTestExecution(options: {
       try {
         const request = readHeadlessSystemTestTaskRequest(copy(rawRequest), host), scope = captureSystemTestTaskScope(incomingScope);
         if (!request.ok || request.request.input.workspaceId !== scope.workspaceId || !current()) return;
-        return await transact(async original => {
-          const forOrganization = capture<StructuredDocumentStore["forOrganization"]>(original, "forOrganization");
-          if (!forOrganization || await authorizeTask(original, scope, "read") !== true || !current()) return;
-          const partition = forOrganization(scope.organizationId), selection = request.request.input.selection;
-          const record = selection.kind === "task" ? await readStructuredOwnedSystemTestTask(partition, scope, selection.taskId) :
-            await readStructuredSystemTestTaskByPlan(partition, {scope, hostIncarnationId: host, fingerprint: selection.fingerprint}, selection.step);
-          return record && await authorizeTask(original, scope, "read") === true && current() ? project(record, request.request) : undefined;
-        }, () => {if (!current()) throw unavailable();});
+        return await transact(original => readTaskOwned(original, request.request, scope, current), () => {if (!current()) throw unavailable();});
       } catch {return undefined;}
     },
     async cancelTask(rawRequest: unknown, incomingScope: unknown, check: () => boolean) {
@@ -218,5 +228,8 @@ export function composeHeadlessSystemTestExecution(options: {
       } catch {return undefined;}
     },
     readRecorded: owner.readRecorded,
+    // Trusted callers must supply their actual owned/stable view. This reads
+    // original facts and current action policy without starting a transaction.
+    readTaskOwned,
   });
 }

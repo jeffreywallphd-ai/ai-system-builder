@@ -2869,3 +2869,11 @@ Exact reversible scope and all regular support are required for focused controll
 routing; unknown/mixed edits and explicit generic requests retain fallback. This
 cohort grants no public endpoint, installed-host, Task9 or parent pass. It runs no
 model accuracy, provider, native or whole-software suite.
+
+`headless-system-test-publication-*` covers the opt-in test-reference result codec,
+original shared execution-to-response bridge, actual Core/SQLite serialized/stable
+publication, current status/Stop policy and preserved independent custody. Retain
+original execution, approval and build-result regressions and strict consumers.
+Exact reversible source/controller scope and regular supporting files are required
+for focused routing; broader changes and explicit generic requests keep fallback.
+This shared component activates no app Root/tool and grants no host/parent pass.

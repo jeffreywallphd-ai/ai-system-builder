@@ -232,3 +232,15 @@ cooperative case work; it is not an OS process or arbitrary-port timeout guarant
 This private owner does not enable public Roots/tools, models or executable facets.
 Core/SQLite tests exercise actual original builds under controlled policy callbacks;
 installed Desktop/Managed journeys and Task9 qualification remain separate.
+
+`headlessSystemTestStep` prepares the shared response bridge. One original
+execution owner preserves accepted custody across requests. Exact started/replayed
+task references use the separate opt-in result codec, original approved decision
+and expiry. Status and Stop keep current original action policy independently of
+approval renewal. Before synchronous disclosure, recheck exact original task facts
+or decision lineage in the actual serialized owner/stable-read view. The internal
+owned reader starts no nested transaction. Changed progress requires a fresh read;
+Stop acknowledgement proves no cleanup. Captured callbacks retain their original
+receivers. Actual Root/transport/tool activation and host qualification are separate.
+Recheck the channel grant after awaited publication reads, before sending. A
+storage-backed grant callback must use the supplied original view at that boundary.

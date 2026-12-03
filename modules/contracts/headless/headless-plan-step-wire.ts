@@ -65,9 +65,11 @@ type AssetDraftTransitionEffect = {readonly kind: "committed" | "replayed"; read
 export type HeadlessStartedSystemBuildEffect = {readonly kind: "started" | "replayed"; readonly operation: "systems.request-build";
   readonly reference: {readonly workspaceId: WorkspaceId; readonly systemId: SystemBuilderSystemId;
     readonly revisionId: SystemBuilderRevisionId; readonly buildId: SystemBuildId}};
+export type HeadlessStartedSystemTestEffect = {readonly kind: "started" | "replayed"; readonly operation: "systems.test-build";
+  readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -116,6 +118,13 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
         !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if (operation === "systems.test-build") {
+        if (options?.allowSystemTests !== true || (kind !== "started" && kind !== "replayed")) return unavailable;
+        const data = readStrictPassiveRecord(reference, ["workspaceId", "taskId"]);
+        if (Object.keys(data).length !== 2 || data.workspaceId !== exact.workspaceId || !isHeadlessHostIncarnationId(data.taskId)) return unavailable;
+        return {ok: true, value: {kind, operation, fingerprint, step, approvalRevision, expiresAt,
+          reference: {workspaceId: exact.workspaceId, taskId: data.taskId}}};
+      }
       if (operation === "systems.request-build") {
         if (options?.allowSystemBuilds !== true || (kind !== "started" && kind !== "replayed")) return unavailable;
         const data = readStrictPassiveRecord(reference, ["workspaceId", "systemId", "revisionId", "buildId"]);

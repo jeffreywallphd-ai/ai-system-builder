@@ -494,3 +494,8 @@ commit together in the short owning transaction. A preceding terminal test permi
 ordering only; it is not a release or quality pass. The optional test-outcome hook
 defaults to denial for older authors. Recorded intent cannot prove a running job.
 Read-only publication checks reselect the original decision without starting work.
+
+Shared response publication uses this original read-only decision witness in the
+caller's actual owned/stable view. Task status/control additionally rechecks the
+same original task and current action policy there; it must not open a nested
+ambient transaction or turn terminal ordering metadata into release authority.
