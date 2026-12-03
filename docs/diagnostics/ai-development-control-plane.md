@@ -5015,3 +5015,15 @@ fixtures run no actual test job or model and verify no artifact bytes. Approval,
 current policy, backend custody, public task/control/evidence, installed hosts and
 Task9/parent qualification remain pending. Unknown custody stays unconfirmed;
 recorded intent grants no adoption or dispatch.
+
+## Private approved System-test execution evidence limits
+
+Use `headless-system-test-execution-*` for original exact approval/intent ownership,
+actual fixed source-bound cases, independent local custody, numeric progress/Stop,
+shutdown drain and independently verified immutable report bytes. Preserve original
+approval/build, task-record, reference and Context regressions and strict affected
+consumers. Complete guarded scope and regular support are required for focused
+routing; broader/missing support and explicit generic requests retain fallback.
+Controlled Core/SQLite fixtures do not qualify public policy/transport, PostgreSQL,
+installed hosts or Task9/parent closure. Preserve failed evidence and unknown
+custody. No model accuracy, download, provider, native or full-software suite runs.

@@ -32,7 +32,9 @@ function target(raw: unknown) {
 }
 type Target = ReturnType<typeof target>;
 type SourceStage = "target" | "build" | "implementation-before" | "artifact" | "manifest" | "reference-checks" | "build-recheck" | "implementation-after";
-export type BuiltSystemReferenceCheckResult = {readonly kind: "unavailable"; readonly stage: SourceStage} | {readonly kind: "cancelled" | "busy"} |
+export type BuiltSystemReferenceProgress = (phase: "checking-source" | "running-cases", completedCases: number) => Promise<void>;
+export type BuiltSystemReferenceCheckResult = {readonly kind: "unavailable"; readonly stage: SourceStage; readonly observedReport?: SystemReferenceCheckReport} |
+  {readonly kind: "cancelled"; readonly observedReport?: SystemReferenceCheckReport} | {readonly kind: "busy"} |
   {readonly kind: "checked"; readonly target: Target; readonly report: SystemReferenceCheckReport};
 
 /** Private source binding, not public approval or an executable facet runner.
@@ -87,9 +89,10 @@ export function composeHeadlessSystemReferenceBuild(options: {
     const selected = {revision: row.revision as number, lock, manifest}; freeze(selected); return selected;
   }
   let active = false;
-  return Object.freeze({async run(incoming: unknown, isCurrent: () => boolean): Promise<BuiltSystemReferenceCheckResult> {
+  return Object.freeze({async run(incoming: unknown, isCurrent: () => boolean, onProgress?: BuiltSystemReferenceProgress): Promise<BuiltSystemReferenceCheckResult> {
     if (active) return Object.freeze({kind: "busy"}); active = true;
-    let live = true, stage: SourceStage = "target";
+    let live = true, stage: SourceStage = "target", observedReport: SystemReferenceCheckReport | undefined;
+    const notify = capture<BuiltSystemReferenceProgress>({onProgress}, "onProgress");
     function current() {
       try {
         if (!live || typeof isCurrent !== "function" || types.isProxy(isCurrent)) return live = false;
@@ -99,7 +102,9 @@ export function composeHeadlessSystemReferenceBuild(options: {
     }
     function guard() {if (!current()) throw invalid();}
     try {
-      guard(); const expected = target(incoming); guard();
+      guard(); if (onProgress !== undefined && !notify) throw invalid();
+      const expected = target(incoming); guard();
+      if (notify) await notify("checking-source", 0); guard();
       stage = "build"; const selected = built(await originalRead(expected.workspaceId, expected.buildId), expected); guard();
       async function implementationsCurrent() {
         for (const implementation of selected.lock.resolvedImplementations) {
@@ -130,12 +135,15 @@ export function composeHeadlessSystemReferenceBuild(options: {
         if (!implementation || !isDeepStrictEqual(item.definitionRef, implementation.definitionRef)) throw invalid();
       }
       guard();
-      stage = "reference-checks"; const report = await checks.run({workspaceId: expected.workspaceId, entityType: expected.entityType, serializedManifest}, current); guard();
+      stage = "reference-checks"; if (notify) await notify("running-cases", 0); guard();
+      const report = await checks.run({workspaceId: expected.workspaceId, entityType: expected.entityType, serializedManifest}, current,
+        notify ? completed => notify("running-cases", completed) : undefined); observedReport = report; guard();
       stage = "build-recheck"; const after = built(await originalRead(expected.workspaceId, expected.buildId), expected); guard();
       if (!isDeepStrictEqual(after, selected)) throw invalid();
       stage = "implementation-after"; await implementationsCurrent(); guard();
       const result = {kind: "checked" as const, target: expected, report}; freeze(result); return result;
-    } catch {return current() ? Object.freeze({kind: "unavailable", stage}) : Object.freeze({kind: "cancelled"});}
+    } catch {return current() ? Object.freeze({kind: "unavailable", stage, ...(observedReport ? {observedReport} : {})}) :
+      Object.freeze({kind: "cancelled", ...(observedReport ? {observedReport} : {})});}
     finally {active = false;}
   }});
 }

@@ -16,6 +16,9 @@ import {composeHeadlessSystemReferenceBuild as compose} from "../headlessSystemR
 
 const limits = {maxRecords: 4, maxAuditEntries: 32, maxStoredBytes: 128 * 1024}, workspaceId = createWorkspaceId("workspace-actual-reference-build"),
   timestamp = "2026-12-03T08:00:00.000Z";
+function originalResponse<T>(value: T) {
+  const {observedReport: _facts, ...original} = {...value, observedReport: undefined}; return original;
+}
 async function fixture() {
   const documents = createInMemoryStructuredDocumentStore(), definitions = new Map(SYSTEM_FOUNDATION_CURRENT_PACK_MANIFEST.assets.map(entry =>
     [JSON.stringify([entry.definition.definitionId, entry.definition.version]), entry.definition]));
@@ -68,6 +71,27 @@ async function fixture() {
   }}, resolver: {async resolve(query) {state.resolves++; await state.onResolve?.(); return kernel.useCases.resolve.execute(query);}}, limits, maxDurationMs: 30000};
   return {state, options, owner: compose(options), target, build, manifest, artifacts, builds, hasher, kernel, objects};
 }
+
+test("reports only actual numeric progress and retains disposed partial facts on cancellation", async () => {
+  const f = await fixture(), events: [string, number][] = [];
+  const result = await f.owner.run(f.target, () => f.state.current, async (phase, completed) => {events.push([phase, completed]);});
+  assert.equal(result.kind, "checked");
+  assert.deepEqual(events, [["checking-source", 0], ["running-cases", 0], ...Array.from({length: 8}, (_, i) => ["running-cases", i + 1])]);
+  const stopped = await f.owner.run(f.target, () => f.state.current, async (phase, completed) => {
+    if (phase === "running-cases" && completed === 3) f.state.current = false;
+  });
+  assert.equal(stopped.kind, "cancelled");
+  const observed = "observedReport" in stopped ? stopped.observedReport : undefined;
+  assert.equal(observed?.status, "cancelled"); assert.equal(observed?.cases.length, 3); assert.equal(observed?.sourceDigest, f.target.manifestDigest);
+  assert.equal(observed?.allocation.disposed, true); assert.equal(observed?.allocation.records, 0); assert.equal(observed?.allocation.auditEntries, 0);
+});
+
+test("an active progress callback is rejected before original source ports", async () => {
+  const f = await fixture(); let evaluated = 0;
+  const observer = new Proxy(async () => {}, {apply() {evaluated++; throw Error("PRIVATE");}});
+  assert.deepEqual(await f.owner.run(f.target, () => true, observer), {kind: "unavailable", stage: "target"});
+  assert.equal(evaluated, 0); assert.equal(f.state.reads, 0); assert.equal(f.state.artifactReads, 0); assert.equal(f.state.resolves, 0);
+});
 
 test("binds actual original template/build/seed resolution and verified bytes to fixed executed reference cases", async () => {
   const f = await fixture(), first = f.build.lock!.resolvedImplementations[0];
@@ -134,7 +158,11 @@ test("original revocation before access and after execution prevents a checked r
       const result = await f.kernel.useCases.revokeRelease.execute({releaseId: first.releaseId as Parameters<typeof f.kernel.useCases.revokeRelease.execute>[0]["releaseId"],
         reasonCode: "qualification", message: "Synthetic revocation", actorId: "system"}); assert.ok(result.ok);
     };
-    assert.deepEqual(await f.owner.run(f.target, () => true), {kind: "unavailable", stage: afterExecution ? "implementation-after" : "implementation-before"});
+    const checked = await f.owner.run(f.target, () => true);
+    assert.deepEqual(originalResponse(checked), {kind: "unavailable", stage: afterExecution ? "implementation-after" : "implementation-before"});
+    const observed = "observedReport" in checked ? checked.observedReport : undefined;
+    if (afterExecution) {assert.equal(observed?.status, "completed"); assert.equal(observed?.counts.passed, 8); assert.equal(observed?.allocation.disposed, true);}
+    else assert.equal(observed, undefined);
     assert.equal(f.state.artifactReads, afterExecution ? 1 : 0);
   }
 });
@@ -165,9 +193,13 @@ test("checks native binary slots without invoking accessors and refuses shared m
 test("rechecks the exact original build after execution and withholds changed or withdrawn results", async () => {
   const f = await fixture();
   f.state.readOverride = value => value && f.state.reads === 2 ? {...value, revision: value.revision + 1} : value;
-  assert.deepEqual(await f.owner.run(f.target, () => true), {kind: "unavailable", stage: "build-recheck"}); assert.equal(f.state.reads, 2);
+  const changed = await f.owner.run(f.target, () => true);
+  assert.deepEqual(originalResponse(changed), {kind: "unavailable", stage: "build-recheck"}); assert.equal(f.state.reads, 2);
+  assert.equal("observedReport" in changed && changed.observedReport?.counts.passed, 8);
   f.state.reads = 0; f.state.readOverride = value => {if (f.state.reads === 2) f.state.current = false; return value;};
-  assert.deepEqual(await f.owner.run(f.target, () => f.state.current), {kind: "cancelled"});
+  const withdrawn = await f.owner.run(f.target, () => f.state.current);
+  assert.deepEqual(originalResponse(withdrawn), {kind: "cancelled"});
+  assert.equal("observedReport" in withdrawn && withdrawn.observedReport?.counts.passed, 8);
   f.state.current = true; f.state.readOverride = undefined;
   const result = await f.owner.run(f.target, () => true); assert.equal(result.kind, "checked");
   if (result.kind === "checked") assert.equal(result.report.allocation.disposed, true);

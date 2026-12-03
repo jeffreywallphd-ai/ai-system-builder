@@ -358,3 +358,22 @@ no report/evidence. Historical reads grant no adoption, dispatch or continuation
 The repository validates metadata only; original approval/current policy, running
 backend custody, physical report verification and stable publication belong to
 separately qualified owners. App execution remains disabled at this boundary.
+
+## Private approved test execution
+
+Compose original approval selection, current policy/source checks and predecessor
+receipts with a fenced task intent in the original short transaction. Execute the
+fixed source-bound checks afterward under independent local custody, with one
+active slot, persisted numeric progress and explicit owned Stop. Caller withdrawal
+ends response disclosure, not accepted work. Close admission and drain both pending
+admissions and accepted jobs before closing storage. Do not adopt recorded intent.
+
+Read/Stop require the original actor/client/organization/workspace and current
+business policy; renewed approval is not required to control an accepted test.
+Only the actual live owner can confirm its cleanup. Save a bounded correlated
+report through original immutable artifact ports, then verify its native byte
+length and hash on readback. Retain observed cases when source rechecks or evidence
+saving fail, without successful task status. A terminal predecessor outcome proves
+ordering only, never release eligibility. Public Root/stable transport publication,
+installed hosts and parent qualification remain pending; no model or executable
+test profile is enabled. The case deadline is cooperative, not process isolation.

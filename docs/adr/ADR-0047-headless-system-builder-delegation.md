@@ -2028,3 +2028,16 @@ keys, monotonic progress/control metadata and immutable terminal facts. Do not
 adopt queued/running history through reads. Reuse the later original scoped
 approval, backend and artifact owners; introduce no alternate storage boundary
 or executable test permission in this private repository.
+
+## Compose private original test execution
+
+Use the original approval and storage owners to fence exact bounded intent, then
+run fixed source-bound checks outside the short transaction. Keep accepted local
+custody independent of caller lifetime and track admission/jobs through shutdown.
+Current task policy governs read and Stop independently of renewed approval.
+Persist truthful numeric progress, cleanup and terminal facts; never adopt unknown
+pending history. Original immutable artifact writes require independent bounded
+byte readback before success. Late source/evidence failures preserve observed case
+facts without a qualified outcome. This extends no storage boundary or model/code
+execution authority; public Roots/transports and installed-host qualification are
+separate. Optional predecessor test receipts prove ordering, not release quality.

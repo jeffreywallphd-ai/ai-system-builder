@@ -2860,3 +2860,12 @@ source/controller scope and regular support retain narrow coverage; broader or
 explicit generic requests retain conservative fallback. This cohort grants no
 approval, execution, worker cleanup, physical evidence or parent qualification.
 No model, provider, native or whole-software program is selected.
+
+`headless-system-test-execution-*` covers private original approval-to-fixed-test
+ownership, actual original built-System Core/SQLite journeys, progress/Stop,
+independent custody/drain and verified immutable evidence. Retain task-record,
+reference and original approval/build/Context regressions plus strict consumers.
+Exact reversible scope and all regular support are required for focused controller
+routing; unknown/mixed edits and explicit generic requests retain fallback. This
+cohort grants no public endpoint, installed-host, Task9 or parent pass. It runs no
+model accuracy, provider, native or whole-software suite.

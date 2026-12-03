@@ -40,6 +40,10 @@ function scope(raw: unknown): Scope {
       typeof row.principalId !== "string" || row.principalId.length < 1 || row.principalId.length > 160 || hasKnownPassiveCredential(row.principalId)) invalid();
   return {organizationId: row.organizationId, workspaceId: row.workspaceId, principalId: row.principalId, registeredClientId: row.registeredClientId};
 }
+/** Passive identity data only; not current task-read or control permission. */
+export function captureSystemTestTaskScope(raw: unknown): Scope {
+  const value = scope(copy(raw)); freeze(value); return value;
+}
 function target(raw: unknown): HeadlessPlanReviewTarget {
   const row = record(raw, ["scope", "hostIncarnationId", "fingerprint"]);
   if (!isHeadlessHostIncarnationId(row.hostIncarnationId) || !digest(row.fingerprint)) invalid();

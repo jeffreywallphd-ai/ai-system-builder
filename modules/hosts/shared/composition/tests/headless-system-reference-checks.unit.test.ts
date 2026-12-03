@@ -34,6 +34,21 @@ function clean(report: SystemReferenceCheckReport) {
   assert.equal(Object.isFrozen(report), true); assert.equal(Object.isFrozen(report.cases), true);
 }
 
+test("numeric progress follows actual cases and observer failure preserves observed facts and cleanup", async () => {
+  const owner = compose({limits, maxDurationMs: 1000}), events: number[] = [];
+  const complete = await owner.run(input(), () => true, async count => {events.push(count);});
+  assert.equal(complete.status, "completed"); assert.deepEqual(events, [1, 2, 3, 4, 5, 6, 7, 8]); clean(complete);
+  const interrupted = await owner.run(input(), () => true, async count => {if (count === 2) throw Error("private diagnostic");});
+  assert.equal(interrupted.status, "failed"); assert.equal(interrupted.cases.length, 2); assert.equal(interrupted.counts.passed, 2); clean(interrupted);
+});
+
+test("invalid progress callbacks are refused without evaluation or allocation", async () => {
+  let evaluated = 0;
+  const observer = new Proxy(async () => {}, {apply() {evaluated++; throw Error("PRIVATE");}});
+  const result = await compose({limits, maxDurationMs: 1000}).run(input(), () => true, observer);
+  assert.equal(result.status, "unavailable"); assert.equal(result.allocation.created, false); assert.equal(evaluated, 0); clean(result);
+});
+
 test("runs actual original CRUD, validation, permission, masking and audit checks with exact safe evidence", async () => {
   const owner = compose({limits, maxDurationMs: 1000}), request = input(), report = await owner.run(request, () => true);
   assert.equal(report.status, "completed"); assert.deepEqual(report.counts, {passed: 8, failed: 0, notApplicable: 0});

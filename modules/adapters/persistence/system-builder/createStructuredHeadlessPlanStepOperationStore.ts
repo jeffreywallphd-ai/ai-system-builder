@@ -1,5 +1,5 @@
 import {inspectStructuredHeadlessSystemBuildAttempt} from "./createStructuredHeadlessSystemBuildAttemptStore";
-import type {HeadlessSystemBuildPlanRequest, HeadlessPreparedSystemBuild} from "../../../contracts/headless";
+import type {HeadlessSystemBuildPlanRequest, HeadlessPreparedSystemBuild, HeadlessSystemTestPlanRequest} from "../../../contracts/headless";
 import {createStructuredHeadlessAssetDraftTransitionStore, inspectStructuredHeadlessAssetDraftTransition, type OwnedAssetDraftTransitions, type AssetDraftTransitionEffect} from "./createStructuredHeadlessAssetDraftTransitionStore";
 import type {HeadlessAssetDraftTransitionRequest} from "../../../contracts/headless";
 import {createStructuredHeadlessAssetDraftChangeStore, inspectStructuredHeadlessAssetDraftChange, type OwnedAssetDraftChanges, type AssetDraftChangeEffect} from "./createStructuredHeadlessAssetDraftChangeStore";
@@ -1144,7 +1144,9 @@ async function prepareStoredPlanStep(
 export async function hasStructuredHeadlessPriorStepReceipts(partition: StructuredDocumentStore,
   target: HeadlessPlanReviewTarget, approved: NonNullable<Awaited<ReturnType<typeof readStructuredApprovedPlan>>>,
   beforeStep: number, approvalRevision: number, now: () => number, isCurrent: () => boolean,
-  contextResultRootDirectory?: string): Promise<boolean> {
+  contextResultRootDirectory?: string,
+  readSystemTestOutcome?: (request: HeadlessSystemTestPlanRequest, step: number) => Promise<boolean>): Promise<boolean> {
+  if (readSystemTestOutcome !== undefined && (typeof readSystemTestOutcome !== "function" || types.isProxy(readSystemTestOutcome))) return false;
   if (partition.organizationId !== target.scope.organizationId || !isCurrent() || !Number.isSafeInteger(beforeStep) ||
       beforeStep < 1 || beforeStep > approved.requests.length || !Number.isSafeInteger(approvalRevision) || approvalRevision < 1) return false;
   const requests: readonly HeadlessBuildPlanRequest[] = approved.requests;
@@ -1182,7 +1184,8 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
               ? (await inspectStructuredContextPlanTask(partition, contextTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
             : previous.operation === "context.save-result"
               ? await readCommittedStructuredContextResult(partition, contextResultRootDirectory!, contextResultEffect(target, previous, index + 1, approvalRevision))
-          : previous.operation === "systems.test-build" ? false
+          : previous.operation === "systems.test-build"
+            ? readSystemTestOutcome !== undefined && await readSystemTestOutcome(previous, index + 1) === true
           : await hasStructuredHeadlessOperationReceipt(partition, target.scope, previous.operation,
           stepKey(target, previous, index + 1), sum(serializeHeadlessMutationInput(previous)));
       if (!received) return false;

@@ -54,7 +54,7 @@ export function composeHeadlessSystemReferenceChecks(options: {readonly limits: 
   if (!Number.isSafeInteger(raw.maxDurationMs) || (raw.maxDurationMs as number) < 1 || (raw.maxDurationMs as number) > 30_000 ||
       raw.now !== undefined && !configuredClock) throw Error("Reference check limits are unavailable.");
   const clock = configuredClock ?? Date.now, duration = raw.maxDurationMs as number; let active = false;
-  return Object.freeze({async run(incoming: unknown, isCurrent: () => boolean): Promise<SystemReferenceCheckReport> {
+  return Object.freeze({async run(incoming: unknown, isCurrent: () => boolean, onProgress?: (completedCases: number) => Promise<void>): Promise<SystemReferenceCheckReport> {
     const cases: Case[] = []; let status: Status = "unavailable", digest: string | undefined,
       allocation: ReturnType<typeof createEphemeralSystemDataTestAllocation> | undefined;
     const report = () => {
@@ -67,6 +67,8 @@ export function composeHeadlessSystemReferenceChecks(options: {readonly limits: 
       freeze(value); return value;
     };
     if (active) {status = "busy"; return report();}
+    const notify = capture<NonNullable<typeof onProgress>>({onProgress}, "onProgress");
+    if (onProgress !== undefined && !notify) return report();
     let live = true, start: number | undefined, previous = 0;
     const current = () => {
       try {
@@ -121,6 +123,8 @@ export function composeHeadlessSystemReferenceChecks(options: {readonly limits: 
         if (!current()) throw Error("Reference checks ended.");
         const outcome = await action(); if (!current()) throw Error("Reference checks ended.");
         cases.push({id, outcome: outcome === undefined ? "not-applicable" : outcome ? "passed" : "failed"});
+        if (notify) await notify(cases.length);
+        if (!current()) throw Error("Reference checks ended.");
       }
       await check("data-round-trip", async () => {
         const created = await runtime.create({...context, recordId, values});

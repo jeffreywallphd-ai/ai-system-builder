@@ -5962,3 +5962,24 @@ worker-exit proof. Current original authorization, accepted backend ownership,
 artifact bytes, public transport and actual hosts remain separately required.
 Core/SQLite fixtures test metadata and original transaction behavior with synthetic
 source/report values; they execute no test job, model, provider or artifact writer.
+
+## Private approved System-test execution custody
+
+Threats include substituted caller requests/ports, stale approvals, duplicate jobs,
+adoption of unknown intent, lost caller replies, cross-scope status/Stop, forged
+evidence and false cleanup after cancellation. Select original stored requests and
+capture original policy/transaction/build/artifact methods. Recheck original source,
+scope, expiry and predecessor receipts; fence new intent atomically. Execute only
+the fixed trusted data profile outside storage transactions, with a single active
+slot and tracked admission/accepted jobs. Caller lifetime is not backend custody.
+
+Read/Stop recheck original full task scope and current policy. Stop stays pending
+until actual owned calls retire; unknown history grants no adoption or cleanup
+proof. Persist monotonic numeric progress without private data or exception text.
+Independently verify bounded immutable evidence bytes, reject shared/exotic byte
+inputs, and preserve observed cases under failed task status after late source or
+evidence failure. Terminal predecessor metadata permits ordering only. Cooperative
+case deadlines do not isolate arbitrary callbacks or prove OS worker exit. Actual
+Core/SQLite built-System fixtures qualify this private composition under controlled
+policy callbacks; public Roots, PostgreSQL, installed-host and parent qualification
+remain separate. No model, executable facet or provider call is enabled.

@@ -213,3 +213,22 @@ and refuse Model/conversation bindings. Recheck policy after reading. This reads
 artifact bytes, initializes no feature and creates no task/allocation. Original
 public compositions remain unconfigured. Tests use original builds/stores and
 controlled policy callbacks; they do not qualify installed hosts or test execution.
+
+## Private approved System-test execution
+
+`headlessSystemTestExecution` composes original approval/intent ownership with the
+fixed source-bound reference checks. It captures original build/artifact ports,
+runs outside the short storage transaction and owns one active test independently
+of the caller. Numeric phase/case updates persist through original CAS. Stop uses
+current full task scope, independently of approval renewal; it acknowledges a
+request without claiming cleanup until the owned call retires. Shutdown closes
+admission and drains pending admission and accepted work before storage closes.
+
+Save a bounded immutable report and independently verify its readback bytes before
+success. A late source change or evidence failure retains observed case facts in a
+failed task; it never upgrades those facts into a qualified result. Unknown pending
+history stays unconfirmed and cannot be adopted. The 30-second profile bounds
+cooperative case work; it is not an OS process or arbitrary-port timeout guarantee.
+This private owner does not enable public Roots/tools, models or executable facets.
+Core/SQLite tests exercise actual original builds under controlled policy callbacks;
+installed Desktop/Managed journeys and Task9 qualification remain separate.

@@ -486,3 +486,11 @@ worker exit, authorization or actual test results. Those remain the qualified
 execution owner's responsibility. Recorded intent is not approval or backend
 acceptance. Core/SQLite fixtures prove metadata/transaction behavior only;
 public app execution and installed-host/parent qualification remain pending.
+
+`headlessApprovedSystemTestStep` selects the original approved request rather than
+accepting caller-supplied test settings. Current scopes, expiry, exact source and
+preceding receipts gate admission. New task intent and its original decision fence
+commit together in the short owning transaction. A preceding terminal test permits
+ordering only; it is not a release or quality pass. The optional test-outcome hook
+defaults to denial for older authors. Recorded intent cannot prove a running job.
+Read-only publication checks reselect the original decision without starting work.
