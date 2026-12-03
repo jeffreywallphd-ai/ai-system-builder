@@ -706,3 +706,15 @@ Current authorization applies to accepted replay without rerunning historical
 preparation. Interrupted issued work stays unconfirmed. Metadata admission never
 holds a transaction over artifact writes or build execution. This storage seam
 starts no build and enables no public capability.
+
+The private execution composition reuses the original Guided/Request owners,
+resolver, materializer, hasher and artifact adapter. A trusted repository seam
+intercepts only the original queued write for exact causal acceptance. The
+ordinary composition keeps its original repository. Build/artifact work runs
+after the short admission transaction; accepted independent work can finish
+after outward consent ends. An internal owned-job wait supports host shutdown
+after admission closes. It grants no start, cancellation or release permission.
+Definite non-start bookkeeping requires the newly issued owning continuation,
+the settled original request and confirmed absence of accepted/business rows.
+Unknown outcomes grant no retry. Public plan/status/Cancel activation and actual
+installed-host qualification remain separate from this private owner.

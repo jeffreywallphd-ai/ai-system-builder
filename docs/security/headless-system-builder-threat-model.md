@@ -5644,6 +5644,30 @@ client changes, exact correlation, private replies and post-HTTPS cancellation.
 This read evidence grants no build, publication, deployment, executable or parent
 qualification. Actual complete System workflows remain separate roadmap work.
 
+## Private original Guided build execution
+
+Disposition: `security-relevant`. Capture trusted passive configuration before
+permission waits. Reuse original Guided/Request, resolver, materializer, hasher
+and artifact adapter; intercept only the original queued write. New attempts
+must pass the actual transaction-scoped policy and exact metadata compilation.
+Keep original build/artifact I/O outside those transactions. The normal build
+composition keeps its original repository, profile behavior and output rules.
+
+Report a start only after causal queued acceptance. Accepted backend work may
+finish after caller withdrawal, but outward replies still require current
+authority. Observe both completion/rejection and track owned jobs for an internal
+host wait after admission closes; waiting grants no effect. Preserve original
+immutable output/lock hashes, CAS status and operator Cancel. Lost acceptance
+acknowledgement stays unconfirmed; replay never calls the builder again.
+
+Only the original new live issue continuation, after its request settles, may
+record a definite non-start. The transaction must prove no accepted index or
+business record exists. This terminal bookkeeping can finish after outward
+withdrawal, grants no restart, and cannot replace accepted/unknown business rows.
+No public Root/MCP, executable runtime or release authority follows. Controlled
+object backing and approval state in focused Core/SQLite tests do not qualify
+installed hosts or public plan/Cancel wiring. No models or accuracy tests run.
+
 ## Private original-build attempt boundary
 
 Disposition: `security-relevant`. Preserve exact actor/client/host/workspace/plan/

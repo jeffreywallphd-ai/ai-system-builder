@@ -30,7 +30,7 @@ const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value
   !item || typeof item !== "object" || Array.isArray(item) ? item : Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)))).digest("hex");
 const digest = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 function positive(value: unknown): value is number {return Number.isSafeInteger(value) && (value as number) > 0;}
-function capturedEffect(raw: unknown): HeadlessSystemBuildAttemptEffect {
+export function captureStructuredHeadlessSystemBuildAttemptEffect(raw: unknown): HeadlessSystemBuildAttemptEffect {
   const row = readStrictPassiveRecord(copy(raw), ["target", "approvalRevision", "step", "request"]),
     target = readStrictPassiveRecord(row.target, ["scope", "hostIncarnationId", "fingerprint"]),
     scope = readStrictPassiveRecord(target.scope, ["organizationId", "workspaceId", "principalId", "registeredClientId"]);
@@ -60,8 +60,8 @@ function record(raw: unknown, revision: number, effect: HeadlessSystemBuildAttem
   const {approvalRevision: prior, ...rest} = stored, {approvalRevision: next, ...expected} = identity(effect);
   if (row.version !== 1 || !isDeepStrictEqual(rest, expected) || !positive(prior) || prior > next ||
       (row.phase !== "accepted" && prior !== next) || !isHeadlessHostIncarnationId(row.buildId) || !positive(row.createdAt) || !positive(row.updatedAt) || row.updatedAt < row.createdAt ||
-      !(row.phase === "issued" && revision === 1 || row.phase === "accepted" && revision === 2)) fail();
-  return {version: 1 as const, owner: stored, buildId: normalizeSystemBuildId(row.buildId), phase: row.phase as "issued" | "accepted",
+      !(row.phase === "issued" && revision === 1 || (row.phase === "accepted" || row.phase === "not-started") && revision === 2)) fail();
+  return {version: 1 as const, owner: stored, buildId: normalizeSystemBuildId(row.buildId), phase: row.phase as "issued" | "accepted" | "not-started",
     createdAt: row.createdAt, updatedAt: row.updatedAt};
 }
 async function read(owner: StructuredDocumentStore, effect: HeadlessSystemBuildAttemptEffect) {
@@ -72,6 +72,10 @@ async function read(owner: StructuredDocumentStore, effect: HeadlessSystemBuildA
   if (!plan || plan.revision !== 1 || !isDeepStrictEqual(copy(plan.value), expected)) fail();
   const accepted = await owner.readDocument(BUILDS, `${effect.target.scope.workspaceId}/${row.buildId}`);
   if (row.phase === "issued") {if (accepted) fail(); return row;}
+  if (row.phase === "not-started") {
+    if (accepted || await createStructuredSystemBuildRepository(owner).readBuild(effect.target.scope.workspaceId, row.buildId)) fail();
+    return row;
+  }
   if (!accepted || accepted.revision !== 1 || !isDeepStrictEqual(copy(accepted.value), expected)) fail();
   const build = await createStructuredSystemBuildRepository(owner).readBuild(effect.target.scope.workspaceId, row.buildId);
   if (!build || build.buildId !== row.buildId || build.systemId !== effect.request.input.systemId || build.systemRevisionId !== effect.request.input.baseRevisionId ||
@@ -111,7 +115,7 @@ export function createStructuredHeadlessSystemBuildAttemptStore(options: {
     const current = () => {try {if (!live || typeof isCurrent !== "function" || types.isProxy(isCurrent)) return live = false;
       const value: unknown = isCurrent(); if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {}); return live = value === true;} catch {return live = false;}};
     try {
-      const effect = capturedEffect(rawEffect);
+      const effect = captureStructuredHeadlessSystemBuildAttemptEffect(rawEffect);
       const allowed = async (owner: StructuredDocumentStore) => {
         if (!current() || await authorize(owner, effect) !== true || !current()) fail();
       };
@@ -128,7 +132,7 @@ export function createStructuredHeadlessSystemBuildAttemptStore(options: {
       const admitted = await transaction(async owner => {
         await allowed(owner);
         const scoped = owner.forOrganization(effect.target.scope.organizationId), existing = await read(scoped, effect);
-        if (existing) {await allowed(owner); return {kind: existing.phase === "accepted" ? "accepted" as const : "unconfirmed" as const, buildId: existing.buildId};}
+        if (existing) {await allowed(owner); return {kind: existing.phase === "accepted" ? "accepted" as const : existing.phase === "not-started" ? "not-started" as const : "unconfirmed" as const, buildId: existing.buildId};}
         await exact(owner);
         const count = await scoped.readDocument(COUNTS, countKey(effect)), used = count ? readStrictPassiveRecord(copy(count.value), ["used"]).used : 0;
         if (!Number.isSafeInteger(used) || (used as number) < 0 || count && count.revision !== used) fail();
@@ -141,7 +145,7 @@ export function createStructuredHeadlessSystemBuildAttemptStore(options: {
       }, () => {if (!current()) fail();});
       if (!current()) return {kind: "denied"} as const;
       if (admitted.kind !== "new") return admitted;
-      let unused = true;
+      let unused = true, settled = false;
       return Object.freeze({kind: "new" as const, buildId: admitted.buildId,
         async acceptQueued(original: unknown) {
           if (!unused) return; unused = false;
@@ -159,6 +163,22 @@ export function createStructuredHeadlessSystemBuildAttemptStore(options: {
               await allowed(owner); return saved;
             }, () => {if (!current()) fail();});
           } catch {return;}
+        },
+        /** Original live owning call only, after its build request settled.
+         * This terminal metadata proof grants no retry or new effect. Caller
+         * revocation does not prevent recording the already known outcome. */
+        async finishNoStart() {
+          if (settled) return false; settled = true; unused = false;
+          try {
+            return await transaction(async owner => {
+              const scoped = owner.forOrganization(effect.target.scope.organizationId), existing = await read(scoped, effect);
+              if (!existing || existing.phase !== "issued" || existing.buildId !== admitted.buildId ||
+                  await createStructuredSystemBuildRepository(scoped).readBuild(effect.target.scope.workspaceId, admitted.buildId)) return false;
+              const at = time(); if (at < existing.updatedAt) fail();
+              await scoped.writeDocument(ATTEMPTS, key(effect), {...existing, phase: "not-started", updatedAt: at}, {expectedRevision: 1});
+              return true;
+            }, () => {});
+          } catch {return false;}
         }});
     } catch {return {kind: "denied"} as const;}
   }});

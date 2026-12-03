@@ -1,4 +1,4 @@
-import type { SystemBuildArtifactPort, SystemBuildHasherPort, SystemBuildImplementationResolverPort } from "../../../application/ports/system-build";
+import type { SystemBuildArtifactPort, SystemBuildHasherPort, SystemBuildImplementationResolverPort, SystemBuildRepositoryPort } from "../../../application/ports/system-build";
 import { createDeterministicSystemBuildMaterializer } from "../../../application/services/system-build";
 import { ApproveSystemReleaseUseCase, CancelSystemBuildUseCase, CompareSystemReleasesUseCase, ListSystemBuildsUseCase, ListSystemPublicationWorkspaceUseCase, ListSystemReleasesUseCase, PrepareGuidedSystemBuildUseCase, ReadSystemBuildUseCase, ReadSystemReleaseUseCase, RequestGuidedSystemBuildUseCase, RequestSystemBuildUseCase, type GuidedSystemBuildProfile } from "../../../application/use-cases/system-build";
 import { createStructuredSystemBuildRepository } from "../../../adapters/persistence/system-build";
@@ -16,7 +16,13 @@ export interface ComposeSystemBuildOptions {
 }
 
 export function composeSystemBuild(options: ComposeSystemBuildOptions) {
-  const repository = createStructuredSystemBuildRepository(options.documents);
+  return composeSystemBuildWithRepository(options, createStructuredSystemBuildRepository(options.documents));
+}
+
+/** Trusted host seam only. Ordinary callers retain the original repository.
+ * Headless admission intercepts only the original queued write; actual build
+ * and artifact work must remain outside its short metadata transaction. */
+export function composeSystemBuildWithRepository(options: ComposeSystemBuildOptions, repository: SystemBuildRepositoryPort) {
   const request = new RequestSystemBuildUseCase({
     repository, systems: options.systemBuilder.repository, validator: options.systemBuilder.validator,
     resolver: options.resolver, artifacts: options.artifacts, hasher: options.hasher,

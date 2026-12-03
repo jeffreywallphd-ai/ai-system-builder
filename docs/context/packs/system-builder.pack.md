@@ -2,7 +2,7 @@
 
 ## Purpose
 
-- Headless build preparation captures an immutable trusted profile before metadata reads/awaits; original permission revocation remains live. See the System Builder architecture and Headless threat model. Private exact build preparation reuses original recorded lifecycle/guided metadata, binds the saved revision and captured profile/resources/scopes by digest, and performs no writes or execution. Reproduce the approved draft before any actual build. Private one-use attempt acceptance commits the original queued build and causal proof atomically; interrupted issues remain unconfirmed. Public execution/status/Cancel remain separate.
+- Headless builds capture the trusted profile before waits and prepare exact saved metadata/resources/scopes. Private one-use queued acceptance is atomic; original Guided execution/materialization/artifact I/O stay outside metadata transactions. Accepted backend jobs remain independent of caller withdrawal; current authority still governs replies. Settled proven non-starts grant no retry, and unknown history gains no continuation. Original integrity/Cancel remain; public plan/status/Cancel and installed-host qualification stay separate. See the System Builder architecture and Headless threat model.
 - Headless Form design reuses original routes, actions and final native mapping rules through observed resources; draft Save grants no runtime or record-write authority. See the System Builder architecture and Headless threat model.
 - Keep composed-system work aligned to the Asset Kernel and the Systems product area.
 - Prevent builder-application status from being modeled as user system state.

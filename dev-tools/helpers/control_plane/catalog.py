@@ -3937,6 +3937,84 @@ BACKGROUND_PROCESS_VISIBILITY_SCOPE = (
     'docs/standards/security-by-design-standards.md',
 )
 
+HEADLESS_GUIDED_BUILD_GUARDS = {'modules/hosts/shared/composition/composeSystemBuild.ts': ('6765e4e0fb28dcb86bc4d89ac9a3ee9b5ac44cca7b552dfd182f32dc910c3706',
+                                                            (('import type { SystemBuildArtifactPort, '
+                                                              'SystemBuildHasherPort, '
+                                                              'SystemBuildImplementationResolverPort, '
+                                                              'SystemBuildRepositoryPort }',
+                                                              'import type { SystemBuildArtifactPort, '
+                                                              'SystemBuildHasherPort, '
+                                                              'SystemBuildImplementationResolverPort }'),
+                                                             ('export function composeSystemBuild(options: '
+                                                              'ComposeSystemBuildOptions) {\n'
+                                                              '  return '
+                                                              'composeSystemBuildWithRepository(options, '
+                                                              'createStructuredSystemBuildRepository(options.documents));\n'
+                                                              '}\n'
+                                                              '\n'
+                                                              '/** Trusted host seam only. Ordinary callers '
+                                                              'retain the original repository.\n'
+                                                              ' * Headless admission intercepts only the '
+                                                              'original queued write; actual build\n'
+                                                              ' * and artifact work must remain outside its '
+                                                              'short metadata transaction. */\n'
+                                                              'export function '
+                                                              'composeSystemBuildWithRepository(options: '
+                                                              'ComposeSystemBuildOptions, repository: '
+                                                              'SystemBuildRepositoryPort) {',
+                                                              'export function composeSystemBuild(options: '
+                                                              'ComposeSystemBuildOptions) {\n'
+                                                              '  const repository = '
+                                                              'createStructuredSystemBuildRepository(options.documents);')))}
+HEADLESS_GUIDED_BUILD_CODE = ('modules/hosts/shared/composition/composeSystemBuild.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildExecution.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemBuildAttemptStore.ts')
+HEADLESS_GUIDED_BUILD_OWNED_TESTS = ('modules/hosts/shared/composition/tests/headless-system-build-execution.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-build-attempt.unit.test.ts')
+HEADLESS_GUIDED_BUILD_TESTS = ('modules/hosts/shared/composition/tests/headless-system-build-execution.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-build-attempt.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/guided-system-build.use-cases.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/composeSystemBuilder.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-build-profile.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-plan.unit.test.ts')
+HEADLESS_GUIDED_BUILD_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_guided_build_execution.py'
+HEADLESS_GUIDED_BUILD_SCOPE = ('modules/hosts/shared/composition/composeSystemBuild.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildExecution.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemBuildAttemptStore.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-build-attempt.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/architecture/system-builder.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/diagnostics/headless-client-skill.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_guided_build_execution.py',
+ 'dev-tools/README.md')
+HEADLESS_GUIDED_BUILD_REQUIRED = ('modules/hosts/shared/composition/composeSystemBuild.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildExecution.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemBuildAttemptStore.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-build-attempt.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/guided-system-build.use-cases.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/composeSystemBuilder.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-build-profile.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-plan.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_guided_build_execution.py')
+
 HEADLESS_BUILD_ATTEMPT_GUARDS = {'modules/contracts/headless/index.ts': ('cc74137a059f0203fb1db5664f75bca34c195c78a8e79c5e05e912c1a0311cf4',
                                          (('export * from "./headless-system-build-plan";\n', ''),))}
 HEADLESS_BUILD_ATTEMPT_CODE = ('modules/contracts/headless/headless-system-build-plan.ts',
@@ -5590,6 +5668,26 @@ PUBLISHED_FORM_CHECKS = {
         "sources": HEADLESS_FORM_DESIGN_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--",
             "modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts"), "timeout": 300,
+    },
+    "headless-guided-build-execution-unit": {
+        "automatic_sources": HEADLESS_GUIDED_BUILD_CODE + HEADLESS_GUIDED_BUILD_OWNED_TESTS + (HEADLESS_GUIDED_BUILD_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_GUIDED_BUILD_CODE + HEADLESS_GUIDED_BUILD_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_GUIDED_BUILD_REQUIRED, "sources": HEADLESS_GUIDED_BUILD_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_GUIDED_BUILD_TESTS, "timeout": 240,
+    },
+    "headless-guided-build-execution-types": {
+        "companion_to": "headless-guided-build-execution-unit", "sources": HEADLESS_GUIDED_BUILD_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + HEADLESS_GUIDED_BUILD_CODE + HEADLESS_GUIDED_BUILD_TESTS, "timeout": 180,
+    },
+    "headless-guided-build-execution-server-build": {
+        "companion_to": "headless-guided-build-execution-unit", "sources": HEADLESS_GUIDED_BUILD_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-guided-build-execution-thin-build": {
+        "companion_to": "headless-guided-build-execution-unit", "sources": HEADLESS_GUIDED_BUILD_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
     },
     "headless-build-attempt-unit": {
         "automatic_sources": HEADLESS_BUILD_ATTEMPT_CODE + HEADLESS_BUILD_ATTEMPT_OWNED_TESTS + (HEADLESS_BUILD_ATTEMPT_CONTROLLER,),
@@ -10337,6 +10435,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *CONVERSATION_DESIGN_CONTROLLERS]
+    if (paths and set(paths) <= set(HEADLESS_GUIDED_BUILD_SCOPE)
+            and HEADLESS_GUIDED_BUILD_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-guided-build-execution-unit" in selected_ids
+            and _asset_bridge_only(root, paths, HEADLESS_GUIDED_BUILD_GUARDS)
+            and _automatic_files_available(root, {"automatic_required_files": HEADLESS_GUIDED_BUILD_REQUIRED})):
+        guided_build_checks = set(explicit_required) | {
+            "headless-guided-build-execution-unit", "headless-guided-build-execution-types", "headless-guided-build-execution-server-build", "headless-guided-build-execution-thin-build",
+            "contract-family-surface-unit", "documentation", "agent-support", "architecture", "control-plane",
+        }
+        selected = [check for check in selected if check["id"] in guided_build_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in guided_build_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_headless_guided_build_execution"]
     if (paths and set(paths) <= set(HEADLESS_BUILD_ATTEMPT_SCOPE)
             and HEADLESS_BUILD_ATTEMPT_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

@@ -2755,3 +2755,15 @@ in the new strict-type cohort. All new files and other selected tests are typed.
 Exact reversible barrel guards and regular known support allow
 only this cohort; broader, missing, nonregular and explicit generic requests keep
 normal coverage. No models, training, downloads or full-software tests run.
+
+The `headless-guided-build-execution-*` profiles run the original Guided builder
+on saved functional forms in Core/SQLite with Desktop/Managed deployment profiles.
+They verify original immutable outputs and lock hashes, ordinary composition,
+causal replay, operator Cancel, caller withdrawal, definite non-start and unknown
+acknowledgement. Approval state and object backing are controlled; this does not
+qualify public plan/tool wiring or installed hosts. Original build, preparation
+and attempt regressions remain included. Types cover new/related Source/tests;
+whole legacy operation-store runtime tests retain their existing runner.
+Exact reversible original-composer changes and regular known support permit the
+bounded controller only. Broader/unknown/missing/nonregular/explicit generic
+changes retain normal checks. No model, provider or full-software suite runs.

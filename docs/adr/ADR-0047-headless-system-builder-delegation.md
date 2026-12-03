@@ -1934,3 +1934,12 @@ acceptance continuation. Original queued metadata and receipt/index commit
 together; artifact I/O and execution stay outside that transaction. Accepted
 replay rechecks current authority; interrupted issues never authorize restart.
 This seam creates no approval ledger, public operation or storage service.
+
+Private execution shares the original build composition through a trusted
+repository parameter; ordinary callers retain the original repository. Only
+queued acceptance is intercepted. Resolution, materialization and artifact I/O
+remain outside metadata transactions and retain original integrity/Cancel rules.
+Current authority governs outward publication; it does not silently cancel an
+accepted independent backend job. The original newly issued continuation can
+record a settled, proven non-start without granting retry. Existing unknown
+history cannot acquire a continuation. No public tool is enabled by this seam.

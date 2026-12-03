@@ -14,6 +14,13 @@ repeated accepted request returns the same build reference. An interrupted issue
 stays unconfirmed and does not start again. This component cannot start a build;
 public execution, progress and Cancel are still separate implementation work.
 
+The private execution adapter now calls the original Guided builder. It reports
+a start after the queued build and tracking record are saved together. Status and
+Cancel retain their original owners. If a request ends before a build starts, the
+app can record that outcome without retrying. If acceptance is uncertain, the app
+keeps it unconfirmed. Repeating a request does not start another build. Public
+chat/tool activation and installed-host checks remain separate work.
+
 ## Design a native Form
 
 Complete-design regression scenarios compare immutable saved revisions and

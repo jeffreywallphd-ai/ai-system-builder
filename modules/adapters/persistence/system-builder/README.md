@@ -18,6 +18,14 @@ bounds this family. Corrupt, missing, foreign or uncertain proof fails closed.
 Public plan/tool activation, original Guided execution and status/Cancel wiring
 remain separate work. Controlled metadata compilers in tests do not qualify them.
 
+The new issue continuation can also record a terminal `not-started` outcome after
+its original request settles. The actual transaction must still prove that no
+accepted index or original business record exists. This outcome cannot reopen an
+attempt; only accepted history can be replayed across a later approval revision.
+Recording an already known non-start does not need outward caller consent and
+grants no new execution authority. An accepted or unknown existing business row
+cannot be relabeled as a non-start.
+
 ## Stable Asset approval storage
 
 New reviews containing `assets.change-draft` or scoped `systems.apply-edits` use a private version-6 envelope.

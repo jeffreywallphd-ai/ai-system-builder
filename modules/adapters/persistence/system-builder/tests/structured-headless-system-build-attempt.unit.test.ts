@@ -36,6 +36,26 @@ for (const storage of ["Core", "SQLite"] as const) {
     assert.equal((await f.scoped.listDocuments("headless/system-build/plan-attempts")).length, 1);
     assert.equal((await f.repository.listBuilds(f.effect.target.scope.workspaceId)).length, 0);
   });
+  test(`${storage} only a fresh owning call can record a definite no-start, without granting a retry`, async t => {
+    const f = await buildAttemptFixture(t, storage), first = await f.begin(); assert.equal(first.kind, "new"); if (first.kind !== "new") return;
+    // Outcome bookkeeping does not start work and remains possible after the
+    // original caller loses outward authority. The row must still prove absence.
+    f.state.current = false; f.state.allowed = false; assert.equal(await first.finishNoStart(), true);
+    assert.equal(await first.finishNoStart(), false); assert.equal(await first.acceptQueued(f.queued(first.buildId)), undefined);
+    f.state.current = true; f.state.allowed = true;
+    assert.deepEqual(await f.begin(), {kind: "not-started", buildId: first.buildId});
+    assert.equal((await f.repository.listBuilds(f.effect.target.scope.workspaceId)).length, 0);
+    const restarted = createStructuredHeadlessSystemBuildAttemptStore(f.options);
+    assert.deepEqual(await restarted.begin(f.effect, () => true), {kind: "not-started", buildId: first.buildId});
+  });
+  test(`${storage} accepted or independently present business records cannot become a claimed no-start`, async t => {
+    const f = await buildAttemptFixture(t, storage), first = await f.begin(); assert.equal(first.kind, "new"); if (first.kind !== "new") return;
+    assert.ok(await first.acceptQueued(f.queued(first.buildId))); assert.equal(await first.finishNoStart(), false);
+    assert.deepEqual(await f.begin(), {kind: "accepted", buildId: first.buildId});
+    const g = await buildAttemptFixture(t, storage), other = await g.begin(); assert.equal(other.kind, "new"); if (other.kind !== "new") return;
+    await g.repository.createBuild(g.queued(other.buildId)); assert.equal(await other.finishNoStart(), false);
+    assert.deepEqual(await g.begin(), {kind: "unconfirmed", buildId: other.buildId});
+  });
   test(`${storage} lost transaction acknowledgement retains issued/accepted proof without a fresh start`, async t => {
     for (const phase of ["issue", "accept"] as const) {
       const f = await buildAttemptFixture(t, storage); let uncertain = phase === "issue";

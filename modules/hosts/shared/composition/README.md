@@ -129,3 +129,18 @@ guided readiness. It uses the captured host profile and injected existing build
 and resource authorization. Definition placement remains explicit. It never
 calls normal feature initialization, trusted catalog installation or discovery.
 This private draft owner advertises no new public Root, tool or executable step.
+
+Private original Guided execution composes the original build family with only
+its queued-write repository seam replaced. The default composition retains its
+original repository. Exact metadata/approval admission runs in short owned
+transactions; original resolution, materialization and artifact I/O run outside
+them. Once queued acceptance commits, independent backend work can finish after
+caller withdrawal. Outward replies still require current authority. The host can
+close admission and wait for its owned jobs; waiting grants no cancellation.
+
+The original live owning call may record a definite no-start only after its
+request settles and storage proves no accepted/business record. This bookkeeping
+can finish after caller withdrawal and never grants another start. Old unknown
+issues remain unconfirmed. Original Cancel and immutable hash/readback behavior
+stay authoritative. This private composition does not enable public plan/tools;
+those and actual installed-host journeys remain separate.
