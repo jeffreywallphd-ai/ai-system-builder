@@ -940,11 +940,19 @@ serveStdio(() => {
   ]);
   const designChange = z.strictObject({systemId, baseRecordRevision: z.number().int().min(1),
     baseRevisionId: z.string().min(1).max(160), edits: createSystemSemanticEditSchemas().designEdits, idempotencyKey: z.string().uuid()});
+  const buildRequest = z.strictObject({systemId, baseRecordRevision: z.number().int().min(1),
+    baseRevisionId: z.string().min(1).max(160), idempotencyKey: z.string().uuid()});
   server.registerTool("aisb_read_system", {
-    description: "Read one saved system using systemId. On a configured plan-review connection, lifecycle reads an exact saved system/revision, build-preparation, build ID or release ID; designChange prepares exact semantic edits to an exact current saved revision with an idempotency key. Specify exactly one of systemId, lifecycle or designChange. Design preparation requires current AssetWrite plus original resource permissions and returns only the requested proposal, change/removal counts and required scopes. It performs no Save and grants no approval. Lifecycle replies contain only bounded original readiness, resource references and saved digests/counts. Private settings, source, artifact bytes, model discovery, installation and execution remain unavailable. effects stays none and executionReadiness stays not-checked. Saving, building, testing, publication and runtime require separate approval.",
-    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional()})
-      .refine(value => [value.systemId, value.lifecycle, value.designChange].filter(item => item !== undefined).length === 1, "Choose exactly one systemId, lifecycle or designChange selector."), annotations,
+    description: "Read one saved system using systemId. On a configured plan-review connection, lifecycle reads an exact saved system/revision, build-preparation, build ID or release ID; designChange prepares exact semantic edits to an exact current saved revision with an idempotency key. buildRequest prepares an exact saved revision for the host-selected build profile. Specify exactly one of systemId, lifecycle, designChange or buildRequest. Build preparation requires current WorkspaceRead, AssetRead, AssetWrite, ArtifactRead, ArtifactWrite and conditional ModelRead, and returns a bounded draft, profile label, counts and required scopes. It starts no build and grants no approval. Design preparation requires current AssetWrite plus original resource permissions and returns only the requested proposal, change/removal counts and required scopes. It performs no Save and grants no approval. Lifecycle replies contain only bounded original readiness, resource references and saved digests/counts. Private settings, source, artifact bytes, model discovery, installation and execution remain unavailable. effects stays none and executionReadiness stays not-checked. Saving, building, testing, publication and runtime require separate approval.",
+    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional(), buildRequest: buildRequest.optional()})
+      .refine(value => [value.systemId, value.lifecycle, value.designChange, value.buildRequest].filter(item => item !== undefined).length === 1, "Choose exactly one systemId, lifecycle, designChange or buildRequest selector."), annotations,
   }, (input, context) => {
+    if (input.buildRequest !== undefined) {
+      if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
+      const parsed = headless.readHeadlessSystemBuildPreparationRequest({version, operation: "systems.prepare-build",
+        input: {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, ...input.buildRequest}}, input.hostIncarnationId as HeadlessHostIncarnationId);
+      return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+    }
     if (input.designChange !== undefined) {
       if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
       const parsed = headless.readHeadlessSystemDesignPreparationRequest({version, operation: "systems.prepare-design-change",

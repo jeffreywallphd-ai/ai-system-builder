@@ -1943,3 +1943,11 @@ Current authority governs outward publication; it does not silently cancel an
 accepted independent backend job. The original newly issued continuation can
 record a settled, proven non-start without granting retry. Existing unknown
 history cannot acquire a continuation. No public tool is enabled by this seam.
+
+Public no-effects build preparation extends the accepted read-system boundary.
+Both Roots use the original metadata-only owner and trusted captured profile.
+The existing MCP tool adds one exclusive `buildRequest` selector; no extra
+tool, permission store or executable capability is added. Existing original
+Workspace/Asset/Artifact and conditional Model authority must remain current
+through final publication. Exact passive codecs correlate each boundary.
+Original plan approval, build execution, status and Cancel remain separate.

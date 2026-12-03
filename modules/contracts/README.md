@@ -367,3 +367,9 @@ Public Root/transport activation remains a separate task.
 The public `systems.prepare-design-change` read uses the original closed semantic target and passive preview reply. It returns the exact requested proposal, finite change/removal counts and required scopes. Private stale/invalid-edit failures map to existing public read error codes. The reply grants no approval or Save capability.
 
 Scoped System design edits include `select-model` with an exact composer instance and saved Model record ID, and `connect-conversation` with an exact binding, composer and history instance ID. They carry no raw resource reference, metadata, transcript mode or ports. Generic configuration still rejects resource-reference fields. Preparation must observe and authorize the exact selected Model. These edits require the separately enabled observed-resource design owner; legacy direct authoring stays closed. Existing edit limits, contract version, generic port connections and all old shapes remain supported.
+
+`systems.prepare-build` is a closed, no-effects read for an exact saved System
+record/revision and idempotency key. Its passive draft binds original profile
+and preparation digests, resources, scopes and counts. Public readiness failures
+use `headless.source-not-ready`; private `headless.not-ready` is normalized at
+the bridge. The read cannot accept approval, a profile or a build command.

@@ -31,6 +31,7 @@ import {readHeadlessModelTaskRequest, type HeadlessModelTaskRequest,
 import {readHeadlessTrainingTaskReadRequest, type HeadlessTrainingTaskReadRequest, readHeadlessTrainingCompletionRequest, type HeadlessTrainingCompletionRequest} from "./headless-model-training-task";
 import {readHeadlessSystemLifecycleInputsRequest, type HeadlessSystemLifecycleInputsRequest} from "./headless-system-lifecycle-inputs";
 import {readHeadlessSystemDesignPreparationRequest, type HeadlessSystemDesignPreparationRequest} from "./headless-system-design-preparation";
+import {readHeadlessSystemBuildPreparationRequest, type HeadlessSystemBuildPreparationRequest} from "./headless-system-build-preparation";
 
 export const HEADLESS_DATA_READ_OPERATIONS = Object.freeze([
   "data.ingestion-status", "data.dataset-versions", "data.compare-dataset-versions", "data.preview-dataset-preparation", "data.dataset-task-status", "data.dataset-task-review",
@@ -46,6 +47,7 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   "systems.read",
   "systems.lifecycle-inputs",
   "systems.prepare-design-change",
+  "systems.prepare-build",
   "templates.list",
   "systems.snapshot",
   "systems.changes",
@@ -94,6 +96,7 @@ type ReadRequest<Operation extends HeadlessReadOperation, Input> = {
 };
 
 export type HeadlessReadRequest =
+  | HeadlessSystemBuildPreparationRequest
   | HeadlessSystemDesignPreparationRequest
   | HeadlessSystemLifecycleInputsRequest
   | HeadlessAssetDraftReadRequest
@@ -214,6 +217,7 @@ export function parseHeadlessReadRequest(
   const version = HEADLESS_CONTRACT_VERSION;
   if (operation === "systems.lifecycle-inputs") return readHeadlessSystemLifecycleInputsRequest(value, currentHost);
   if (operation === "systems.prepare-design-change") return readHeadlessSystemDesignPreparationRequest(value, currentHost);
+  if (operation === "systems.prepare-build") return readHeadlessSystemBuildPreparationRequest(value, currentHost);
   if (operation === HEADLESS_ASSET_TRUST_OPERATION) return readHeadlessAssetTrustRequest(value, currentHost);
   if (operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION) return readHeadlessAssetCompositionPreviewRequest(value, currentHost);
   if (isHeadlessAssetDraftInputOperation(operation)) return readHeadlessAssetDraftReadRequest(value, currentHost);

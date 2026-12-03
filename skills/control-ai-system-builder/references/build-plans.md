@@ -271,7 +271,7 @@ when that exact capability is advertised. Missing support stays unavailable.
 
 On a plan-review connection that advertises `systems.prepare-design-change`, pass
 `designChange` to `aisb_read_system`, with the current host and workspace. Choose
-exactly one selector: `systemId`, `lifecycle`, or `designChange`. Read the current
+exactly one selector: `systemId`, `lifecycle`, `designChange`, or `buildRequest`. Read the current
 record/revision first. The key and exact edits stay bound to that saved base.
 
 <!-- system-design-preparation-v1 -->
@@ -324,3 +324,29 @@ design step. These operations are unavailable through legacy direct-authoring
 tools. Do not replace the generic resource-reference guard, supply interaction
 metadata or invent a port. Saved history is the original persisted-only
 conversation behavior. Design approval does not start a model or a runtime.
+
+## Prepare a saved System build
+
+On a configured plan-review connection, check that the host advertises
+`systems.prepare-build`. Read the current saved System first. Send `buildRequest`
+to `aisb_read_system` with the outer host/workspace and these exact fields:
+
+```json
+{"systemId":"system.example","baseRecordRevision":1,"baseRevisionId":"revision.1","idempotencyKey":"aa3f9e7b-10c6-4699-95b3-ef04d6e19801"}
+```
+
+Choose exactly one selector: `systemId`, `lifecycle`, `designChange`, or
+`buildRequest`. The app selects the trusted profile. Do not send a profile,
+capabilities, an approval, or a command. Keep the returned draft, digests,
+resource references, required scopes, profile label and counts together.
+Current WorkspaceRead, AssetRead, AssetWrite, ArtifactRead and ArtifactWrite are
+required. A selected model also requires ModelRead through final publication.
+
+The reply has `effects: none`, `approval: required` and
+`executionReadiness: not-checked`. It starts no build, installation or model.
+`headless.stale` requires a fresh current read. `headless.source-not-ready`
+requires fixing the saved System's original readiness issues before preparation.
+Missing configuration remains unavailable. This read grants no approval or
+execution. Public approved build execution and Cancel remain separate work;
+do not submit the draft as an executable step until the host supports it.
+Install this guide and the generated catalog from the same repository revision.

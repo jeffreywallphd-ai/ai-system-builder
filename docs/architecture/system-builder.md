@@ -718,3 +718,13 @@ Definite non-start bookkeeping requires the newly issued owning continuation,
 the settled original request and confirmed absence of accepted/business rows.
 Unknown outcomes grant no retry. Public plan/status/Cancel activation and actual
 installed-host qualification remain separate from this private owner.
+
+Public `systems.prepare-build` reuses the original metadata-only preparation
+owner through optional captured Desktop/Managed read factories. Roots select
+the trusted profile and definition partition. The existing read-system MCP
+tool uses an exclusive `buildRequest` selector, without caller configuration.
+Exact current actor/client/host/workspace and original build/resource scopes
+remain required through final reply. ModelRead remains latched after observing
+a selected model. Detached closed codecs preserve correlation through HTTP/MCP.
+This read starts no effects or feature initialization. Approved execution,
+status, Cancel and installed-host qualification remain separate Task8 work.

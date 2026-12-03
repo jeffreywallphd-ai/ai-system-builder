@@ -683,3 +683,16 @@ test("portable advanced asset inspection keeps finite queries separate from exec
     ["derived-draft", "implementation", "package", "package-inspection", "packages", "studio-proposal", "studio-proposals"].sort());
   for (const query of queries) assert.equal(query.additionalProperties, false);
 });
+
+test("portable build preparation is a bounded passive selector without executable authority", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
+  for (const text of ["systems.prepare-build", "buildRequest", "baseRecordRevision", "baseRevisionId", "idempotencyKey",
+    "app selects the trusted profile", "ArtifactWrite", "ModelRead", "effects: none", "approval: required",
+    "executionReadiness: not-checked", "headless.source-not-ready", "Public approved build execution and Cancel remain separate"])
+    assert.ok(guide.includes(text), text);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  const tool = reference.tools.find((row: {name: string}) => row.name === "aisb_read_system"); assert.ok(tool);
+  const input = tool.inputSchema.properties.buildRequest; assert.equal(input.additionalProperties, false);
+  assert.deepEqual(Object.keys(input.properties).sort(), ["baseRecordRevision", "baseRevisionId", "idempotencyKey", "systemId"]);
+  assert.equal(reference.tools.length, 47); assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
+});

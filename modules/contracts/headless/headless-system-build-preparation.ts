@@ -101,7 +101,11 @@ export function readHeadlessSystemBuildPreparationReply(raw: unknown, request: H
   try {
     const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "code", "operation", "value"]);
     if (row.ok === false && Object.keys(row).length === 2) {
-      switch (row.code) {case "headless.forbidden": case "headless.stale": case "headless.not-ready": return {ok: false, code: row.code} as const; default: return unavailable;}
+      switch (row.code) {
+        case "headless.not-ready": case "headless.source-not-ready": return {ok: false, code: "headless.source-not-ready"} as const;
+        case "headless.forbidden": case "headless.stale": return {ok: false, code: row.code} as const;
+        default: return unavailable;
+      }
     }
     if (row.ok !== true || Object.keys(row).length !== 3 || row.operation !== request.operation) return unavailable;
     return {ok: true, operation: request.operation, value: readHeadlessPreparedSystemBuild(row.value, request)} as const;

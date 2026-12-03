@@ -2767,3 +2767,11 @@ whole legacy operation-store runtime tests retain their existing runner.
 Exact reversible original-composer changes and regular known support permit the
 bounded controller only. Broader/unknown/missing/nonregular/explicit generic
 changes retain normal checks. No model, provider or full-software suite runs.
+
+The `headless-system-build-public-*` profiles validate exact no-effects public
+build preparation, its original host/metadata owners and HTTP/MCP selectors.
+They run related legacy read/design and private preparation tests, strict
+source/MCP types and affected app builds. The bounded controller requires
+exact reversible shared-source changes and regular support; broader edits and
+explicit generic checks retain fallback. Local HTTP/MCP tests require loopback
+access. They do not build a runtime, run models or qualify installed hosts.

@@ -4913,3 +4913,13 @@ pinned to the exact replacement Source; any other change restores fallback.
 The focused public System design Save family covers original Core/SQLite both-host plan/approval/Save/replay and denial paths, authenticated HTTP, official MCP SDK, Desktop IPC/preload and Managed client codecs, strict types and affected app builds. It retains public preparation coverage and exact conservative Source guards. Missing/nonregular support, unrelated edits or explicit generic requests keep normal fallback checks. This feature evidence does not qualify complete-System journeys, runtime, final roadmap or model quality.
 
 The focused conversation-design family runs exact typed-edit contracts, real original Core/SQLite both-host approval/Save/replay and resource denials, permissive-preview and legacy-authoring guard regressions, shared popup/chat rendering, official SDK and relevant original semantic/authoring/owner cases. It adds strict source/MCP/client types and affected app builds. Exact Source guards and complete regular support are required before narrowing; unrelated, broader or explicitly generic changes retain normal coverage. It qualifies only the saved conversation design task. Model execution/accuracy, full-System journeys and final roadmap qualification remain separate.
+
+The focused `headless-system-build-public-*` cohort covers no-effects build
+preparation through original both-host reads, stored Core/SQLite Form metadata,
+authenticated HTTP and official MCP SDK. It includes legacy selectors, exact
+request/reply and authority denial/cancellation, related original preparation
+regressions, strict source/MCP types and affected app builds. Exact reversible
+shared-source guards and regular support are required for bounded controller
+routing. Unknown edits, missing/nonregular files and explicit generic checks
+retain conservative coverage. No model accuracy, downloads, training,
+installed-host or full-software qualification is claimed.

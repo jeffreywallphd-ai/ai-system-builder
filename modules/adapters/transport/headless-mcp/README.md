@@ -585,8 +585,18 @@ cancellation after HTTPS settlement also suppresses the result. The tool count,
 discovery page, request/result sizes and concurrency/time limits are unchanged.
 Install the portable guide and SDK-generated reference from this same revision.
 
-`aisb_read_system` accepts exactly one selector: legacy `systemId`, `lifecycle`, or `designChange`. The new selector requires a configured plan-review host advertising `systems.prepare-design-change`; it prepares a bounded exact semantic proposal and returns finite scopes/summary only. AssetWrite and original resource permissions are required. It starts no Save, model, provider or runtime and grants no approval. The original 47 distinct tools, ten discovery modes, maximum34 tools per mode and transport limits remain unchanged. Install the generated reference and portable guide from this same revision.
+`aisb_read_system` accepts exactly one selector: legacy `systemId`, `lifecycle`, `designChange`, or `buildRequest`. The new selector requires a configured plan-review host advertising `systems.prepare-design-change`; it prepares a bounded exact semantic proposal and returns finite scopes/summary only. AssetWrite and original resource permissions are required. It starts no Save, model, provider or runtime and grants no approval. The original 47 distinct tools, ten discovery modes, maximum34 tools per mode and transport limits remain unchanged. Install the generated reference and portable guide from this same revision.
 
 The existing plan-review tools accept a bounded `systems.apply-edits` step with exact saved revision, edits, digest, summary and required scopes. Use `aisb_request_build_plan_approval`, read the user decision, then `aisb_run_approved_build_step`. The model cannot grant approval. The host must separately configure the design capability; MCP parsing never enables it. Both original approval modes and channels retain the same permission/removal preview. Tool counts, discovery modes and transport limits stay unchanged.
 
 The shared semantic schema factory keeps the five original edit kinds on direct-authoring tools. Read-only design preparation and approved build-plan tools additionally expose `select-model` and `connect-conversation`. The application owners independently keep these typed edits default-off outside the observed-resource design composition. Use exact saved IDs and the scoped approval workflow; a caller cannot supply resource metadata, ports or a transcript mode for these edits. Generated discovery remains 47 distinct tools, ten modes and at most 34 tools in a mode, with unchanged transport bounds.
+
+The `buildRequest` selector prepares a saved revision through `systems.prepare-build`.
+The host chooses the profile; callers supply no configuration, capabilities or
+approval. Independent passive request/reply codecs preserve exact correlation
+through paired Desktop or authenticated Managed TLS. Current plan-review and
+Workspace/Asset/Artifact rights, plus conditional ModelRead, remain mandatory.
+It returns no private configuration or artifact bytes, starts no build and
+grants no approval. `effects: none` and `executionReadiness: not-checked` remain.
+Public approved build execution/Cancel and installed-host qualification are separate.
+The original tool counts and discovery/transport limits remain unchanged.

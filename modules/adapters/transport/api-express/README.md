@@ -172,3 +172,9 @@ to build, publish, deploy or run. No route or route-policy scope is added.
 The original authenticated Headless read route independently captures and correlates `systems.prepare-design-change` against its exact host/workspace/System/base/edits/key. Only configured plan-review handlers admit it. Active, private, mixed or foreign replies become finite unavailable failures. Original current identity, framing and limits remain authoritative; this read performs no Save.
 
 Managed System design submit and run-step reuse existing authenticated plan routes with an explicit `allowSystemDesignChanges` capability forwarded from the original Root. Original business policy and approval still govern effects. The original stable publication fence must remain current through reply dispatch. Existing routes and authentication are unchanged.
+
+The authenticated agent read route accepts `systems.prepare-build` only with
+the existing plan-review owner. It captures the exact passive target before
+the handler, independently validates the whole reply, then rechecks current
+authority. Mixed, foreign, private or active replies fail closed. Discovery
+omits preparation outside plan-review configuration. No build starts here.

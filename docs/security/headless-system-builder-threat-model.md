@@ -5784,3 +5784,19 @@ Public System design preparation requires configured plan-review purpose, curren
 Public System design approval/Save: treat prepared proposals and client capability flags as untrusted data. Only trusted Root configuration enables the distinct design effect. Validate exact base, semantic edits, digest, observed resource scopes, summary, actor/client/workspace and current approval revision before mutation. Reuse the original transaction, validator and causal receipt owner. Require ModelRead or ArtifactRead only where observed; never promote these to ModelWrite or the older Context writer scopes. Original popup/chat approval channels show child-removal counts and permissions. Current authority also fences completed replay and reply publication. Controlled Core/SQLite/HTTP/SDK/IPC evidence is distinct from actual host lifecycle and final roadmap qualification.
 
 Typed conversation design changes are admitted only by the observed-resource design composition. Capture its own strict-true flag once; ordinary semantic/authoring owners deny before dependency or Model access. Keep direct-authoring MCP schemas on their original five kinds. Typed Model selection accepts one bounded saved record ID and the exact original composer field; it never enables generic resource references. Require the exact Model ID in the preparation observer set, including when an injected preview reports success without doing its work. Conversation linking resolves exact original composer/history definitions, unique same-System endpoints and the original persisted-only metadata; caller metadata, ports and transcript modes are excluded. Original current resource authority, preview digest, approval, transaction, causal replay and publication fences remain unchanged. Synthetic metadata tests prove software behavior only, not physical Model readiness or inference.
+
+## Public build preparation disclosure boundary
+
+Security impact: security-relevant. A planning client could alter a target,
+substitute a profile, reuse withdrawn rights, or return private/active data.
+Node boundaries copy passive own data before awaits; portable closed codecs
+independently bind the original host/workspace/System/revisions/key and both
+digests. Missing owner configuration omits availability. Original current
+Workspace/Asset/Artifact scopes are required before reading and after reply;
+ModelRead remains latched after any model observation, including final reply
+validation. Host methods and receivers are captured before policy callbacks.
+HTTP/MCP reject mixed selectors, foreign/private replies and cancellation.
+Preparation does not initialize features, write metadata, read artifact bytes,
+install implementations or invoke models/builds. Focused Core/SQLite stored
+Form, both host policy, HTTP and official SDK tests cover these controls.
+These tests do not qualify installed hosts or public build execution/Cancel.

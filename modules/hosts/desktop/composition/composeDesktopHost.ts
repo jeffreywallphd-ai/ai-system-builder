@@ -2374,6 +2374,11 @@ export function composeDesktopHost(
               return composeHeadlessSystemDesignPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaceAccess: assetWorkspaceAccess, authorizeResource});
             } : undefined,
+            getSystemBuildPreparation: organizationDocuments ? async (authorizeResource, authorizeBuild) => {
+              const {composeHeadlessSystemBuildPreparation} = await import("../../shared/composition/headlessSystemBuildPreparation");
+              return composeHeadlessSystemBuildPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
+                workspaceAccess: assetWorkspaceAccess, resourceAccess: {authorize: authorizeResource}, buildAccess: {authorize: authorizeBuild}, profile: headlessLifecycleProfile});
+            } : undefined,
             getSystemLifecycleInputs: organizationDocuments ? async authorizeResource => {
               const {composeHeadlessSystemLifecycleInputs} = await import("../../shared/composition/headlessSystemLifecycleInputs");
               return composeHeadlessSystemLifecycleInputs({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,

@@ -128,7 +128,8 @@ Only the metadata-only observed-resource System design composition enables `allo
 guided readiness. It uses the captured host profile and injected existing build
 and resource authorization. Definition placement remains explicit. It never
 calls normal feature initialization, trusted catalog installation or discovery.
-This private draft owner advertises no new public Root, tool or executable step.
+The optional public read bridge uses this same owner. It advertises only
+no-effects preparation; no executable step or approval is enabled.
 
 Private original Guided execution composes the original build family with only
 its queued-write repository seam replaced. The default composition retains its
@@ -144,3 +145,9 @@ can finish after caller withdrawal and never grants another start. Old unknown
 issues remain unconfirmed. Original Cancel and immutable hash/readback behavior
 stay authoritative. This private composition does not enable public plan/tools;
 those and actual installed-host journeys remain separate.
+
+`composeHeadlessSystemBuildRead` captures the original factory and methods,
+checks current identity/workspace/registration, and retains original base build
+scopes plus monotonic ModelRead around resources and the final detached reply.
+Both Roots connect only the metadata owner; preparation never initializes the
+ordinary Asset feature or reads artifact bytes.

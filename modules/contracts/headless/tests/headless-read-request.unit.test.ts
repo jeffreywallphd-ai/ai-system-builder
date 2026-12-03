@@ -24,6 +24,7 @@ test("accepts only the declared finite read inputs and returns a detached reques
     "workspaces.list": { hostIncarnationId: host },
     "systems.list": scope,
     "systems.read": target,
+    "systems.prepare-build": {...target, baseRecordRevision: 1, baseRevisionId: "revision.1", idempotencyKey: host},
     "systems.lifecycle-inputs": {...scope, selection: {kind: "system", systemId: "system-1", revisionId: "revision.1"}},
     "systems.prepare-design-change": {...target, baseRecordRevision: 1, baseRevisionId: "revision.1", idempotencyKey: "ead89561-66c4-4f8a-91f6-c5763c39e8b5",
       edits: [{kind: "remove", instanceId: "node.example"}]},
