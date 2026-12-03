@@ -507,11 +507,11 @@ async function readReview(store: StructuredDocumentStore, target: HeadlessPlanRe
 }
 
 /** Finite permission facts only; the caller must authorize this exact owner/target first. */
-export async function readStructuredHeadlessPlanModelPermission(partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false) {
+export async function readStructuredHeadlessPlanModelPermission(partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false, allowSystemTests = false) {
   if (!validTarget(target) || partition.organizationId !== target.scope.organizationId) return;
   const review = await readReview(partition, target, planKey(target));
   // Existing app owners have no System-test execution permission owner.
-  if (review?.requests.some(request => request.operation === "systems.test-build")) return;
+  if (review?.requests.some(request => request.operation === "systems.test-build") && allowSystemTests !== true) return;
   if (review?.requests.some(request => request.operation === "systems.request-build") && allowSystemBuilds !== true) return;
   if (review?.requests.some(request => request.operation === "systems.apply-edits") && allowSystemDesignChanges !== true) return;
   if (review?.requests.some(request => request.operation === "assets.change-draft") && allowAssetDraftChanges !== true) return;
@@ -521,7 +521,8 @@ export async function readStructuredHeadlessPlanModelPermission(partition: Struc
   if (review?.requests.some(request => request.operation === "models.train" || request.operation === "models.save-training")) return;
   return review ? {requiresModelRead: review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query" ||
       (request.operation === "systems.apply-edits" || request.operation === "systems.request-build") && request.input.requiredScopes.includes("model:read")),
-    requiresArtifactWrite: review.requests.some(request => request.operation === "context.save-result" || request.operation === "systems.request-build"),
+    requiresArtifactWrite: review.requests.some(request => request.operation === "context.save-result" || request.operation === "systems.request-build" || request.operation === "systems.test-build"),
+    ...(review.requests.some(request => request.operation === "systems.test-build") ? {requiresSystemTest: true as const, requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "systems.request-build") ? {requiresSystemBuild: true as const} : {}),
     // Preserve the old context permission projection. A design's Model metadata
     // read must not silently acquire the context reader's ArtifactRead requirement.

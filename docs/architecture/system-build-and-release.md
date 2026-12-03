@@ -388,3 +388,7 @@ boundary and a synchronous send; changed progress or permissions require a fresh
 read. The internal task reader uses that actual view without nesting transactions.
 Caller/grant withdrawal blocks disclosure while independent accepted work drains.
 Root/transport/tool activation and installed-host qualification remain separate.
+
+## Original System-test API integration
+
+Concrete Desktop and Managed Roots connect the fixed profile to original business authorization, approval ledgers, exact saved-build ports and the retained execution/publication bridge. Existing plan-step endpoints carry scoped task reads and Stop; they do not convert reference results into release authority. Metadata preparation calls no execution factory. Old generic wrappers strip test hooks; test-aware wrappers only use original terminal metadata for ordering and never dispatch selected tests or builds. Test status can be read and stopped under current task policy after approval revocation. Recheck original channel fences after awaited facts and synchronously publish inside the actual owner/stable-read view. Fresh credential reads occur outside that view. Drain original admissions and accepted jobs before closing storage. Current evidence covers original Roots, Core/SQLite, HTTP and Desktop approval codecs; browser client decoding, MCP, installed hosts, PostgreSQL and Task9 qualification remain separate.

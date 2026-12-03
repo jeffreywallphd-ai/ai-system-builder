@@ -507,3 +507,7 @@ than dispatching it again. Focused Root/SQLite/Windows DPAPI/authenticated HTTP/
 TLS/official SDK and original-port tests are synthetic software evidence, not
 physical worker, PostgreSQL/RLS, POSIX deployment, resource/cleanup, paired UI or
 model-quality qualification.
+
+## Approved fixed System tests
+
+The Managed Root explicitly enables the fixed test profile with original build ports and stable-read publication. Original organization context, registered client, active workspace and current roles govern approval, start, task reads and Stop. Task read and Stop publication recheck exact facts and action policy inside the supplied owner view; a valid DTO alone grants no disclosure. Accepted work keeps independent custody through request loss. Original shutdown drains tests before database closure. Core/SQLite and HTTP feature tests do not qualify deployed PostgreSQL or installed-host behavior.

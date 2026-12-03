@@ -57,3 +57,7 @@ logs. The app starts the connector only after explicit desktop confirmation;
 see ADR-0047 and the Headless System Builder threat model.
 
 System design plans require the original configured `planReview.allowSystemDesignChanges` capability. The paired credential does not approve its own plan. Existing submit/status/run-step endpoints retain current client/grant, expiry, exact approval revision, ordered effects and original reply validation. Default-off or changed capabilities deny new design effects.
+
+## Scoped System-test task controls
+
+With the original explicit allowSystemTests capability, the existing plan-review and plan-step endpoints accept fixed test plans and exact started/replayed references. POST /aisb-headless/v1/plan-step also accepts systems.test-task (task or plan-step selector) and systems.cancel-test (exact task, plan, approval revision and step). Both retain ordinary response deadlines, original TLS credential/workspace checks and closed passive codecs. Publish successful task replies only through the captured original publication callback. Stop acknowledges requested cancellation; cleanup remains pending until the owner confirms it. These operations enable no models, executable facets, release or deployment.

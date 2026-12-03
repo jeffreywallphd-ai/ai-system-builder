@@ -188,6 +188,26 @@ test("recorded intent without a live owned job stays unconfirmed and cannot be a
   } finally {service.closeAdmission(); await service.waitForIdle(); await f.cleanup();}
 });
 
+test("operation selection adds the Root fence before any test factory or intent and applies to replay", async t => {
+  const f = await systemTestExecutionFixture(t); let selected = false, operationCurrent = false, factories = 0;
+  const service = composeHeadlessSystemTestExecution({...options(f), async getBuild() {factories++; return f.build;}});
+  const current = () => f.current() && (!selected || operationCurrent);
+  try {
+    const query = await f.approve();
+    assert.equal((await service.runApproved(query, current, () => {selected = true;})).kind, "denied");
+    assert.equal(selected, true); assert.equal(factories, 0); assert.equal((await f.documents.listDocuments("headless/system/test-tasks")).length, 0);
+    selected = false; operationCurrent = true;
+    const started = await service.runApproved(query, current, () => {selected = true;}); assert.equal(started.kind, "started");
+    await service.waitForIdle(); assert.equal(factories, 1);
+    selected = false; assert.equal((await service.runApproved(query, current, () => {selected = true;})).kind, "replayed"); assert.equal(selected, true);
+    const ordinary = {...f.proposal, steps: [{operation: "systems.rename", systemId: f.record.systemId, baseRecordRevision: f.record.revision, baseRevisionId: f.saved.revisionId,
+      name: "Synthetic sibling", idempotencyKey: randomUUID()}]};
+    const other = await f.approve("whole-plan", 1, ordinary as unknown as typeof f.proposal); selected = false;
+    assert.equal((await service.runApproved(other, current, () => {selected = true;})).kind, "other"); assert.equal(selected, false);
+    assert.equal(factories, 1);
+  } finally {service.closeAdmission(); await service.waitForIdle(); await f.cleanup();}
+});
+
 test("committed intent with a held then lost acknowledgement never projects admission as execution custody", async t => {
   const f = await systemTestExecutionFixture(t), query = await f.approve(); let release!: () => void, reached!: () => void;
   const held = new Promise<void>(resolve => {release = resolve;}), atCommit = new Promise<void>(resolve => {reached = resolve;});

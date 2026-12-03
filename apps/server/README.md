@@ -319,3 +319,7 @@ capability flag and keeps accepted-task reads on the authenticated plan path.
 Both browser approval channels list exact saved sources and limits. This grants
 no runtime installation, model download, provider call, publication or window
 control. The result requires review and a separate save request.
+
+## Headless fixed System tests
+
+The server entry point forwards the original plan-review test capability and task/Stop handlers only for its plan-review registration. Existing scoped plan endpoints reuse the original approval ledger, role checks and stable publication boundary. No new public path, model permission or release authority is granted. A terminal test record permits ordering only. The browser client decoder, MCP tools and installed-host/PostgreSQL journeys require separate qualification.

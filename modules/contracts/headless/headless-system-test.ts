@@ -75,6 +75,32 @@ export interface HeadlessSystemTestTaskRequest {
   readonly version: typeof HEADLESS_CONTRACT_VERSION; readonly operation: "systems.test-task";
   readonly input: {readonly hostIncarnationId: HeadlessHostIncarnationId; readonly workspaceId: WorkspaceId; readonly selection: HeadlessSystemTestSelection};
 }
+const taskFaults = ["headless.invalid-request", "headless.host-changed", "headless.forbidden", "headless.unavailable",
+  "headless.operation-unconfirmed", "headless.unsupported-operation"] as const;
+export type HeadlessSystemTestTaskResult = {readonly ok: true; readonly value: HeadlessSystemTestTaskValue} |
+  {readonly ok: false; readonly code: typeof taskFaults[number]};
+
+/** Closed response data only; neither a shape nor task ID grants access. */
+export function readHeadlessSystemTestTaskResult(raw: unknown, incoming: HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest): HeadlessSystemTestTaskResult {
+  const unavailable = {ok: false, code: "headless.unavailable"} as const;
+  try {
+    const original = copyBoundedPassiveData(incoming) as typeof incoming;
+    const parsed = original.operation === "systems.cancel-test" ? readHeadlessSystemTestCancellationRequest(original, original.input.hostIncarnationId) :
+      readHeadlessSystemTestTaskRequest(original, original.input.hostIncarnationId);
+    if (!parsed.ok) return unavailable;
+    const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "value", "code"]);
+    if (row.ok === false) return Object.keys(row).length === 2 && typeof row.code === "string" && taskFaults.some(code => code === row.code)
+      ? {ok: false, code: row.code as typeof taskFaults[number]} : unavailable;
+    if (row.ok !== true || Object.keys(row).length !== 2 || !("value" in row)) return unavailable;
+    const request = parsed.request.operation === "systems.test-task" ? parsed.request : {version: parsed.request.version,
+      operation: "systems.test-task" as const, input: {hostIncarnationId: parsed.request.input.hostIncarnationId, workspaceId: parsed.request.input.workspaceId,
+        selection: {kind: "task" as const, taskId: parsed.request.input.taskId}}};
+    const value = readHeadlessSystemTestTaskValue(row.value, request); if (!value) return unavailable;
+    if (parsed.request.operation === "systems.cancel-test" && (value.fingerprint !== parsed.request.input.fingerprint ||
+        value.approvalRevision !== parsed.request.input.approvalRevision || value.step !== parsed.request.input.step)) return unavailable;
+    return Object.freeze({ok: true, value});
+  } catch {return unavailable;}
+}
 export function readHeadlessSystemTestTaskRequest(raw: unknown, host: HeadlessHostIncarnationId) {
   try {
     const outer = record(copyBoundedPassiveData(raw), ["version", "operation", "input"]);

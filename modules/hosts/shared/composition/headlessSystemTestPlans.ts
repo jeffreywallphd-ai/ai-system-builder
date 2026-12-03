@@ -1,4 +1,8 @@
 import {createHash} from "node:crypto";
+import {types} from "node:util";
+import type {ResolveSystemTestBuild} from "./headlessSystemTestExecution";
+import {hasStructuredSystemTestOutcome} from "../../../adapters/persistence/system-builder/createStructuredHeadlessSystemTestTaskStore";
+import type {OwnedSystemTestPlanSteps} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {createStructuredSystemBuildRepository} from "../../../adapters/persistence/system-build/createStructuredSystemBuildRepository";
 import type {SystemTestReviewOptions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
@@ -12,6 +16,26 @@ import {isHeadlessReadCurrent} from "./headlessReadCurrent";
 
 export type HeadlessSystemTestPlanPolicy = (owner: StructuredDocumentStore, request: HeadlessSystemTestPlanRequest,
   scope: HeadlessOperationScope, scopes: typeof HEADLESS_SYSTEM_TEST_PROFILE.requiredScopes) => Promise<boolean>;
+
+/** Trusted Root configuration only. Capturing a factory never calls it or
+ * establishes runtime readiness. Active/inherited flags do not enable tests. */
+export function captureHeadlessSystemTestConfiguration(options: unknown) {
+  try {
+    if (!options || typeof options !== "object" || types.isProxy(options)) return;
+    const flag = Object.getOwnPropertyDescriptor(options, "allowSystemTests");
+    if (!flag || !("value" in flag) || flag.value !== true) return;
+    const getBuild = capture<ResolveSystemTestBuild>(options, "getSystemTestBuild");
+    return getBuild ? Object.freeze({getBuild}) : undefined;
+  } catch {return undefined;}
+}
+
+/** Fixed original terminal metadata for ordering, never test quality or a
+ * release permission. Use only after original approval/current-policy selection. */
+export const ORIGINAL_SYSTEM_TEST_PLAN_STEPS: OwnedSystemTestPlanSteps = Object.freeze<OwnedSystemTestPlanSteps>({
+  async readOutcome(owner, target, request, step, approvalRevision, check) {
+    return isHeadlessReadCurrent(check) && await hasStructuredSystemTestOutcome(owner, {target, request, step, approvalRevision}) && isHeadlessReadCurrent(check);
+  },
+});
 
 /** Original build metadata only, in the approval ledger's actual transaction.
  * This does not read artifact bytes, resolve implementations, initialize a

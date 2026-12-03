@@ -10,6 +10,7 @@ import type {HeadlessSystemBuildAttemptEffect} from "../../../adapters/persisten
 import {captureHeadlessSystemBuildExecutionOptions, composeHeadlessSystemBuildExecution,
   type HeadlessSystemBuildExecutionResult} from "./headlessSystemBuildExecution";
 import type {ComposeSystemBuildOptions} from "./composeSystemBuild";
+import type {OwnedSystemTestPlanSteps} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 
 export type ResolveApprovedSystemBuildOptions = (effect: HeadlessSystemBuildAttemptEffect,
   isCurrent: () => boolean) => Promise<ComposeSystemBuildOptions | undefined>;
@@ -25,16 +26,19 @@ export function composeApprovedSystemBuildExecution(options: {
   readonly prepare: ApprovedSystemBuildPreparation;
   readonly getBuild: ResolveApprovedSystemBuildOptions;
   readonly now?: () => number;
+  readonly systemTests?: OwnedSystemTestPlanSteps;
 }) {
   if (types.isProxy(options)) throw Error("Approved System build execution is unavailable.");
-  const row = readStrictPassiveRecord(options, ["documents", "rootDirectory", "authorize", "prepare", "getBuild", "now"]);
+  const row = readStrictPassiveRecord(options, ["documents", "rootDirectory", "authorize", "prepare", "getBuild", "now", "systemTests"]);
   const getBuild = capture<ResolveApprovedSystemBuildOptions>(options, "getBuild"), clock = capture<() => number>(options, "now"),
-    authorize = capture<ApprovedSystemBuildPolicy>(options, "authorize"), prepare = capture<ApprovedSystemBuildPreparation>(options, "prepare");
-  if (!getBuild || !authorize || !prepare || row.now !== undefined && !clock) throw Error("Approved original System build ports are unavailable.");
+    authorize = capture<ApprovedSystemBuildPolicy>(options, "authorize"), prepare = capture<ApprovedSystemBuildPreparation>(options, "prepare"),
+    readOutcome = capture<OwnedSystemTestPlanSteps["readOutcome"]>(row.systemTests, "readOutcome");
+  if (!getBuild || !authorize || !prepare || row.now !== undefined && !clock || row.systemTests !== undefined && !readOutcome) throw Error("Approved original System build ports are unavailable.");
+  const systemTests = readOutcome ? Object.freeze({readOutcome}) : undefined;
   const resolveBuild = getBuild;
   const now = clock ?? Date.now, documents = row.documents as StructuredDocumentStore;
   const owner = createStructuredApprovedSystemBuildStep({documents, rootDirectory: row.rootDirectory as string,
-    authorize, prepare, now});
+    authorize, prepare, now, systemTests});
   const requests = new Set<Promise<DispatchResult>>(), jobs = new Set<ReturnType<typeof composeHeadlessSystemBuildExecution>>();
   let closed = false;
   async function dispatch(raw: unknown, check: () => boolean): Promise<DispatchResult> {

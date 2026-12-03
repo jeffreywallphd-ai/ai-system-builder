@@ -1,4 +1,6 @@
 import {readHeadlessSystemBuildCancellationRequest, readHeadlessSystemBuildCancellationResult, type HeadlessSystemBuildCancellationRequest, type HeadlessSystemBuildCancellationResult} from "../../../../contracts/headless";
+import {readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestTaskResult,
+  type HeadlessSystemTestTaskRequest, type HeadlessSystemTestCancellationRequest, type HeadlessSystemTestTaskResult} from "../../../../contracts/headless";
 import {HEADLESS_ASSET_TRUST_OPERATION, readHeadlessAssetTrustValue} from "../../../../contracts/headless";
 import {readHeadlessSystemBuildPreparationRequest, readHeadlessSystemBuildPreparationReply, readHeadlessSystemDesignPreparationRequest, readHeadlessSystemDesignPreparationReply, readHeadlessSystemLifecycleInputsRequest, readHeadlessSystemLifecycleInputsReply} from "../../../../contracts/headless";
 import {isHeadlessAssetDraftInputOperation, readHeadlessAssetDraftInputs, readHeadlessPreparedAssetDraftChange, readHeadlessPreparedAssetDraftTransition} from "../../../../contracts/headless";
@@ -44,7 +46,7 @@ import { copyBoundedPassiveData, hasKnownPassiveCredential, readStrictPassiveRec
 import {isHeadlessAssetReadOperation, isHeadlessAssetPlanInputOperation, HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION,
   readHeadlessAssetInventory, readHeadlessAssetRecord, readHeadlessAssetCompositionPreview,
   readHeadlessAssetPlanInputs, readHeadlessPreparedAssetPlanChange} from "../../../../contracts/headless";
-import {copyHeadlessAssetPlanningData, freezeHeadlessAssetPlanningData} from "../../../../application/use-cases/asset/headless-asset-planning-data";
+import {copyHeadlessAssetPlanningData, freezeHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod} from "../../../../application/use-cases/asset/headless-asset-planning-data";
 import {isHeadlessWorkflowReadOperation, readHeadlessWorkflowReadResult} from "../../../../contracts/headless";
 import {parseHeadlessApprovedTurnRequest, readHeadlessApprovedTurnResult,
   type HeadlessApprovedTurnInput, type HeadlessApprovedTurnResult} from "../../../../contracts/headless";
@@ -151,6 +153,7 @@ export type ManagedAgentRouteHandlers<Agent> = {
     readonly allowAssetDraftTransitions?: boolean;
     readonly allowSystemDesignChanges?: boolean;
     readonly allowSystemBuilds?: boolean;
+    readonly allowSystemTests?: boolean;
   readonly allowModelTraining?: boolean;
   readonly allowModelTrainingSave?: boolean;
   readonly trainingTaskControl?: (input: HeadlessTrainingCancellationRequest, agent: Agent,
@@ -160,6 +163,12 @@ export type ManagedAgentRouteHandlers<Agent> = {
   readonly cancelSystemBuild?: (input: HeadlessSystemBuildCancellationRequest, agent: Agent, current: () => boolean) => Promise<{
     readonly result: HeadlessSystemBuildCancellationResult;
     readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+  }>;
+  readonly readSystemTestTask?: (input: HeadlessSystemTestTaskRequest, agent: Agent, current: () => boolean) => Promise<{
+    readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+  }>;
+  readonly cancelSystemTest?: (input: HeadlessSystemTestCancellationRequest, agent: Agent, current: () => boolean) => Promise<{
+    readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
   }>;
   readonly planStep?: (input: HeadlessPlanStepRequest, agent: Agent, current: () => boolean) => Promise<{
     readonly result: HeadlessPlanStepResult;
@@ -199,7 +208,7 @@ export function registerManagedHeadlessAgentRoutes<Agent extends object>(
       if (!open || !handlers) return failure(response, 404, "headless.unavailable");
       if (kind === "window" && !handlers.window) return failure(response, 404, "headless.unavailable");
       if (kind === "plan-review" && !handlers.planReview) return failure(response, 404, "headless.unavailable");
-      if (kind === "plan-step" && !handlers.planStep && !handlers.cancelSystemBuild) return failure(response, 404, "headless.unavailable");
+      if (kind === "plan-step" && !handlers.planStep && !handlers.cancelSystemBuild && !handlers.readSystemTestTask && !handlers.cancelSystemTest) return failure(response, 404, "headless.unavailable");
       if (kind === "local-file-preview" && !handlers.localFilePreview) return failure(response, 404, "headless.unavailable");
       if (kind === "provider-file-preview" && !handlers.providerFilePreview) return failure(response, 404, "headless.unavailable");
       if (kind === "model-task-control" && !handlers.modelTaskControl && !handlers.trainingTaskControl) return failure(response, 400, "headless.unsupported-operation");
@@ -292,7 +301,7 @@ async function respond<Agent>(
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true,
+          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true, allowSystemTests: handlers.allowSystemTests === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
     if (!handlers.planReview) return failure(response, 404, "headless.unavailable");
@@ -325,6 +334,27 @@ async function respond<Agent>(
     return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
   }
 
+  if (kind === "plan-step" && ((value as {operation?: unknown})?.operation === "systems.test-task" || (value as {operation?: unknown})?.operation === "systems.cancel-test")) {
+    const reading = (value as {operation: unknown}).operation === "systems.test-task";
+    if (handlers.allowSystemTests !== true || !(reading ? handlers.readSystemTestTask : handlers.cancelSystemTest))
+      return failure(response, 400, "headless.unsupported-operation");
+    const parsed = reading ? readHeadlessSystemTestTaskRequest(value, handlers.hostIncarnationId) : readHeadlessSystemTestCancellationRequest(value, handlers.hostIncarnationId);
+    if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
+    const outcome = parsed.request.operation === "systems.test-task" ? await handlers.readSystemTestTask!(parsed.request, agent, current) :
+      await handlers.cancelSystemTest!(parsed.request, agent, current);
+    if (types.isProxy(outcome)) return failure(response, 503, "headless.unavailable");
+    const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent"]),
+      result = readHeadlessSystemTestTaskResult(row.result, parsed.request),
+      publish = captureHeadlessAssetPlanningMethod<(send: () => boolean) => Promise<boolean>>(outcome, "publishIfCurrent");
+    if (!current()) return failure(response, 403, "headless.forbidden");
+    if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
+    const sent = await publish?.(() => {
+      if (!current() || response.headersSent || response.destroyed) return false;
+      send(response, result); return response.statusCode === 200 && response.headersSent;
+    });
+    if (!sent) return failure(response, 403, "headless.forbidden");
+    return;
+  }
   if (kind === "plan-step" && (value as {operation?: unknown})?.operation === "systems.cancel-build") {
     if (handlers.allowSystemBuilds !== true || !handlers.cancelSystemBuild) return failure(response, 400, "headless.unsupported-operation");
     const parsed = readHeadlessSystemBuildCancellationRequest(value, handlers.hostIncarnationId);
@@ -359,7 +389,7 @@ async function respond<Agent>(
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true,
+          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true, allowSystemTests: handlers.allowSystemTests === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
     const sent = await outcome.publishIfCurrent?.(() => {

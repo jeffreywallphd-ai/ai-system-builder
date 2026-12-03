@@ -244,3 +244,7 @@ Stop acknowledgement proves no cleanup. Captured callbacks retain their original
 receivers. Actual Root/transport/tool activation and host qualification are separate.
 Recheck the channel grant after awaited publication reads, before sending. A
 storage-backed grant callback must use the supplied original view at that boundary.
+
+## Original System-test API owners
+
+Concrete Desktop and Managed Roots opt into the fixed trusted-reference-data profile with original saved-build and immutable artifact ports. Keep one accepted execution owner across start, replay, progress and Stop requests. Capture trusted configuration and callback receivers before waits. Channel checks inside publication use the supplied original storage view; fresh credential lookups stay outside it. Current role, workspace and original client remain required. App wiring and Core/SQLite HTTP tests do not qualify installed hosts, PostgreSQL locking, MCP tools or Task9.

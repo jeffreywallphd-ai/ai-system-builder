@@ -5997,3 +5997,7 @@ component does not activate public Roots/transports or qualify installed hosts.
 Recheck and latch the channel grant after awaited publication reads and before
 send. Pass the original view to storage-backed grant checks; never substitute an
 ambient lookup or downgrade Stop authorization to read access.
+
+## Original System-test API authority
+
+Threats include approval bypass, stale or foreign task access, permission withdrawal during disclosure, misleading Stop/cleanup replies, intent adoption and accidental dispatch through older generic wrappers. Controls use passive captured configuration, exact original ledger selection, current full test action scopes, original client/organization/workspace/host, retained channel generations and supplied-owner role checks. Capture the publication callback before later waits; decode only closed correlated task DTOs and require original serialized/stable publication proof for success. Stop retains write policy and original task lineage independently of renewed approval. Accepted backend custody outlives caller loss; shutdown drains it before storage closes. Older wrappers remove test hooks, and terminal predecessor facts prove ordering only. Focused original Core/SQLite Root, TLS/HTTP and Desktop approval tests cover these boundaries. Browser client decoding, MCP, real installed hosts/PostgreSQL and parent qualification remain pending. No model, arbitrary executable facet or provider call is enabled.

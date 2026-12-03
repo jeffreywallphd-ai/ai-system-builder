@@ -692,6 +692,7 @@ export interface ServerHostComposition {
       readonly allowAssetDraftTransitions?: boolean;
       readonly allowSystemDesignChanges?: boolean;
       readonly allowSystemBuilds?: boolean;
+      readonly allowSystemTests?: boolean;
     };
   } | undefined;
   closeRuntimeDatabases: () => Promise<void>;
@@ -1836,8 +1837,12 @@ export function composeServerHost(
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
             allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
             allowSystemDesignChanges: true, systemDesignDefinitionScope: "platform",
-            allowSystemBuilds: true, systemBuildDefinitionScope: "platform", systemBuildProfile: headlessLifecycleProfile,
+            allowSystemBuilds: true, allowSystemTests: true, systemBuildDefinitionScope: "platform", systemBuildProfile: headlessLifecycleProfile,
             async getSystemBuild(effect, current) {
+              return !hostRetired && current() === true && effect.target.scope.organizationId === headlessSystemBuildOptions?.documents.organizationId
+                ? headlessSystemBuildOptions : undefined;
+            },
+            async getSystemTestBuild(effect, current) {
               return !hostRetired && current() === true && effect.target.scope.organizationId === headlessSystemBuildOptions?.documents.organizationId
                 ? headlessSystemBuildOptions : undefined;
             },
@@ -2024,7 +2029,12 @@ export function composeServerHost(
             allowAssetPlanChanges: originalPlanReview?.allowAssetPlanChanges === true,
             allowAssetDraftChanges: originalPlanReview?.allowAssetDraftChanges === true, allowAssetDraftTransitions: originalPlanReview?.allowAssetDraftTransitions === true,
             allowSystemDesignChanges: originalPlanReview?.allowSystemDesignChanges === true, systemDesignDefinitionScope: "platform",
-            allowSystemBuilds: originalPlanReview?.allowSystemBuilds === true, systemBuildDefinitionScope: "platform", systemBuildProfile: headlessLifecycleProfile,
+            allowSystemBuilds: originalPlanReview?.allowSystemBuilds === true, allowSystemTests: originalPlanReview?.allowSystemTests === true,
+            async getSystemTestBuild(effect, current) {
+              return !hostRetired && current() === true && effect.target.scope.organizationId === headlessSystemBuildOptions?.documents.organizationId
+                ? headlessSystemBuildOptions : undefined;
+            },
+            systemBuildDefinitionScope: "platform", systemBuildProfile: headlessLifecycleProfile,
             allowModelDownloadReview: options.managedHeadlessAgent.modelSourceRead === true,
             allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
             ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,

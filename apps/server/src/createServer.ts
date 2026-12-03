@@ -521,7 +521,7 @@ export async function createServer(
           allowModelTrainingSave: planReview.allowModelTrainingSave,
           allowAssetPlanChanges: planReview.allowAssetPlanChanges,
           allowAssetDraftChanges: planReview.allowAssetDraftChanges, allowAssetDraftTransitions: planReview.allowAssetDraftTransitions,
-          allowSystemDesignChanges: planReview.allowSystemDesignChanges, allowSystemBuilds: planReview.allowSystemBuilds,
+          allowSystemDesignChanges: planReview.allowSystemDesignChanges, allowSystemBuilds: planReview.allowSystemBuilds, allowSystemTests: planReview.allowSystemTests,
           ...(planReview.allowModelTraining && planReview.cancelTrainingTask ? {trainingTaskControl: async (input, agent, current) =>
             agent.purpose === "plan-review" ? planReview.cancelTrainingTask!(input, agent, current) : denied} : {}),
           ...(planReview.cancelModelDownload ? {modelTaskControl: async (input, agent, current) =>
@@ -530,6 +530,10 @@ export async function createServer(
             agent.purpose === "plan-review" ? planReview(input, agent, current) : denied } : {}),
         ...(planReview?.allowSystemBuilds && planReview.cancelSystemBuild ? {cancelSystemBuild: async (input, agent, current) =>
           agent.purpose === "plan-review" ? planReview.cancelSystemBuild!(input, agent, current) : {result: denied}} : {}),
+        ...(planReview?.allowSystemTests && planReview.readSystemTestTask ? {readSystemTestTask: async (input, agent, current) =>
+          agent.purpose === "plan-review" ? planReview.readSystemTestTask!(input, agent, current) : {result: denied}} : {}),
+        ...(planReview?.allowSystemTests && planReview.cancelSystemTest ? {cancelSystemTest: async (input, agent, current) =>
+          agent.purpose === "plan-review" ? planReview.cancelSystemTest!(input, agent, current) : {result: denied}} : {}),
         ...(runPlanStep ? { planStep: async (input, agent, current) =>
           agent.purpose === "plan-review" ? runPlanStep(input, agent, current) : { result: denied } } : {}),
         ...(previewSelectedFile ? { localFilePreview: async (input, agent, current) =>

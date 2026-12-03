@@ -2585,8 +2585,12 @@ export function composeDesktopHost(
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftDefinitionScope: "organization",
                 allowSystemDesignChanges: true, systemDesignDefinitionScope: "organization",
-                allowSystemBuilds: Boolean(systemBuildOptions), systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
+                allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions), systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
                 async getSystemBuild(effect, current) {
+                  return !headlessReadAdmissionClosed && current() === true &&
+                    effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;
+                },
+                async getSystemTestBuild(effect, current) {
                   return !headlessReadAdmissionClosed && current() === true &&
                     effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;
                 },
@@ -2632,7 +2636,7 @@ export function composeDesktopHost(
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
               allowModelTraining: true, allowModelTrainingSave: true,
               allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true,
-              allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions),
+              allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions),
               allowLocalFileSave: true as const, allowProviderFileSave: true as const,
               allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
               allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
@@ -2642,6 +2646,15 @@ export function composeDesktopHost(
               },
               async runStep(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["runStep"]>>) {
                 return (await getReview()).runStep!(...args);
+              },
+              async cancelSystemBuild(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["cancelSystemBuild"]>>) {
+                return (await getReview()).cancelSystemBuild?.(...args) ?? {result: {ok: false as const, code: "headless.unavailable" as const}};
+              },
+              async readSystemTestTask(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["readSystemTestTask"]>>) {
+                return (await getReview()).readSystemTestTask?.(...args) ?? {result: {ok: false as const, code: "headless.unavailable" as const}};
+              },
+              async cancelSystemTest(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["cancelSystemTest"]>>) {
+                return (await getReview()).cancelSystemTest?.(...args) ?? {result: {ok: false as const, code: "headless.unavailable" as const}};
               },
               async cancelModelDownload(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["cancelModelDownload"]>>) {
                 return (await getReview()).cancelModelDownload?.(...args) ?? {ok: false as const, code: "headless.unavailable" as const};
@@ -2686,7 +2699,12 @@ export function composeDesktopHost(
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,
                   allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",
-                  allowSystemBuilds: original.allowSystemBuilds === true, systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
+                  allowSystemBuilds: original.allowSystemBuilds === true, allowSystemTests: original.allowSystemTests === true,
+                  async getSystemTestBuild(effect, current) {
+                    return !headlessReadAdmissionClosed && current() === true &&
+                      effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;
+                  },
+                  systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
                   allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
                   ...(resources ? {allowModelTrainingReview: true, trainingResourcePolicy: resources.policy,
                     reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate} : {})});

@@ -6,7 +6,33 @@ import {createDesktopPreloadApi} from "../../preload/exposedApi";
 import {createManagedBrowserConsentClient} from "../../../../thin-client/src/features/workspace/api/managedBrowserConsentClient";
 import {createWorkspaceId} from "../../../../../modules/contracts/workspace";
 import {readModelDownloadSource} from "../../../../../modules/contracts/model";
-import {parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId} from "../../../../../modules/contracts/headless";
+import {HEADLESS_SYSTEM_TEST_PROFILE, parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId} from "../../../../../modules/contracts/headless";
+
+for (const chat of [false, true]) test(`fixed System-test consent crosses actual main/preload ${chat ? "chat" : "popup"} codecs`, async () => {
+  const step = {operation: "systems.test-build", idempotencyKey: randomUUID(), systemId: "system.synthetic-test",
+    revisionId: "revision.synthetic-test", buildId: "build.synthetic-test", lockDigest: "sha256:" + "a".repeat(64),
+    manifestDigest: "sha256:" + "b".repeat(64), entityType: "service-request", profileId: HEADLESS_SYSTEM_TEST_PROFILE.id};
+  const plan = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId, steps: [step]}, hostIncarnationId,
+    {allowLocalFileSave: false, allowSystemTests: true}); assert.ok(plan.ok);
+  const fingerprint = createHash("sha256").update(JSON.stringify(plan.preview)).digest("hex"),
+    selection = {workspaceId, registeredClientId: randomUUID(), fingerprint},
+    state = {fingerprint, revision: 1, stepCount: 1, expiresAt: Date.now() + 60_000, status: "pending" as const, approvedSteps: 0};
+  let live = true, preview = plan.preview;
+  const channels: string[] = [], handlers = new Map<string, (event: unknown, payload: any) => any>();
+  const service = {async open(received: unknown, caller: any) {
+    assert.deepEqual(received, selection); assert.equal(caller.isCurrent(), true); channels.push(caller.channel);
+    return {ok: true, snapshot: {preview, state}, publishIfCurrent: async (send: () => boolean) => live && send()};
+  }};
+  registerDesktopHeadlessPlanApprovalIpc({ipcMain: {handle(channel, listener) {handlers.set(channel, listener as any);}},
+    getApprovals: () => service as never, resolveWindow: () => live ? {key: service, isUsable: () => live} : undefined});
+  const api = createDesktopPreloadApi({ipcRenderer: {async invoke(channel, payload) {
+    const handler = handlers.get(channel); assert.ok(handler); return handler({}, payload);
+  }}}), open = () => chat ? api.openHeadlessPlanChat(selection) : api.openHeadlessPlanApproval(selection);
+  const view = await open(); assert.ok(view); assert.deepEqual(view.preview, plan.preview);
+  assert.equal(view.preview.version, "aisb-build-plan-preview-v21"); assert.deepEqual(channels, [chat ? "authenticated-chat" : "app-popup"]);
+  preview = {...preview, steps: []}; assert.equal(await open(), undefined);
+  live = false; assert.equal(await open(), undefined);
+});
 
 const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, workspaceId = createWorkspaceId("workspace.model-plan-view");
 const source = readModelDownloadSource({provider: "huggingface", modelId: "fixture/model", revision: "a".repeat(40),

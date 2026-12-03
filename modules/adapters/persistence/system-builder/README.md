@@ -499,3 +499,7 @@ Shared response publication uses this original read-only decision witness in the
 caller's actual owned/stable view. Task status/control additionally rechecks the
 same original task and current action policy there; it must not open a nested
 ambient transaction or turn terminal ordering metadata into release authority.
+
+## Original public System-test ordering
+
+Explicit test-aware wrappers may inspect original terminal test metadata to order a later sibling step. Selected tests and builds never enter generic dispatch. All older wrappers strip test hooks and remain default-off. A terminal outcome proves ordering only; successful reference checks and verified evidence are separate release inputs.

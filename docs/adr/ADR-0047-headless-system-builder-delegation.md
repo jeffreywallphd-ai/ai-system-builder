@@ -2052,3 +2052,7 @@ publication and an internal owned-reader instead of opening ambient nested
 transactions. Compare exact current task facts before synchronous send. Captured
 callbacks preserve their original receivers. This prepares no actual Root/tool
 activation, new storage boundary, model authority or publication/deployment grant.
+
+## Connect original System-test APIs
+
+Extend existing plan-step endpoints with closed task-status and Stop operations beside original approved execution. Concrete Roots opt into the fixed profile using original saved-build ports and one retained execution owner. Reuse native/chat approval and serialized/stable-read publication. Keep generic owners default-off, original channel/role/task lineage and shutdown drain; no new runtime, supplier or permission boundary is introduced. Exact terminal test facts may order later steps but never establish release quality. Browser client decoding, MCP registration and installed-host qualification follow separately.

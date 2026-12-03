@@ -338,3 +338,7 @@ media facilities are finite fixtures. The tests drain requests, restore bridge/
 React/session/URL state and check owned file identities/links/counts/bytes before
 cleanup. No model, physical Electron/sender boundary, native effect or final
 roadmap qualification follows; accepted model accuracy/OCR stay closed.
+
+## Headless fixed System tests
+
+The Desktop plan-review Root forwards the fixed reference-data test profile and its original task/status/Stop owner. Native popup and chat approval previews retain the exact v21 permissions and saved-build references through main and preload codecs. Approval grants no model inference, arbitrary code, release or deployment. Status and cancellation use current scoped authority; requested Stop does not claim confirmed cleanup. Installed-host and MCP qualification are separate.

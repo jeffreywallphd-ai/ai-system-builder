@@ -5,7 +5,7 @@ import {HEADLESS_CONTRACT_VERSION, type HeadlessHostIncarnationId} from "../head
 import {parseHeadlessBuildPlanProposal} from "../headless-system-management";
 import {HEADLESS_SYSTEM_TEST_CASES as cases, HEADLESS_SYSTEM_TEST_PROFILE as profile, HEADLESS_SYSTEM_TEST_EVIDENCE_MEDIA_TYPE as mediaType,
   readHeadlessSystemTestSource, readHeadlessSystemTestPlanRequest, projectHeadlessSystemTestPlanStep, readHeadlessSystemTestTaskRequest,
-  readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestReport, readHeadlessSystemTestTaskValue} from "../headless-system-test";
+  readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestReport, readHeadlessSystemTestTaskValue, readHeadlessSystemTestTaskResult} from "../headless-system-test";
 
 const host = "5a44e1c8-e27c-4f59-99a6-0216ff4ca97e" as HeadlessHostIncarnationId, foreign = "5a44e1c8-e27c-4f59-89a6-0216ff4ca97e" as HeadlessHostIncarnationId,
   taskId = "edcd1745-8142-463f-a71a-958f263f7718", workspaceId = createWorkspaceId("workspace.reference-protocol"), fp = "a".repeat(64);
@@ -21,6 +21,21 @@ const report = () => ({scope: profile.scope, status: "completed", sourceDigest: 
 const value = () => ({hostIncarnationId: host, taskId, fingerprint: fp, approvalRevision: 2, step: 1, source: rawSource(), profileId: profile.id,
   state: "succeeded", cancellationRequested: false, cleanup: "confirmed", progress: {phase: "finished", completedCases: 8, totalCases: 8}, report: report(),
   evidence: {artifactId: "artifact.reference-evidence", kind: "evidence", digest: "sha256:" + "c".repeat(64), mediaType, sizeBytes: 2000}, diagnostic: null});
+
+test("closed task replies bind read selections and the complete original Stop target", () => {
+  const raw = {ok: true, value: value()}; assert.deepEqual(readHeadlessSystemTestTaskResult(raw, parsedQuery.request), raw);
+  const cancel = readHeadlessSystemTestCancellationRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.cancel-test", input: {
+    hostIncarnationId: host, workspaceId, fingerprint: fp, approvalRevision: 2, step: 1, taskId}}, host); assert.ok(cancel.ok);
+  assert.deepEqual(readHeadlessSystemTestTaskResult(raw, cancel.request), raw);
+  for (const patch of [{fingerprint: "b".repeat(64)}, {approvalRevision: 3}, {step: 2}])
+    assert.equal(readHeadlessSystemTestTaskResult(raw, {...cancel.request, input: {...cancel.request.input, ...patch}}).ok, false);
+  for (const changed of [{...raw, localPath: "private"}, {...raw, code: "headless.forbidden"}, {ok: false, code: "PRIVATE exception"},
+    {ok: false, code: "headless.forbidden", message: "PRIVATE"}, {...raw, value: {...raw.value, taskId: foreign}},
+    {...raw, value: {...raw.value, source: {...raw.value.source, workspaceId: createWorkspaceId("workspace.foreign")}}}])
+    assert.equal(readHeadlessSystemTestTaskResult(changed, parsedQuery.request).ok, false);
+  for (const code of ["headless.forbidden", "headless.operation-unconfirmed", "headless.unsupported-operation"])
+    assert.deepEqual(readHeadlessSystemTestTaskResult({ok: false, code}, parsedQuery.request), {ok: false, code});
+});
 
 test("exact test planning is detached and describes fixed JSON limits and scopes without enabling original public plans", () => {
   const raw = plan(), parsed = readHeadlessSystemTestPlanRequest(raw, host); assert.ok(parsed.ok); assert.deepEqual(parsed.request, raw);

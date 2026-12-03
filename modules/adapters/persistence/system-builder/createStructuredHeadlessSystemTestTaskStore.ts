@@ -187,3 +187,12 @@ export async function readStructuredSystemTestTaskByPlan(documents: StructuredDo
   const value = await indexed(owner, bound.scope, PLAN_INDEX, planKey(bound, step));
   return value && value.effect.target.hostIncarnationId === bound.hostIncarnationId && value.effect.target.fingerprint === bound.fingerprint && value.effect.step === step ? value : undefined;
 }
+
+/** Ordering metadata only. The caller must already own original approval and
+ * current policy; this proves no test quality, current source or release right. */
+export async function hasStructuredSystemTestOutcome(documents: StructuredDocumentStore, effect: SystemTestTaskEffect) {
+  try {
+    const result = await inspectStructuredSystemTestTask(documents, effect);
+    return result.kind === "recorded" && result.record.task.state !== "queued" && result.record.task.state !== "running" && result.record.task.state !== "unconfirmed";
+  } catch {return false;}
+}

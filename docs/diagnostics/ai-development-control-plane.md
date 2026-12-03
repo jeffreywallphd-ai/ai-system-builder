@@ -5038,3 +5038,7 @@ execution/approval/build-result regressions and strict affected consumers. Exact
 guarded scope and complete regular support keep focused routing; broader or
 explicit generic requests retain fallback. This qualifies no actual Root/tool,
 installed host, Task9 or parent closure and runs no models or whole-software suite.
+
+## Original System-test API evidence limits
+
+Use headless-system-test-api checks for original Desktop/Managed Roots, Core/SQLite approval and scoped HTTP execution/status/Stop, strict consumers and Desktop main/preload consent codecs. Keep original build regressions, MCP consumer types and affected server/thin-client builds. Exact guarded scope and complete regular support permit focused controller routing; unrelated changes or explicit generic checks retain fallback. This evidence grants no browser-client/MCP activation, installed-host/PostgreSQL, Task9 or parent pass. No model scoring/download/native attempt or full-software suite runs.

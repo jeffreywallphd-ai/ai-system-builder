@@ -7,7 +7,7 @@ import {captureHeadlessAssetPlanningMethod as capture, copyHeadlessAssetPlanning
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {headlessPreparedSystemBuildForPlan, type HeadlessSystemBuildPlanRequest, type HeadlessPreparedSystemBuild} from "../../../contracts/headless";
 import {readStructuredApprovedPlan, fenceStructuredApprovedPlan} from "./createStructuredHeadlessPlanReviewRepository";
-import {hasStructuredHeadlessPriorStepReceipts} from "./createStructuredHeadlessPlanStepOperationStore";
+import {hasStructuredHeadlessPriorStepReceipts, type OwnedSystemTestPlanSteps} from "./createStructuredHeadlessPlanStepOperationStore";
 import {captureStructuredHeadlessSystemBuildStepQuery, captureStructuredHeadlessSystemBuildAttemptEffect,
   inspectStructuredHeadlessSystemBuildAttempt, type HeadlessSystemBuildStepQuery, type HeadlessSystemBuildAttemptEffect} from "./createStructuredHeadlessSystemBuildAttemptStore";
 
@@ -24,16 +24,18 @@ export function createStructuredApprovedSystemBuildStep(options: {
   readonly prepare: ApprovedSystemBuildPreparation;
   readonly rootDirectory: string;
   readonly now?: () => number;
+  readonly systemTests?: OwnedSystemTestPlanSteps;
 }) {
   if (types.isProxy(options)) throw Error("Approved System build is unavailable.");
-  const row = readStrictPassiveRecord(options, ["documents", "authorize", "prepare", "rootDirectory", "now"]);
+  const row = readStrictPassiveRecord(options, ["documents", "authorize", "prepare", "rootDirectory", "now", "systemTests"]);
   const documents = row.documents as StructuredDocumentStore;
   if (!documents || types.isProxy(documents)) throw Error("Approved System build storage is unavailable.");
   const transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction"),
     authorize = capture<ApprovedSystemBuildPolicy>(options, "authorize"), prepare = capture<ApprovedSystemBuildPreparation>(options, "prepare"),
-    clock = capture<() => number>(options, "now");
+    clock = capture<() => number>(options, "now"),
+    readTestOutcome = capture<OwnedSystemTestPlanSteps["readOutcome"]>(row.systemTests, "readOutcome");
   if (documents.organizationId !== undefined || !transaction || !authorize || !prepare || typeof row.rootDirectory !== "string" || !row.rootDirectory ||
-      row.now !== undefined && !clock)
+      row.now !== undefined && !clock || row.systemTests !== undefined && !readTestOutcome)
     throw Error("Approved System builds require their original root owner and policy.");
   const rootDirectory = row.rootDirectory, now = clock ?? Date.now;
   function time() {
@@ -61,7 +63,8 @@ export function createStructuredApprovedSystemBuildStep(options: {
     if (request.operation !== "systems.request-build") return {kind: "other" as const, expiresAt: approved.expiresAt};
     const effect = captureStructuredHeadlessSystemBuildAttemptEffect({...query, request});
     if (await authorize!(owner, effect.target, effect.request) !== true || !life.current() ||
-        !await hasStructuredHeadlessPriorStepReceipts(partition, effect.target, approved, query.step, query.approvalRevision, time, life.current, rootDirectory) || !life.current()) return;
+        !await hasStructuredHeadlessPriorStepReceipts(partition, effect.target, approved, query.step, query.approvalRevision, time, life.current, rootDirectory,
+          readTestOutcome ? (previous, previousStep) => readTestOutcome(partition, effect.target, previous, previousStep, query.approvalRevision, life.current) : undefined) || !life.current()) return;
     return {kind: "build" as const, effect, expiresAt: approved.expiresAt, partition};
   }
   async function exact(owner: StructuredDocumentStore, incoming: unknown, life: ReturnType<typeof lifetime>) {

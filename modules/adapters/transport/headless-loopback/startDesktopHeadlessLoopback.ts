@@ -1,4 +1,6 @@
 import {readHeadlessSystemBuildCancellationRequest, readHeadlessSystemBuildCancellationResult, type HeadlessSystemBuildCancellationRequest, type HeadlessSystemBuildCancellationResult} from "../../../contracts/headless";
+import {readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestTaskResult,
+  type HeadlessSystemTestTaskRequest, type HeadlessSystemTestCancellationRequest, type HeadlessSystemTestTaskResult} from "../../../contracts/headless";
 import {readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult, type HeadlessModelTrainingInputsRequest,
   readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellationResult, type HeadlessTrainingCancellationRequest,
   type HeadlessTrainingTaskResult} from "../../../contracts/headless";
@@ -8,6 +10,8 @@ import {HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS} from "../../../contracts/headles
 import { createServer } from "node:https";
 import type { Duplex } from "node:stream";
 import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {captureHeadlessAssetPlanningMethod} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {readHeadlessTrainingTaskReadRequest, readHeadlessTrainingTaskReadResult, readHeadlessTrainingCompletionRequest, readHeadlessTrainingCompletionResult,
   type HeadlessTrainingTaskReadRequest} from "../../../contracts/headless";
 import {HEADLESS_MODEL_TASK_CONTROL_PATH, readHeadlessModelTaskCancellationRequest, readHeadlessModelTaskCancellationResult,
@@ -102,6 +106,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly allowAssetDraftTransitions?: boolean;
     readonly allowSystemDesignChanges?: boolean;
     readonly allowSystemBuilds?: boolean;
+    readonly allowSystemTests?: boolean;
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: HeadlessPlanReviewAgentRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessPlanReviewAgentResult>;
@@ -114,6 +119,14 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
         readonly result: HeadlessPlanStepResult;
         readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+      }>;
+    readonly readSystemTestTask?: (request: HeadlessSystemTestTaskRequest, grant: DesktopHeadlessAuthoringWireGrant,
+      currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
+        readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+      }>;
+    readonly cancelSystemTest?: (request: HeadlessSystemTestCancellationRequest, grant: DesktopHeadlessAuthoringWireGrant,
+      currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
+        readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
       }>;
   };
   readonly modelTaskControl?: {
@@ -412,7 +425,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
           allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true });
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true });
       if (!plan.ok) { fail(response, errorStatus(plan.code), plan.code); return; }
       const grant = await currentGrant();
       if (grant?.planReview !== true || !grantIsCurrent(grant, true) || !admitting() || response.destroyed ||
@@ -486,9 +499,48 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       if (!sent && admitting() && !response.destroyed && !response.headersSent) fail(response, 403, "headless.forbidden");
       return;
     }
-    if (request.url === HEADLESS_PLAN_STEP_PATH && (dependencies.planReview?.runStep || dependencies.planReview?.cancelSystemBuild)) {
+    if (request.url === HEADLESS_PLAN_STEP_PATH && (dependencies.planReview?.runStep || dependencies.planReview?.cancelSystemBuild ||
+        dependencies.planReview?.readSystemTestTask || dependencies.planReview?.cancelSystemTest)) {
       if (initialGrant.planReview !== true || !grantIsCurrent(initialGrant, true)) {
         fail(response, 403, "headless.forbidden");
+        return;
+      }
+      const control = (body as {operation?: unknown})?.operation;
+      if (control === "systems.test-task" || control === "systems.cancel-test") {
+        const reading = control === "systems.test-task";
+        if (dependencies.planReview.allowSystemTests !== true ||
+            !(reading ? dependencies.planReview.readSystemTestTask : dependencies.planReview.cancelSystemTest)) {
+          fail(response, 400, "headless.unsupported-operation"); return;
+        }
+        const parsed = reading ? readHeadlessSystemTestTaskRequest(body, dependencies.planReview.hostIncarnationId) :
+          readHeadlessSystemTestCancellationRequest(body, dependencies.planReview.hostIncarnationId);
+        if (!parsed.ok) {fail(response, errorStatus(parsed.code), parsed.code); return;}
+        const grant = await currentGrant();
+        if (grant?.planReview !== true || !grantIsCurrent(grant, true) || !grant.workspaceIds.includes(parsed.request.input.workspaceId)) {
+          fail(response, 403, "headless.forbidden"); return;
+        }
+        // Task reads and Stop retain the ordinary response deadline; they do
+        // not wait for case execution or claim backend cleanup.
+        const taskCurrent = () => admitting() && !response.destroyed && !response.writableEnded;
+        const scoped = (value: DesktopHeadlessAuthoringWireGrant) => reading ? {...value, isReadCurrent: taskCurrent} : {...value, isOperationCurrent: taskCurrent};
+        const fresh = async () => {const value = await currentGrant(); return value && taskCurrent() ? scoped(value) : undefined;};
+        const outcome = parsed.request.operation === "systems.test-task" ?
+          await dependencies.planReview.readSystemTestTask!(parsed.request, scoped(grant), fresh) :
+          await dependencies.planReview.cancelSystemTest!(parsed.request, scoped(grant), fresh);
+        if (types.isProxy(outcome)) {fail(response, 503, "headless.unavailable"); return;}
+        const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent"]),
+          result = readHeadlessSystemTestTaskResult(row.result, parsed.request),
+          publish = captureHeadlessAssetPlanningMethod<(send: () => boolean) => Promise<boolean>>(outcome, "publishIfCurrent");
+        const final = await currentGrant();
+        if (final?.planReview !== true || !grantIsCurrent(final, true) || !final.workspaceIds.includes(parsed.request.input.workspaceId) || !taskCurrent()) {
+          fail(response, 403, "headless.forbidden"); return;
+        }
+        if (!result.ok) {send(response, errorStatus(result.code), result); return;}
+        const sent = await publish?.(() => {
+          if (!taskCurrent() || !grantIsCurrent(final, true) || response.headersSent) return false;
+          send(response, 200, result); return true;
+        });
+        if (!sent && taskCurrent() && !response.headersSent) fail(response, 403, "headless.forbidden");
         return;
       }
       if ((body as {operation?: unknown})?.operation === "systems.cancel-build") {
@@ -550,7 +602,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
           allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true });
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true });
       const finalGrant = await currentGrant();
       if (!admitting() || response.destroyed) return;
       if (finalGrant?.planReview !== true || !grantIsCurrent(finalGrant, true)) {

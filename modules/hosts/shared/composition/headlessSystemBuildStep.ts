@@ -1,4 +1,6 @@
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import type {OwnedSystemTestPlanSteps} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {createStructuredApprovedSystemBuildStep, type ApprovedSystemBuildPolicy, type ApprovedSystemBuildPreparation}
   from "../../../adapters/persistence/system-builder/headlessApprovedSystemBuildStep";
@@ -18,14 +20,19 @@ export type PublicSystemBuildStep = {readonly kind: "other"} | {readonly result:
  * retry, storage or runtime authority. Publication uses original accepted proof. */
 export function composeHeadlessSystemBuildSteps(options: {readonly documents: StructuredDocumentStore;
   readonly rootDirectory: string; readonly getBuild: ResolveApprovedSystemBuildOptions;
-  readonly publication: "serialized-owner" | "stable-reads"}) {
-  const {documents, rootDirectory, publication} = options;
+  readonly publication: "serialized-owner" | "stable-reads"; readonly systemTests?: OwnedSystemTestPlanSteps}) {
+  if (types.isProxy(options)) throw Error("Original public System build ownership is unavailable.");
+  const raw = readStrictPassiveRecord(options, ["documents", "rootDirectory", "getBuild", "publication", "systemTests"]),
+    documents = raw.documents as StructuredDocumentStore, rootDirectory = raw.rootDirectory as string, publication = raw.publication;
   const getBuild = capture<ResolveApprovedSystemBuildOptions>(options, "getBuild"),
     transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction"),
-    stableReads = capture<NonNullable<StructuredDocumentStore["publishWithStableReads"]>>(documents, "publishWithStableReads");
+    stableReads = capture<NonNullable<StructuredDocumentStore["publishWithStableReads"]>>(documents, "publishWithStableReads"),
+    readOutcome = capture<OwnedSystemTestPlanSteps["readOutcome"]>(raw.systemTests, "readOutcome");
   if (!getBuild || !transaction || documents.organizationId !== undefined ||
-      publication !== "serialized-owner" && publication !== "stable-reads" || publication === "stable-reads" && !stableReads)
+      publication !== "serialized-owner" && publication !== "stable-reads" || publication === "stable-reads" && !stableReads ||
+      raw.systemTests !== undefined && !readOutcome)
     throw Error("Original public System build ownership is unavailable.");
+  const systemTests = readOutcome ? Object.freeze({readOutcome}) : undefined;
   const active = new Set<ReturnType<typeof composeApprovedSystemBuildExecution>>(); let closed = false;
   return Object.freeze({
     async run(request: HeadlessPlanStepRequest, raw: unknown, authorize: ApprovedSystemBuildPolicy,
@@ -40,8 +47,8 @@ export function composeHeadlessSystemBuildSteps(options: {readonly documents: St
             parsed.request.input.approvalRevision !== query.approvalRevision) return {result: forbidden};
         if (parsed.request.transient) return {kind: "other"};
         if (!current() || !await canUse() || !current()) return {result: forbidden};
-        const witness = createStructuredApprovedSystemBuildStep({documents, rootDirectory, authorize, prepare});
-        const execution = composeApprovedSystemBuildExecution({documents, rootDirectory, authorize, prepare, getBuild});
+        const witness = createStructuredApprovedSystemBuildStep({documents, rootDirectory, authorize, prepare, systemTests});
+        const execution = composeApprovedSystemBuildExecution({documents, rootDirectory, authorize, prepare, getBuild, systemTests});
         active.add(execution);
         let outcome: Awaited<ReturnType<typeof execution.runApproved>>;
         try {outcome = await execution.runApproved(query, current);} finally {

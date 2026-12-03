@@ -186,3 +186,7 @@ Existing authenticated plan-review/plan-step routes project a separate trusted `
 ## Explicit System build cancellation
 
 The existing authenticated plan-step POST accepts the closed `systems.cancel-build` operation only when original captured build support and its cancellation handler are present. Header/body limits, fixed route, organization/client binding and ordinary short deadline remain unchanged. Publish only through the original owning stable-read callback. Unknown or malformed post-effect results are unconfirmed, not safe input rejections. Cancel is independent of renewed plan approval but always requires current original role and accepted ownership.
+
+## Scoped System-test task controls
+
+The configured plan-review registration forwards allowSystemTests and original task/Stop handlers. The existing POST /api/headless/agent/plan-step accepts systems.test-task and systems.cancel-test with closed exact-target inputs. Keep ordinary response deadlines, original authentication, organization/client/workspace policy and bounded passive framing. Task DTO validation never replaces the original stable publication proof. Missing proof, changed authority, active replies and foreign facts deny disclosure. Test acceptance, case results and confirmed cleanup remain separate facts. MCP and installed-host qualification remain pending.

@@ -63,6 +63,11 @@ import {copyHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod, freez
 
 const denied = { kind: "denied" } as const;
 const SYSTEM_BUILD_PLAN_ADMISSION = Symbol("headless-system-build-plan-admission");
+const SYSTEM_TEST_PLAN_ADMISSION = Symbol("headless-system-test-plan-admission");
+export interface OwnedSystemTestPlanSteps {
+  readOutcome(owner: StructuredDocumentStore, target: HeadlessPlanReviewTarget, request: HeadlessSystemTestPlanRequest,
+    step: number, approvalRevision: number, isCurrent: () => boolean): Promise<boolean>;
+}
 
 type Authorize = (owner: StructuredDocumentStore, scope: HeadlessOperationScope, request?: HeadlessBuildPlanRequest) => Promise<boolean>;
 
@@ -106,6 +111,7 @@ export type CompileApprovedTrainingMetadata = (owner: StructuredDocumentStore, r
 
 /** Legacy hosts remain explicitly unable to execute Model-containing plans. */
 export async function prepareStructuredHeadlessPlanStep(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   input[19] = undefined;
   input[18] = undefined;
   input[12] = false;
@@ -121,6 +127,7 @@ export async function prepareStructuredHeadlessPlanStep(...input: Parameters<typ
 /** Internal opt-in owner; public hosts must not select it before their exact
  * Model admission/status/save composition is qualified. */
 export async function prepareStructuredHeadlessPlanStepWithModels(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   input[19] = undefined;
   input[18] = undefined;
   // Preserve the original download-only wrapper's omitted gate. A caller which
@@ -137,6 +144,7 @@ export async function prepareStructuredHeadlessPlanStepWithModels(...input: Para
 /** Internal metadata protocol only. This advertises no route or runtime support.
  * Both older wrappers discard this compiler and refuse the whole training plan. */
 export async function prepareStructuredHeadlessPlanStepWithTraining(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   input[19] = undefined;
   input[18] = undefined;
   if (typeof input[14] !== "function" || types.isProxy(input[14])) return;
@@ -149,6 +157,7 @@ export async function prepareStructuredHeadlessPlanStepWithTraining(...input: Pa
 
 /** Separate trusted Save opt-in. Original App publication remains a host duty. */
 export async function prepareStructuredHeadlessPlanStepWithTrainingSave(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   input[19] = undefined;
   input[18] = undefined;
   if (input[15] !== true || input[14] !== undefined && (typeof input[14] !== "function" || types.isProxy(input[14]))) return;
@@ -160,6 +169,7 @@ export async function prepareStructuredHeadlessPlanStepWithTrainingSave(...input
 
 /** Private asset owner only. Existing public and Model wrappers stay disabled. */
 export async function prepareStructuredHeadlessPlanStepWithAssetPlans(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   input[19] = undefined;
   input[18] = undefined;
   if (!input[16] || types.isProxy(input[16])) return;
@@ -170,6 +180,7 @@ export async function prepareStructuredHeadlessPlanStepWithAssetPlans(...input: 
 
 /** Separate original authoring capability; older wrappers refuse the whole draft plan. */
 export async function prepareStructuredHeadlessPlanStepWithAssetDrafts(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   input[19] = undefined;
   input[18] = undefined;
   if (!input[17] || types.isProxy(input[17])) return;
@@ -178,6 +189,7 @@ export async function prepareStructuredHeadlessPlanStepWithAssetDrafts(...input:
 
 /** Separate trusted original review/publication owner; every older wrapper strips it. */
 export async function prepareStructuredHeadlessPlanStepWithAssetDraftTransitions(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   input[19] = undefined;
   if (!input[18] || types.isProxy(input[18])) return;
   return prepareStoredPlanStep(...input);
@@ -186,6 +198,7 @@ export async function prepareStructuredHeadlessPlanStepWithAssetDraftTransitions
 /** Separate opt-in. Every older wrapper discards this owner and refuses the
  * entire new-effect plan, including attempts to execute a different step. */
 export async function prepareStructuredHeadlessPlanStepWithSystemDesigns(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
   try {
     const owner = input[19], prepare = captureHeadlessAssetPlanningMethod<OwnedSystemDesignChanges["prepare"]>(owner, "prepare");
     if (!prepare || types.isProxy(input[1]) || types.isProxy(input[2]) || typeof input[2] !== "function") return;
@@ -214,9 +227,23 @@ export async function prepareStructuredHeadlessPlanStepWithSystemDesigns(...inpu
  * a build-bearing plan. It never dispatches a selected build step. The private
  * token cannot be supplied through an older wrapper or a wire request. */
 export async function prepareStructuredHeadlessPlanStepWithSystemBuilds(...input: Parameters<typeof prepareStoredPlanStep>) {
+  input[22] = undefined; input[23] = undefined;
+  return prepareWithSystemPlanMetadata(input);
+}
+
+/** Explicit original test-history owner for sibling steps. Older wrappers strip
+ * this private admission. Selected tests always use their separate dispatcher. */
+export async function prepareStructuredHeadlessPlanStepWithSystemTests(...input: Parameters<typeof prepareStoredPlanStep>) {
+  const readOutcome = captureHeadlessAssetPlanningMethod<OwnedSystemTestPlanSteps["readOutcome"]>(input[22], "readOutcome");
+  input[22] = undefined; input[23] = undefined;
+  if (!readOutcome) return;
+  return prepareWithSystemPlanMetadata(input, Object.freeze({readOutcome}));
+}
+
+async function prepareWithSystemPlanMetadata(input: Parameters<typeof prepareStoredPlanStep>, tests?: OwnedSystemTestPlanSteps) {
   try {
     const prepare = captureHeadlessAssetPlanningMethod<OwnedSystemBuildPlanMetadata["prepare"]>(input[20], "prepare");
-    if (!prepare || types.isProxy(input[1]) || types.isProxy(input[2]) || typeof input[2] !== "function") return;
+    if ((!prepare && !tests) || types.isProxy(input[1]) || types.isProxy(input[2]) || typeof input[2] !== "function") return;
     const query = readStrictPassiveRecord(input[1], ["target", "isCurrent", "approvalRevision", "step"]);
     const gate = captureHeadlessAssetPlanningMethod<StepQuery["isCurrent"]>(input[1], "isCurrent"); if (!gate) return;
     const target = copyHeadlessAssetPlanningData(query.target) as StepQuery["target"]; freezeHeadlessAssetPlanningData(target);
@@ -230,7 +257,8 @@ export async function prepareStructuredHeadlessPlanStepWithSystemBuilds(...input
       return true;
     } catch {return live = false;}};
     input[1] = {target, isCurrent: current, approvalRevision: query.approvalRevision as number, step: query.step as number};
-    input[20] = Object.freeze({prepare}); input[21] = SYSTEM_BUILD_PLAN_ADMISSION;
+    input[20] = prepare ? Object.freeze({prepare}) : undefined; input[21] = prepare ? SYSTEM_BUILD_PLAN_ADMISSION : undefined;
+    input[22] = tests; input[23] = tests ? SYSTEM_TEST_PLAN_ADMISSION : undefined;
     return prepareStoredPlanStep(...input);
   } catch {return;}
 }
@@ -256,12 +284,16 @@ async function prepareStoredPlanStep(
   systemDesigns?: OwnedSystemDesignChanges,
   systemBuildPlans?: OwnedSystemBuildPlanMetadata,
   buildPlanAdmission?: symbol,
+  systemTests?: OwnedSystemTestPlanSteps,
+  testPlanAdmission?: symbol,
 ) {
   const { approvalRevision, step, isCurrent } = query;
   const target: HeadlessPlanReviewTarget = { ...query.target, scope: { ...query.target.scope } };
   const compileSystemDesign = captureHeadlessAssetPlanningMethod<OwnedSystemDesignChanges["prepare"]>(systemDesigns, "prepare");
   const allowBuildPlanSteps = buildPlanAdmission === SYSTEM_BUILD_PLAN_ADMISSION &&
     Boolean(captureHeadlessAssetPlanningMethod<OwnedSystemBuildPlanMetadata["prepare"]>(systemBuildPlans, "prepare"));
+  const readTestOutcome = testPlanAdmission === SYSTEM_TEST_PLAN_ADMISSION
+    ? captureHeadlessAssetPlanningMethod<OwnedSystemTestPlanSteps["readOutcome"]>(systemTests, "readOutcome") : undefined;
   if (compileSystemDesign) freezeHeadlessAssetPlanningData(target);
   const ownedTransaction = documents.runInOwnedTransaction?.bind(documents);
   const stableReads = documents.publishWithStableReads?.bind(documents);
@@ -293,10 +325,10 @@ async function prepareStoredPlanStep(
     // cannot be reinterpreted as a System save, clone or Model operation.
     const originalRequests: readonly HeadlessBuildPlanRequest[] = approved.requests;
     // Test metadata is not an installed execution capability in these authors.
-    if (originalRequests.some(candidate => candidate.operation === "systems.test-build")) return;
+    if (!readTestOutcome && originalRequests.some(candidate => candidate.operation === "systems.test-build")) return;
     if (!allowBuildPlanSteps && originalRequests.some(candidate => candidate.operation === "systems.request-build")) return;
     let request = originalRequests[step - 1];
-    if (request?.operation === "systems.request-build") return;
+    if (request?.operation === "systems.request-build" || request?.operation === "systems.test-build") return;
     if (request?.operation === "systems.apply-edits") {
       const captured = readHeadlessSystemDesignPlanRequest(copyHeadlessAssetPlanningData(request), target.hostIncarnationId);
       if (!captured.ok) return;
@@ -314,7 +346,8 @@ async function prepareStoredPlanStep(
           request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-plan" || request.operation === "assets.change-draft" || request.operation === "assets.transition-draft" || request.operation === "systems.apply-edits") &&
           !await authorize(owner, target.scope, request))) return;
     if (!await hasStructuredHeadlessPriorStepReceipts(partition, target, approved, step, approvalRevision, now, isCurrent,
-      contextResultRootDirectory)) return;
+      contextResultRootDirectory, readTestOutcome ? (previous, previousStep) =>
+        readTestOutcome(partition, target, previous, previousStep, approvalRevision, isCurrent) : undefined)) return;
     if (request.operation === "systems.apply-edits") {
       if (!compileSystemDesign) return;
       const original = headlessOriginalSystemDesignRequest(request);

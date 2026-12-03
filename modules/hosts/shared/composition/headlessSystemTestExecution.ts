@@ -128,12 +128,17 @@ export function composeHeadlessSystemTestExecution(options: {
       });
     } catch {/* Preserve uncertain persistence; historical reads cannot adopt it. */}
   }
-  async function dispatch(rawQuery: unknown, check: () => boolean): Promise<SystemTestExecutionReply> {
+  async function dispatch(rawQuery: unknown, check: () => boolean, onSelected?: () => void): Promise<SystemTestExecutionReply> {
     const current = lifetime(check, true); let held = false, committed: RecordedSystemTestTask | undefined;
     try {
-      if (!current()) return {kind: "denied"};
+      if (!current() || onSelected !== undefined && (typeof onSelected !== "function" || types.isProxy(onSelected))) return {kind: "denied"};
       const query = captureStructuredHeadlessSystemBuildStepQuery(rawQuery); if (query.target.hostIncarnationId !== host) return {kind: "denied"};
       const selected = await owner.read(query, current); if (selected.kind === "denied" || selected.kind === "other") return {kind: selected.kind};
+      // The Root can add its operation-specific synchronous fence only after
+      // original selection; ordinary sibling requests retain their own gates.
+      const notified: unknown = onSelected?.();
+      if (types.isPromise(notified)) {void Promise.prototype.then.call(notified, undefined, () => {}); return {kind: "denied"};}
+      if (!current()) return {kind: "denied"};
       if (selected.state.kind === "recorded") {
         const record = selected.state.record, job = jobs.get(record.task.taskId), known = !pending(record.task) ||
           Boolean(job && isDeepStrictEqual(job.effect, record.effect));
@@ -190,8 +195,8 @@ export function composeHeadlessSystemTestExecution(options: {
     } catch {return undefined;}
   }
   return Object.freeze({
-    runApproved(rawQuery: unknown, check: () => boolean) {
-      const request = dispatch(rawQuery, check); active.add(request); void request.finally(() => active.delete(request)); return request;
+    runApproved(rawQuery: unknown, check: () => boolean, onSelected?: () => void) {
+      const request = dispatch(rawQuery, check, onSelected); active.add(request); void request.finally(() => active.delete(request)); return request;
     },
     closeAdmission() {closed = true;},
     async waitForIdle() {while (active.size) await Promise.allSettled([...active]);},

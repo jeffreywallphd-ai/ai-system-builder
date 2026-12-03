@@ -93,7 +93,7 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
     } catch {return {result: mutationAttempted ? unconfirmed : unavailable};}
   }
   return Object.freeze({
-    async run(request: HeadlessPlanStepRequest, incoming: unknown, check: () => boolean, canUse: SystemTestDisclosurePermission): Promise<SystemTestStepReply> {
+    async run(request: HeadlessPlanStepRequest, incoming: unknown, check: () => boolean, canUse: SystemTestDisclosurePermission, onSelected?: () => void): Promise<SystemTestStepReply> {
       const life = lifetime(check, canUse);
       try {
         const query = captureStructuredHeadlessSystemBuildStepQuery(incoming), parsed = readHeadlessPlanStepRequest(copy(request), host);
@@ -101,7 +101,7 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
           workspaceId: query.target.scope.workspaceId, fingerprint: query.target.fingerprint, approvalRevision: query.approvalRevision, step: query.step})) return {result: forbidden};
         if (parsed.request.transient) return {kind: "other"};
         if (!await life.allowed()) return {result: forbidden};
-        const outcome = await execution.runApproved(query, life.current);
+        const outcome = await execution.runApproved(query, life.current, onSelected);
         if (!life.current()) return {result: forbidden};
         if (outcome.kind === "other") return {kind: "other"};
         if (outcome.kind === "denied") return {result: forbidden};

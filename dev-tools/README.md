@@ -2877,3 +2877,7 @@ original execution, approval and build-result regressions and strict consumers.
 Exact reversible source/controller scope and regular supporting files are required
 for focused routing; broader changes and explicit generic requests keep fallback.
 This shared component activates no app Root/tool and grants no host/parent pass.
+
+## Original System-test API checks
+
+The headless-system-test-api cohort covers original Root/approval/HTTP task and Stop wiring, default-off ordering, strict consumers and Desktop approval codecs. Retain original build execution/transport/MCP type and affected build companions. Exact reversible source/controller guards and complete regular support are required; broader edits and explicit generic requests retain fallback. No model scoring, download, native attempt or whole-software suite is included. Installed-host, MCP activation and Task9 remain pending.
