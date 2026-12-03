@@ -49,3 +49,7 @@ Workspace registry detail reads use the same effective source membership as list
 reads, including scoped authored/reuse records. A custom definition's metadata
 alone never establishes membership; the global registry is not a fallback for a
 missing workspace source.
+
+## Original reference-data manifest parsing
+
+`system-data/system-data-manifest-parser.service.ts` owns the existing pure serialized-JSON schema, field, policy, masking and exact-Form parsing. `ReleaseBoundSystemDataDefinitionService` keeps the original workspace/release lookup and verified-artifact reads before delegating. The parser grants no source, release, runtime, mutation, allocation or executed-test authority. This shared inner leaf prepares bounded System test inputs while existing release-bound data behavior remains authoritative.

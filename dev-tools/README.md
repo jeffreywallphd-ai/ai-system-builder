@@ -2810,3 +2810,7 @@ The `headless-public-approved-build-*` cohorts cover closed build result contrac
 ## Accepted build Cancel feature checks
 
 The three `headless-owned-build-cancel-*` cohorts execute original-owner/closed-contract cancellation tests and strict source/MCP types. Reuse the existing six public approved-build programs for original success/replay, HTTP/TLS/official-SDK control and affected app builds. Narrow controller routing requires the exact 34-path scope, reversible original Source guards and all 46 regular support files checked in batches of at most 16. Broader, unknown or unsupported edits and explicit generic requests retain generic coverage. No model, accuracy, download, installed-host or whole-software pass is inferred.
+
+## Original reference-data input feature checks
+
+The `headless-reference-data-inputs-*` cohorts run original definition/data use-case and secured reference-runtime fixtures, plus strict changed-source/test and original consumer types. Exact reversible scope, complete regular support and generic fallback protect focused controller routing. The parser shares original decisions without moving release authority. These checks support Task9 inputs only; bounded test allocation, headless functional execution/control/evidence, installed hosts and final qualification remain pending. No model, provider, download or whole-software suite is selected.

@@ -4951,3 +4951,7 @@ The focused public approved-build cohorts require actual original approval-to-qu
 ## Original accepted-build control checks
 
 Use `headless-owned-build-cancel-*` for the exact accepted-lineage Cancel change and retain the original public approved-build transport/type/app programs. The focused controller checks missing/nonregular support, unknown wider edits, explicit generic requests, original Source conservation and complete bounded support batches. It does not bypass original execution approval or permit adoption of uncertain attempts. A current receipt and separate review are required before task closure; supporting local fixtures never qualify installed hosts or the parent roadmap. No model accuracy or full-software suite belongs to this internal feature checkpoint.
+
+## Reference-data parser evidence limits
+
+The `headless-reference-data-inputs-*` cohorts run original definition/data use-case and secured reference-runtime fixtures, plus strict changed-source/test and original consumer types. Exact reversible scope, complete regular support and generic fallback protect focused controller routing. The parser shares original decisions without moving release authority. These checks support Task9 inputs only; bounded test allocation, headless functional execution/control/evidence, installed hosts and final qualification remain pending. No model, provider, download or whole-software suite is selected.
