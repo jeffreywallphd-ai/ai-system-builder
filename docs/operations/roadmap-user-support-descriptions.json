@@ -5288,6 +5288,95 @@
           "This evidence does not complete the task or roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "80e1e875e80d688af19ecf07be486882b30cc3458991a409f84a45dc3500b65f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app uses its existing builder for a saved system.",
+          "The build keeps its original files and status."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cc03cdfa653a8c6257819f7aaa7775098ce0fcd3db3d50ac1ec39a5b180a692a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated build work.",
+          "The remaining system tests, publishing and final roadmap checks are separate."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b80a6ea7247493a9cecab3efc26c0169330016aec86a13471f1fa7e0b12bba32",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Clients can inspect a saved system before requesting a build.",
+          "This preparation does not start the build."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3984711e3d3e16772b1f59fc660fd0fa8fcaaeb37e26e23b64d3dcbf3c998e74",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The approval shows the exact system revision and permissions.",
+          "Both approval modes use the same saved plan."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b8247eeffbf05a0923736d9447aff05e7fcffb8cd6501943e500f6a0654f085e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "An approved step starts one original build.",
+          "An uncertain attempt is not restarted automatically."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "adc6e95b82249a52b437d813ae9108a1a2653c6b4bab40da5c177e98285bc1f7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Desktop and server clients can start approved builds and read status.",
+          "Repeated requests return the original build."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "628680a6b2c42f97b20b860ce77362d562cb704d9b503ef33ee7b6ebbd7b5b6c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Clients can cancel their own accepted build.",
+          "Approval expiry does not remove their ability to cancel.",
+          "The app checks current permissions before returning the result."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "17adc078e798ac6755e5a394fc4b6767bf55fb40fb64d265dde337ff28cad8b9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated build work.",
+          "The remaining system tests, publishing and final roadmap checks are separate."
+        ]
+      }
     }
   ]
 }

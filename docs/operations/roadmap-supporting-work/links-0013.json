@@ -1230,6 +1230,186 @@
       "limitations": [
         "This qualifies private attempt and queued acceptance storage with controlled metadata compilers. Actual original Guided execution, shared public approval/status/Cancel, host journeys, Task8 and parent/final qualification remain pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-original-guided-build-execution-20261202-r1",
+      "work_criteria": [
+        "original-guided-build-execution"
+      ],
+      "receipt_digest": "aae0ea3fd0e0aea8ab767374fc160322d0a59976e307dbbbeec015903c0a6b3a",
+      "review_digest": "0b5d981de2c8405c930fc9f25e908625611ba69dd55a35857b7b7ed0da9c973c",
+      "scope": "Reviewed original Guided build integration. Real saved Forms use the original builder, immutable artifacts/lock hashes and original scoped attempt ownership.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-original-guided-build-execution-20261202-r1",
+      "work_criteria": [
+        "original-guided-build-execution"
+      ],
+      "receipt_digest": "aae0ea3fd0e0aea8ab767374fc160322d0a59976e307dbbbeec015903c0a6b3a",
+      "review_digest": "0b5d981de2c8405c930fc9f25e908625611ba69dd55a35857b7b7ed0da9c973c",
+      "scope": "Reviewed original Guided build integration. Real saved Forms use the original builder, immutable artifacts/lock hashes and original scoped attempt ownership.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-public-build-preparation-20261202-r1",
+      "work_criteria": [
+        "safe-public-system-build-preparation"
+      ],
+      "receipt_digest": "06ac13b30b1f18a56d1a676335c10e24283ece35b31aa3fb36ab6e06ed241109",
+      "review_digest": "38b4408e6edd59d4c9b39665654b6eef6e560d96ebf2276b0194ab6df4814137",
+      "scope": "Reviewed public no-effects preparation through Desktop, Managed and MCP with exact saved bases, bounded resource metadata and current authorization.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-public-build-preparation-20261202-r1",
+      "work_criteria": [
+        "safe-public-system-build-preparation"
+      ],
+      "receipt_digest": "06ac13b30b1f18a56d1a676335c10e24283ece35b31aa3fb36ab6e06ed241109",
+      "review_digest": "38b4408e6edd59d4c9b39665654b6eef6e560d96ebf2276b0194ab6df4814137",
+      "scope": "Reviewed public no-effects preparation through Desktop, Managed and MCP with exact saved bases, bounded resource metadata and current authorization.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-approved-system-build-plan-owner-20261202-r1",
+      "work_criteria": [
+        "exact-system-build-plan-approval-owner"
+      ],
+      "receipt_digest": "80be675da8700ea45523ffc88561056fb2ee301becaf2ad64cb904deac27c7d1",
+      "review_digest": "b80685b30e138615f7e5d64e635dea1c64e449b0a095a7d90a9a1287dac20183",
+      "scope": "Reviewed original build-plan approval metadata with exact trusted profile, resources, scopes and counts. Existing whole-plan/each-change and popup/chat decisions remain authoritative.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-approved-system-build-plan-owner-20261202-r1",
+      "work_criteria": [
+        "exact-system-build-plan-approval-owner"
+      ],
+      "receipt_digest": "80be675da8700ea45523ffc88561056fb2ee301becaf2ad64cb904deac27c7d1",
+      "review_digest": "b80685b30e138615f7e5d64e635dea1c64e449b0a095a7d90a9a1287dac20183",
+      "scope": "Reviewed original build-plan approval metadata with exact trusted profile, resources, scopes and counts. Existing whole-plan/each-change and popup/chat decisions remain authoritative.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-approved-system-build-execution-20261202-r1",
+      "work_criteria": [
+        "original-approval-bound-system-build-execution"
+      ],
+      "receipt_digest": "bca46c28493bd991623e1e3e7cf047dd0749e658b2fa823f7b6f5433eeb15f90",
+      "review_digest": "9d45cfaa97ee64e7d1373775ce9a79dd0d40c24015b29aa3d5acf63dff704e65",
+      "scope": "Reviewed original stored approval/prior receipts/expiry and physical profile bind original Guided execution and causal queued acceptance. Unknown attempts cannot be adopted; accepted jobs drain independently.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-approved-system-build-execution-20261202-r1",
+      "work_criteria": [
+        "original-approval-bound-system-build-execution"
+      ],
+      "receipt_digest": "bca46c28493bd991623e1e3e7cf047dd0749e658b2fa823f7b6f5433eeb15f90",
+      "review_digest": "9d45cfaa97ee64e7d1373775ce9a79dd0d40c24015b29aa3d5acf63dff704e65",
+      "scope": "Reviewed original stored approval/prior receipts/expiry and physical profile bind original Guided execution and causal queued acceptance. Unknown attempts cannot be adopted; accepted jobs drain independently.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-public-approved-system-build-20261203-r1",
+      "work_criteria": [
+        "public-original-system-build-dispatch"
+      ],
+      "receipt_digest": "6c6d4307bba28c525c9d808aa872e30fe980c800c0f6a5189506a25da2a1d8da",
+      "review_digest": "1bcfb97220c6533112abd87545e4deef4c00c3717ce297686e2b907c114473b5",
+      "scope": "Reviewed public Desktop/Managed/MCP build execution/status with original approval modes/channels, immutable Form artifacts, accepted replay and original current-policy publication/shutdown custody.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-public-approved-system-build-20261203-r1",
+      "work_criteria": [
+        "public-original-system-build-dispatch"
+      ],
+      "receipt_digest": "6c6d4307bba28c525c9d808aa872e30fe980c800c0f6a5189506a25da2a1d8da",
+      "review_digest": "1bcfb97220c6533112abd87545e4deef4c00c3717ce297686e2b907c114473b5",
+      "scope": "Reviewed public Desktop/Managed/MCP build execution/status with original approval modes/channels, immutable Form artifacts, accepted replay and original current-policy publication/shutdown custody.",
+      "limitations": [
+        "This reviewed local component does not by itself complete Task8 or qualify installed hosts, functional system tests, release/runtime or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-owned-system-build-cancellation-20261203-r1",
+      "work_criteria": [
+        "owned-public-system-build-cancellation"
+      ],
+      "receipt_digest": "58e46816d8b8a9fb44ea80aa755237f9ee0c02a6139696e855e386d21f391b00",
+      "review_digest": "24916a1558585900c66312320e49a4ad846a7398d346769d7672201be4132f4e",
+      "scope": "Current Task8 qualification combines original approved saved-System build/status with explicit accepted-lineage Cancel, expiry/revocation recovery, read-only replay/terminal truth, unknown-issue denial, owned rollback and actual current-policy publication.",
+      "limitations": [
+        "Task8 qualifies local build and control software. Functional tests, release/runtime, installed-host and final roadmap qualification still need their own evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-owned-system-build-cancellation-20261203-r1",
+      "work_criteria": [
+        "owned-public-system-build-cancellation"
+      ],
+      "receipt_digest": "58e46816d8b8a9fb44ea80aa755237f9ee0c02a6139696e855e386d21f391b00",
+      "review_digest": "24916a1558585900c66312320e49a4ad846a7398d346769d7672201be4132f4e",
+      "scope": "Current Task8 qualification combines original approved saved-System build/status with explicit accepted-lineage Cancel, expiry/revocation recovery, read-only replay/terminal truth, unknown-issue denial, owned rollback and actual current-policy publication.",
+      "limitations": [
+        "Task8 qualifies local build and control software. Functional tests, release/runtime, installed-host and final roadmap qualification still need their own evidence."
+      ]
     }
   ]
 }
