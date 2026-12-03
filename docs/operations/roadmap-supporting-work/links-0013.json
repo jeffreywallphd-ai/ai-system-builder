@@ -1140,6 +1140,96 @@
       "limitations": [
         "Task7 qualifies software design behavior using synthetic trained-model metadata and controlled Context collaborators. Build/test/release, actual installed-host lifecycle, model execution and parent/final qualification remain pending. Retrieval inside built systems remains future work."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-trusted-build-profile-20261202-r1",
+      "work_criteria": [
+        "captured-trusted-build-profile"
+      ],
+      "receipt_digest": "e2563310be933c29f9707fbad470a511243853fcbb614d4f02a58d1baf1ec555",
+      "review_digest": "b1481f4d6f0069056ea062fb179955a133aec28b647d9f037b64c7923335af2e",
+      "scope": "Reviewed trusted build-profile prerequisite. Original host deployment, capability and trust settings are captured before metadata waits; current actor and permission revocation remain live. All7 focused checks and independent review passed.",
+      "limitations": [
+        "This qualifies private profile capture only. It does not start a build or complete Task8, a parent criterion or installed-host qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-trusted-build-profile-20261202-r1",
+      "work_criteria": [
+        "captured-trusted-build-profile"
+      ],
+      "receipt_digest": "e2563310be933c29f9707fbad470a511243853fcbb614d4f02a58d1baf1ec555",
+      "review_digest": "b1481f4d6f0069056ea062fb179955a133aec28b647d9f037b64c7923335af2e",
+      "scope": "Reviewed trusted build-profile prerequisite. Original host deployment, capability and trust settings are captured before metadata waits; current actor and permission revocation remain live. All7 focused checks and independent review passed.",
+      "limitations": [
+        "This qualifies private profile capture only. It does not start a build or complete Task8, a parent criterion or installed-host qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-exact-build-preparation-20261202-r1",
+      "work_criteria": [
+        "exact-readonly-build-preparation"
+      ],
+      "receipt_digest": "b8c2dd62cbb295be1dc4a29efa90b59c2746a484bf52f727cf4e1e18bc8047ef",
+      "review_digest": "6a92c4b67a757d9877f290c7dab36e10a0cf61b1b2e57c3740227177b3633ae2",
+      "scope": "Reviewed exact no-effects build preparation. Original recorded lifecycle and guided readiness bind the current saved revision, trusted profile, resources and required existing scopes into a passive approval draft. Real Core/SQLite metadata and denial/concurrency tests plus all9 focused checks and independent review passed.",
+      "limitations": [
+        "This qualifies private preparation only. Public approval, actual original Guided execution, status/Cancel and Task8/parent/installed-host qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-exact-build-preparation-20261202-r1",
+      "work_criteria": [
+        "exact-readonly-build-preparation"
+      ],
+      "receipt_digest": "b8c2dd62cbb295be1dc4a29efa90b59c2746a484bf52f727cf4e1e18bc8047ef",
+      "review_digest": "6a92c4b67a757d9877f290c7dab36e10a0cf61b1b2e57c3740227177b3633ae2",
+      "scope": "Reviewed exact no-effects build preparation. Original recorded lifecycle and guided readiness bind the current saved revision, trusted profile, resources and required existing scopes into a passive approval draft. Real Core/SQLite metadata and denial/concurrency tests plus all9 focused checks and independent review passed.",
+      "limitations": [
+        "This qualifies private preparation only. Public approval, actual original Guided execution, status/Cancel and Task8/parent/installed-host qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-owned-build-attempt-20261202-r1",
+      "work_criteria": [
+        "owned-build-attempt-acceptance"
+      ],
+      "receipt_digest": "9a7c7a45a6601bdc756c69a69579049d52985e77fbadd3671c945f06bd8ed944",
+      "review_digest": "29f06b02b2522f7ef322e8ad0d0a4d31ebda0257abf97c5274d4d73f93a39a6b",
+      "scope": "Reviewed private original-build attempt ownership. One new committed issue yields a one-use queued acceptance function. The original queued business record and exact actor/client/host/workspace/plan/step causal indexes commit atomically. Real Core/SQLite concurrency, rollback, lost-acknowledgement, replay and quota tests plus all9 focused checks and independent review passed. Metadata compilation is controlled in these tests.",
+      "limitations": [
+        "This qualifies private attempt and queued acceptance storage with controlled metadata compilers. Actual original Guided execution, shared public approval/status/Cancel, host journeys, Task8 and parent/final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-owned-build-attempt-20261202-r1",
+      "work_criteria": [
+        "owned-build-attempt-acceptance"
+      ],
+      "receipt_digest": "9a7c7a45a6601bdc756c69a69579049d52985e77fbadd3671c945f06bd8ed944",
+      "review_digest": "29f06b02b2522f7ef322e8ad0d0a4d31ebda0257abf97c5274d4d73f93a39a6b",
+      "scope": "Reviewed private original-build attempt ownership. One new committed issue yields a one-use queued acceptance function. The original queued business record and exact actor/client/host/workspace/plan/step causal indexes commit atomically. Real Core/SQLite concurrency, rollback, lost-acknowledgement, replay and quota tests plus all9 focused checks and independent review passed. Metadata compilation is controlled in these tests.",
+      "limitations": [
+        "This qualifies private attempt and queued acceptance storage with controlled metadata compilers. Actual original Guided execution, shared public approval/status/Cancel, host journeys, Task8 and parent/final qualification remain pending."
+      ]
     }
   ]
 }

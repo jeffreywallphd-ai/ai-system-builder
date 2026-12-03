@@ -5217,6 +5217,77 @@
           "Running, building, publishing and final roadmap qualification need their own checks."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "591f2f4c884a708cc67c9748c54b16e737e51ba9618c43ccfeec0136b86b1e94",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The build profile cannot change while the app prepares an approval request.",
+          "Profile and permission tests passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4ef32d15ad163afb3bf4f2bb644e18066c4d72dd1a7147d4e2526f91d6a33299",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests cover the stated component only.",
+          "The agent still needs to connect and test build execution, status and Cancel.",
+          "This evidence does not complete the task or roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "66206e4e302d8d64e6511835969943ae1440e4add75800b8432eaab17e1a3170",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "An approval draft identifies the exact saved version and requested permissions.",
+          "Preparation tests passed for desktop and server storage setups.",
+          "Preparation starts no build."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "db2143b142d0726e1fb5066ccae8f2d324775e15b83bdab912cddcb743df7008",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests cover the stated component only.",
+          "The agent still needs to connect and test build execution, status and Cancel.",
+          "This evidence does not complete the task or roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "532fada69fc8108eddc83087cc82eb76b891946a13273564b37c298186d5763b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Build tracking passed duplicate-request and interrupted-request checks.",
+          "The queued build and its tracking record are saved together.",
+          "This component starts no build."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8a1aa624913f9c5261e6c17b3ed781e5162866e470d4ad89716aab1749411c52",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests cover the stated component only.",
+          "The agent still needs to connect and test build execution, status and Cancel.",
+          "This evidence does not complete the task or roadmap."
+        ]
+      }
     }
   ]
 }
