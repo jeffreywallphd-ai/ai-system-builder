@@ -5533,6 +5533,52 @@
           "Installed-app tests, publishing, operations and final roadmap checks are separate."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e605ee55e4d58197f33cef3743a94e60698ff5bcec39699a0fb0b318b9288787",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app can prepare a release preview without publishing it.",
+          "It uses the existing release IDs and compatibility rules.",
+          "Publishing still checks the original files and needs its own approval."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d2f77a5788b663d87e82a430584dc61bf0da4be9d34e2a8cb7bfe00447fbba59",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The public chat release action and its approval still need to be connected.",
+          "App workflows and final testing are separate work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f2744601c90e7253d8d5c4387e11f362b5395ebe4204ea3c98d40cb432002d23",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The release-preview component checks saved versions and current access.",
+          "It can include results from an already completed System test.",
+          "It cannot publish a release."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "856e7fe31acb29ee905138419ba7bde918cc7f4944267cbe8ee0b14527101347",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The public chat release action and its approval still need to be connected.",
+          "App workflows and final testing are separate work."
+        ]
+      }
     }
   ]
 }

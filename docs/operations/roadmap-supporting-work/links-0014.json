@@ -60,6 +60,66 @@
       "limitations": [
         "Task9 qualifies the supported fixed-data test workflow. It does not call models or run imported code. Installed-app journeys, release, operations and final roadmap qualification need their own evidence."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-release-candidate-20261203-r1",
+      "work_criteria": [
+        "recorded-system-release-candidate"
+      ],
+      "receipt_digest": "ab029bc8dcf48c028b2b37f1a44c2d95c4ceb0b8885987eb9a6b8d34d17a480f",
+      "review_digest": "d8bf28eae9750162347fdf7375e1317ed06096a7577c23f35e7657b020afe766",
+      "scope": "Reviewed original application release candidate preparation. It reads the exact successful locked build, returns detached unapproved metadata and reuses original content-address and compatibility derivation. Existing approval still verifies all original artifacts and writes through the original immutable repository.",
+      "limitations": [
+        "This original application component does not expose Headless release actions or complete Task10. Public approval, immutable publication, installed-app workflows and final roadmap qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-release-candidate-20261203-r1",
+      "work_criteria": [
+        "recorded-system-release-candidate"
+      ],
+      "receipt_digest": "ab029bc8dcf48c028b2b37f1a44c2d95c4ceb0b8885987eb9a6b8d34d17a480f",
+      "review_digest": "d8bf28eae9750162347fdf7375e1317ed06096a7577c23f35e7657b020afe766",
+      "scope": "Reviewed original application release candidate preparation. It reads the exact successful locked build, returns detached unapproved metadata and reuses original content-address and compatibility derivation. Existing approval still verifies all original artifacts and writes through the original immutable repository.",
+      "limitations": [
+        "This original application component does not expose Headless release actions or complete Task10. Public approval, immutable publication, installed-app workflows and final roadmap qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-release-preparation-20261203-r1",
+      "work_criteria": [
+        "headless-recorded-release-preparation"
+      ],
+      "receipt_digest": "f11f8d00d5ebe4df7709ae69a57902dd073795b921ba6fec07dc7755a235b009",
+      "review_digest": "9567b002fb19237b8d8d417d29c398497b5720be4cfb555976b467ab3b5a6264",
+      "scope": "Reviewed private Headless release proposal and original comparison readers. Exact repeated source, current caller/resource policy, conditional ModelRead and optional confirmed source-matched passed-test metadata remain enforced. Both canonical review findings are closed: original Asset instance-ID semantics and unchanged ES2021/project compatibility. Actual server and thin-client project compilations are included.",
+      "limitations": [
+        "This private reader and data contract do not enable a public Root/tool or grant release, deployment or runtime authority. Task10 and installed-app/final roadmap qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-release-preparation-20261203-r1",
+      "work_criteria": [
+        "headless-recorded-release-preparation"
+      ],
+      "receipt_digest": "f11f8d00d5ebe4df7709ae69a57902dd073795b921ba6fec07dc7755a235b009",
+      "review_digest": "9567b002fb19237b8d8d417d29c398497b5720be4cfb555976b467ab3b5a6264",
+      "scope": "Reviewed private Headless release proposal and original comparison readers. Exact repeated source, current caller/resource policy, conditional ModelRead and optional confirmed source-matched passed-test metadata remain enforced. Both canonical review findings are closed: original Asset instance-ID semantics and unchanged ES2021/project compatibility. Actual server and thin-client project compilations are included.",
+      "limitations": [
+        "This private reader and data contract do not enable a public Root/tool or grant release, deployment or runtime authority. Task10 and installed-app/final roadmap qualification remain pending."
+      ]
     }
   ]
 }
