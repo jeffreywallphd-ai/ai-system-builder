@@ -5644,6 +5644,25 @@ client changes, exact correlation, private replies and post-HTTPS cancellation.
 This read evidence grants no build, publication, deployment, executable or parent
 qualification. Actual complete System workflows remain separate roadmap work.
 
+## Private System build preparation boundary
+
+Disposition: `security-relevant`. Protect saved revision integrity, trusted host
+profile, resource policy and approval scope. Reject caller profile/capability
+fields, active data, foreign/stale sources and private or wire-shaped substitutes.
+Capture original methods before permission waits, detach results before later
+callbacks, require strict live actor/registration authority and observe every
+returned dependency. Bound concurrent observations to the existing 64-resource
+limit; incomplete or failed observations cannot produce a draft. Keep the existing
+16 KiB reply limit. Bind exact source/profile/resources/scopes by digest and
+reread the saved source before returning. Recheck all observed resource rights.
+
+Only original recorded metadata and guided readiness are used. No installer,
+model discovery/weights, artifact bytes, writes, release or runtime is available.
+These scoped checks qualify preparation only; execution must independently
+reproduce the draft after user approval. Actual public build attempt ownership,
+status/Cancel and host/parent qualification remain pending. Existing read/write
+scopes request delegation of user rights and never create ACLs or permissions.
+
 ## Private System design preparation boundary
 
 - **Actor or workspace drift:** Capture the original client, organization,

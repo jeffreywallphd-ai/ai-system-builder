@@ -145,4 +145,5 @@ export * from "./headless-asset-draft-transition";
 export * from "./headless-asset-window";
 export * from "./headless-system-lifecycle-inputs";
 export * from "./headless-system-design-preparation";
+export * from "./headless-system-build-preparation";
 export * from "./headless-system-design-plan";

@@ -3937,6 +3937,61 @@ BACKGROUND_PROCESS_VISIBILITY_SCOPE = (
     'docs/standards/security-by-design-standards.md',
 )
 
+HEADLESS_BUILD_PREPARATION_GUARDS = {'modules/contracts/headless/index.ts': ('ab0234c64c7f64b2478f6ecc88fc42ae8afe844ca86453cce72bf94b67cbbae2',
+                                         (('export * from "./headless-system-build-preparation";\n', ''),))}
+
+HEADLESS_BUILD_PREPARATION_CODE = ('modules/contracts/headless/headless-system-build-preparation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/application/use-cases/system-build/headless-system-build-preparation.use-case.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.fixture.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildPreparation.ts')
+HEADLESS_BUILD_PREPARATION_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-preparation.unit.test.ts')
+HEADLESS_BUILD_PREPARATION_TESTS = ('modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-build-profile.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/guided-system-build.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts')
+HEADLESS_BUILD_PREPARATION_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_build_preparation.py'
+HEADLESS_BUILD_PREPARATION_SCOPE = ('modules/contracts/headless/headless-system-build-preparation.ts',
+ 'modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/application/use-cases/system-build/headless-system-build-preparation.use-case.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.fixture.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildPreparation.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-builder.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/diagnostics/headless-client-skill.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_build_preparation.py',
+ 'dev-tools/README.md')
+HEADLESS_BUILD_PREPARATION_REQUIRED = ('modules/contracts/headless/headless-system-build-preparation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/application/use-cases/system-build/headless-system-build-preparation.use-case.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.fixture.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildPreparation.ts',
+ 'modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-build-profile.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/guided-system-build.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_build_preparation.py')
+
 HEADLESS_BUILD_PROFILE_CODE = ('modules/application/use-cases/system-build/headless-build-profile.ts',
  'modules/hosts/shared/composition/headlessSystemLifecycleInputs.ts')
 HEADLESS_BUILD_PROFILE_OWNED_TESTS = ('modules/application/use-cases/system-build/tests/headless-build-profile.unit.test.ts',
@@ -5491,6 +5546,26 @@ PUBLISHED_FORM_CHECKS = {
         "sources": HEADLESS_FORM_DESIGN_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--",
             "modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts"), "timeout": 300,
+    },
+    "headless-build-preparation-unit": {
+        "automatic_sources": HEADLESS_BUILD_PREPARATION_CODE + HEADLESS_BUILD_PREPARATION_OWNED_TESTS + (HEADLESS_BUILD_PREPARATION_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_BUILD_PREPARATION_CODE + HEADLESS_BUILD_PREPARATION_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_BUILD_PREPARATION_REQUIRED, "sources": HEADLESS_BUILD_PREPARATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_BUILD_PREPARATION_TESTS, "timeout": 240,
+    },
+    "headless-build-preparation-types": {
+        "companion_to": "headless-build-preparation-unit", "sources": HEADLESS_BUILD_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + HEADLESS_BUILD_PREPARATION_CODE + HEADLESS_BUILD_PREPARATION_TESTS, "timeout": 180,
+    },
+    "headless-build-preparation-server-build": {
+        "companion_to": "headless-build-preparation-unit", "sources": HEADLESS_BUILD_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-build-preparation-thin-build": {
+        "companion_to": "headless-build-preparation-unit", "sources": HEADLESS_BUILD_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
     },
     "headless-build-profile-unit": {
         "automatic_sources": HEADLESS_BUILD_PROFILE_CODE + HEADLESS_BUILD_PROFILE_OWNED_TESTS + (HEADLESS_BUILD_PROFILE_CONTROLLER,),
@@ -10197,6 +10272,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *CONVERSATION_DESIGN_CONTROLLERS]
+    if (paths and set(paths) <= set(HEADLESS_BUILD_PREPARATION_SCOPE)
+            and HEADLESS_BUILD_PREPARATION_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-build-preparation-unit" in selected_ids
+            and _asset_bridge_only(root, paths, HEADLESS_BUILD_PREPARATION_GUARDS)
+            and _automatic_files_available(root, {"automatic_required_files": HEADLESS_BUILD_PREPARATION_REQUIRED})):
+        build_preparation_checks = set(explicit_required) | {
+            "headless-build-preparation-unit", "headless-build-preparation-types", "headless-build-preparation-server-build", "headless-build-preparation-thin-build",
+            "contract-family-surface-unit", "documentation", "agent-support", "architecture", "control-plane",
+        }
+        selected = [check for check in selected if check["id"] in build_preparation_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in build_preparation_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_headless_build_preparation"]
     if (paths and set(paths) <= set(HEADLESS_BUILD_PROFILE_SCOPE)
             and HEADLESS_BUILD_PROFILE_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

@@ -688,3 +688,13 @@ artifact, or run. The window shows the authorized resource in a dedicated
 view while the current draft remains in place. Command delivery and saved
 business results have separate receipts. Native end-to-end qualification is
 tracked in the Headless roadmap.
+
+Private Headless build preparation binds a passive approval draft to the current
+saved record/revision, referenced resources and trusted guided profile. It reads
+the original lifecycle metadata and guided checks, then rereads the saved source
+and rechecks current actor/resource permissions. Digests bind the full captured
+profile without publishing capabilities, trust lists or toolchain configuration.
+Existing build scopes are descriptive requirements, not new permission grants.
+No execution, installation, artifact-byte access or release authority follows.
+Public approved build execution and its attempt/status/Cancel ownership remain
+separate until wired and qualified through the original build owner.

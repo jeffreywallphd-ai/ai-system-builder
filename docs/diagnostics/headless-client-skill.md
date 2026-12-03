@@ -1,5 +1,14 @@
 # Headless client skill
 
+## Prepare a build approval request
+
+The private `systems.prepare-build` owner prepares an approval draft for one
+current saved system revision. It uses the app's build settings and existing
+permissions. The draft identifies the saved version, resources and requested
+permissions. It starts no build and grants no approval. Public build execution,
+status and Cancel remain separate work until their original owners are wired.
+Existing RAG creation and query do not imply retrieval inside a built system.
+
 ## Design a native Form
 
 Complete-design regression scenarios compare immutable saved revisions and

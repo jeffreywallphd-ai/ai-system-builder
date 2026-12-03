@@ -1918,3 +1918,11 @@ Public design preparation reuses the existing read-system tool with an exclusive
 The approved public System design path adds no writer or permission store. Roots explicitly configure the separate design capability and existing definition placement, then compose the original plan/approval/step owners with the shared metadata compiler and original semantic author. Exact scoped approval precedes atomic Save; original causal replay, actor/client/workspace/current resource authority and stable publication remain mandatory. Desktop main/preload and Managed consent codecs carry the original preview through both approval channels. This activation is separate from later complete-System build/test/release qualification.
 
 The existing new-conversation design scope uses two closed edits: selecting a saved Model for an original message-composer instance and creating its original persisted-only history interaction. The generic resource-reference configuration guard remains closed. Exact Model observation is mandatory at preparation, and the original validator/Model authority and approval/atomic receipt owner remain in charge. Ordinary application semantic/authoring owners capture a separate own default-off flag; only the observed-resource design composition enables it. Legacy direct-authoring MCP schemas remain unchanged, while design preparation/plan schemas carry the bounded typed edits. This reuses existing conversation semantics and creates no runtime, retrieval, message-read or new permission authority.
+
+Exact build preparation implements the same approved delegation boundary. A
+closed passive draft binds the saved record/revision, original guided checks,
+resource references and captured trusted host profile. Current existing read/write
+permissions are checked; requested scopes never grant rights. The metadata-only
+composer cannot build, install, read artifact bytes or execute a runtime. Future
+execution must reproduce the exact approved draft and use original build owners.
+This adds no new public callable capability or storage/runtime policy.

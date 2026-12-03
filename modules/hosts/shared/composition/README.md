@@ -123,3 +123,9 @@ The shared public design-read bridge captures the original request, actor, facto
 Public System design Save uses a separate captured `allowSystemDesignChanges` flag and explicit definition placement. The original Desktop/Managed plan, approval and step owners share the original metadata compiler, author, business policy, causal receipts and owning transaction. A design Model read does not acquire Model write or unrelated Context permissions. Permission withdrawal also denies replay and late publication. Missing configuration remains off; parsing a proposal grants no authority.
 
 Only the metadata-only observed-resource System design composition enables `allowConversationDesignChanges` in the original authoring owner. The captured flag reaches its semantic child. Ordinary builder and legacy direct-authoring compositions keep the default denial for typed Model/conversation edits before Model or validator access. Original Model observation and current ModelRead policy precede recorded metadata reads; exact selection and conversation links are validated and saved through existing approval/receipt owners. Design fixtures with synthetic Model metadata qualify this software flow, not weights, inference or runtime readiness.
+
+`headlessSystemBuildPreparation` composes only original recorded metadata and
+guided readiness. It uses the captured host profile and injected existing build
+and resource authorization. Definition placement remains explicit. It never
+calls normal feature initialization, trusted catalog installation or discovery.
+This private draft owner advertises no new public Root, tool or executable step.

@@ -277,3 +277,10 @@ reservation, runtime call or file write. Public hosts must supply their original
 active policy and enforce it independently before execution.
 
 System conversation design reuses the original Model binding constructor and persisted-only conversation interaction metadata. `select-model` is restricted to the exact original message-composer definition and its declared visible Model field. `connect-conversation` resolves both exact original definitions, rejects duplicate binding IDs or duplicate composer interactions, and preserves the binding cap. Original semantic validation, Model authority, preview digest, scoped approval and atomic Save remain mandatory. Application preparation also requires observation of the exact selected Model even if a supplied preview is permissive. Both ordinary semantic and authoring owners capture an own strict-true default-off configuration flag before continuations; only the observed-resource design composition enables it. No new runtime or message access follows.
+
+Private System build preparation reads the original lifecycle and guided readiness
+owners with a captured trusted profile. It binds the exact current saved revision,
+resources, existing required scopes and profile to a reproducible approval draft.
+Actor, registration and resource policy stay live across reads. Preparation has
+no write, installer, artifact-byte or execution port. Actual approved execution
+must independently reproduce the draft; parsing it grants no authority.

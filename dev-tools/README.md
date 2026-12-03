@@ -2732,3 +2732,13 @@ pinned to the exact replacement Source; any other change restores fallback.
 The `headless-system-design-public-save-*` check family validates exact public approval/Save wiring and related original permission, replay and publication behavior. Its bounded controller requires complete regular support and exact guarded Source; unrelated or explicitly generic changes keep normal coverage. Legacy colocated profiles retain the new family checks. It runs no model accuracy, training or whole-software qualification.
 
 The `headless-conversation-design-*` check family covers the explicit saved Model and conversation-history design task. It retains exact Model observation, default-off legacy admission, original semantic/approval/Save compatibility and generated SDK/UI contracts. Fixed Source guards and support validation prevent unrelated changes from borrowing its bounded cohort. No model runtime, download, training, accuracy or full-software suite is included.
+
+The `headless-build-preparation-*` checks cover the passive exact build draft,
+current actor/resource/revision fences and original recorded readiness on both
+Core and SQLite stores. They retain original lifecycle, trusted-profile and guided
+build regressions, family-surface checks, strict types and affected host builds.
+Only a complete regular known scope with its own controller and the exact
+reversible family-barrel export can select the bounded controller cohort.
+Explicit generic requests and missing/nonregular/broader work
+keep conservative checks. These checks perform no model, training, public build
+execution or full-software qualification.
