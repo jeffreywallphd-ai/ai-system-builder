@@ -728,3 +728,14 @@ remain required through final reply. ModelRead remains latched after observing
 a selected model. Detached closed codecs preserve correlation through HTTP/MCP.
 This read starts no effects or feature initialization. Approved execution,
 status, Cancel and installed-host qualification remain separate Task8 work.
+
+Private approved build planning reuses the original scoped plan ledger and
+decision use case. Preview v20 carries the exact saved base, trusted descriptive
+profile, original digests, resources, scopes and counts. The separate default-off
+build option cannot be enabled by design Save or Model capabilities. New proposal
+validation reproduces the entire original no-effects preparation in the actual
+root transaction, against the captured host profile and current resource policy.
+Stored read/decide and finite permission facts also require explicit opt-in.
+The existing popup/chat renders this exact projection and original decisions.
+Generic authors/step preparation deny build requests. Public original build
+dispatch, status/Cancel and installed-host qualification remain pending.

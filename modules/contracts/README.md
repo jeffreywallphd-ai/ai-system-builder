@@ -373,3 +373,10 @@ record/revision and idempotency key. Its passive draft binds original profile
 and preparation digests, resources, scopes and counts. Public readiness failures
 use `headless.source-not-ready`; private `headless.not-ready` is normalized at
 the bridge. The read cannot accept approval, a profile or a build command.
+
+System build approval adds passive preview v20 and the separate default-off
+`allowSystemBuilds` capability. The exact saved revision, profile and preparation
+digests, resource references, required scopes and counts remain in the approved
+input. Older previews retain their versions and projections. Popup and Managed
+view codecs reconstruct the same closed build projection. Decoding creates no
+approval, execution owner or permission grant.

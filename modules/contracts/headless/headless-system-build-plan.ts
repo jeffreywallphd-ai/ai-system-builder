@@ -34,3 +34,11 @@ export function readHeadlessSystemBuildPlanRequest(raw: unknown, host: HeadlessH
     return {ok: true, request} as const;
   } catch {return {ok: false, code: "headless.invalid-request"} as const;}
 }
+
+/** Exact descriptive approval; it is neither a profile selector nor execution authority. */
+export function projectHeadlessSystemBuildPlanStep(request: HeadlessSystemBuildPlanRequest) {
+  const {hostIncarnationId: _host, workspaceId: _workspace, ...input} = request.input;
+  return {operation: request.operation, input, effect: "saved-system-build" as const,
+    externalProviderCalls: 0 as const, modelCalls: 0 as const, requiredScopes: input.requiredScopes,
+    executionReadiness: "not-checked" as const};
+}

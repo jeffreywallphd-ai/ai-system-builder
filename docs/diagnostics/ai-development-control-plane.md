@@ -4923,3 +4923,12 @@ shared-source guards and regular support are required for bounded controller
 routing. Unknown edits, missing/nonregular files and explicit generic checks
 retain conservative coverage. No model accuracy, downloads, training,
 installed-host or full-software qualification is claimed.
+
+The focused `headless-build-plan-owner-*` family validates exact System build
+approval through the existing ledger and ModalDialog/chat, including original
+Core/SQLite stored Form metadata, both decision modes/channels and generic
+dispatch denial. It retains earlier System/design/approval regressions, strict
+types and affected app builds. Narrowing requires the exact guarded Source
+scope and all regular support. Colocated legacy cohorts cannot discard the
+already selected new feature tests/types/builds; generic requests remain whole.
+This is private approval support, not public dispatch, Task8 or parent closure.

@@ -127,6 +127,7 @@ export interface AssetPlanChangeReviewOptions {
 export type AssetDraftChangeReviewOptions = AssetPlanChangeReviewOptions;
 export type AssetDraftTransitionReviewOptions = AssetPlanChangeReviewOptions;
 export type SystemDesignChangeReviewOptions = AssetPlanChangeReviewOptions;
+export type SystemBuildReviewOptions = AssetPlanChangeReviewOptions;
 
 export function createStructuredHeadlessPlanReviewRepository(
   documents: StructuredDocumentStore,
@@ -152,6 +153,7 @@ export function createStructuredHeadlessPlanReviewRepository(
   drafts?: AssetDraftChangeReviewOptions,
   transitions?: AssetDraftTransitionReviewOptions,
   designs?: SystemDesignChangeReviewOptions,
+  builds?: SystemBuildReviewOptions,
 ): HeadlessPlanReviewRepository {
   const proposedTrainingBinder = training?.bind;
   const bindModelTrainings = typeof proposedTrainingBinder === "function" ? proposedTrainingBinder : undefined;
@@ -197,6 +199,16 @@ export function createStructuredHeadlessPlanReviewRepository(
       allowStoredSystemDesigns = values.allowStored === true;
     }
   } catch {allowNewSystemDesigns = false; allowStoredSystemDesigns = false; validateSystemDesigns = undefined;}
+  let allowNewSystemBuilds = false, allowStoredSystemBuilds = false;
+  let validateSystemBuilds: SystemBuildReviewOptions["validate"];
+  try {
+    if (builds && !types.isProxy(builds)) {
+      const values = readStrictPassiveRecord(builds, ["allowNew", "allowStored", "validate"]);
+      validateSystemBuilds = captureHeadlessAssetPlanningMethod<NonNullable<SystemBuildReviewOptions["validate"]>>(builds, "validate");
+      allowNewSystemBuilds = values.allowNew === true && Boolean(validateSystemBuilds);
+      allowStoredSystemBuilds = values.allowStored === true;
+    }
+  } catch {allowNewSystemBuilds = false; allowStoredSystemBuilds = false; validateSystemBuilds = undefined;}
   if (documents.organizationId !== undefined || !documents.runInOwnedTransaction)
     throw new Error("Headless plan reviews require the platform transaction owner.");
   const runInOwnedTransaction = documents.runInOwnedTransaction.bind(documents);
@@ -246,10 +258,11 @@ export function createStructuredHeadlessPlanReviewRepository(
         allowContextRagGeneration && Boolean(validateNewProposal), allowContextResultSave && Boolean(validateNewProposal),
         allowContextQuery && Boolean(validateNewProposal), Boolean(bindModelDownloads && validateNewProposal),
         allowModelReferenceSave && Boolean(validateNewProposal), Boolean(bindModelTrainings && validateNewProposal),
-        allowNewTrainingSave && Boolean(validateNewProposal), allowNewAssetPlans, allowNewAssetDrafts, allowNewAssetTransitions, allowNewSystemDesigns);
+        allowNewTrainingSave && Boolean(validateNewProposal), allowNewAssetPlans, allowNewAssetDrafts, allowNewAssetTransitions, allowNewSystemDesigns, allowNewSystemBuilds);
       if (!proposal) return { ok: false, code: "invalid" };
       return run(input, "propose", async (store, target, key, requireFresh, owningTransaction) => {
         const existing = await readReview(store, target, key);
+        if (existing?.requests.some(request => request.operation === "systems.request-build") && !allowNewSystemBuilds) return denied;
         if (existing?.requests.some(request => request.operation === "systems.apply-edits") && !allowNewSystemDesigns) return denied;
         if (existing?.requests.some(request => request.operation === "models.download") && !bindModelDownloads) return denied;
         if (existing?.requests.some(request => request.operation === "models.train") && !bindModelTrainings) return denied;
@@ -259,6 +272,12 @@ export function createStructuredHeadlessPlanReviewRepository(
         if (existing?.requests.some(request => request.operation === "assets.change-draft") && !allowNewAssetDrafts) return denied;
         if (existing?.requests.some(request => request.operation === "assets.change-plan") && !allowNewAssetPlans) return denied;
         if (existing) return requireFresh(existing.state.expiresAt) ? snapshot(existing) : expired;
+        if (proposal.requests.some(request => request.operation === "systems.request-build")) {
+          if (!validateSystemBuilds || !allowNewSystemBuilds) return denied;
+          const eligible = await validateSystemBuilds(store, structuredClone(target), structuredClone(proposal.requests), owningTransaction);
+          if (eligible === "stale") return {ok: false, code: "stale"} as const;
+          if (eligible !== true || !input.isCurrent()) return denied;
+        }
         if (proposal.requests.some(request => request.operation === "systems.apply-edits")) {
           if (!validateSystemDesigns || !allowNewSystemDesigns) return denied;
           const eligible = await validateSystemDesigns(store, structuredClone(target), structuredClone(proposal.requests), owningTransaction);
@@ -319,7 +338,7 @@ export function createStructuredHeadlessPlanReviewRepository(
           : modelTrainings ? {version: 4, proposal: raw, state, modelTrainings,
           ...(modelDownloads ? {modelDownloads} : {}), ...(contextModels ? {contextModels} : {})} : modelDownloads ? {version: 3, proposal: raw, state, modelDownloads,
           ...(contextModels ? {contextModels} : {})} : contextModels ? {version: 2, proposal: raw, state, contextModels} : {version: 1, proposal: raw, state};
-        const stored: StoredRecordValue = proposal.requests.some(request => request.operation === "assets.change-draft" || request.operation === "systems.apply-edits")
+        const stored: StoredRecordValue = proposal.requests.some(request => request.operation === "assets.change-draft" || request.operation === "systems.apply-edits" || request.operation === "systems.request-build")
           ? encodeAssetReview(record) : record;
         await store.writeDocument(REVIEWS, key, stored, { expectedRevision: 0 });
         await store.writeDocument(COUNTS, countKey, { value: used + 1 }, { expectedRevision: count?.revision ?? 0 });
@@ -333,6 +352,7 @@ export function createStructuredHeadlessPlanReviewRepository(
       return run(input, "read", async (store, target, key, requireFresh) => {
         const review = await readReview(store, target, key);
         if (!review) return denied;
+        if (review.requests.some(request => request.operation === "systems.request-build") && !allowStoredSystemBuilds) return denied;
         if (review.requests.some(request => request.operation === "systems.apply-edits") && !allowStoredSystemDesigns) return denied;
         if (review.requests.some(request => request.operation === "assets.change-draft") && !allowStoredAssetDrafts) return denied;
         if (review.requests.some(request => request.operation === "assets.transition-draft") && !allowStoredAssetTransitions) return denied;
@@ -348,6 +368,7 @@ export function createStructuredHeadlessPlanReviewRepository(
       return run(input, "decide", async (store, target, key, requireFresh) => {
         const review = await readReview(store, target, key);
         if (!review) return denied;
+        if (review.requests.some(request => request.operation === "systems.request-build") && !allowStoredSystemBuilds) return denied;
         if (review.requests.some(request => request.operation === "systems.apply-edits") && !allowStoredSystemDesigns) return denied;
         if (review.requests.some(request => request.operation === "assets.change-draft") && !allowStoredAssetDrafts) return denied;
         if (review.requests.some(request => request.operation === "assets.transition-draft") && !allowStoredAssetTransitions) return denied;
@@ -393,10 +414,11 @@ export function createStructuredHeadlessStoredPlanReviewRepository(
   allowAssetDraftChanges = false,
   allowAssetDraftTransitions = false,
   allowSystemDesignChanges = false,
+  allowSystemBuilds = false,
 ): Pick<HeadlessPlanReviewRepository, "read" | "decide"> {
   const store = createStructuredHeadlessPlanReviewRepository(documents, policy, now, undefined,
     false, false, false, false, false, false, undefined, false, false, undefined, allowModelDownloads === true, allowModelReferenceSave === true,
-    {allowStored: allowModelTraining === true}, {allowStored: allowModelTrainingSave === true}, {allowStored: allowAssetPlanChanges === true}, {allowStored: allowAssetDraftChanges === true}, {allowStored: allowAssetDraftTransitions === true}, {allowStored: allowSystemDesignChanges === true});
+    {allowStored: allowModelTraining === true}, {allowStored: allowModelTrainingSave === true}, {allowStored: allowAssetPlanChanges === true}, {allowStored: allowAssetDraftChanges === true}, {allowStored: allowAssetDraftTransitions === true}, {allowStored: allowSystemDesignChanges === true}, {allowStored: allowSystemBuilds === true});
   return {read: store.read, decide: store.decide};
 }
 
@@ -417,10 +439,10 @@ function sha256(value: string) { return createHash("sha256").update(value, "utf8
 function decodeProposal(value: unknown, target: HeadlessPlanReviewTarget, allowLocalFileSave: boolean, allowProviderFileSave = false,
   allowLocalDatasetPreparation = false, allowDatasetResultSave = false, allowContextPackGeneration = false, allowContextRagGeneration = false,
   allowContextResultSave = false, allowContextQuery = false, allowModelDownload = false, allowModelReferenceSave = false, allowModelTraining = false,
-  allowModelTrainingSave = false, allowAssetPlanChanges = false, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false) {
+  allowModelTrainingSave = false, allowAssetPlanChanges = false, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false) {
   const proposal = parseHeadlessBuildPlanProposal(value, target.hostIncarnationId,
     { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration,
-      allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges });
+      allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds });
   if (proposal.ok && proposal.scope.workspaceId === target.scope.workspaceId &&
       sha256(JSON.stringify(proposal.preview)) === target.fingerprint) return proposal;
 }
@@ -430,9 +452,9 @@ async function readReview(store: StructuredDocumentStore, target: HeadlessPlanRe
   if (!document) return;
   const {raw, encoded, version, proposal, state} = decodeStoredAssetReview(document.value);
   const parsed = decodeProposal(proposal, target, true, true, true, true, true, true, true, true,
-    version === 3 || version === 4 || version === 5, true, version === 4 || version === 5, version === 5, true, true, true, true);
+    version === 3 || version === 4 || version === 5, true, version === 4 || version === 5, version === 5, true, true, true, true, true);
   if (!parsed) throw new Error("Stored plan review is unavailable.");
-  if (encoded && !parsed.requests.some(request => request.operation === "assets.change-draft" || request.operation === "systems.apply-edits"))
+  if (encoded && !parsed.requests.some(request => request.operation === "assets.change-draft" || request.operation === "systems.apply-edits" || request.operation === "systems.request-build"))
     throw new Error("Stored Asset review encoding is unavailable.");
   const normalizedState = readState(state, document.revision, parsed.requests.length);
   const hasRag = parsed.requests.some(request => request.operation === "context.generate-rag");
@@ -463,9 +485,10 @@ async function readReview(store: StructuredDocumentStore, target: HeadlessPlanRe
 }
 
 /** Finite permission facts only; the caller must authorize this exact owner/target first. */
-export async function readStructuredHeadlessPlanModelPermission(partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false) {
+export async function readStructuredHeadlessPlanModelPermission(partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false) {
   if (!validTarget(target) || partition.organizationId !== target.scope.organizationId) return;
   const review = await readReview(partition, target, planKey(target));
+  if (review?.requests.some(request => request.operation === "systems.request-build") && allowSystemBuilds !== true) return;
   if (review?.requests.some(request => request.operation === "systems.apply-edits") && allowSystemDesignChanges !== true) return;
   if (review?.requests.some(request => request.operation === "assets.change-draft") && allowAssetDraftChanges !== true) return;
   if (review?.requests.some(request => request.operation === "assets.transition-draft") && allowAssetDraftTransitions !== true) return;
@@ -473,15 +496,16 @@ export async function readStructuredHeadlessPlanModelPermission(partition: Struc
   // A stored private preview cannot silently activate that missing policy.
   if (review?.requests.some(request => request.operation === "models.train" || request.operation === "models.save-training")) return;
   return review ? {requiresModelRead: review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query" ||
-      request.operation === "systems.apply-edits" && request.input.requiredScopes.includes("model:read")),
-    requiresArtifactWrite: review.requests.some(request => request.operation === "context.save-result"),
+      (request.operation === "systems.apply-edits" || request.operation === "systems.request-build") && request.input.requiredScopes.includes("model:read")),
+    requiresArtifactWrite: review.requests.some(request => request.operation === "context.save-result" || request.operation === "systems.request-build"),
+    ...(review.requests.some(request => request.operation === "systems.request-build") ? {requiresSystemBuild: true as const} : {}),
     // Preserve the old context permission projection. A design's Model metadata
     // read must not silently acquire the context reader's ArtifactRead requirement.
     ...(review.requests.some(request => request.operation === "systems.apply-edits" && request.input.requiredScopes.includes("model:read")) ? {
       requiresSystemDesignModelRead: true as const,
       ...(review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query") ? {requiresContextModelRead: true as const} : {}),
     } : {}),
-    ...(review.requests.some(request => request.operation === "systems.apply-edits" && request.input.requiredScopes.includes("artifact:read")) ? {requiresArtifactRead: true as const} : {}),
+    ...(review.requests.some(request => (request.operation === "systems.apply-edits" || request.operation === "systems.request-build") && request.input.requiredScopes.includes("artifact:read")) ? {requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "models.download" || request.operation === "models.save-download") ? {requiresModelWrite: true as const} : {})} : undefined;
 }
 

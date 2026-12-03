@@ -208,22 +208,29 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const assetDraftTransitions = view.preview.steps.some(step => step.operation === "assets.transition-draft");
   const assetDraftChanges = view.preview.steps.some(step => step.operation === "assets.change-draft");
   const systemDesignChanges = view.preview.steps.some(step => step.operation === "systems.apply-edits");
+  const systemBuilds = view.preview.steps.some(step => step.operation === "systems.request-build");
   const systemModelRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("model:read"));
   const systemArtifactRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("artifact:read"));
-  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining;
+  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || systemBuilds;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
     : { kind: "approve", mode, step: state.approvedSteps + 1 } as const;
   return <>
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
       <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      {systemBuilds ? <>
+        <li>For these build steps: Read the listed saved system and asset definitions. Create one build record and its build files for the exact saved revision and app-selected profile.</li>
+        <li>Check the saved source and your permissions again before starting. Repeating an accepted request returns its existing build.</li>
+        <li>Read selected Model records only when listed for these build steps. No model is downloaded, trained or run by these build steps.</li>
+        <li>These build steps do not save design changes, run the built system, publish a release or control a window. Other listed steps have their own permissions.</li>
+      </> : null}
       {systemDesignChanges ? <>
         <li>Read the selected saved system and asset definitions. Save only the exact design changes listed below.</li>
-        <li>Each listed batch is one saved revision. Check the saved source and your permissions again before saving. A repeated request returns its existing saved result.</li>
-        {systemModelRead ? <li>Read the selected Model records to check the design. No model is loaded, trained or run.</li> : null}
+        <li>Each listed design batch is one saved revision. Check the saved source and your permissions again before saving. A repeated request returns its existing saved result.</li>
+        {systemModelRead ? <li>Read the selected Model records to check the design. No model is loaded, trained or run by these design steps.</li> : null}
         {systemArtifactRead ? <li>Read the saved Data and Context references needed to check the design. Do not return file contents or source text.</li> : null}
         <li>Removing an asset also removes its child assets and connected bindings. The total removal counts are shown for each change.</li>
-        <li>Building, testing, running, publication, downloads and window control need separate permission.</li>
+        <li>These design steps do not build, test, run, publish, download or control a window. Other listed actions need separate permission.</li>
       </> : null}
       {assetPlanChanges ? <>
         <li>Read the selected assets and saved composition plan in this workspace. Save only the listed plan changes.</li>
@@ -429,6 +436,23 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
             {" "}Overlap: {step.input.settings.overlapCharacters} characters. Maximum chunks: {step.input.settings.maximumChunks}.</div>
           <div>{step.operation === "context.generate-rag" ? "Use local embeddings." : "No summarization or model calls."}
             {" "}Result review and a separate save request are required.</div>
+        </> : step.operation === "systems.request-build" ? <>
+          <strong>Build saved system</strong>
+          <div>Saved system: {step.input.systemId}. Saved revision: {step.input.baseRevisionId}. Record version: {step.input.baseRecordRevision}.</div>
+          <div>Build profile: {step.input.profile.label} ({step.input.profile.id}).</div>
+          <div>Deployment: {{"local-desktop": "This computer", "campus-server": "Server", "cloud-server": "Cloud server", "thin-client": "Browser"}[step.input.profile.deploymentProfile]}.</div>
+          <div>{step.input.summary.instanceCount} assets. {step.input.summary.bindingCount} connections. {step.input.summary.resourceCount} selected resources.</div>
+          <ul aria-label="Required build permissions">{step.requiredScopes.map(scope => <li key={scope}>{
+            scope === "workspace:read" ? "Read this workspace." : scope === "asset:read" ? "Read saved systems and asset definitions." :
+            scope === "asset:write" ? "Build from this saved system." : scope === "artifact:read" ? "Read saved build and data references." :
+            scope === "artifact:write" ? "Write the new build files." : "Read selected Model records without running them."
+          }</li>)}</ul>
+          <details><summary>Exact build details</summary>
+            <div>Profile fingerprint: <code>{step.input.profileDigest}</code></div>
+            <div>Preparation fingerprint: <code>{step.input.preparationDigest}</code></div>
+            <pre>{JSON.stringify(step.input.resources, null, 2)}</pre>
+          </details>
+          <div>Build readiness is checked again before starting. A build is not a release or runtime test.</div>
         </> : step.operation === "systems.apply-edits" ? <>
           <strong>Save system design changes</strong>
           <div>Saved system: {step.input.systemId}. Saved revision: {step.input.baseRevisionId}. Record version: {step.input.baseRecordRevision}.</div>

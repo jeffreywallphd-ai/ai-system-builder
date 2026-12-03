@@ -1951,3 +1951,12 @@ tool, permission store or executable capability is added. Existing original
 Workspace/Asset/Artifact and conditional Model authority must remain current
 through final publication. Exact passive codecs correlate each boundary.
 Original plan approval, build execution, status and Cancel remain separate.
+
+Build approval planning uses the accepted original-ledger delegation design.
+A separate default-off build capability adds preview v20 while preserving old
+preview projections and stored record history. Only a trusted original metadata
+validator, running in the actual root transaction, can admit a new exact draft.
+The full prepared result is compared against the proposed trusted-profile
+description, digests, references, scopes and counts. Existing popup/chat and
+whole-plan/each-change decisions are reused. This enables no new writer: generic
+authors deny the operation until the original build dispatcher is connected.

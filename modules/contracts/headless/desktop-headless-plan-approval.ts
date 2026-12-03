@@ -107,6 +107,15 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.request-build") {
+        const build = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "executionReadiness"]);
+        const input = readStrictPassiveRecord(build.input, ["idempotencyKey", "systemId", "baseRecordRevision", "baseRevisionId",
+          "profileDigest", "preparationDigest", "resources", "profile", "requiredScopes", "summary"]);
+        if (build.effect !== "saved-system-build" || build.externalProviderCalls !== 0 || build.modelCalls !== 0 ||
+            build.executionReadiness !== "not-checked" || JSON.stringify(build.requiredScopes) !== JSON.stringify(input.requiredScopes))
+          throw new Error("Invalid System build approval.");
+        return {operation: build.operation, ...input};
+      }
       if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.apply-edits") {
         const design = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "executionReadiness"]);
         const input = readStrictPassiveRecord(design.input, ["idempotencyKey", "systemId", "baseRecordRevision", "baseRevisionId", "edits", "previewDigest", "requiredScopes", "summary"]);

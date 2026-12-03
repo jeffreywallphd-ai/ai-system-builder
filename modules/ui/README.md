@@ -18,3 +18,11 @@ again and original files stay owned until the publication/cleanup outcome is kno
 Describe signed-in-account local storage without claiming a protected service or
 reserved disk quota. Save calls no model/provider; runtime, license rights and
 quality remain unchecked. A displayed preview grants no consent or execution.
+
+The existing plan approval ModalDialog/chat surface renders exact System build
+previews: saved record/revision, app-selected profile, counts, scope labels and
+optional fingerprint/resource details. It states the allowed build-file writes
+and states that build steps exclude design Save, model execution, release and
+window control. Other listed steps retain their own permissions. Both
+whole-plan and each-change buttons submit the original exact decision envelope.
+Rendering a passive preview grants no build authority or new account permission.

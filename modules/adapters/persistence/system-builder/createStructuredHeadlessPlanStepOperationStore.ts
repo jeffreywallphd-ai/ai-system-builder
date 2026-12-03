@@ -253,7 +253,13 @@ async function prepareStoredPlanStep(
     if (!compileTraining && approved.requests.some(candidate => candidate.operation === "models.train")) return;
     if (allowModelDownload !== true && approved.requests.some(candidate => candidate.operation === "models.download")) return;
     if ((allowModelReferenceSave !== true || !contextResultRootDirectory) && approved.requests.some(candidate => candidate.operation === "models.save-download")) return;
-    let request = approved.requests[step - 1];
+    // This generic author owns no build dispatcher. An approved build intent
+    // cannot be reinterpreted as a System save, clone or Model operation.
+    const originalRequests: readonly HeadlessBuildPlanRequest[] = approved.requests;
+    const authoringRequests = originalRequests.filter((candidate): candidate is Exclude<HeadlessBuildPlanRequest, {operation: "systems.request-build"}> =>
+      candidate.operation !== "systems.request-build");
+    if (authoringRequests.length !== approved.requests.length) return;
+    let request = authoringRequests[step - 1];
     if (request?.operation === "systems.apply-edits") {
       const captured = readHeadlessSystemDesignPlanRequest(copyHeadlessAssetPlanningData(request), target.hostIncarnationId);
       if (!captured.ok) return;
@@ -271,7 +277,7 @@ async function prepareStoredPlanStep(
           request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-plan" || request.operation === "assets.change-draft" || request.operation === "assets.transition-draft" || request.operation === "systems.apply-edits") &&
           !await authorize(owner, target.scope, request))) return;
     for (let index = 0; index < step - 1; index++) {
-      const previous = approved.requests[index];
+      const previous = authoringRequests[index];
       if (!previous) return;
       const previousTraining = approved.modelTrainings?.find(binding => binding.step === index + 1);
       const received = previous.operation === "assets.transition-draft"

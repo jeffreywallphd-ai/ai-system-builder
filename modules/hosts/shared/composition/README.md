@@ -151,3 +151,11 @@ checks current identity/workspace/registration, and retains original base build
 scopes plus monotonic ModelRead around resources and the final detached reply.
 Both Roots connect only the metadata owner; preparation never initializes the
 ordinary Asset feature or reads artifact bytes.
+
+`composeOwnedHeadlessSystemBuildPlans` captures the trusted host profile and
+definition placement before metadata access. It reproduces exact no-effects
+preparation in the original ledger's root transaction, with current full build
+scope policy and only the approved resource references. The validation adapter
+compares the entire original prepared result, including profile/digests/counts.
+It contains no installer, build, artifact-byte or runtime port. Public Root
+approval/dispatch/status/Cancel integration remains separate.

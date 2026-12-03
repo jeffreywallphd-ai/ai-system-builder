@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {HEADLESS_CONTRACT_VERSION, type HeadlessHostIncarnationId} from "../headless-protocol";
 import {HEADLESS_SYSTEM_BUILD_SCOPES} from "../headless-system-build-preparation";
-import {readHeadlessSystemBuildPlanRequest, headlessOriginalSystemBuildDraft, headlessPreparedSystemBuildForPlan} from "../headless-system-build-plan";
+import {readHeadlessSystemBuildPlanRequest, headlessOriginalSystemBuildDraft, headlessPreparedSystemBuildForPlan, projectHeadlessSystemBuildPlanStep} from "../headless-system-build-plan";
 
 const host = "5a44e1c8-e27c-4f59-99a6-0216ff4ca97e" as HeadlessHostIncarnationId;
 const value = () => ({version: HEADLESS_CONTRACT_VERSION, operation: "systems.request-build", input: {hostIncarnationId: host,
@@ -17,6 +17,10 @@ test("closed internal build descriptors preserve the exact passive draft, scopes
   const prepared = headlessPreparedSystemBuildForPlan(parsed.request);
   assert.deepEqual(prepared.profile, profile); assert.deepEqual(prepared.requiredScopes, requiredScopes); assert.deepEqual(prepared.summary, summary);
   assert.equal(prepared.approval, "required"); assert.equal(prepared.effects, "none");
+  const projected = projectHeadlessSystemBuildPlanStep(parsed.request);
+  assert.equal(projected.effect, "saved-system-build"); assert.equal(projected.modelCalls, 0); assert.equal(projected.externalProviderCalls, 0);
+  assert.equal(projected.executionReadiness, "not-checked"); assert.deepEqual(projected.requiredScopes, prepared.requiredScopes);
+  assert.equal("hostIncarnationId" in projected.input, false); assert.equal("workspaceId" in projected.input, false);
 });
 test("decoding grants no extra policy and rejects changed source, scope, active data and effect fields", () => {
   for (const patch of [{availableCapabilities: ["network.request"]}, {requiredScopes: ["asset:write"]}, {systemId: "../private"}, {preparationDigest: "not-digest"},

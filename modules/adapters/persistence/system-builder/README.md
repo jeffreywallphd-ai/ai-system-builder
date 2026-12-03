@@ -427,3 +427,13 @@ controls remain. Core and real SQLite tests are feature evidence; public host
 activation and actual whole-app lifecycle qualification remain separate.
 
 The original stored permission projection distinguishes design Model metadata reads from Context query reads. Keep ModelRead and declared ArtifactRead separate for a design; do not inherit Context's broader ArtifactRead or infer ModelWrite. The additional private flags contain no resource payload and change neither stored review bytes nor older projections.
+
+The original plan-review repository accepts build proposals only with its
+separate `SystemBuildReviewOptions` metadata validator. New proposals must be
+reproduced through the actual owning transaction. Stored read/decide also need
+the explicit build option. Existing record versions and exact encoded-proposal
+history are preserved; preview v20 is independent of the storage format version.
+Finite permission facts require explicit build opt-in and include ArtifactWrite
+and conditional ModelRead. Generic step preparation denies any plan containing
+`systems.request-build` until a qualified original build dispatcher is supplied.
+An accepted approval alone cannot make a generic author dispatch a build.

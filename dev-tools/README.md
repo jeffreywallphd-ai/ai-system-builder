@@ -2775,3 +2775,17 @@ source/MCP types and affected app builds. The bounded controller requires
 exact reversible shared-source changes and regular support; broader edits and
 explicit generic checks retain fallback. Local HTTP/MCP tests require loopback
 access. They do not build a runtime, run models or qualify installed hosts.
+
+The `headless-build-plan-owner-*` checks cover private System build proposal
+projection, original Core/SQLite ledger and owned metadata revalidation, both
+approval modes/channels, default-off/generic-execution denials and original
+approval UI. Related original plan/design/ledger regressions, strict relevant
+types and affected app builds remain included. Exact bounded Source guards and
+regular support are needed for a focused controller; unknown/broader changes
+and explicit generic checks retain fallback. No physical model, training,
+accuracy, provider, installed-host or full-software suite is run.
+
+The unchanged original operation-store unit file is still executed in full.
+Its eleven pre-existing fixture type errors are excluded only from this new
+strict type command. All new/modified sources and owned tests are strictly
+checked; the earlier errors remain a separate qualification gap.

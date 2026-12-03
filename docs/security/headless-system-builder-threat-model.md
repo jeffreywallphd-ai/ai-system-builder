@@ -5800,3 +5800,21 @@ Preparation does not initialize features, write metadata, read artifact bytes,
 install implementations or invoke models/builds. Focused Core/SQLite stored
 Form, both host policy, HTTP and official SDK tests cover these controls.
 These tests do not qualify installed hosts or public build execution/Cancel.
+
+## Exact build approval planning boundary
+
+Security impact: security-relevant. A client could forge a profile or count,
+reuse a stale source, omit a required resource permission, or reinterpret build
+approval as another executable operation. Preview v20 and the original ledger
+use a separate default-off build capability. Current original full scope policy
+and exact resource allowlisting surround metadata access. The trusted profile
+and methods, request, scope and whole reply are captured before continuations.
+New proposals must reproduce the entire original prepared result in the actual
+root owning transaction. No retained root lookup, nested transaction, feature
+initializer, installer, artifact bytes or runtime is admitted. Exact encoded
+proposal history remains in the original record formats; reading or deciding
+stored build approval requires explicit build configuration. Generic author and
+step preparation deny a build-bearing plan. The existing ModalDialog/chat shows
+the exact permissions and profile with escaped text and original decision
+envelopes. Focused Core/SQLite and UI tests cover these controls. Public original
+dispatch, Cancel, installed-host and final qualification are separate gaps.

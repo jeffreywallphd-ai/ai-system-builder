@@ -2,7 +2,7 @@
 
 ## Purpose
 
-- Headless builds capture trusted profiles before waits. Exact no-effects preparation reuses original saved metadata and latches resource scopes through final reply. Optional Desktop/Managed reads and the exclusive MCP `buildRequest` selector add no approval or execution. Private one-use queued acceptance is atomic; original Guided/materialization/artifact I/O stay outside metadata transactions. Caller withdrawal does not cancel accepted backend jobs. Unknown history gains no continuation. Public execution/status/Cancel and installed-host qualification remain separate. See System Builder architecture and the Headless threat model.
+- Headless builds capture trusted profiles before waits. Exact no-effects metadata preparation and private preview v20 bind saved bases, digests, resources, scopes and counts. Original transaction-owned proposal validation and existing popup/chat approvals grant no generic execution. Public read-system `buildRequest` adds no build authority. Private queued acceptance is atomic; original Guided/artifact I/O stay outside metadata transactions. Caller withdrawal does not cancel accepted jobs. Public dispatch/status/Cancel and installed-host qualification remain separate. See System Builder architecture and the Headless threat model.
 - Headless Form design reuses original routes, actions and final native mapping rules through observed resources; draft Save grants no runtime or record-write authority. See the System Builder architecture and Headless threat model.
 - Keep composed-system work aligned to the Asset Kernel and the Systems product area.
 - Prevent builder-application status from being modeled as user system state.
