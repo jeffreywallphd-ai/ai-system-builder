@@ -33,6 +33,8 @@ import {readHeadlessSystemBuildPlanRequest, projectHeadlessSystemBuildPlanStep,
 import {readHeadlessSystemTestPlanRequest, projectHeadlessSystemTestPlanStep,
   type HeadlessSystemTestPlanRequest} from "./headless-system-test";
 
+import {readHeadlessSystemReleasePlanRequest, projectHeadlessSystemReleasePlanStep, type HeadlessSystemReleasePlanRequest} from "./headless-system-release-plan";
+
 interface ManagementTarget {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly workspaceId: WorkspaceId;
@@ -65,7 +67,8 @@ type PreTransitionBuildPlanRequest = PreDraftBuildPlanRequest | HeadlessAssetDra
 type PreSystemDesignBuildPlanRequest = PreTransitionBuildPlanRequest | HeadlessAssetDraftTransitionRequest;
 type PreSystemBuildPlanRequest = PreSystemDesignBuildPlanRequest | HeadlessSystemDesignPlanRequest;
 type PreSystemTestBuildPlanRequest = PreSystemBuildPlanRequest | HeadlessSystemBuildPlanRequest;
-export type HeadlessBuildPlanRequest = PreSystemTestBuildPlanRequest | HeadlessSystemTestPlanRequest;
+type PreSystemReleaseBuildPlanRequest = PreSystemTestBuildPlanRequest | HeadlessSystemTestPlanRequest;
+export type HeadlessBuildPlanRequest = PreSystemReleaseBuildPlanRequest | HeadlessSystemReleasePlanRequest;
 type PreContextResultBuildPlanRequest = Exclude<PreQueryBuildPlanRequest, HeadlessContextResultSavePlanRequest>;
 type LegacyBuildPlanRequest = Exclude<PreContextResultBuildPlanRequest, HeadlessContextGenerationPlanRequest>;
 export interface HeadlessBuildPlanCapabilities {
@@ -95,6 +98,8 @@ export interface HeadlessBuildPlanCapabilities {
   readonly allowSystemBuilds?: boolean;
   /** Separate fixed-profile test opt-in; build approval does not enable tests. */
   readonly allowSystemTests?: boolean;
+  /** Separate exact publication approval; build/test grants never enable it. */
+  readonly allowSystemReleases?: boolean;
 }
 
 /** Serialize the saved effect without the connection identity or its receipt key. */
@@ -136,7 +141,8 @@ const proposalFields = ["operation", "idempotencyKey", "name", "templateId", "sy
   "baseRecordRevision", "baseRevisionId", "description", "taskId", "fileId", "taskRevision", "sources", "recipe", "split", "qualityPreset",
   "reportFingerprint", "outputBaseName", "settings", "rebuildOf", "reference", "queryDigest", "modelRecordId", "modelUpdatedAt", "maximumResults", "embeddingDevice",
   "sourceManifest", "allowedOrigins", "maximumDurationSeconds", "inferenceMode", "model", "dataset", "training", "candidateDigest", "resourcePolicy", "change", "sourceFingerprint", "previewDigest", "edits", "requiredScopes", "summary",
-  "profileDigest", "preparationDigest", "resources", "profile", "revisionId", "buildId", "lockDigest", "manifestDigest", "entityType", "profileId"];
+  "profileDigest", "preparationDigest", "resources", "profile", "revisionId", "buildId", "lockDigest", "manifestDigest", "entityType", "profileId",
+  "buildRevision", "testTaskId", "releaseId", "releaseDigest", "artifactSetDigest", "destination", "compatibility", "recordedTest"];
 
 /** A decoded request carries data only. The running host supplies and checks identity. */
 export function parseHeadlessSystemManagementRequest(value: unknown, host: HeadlessHostIncarnationId):
@@ -307,9 +313,11 @@ function projectSystemBuildOrExistingPlanStep(request: PreSystemTestBuildPlanReq
   return request.operation === "systems.request-build" ? projectHeadlessSystemBuildPlanStep(request) : projectSystemDesignOrExistingPlanStep(request);
 }
 const SYSTEM_TEST_PREVIEW_VERSION = "aisb-build-plan-preview-v21" as const;
-function projectSystemTestOrExistingPlanStep(request: HeadlessBuildPlanRequest) {
+function projectSystemTestOrExistingPlanStep(request: PreSystemReleaseBuildPlanRequest) {
   return request.operation === "systems.test-build" ? projectHeadlessSystemTestPlanStep(request) : projectSystemBuildOrExistingPlanStep(request);
 }
+
+const SYSTEM_RELEASE_PREVIEW_VERSION = "aisb-build-plan-preview-v22" as const;
 
 type PlanScope = { readonly hostIncarnationId: HeadlessHostIncarnationId; readonly workspaceId: WorkspaceId };
 type PlanPreview<V, Step> = PlanScope & {
@@ -344,7 +352,8 @@ type MixedPreview = PlanPreview<typeof LOCAL_FILE_PLAN_PREVIEW_VERSION, SystemSt
   PlanPreview<typeof ASSET_DRAFT_TRANSITION_PREVIEW_VERSION, ReturnType<typeof projectTransitionOrExistingPlanStep>> |
   PlanPreview<typeof SYSTEM_DESIGN_PREVIEW_VERSION, ReturnType<typeof projectSystemDesignOrExistingPlanStep>> |
   PlanPreview<typeof SYSTEM_BUILD_PREVIEW_VERSION, ReturnType<typeof projectSystemBuildOrExistingPlanStep>> |
-  PlanPreview<typeof SYSTEM_TEST_PREVIEW_VERSION, ReturnType<typeof projectSystemTestOrExistingPlanStep>>;
+  PlanPreview<typeof SYSTEM_TEST_PREVIEW_VERSION, ReturnType<typeof projectSystemTestOrExistingPlanStep>> |
+  PlanPreview<typeof SYSTEM_RELEASE_PREVIEW_VERSION, ReturnType<typeof projectHeadlessSystemReleasePlanStep>>;
 type PlanSuccess<Request, Preview> = { readonly ok: true; readonly scope: PlanScope; readonly requests: readonly Request[];
   readonly preview: Preview };
 type PlanFailure = typeof invalid | { readonly ok: false; readonly code: "headless.host-changed" };
@@ -381,7 +390,9 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
     for (const step of steps) {
       const { operation, ...fields } = readStrictPassiveRecord(step, proposalFields);
       const input = { version: HEADLESS_CONTRACT_VERSION, operation, input: { ...scope, ...fields } };
-      const decoded = operation === "systems.test-build" && options?.allowSystemTests === true
+      const decoded = operation === "systems.approve-release" && options?.allowSystemReleases === true
+        ? readHeadlessSystemReleasePlanRequest(input, host)
+        : operation === "systems.test-build" && options?.allowSystemTests === true
         ? readHeadlessSystemTestPlanRequest(input, host)
         : operation === "systems.request-build" && options?.allowSystemBuilds === true
         ? readHeadlessSystemBuildPlanRequest(input, host)
@@ -476,7 +487,7 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
         // same plan. A static compound build is one atomic approved change.
         if (changedAssetPlans.has(target)) return invalid;
         changedAssetPlans.add(target);
-      } else if (request.operation !== "systems.create" && request.operation !== "context.query" && request.operation !== "models.train" && request.operation !== "systems.test-build") {
+      } else if (request.operation !== "systems.create" && request.operation !== "context.query" && request.operation !== "models.train" && request.operation !== "systems.test-build" && request.operation !== "systems.approve-release") {
         // A saved revision cannot be reused after a previous change to that system.
         if (renamedSystems.has(request.input.systemId)) return invalid;
         if (request.operation === "systems.rename" || request.operation === "systems.apply-edits") renamedSystems.add(request.input.systemId);
@@ -484,9 +495,17 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
       proposed.push(request);
     }
     const previewScope = { ...scope, approval: "required" as const };
-    if (proposed.some(request => request.operation === "systems.test-build")) return {ok: true, scope, requests: proposed,
-      preview: {version: SYSTEM_TEST_PREVIEW_VERSION, ...previewScope, steps: proposed.map(projectSystemTestOrExistingPlanStep)}};
-    const preSystemTests = proposed.filter((request): request is PreSystemTestBuildPlanRequest => request.operation !== "systems.test-build");
+    const releases = proposed.filter((request): request is HeadlessSystemReleasePlanRequest => request.operation === "systems.approve-release");
+    if (releases.length) {
+      // Publication needs its own exact decision; routine plan consent cannot include it.
+      if (releases.length !== 1 || proposed.length !== 1) return invalid;
+      return {ok: true, scope, requests: releases,
+        preview: {version: SYSTEM_RELEASE_PREVIEW_VERSION, ...previewScope, steps: releases.map(projectHeadlessSystemReleasePlanStep)}};
+    }
+    const preSystemReleases = proposed.filter((request): request is PreSystemReleaseBuildPlanRequest => request.operation !== "systems.approve-release");
+    if (preSystemReleases.some(request => request.operation === "systems.test-build")) return {ok: true, scope, requests: preSystemReleases,
+      preview: {version: SYSTEM_TEST_PREVIEW_VERSION, ...previewScope, steps: preSystemReleases.map(projectSystemTestOrExistingPlanStep)}};
+    const preSystemTests = preSystemReleases.filter((request): request is PreSystemTestBuildPlanRequest => request.operation !== "systems.test-build");
     if (preSystemTests.some(request => request.operation === "systems.request-build")) return {ok: true, scope, requests: preSystemTests,
       preview: {version: SYSTEM_BUILD_PREVIEW_VERSION, ...previewScope, steps: preSystemTests.map(projectSystemBuildOrExistingPlanStep)}};
     const preSystemBuild = preSystemTests.filter((request): request is PreSystemBuildPlanRequest => request.operation !== "systems.request-build");

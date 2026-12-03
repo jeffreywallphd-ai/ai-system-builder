@@ -5067,3 +5067,7 @@ and build-preparation regressions. Exact source/dependency and regular-file
 guards select the local controller; broader, missing, changed and explicit
 generic requests keep fallback. No public release, runtime, model, installed-host
 or parent qualification follows from this private metadata component.
+
+## Private release approval check plan
+
+`headless-system-release-plans-unit` and its types/server-build/thin-build companions qualify the standalone v22 descriptor, original approval owner, both decision modes/channels, current-source denial and existing dialog. Its routing controller pins unchanged original release/lifecycle owners, compatibility tests, fixtures and production profiles. All declared required support must be regular and available; altered or broader input retains generic routing. These checks establish private approval support only. Actual release execution/public Root/tool and installed-host qualification remain separate. Exact reversible guards also pin every modified shared TypeScript consumer to its pre-change source. An unrelated edit in the same file or removal of an older export restores the generic controller.

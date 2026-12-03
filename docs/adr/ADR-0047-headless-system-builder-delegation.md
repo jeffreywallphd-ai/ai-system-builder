@@ -2085,3 +2085,7 @@ IDs reuse the existing Asset reference codec, preserving its 200-character and
 internal-space semantics with the original path, locator and credential denials.
 These data-only operation types register no public capability or execution path.
 Separate original approval/publication and actual-host proof remain required.
+
+## Exact standalone release decisions
+
+Reuse the original approval ledger and canonical proposal encoding for a separately enabled, single-release plan. Reproduce original metadata inside its owned transaction; retain captured methods, exact current actor/client/host/workspace and original required scopes. The existing popup and authenticated chat describe the same grant through both approval modes. Routine mixed plans cannot contain publication. Metadata approval is intent only; the original immutable publication owner, physical artifact verification and current execution authority must qualify separately before public activation.

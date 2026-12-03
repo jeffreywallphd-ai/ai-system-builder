@@ -12,6 +12,7 @@ import {CONTEXT_GENERATION_LIMITS} from "../context-management";
 import {HEADLESS_DATASET_MAX_SOURCE_BYTES, HEADLESS_DATASET_MAX_TOTAL_BYTES, HEADLESS_DATASET_MAX_ROWS_PER_SOURCE} from "./headless-dataset-preparation";
 import {HEADLESS_CONTEXT_MAX_SOURCE_BYTES, HEADLESS_CONTEXT_MAX_SOURCES} from "./headless-context-preview";
 import {HEADLESS_SYSTEM_TEST_PROFILE} from "./headless-system-test";
+import {readHeadlessSystemReleasePlanRequest} from "./headless-system-release-plan";
 
 export const DESKTOP_HEADLESS_PLAN_APPROVAL_CHANNELS = Object.freeze({
   list: "desktop.headless.plan-approvals.list",
@@ -108,6 +109,17 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.approve-release") {
+        const release = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "artifactIntegrity", "executionReadiness"]);
+        const input = readStrictPassiveRecord(release.input, ["idempotencyKey", "systemId", "revisionId", "buildId", "buildRevision", "lockDigest", "testTaskId",
+          "releaseId", "releaseDigest", "artifactSetDigest", "preparationDigest", "resources", "destination", "compatibility", "requiredScopes", "summary", "recordedTest"]);
+        const original = readHeadlessSystemReleasePlanRequest({version: HEADLESS_CONTRACT_VERSION, operation: release.operation,
+          input: {...input, hostIncarnationId, workspaceId}}, hostIncarnationId);
+        if (!original.ok || release.effect !== "workspace-system-release" || release.externalProviderCalls !== 0 || release.modelCalls !== 0 ||
+            release.artifactIntegrity !== "not-checked" || release.executionReadiness !== "not-checked" ||
+            JSON.stringify(release.requiredScopes) !== JSON.stringify(original.request.input.requiredScopes)) throw new Error("Invalid System release approval.");
+        return {operation: release.operation, ...input};
+      }
       if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.test-build") {
         const test = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "profile", "executionReadiness"]);
         const input = readStrictPassiveRecord(test.input, ["idempotencyKey", "systemId", "revisionId", "buildId", "lockDigest", "manifestDigest", "entityType", "profileId"]);

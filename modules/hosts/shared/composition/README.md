@@ -248,3 +248,7 @@ storage-backed grant callback must use the supplied original view at that bounda
 ## Original System-test API owners
 
 Concrete Desktop and Managed Roots opt into the fixed trusted-reference-data profile with original saved-build and immutable artifact ports. Keep one accepted execution owner across start, replay, progress and Stop requests. Capture trusted configuration and callback receivers before waits. Channel checks inside publication use the supplied original storage view; fresh credential lookups stay outside it. Current role, workspace and original client remain required. App wiring and Core/SQLite HTTP tests do not qualify installed hosts, PostgreSQL locking, MCP tools or Task9.
+
+## Private System release approval validation
+
+`headlessSystemReleasePlans` captures own passive configuration and original preparation methods. It validates the exact actor, client, host, workspace, source, resources and requested scopes within the actual approval transaction. A retained callback expires when validation returns. Desktop and Managed private review composers enforce current original business policy; they enable no executable release step. Publication and installed-host qualification remain separate.

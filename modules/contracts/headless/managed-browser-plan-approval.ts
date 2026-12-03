@@ -96,6 +96,7 @@ export function readManagedBrowserPlanApprovalValue(request: ManagedBrowserPlanA
         allowSystemDesignChanges: options?.allowSystemDesignChanges === true,
         allowSystemBuilds: options?.allowSystemBuilds === true,
         allowSystemTests: options?.allowSystemTests === true,
+        allowSystemReleases: options?.allowSystemReleases === true,
       });
       return view?.preview.hostIncarnationId === request.document.hostIncarnationId ? view : undefined;
     }

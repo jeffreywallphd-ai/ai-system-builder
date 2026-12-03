@@ -432,3 +432,7 @@ original comparison owner under current read/resource rights, with before/after
 source checks. Neither reader verifies physical artifacts or enables a public
 Root/tool, approval, release write, deployment or runtime. Those boundaries and
 installed-host qualification remain separate Task10/lifecycle work.
+
+## Separate exact Headless release approvals
+
+The original ledger can privately review one standalone `systems.approve-release` descriptor. Its source validator reproduces the original no-effects release preparation under the actual transaction owner and current original workspace/resource policy. The user sees the exact build, internal destination, permissions and unchecked integrity/readiness in the existing popup or authenticated chat. Existing whole-plan/each-change, expiration, revision, denial and withdrawal semantics are retained. Format 6 stores canonical proposal text across JSONB ordering. Default and generic execution remain closed; this approval component writes no release, verifies no artifact bytes and grants no deployment/runtime authority.

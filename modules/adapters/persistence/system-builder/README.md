@@ -503,3 +503,7 @@ ambient transaction or turn terminal ordering metadata into release authority.
 ## Original public System-test ordering
 
 Explicit test-aware wrappers may inspect original terminal test metadata to order a later sibling step. Selected tests and builds never enter generic dispatch. All older wrappers strip test hooks and remain default-off. A terminal outcome proves ordering only; successful reference checks and verified evidence are separate release inputs.
+
+## Separate original release approvals
+
+The existing review repository accepts one standalone release only with a captured trusted validator and separate new/stored opt-ins. Reproduce original preparation through the actual owned transaction before storing intent. Reuse format 6 canonical proposal text so JSONB property reordering cannot change identity. Stored read/decision remains scoped, expiring and revocable. Older/default stores and generic step execution deny release plans. No release or artifact is written by review.

@@ -37,3 +37,7 @@ identity. Render proposed values as inert text. The new view requires its
 separate decoder capability; no public Root is enabled by this renderer change.
 
 Both existing approval surfaces show an explicit saved Model selection and the exact conversation-to-history connection. The preview identifies the selected Model, composer, history and binding; transcript behavior stays saved-messages-only. Configuration and connection counts include their typed variants. The same current selection/view/revision and whole-plan/per-change controls remain authoritative. Displaying a model or link grants no approval, Model write or execution permission.
+
+## Exact release permission presentation
+
+The existing approval dialog renders the single release build/version, internal workspace destination, file/resource counts, optional reference-data test, plain permission list and exact digests. It states that file integrity/readiness are unchecked and consent does not deploy, run, control a window or call a model/provider. Popup and chat retain both approval modes and send only the original decision/correlation. Presentation itself grants no authority.

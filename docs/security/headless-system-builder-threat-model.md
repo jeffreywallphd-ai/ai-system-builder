@@ -6049,3 +6049,7 @@ Treat recorded manifest digests as bounded metadata in the same read class as ex
   lifecycle/candidate/build compatibility. No physical artifact verification,
   public Root/tool activation, release write, runtime, installed-host, Task10 or
   parent qualification is supplied by this private component.
+
+## Standalone release approval integrity
+
+Threats include substituting a build, destination, resources or recorded test, embedding publication in routine consent, borrowing an older executor, and reusing approval after role or session changes. Private default-off release admission reproduces original preparation in the actual transaction, compares the exact normalized descriptor and rechecks current scoped business policy. Deny active configuration/input objects, mixed publication plans, stale metadata, altered effects and disabled stored decisions. Original expiry, decision revision, deny/revoke and canonical proposal text remain intact. Approval shows unchecked artifact integrity and readiness. This component performs no artifact I/O, release write, model/provider call, deployment or runtime action; actual publication and installed-host evidence remain pending.

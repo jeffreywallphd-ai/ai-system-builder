@@ -2904,3 +2904,7 @@ project profiles. Global compiler targets and libraries stay unchanged. Exact or
 guards and regular support files bound routing. Broader, unknown, changed,
 missing and explicit generic work retain fallback. Local controller cases keep
 all four feature programs. No native host, model, provider or full software suite runs.
+
+## Private release approval feature checks
+
+The closed `headless-system-release-plans-*` cohort runs passive contract, original owned ledger/Core/SQLite and private Desktop/Managed composer tests, existing approval/build/test compatibility, popup/chat interaction, strict affected consumers and the original server/thin production TypeScript profiles. The narrow controller requires the exact declared scope, regular required files and pinned read-only original owners/fixtures/configs. Changed support, broader work or explicit generic checks retain fallback. No model scoring, native attempts or full-system qualification is run. Exact reversible guards also pin every modified shared TypeScript consumer to its pre-change source. An unrelated edit in the same file or removal of an older export restores the generic controller.

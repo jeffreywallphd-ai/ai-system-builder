@@ -408,3 +408,7 @@ lock/manifest digests, entity and fixed profile. Popup, chat-wire and Managed-vi
 codecs reconstruct the same limits and scopes and reject altered effects. Earlier
 previews stay unchanged. Parsing and approval never create a test task or prove
 execution readiness.
+
+## Exact standalone System release approval
+
+Preview v22 adds a default-off `allowSystemReleases` descriptor for one exact internal workspace release. Reconstruct source, destination, compatibility, resources, optional recorded test and required scopes through the original preparation codec. Reject mixed plans and altered effects. Desktop and Managed approval codecs preserve both decision modes and channels. Integrity and execution readiness remain unchecked; this descriptor enables no publication operation.

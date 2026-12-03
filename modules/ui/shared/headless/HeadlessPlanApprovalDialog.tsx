@@ -210,6 +210,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const systemDesignChanges = view.preview.steps.some(step => step.operation === "systems.apply-edits");
   const systemBuilds = view.preview.steps.some(step => step.operation === "systems.request-build");
   const systemTests = view.preview.steps.some(step => step.operation === "systems.test-build");
+  const systemReleases = view.preview.steps.some(step => step.operation === "systems.approve-release");
   const systemModelRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("model:read"));
   const systemArtifactRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("artifact:read"));
   const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || systemBuilds || systemTests;
@@ -219,6 +220,11 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
       <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      {systemReleases ? <>
+        <li>Publish only the exact saved build listed below as a release in this workspace.</li>
+        <li>Check the saved source, build files and your permissions again before publication. Approval does not mean the files have passed those checks.</li>
+        <li>This request does not deploy, activate or run the release, control a window, call a model or send files to an outside service.</li>
+      </> : null}
       {systemBuilds ? <>
         <li>For these build steps: Read the listed saved system and asset definitions. Create one build record and its build files for the exact saved revision and app-selected profile.</li>
         <li>Check the saved source and your permissions again before starting. Repeating an accepted request returns its existing build.</li>
@@ -442,6 +448,24 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
             {" "}Overlap: {step.input.settings.overlapCharacters} characters. Maximum chunks: {step.input.settings.maximumChunks}.</div>
           <div>{step.operation === "context.generate-rag" ? "Use local embeddings." : "No summarization or model calls."}
             {" "}Result review and a separate save request are required.</div>
+        </> : step.operation === "systems.approve-release" ? <>
+          <strong>Publish saved build as a workspace release</strong>
+          <div>Saved system: {step.input.systemId}. Saved revision: {step.input.revisionId}. Build: {step.input.buildId} (version {step.input.buildRevision}).</div>
+          <div>Destination: this workspace ({step.input.destination.workspaceId}).</div>
+          <div>{step.input.summary.outputCount} build files. {step.input.summary.evidenceCount} evidence files. {step.input.summary.resourceCount} selected resources.</div>
+          <div>{step.input.recordedTest ? `Recorded reference-data test: ${step.input.recordedTest.passed} passed cases. This does not prove every system feature works.` : "No reference-data test is attached to this proposal."}</div>
+          <ul aria-label="Required release permissions">{step.requiredScopes.map(scope => <li key={scope}>{
+            scope === "workspace:read" ? "Read this workspace." : scope === "asset:read" ? "Read the saved system and asset definitions." :
+            scope === "asset:write" ? "Publish the saved system release." : scope === "artifact:read" ? "Read and verify saved build files." :
+            scope === "artifact:write" ? "Save the release artifact record." : "Read selected Model records without running them."
+          }</li>)}</ul>
+          <details><summary>Exact release details</summary>
+            <div>Release: <code>{step.input.releaseId}</code>. Release digest: <code>{step.input.releaseDigest}</code>.</div>
+            <div>Lock digest: <code>{step.input.lockDigest}</code>. Artifact set digest: <code>{step.input.artifactSetDigest}</code>.</div>
+            <div>Preparation fingerprint: <code>{step.input.preparationDigest}</code>.</div>
+            <div>Compatible profiles: {step.input.compatibility.deploymentProfiles.join(", ")}. Host API: {step.input.compatibility.hostApiVersion}.</div>
+          </details>
+          <div>File integrity and execution readiness have not been checked. This approval grants no deployment or runtime permission.</div>
         </> : step.operation === "systems.test-build" ? <>
           <strong>Test saved build</strong>
           <div>Saved system: {step.input.systemId}. Saved revision: {step.input.revisionId}. Build: {step.input.buildId}.</div>
