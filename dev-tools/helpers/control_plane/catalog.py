@@ -4618,6 +4618,752 @@ SYSTEM_RELEASE_CANDIDATE_REQUIRED = ('modules/contracts/system-build/system-buil
  'modules/application/services/system-build/canonical-system-build-json.ts',
  'dev-tools/helpers/tests/test_control_plane_system_release_candidate.py')
 
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_GUARDS = {'modules/contracts/headless/tests/headless-system-release-plan.unit.test.ts': ('c3b6d0d95bf0a7f8c4a6e86884d100b235b24db77817c20d6c09cfaa21438745',
+                                                                                ()),
+ 'modules/hosts/shared/composition/tests/headless-system-release-plans.unit.test.ts': ('17de15d18f1e2b99227dd3b8b81257881a7e438a3337fb274d4f852aa1c1b539',
+                                                                                       ()),
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-release-plan.unit.test.ts': ('9366eb5db176b0f48f5fe2c180d7496ae3253829fbacbb46f5d0c6f983727f4e',
+                                                                                                            ()),
+ 'modules/application/use-cases/system-build/tests/headless-system-release-preparation.unit.test.ts': ('34fe94da2e84231587c6e358dec9dc77a853c9d40499710f02026609f46c865f',
+                                                                                                       ()),
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts': ('29686eb5edadf8e66fe1083be2975e1c9acc9c23dcbfba005122941f35968772',
+                                                                                              ()),
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-test-plan.unit.test.ts': ('63d0833077427da6056369ec764f85b1c1a7ad8d2f2b0909ddf7adeebec09c20',
+                                                                                                         ()),
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-build-review.unit.test.ts': ('c80f1c5d644f5aeecf2ae9c376e71814d099470d6b62c767eb57766ef8fef3e9',
+                                                                                                            ()),
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts': ('fb71cef8814f8b2204b9ce939357f63ab6d1604eb1b28c3e301d2b43a44732e5',
+                                                                                                          ()),
+ 'modules/contracts/headless/headless-system-release-preparation.ts': ('42103afa20f213f9bc7a8f41ebbb12c5f6a72d915838a88c47e7f83e82d7de72',
+                                                                       ()),
+ 'modules/contracts/headless/headless-system-release-plan.ts': ('37db117a76781f261cc5e370aa25c219311c9abc4645e1a3a1ea7e4d435d00f9',
+                                                                ()),
+ 'modules/application/use-cases/system-build/headless-system-release-preparation.use-case.ts': ('9827dde67304754fe93345406757759e23a735d67e24721bf6dcfe2a71fb7b57',
+                                                                                                ()),
+ 'modules/application/use-cases/system-build/system-build-use-cases.ts': ('4a163f00462291ea9466e7ced2e6f5ec7d8da10a5cf7ebf7f76062cc72316ac5',
+                                                                          ()),
+ 'modules/adapters/persistence/system-build/createStructuredSystemBuildRepository.ts': ('c5ece8cf3432e9fe4433265711fce66978783f71b220b8dea27d509494be196f',
+                                                                                        ()),
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts': ('2c712e3d7475fc7e188d63f548809aab1b698f20813239da07c9827487e7f877',
+                                                                               ()),
+ 'modules/hosts/shared/composition/headlessSystemReleasePlans.ts': ('0a2f785229e46d01477b3a6e78b331e40bef63ecd428ea42f5ba3cd30c5b54cb',
+                                                                    ()),
+ 'modules/hosts/shared/composition/headlessSystemLifecycleInputs.ts': ('50b484c5cd47e99933dc9f1945e5e81bd9d30923f758a8c4d9c7f6f13d9d7db6',
+                                                                       ()),
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts': ('4055cb36a9bb1a82ddf6164916e77c71b32145c7985c7c3c1e6e11d8c7d14876',
+                                                                                                 ()),
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts': ('0b93c883d52afc920cd3f59bfba6408de1c2594120f085c47f72cfd13c7f66e4',
+                                                                                       ()),
+ 'modules/hosts/shared/composition/tests/headless-system-design-public-save.fixture.ts': ('4fc394c65067e6f2a14906f4dc6806cdce963d11f999e49c0d0cffb3fa132d21',
+                                                                                          ()),
+ 'dev-tools/helpers/tests/test_control_plane_supporting_work.py': ('bd3e05c9f06a5a28043eca54b71be2eef0a8eed4e22e9eba7c6deb50c86dfc5a',
+                                                                   ()),
+ 'apps/server/tsconfig.json': ('0dfa5f9c6e1c6340abb4d1ce2a31ca4d031d5bfd500b8ac4daeb3bc7d4108102', ()),
+ 'apps/thin-client/tsconfig.json': ('4f2f8c453c82f1a770ebdf7e9a43badba426ce84a6cf1cacd846d86e6d737382', ()),
+ 'tsconfig.json': ('a276c17be7c640a65fbf1df84e690be005f301c7eb696f5cc8396f45d943bf2a', ()),
+ 'modules/contracts/headless/headless-plan-step-wire.ts': ('ad26e177ca930d2e2da3ed45b623e26e704394ddc02b76315c02f2e92127602b',
+                                                           (('import {normalizeSystemBuildId, type SystemBuildId} from '
+                                                             '"../system-build";\n'
+                                                             'import {normalizeSystemBuilderSystemId, '
+                                                             'normalizeSystemBuilderRevisionId, type '
+                                                             'SystemBuilderSystemId, type SystemBuilderRevisionId} '
+                                                             'from "../system-builder";\n'
+                                                             'import {readHeadlessSystemLifecycleIdentity} from '
+                                                             '"./headless-system-lifecycle-inputs";\n'
+                                                             'import {readHeadlessSystemReleaseReference,type '
+                                                             'HeadlessSystemReleaseReference} from '
+                                                             '"./headless-system-release-reference";\n'
+                                                             '\n'
+                                                             'export const HEADLESS_PLAN_STEP_PATH = '
+                                                             '"/aisb-headless/v1/plan-step";\n'
+                                                             'export const MANAGED_HEADLESS_PLAN_STEP_PATH = '
+                                                             '"/api/headless/agent/plan-step";\n',
+                                                             'import {normalizeSystemBuildId, type SystemBuildId} from '
+                                                             '"../system-build";\n'
+                                                             'import {normalizeSystemBuilderSystemId, '
+                                                             'normalizeSystemBuilderRevisionId, type '
+                                                             'SystemBuilderSystemId, type SystemBuilderRevisionId} '
+                                                             'from "../system-builder";\n'
+                                                             'import {readHeadlessSystemLifecycleIdentity} from '
+                                                             '"./headless-system-lifecycle-inputs";\n'
+                                                             '\n'
+                                                             'export const HEADLESS_PLAN_STEP_PATH = '
+                                                             '"/aisb-headless/v1/plan-step";\n'
+                                                             'export const MANAGED_HEADLESS_PLAN_STEP_PATH = '
+                                                             '"/api/headless/agent/plan-step";\n'),
+                                                            ('type LocalFileReference = '
+                                                             'Pick<HeadlessLocalFileImportRequest["input"], '
+                                                             '"workspaceId" | "taskId" | "fileId" | "taskRevision">;\n'
+                                                             'type SavedLocalFileEffect = { readonly kind: "committed" '
+                                                             '| "replayed"; readonly operation: '
+                                                             '"data.save-local-source" | "data.save-provider-source";\n'
+                                                             '  readonly reference: LocalFileReference };\n'
+                                                             'type PublishedSystemReleaseEffect = {readonly '
+                                                             'kind:"committed"|"replayed";readonly '
+                                                             'operation:"systems.approve-release";readonly '
+                                                             'reference:HeadlessSystemReleaseReference};\n'
+                                                             'type StartedLocalDatasetEffect = {readonly kind: '
+                                                             '"started" | "replayed"; readonly operation: '
+                                                             '"data.prepare-local-dataset";\n'
+                                                             '  readonly reference: {readonly workspaceId: '
+                                                             'WorkspaceId; readonly taskId: string}};\n'
+                                                             'type SavedDatasetEffect = {readonly kind: "committed" | '
+                                                             '"replayed"; readonly operation: '
+                                                             '"data.save-prepared-dataset";\n',
+                                                             'type LocalFileReference = '
+                                                             'Pick<HeadlessLocalFileImportRequest["input"], '
+                                                             '"workspaceId" | "taskId" | "fileId" | "taskRevision">;\n'
+                                                             'type SavedLocalFileEffect = { readonly kind: "committed" '
+                                                             '| "replayed"; readonly operation: '
+                                                             '"data.save-local-source" | "data.save-provider-source";\n'
+                                                             '  readonly reference: LocalFileReference };\n'
+                                                             'type StartedLocalDatasetEffect = {readonly kind: '
+                                                             '"started" | "replayed"; readonly operation: '
+                                                             '"data.prepare-local-dataset";\n'
+                                                             '  readonly reference: {readonly workspaceId: '
+                                                             'WorkspaceId; readonly taskId: string}};\n'
+                                                             'type SavedDatasetEffect = {readonly kind: "committed" | '
+                                                             '"replayed"; readonly operation: '
+                                                             '"data.save-prepared-dataset";\n'),
+                                                            ('  readonly reference: {readonly workspaceId: '
+                                                             'WorkspaceId; readonly taskId: string}};\n'
+                                                             'export type HeadlessPlanStepResult = '
+                                                             'Extract<HeadlessAuthoringWireResult, { ok: false }> |\n'
+                                                             '  {readonly ok: false; readonly code: '
+                                                             '"headless.not-started"} |\n'
+                                                             '  { readonly ok: true; readonly value: (SavedEffect | '
+                                                             'SavedLocalFileEffect | PublishedSystemReleaseEffect | '
+                                                             'StartedLocalDatasetEffect | SavedDatasetEffect | '
+                                                             'SavedContextEffect | StartedContextPackEffect | '
+                                                             'StartedModelDownloadEffect | StartedModelTrainingEffect '
+                                                             '| SavedModelReferenceEffect | SavedTrainingModelEffect | '
+                                                             'SavedAssetPlanEffect | SavedAssetDraftEffect | '
+                                                             'AssetDraftTransitionEffect | '
+                                                             'HeadlessStartedSystemBuildEffect | '
+                                                             'HeadlessStartedSystemTestEffect) & '
+                                                             'Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | '
+                                                             '"approvalRevision"> &\n'
+                                                             '    { readonly expiresAt: number } };\n'
+                                                             '\n'
+                                                             'const invalid = { ok: false, code: '
+                                                             '"headless.invalid-request" } as const;\n',
+                                                             '  readonly reference: {readonly workspaceId: '
+                                                             'WorkspaceId; readonly taskId: string}};\n'
+                                                             'export type HeadlessPlanStepResult = '
+                                                             'Extract<HeadlessAuthoringWireResult, { ok: false }> |\n'
+                                                             '  {readonly ok: false; readonly code: '
+                                                             '"headless.not-started"} |\n'
+                                                             '  { readonly ok: true; readonly value: (SavedEffect | '
+                                                             'SavedLocalFileEffect | StartedLocalDatasetEffect | '
+                                                             'SavedDatasetEffect | SavedContextEffect | '
+                                                             'StartedContextPackEffect | StartedModelDownloadEffect | '
+                                                             'StartedModelTrainingEffect | SavedModelReferenceEffect | '
+                                                             'SavedTrainingModelEffect | SavedAssetPlanEffect | '
+                                                             'SavedAssetDraftEffect | AssetDraftTransitionEffect | '
+                                                             'HeadlessStartedSystemBuildEffect | '
+                                                             'HeadlessStartedSystemTestEffect) & '
+                                                             'Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | '
+                                                             '"approvalRevision"> &\n'
+                                                             '    { readonly expiresAt: number } };\n'
+                                                             '\n'
+                                                             'const invalid = { ok: false, code: '
+                                                             '"headless.invalid-request" } as const;\n'),
+                                                            ('        !strictPositiveInteger(expiresAt) || (kind !== '
+                                                             '"committed" && kind !== "replayed" && kind !== '
+                                                             '"started")) return unavailable;\n'
+                                                             '    if ("operation" in operationField) {\n'
+                                                             '      const operation = operationField.operation;\n'
+                                                             '      if(operation==="systems.approve-release") {\n'
+                                                             '        '
+                                                             'if(options?.allowSystemReleases!==true||(kind!=="committed"&&kind!=="replayed"))return '
+                                                             'unavailable;\n'
+                                                             '        const '
+                                                             'saved=readHeadlessSystemReleaseReference(reference);\n'
+                                                             '        return '
+                                                             'saved.workspaceId===exact.workspaceId?{ok:true,value:{kind,operation,fingerprint,step,approvalRevision,expiresAt,reference:saved}}:unavailable;\n'
+                                                             '      }\n'
+                                                             '      if (operation === "systems.test-build") {\n'
+                                                             '        if (options?.allowSystemTests !== true || (kind '
+                                                             '!== "started" && kind !== "replayed")) return '
+                                                             'unavailable;\n'
+                                                             '        const data = readStrictPassiveRecord(reference, '
+                                                             '["workspaceId", "taskId"]);\n',
+                                                             '        !strictPositiveInteger(expiresAt) || (kind !== '
+                                                             '"committed" && kind !== "replayed" && kind !== '
+                                                             '"started")) return unavailable;\n'
+                                                             '    if ("operation" in operationField) {\n'
+                                                             '      const operation = operationField.operation;\n'
+                                                             '      if (operation === "systems.test-build") {\n'
+                                                             '        if (options?.allowSystemTests !== true || (kind '
+                                                             '!== "started" && kind !== "replayed")) return '
+                                                             'unavailable;\n'
+                                                             '        const data = readStrictPassiveRecord(reference, '
+                                                             '["workspaceId", "taskId"]);\n'))),
+ 'modules/contracts/headless/index.ts': ('e554a5b1e82214b2fba8b1a2437ff263d3346b3a730348df987162bec05bdca8',
+                                         (('export * from "./headless-system-test";\n'
+                                           'export * from "./headless-system-release-preparation";\n'
+                                           'export * from "./headless-system-release-plan";\n'
+                                           'export * from "./headless-system-release-reference";\n',
+                                           'export * from "./headless-system-test";\n'
+                                           'export * from "./headless-system-release-preparation";\n'
+                                           'export * from "./headless-system-release-plan";\n'),)),
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts': ('4b68641ce0b160874921007fa536d9c657bffccfde10a67ab8c15cea77d200ef',
+                                                                                                   (('import '
+                                                                                                     '{readHeadlessSystemDesignPlanRequest, '
+                                                                                                     'headlessOriginalSystemDesignRequest, '
+                                                                                                     'readHeadlessSystemDesignPreparationRequest,\n'
+                                                                                                     '  '
+                                                                                                     'readHeadlessPreparedSystemDesignChange, '
+                                                                                                     'type '
+                                                                                                     'HeadlessSystemDesignPlanRequest, '
+                                                                                                     'type '
+                                                                                                     'HeadlessPreparedSystemDesignChange} '
+                                                                                                     'from '
+                                                                                                     '"../../../contracts/headless";\n'
+                                                                                                     'import '
+                                                                                                     '{copyHeadlessAssetPlanningData, '
+                                                                                                     'captureHeadlessAssetPlanningMethod, '
+                                                                                                     'freezeHeadlessAssetPlanningData} '
+                                                                                                     'from '
+                                                                                                     '"../../../application/use-cases/asset/headless-asset-planning-data";\n'
+                                                                                                     'import '
+                                                                                                     '{createStructuredHeadlessSystemReleaseStore,inspectStructuredHeadlessSystemRelease,readSystemReleaseRecordDigest,type '
+                                                                                                     'OwnedSystemReleases,type '
+                                                                                                     'SystemReleaseEffect} '
+                                                                                                     'from '
+                                                                                                     '"./createStructuredHeadlessSystemReleaseStore";\n'
+                                                                                                     'import '
+                                                                                                     '{readHeadlessSystemReleasePlanRequest} '
+                                                                                                     'from '
+                                                                                                     '"../../../contracts/headless";\n'
+                                                                                                     '\n'
+                                                                                                     'const denied = { '
+                                                                                                     'kind: "denied" } '
+                                                                                                     'as const;\n'
+                                                                                                     'const '
+                                                                                                     'SYSTEM_BUILD_PLAN_ADMISSION '
+                                                                                                     '= '
+                                                                                                     'Symbol("headless-system-build-plan-admission");\n',
+                                                                                                     'import '
+                                                                                                     '{readHeadlessSystemDesignPlanRequest, '
+                                                                                                     'headlessOriginalSystemDesignRequest, '
+                                                                                                     'readHeadlessSystemDesignPreparationRequest,\n'
+                                                                                                     '  '
+                                                                                                     'readHeadlessPreparedSystemDesignChange, '
+                                                                                                     'type '
+                                                                                                     'HeadlessSystemDesignPlanRequest, '
+                                                                                                     'type '
+                                                                                                     'HeadlessPreparedSystemDesignChange} '
+                                                                                                     'from '
+                                                                                                     '"../../../contracts/headless";\n'
+                                                                                                     'import '
+                                                                                                     '{copyHeadlessAssetPlanningData, '
+                                                                                                     'captureHeadlessAssetPlanningMethod, '
+                                                                                                     'freezeHeadlessAssetPlanningData} '
+                                                                                                     'from '
+                                                                                                     '"../../../application/use-cases/asset/headless-asset-planning-data";\n'
+                                                                                                     '\n'
+                                                                                                     'const denied = { '
+                                                                                                     'kind: "denied" } '
+                                                                                                     'as const;\n'
+                                                                                                     'const '
+                                                                                                     'SYSTEM_BUILD_PLAN_ADMISSION '
+                                                                                                     '= '
+                                                                                                     'Symbol("headless-system-build-plan-admission");\n'),
+                                                                                                    ('  readonly '
+                                                                                                     'approvalRevision: '
+                                                                                                     'number;\n'
+                                                                                                     '  readonly step: '
+                                                                                                     'number;\n'
+                                                                                                     '};\n'
+                                                                                                     'export interface '
+                                                                                                     'SystemReleasePublicationGrant '
+                                                                                                     '{authorize(owner:StructuredDocumentStore):Promise<boolean>;isCurrent():boolean;}\n'
+                                                                                                     '/** A separate '
+                                                                                                     'private, '
+                                                                                                     'standalone '
+                                                                                                     'publisher. Older '
+                                                                                                     'preparers below '
+                                                                                                     'remain\n'
+                                                                                                     ' * unchanged and '
+                                                                                                     'cannot '
+                                                                                                     'reinterpret this '
+                                                                                                     'effect as an '
+                                                                                                     'ordinary System '
+                                                                                                     'save. */\n'
+                                                                                                     'export async '
+                                                                                                     'function '
+                                                                                                     'prepareStructuredHeadlessPlanStepWithSystemReleases(documents:StructuredDocumentStore,query:StepQuery,\n'
+                                                                                                     '  '
+                                                                                                     'authorize:Authorize,releases:OwnedSystemReleases,now:()=>number=Date.now,publication:"serialized-owner"|"stable-reads"="serialized-owner") '
+                                                                                                     '{\n'
+                                                                                                     '  try {\n'
+                                                                                                     '    '
+                                                                                                     'if(types.isProxy(documents)||types.isProxy(query))return;\n'
+                                                                                                     '    const '
+                                                                                                     'raw=readStrictPassiveRecord(query,["target","approvalRevision","step","isCurrent"]),\n'
+                                                                                                     '      '
+                                                                                                     'target=copyHeadlessAssetPlanningData(raw.target) '
+                                                                                                     'as '
+                                                                                                     'HeadlessPlanReviewTarget,approvalRevision=raw.approvalRevision,step=raw.step,\n'
+                                                                                                     '      '
+                                                                                                     'check=captureHeadlessAssetPlanningMethod<()=>boolean>(query,"isCurrent"),allowed=captureHeadlessAssetPlanningMethod<Authorize>({authorize},"authorize"),\n'
+                                                                                                     '      '
+                                                                                                     'transaction=captureHeadlessAssetPlanningMethod<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents,"runInOwnedTransaction"),\n'
+                                                                                                     '      '
+                                                                                                     'stable=captureHeadlessAssetPlanningMethod<NonNullable<StructuredDocumentStore["publishWithStableReads"]>>(documents,"publishWithStableReads"),\n'
+                                                                                                     '      '
+                                                                                                     'getTime=captureHeadlessAssetPlanningMethod<()=>number>({now},"now"),\n'
+                                                                                                     '      '
+                                                                                                     'validate=captureHeadlessAssetPlanningMethod<OwnedSystemReleases["validate"]>(releases,"validate"),\n'
+                                                                                                     '      '
+                                                                                                     'publish=captureHeadlessAssetPlanningMethod<OwnedSystemReleases["publish"]>(releases,"publish"),\n'
+                                                                                                     '      '
+                                                                                                     'readCommitted=captureHeadlessAssetPlanningMethod<OwnedSystemReleases["readCommitted"]>(releases,"readCommitted");\n'
+                                                                                                     '    '
+                                                                                                     'if(!check||!allowed||!transaction||!getTime||!validate||!publish||!readCommitted||documents.organizationId!==undefined||\n'
+                                                                                                     '        '
+                                                                                                     'publication!=="serialized-owner"&&publication!=="stable-reads"||publication==="stable-reads"&&!stable||step!==1||\n'
+                                                                                                     '        typeof '
+                                                                                                     'approvalRevision!=="number"||!Number.isSafeInteger(approvalRevision)||approvalRevision<1)return;\n'
+                                                                                                     '    '
+                                                                                                     'freezeHeadlessAssetPlanningData(target);\n'
+                                                                                                     '    const '
+                                                                                                     'time=()=>{const '
+                                                                                                     'value:unknown=getTime();if(types.isPromise(value))void '
+                                                                                                     'Promise.prototype.then.call(value,undefined,()=>{});\n'
+                                                                                                     '      if(typeof '
+                                                                                                     'value!=="number"||!Number.isSafeInteger(value)||value<0)throw '
+                                                                                                     'Error("Release '
+                                                                                                     'clock is '
+                                                                                                     'unavailable.");return '
+                                                                                                     'value;};\n'
+                                                                                                     '    let '
+                                                                                                     'live=true,deadline:number|undefined;\n'
+                                                                                                     '    const '
+                                                                                                     'current=()=>{try{if(!live)return '
+                                                                                                     'false;const '
+                                                                                                     'value:unknown=check();if(types.isPromise(value))void '
+                                                                                                     'Promise.prototype.then.call(value,undefined,()=>{});\n'
+                                                                                                     '      return '
+                                                                                                     'live=value===true&&(deadline===undefined||time()<deadline);}catch{return '
+                                                                                                     'live=false;}};\n'
+                                                                                                     '    async '
+                                                                                                     'function '
+                                                                                                     'select(owner:StructuredDocumentStore){\n'
+                                                                                                     '      '
+                                                                                                     'if(!current()||await '
+                                                                                                     'allowed!(owner,target.scope)!==true||!current())return;\n'
+                                                                                                     '      const '
+                                                                                                     'approved=await '
+                                                                                                     'readStructuredApprovedPlan(owner.forOrganization(target.scope.organizationId),target,approvalRevision '
+                                                                                                     'as number,1);\n'
+                                                                                                     '      '
+                                                                                                     'if(!approved||approved.requests.length!==1||!current()||time()>=approved.expiresAt)return;\n'
+                                                                                                     '      const '
+                                                                                                     'parsed=readHeadlessSystemReleasePlanRequest(copyHeadlessAssetPlanningData(approved.requests[0]),target.hostIncarnationId);\n'
+                                                                                                     '      '
+                                                                                                     'if(!parsed.ok||parsed.request.input.workspaceId!==target.scope.workspaceId||!isDeepStrictEqual(parsed.request,approved.requests[0]))return;\n'
+                                                                                                     '      '
+                                                                                                     'freezeHeadlessAssetPlanningData(parsed.request);\n'
+                                                                                                     '      if(await '
+                                                                                                     'allowed!(owner,target.scope,parsed.request)!==true||!current())return;\n'
+                                                                                                     '      return '
+                                                                                                     '{request:parsed.request,expiresAt:approved.expiresAt};\n'
+                                                                                                     '    }\n'
+                                                                                                     '    const '
+                                                                                                     'selected=await '
+                                                                                                     'transaction(async '
+                                                                                                     'owner=>{const '
+                                                                                                     'value=await '
+                                                                                                     'select(owner);deadline=value?.expiresAt;return '
+                                                                                                     'value;},()=>{if(!current())throw '
+                                                                                                     'Error("Release '
+                                                                                                     'approval '
+                                                                                                     'ended.");});\n'
+                                                                                                     '    '
+                                                                                                     'if(!selected||!current())return;\n'
+                                                                                                     '    const '
+                                                                                                     'effect:SystemReleaseEffect={target,request:selected.request,step:1,approvalRevision};freezeHeadlessAssetPlanningData(effect);\n'
+                                                                                                     '    const '
+                                                                                                     'owners=Object.freeze({validate,publish,readCommitted});\n'
+                                                                                                     '    const '
+                                                                                                     'same=async(owner:StructuredDocumentStore)=>{const '
+                                                                                                     'value=await '
+                                                                                                     'select(owner);return '
+                                                                                                     'Boolean(value&&value.expiresAt===deadline&&isDeepStrictEqual(value.request,effect.request)&&current());};\n'
+                                                                                                     '    const '
+                                                                                                     'store=createStructuredHeadlessSystemReleaseStore(documents,effect,owners,{isCurrent:current,authorize:same,\n'
+                                                                                                     '      async '
+                                                                                                     'fence(owner){return '
+                                                                                                     'current()&&await '
+                                                                                                     'fenceStructuredApprovedPlan(owner.forOrganization(target.scope.organizationId),target,approvalRevision)&&current();}},time);\n'
+                                                                                                     '    return '
+                                                                                                     'Object.freeze({kind:"system-release" '
+                                                                                                     'as '
+                                                                                                     'const,request:selected.request,effect,expiresAt:selected.expiresAt,isCurrent:current,run:store.run,\n'
+                                                                                                     '      async '
+                                                                                                     'publishIfCurrent(callback:()=>boolean,finalGrant?:SystemReleasePublicationGrant){\n'
+                                                                                                     '        try {\n'
+                                                                                                     '          const '
+                                                                                                     'send=captureHeadlessAssetPlanningMethod<()=>boolean>({callback},"callback"),\n'
+                                                                                                     '            '
+                                                                                                     'authorizeGrant=captureHeadlessAssetPlanningMethod<SystemReleasePublicationGrant["authorize"]>(finalGrant,"authorize"),\n'
+                                                                                                     '            '
+                                                                                                     'checkGrant=captureHeadlessAssetPlanningMethod<SystemReleasePublicationGrant["isCurrent"]>(finalGrant,"isCurrent");\n'
+                                                                                                     '          '
+                                                                                                     'if(!send||!authorizeGrant||!checkGrant||!current())return '
+                                                                                                     'false;\n'
+                                                                                                     '          let '
+                                                                                                     'grantLive=true;const '
+                                                                                                     'grantCurrent=()=>{try{if(!grantLive||!current())return '
+                                                                                                     'grantLive=false;const '
+                                                                                                     'value:unknown=checkGrant();\n'
+                                                                                                     '            '
+                                                                                                     'if(types.isPromise(value))void '
+                                                                                                     'Promise.prototype.then.call(value,undefined,()=>{});return '
+                                                                                                     'grantLive=value===true;}catch{return '
+                                                                                                     'grantLive=false;}};\n'
+                                                                                                     '          const '
+                                                                                                     'verify=async(owner:StructuredDocumentStore)=>{\n'
+                                                                                                     '            '
+                                                                                                     'if(!grantCurrent()||!await '
+                                                                                                     'same(owner)||!grantCurrent())return '
+                                                                                                     'false;\n'
+                                                                                                     '            '
+                                                                                                     'const '
+                                                                                                     'receipt=await '
+                                                                                                     'inspectStructuredHeadlessSystemRelease(owner.forOrganization(target.scope.organizationId),effect,time());\n'
+                                                                                                     '            '
+                                                                                                     'if(receipt.kind!=="committed")return '
+                                                                                                     'false;\n'
+                                                                                                     '            '
+                                                                                                     'const '
+                                                                                                     'actual=await '
+                                                                                                     'readCommitted(owner,effect,receipt.reference,current);\n'
+                                                                                                     '            '
+                                                                                                     'if(actual===undefined||readSystemReleaseRecordDigest(actual)!==receipt.recordDigest||!grantCurrent())return '
+                                                                                                     'false;\n'
+                                                                                                     '            '
+                                                                                                     'if(await '
+                                                                                                     'authorizeGrant(owner)!==true)return '
+                                                                                                     'grantLive=false;\n'
+                                                                                                     '            '
+                                                                                                     'return '
+                                                                                                     'grantCurrent();\n'
+                                                                                                     '          };\n'
+                                                                                                     '          const '
+                                                                                                     'deliver=()=>{if(!grantCurrent())return '
+                                                                                                     'false;const '
+                                                                                                     'value:unknown=send();if(types.isPromise(value))void '
+                                                                                                     'Promise.prototype.then.call(value,undefined,()=>{});return '
+                                                                                                     'value===true;};\n'
+                                                                                                     '          return '
+                                                                                                     'publication==="stable-reads"?await '
+                                                                                                     'stable!(verify,deliver):await '
+                                                                                                     'transaction(async '
+                                                                                                     'owner=>await '
+                                                                                                     'verify(owner)&&deliver(),()=>{});\n'
+                                                                                                     '        '
+                                                                                                     '}catch{return '
+                                                                                                     'false;}\n'
+                                                                                                     '      }});\n'
+                                                                                                     '  '
+                                                                                                     '}catch{return;}\n'
+                                                                                                     '}\n'
+                                                                                                     '/** Original '
+                                                                                                     'metadata '
+                                                                                                     'preparation '
+                                                                                                     'through the '
+                                                                                                     'supplied '
+                                                                                                     'platform '
+                                                                                                     'transaction '
+                                                                                                     'only.\n'
+                                                                                                     ' * This owner '
+                                                                                                     'has no mutation '
+                                                                                                     'method; the '
+                                                                                                     'original System '
+                                                                                                     'author commits '
+                                                                                                     'Save. */\n'
+                                                                                                     'export interface '
+                                                                                                     'OwnedSystemDesignChanges '
+                                                                                                     '{\n',
+                                                                                                     '  readonly '
+                                                                                                     'approvalRevision: '
+                                                                                                     'number;\n'
+                                                                                                     '  readonly step: '
+                                                                                                     'number;\n'
+                                                                                                     '};\n'
+                                                                                                     '/** Original '
+                                                                                                     'metadata '
+                                                                                                     'preparation '
+                                                                                                     'through the '
+                                                                                                     'supplied '
+                                                                                                     'platform '
+                                                                                                     'transaction '
+                                                                                                     'only.\n'
+                                                                                                     ' * This owner '
+                                                                                                     'has no mutation '
+                                                                                                     'method; the '
+                                                                                                     'original System '
+                                                                                                     'author commits '
+                                                                                                     'Save. */\n'
+                                                                                                     'export interface '
+                                                                                                     'OwnedSystemDesignChanges '
+                                                                                                     '{\n'))),
+ 'docs/operations/roadmap-supporting-work.json': ('ff1cc36fa233e5a01897b226b95d071b0700a0f3f75b01429a37693863dd2cfe',
+                                                  (('    },\n'
+                                                    '    {\n'
+                                                    '      "path": '
+                                                    '"docs/operations/roadmap-supporting-work/links-0014.json",\n'
+                                                    '      "content_digest": '
+                                                    '"8a595f2fa5100234ea3e37b0553176f862a2e2404bf0ce074d33fd4d6bc81573"\n'
+                                                    '    }\n'
+                                                    '  ]\n'
+                                                    '}\n',
+                                                    '    },\n'
+                                                    '    {\n'
+                                                    '      "path": '
+                                                    '"docs/operations/roadmap-supporting-work/links-0014.json",\n'
+                                                    '      "content_digest": '
+                                                    '"a0e51d9fed61cd7ca190be087a39db0eed2597a7adfeaec41cb69f1b6732c511"\n'
+                                                    '    }\n'
+                                                    '  ]\n'
+                                                    '}\n'),)),
+ 'docs/operations/roadmap-supporting-work/links-0014.json': ('d6f7f1b55955404e490d0efba22d6435cd84752f92e29671be25f79ac99a7565',
+                                                             (('      "limitations": [\n'
+                                                               '        "This private reader and data contract do not '
+                                                               'enable a public Root/tool or grant release, deployment '
+                                                               'or runtime authority. Task10 and installed-app/final '
+                                                               'roadmap qualification remain pending."\n'
+                                                               '      ]\n'
+                                                               '    },\n'
+                                                               '    {\n'
+                                                               '      "roadmap_id": "headless-skills-ui-takeover",\n'
+                                                               '      "increment_id": "compose-build-test-publish",\n'
+                                                               '      "criterion_id": "build-test-release",\n'
+                                                               '      "work_id": '
+                                                               '"headless-system-release-plans-20261203-r1",\n'
+                                                               '      "work_criteria": [\n'
+                                                               '        "exact-system-release-plan-approval"\n'
+                                                               '      ],\n'
+                                                               '      "receipt_digest": '
+                                                               '"d33c49ae1c2ced9757e28217bd24263f45a03ac7db0cda9ad60016aa905bac91",\n'
+                                                               '      "review_digest": '
+                                                               '"d1953b1238a9957b03983227cb157d8a097ae5fc52067b6e86a1dcc45cf016f6",\n'
+                                                               '      "scope": "Reviewed private standalone v22 System '
+                                                               'release approval. Original preparation is reproduced '
+                                                               'in the actual ledger owner under current scoped '
+                                                               'policy. Both approval modes and popup/chat channels '
+                                                               'preserve original expiry, revision and withdrawal '
+                                                               'behavior. The user sees the exact saved build, '
+                                                               'internal destination, permissions and unchecked '
+                                                               'integrity/readiness. The generic executor remains '
+                                                               'closed. All 23 focused checks and independent review '
+                                                               'passed after exact shared-source guards and fallback '
+                                                               'regressions were added.",\n'
+                                                               '      "limitations": [\n'
+                                                               '        "This component records release approval '
+                                                               'intent only. Original artifact verification and atomic '
+                                                               'publication, public Root/tool integration, '
+                                                               'installed-app workflows and final roadmap '
+                                                               'qualification remain pending. No task or parent '
+                                                               'criterion is completed by this support link."\n'
+                                                               '      ]\n'
+                                                               '    },\n'
+                                                               '    {\n'
+                                                               '      "roadmap_id": "headless-skills-ui-takeover",\n'
+                                                               '      "increment_id": "compose-build-test-publish",\n'
+                                                               '      "criterion_id": "security-release-boundaries",\n'
+                                                               '      "work_id": '
+                                                               '"headless-system-release-plans-20261203-r1",\n'
+                                                               '      "work_criteria": [\n'
+                                                               '        "exact-system-release-plan-approval"\n'
+                                                               '      ],\n'
+                                                               '      "receipt_digest": '
+                                                               '"d33c49ae1c2ced9757e28217bd24263f45a03ac7db0cda9ad60016aa905bac91",\n'
+                                                               '      "review_digest": '
+                                                               '"d1953b1238a9957b03983227cb157d8a097ae5fc52067b6e86a1dcc45cf016f6",\n'
+                                                               '      "scope": "Reviewed private standalone v22 System '
+                                                               'release approval. Original preparation is reproduced '
+                                                               'in the actual ledger owner under current scoped '
+                                                               'policy. Both approval modes and popup/chat channels '
+                                                               'preserve original expiry, revision and withdrawal '
+                                                               'behavior. The user sees the exact saved build, '
+                                                               'internal destination, permissions and unchecked '
+                                                               'integrity/readiness. The generic executor remains '
+                                                               'closed. All 23 focused checks and independent review '
+                                                               'passed after exact shared-source guards and fallback '
+                                                               'regressions were added.",\n'
+                                                               '      "limitations": [\n'
+                                                               '        "This component records release approval '
+                                                               'intent only. Original artifact verification and atomic '
+                                                               'publication, public Root/tool integration, '
+                                                               'installed-app workflows and final roadmap '
+                                                               'qualification remain pending. No task or parent '
+                                                               'criterion is completed by this support link."\n'
+                                                               '      ]\n'
+                                                               '    }\n'
+                                                               '  ]\n'
+                                                               '}\n',
+                                                               '      "limitations": [\n'
+                                                               '        "This private reader and data contract do not '
+                                                               'enable a public Root/tool or grant release, deployment '
+                                                               'or runtime authority. Task10 and installed-app/final '
+                                                               'roadmap qualification remain pending."\n'
+                                                               '      ]\n'
+                                                               '    }\n'
+                                                               '  ]\n'
+                                                               '}\n'),)),
+ 'docs/operations/roadmap-user-support-descriptions.json': ('d1d493f7a669029cfb6f2f3c7f774a030e50e454895db895112f73d544c11165',
+                                                            (('          "App workflows and final testing are separate '
+                                                              'work."\n'
+                                                              '        ]\n'
+                                                              '      }\n'
+                                                              '    },\n'
+                                                              '    {\n'
+                                                              '      "kind": "support-scope",\n'
+                                                              '      "source_text_sha256": '
+                                                              '"69c8c8b3799d7d1348a9acfaf8a2c4ed2343c0f99835d75507b22eaa6268d9e2",\n'
+                                                              '      "user_description": {\n'
+                                                              '        "owner": "agent",\n'
+                                                              '        "sentences": [\n'
+                                                              '          "The release-approval component checks exact '
+                                                              'saved versions and current access.",\n'
+                                                              '          "The existing popup and chat show the same '
+                                                              'release request and permissions.",\n'
+                                                              '          "All 23 focused checks and independent review '
+                                                              'passed."\n'
+                                                              '        ]\n'
+                                                              '      }\n'
+                                                              '    },\n'
+                                                              '    {\n'
+                                                              '      "kind": "support-limitation",\n'
+                                                              '      "source_text_sha256": '
+                                                              '"cab385b3c8b81dd68885df2d20041efff9be11683a9a2bbebe8f2f14ba0edb7c",\n'
+                                                              '      "user_description": {\n'
+                                                              '        "owner": "agent",\n'
+                                                              '        "sentences": [\n'
+                                                              '          "Publication still needs to be connected and '
+                                                              'tested.",\n'
+                                                              '          "Public chat access, app workflows and final '
+                                                              'testing remain separate work."\n'
+                                                              '        ]\n'
+                                                              '      }\n'
+                                                              '    }\n'
+                                                              '  ]\n'
+                                                              '}\n',
+                                                              '          "App workflows and final testing are separate '
+                                                              'work."\n'
+                                                              '        ]\n'
+                                                              '      }\n'
+                                                              '    }\n'
+                                                              '  ]\n'
+                                                              '}\n'),)),
+ 'modules/contracts/headless/headless-asset-metadata.ts': ('cb023639e067aa33c9f5cbc226b09dd74c84863bee3a9ca9e2d1a6f41b0288e4',
+                                                           ()),
+ 'modules/application/services/system-build/canonical-system-build-json.ts': ('1ba222c43831f27aa2f306228f789b4d4f4f2077f285f2433a1164952c444be4',
+                                                                              ()),
+ 'modules/application/services/system-build/index.ts': ('412d7743ccaac5e61e634f797bc68d881fa285e5ca6710df16a4f945d0f5ae55',
+                                                        ())}
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_CODE = ('modules/contracts/headless/headless-system-release-reference.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemReleaseStore.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+ 'modules/hosts/shared/composition/headlessSystemReleases.ts')
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-release-reference.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-release-store.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-release-publication.unit.test.ts')
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_TESTS = ('modules/contracts/headless/tests/headless-system-release-reference.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-release-store.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-release-publication.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-release-plan.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-release-plans.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-release-plan.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-test-plan.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-build-review.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts')
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_CONSUMERS = ('modules/contracts/headless/headless-system-release-preparation.ts',
+ 'modules/contracts/headless/headless-system-release-plan.ts',
+ 'modules/application/use-cases/system-build/headless-system-release-preparation.use-case.ts',
+ 'modules/application/use-cases/system-build/system-build-use-cases.ts',
+ 'modules/adapters/persistence/system-build/createStructuredSystemBuildRepository.ts',
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts',
+ 'modules/hosts/shared/composition/headlessSystemReleasePlans.ts',
+ 'modules/hosts/shared/composition/headlessSystemLifecycleInputs.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-design-public-save.fixture.ts',
+ 'modules/contracts/headless/headless-asset-metadata.ts',
+ 'modules/application/services/system-build/canonical-system-build-json.ts',
+ 'modules/application/services/system-build/index.ts')
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_release_publication.py'
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_SCOPE = ('modules/contracts/headless/headless-system-release-reference.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemReleaseStore.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+ 'modules/hosts/shared/composition/headlessSystemReleases.ts',
+ 'modules/contracts/headless/tests/headless-system-release-reference.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-release-store.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-release-publication.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/adapters/persistence/system-builder/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_release_publication.py',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json')
+HEADLESS_SYSTEM_RELEASE_PUBLICATION_REQUIRED = ('modules/contracts/headless/headless-system-release-reference.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemReleaseStore.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts',
+ 'modules/hosts/shared/composition/headlessSystemReleases.ts',
+ 'modules/contracts/headless/tests/headless-system-release-reference.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-release-store.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-release-publication.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-release-plan.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-release-plans.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-release-plan.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-test-plan.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-build-review.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-change.unit.test.ts',
+ 'modules/contracts/headless/headless-system-release-preparation.ts',
+ 'modules/contracts/headless/headless-system-release-plan.ts',
+ 'modules/application/use-cases/system-build/headless-system-release-preparation.use-case.ts',
+ 'modules/application/use-cases/system-build/system-build-use-cases.ts',
+ 'modules/adapters/persistence/system-build/createStructuredSystemBuildRepository.ts',
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts',
+ 'modules/hosts/shared/composition/headlessSystemReleasePlans.ts',
+ 'modules/hosts/shared/composition/headlessSystemLifecycleInputs.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-design-public-save.fixture.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_release_publication.py',
+ 'dev-tools/helpers/tests/test_control_plane_supporting_work.py',
+ 'apps/server/tsconfig.json',
+ 'apps/thin-client/tsconfig.json',
+ 'tsconfig.json',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/contracts/headless/headless-asset-metadata.ts',
+ 'modules/application/services/system-build/canonical-system-build-json.ts',
+ 'modules/application/services/system-build/index.ts')
+
 HEADLESS_SYSTEM_RELEASE_PLANS_GUARDS = {'modules/contracts/headless/tests/headless-system-build-approval.unit.test.ts': ('f0b1d3b1dee5b81c93e6a497de4c81007b9b758042a3c089c15966ed12f7c769',
                                                                                   ()),
  'modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts': ('253d7bd8b20b1c882e252f24a9529d711e64fdae6daf7a58ef8ccd8d1f79662c',
@@ -19846,6 +20592,26 @@ PUBLISHED_FORM_CHECKS = {
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
             + SYSTEM_RELEASE_CANDIDATE_CODE + SYSTEM_RELEASE_CANDIDATE_OWNED_TESTS + SYSTEM_RELEASE_CANDIDATE_CONSUMERS + SYSTEM_RELEASE_CANDIDATE_TESTS, "timeout": 180,
     },
+    "headless-system-release-publication-unit": {
+        "automatic_sources": HEADLESS_SYSTEM_RELEASE_PUBLICATION_CODE + HEADLESS_SYSTEM_RELEASE_PUBLICATION_OWNED_TESTS + (HEADLESS_SYSTEM_RELEASE_PUBLICATION_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_SYSTEM_RELEASE_PUBLICATION_CODE + HEADLESS_SYSTEM_RELEASE_PUBLICATION_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_SYSTEM_RELEASE_PUBLICATION_REQUIRED[:16], "sources": HEADLESS_SYSTEM_RELEASE_PUBLICATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_SYSTEM_RELEASE_PUBLICATION_TESTS, "timeout": 240,
+    },
+    "headless-system-release-publication-types": {
+        "companion_to": "headless-system-release-publication-unit", "sources": HEADLESS_SYSTEM_RELEASE_PUBLICATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + HEADLESS_SYSTEM_RELEASE_PUBLICATION_CODE + HEADLESS_SYSTEM_RELEASE_PUBLICATION_OWNED_TESTS + HEADLESS_SYSTEM_RELEASE_PUBLICATION_CONSUMERS, "timeout": 180,
+    },
+    "headless-system-release-publication-server-build": {
+        "companion_to": "headless-system-release-publication-unit", "sources": HEADLESS_SYSTEM_RELEASE_PUBLICATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-system-release-publication-thin-build": {
+        "companion_to": "headless-system-release-publication-unit", "sources": HEADLESS_SYSTEM_RELEASE_PUBLICATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
     "headless-system-release-plans-unit": {
         "automatic_sources": HEADLESS_SYSTEM_RELEASE_PLANS_CODE + HEADLESS_SYSTEM_RELEASE_PLANS_OWNED_TESTS + (HEADLESS_SYSTEM_RELEASE_PLANS_CONTROLLER,),
         "automatic_coverage_sources": HEADLESS_SYSTEM_RELEASE_PLANS_CODE + HEADLESS_SYSTEM_RELEASE_PLANS_OWNED_TESTS,
@@ -24929,6 +25695,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_release_candidate"]
+    if (paths and set(paths) <= set(HEADLESS_SYSTEM_RELEASE_PUBLICATION_SCOPE)
+            and HEADLESS_SYSTEM_RELEASE_PUBLICATION_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-release-publication-unit" in selected_ids
+            and _asset_bridge_only(root, list(HEADLESS_SYSTEM_RELEASE_PUBLICATION_GUARDS), HEADLESS_SYSTEM_RELEASE_PUBLICATION_GUARDS)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_RELEASE_PUBLICATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-system-release-publication-unit", "headless-system-release-publication-types",
+            "headless-system-release-publication-server-build", "headless-system-release-publication-thin-build",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_release_publication", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
     if (paths and set(paths) <= set(HEADLESS_SYSTEM_RELEASE_PLANS_SCOPE)
             and HEADLESS_SYSTEM_RELEASE_PLANS_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

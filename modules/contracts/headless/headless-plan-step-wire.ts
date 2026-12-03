@@ -16,6 +16,7 @@ import {readHeadlessSavedAssetPlanReference, type HeadlessSavedAssetPlanReferenc
 import {normalizeSystemBuildId, type SystemBuildId} from "../system-build";
 import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId, type SystemBuilderSystemId, type SystemBuilderRevisionId} from "../system-builder";
 import {readHeadlessSystemLifecycleIdentity} from "./headless-system-lifecycle-inputs";
+import {readHeadlessSystemReleaseReference,type HeadlessSystemReleaseReference} from "./headless-system-release-reference";
 
 export const HEADLESS_PLAN_STEP_PATH = "/aisb-headless/v1/plan-step";
 export const MANAGED_HEADLESS_PLAN_STEP_PATH = "/api/headless/agent/plan-step";
@@ -41,6 +42,7 @@ type SavedEffect = Extract<Extract<HeadlessAuthoringWireResult, { ok: true }>["v
 type LocalFileReference = Pick<HeadlessLocalFileImportRequest["input"], "workspaceId" | "taskId" | "fileId" | "taskRevision">;
 type SavedLocalFileEffect = { readonly kind: "committed" | "replayed"; readonly operation: "data.save-local-source" | "data.save-provider-source";
   readonly reference: LocalFileReference };
+type PublishedSystemReleaseEffect = {readonly kind:"committed"|"replayed";readonly operation:"systems.approve-release";readonly reference:HeadlessSystemReleaseReference};
 type StartedLocalDatasetEffect = {readonly kind: "started" | "replayed"; readonly operation: "data.prepare-local-dataset";
   readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
 type SavedDatasetEffect = {readonly kind: "committed" | "replayed"; readonly operation: "data.save-prepared-dataset";
@@ -69,7 +71,7 @@ export type HeadlessStartedSystemTestEffect = {readonly kind: "started" | "repla
   readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | PublishedSystemReleaseEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -118,6 +120,11 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
         !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if(operation==="systems.approve-release") {
+        if(options?.allowSystemReleases!==true||(kind!=="committed"&&kind!=="replayed"))return unavailable;
+        const saved=readHeadlessSystemReleaseReference(reference);
+        return saved.workspaceId===exact.workspaceId?{ok:true,value:{kind,operation,fingerprint,step,approvalRevision,expiresAt,reference:saved}}:unavailable;
+      }
       if (operation === "systems.test-build") {
         if (options?.allowSystemTests !== true || (kind !== "started" && kind !== "replayed")) return unavailable;
         const data = readStrictPassiveRecord(reference, ["workspaceId", "taskId"]);

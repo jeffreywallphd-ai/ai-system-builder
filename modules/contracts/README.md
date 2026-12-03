@@ -412,3 +412,7 @@ execution readiness.
 ## Exact standalone System release approval
 
 Preview v22 adds a default-off `allowSystemReleases` descriptor for one exact internal workspace release. Reconstruct source, destination, compatibility, resources, optional recorded test and required scopes through the original preparation codec. Reject mixed plans and altered effects. Desktop and Managed approval codecs preserve both decision modes and channels. Integrity and execution readiness remain unchecked; this descriptor enables no publication operation.
+
+## Private System release receipts
+
+The closed release reference contains only the workspace, System/revision/build, content-addressed release and lock/release digests. `readHeadlessPlanStepResult` accepts committed/replayed publication only behind separate release support and exact original result correlation. Parsing grants no deployment, runtime or permanent file-integrity proof; old/default readers deny this effect.

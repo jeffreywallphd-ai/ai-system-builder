@@ -60,6 +60,8 @@ import type {HeadlessAssetPlanChangeRequest} from "../../../contracts/headless";
 import {readHeadlessSystemDesignPlanRequest, headlessOriginalSystemDesignRequest, readHeadlessSystemDesignPreparationRequest,
   readHeadlessPreparedSystemDesignChange, type HeadlessSystemDesignPlanRequest, type HeadlessPreparedSystemDesignChange} from "../../../contracts/headless";
 import {copyHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod, freezeHeadlessAssetPlanningData} from "../../../application/use-cases/asset/headless-asset-planning-data";
+import {createStructuredHeadlessSystemReleaseStore,inspectStructuredHeadlessSystemRelease,readSystemReleaseRecordDigest,type OwnedSystemReleases,type SystemReleaseEffect} from "./createStructuredHeadlessSystemReleaseStore";
+import {readHeadlessSystemReleasePlanRequest} from "../../../contracts/headless";
 
 const denied = { kind: "denied" } as const;
 const SYSTEM_BUILD_PLAN_ADMISSION = Symbol("headless-system-build-plan-admission");
@@ -75,6 +77,72 @@ type StepQuery = HeadlessPlanReviewQuery & {
   readonly approvalRevision: number;
   readonly step: number;
 };
+export interface SystemReleasePublicationGrant {authorize(owner:StructuredDocumentStore):Promise<boolean>;isCurrent():boolean;}
+/** A separate private, standalone publisher. Older preparers below remain
+ * unchanged and cannot reinterpret this effect as an ordinary System save. */
+export async function prepareStructuredHeadlessPlanStepWithSystemReleases(documents:StructuredDocumentStore,query:StepQuery,
+  authorize:Authorize,releases:OwnedSystemReleases,now:()=>number=Date.now,publication:"serialized-owner"|"stable-reads"="serialized-owner") {
+  try {
+    if(types.isProxy(documents)||types.isProxy(query))return;
+    const raw=readStrictPassiveRecord(query,["target","approvalRevision","step","isCurrent"]),
+      target=copyHeadlessAssetPlanningData(raw.target) as HeadlessPlanReviewTarget,approvalRevision=raw.approvalRevision,step=raw.step,
+      check=captureHeadlessAssetPlanningMethod<()=>boolean>(query,"isCurrent"),allowed=captureHeadlessAssetPlanningMethod<Authorize>({authorize},"authorize"),
+      transaction=captureHeadlessAssetPlanningMethod<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents,"runInOwnedTransaction"),
+      stable=captureHeadlessAssetPlanningMethod<NonNullable<StructuredDocumentStore["publishWithStableReads"]>>(documents,"publishWithStableReads"),
+      getTime=captureHeadlessAssetPlanningMethod<()=>number>({now},"now"),
+      validate=captureHeadlessAssetPlanningMethod<OwnedSystemReleases["validate"]>(releases,"validate"),
+      publish=captureHeadlessAssetPlanningMethod<OwnedSystemReleases["publish"]>(releases,"publish"),
+      readCommitted=captureHeadlessAssetPlanningMethod<OwnedSystemReleases["readCommitted"]>(releases,"readCommitted");
+    if(!check||!allowed||!transaction||!getTime||!validate||!publish||!readCommitted||documents.organizationId!==undefined||
+        publication!=="serialized-owner"&&publication!=="stable-reads"||publication==="stable-reads"&&!stable||step!==1||
+        typeof approvalRevision!=="number"||!Number.isSafeInteger(approvalRevision)||approvalRevision<1)return;
+    freezeHeadlessAssetPlanningData(target);
+    const time=()=>{const value:unknown=getTime();if(types.isPromise(value))void Promise.prototype.then.call(value,undefined,()=>{});
+      if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)throw Error("Release clock is unavailable.");return value;};
+    let live=true,deadline:number|undefined;
+    const current=()=>{try{if(!live)return false;const value:unknown=check();if(types.isPromise(value))void Promise.prototype.then.call(value,undefined,()=>{});
+      return live=value===true&&(deadline===undefined||time()<deadline);}catch{return live=false;}};
+    async function select(owner:StructuredDocumentStore){
+      if(!current()||await allowed!(owner,target.scope)!==true||!current())return;
+      const approved=await readStructuredApprovedPlan(owner.forOrganization(target.scope.organizationId),target,approvalRevision as number,1);
+      if(!approved||approved.requests.length!==1||!current()||time()>=approved.expiresAt)return;
+      const parsed=readHeadlessSystemReleasePlanRequest(copyHeadlessAssetPlanningData(approved.requests[0]),target.hostIncarnationId);
+      if(!parsed.ok||parsed.request.input.workspaceId!==target.scope.workspaceId||!isDeepStrictEqual(parsed.request,approved.requests[0]))return;
+      freezeHeadlessAssetPlanningData(parsed.request);
+      if(await allowed!(owner,target.scope,parsed.request)!==true||!current())return;
+      return {request:parsed.request,expiresAt:approved.expiresAt};
+    }
+    const selected=await transaction(async owner=>{const value=await select(owner);deadline=value?.expiresAt;return value;},()=>{if(!current())throw Error("Release approval ended.");});
+    if(!selected||!current())return;
+    const effect:SystemReleaseEffect={target,request:selected.request,step:1,approvalRevision};freezeHeadlessAssetPlanningData(effect);
+    const owners=Object.freeze({validate,publish,readCommitted});
+    const same=async(owner:StructuredDocumentStore)=>{const value=await select(owner);return Boolean(value&&value.expiresAt===deadline&&isDeepStrictEqual(value.request,effect.request)&&current());};
+    const store=createStructuredHeadlessSystemReleaseStore(documents,effect,owners,{isCurrent:current,authorize:same,
+      async fence(owner){return current()&&await fenceStructuredApprovedPlan(owner.forOrganization(target.scope.organizationId),target,approvalRevision)&&current();}},time);
+    return Object.freeze({kind:"system-release" as const,request:selected.request,effect,expiresAt:selected.expiresAt,isCurrent:current,run:store.run,
+      async publishIfCurrent(callback:()=>boolean,finalGrant?:SystemReleasePublicationGrant){
+        try {
+          const send=captureHeadlessAssetPlanningMethod<()=>boolean>({callback},"callback"),
+            authorizeGrant=captureHeadlessAssetPlanningMethod<SystemReleasePublicationGrant["authorize"]>(finalGrant,"authorize"),
+            checkGrant=captureHeadlessAssetPlanningMethod<SystemReleasePublicationGrant["isCurrent"]>(finalGrant,"isCurrent");
+          if(!send||!authorizeGrant||!checkGrant||!current())return false;
+          let grantLive=true;const grantCurrent=()=>{try{if(!grantLive||!current())return grantLive=false;const value:unknown=checkGrant();
+            if(types.isPromise(value))void Promise.prototype.then.call(value,undefined,()=>{});return grantLive=value===true;}catch{return grantLive=false;}};
+          const verify=async(owner:StructuredDocumentStore)=>{
+            if(!grantCurrent()||!await same(owner)||!grantCurrent())return false;
+            const receipt=await inspectStructuredHeadlessSystemRelease(owner.forOrganization(target.scope.organizationId),effect,time());
+            if(receipt.kind!=="committed")return false;
+            const actual=await readCommitted(owner,effect,receipt.reference,current);
+            if(actual===undefined||readSystemReleaseRecordDigest(actual)!==receipt.recordDigest||!grantCurrent())return false;
+            if(await authorizeGrant(owner)!==true)return grantLive=false;
+            return grantCurrent();
+          };
+          const deliver=()=>{if(!grantCurrent())return false;const value:unknown=send();if(types.isPromise(value))void Promise.prototype.then.call(value,undefined,()=>{});return value===true;};
+          return publication==="stable-reads"?await stable!(verify,deliver):await transaction(async owner=>await verify(owner)&&deliver(),()=>{});
+        }catch{return false;}
+      }});
+  }catch{return;}
+}
 /** Original metadata preparation through the supplied platform transaction only.
  * This owner has no mutation method; the original System author commits Save. */
 export interface OwnedSystemDesignChanges {

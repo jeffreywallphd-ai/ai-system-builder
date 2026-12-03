@@ -5579,6 +5579,29 @@
           "App workflows and final testing are separate work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "69c8c8b3799d7d1348a9acfaf8a2c4ed2343c0f99835d75507b22eaa6268d9e2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The release-approval component checks exact saved versions and current access.",
+          "The existing popup and chat show the same release request and permissions.",
+          "All 23 focused checks and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cab385b3c8b81dd68885df2d20041efff9be11683a9a2bbebe8f2f14ba0edb7c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Publication still needs to be connected and tested.",
+          "Public chat access, app workflows and final testing remain separate work."
+        ]
+      }
     }
   ]
 }
