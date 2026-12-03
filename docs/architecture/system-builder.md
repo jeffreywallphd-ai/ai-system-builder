@@ -698,3 +698,11 @@ Existing build scopes are descriptive requirements, not new permission grants.
 No execution, installation, artifact-byte access or release authority follows.
 Public approved build execution and its attempt/status/Cancel ownership remain
 separate until wired and qualified through the original build owner.
+
+The private attempt owner records one issue for an exact approved-plan target.
+Only its newly returned one-use continuation can accept the original queued build;
+the build row and causal receipt/index commit in one root-owned transaction.
+Current authorization applies to accepted replay without rerunning historical
+preparation. Interrupted issued work stays unconfirmed. Metadata admission never
+holds a transaction over artifact writes or build execution. This storage seam
+starts no build and enables no public capability.

@@ -1926,3 +1926,11 @@ permissions are checked; requested scopes never grant rights. The metadata-only
 composer cannot build, install, read artifact bytes or execute a runtime. Future
 execution must reproduce the exact approved draft and use original build owners.
 This adds no new public callable capability or storage/runtime policy.
+
+Original build acceptance uses the existing structured transaction and repository
+owners. A private causal issue binds the exact approved request and actor/client/
+host/workspace/plan/step. Only a newly committed issue returns its one-use queued
+acceptance continuation. Original queued metadata and receipt/index commit
+together; artifact I/O and execution stay outside that transaction. Accepted
+replay rechecks current authority; interrupted issues never authorize restart.
+This seam creates no approval ledger, public operation or storage service.

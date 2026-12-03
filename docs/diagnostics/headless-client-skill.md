@@ -9,6 +9,11 @@ permissions. It starts no build and grants no approval. Public build execution,
 status and Cancel remain separate work until their original owners are wired.
 Existing RAG creation and query do not imply retrieval inside a built system.
 
+Private build-attempt storage ties one queued build to its approved request. A
+repeated accepted request returns the same build reference. An interrupted issue
+stays unconfirmed and does not start again. This component cannot start a build;
+public execution, progress and Cancel are still separate implementation work.
+
 ## Design a native Form
 
 Complete-design regression scenarios compare immutable saved revisions and

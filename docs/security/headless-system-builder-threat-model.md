@@ -5644,6 +5644,25 @@ client changes, exact correlation, private replies and post-HTTPS cancellation.
 This read evidence grants no build, publication, deployment, executable or parent
 qualification. Actual complete System workflows remain separate roadmap work.
 
+## Private original-build attempt boundary
+
+Disposition: `security-relevant`. Preserve exact actor/client/host/workspace/plan/
+step/source integrity and one-attempt admission. Capture passive descriptors and
+original policy/compiler/transaction methods before waits. Require the original
+plan owner to check current approval and every existing resource scope using the
+actual root transaction; decoding a plan descriptor never grants those rights.
+Reproduce exact original preparation before issue and queued acceptance. Bind
+causal point indexes and reuse the existing per-client/workspace receipt cap.
+
+Only a new committed issue yields an in-memory one-use continuation. It accepts
+only the exact original empty queued record, atomically with its receipt/index.
+Accepted replay requires current authority, intact indexes and matching business
+record; it never starts a build. Rollback cannot leave partial acceptance.
+Uncertain commit acknowledgement preserves issued/accepted records; it never
+permits a replacement start or adoption of an old continuation. Missing/corrupt/
+foreign proof denies. No external I/O, artifact bytes, model or runtime port is
+available. Public execution/status/Cancel and parent qualification remain pending.
+
 ## Private System build preparation boundary
 
 Disposition: `security-relevant`. Protect saved revision integrity, trusted host

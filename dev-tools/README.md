@@ -2742,3 +2742,16 @@ reversible family-barrel export can select the bounded controller cohort.
 Explicit generic requests and missing/nonregular/broader work
 keep conservative checks. These checks perform no model, training, public build
 execution or full-software qualification.
+
+The `headless-build-attempt-*` checks cover closed passive plan descriptors and
+private original queued-build acceptance on real Core/SQLite transactions. They
+test current authority/source, one-use/concurrent admission, causal replay,
+rollback, lost acknowledgement, corrupted/missing indexes and the existing receipt
+capacity. Controlled metadata compilers do not qualify actual Guided execution.
+Strict types, host builds and original related persistence/contract regressions
+remain included. The original operation-store regression file runs with its
+existing executable runner; its pre-existing fixture type errors are not included
+in the new strict-type cohort. All new files and other selected tests are typed.
+Exact reversible barrel guards and regular known support allow
+only this cohort; broader, missing, nonregular and explicit generic requests keep
+normal coverage. No models, training, downloads or full-software tests run.

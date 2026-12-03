@@ -1,5 +1,23 @@
 # Saved System Builder and Headless plan persistence
 
+## Original System build attempt ownership
+
+The private build-attempt store cannot start a build. The original plan owner
+must authorize the exact actor/client/host/workspace/plan/step and every current
+resource scope through the supplied root transaction. It must independently
+reproduce the exact prepared build before a new issue and before queued acceptance.
+Only a freshly committed issue returns a one-use in-memory acceptance function.
+That function commits the original queued build and causal receipt/index together.
+No artifact, runtime or other external I/O belongs inside these transactions.
+
+Accepted replay requires current authorization, both intact point indexes and the
+matching original build. It does not reinterpret a historical saved source or
+restart a build. An issued outcome is unconfirmed after interruption; no new
+continuation is adopted. The original per-client/workspace receipt capacity
+bounds this family. Corrupt, missing, foreign or uncertain proof fails closed.
+Public plan/tool activation, original Guided execution and status/Cancel wiring
+remain separate work. Controlled metadata compilers in tests do not qualify them.
+
 ## Stable Asset approval storage
 
 New reviews containing `assets.change-draft` or scoped `systems.apply-edits` use a private version-6 envelope.
