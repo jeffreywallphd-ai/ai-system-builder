@@ -4955,3 +4955,15 @@ Use `headless-owned-build-cancel-*` for the exact accepted-lineage Cancel change
 ## Reference-data parser evidence limits
 
 The `headless-reference-data-inputs-*` cohorts run original definition/data use-case and secured reference-runtime fixtures, plus strict changed-source/test and original consumer types. Exact reversible scope, complete regular support and generic fallback protect focused controller routing. The parser shares original decisions without moving release authority. These checks support Task9 inputs only; bounded test allocation, headless functional execution/control/evidence, installed hosts and final qualification remain pending. No model, provider, download or whole-software suite is selected.
+
+## Private reference-check evidence limits
+
+Use `headless-bounded-reference-checks-*` for the private memory-only allocation
+and eight fixed original application cases. Retain original reference/data/form
+regressions, strict types, exact Source scope and all regular support. Broader or
+unsupported edits and explicit generic requests retain generic coverage. Reports
+prove actual fixed data behavior, finite quotas/currentness and retirement of
+new test Maps; they prove no production release, arbitrary-code/OS isolation,
+process-memory ceiling or native cleanup. Task9 public source/facet admission,
+approval/task/control/evidence wiring, installed hosts and parent qualification
+remain pending. No accuracy or whole-software suite belongs to this checkpoint.

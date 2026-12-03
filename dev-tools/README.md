@@ -2814,3 +2814,13 @@ The three `headless-owned-build-cancel-*` cohorts execute original-owner/closed-
 ## Original reference-data input feature checks
 
 The `headless-reference-data-inputs-*` cohorts run original definition/data use-case and secured reference-runtime fixtures, plus strict changed-source/test and original consumer types. Exact reversible scope, complete regular support and generic fallback protect focused controller routing. The parser shares original decisions without moving release authority. These checks support Task9 inputs only; bounded test allocation, headless functional execution/control/evidence, installed hosts and final qualification remain pending. No model, provider, download or whole-software suite is selected.
+
+## Private reference-check feature cohort
+
+`headless-bounded-reference-checks-*` covers the fresh ephemeral adapter and fixed
+original reference-check owner, plus original data/resolver/secured-reference and
+published-form regressions. Strict types and exact owned controller routing keep
+the complete regular support set; broader edits, missing/nonregular support and
+explicit generic requests retain generic checks. These are private data-isolated
+checks, not public test admission or an arbitrary-code sandbox. No model, provider,
+download, native qualification or full-software command is selected.

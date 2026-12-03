@@ -5854,3 +5854,23 @@ Threats include cancelling another client/tenant/host build, adopting an unconfi
 ## Pure reference-data test input boundary
 
 Threats include treating an unapproved manifest as release/runtime permission, widening field/action/masking policy during extraction, bypassing original workspace/release lookup, or presenting static parsing as functional execution. The pure parser accepts serialized JSON without reflecting active objects and preserves original finite definitions, exact Form selection and policy denials. Original release/workspace and verified-artifact checks stay in the original release owner; the parser performs no I/O and creates no approval, source grant, runtime effect or test allocation. Focused original resolver/use-case and secured data-reference runtime fixtures protect these boundaries. This is Task9 input support, not qualified bounded test execution, a sandbox, model quality or parent qualification.
+
+## Private fixed reference-check boundary
+
+Protected data is synthetic and remains inside a fresh memory-only allocation.
+Threats include cross-run/production data confusion, active-object input, partial
+record/audit writes, unbounded storage, reuse after cancellation, fabricated test
+passes and raw payload disclosure. Controls are private opaque namespace keys,
+no injected production repository or runtime ports, passive exact schemas, bounded
+copying before storage, atomic quotas/CAS/audit correlation, detached reads,
+latched currentness and permanent disposal in `finally`. One owner admits one run.
+Eight shipped cases use original application behavior; no caller code executes.
+Reports contain finite IDs/outcomes, the exact serialized-input digest and safe
+counters. Quota loss cannot become completion. Unsupported definitions and
+not-applicable checks remain explicit. Tests cover actual original data behavior,
+foreign scope, active input, quota/CAS failure, time/currentness loss and cleanup.
+Residual limits: JSON byte quotas are not process-RAM enforcement; the deadline
+is cooperative, and Map retirement proves no native cleanup. No approved release
+is created. Public exact-build/facet authority, approved dispatch, independent
+accepted-backend custody and installed-host evidence remain pending. Imported
+or authored code, models and providers remain unavailable through this owner.

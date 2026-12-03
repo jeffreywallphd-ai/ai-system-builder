@@ -269,3 +269,18 @@ Source-bound rendered tests use native events and actual React layout/StrictMode
 ## Reference-data parsing before bounded testing
 
 The reference data schema/policy parser is a pure inner application service shared independently of release lookup. The existing release-bound service still requires its original workspace release and exactly one verified manifest before delegating; ordinary runtime behavior and narrowing rules remain unchanged. Serialized JSON is data only, and parsing a definition is not source authorization or executed testing. Build evidence currently records composition validation, implementation resolution, deterministic materialization and artifact integrity, with independent rebuild false. Do not label that evidence as functional execution. Bounded test allocation, approved headless execution/control/evidence and installed-host qualification remain separate pending work. Never fabricate an approved production release to make a test input usable.
+
+## Fixed reference execution in test-owned data
+
+The private reference-check composer executes eight finite shipped cases through
+the original data use cases and shared parser. A fresh ephemeral repository owns
+only test Maps, scoped by workspace, entity and an opaque test source key. No
+production release is fabricated. The source key is data routing, not authority.
+Explicit limits bound serialized stored JSON, record/audit counts and each entry;
+they are not process-memory or OS isolation guarantees. Atomic record/audit writes,
+latched currentness, a cooperative deadline and permanent disposal protect this
+fixed trusted workload. Reports expose only case outcomes, digest and counters.
+Unsupported definitions remain unavailable; absent applicable fields are skipped
+explicitly. Public source/facet verification, approval/task/evidence integration
+and installed-host journeys remain pending. Arbitrary authored/imported execution
+still requires its independently qualified sandbox and is not enabled here.

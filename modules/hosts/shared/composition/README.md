@@ -178,3 +178,17 @@ publication, Cancel wiring and installed-host qualification remain separate.
 ## Explicit accepted build control
 
 `headlessSystemBuildCancellation` correlates a closed original target before the original cancellation adapter. Its actual serialized-owner or stable-read publication requires current original grant/role and accepted lineage. It never restarts a builder, compiles historic source, modifies approval, deletes artifacts or claims backend settlement. Accepted builder custody remains with the original build owner until shutdown drain completes.
+
+## Private fixed reference checks
+
+`headlessSystemReferenceChecks` runs eight shipped data cases through the original
+parser and `ReleaseBoundSystemDataUseCases`: CRUD, authentication and permission
+denials, unknown/required field validation, stale updates, protected-field masking
+and audit evidence. Each run owns fresh bounded memory-only data and disposes it
+in `finally`. Explicit captured limits, cooperative time/currentness checks and
+one active run per owner bound this fixed work. Reports contain finite case
+outcomes, an exact input digest and allocation counters, never record values or
+exception text. Absent required/masked fields are not applicable, not test passes.
+This private owner grants no production release, arbitrary-code sandbox or
+public execution. Callers must prove actual source/facets and accepted backend
+custody separately; caller withdrawal alone is not backend cancellation.
