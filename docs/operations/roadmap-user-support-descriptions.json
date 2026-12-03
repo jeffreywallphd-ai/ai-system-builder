@@ -5421,6 +5421,72 @@
           "Changed, damaged or revoked source cannot be shown as a successful test."
         ]
       }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e7ebd2f9ddd2115e4409708cc223f787aa6b5d23f64a5e1dee1bb37962f06c8c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated shared testing components.",
+          "The agent must finish the app connections and final host checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "38333793974444b942512dc17d0a993cd6acfee5c43ec0412996491d6f2df82d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app has clear data formats for test requests, progress and results.",
+          "These formats do not approve a test or prove it passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "71e8c8073ce6f5305507563386fe2d55196590d1114f3956ed149d5c34262ee7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Test approvals show the exact saved build, permissions and limits.",
+          "An approval does not start a test or approve a release."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8dca540fad1738055ef71cb9bdc4258df5ada7b330fecc25e33b5815ffaeba4e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Test records keep the original request, progress and results together.",
+          "An unfinished record cannot start another test."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "813681a33b23b0a7a0c9ea91748dabb3830ec8595cc9eeb3eb9e2c317ad1f5f5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared test engine runs the approved data checks and verifies the saved report.",
+          "Stop requests and interrupted replies keep progress and cleanup results accurate."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "acc5e27236f2db00db3ee04be5473d1eec7cb0b8ed1c9adbdfcc0d6d1273e2c2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Test responses check current permissions before the app sends results.",
+          "A stale response cannot hide a Stop request or use a withdrawn connection."
+        ]
+      }
     }
   ]
 }

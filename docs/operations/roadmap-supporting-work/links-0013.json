@@ -1500,6 +1500,156 @@
       "limitations": [
         "Private fixed trusted-reference-data support only. These components do not complete Task9, test every System behavior, enable public approved testing, establish an arbitrary-code/OS sandbox or qualify installed hosts or the parent roadmap. Public approval/task/progress/cancellation/evidence integration remains pending; models/providers are not executed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-test-protocol-20261203-r1",
+      "work_criteria": [
+        "bounded-system-test-protocol"
+      ],
+      "receipt_digest": "8423960d9104ddb7571b03445012be8407150009623252314e3d2297275b4d61",
+      "review_digest": "9503ed1595f902c1a9b73224288c63b9c134fa4e39312d2f8a86d8c2efdb0ff4",
+      "scope": "Reviewed closed fixed-profile test/source/report/task/Stop codecs; honest failure, cleanup and evidence rules remain data-only.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-test-protocol-20261203-r1",
+      "work_criteria": [
+        "bounded-system-test-protocol"
+      ],
+      "receipt_digest": "8423960d9104ddb7571b03445012be8407150009623252314e3d2297275b4d61",
+      "review_digest": "9503ed1595f902c1a9b73224288c63b9c134fa4e39312d2f8a86d8c2efdb0ff4",
+      "scope": "Reviewed closed fixed-profile test/source/report/task/Stop codecs; honest failure, cleanup and evidence rules remain data-only.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-approved-system-test-plans-20261203-r4",
+      "work_criteria": [
+        "original-scoped-system-test-approvals"
+      ],
+      "receipt_digest": "fb19719e2da129eff13bc10edcc2051722c48e0d05ecccce8a4d939635879f79",
+      "review_digest": "bf0b9c3e23217d9909e2d222cd8aeb8c7c0a299f7d0fab4814813553cf750c53",
+      "scope": "Reviewed original fixed-profile test approval metadata, exact saved-build source checks, popup/chat consent and default-off new/stored ledger gates.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-approved-system-test-plans-20261203-r4",
+      "work_criteria": [
+        "original-scoped-system-test-approvals"
+      ],
+      "receipt_digest": "fb19719e2da129eff13bc10edcc2051722c48e0d05ecccce8a4d939635879f79",
+      "review_digest": "bf0b9c3e23217d9909e2d222cd8aeb8c7c0a299f7d0fab4814813553cf750c53",
+      "scope": "Reviewed original fixed-profile test approval metadata, exact saved-build source checks, popup/chat consent and default-off new/stored ledger gates.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-owned-system-test-tasks-20261203-r1",
+      "work_criteria": [
+        "owned-system-test-task-records"
+      ],
+      "receipt_digest": "27c33cde882a1044f38181d4f0d4014908e5ce1e6fdafb76134284b5f8b15ac8",
+      "review_digest": "6427240997b7c3fd680ea932be5349eac3711a9834484c676c23db5d6f607b9f",
+      "scope": "Reviewed exact original task intent/index/quota and monotonic CAS metadata; recorded intent is not running-backend or physical evidence proof.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-owned-system-test-tasks-20261203-r1",
+      "work_criteria": [
+        "owned-system-test-task-records"
+      ],
+      "receipt_digest": "27c33cde882a1044f38181d4f0d4014908e5ce1e6fdafb76134284b5f8b15ac8",
+      "review_digest": "6427240997b7c3fd680ea932be5349eac3711a9834484c676c23db5d6f607b9f",
+      "scope": "Reviewed exact original task intent/index/quota and monotonic CAS metadata; recorded intent is not running-backend or physical evidence proof.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-approved-system-test-execution-20261203-r1",
+      "work_criteria": [
+        "approved-bounded-system-test-execution"
+      ],
+      "receipt_digest": "8d6f47b6c24f45aa707a1498f8db340ea84298ba67510af3248b442f19751f62",
+      "review_digest": "74dc73588f8242d3b53eda6ed0ba7c61c1e3ad1a22b66dbe1c1e5f680e885fee",
+      "scope": "Reviewed original fenced approval-to-fixed-test custody, numeric progress, scoped Stop, shutdown drain and independently verified immutable reports; late failures preserve case facts without task success.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-approved-system-test-execution-20261203-r1",
+      "work_criteria": [
+        "approved-bounded-system-test-execution"
+      ],
+      "receipt_digest": "8d6f47b6c24f45aa707a1498f8db340ea84298ba67510af3248b442f19751f62",
+      "review_digest": "74dc73588f8242d3b53eda6ed0ba7c61c1e3ad1a22b66dbe1c1e5f680e885fee",
+      "scope": "Reviewed original fenced approval-to-fixed-test custody, numeric progress, scoped Stop, shutdown drain and independently verified immutable reports; late failures preserve case facts without task success.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-test-publication-20261203-r1",
+      "work_criteria": [
+        "owned-system-test-response-publication"
+      ],
+      "receipt_digest": "b1b0aabffed058b9e9bad867d3a66c265efde628d682b01ec2a1ba89a1067c67",
+      "review_digest": "929f18ffd4df7cfab4fc500e056154e4c685e3fe51304010b9e43c7d0b451852",
+      "scope": "Reviewed original same-owner test reference/status/Stop response publication, exact decision/task facts, current action/channel grants, serialized/stable reads and opt-in reference-only result codecs.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-test-publication-20261203-r1",
+      "work_criteria": [
+        "owned-system-test-response-publication"
+      ],
+      "receipt_digest": "b1b0aabffed058b9e9bad867d3a66c265efde628d682b01ec2a1ba89a1067c67",
+      "review_digest": "929f18ffd4df7cfab4fc500e056154e4c685e3fe51304010b9e43c7d0b451852",
+      "scope": "Reviewed original same-owner test reference/status/Stop response publication, exact decision/task facts, current action/channel grants, serialized/stable reads and opt-in reference-only result codecs.",
+      "limitations": [
+        "Reviewed shared fixed-reference-data components only. Actual public Root, transport and tool activation, installed-host journeys, Task9 and parent qualification remain pending. These records do not establish current candidate qualification, an arbitrary-code/OS sandbox, model accuracy or release/deployment authority."
+      ]
     }
   ]
 }
