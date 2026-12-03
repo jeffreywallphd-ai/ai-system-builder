@@ -1,5 +1,14 @@
 # Application Use Cases
 
+`PrepareHeadlessSystemReleaseUseCase` privately prepares an exact original
+release candidate and compares recorded versions. Original resource policy and
+current host/client/actor/workspace checks surround reads. Proposals have a fixed
+internal workspace destination and need separate approval. Optional original
+test-task metadata must show a matching succeeded task and confirmed cleanup;
+its bytes remain unchecked. Selected methods retain their original receivers.
+Replies omit private lock/facet bodies and are detached, bounded and rechecked.
+This adds no public operation, artifact reader, writer, model call or runtime.
+
 `PrepareSystemReleaseUseCase` reads one exact original successful build and
 returns detached candidate metadata. Its only I/O dependency is `readBuild`.
 The candidate is explicitly unapproved; artifact integrity and execution

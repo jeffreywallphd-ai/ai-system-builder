@@ -6024,3 +6024,28 @@ Treat recorded manifest digests as bounded metadata in the same read class as ex
   original build/contract/Guided regressions. Typed repository data is not a
   Headless wire decoder or an authority proof. No public Headless operation,
   installed host, Task10, deployment/runtime or parent qualification follows.
+
+## Passive Headless System release review
+
+- Boundary and assets: exact saved build/release/test identities, private lock
+  and facet bodies, actor/client/organization/workspace/host scope, resource
+  permissions and future separate publication approval. Wire data cannot supply
+  an actor, grant, executable profile, URL or deployment destination.
+- Threats: forged or stale proposals; cross-scope or revoked reads; source change
+  across awaits; unobserved Model/Asset references; getters/proxies or oversized
+  replies; substitution of original methods; incomplete test cleanup; recorded
+  hashes or passed tests presented as physical verification or publication consent.
+- Controls: closed data-only codecs and existing planning byte/resource bounds;
+  original Proxy-safe Node ingress; captured methods/receivers; current policy
+  before/after I/O; observed resource authorization including conditional ModelRead;
+  exact repeated build/candidate/release/test reads; detached bounded replies.
+  Selected passed tests require matching source and confirmed cleanup. Unavailable
+  selected readers cannot fall back. Private facet/configuration bodies do not
+  enter planning DTOs. Preparation is explicitly unapproved and integrity/readiness
+  unchecked, with a fixed original workspace-release destination. Comparisons
+  require read rights and cannot publish. Retained callbacks expire with the read.
+- Evidence and limits: focused codec, policy, source-change, malformed/active-data,
+  resource, optional test-history and original comparison cases, plus original
+  lifecycle/candidate/build compatibility. No physical artifact verification,
+  public Root/tool activation, release write, runtime, installed-host, Task10 or
+  parent qualification is supplied by this private component.

@@ -5056,3 +5056,14 @@ source/dependency guards and regular support files bound the focused route;
 broader, changed, missing and explicit generic work retain fallback. Its local
 controller tests check routing and failure cases. Candidate metadata grants no
 approval, public Headless activation, release write, runtime or parent pass.
+
+## Private Headless release preparation checks
+
+`headless-system-release-preparation-unit`, its type companion and original
+server/thin-client project-profile checks cover closed
+private release proposals/comparisons, current source/resource policy and
+recorded test metadata. The same program preserves original lifecycle, candidate
+and build-preparation regressions. Exact source/dependency and regular-file
+guards select the local controller; broader, missing, changed and explicit
+generic requests keep fallback. No public release, runtime, model, installed-host
+or parent qualification follows from this private metadata component.

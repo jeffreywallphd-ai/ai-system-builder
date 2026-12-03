@@ -2071,3 +2071,17 @@ reports unapproved and unchecked integrity/readiness. This is no new wire action
 Root activation, permission, storage, runtime or publication policy. Headless
 exposure must still reproduce the candidate under current scoped authority and
 obtain separate exact release approval through the original app boundary.
+
+## Private exact release proposals and comparisons
+
+Headless release preparation reuses the original application candidate and
+comparison owners through captured methods and receivers. Current exact
+host/client/actor/workspace and resource policy surround every read and reply.
+The closed proposal binds the saved build/revision/lock, content address,
+artifact metadata identity and a fixed internal workspace destination. Optional
+original test-task metadata is source-matched and re-read; it is not current
+byte verification. Comparison uses exact original release inputs and read rights. Changed instance
+IDs reuse the existing Asset reference codec, preserving its 200-character and
+internal-space semantics with the original path, locator and credential denials.
+These data-only operation types register no public capability or execution path.
+Separate original approval/publication and actual-host proof remain required.

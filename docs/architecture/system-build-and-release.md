@@ -412,3 +412,23 @@ the immutable release through its original repository. Metadata preparation is
 partial support for Headless release work; public preparation, separately scoped
 approval, original current-policy publication and installed-host qualification
 remain separate. A candidate is never a deployment or execution permission.
+
+## Private Headless release review
+
+The passive `systems.prepare-release` grammar pins the exact host, workspace,
+System revision, build revision, lock and idempotency key. The private reader
+uses original lifecycle metadata and the original candidate preparation owner.
+It checks current actor/client and resource rights around awaits, re-reads the
+candidate and build, and produces a bounded reproducible draft for separate
+`systems.approve-release` approval. Its destination is the original workspace
+release; no URL, deployment target or authority override is accepted.
+
+An optional original test-task reference must be succeeded, source-matched and
+confirmed clean on both reads. Recorded evidence identity is explicit; its bytes
+are not checked by preparation. Missing selected owners never borrow a fallback.
+Private facet/configuration bodies are excluded from the planning projection.
+The passive comparison grammar pins both original release IDs and uses the
+original comparison owner under current read/resource rights, with before/after
+source checks. Neither reader verifies physical artifacts or enables a public
+Root/tool, approval, release write, deployment or runtime. Those boundaries and
+installed-host qualification remain separate Task10/lifecycle work.

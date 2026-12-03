@@ -2894,3 +2894,13 @@ strict affected types. Exact source/dependency guards and regular support files
 bound routing; broader, changed, missing or explicitly generic work keeps the
 conservative fallback. Related controller tests preserve both companions.
 The cohort runs no model, native-host or whole-software program.
+
+## Private Headless release preparation checks
+
+The closed `headless-system-release-preparation-*` cohort runs the passive
+codecs/application reader and original lifecycle, candidate and build-preparation
+regressions, with strict affected consumers and the original server/thin-client
+project profiles. Global compiler targets and libraries stay unchanged. Exact original source/dependency
+guards and regular support files bound routing. Broader, unknown, changed,
+missing and explicit generic work retain fallback. Local controller cases keep
+all four feature programs. No native host, model, provider or full software suite runs.

@@ -4618,6 +4618,76 @@ SYSTEM_RELEASE_CANDIDATE_REQUIRED = ('modules/contracts/system-build/system-buil
  'modules/application/services/system-build/canonical-system-build-json.ts',
  'dev-tools/helpers/tests/test_control_plane_system_release_candidate.py')
 
+HEADLESS_SYSTEM_RELEASE_PREPARATION_GUARDS = {
+    'modules/contracts/headless/index.ts': ('e314bb580fd121c5b89ddc302f240394f89caa79f80b280a8d4a633d35be96f7', (('export * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\nexport * from "./headless-system-test";\nexport * from "./headless-system-release-preparation";\n', 'export * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\nexport * from "./headless-system-test";\n'),)),
+    'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts': ('29686eb5edadf8e66fe1083be2975e1c9acc9c23dcbfba005122941f35968772', ()),
+    'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts': ('5e9c464579c52cd7829294b24c007ef508752f8ef4b389e6628ce31680ca80c3', ()),
+    'modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts': ('bf3672fe462b6dfe5e76b1e018f256d4d8731e238d35d7e2aa929b9f538962dc', ()),
+    'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts': ('959dac4abcca07e7510099ab7d14196a1082ff33f2d06919f031657eb558bfbd', ()),
+    'modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts': ('6e98fe38c8a9db65a02432204bae8a257a94b505c0027a408cf0557c0e222a38', ()),
+    'modules/application/use-cases/system-build/system-build-use-cases.ts': ('4a163f00462291ea9466e7ced2e6f5ec7d8da10a5cf7ebf7f76062cc72316ac5', ()),
+    'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts': ('225f8a184a81c1130afb1ddfcd4749ef842a0d244ef359e281669bccae91083a', ()),
+    'modules/application/use-cases/system-build/headless-system-build-preparation.use-case.ts': ('baf0bc8b10d2b6e50e7f580204d99eb16d20ce27709a992791bdeb3f46d102f8', ()),
+    'modules/contracts/headless/headless-system-test.ts': ('99c273caaf215bd29a255f13a15281ed4f1b7e8535a410a74fefca4d67857fb4', ()),
+    'modules/application/use-cases/system-build/tests/headless-system-build-preparation.fixture.ts': ('8b1d9e17beccebd007799d1cb605ab12c27c881aa1723e11b5351fe7720ffe6e', ()),
+    'modules/contracts/headless/headless-asset-metadata.ts': ('cb023639e067aa33c9f5cbc226b09dd74c84863bee3a9ca9e2d1a6f41b0288e4', ()),
+    'apps/server/tsconfig.json': ('0dfa5f9c6e1c6340abb4d1ce2a31ca4d031d5bfd500b8ac4daeb3bc7d4108102', ()),
+    'apps/thin-client/tsconfig.json': ('4f2f8c453c82f1a770ebdf7e9a43badba426ce84a6cf1cacd846d86e6d737382', ()),
+    'tsconfig.json': ('a276c17be7c640a65fbf1df84e690be005f301c7eb696f5cc8396f45d943bf2a', ()),
+}
+HEADLESS_SYSTEM_RELEASE_PREPARATION_CODE = ('modules/contracts/headless/headless-system-release-preparation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/application/use-cases/system-build/headless-system-release-preparation.use-case.ts')
+HEADLESS_SYSTEM_RELEASE_PREPARATION_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-release-preparation.unit.test.ts')
+HEADLESS_SYSTEM_RELEASE_PREPARATION_TESTS = ('modules/contracts/headless/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts')
+HEADLESS_SYSTEM_RELEASE_PREPARATION_CONSUMERS = ('modules/application/use-cases/system-build/system-build-use-cases.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts',
+ 'modules/application/use-cases/system-build/headless-system-build-preparation.use-case.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.fixture.ts')
+HEADLESS_SYSTEM_RELEASE_PREPARATION_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_release_preparation.py'
+HEADLESS_SYSTEM_RELEASE_PREPARATION_SCOPE = ('modules/contracts/headless/headless-system-release-preparation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/headless-system-release-preparation.use-case.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_release_preparation.py')
+HEADLESS_SYSTEM_RELEASE_PREPARATION_REQUIRED = ('modules/contracts/headless/headless-system-release-preparation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/application/use-cases/system-build/headless-system-release-preparation.use-case.ts',
+ 'modules/contracts/headless/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts',
+ 'modules/application/use-cases/system-build/system-build-use-cases.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts',
+ 'modules/application/use-cases/system-build/headless-system-build-preparation.use-case.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/application/use-cases/system-build/tests/headless-system-build-preparation.fixture.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_release_preparation.py',
+ 'modules/contracts/headless/headless-asset-metadata.ts',
+ 'apps/server/tsconfig.json',
+ 'apps/thin-client/tsconfig.json',
+ 'tsconfig.json')
+
 HEADLESS_SYSTEM_TEST_TOOLS_GUARDS = {
     'modules/contracts/headless/headless-system-lifecycle-inputs.ts': ('7405e045aabeaf0b1bc58bc312c6470ec6a6265742f173f49ab34a907292deeb', (('  | {readonly kind: "build-preparation"; readonly ready: boolean;\n      readonly checks: readonly {readonly id: "saved" | "active" | "current" | "valid" | "implementations"; readonly status: "passed" | "blocked"}[]}\n  | {readonly kind: "build"; readonly buildId: SystemBuildId; readonly buildStatus: SystemBuildStatus; readonly buildRevision: number;\n      readonly assurance: SystemBuildAssurance; readonly cancellationRequested: boolean; readonly lockDigest?: string; readonly manifestDigest?: string;\n      readonly outputCount: number; readonly evidenceCount: number}\n  | {readonly kind: "release"; readonly releaseId: SystemReleaseId; readonly sourceBuildId: SystemBuildId;\n      readonly lockDigest: string; readonly releaseDigest: string; readonly assurance: SystemBuildAssurance; readonly artifactCount: number});\n', '  | {readonly kind: "build-preparation"; readonly ready: boolean;\n      readonly checks: readonly {readonly id: "saved" | "active" | "current" | "valid" | "implementations"; readonly status: "passed" | "blocked"}[]}\n  | {readonly kind: "build"; readonly buildId: SystemBuildId; readonly buildStatus: SystemBuildStatus; readonly buildRevision: number;\n      readonly assurance: SystemBuildAssurance; readonly cancellationRequested: boolean; readonly lockDigest?: string;\n      readonly outputCount: number; readonly evidenceCount: number}\n  | {readonly kind: "release"; readonly releaseId: SystemReleaseId; readonly sourceBuildId: SystemBuildId;\n      readonly lockDigest: string; readonly releaseDigest: string; readonly assurance: SystemBuildAssurance; readonly artifactCount: number});\n'), ('export function readHeadlessSystemLifecycleInputs(raw: unknown, request: HeadlessSystemLifecycleInputsRequest): HeadlessSystemLifecycleInputs {\n  const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["workspaceId", "effects", "executionReadiness", "systemId", "revisionId", "resources", "kind",\n    "recordStatus", "recordRevision", "revisionNumber", "isCurrentRevision", "instanceCount", "bindingCount", "ready", "checks", "buildId", "buildStatus", "buildRevision",\n    "assurance", "cancellationRequested", "lockDigest", "manifestDigest", "outputCount", "evidenceCount", "releaseId", "sourceBuildId", "releaseDigest", "artifactCount"]);\n  const selected = request.input.selection;\n  if (row.workspaceId !== request.input.workspaceId || row.kind !== selected.kind || row.effects !== "none" || row.executionReadiness !== "not-checked" ||\n      !isSystemBuilderSystemId(row.systemId)) fail();\n', 'export function readHeadlessSystemLifecycleInputs(raw: unknown, request: HeadlessSystemLifecycleInputsRequest): HeadlessSystemLifecycleInputs {\n  const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["workspaceId", "effects", "executionReadiness", "systemId", "revisionId", "resources", "kind",\n    "recordStatus", "recordRevision", "revisionNumber", "isCurrentRevision", "instanceCount", "bindingCount", "ready", "checks", "buildId", "buildStatus", "buildRevision",\n    "assurance", "cancellationRequested", "lockDigest", "outputCount", "evidenceCount", "releaseId", "sourceBuildId", "releaseDigest", "artifactCount"]);\n  const selected = request.input.selection;\n  if (row.workspaceId !== request.input.workspaceId || row.kind !== selected.kind || row.effects !== "none" || row.executionReadiness !== "not-checked" ||\n      !isSystemBuilderSystemId(row.systemId)) fail();\n'), ('    if (new Set(checks.map(value => value.id)).size !== 5 || flag(row.ready) !== checks.every(value => value.status === "passed")) fail();\n    result = {...base, kind: "build-preparation", ready: row.ready as boolean, checks};\n  } else if (selected.kind === "build") {\n    readStrictPassiveRecord(row, [...common, "buildId", "buildStatus", "buildRevision", "assurance", "cancellationRequested", "lockDigest", "manifestDigest", "outputCount", "evidenceCount"]);\n    if (row.buildId !== selected.buildId || row.manifestDigest !== undefined && (row.buildStatus !== "succeeded" || row.cancellationRequested !== false || row.lockDigest === undefined)) fail();\n    result = {...base, kind: "build", buildId: selected.buildId, buildStatus: enumeration(row.buildStatus, ["queued", "running", "succeeded", "failed", "cancelled"] as const),\n      buildRevision: count(row.buildRevision, Number.MAX_SAFE_INTEGER), assurance: enumeration(row.assurance, ["repeatable", "independently-reproduced", "not-verified"] as const),\n      cancellationRequested: flag(row.cancellationRequested), ...(row.lockDigest === undefined ? {} : {lockDigest: digest(row.lockDigest)}), ...(row.manifestDigest === undefined ? {} : {manifestDigest: digest(row.manifestDigest)}), outputCount: count(row.outputCount), evidenceCount: count(row.evidenceCount)};\n  } else {\n    readStrictPassiveRecord(row, [...common, "releaseId", "sourceBuildId", "lockDigest", "releaseDigest", "assurance", "artifactCount"]);\n    if (row.releaseId !== selected.releaseId) fail();\n', '    if (new Set(checks.map(value => value.id)).size !== 5 || flag(row.ready) !== checks.every(value => value.status === "passed")) fail();\n    result = {...base, kind: "build-preparation", ready: row.ready as boolean, checks};\n  } else if (selected.kind === "build") {\n    readStrictPassiveRecord(row, [...common, "buildId", "buildStatus", "buildRevision", "assurance", "cancellationRequested", "lockDigest", "outputCount", "evidenceCount"]);\n    if (row.buildId !== selected.buildId) fail();\n    result = {...base, kind: "build", buildId: selected.buildId, buildStatus: enumeration(row.buildStatus, ["queued", "running", "succeeded", "failed", "cancelled"] as const),\n      buildRevision: count(row.buildRevision, Number.MAX_SAFE_INTEGER), assurance: enumeration(row.assurance, ["repeatable", "independently-reproduced", "not-verified"] as const),\n      cancellationRequested: flag(row.cancellationRequested), ...(row.lockDigest === undefined ? {} : {lockDigest: digest(row.lockDigest)}), outputCount: count(row.outputCount), evidenceCount: count(row.evidenceCount)};\n  } else {\n    readStrictPassiveRecord(row, [...common, "releaseId", "sourceBuildId", "lockDigest", "releaseDigest", "assurance", "artifactCount"]);\n    if (row.releaseId !== selected.releaseId) fail();\n'))),
     'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts': ('c7b74731b6f9cc0dd11dfddc7cacd4960304f6e57476c37690cea4d4dca9a818', (('import {types} from "node:util";\nimport {normalizeSystemBuildArtifactId, normalizeSystemBuildDigest} from "../../../contracts/system-build";\nimport {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";\nimport {isOrganizationId, type OrganizationId} from "../../../contracts/organization";\nimport {isDesktopHeadlessClientId, readHeadlessSystemLifecycleInputsRequest, readHeadlessSystemLifecycleInputs,\n', 'import {types} from "node:util";\nimport {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";\nimport {isOrganizationId, type OrganizationId} from "../../../contracts/organization";\nimport {isDesktopHeadlessClientId, readHeadlessSystemLifecycleInputsRequest, readHeadlessSystemLifecycleInputs,\n'), ('}\nconst systemKeys = ["systemId", "targetWorkspaceId", "name", "description", "status", "revision", "currentRevisionId", "composition", "sourceCompositionPlanId",\n  "systemDefinitionRef", "createdAt", "updatedAt", "createdBy", "updatedBy", "archivedAt"];\n// Original template-created records can retain an internal description. Accept\n// that known stored field without projecting its private text to the client.\nconst revisionKeys = ["revisionId", "systemId", "targetWorkspaceId", "revisionNumber", "description", "composition", "instances", "bindings", "structure", "placements", "validationIssues", "createdAt", "createdBy"];\nconst buildKeys = ["buildId", "targetWorkspaceId", "systemId", "systemRevisionId", "status", "revision", "lock", "lockDigest", "outputArtifacts", "evidenceArtifacts",\n  "diagnostics", "assurance", "cancellationRequested", "createdAt", "startedAt", "completedAt", "requestedBy"];\nconst releaseKeys = ["releaseId", "targetWorkspaceId", "systemId", "systemRevisionId", "sourceBuildId", "lockDigest", "releaseDigest", "lock", "artifacts", "compatibility", "assurance", "approvedAt", "approvedBy", "createdAt"];\n', '}\nconst systemKeys = ["systemId", "targetWorkspaceId", "name", "description", "status", "revision", "currentRevisionId", "composition", "sourceCompositionPlanId",\n  "systemDefinitionRef", "createdAt", "updatedAt", "createdBy", "updatedBy", "archivedAt"];\nconst revisionKeys = ["revisionId", "systemId", "targetWorkspaceId", "revisionNumber", "composition", "instances", "bindings", "structure", "placements", "validationIssues", "createdAt", "createdBy"];\nconst buildKeys = ["buildId", "targetWorkspaceId", "systemId", "systemRevisionId", "status", "revision", "lock", "lockDigest", "outputArtifacts", "evidenceArtifacts",\n  "diagnostics", "assurance", "cancellationRequested", "createdAt", "startedAt", "completedAt", "requestedBy"];\nconst releaseKeys = ["releaseId", "targetWorkspaceId", "systemId", "systemRevisionId", "sourceBuildId", "lockDigest", "releaseDigest", "lock", "artifacts", "compatibility", "assurance", "approvedAt", "approvedBy", "createdAt"];\n'), ('        const checks = array(prepared.checks, 5).map(value => {const row = record(value, ["id", "label", "status", "message"]); return {id: row.id, status: row.status};});\n        result = {...base, kind: selection.kind, ready: prepared.status === "ready", checks};\n      } else if (selection.kind === "build") {\n        // Original recorded descriptor only. This discloses no artifact bytes\n        // and proves neither physical integrity nor test/runtime readiness.\n        const outputs = array(selected!.outputArtifacts, 10000).map(item => record(item, ["artifactId", "kind", "digest", "mediaType", "sizeBytes"]));\n        const manifests = outputs.filter(item => item.kind === "manifest");\n        let manifestDigest: string | undefined;\n        if (selected!.status === "succeeded" && selected!.cancellationRequested === false && selected!.lockDigest !== undefined && manifests.length === 1) {\n          const manifest = manifests[0];\n          if (typeof manifest.artifactId !== "string" || normalizeSystemBuildArtifactId(manifest.artifactId) !== manifest.artifactId ||\n              typeof manifest.digest !== "string" || normalizeSystemBuildDigest(manifest.digest) !== manifest.digest ||\n              manifest.mediaType !== "application/vnd.ai-system-builder.system-manifest+json" ||\n              !Number.isSafeInteger(manifest.sizeBytes) || (manifest.sizeBytes as number) < 1 || (manifest.sizeBytes as number) > 256 * 1024) return unavailable;\n          manifestDigest = manifest.digest;\n        }\n        result = {...base, kind: selection.kind, buildId: selection.buildId, buildStatus: selected!.status, buildRevision: selected!.revision,\n          assurance: selected!.assurance, cancellationRequested: selected!.cancellationRequested, ...(selected!.lockDigest === undefined ? {} : {lockDigest: selected!.lockDigest}),\n          ...(manifestDigest === undefined ? {} : {manifestDigest}), outputCount: outputs.length, evidenceCount: array(selected!.evidenceArtifacts, 10000).length};\n      } else {\n        if (selected!.lock === undefined) return unavailable;\n        // Reconcile the immutable release with its original recorded source build.\n', '        const checks = array(prepared.checks, 5).map(value => {const row = record(value, ["id", "label", "status", "message"]); return {id: row.id, status: row.status};});\n        result = {...base, kind: selection.kind, ready: prepared.status === "ready", checks};\n      } else if (selection.kind === "build") {\n        result = {...base, kind: selection.kind, buildId: selection.buildId, buildStatus: selected!.status, buildRevision: selected!.revision,\n          assurance: selected!.assurance, cancellationRequested: selected!.cancellationRequested, ...(selected!.lockDigest === undefined ? {} : {lockDigest: selected!.lockDigest}),\n          outputCount: array(selected!.outputArtifacts, 10000).length, evidenceCount: array(selected!.evidenceArtifacts, 10000).length};\n      } else {\n        if (selected!.lock === undefined) return unavailable;\n        // Reconcile the immutable release with its original recorded source build.\n'))),
@@ -15690,6 +15760,14 @@ PUBLISHED_FORM_CHECKS = {
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
             + HEADLESS_SYSTEM_TEST_API_CODE + HEADLESS_SYSTEM_TEST_API_TYPE_TESTS + HEADLESS_SYSTEM_TEST_API_CONSUMERS, "timeout": 180,
     },
+    "headless-system-release-preparation-server-build": {
+        "companion_to": "headless-system-release-preparation-unit", "sources": HEADLESS_SYSTEM_RELEASE_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-system-release-preparation-thin-build": {
+        "companion_to": "headless-system-release-preparation-unit", "sources": HEADLESS_SYSTEM_RELEASE_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
     "system-release-candidate-unit": {
         "automatic_sources": SYSTEM_RELEASE_CANDIDATE_CODE + SYSTEM_RELEASE_CANDIDATE_OWNED_TESTS + (SYSTEM_RELEASE_CANDIDATE_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_RELEASE_CANDIDATE_CODE + SYSTEM_RELEASE_CANDIDATE_OWNED_TESTS,
@@ -15701,6 +15779,18 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
             + SYSTEM_RELEASE_CANDIDATE_CODE + SYSTEM_RELEASE_CANDIDATE_OWNED_TESTS + SYSTEM_RELEASE_CANDIDATE_CONSUMERS + SYSTEM_RELEASE_CANDIDATE_TESTS, "timeout": 180,
+    },
+    "headless-system-release-preparation-unit": {
+        "automatic_sources": HEADLESS_SYSTEM_RELEASE_PREPARATION_CODE + HEADLESS_SYSTEM_RELEASE_PREPARATION_OWNED_TESTS + (HEADLESS_SYSTEM_RELEASE_PREPARATION_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_SYSTEM_RELEASE_PREPARATION_CODE + HEADLESS_SYSTEM_RELEASE_PREPARATION_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_SYSTEM_RELEASE_PREPARATION_REQUIRED[:16], "sources": HEADLESS_SYSTEM_RELEASE_PREPARATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_SYSTEM_RELEASE_PREPARATION_TESTS, "timeout": 240,
+    },
+    "headless-system-release-preparation-types": {
+        "companion_to": "headless-system-release-preparation-unit", "sources": HEADLESS_SYSTEM_RELEASE_PREPARATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + HEADLESS_SYSTEM_RELEASE_PREPARATION_CODE + HEADLESS_SYSTEM_RELEASE_PREPARATION_OWNED_TESTS + HEADLESS_SYSTEM_RELEASE_PREPARATION_CONSUMERS + HEADLESS_SYSTEM_RELEASE_PREPARATION_TESTS, "timeout": 180,
     },
     "headless-system-test-tools-unit": {
         "automatic_sources": HEADLESS_SYSTEM_TEST_TOOLS_CODE + HEADLESS_SYSTEM_TEST_TOOLS_OWNED_TESTS + (HEADLESS_SYSTEM_TEST_TOOLS_CONTROLLER,),
@@ -20753,6 +20843,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_release_candidate"]
+    if (paths and set(paths) <= set(HEADLESS_SYSTEM_RELEASE_PREPARATION_SCOPE)
+            and HEADLESS_SYSTEM_RELEASE_PREPARATION_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-release-preparation-unit" in selected_ids
+            and _asset_bridge_only(root, list(HEADLESS_SYSTEM_RELEASE_PREPARATION_GUARDS), HEADLESS_SYSTEM_RELEASE_PREPARATION_GUARDS)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_RELEASE_PREPARATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-system-release-preparation-unit", "headless-system-release-preparation-types",
+            "headless-system-release-preparation-server-build", "headless-system-release-preparation-thin-build",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_release_preparation"]
     if (paths and set(paths) <= set(HEADLESS_SYSTEM_TEST_TOOLS_SCOPE)
             and HEADLESS_SYSTEM_TEST_TOOLS_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
