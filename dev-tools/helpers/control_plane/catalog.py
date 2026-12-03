@@ -4191,6 +4191,37 @@ HEADLESS_SYSTEM_TEST_PLANS_REQUIRED = ('modules/contracts/headless/headless-syst
  'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
  'dev-tools/helpers/tests/test_control_plane_headless_system_test_plans.py')
 
+HEADLESS_SYSTEM_TEST_TASKS_GUARDS = {
+}
+HEADLESS_SYSTEM_TEST_TASKS_CODE = ('modules/adapters/persistence/system-builder/createStructuredHeadlessSystemTestTaskStore.ts',)
+HEADLESS_SYSTEM_TEST_TASKS_OWNED_TESTS = ('modules/adapters/persistence/system-builder/tests/structured-headless-system-test-task-store.unit.test.ts',)
+HEADLESS_SYSTEM_TEST_TASKS_TESTS = ('modules/adapters/persistence/system-builder/tests/structured-headless-system-test-task-store.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-context-plan-task-store.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-model-plan-task-store.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts')
+HEADLESS_SYSTEM_TEST_TASKS_CONSUMERS = ('modules/adapters/persistence/system-builder/createStructuredHeadlessContextPlanTaskStore.ts',
+ 'modules/contracts/headless/headless-system-test.ts')
+HEADLESS_SYSTEM_TEST_TASKS_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_test_tasks.py'
+HEADLESS_SYSTEM_TEST_TASKS_SCOPE = ('modules/adapters/persistence/system-builder/createStructuredHeadlessSystemTestTaskStore.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-test-task-store.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_test_tasks.py')
+HEADLESS_SYSTEM_TEST_TASKS_REQUIRED = ('modules/adapters/persistence/system-builder/createStructuredHeadlessSystemTestTaskStore.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-system-test-task-store.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-context-plan-task-store.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-model-plan-task-store.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessContextPlanTaskStore.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_test_tasks.py')
+
 HEADLESS_OWNED_BUILD_CANCEL_GUARDS = {
     'modules/contracts/headless/index.ts': ('7b27596c9d4bba6e8877831eb3c7fb7e702e03e9aea5752840906f401dbb9b87', (('export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\n', 'export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\n'),)),
     'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts': ('67874f470860e5fbdac78e0dfc55e358ca0542af565a293fb4124e05432493a5', (('    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Historical build input only. Callers must independently prove accepted\n * causal/business ownership and current authority. This never grants execution. */\nexport async function readStructuredRecordedSystemBuild(partition: StructuredDocumentStore,\n  target: HeadlessPlanReviewTarget, expectedRevision: number, step: number) {\n  if (!validTarget(target) || partition.organizationId !== target.scope.organizationId ||\n      !Number.isSafeInteger(expectedRevision) || expectedRevision < 1 ||\n      !Number.isSafeInteger(step) || step < 1 || step > HEADLESS_MAX_BUILD_PLAN_STEPS) return;\n  const review = await readReview(partition, target, planKey(target));\n  if (!review || expectedRevision > review.state.revision) return;\n  const request = review.requests[step - 1];\n  return request?.operation === "systems.request-build" ? structuredClone(request) : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n', '    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n'),)),
@@ -15106,6 +15137,18 @@ PUBLISHED_FORM_CHECKS = {
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
             + HEADLESS_SYSTEM_TEST_PLANS_CODE + HEADLESS_SYSTEM_TEST_PLANS_OWNED_TESTS + HEADLESS_SYSTEM_TEST_PLANS_CONSUMERS, "timeout": 240,
     },
+    "headless-system-test-tasks-unit": {
+        "automatic_sources": HEADLESS_SYSTEM_TEST_TASKS_CODE + HEADLESS_SYSTEM_TEST_TASKS_OWNED_TESTS + (HEADLESS_SYSTEM_TEST_TASKS_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_SYSTEM_TEST_TASKS_CODE + HEADLESS_SYSTEM_TEST_TASKS_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_SYSTEM_TEST_TASKS_REQUIRED, "sources": HEADLESS_SYSTEM_TEST_TASKS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_SYSTEM_TEST_TASKS_TESTS, "timeout": 120,
+    },
+    "headless-system-test-tasks-types": {
+        "companion_to": "headless-system-test-tasks-unit", "sources": HEADLESS_SYSTEM_TEST_TASKS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + HEADLESS_SYSTEM_TEST_TASKS_CODE + HEADLESS_SYSTEM_TEST_TASKS_OWNED_TESTS + HEADLESS_SYSTEM_TEST_TASKS_CONSUMERS, "timeout": 120,
+    },
     "headless-owned-build-cancel-unit": {
         "automatic_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS + (HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER,),
         "automatic_coverage_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS,
@@ -20062,6 +20105,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_test_plans"]
+    if (paths and set(paths) <= set(HEADLESS_SYSTEM_TEST_TASKS_SCOPE)
+            and HEADLESS_SYSTEM_TEST_TASKS_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-test-tasks-unit" in selected_ids
+            and _asset_bridge_only(root, paths, HEADLESS_SYSTEM_TEST_TASKS_GUARDS)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_TEST_TASKS_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-system-test-tasks-unit", "headless-system-test-tasks-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_test_tasks"]
     if (paths and set(paths) <= set(HEADLESS_OWNED_BUILD_CANCEL_SCOPE)
             and HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

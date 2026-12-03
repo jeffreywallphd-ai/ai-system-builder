@@ -5943,3 +5943,22 @@ original Systems, then prove ledger behavior under controlled policy callbacks;
 no installed-host, physical test execution, full business-policy, PostgreSQL or
 parent qualification is claimed. Later execution must independently verify all
 source bytes, implementation trust, current authority, task custody and cleanup.
+
+## Private System-test task record integrity
+
+Threats include cross-client/actor/workspace reads, task/plan index substitution,
+request-key changes hidden by canonical input hashing, duplicate starts, lost
+transaction fences, regressing progress/control state and false success after
+evidence failure or unknown custody. Capture passive identities and original
+storage methods. Bind exact request keys, scope and both immutable point indexes;
+require original transaction/CAS and the unchanged receipt quota. Roll back intent,
+indexes and count together when the enclosing fence retires. Do not repair
+corruption, enumerate tasks or create dispatch from recorded metadata.
+
+Terminal records retain their case/evidence/cleanup facts. Record completed cases
+with an evidence-failed task without promoting success; retain no report/evidence
+for unknown custody. Shape validation is not physical evidence verification or
+worker-exit proof. Current original authorization, accepted backend ownership,
+artifact bytes, public transport and actual hosts remain separately required.
+Core/SQLite fixtures test metadata and original transaction behavior with synthetic
+source/report values; they execute no test job, model, provider or artifact writer.

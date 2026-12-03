@@ -2017,3 +2017,14 @@ reading artifact bytes or establishing execution readiness. Reuse both original
 approval modes and channels; old public permission/step owners refuse the new
 request. Later task/runtime/evidence ownership is separately qualified. This adds
 no storage boundary, provider, executable facet or new permission grant.
+
+## Original storage for private test-task intent
+
+Keep bounded System-test intent and lifecycle records in the existing structured
+store, with original organization partitions, exact point lineage, short owned
+transactions/CAS and the existing receipt quota. A recorded intent proves no
+approval, running worker or verified artifact. Preserve separately bound request
+keys, monotonic progress/control metadata and immutable terminal facts. Do not
+adopt queued/running history through reads. Reuse the later original scoped
+approval, backend and artifact owners; introduce no alternate storage boundary
+or executable test permission in this private repository.

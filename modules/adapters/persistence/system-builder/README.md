@@ -468,3 +468,21 @@ Whole-plan/each-change and popup/chat decisions retain original fences and expir
 Existing public permission owners and generic step authors refuse these requests.
 The validator checks metadata only; later execution must recheck source, policy,
 implementation and artifact bytes. Approval cannot create a task or runtime.
+
+## Private bounded System-test task records
+
+`createStructuredHeadlessSystemTestTaskStore` records intent and lifecycle metadata
+in original organization-partitioned structured storage. Capture passive exact
+request/plan/actor/client identity and original storage methods before waits. Bind
+the separate idempotency key as well as canonical input digest and both immutable
+point indexes. Use short original owning transactions, CAS and the unchanged
+per-client/workspace receipt quota. Progress, cancellation and cleanup metadata
+move forward; terminal facts remain immutable. A later approval can inspect
+original intent but cannot mutate it as a different decision.
+
+Reads never repair indexes, enumerate other tasks, start a job or adopt unknown
+custody. The store validates bounded report/evidence shapes, not artifact bytes,
+worker exit, authorization or actual test results. Those remain the qualified
+execution owner's responsibility. Recorded intent is not approval or backend
+acceptance. Core/SQLite fixtures prove metadata/transaction behavior only;
+public app execution and installed-host/parent qualification remain pending.

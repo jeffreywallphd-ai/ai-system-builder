@@ -340,3 +340,21 @@ Approval-view codecs preserve the fixed quotas, zero model/provider calls and
 fences, never a shadow ledger. Current app Roots stay disabled. Execution still
 requires separate original task ownership, verified bytes/implementations, bounded
 checks, progress/Cancel, saved evidence and stable publication.
+
+## Private System-test intent and lifecycle persistence
+
+Use original structured storage and organization partitions for bounded test
+records, exact task/plan point indexes and the existing receipt quota. Bind the
+original client, actor, host, workspace, plan, step, decision and passive request;
+check the idempotency key separately because canonical mutation inputs omit it.
+Capture original storage methods before waits. The original short transaction and
+approval fence must enclose new intent and both indexes/counts together. No new
+file layout, storage service, task enumeration or automatic recovery is introduced.
+
+Monotonic CAS updates preserve progress, requested cancellation, cleanup metadata
+and immutable terminal facts. Keep completed case facts on an evidence failure
+without promoting the failed task. Unknown custody retains pending cleanup and
+no report/evidence. Historical reads grant no adoption, dispatch or continuation.
+The repository validates metadata only; original approval/current policy, running
+backend custody, physical report verification and stable publication belong to
+separately qualified owners. App execution remains disabled at this boundary.

@@ -5003,3 +5003,15 @@ controller routing retain broader/explicit-generic fallback. Metadata approval i
 not physical test execution, actual app policy, PostgreSQL, installed-host, saved
 evidence or task/parent closure. Keep those later checks pending. No model
 accuracy, download, provider, native or full-software suite belongs to this slice.
+
+## Private System-test task-record evidence limits
+
+Use `headless-system-test-tasks-*` for private intent/index/quota and monotonic
+lifecycle metadata through original Core/SQLite owned transactions. Retain related
+Context/Model task and System-test contract regressions, strict changed/consumer
+types and complete regular supporting files. Exact closed routing keeps generic
+fallback for unknown/mixed edits or explicit generic requests. Synthetic metadata
+fixtures run no actual test job or model and verify no artifact bytes. Approval,
+current policy, backend custody, public task/control/evidence, installed hosts and
+Task9/parent qualification remain pending. Unknown custody stays unconfirmed;
+recorded intent grants no adoption or dispatch.

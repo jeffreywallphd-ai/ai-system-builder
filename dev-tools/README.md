@@ -2852,3 +2852,11 @@ types. The complete known Source/controller scope and reversible guards retain
 focused coverage; missing/nonregular support, broader edits or explicit generic
 requests keep conservative fallback. This private approval slice enables no app
 execution and runs no model, provider, native or whole-software program.
+
+`headless-system-test-tasks-*` runs focused private task-record metadata and actual
+Core/SQLite transaction/CAS fixtures, original Context/Model task regressions and
+closed System-test codecs, plus strict changed/test/consumer types. Exact known
+source/controller scope and regular support retain narrow coverage; broader or
+explicit generic requests retain conservative fallback. This cohort grants no
+approval, execution, worker cleanup, physical evidence or parent qualification.
+No model, provider, native or whole-software program is selected.
