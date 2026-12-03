@@ -1,5 +1,12 @@
 # Application Use Cases
 
+`PrepareSystemReleaseUseCase` reads one exact original successful build and
+returns detached candidate metadata. Its only I/O dependency is `readBuild`.
+The candidate is explicitly unapproved; artifact integrity and execution
+readiness are not checked. Address and compatibility derivation are shared with
+the original approval owner, whose lock, byte verification, content-address and
+repository-write checks remain in place. No Headless operation or host is enabled.
+
 `ReadHeadlessSystemLifecycleInputsUseCase` reads only exact saved System,
 build/release and guided-preparation metadata through captured original readers.
 It checks current actor/workspace policy around each await, independently checks

@@ -146,6 +146,19 @@ export interface SystemRelease {
   readonly createdAt: string;
 }
 
+/** Exact recorded candidate metadata. This is neither approval nor verified
+ * artifact evidence; publication must use the original approval use case. */
+export type SystemReleaseCandidate = Omit<SystemRelease, "approvedAt" | "approvedBy" | "createdAt">;
+
+export interface SystemReleasePreparation {
+  readonly effects: "none";
+  readonly approval: "required";
+  readonly artifactIntegrity: "not-checked";
+  readonly executionReadiness: "not-checked";
+  readonly buildRevision: number;
+  readonly candidate: SystemReleaseCandidate;
+}
+
 export function normalizeSystemBuildDigest(value: string): SystemBuildDigest {
   const normalized = value.trim().toLowerCase();
   if (!/^sha256:[a-f0-9]{64}$/.test(normalized))

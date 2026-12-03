@@ -396,3 +396,19 @@ Concrete Desktop and Managed Roots connect the fixed profile to original busines
 ## Expose fixed tests through existing chat tools
 
 Extend the existing bounded lifecycle build summary with an optional recorded manifest digest. Accept the known internal description retained by original template-created revisions without projecting its private text. Keep strict passive/unknown-field checks and legacy metadata without a digest. Recorded descriptor metadata is no physical-integrity or readiness proof. Plan preview correlates original build/System/revision/lock/manifest; original approved execution independently verifies the real bytes and supported trusted facets. Reuse existing MCP cards for exact test proposals, task status and mutually exclusive Stop. Browser consent keeps the same v21 fingerprint and original popup/chat channels. A known failed task with confirmed cleanup can be corrected only through a fresh exact plan/key and new explicit approval; preserve the failure. Unknown effects grant no retry/adoption. Fixed reference-data software checks enable no model, imported code, release or runtime permission. Actual installed hosts/PostgreSQL and finalI13 remain separate.
+
+## Recorded release candidate preparation
+
+The original application release family has a read-only
+`PrepareSystemReleaseUseCase`. It reads the exact workspace/build, refuses a
+missing, foreign, unsuccessful or unlocked record, and returns detached candidate
+metadata with the recorded build revision. Candidate address and compatibility
+derive from the same functions used by `ApproveSystemReleaseUseCase`.
+Preparation has no artifact or release-write port. It explicitly reports that
+approval is required and artifact integrity and runtime readiness are unchecked.
+The original approval path still checks the expected lock before reading bytes,
+verifies every original artifact, checks the requested content address and writes
+the immutable release through its original repository. Metadata preparation is
+partial support for Headless release work; public preparation, separately scoped
+approval, original current-policy publication and installed-host qualification
+remain separate. A candidate is never a deployment or execution permission.

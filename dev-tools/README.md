@@ -2885,3 +2885,12 @@ The headless-system-test-api cohort covers original Root/approval/HTTP task and 
 ## Fixed System-test chat workflow checks
 
 The headless-system-test-tools cohort runs exact metadata/contract tests, original approval/execution regressions, official SDK success/Stop/corrected-intent journeys, closed forwarder/late-abort tests, portable skill examples and browser approval codecs. Split strict CommonJS consumer/test checks from NodeNext MCP checks. Keep original build/MCP and affected build companions. Reversible guarded scope and complete regular support are required for focused controller routing; unknown/mixed paths and explicit generic requests keep fallback. No model accuracy/download/provider/native attempt or whole-software suite is selected.
+
+## Recorded release candidate feature checks
+
+The closed `system-release-candidate-*` cohort runs the new read-only preparation
+tests plus original build, Guided build and build-contract regressions, with
+strict affected types. Exact source/dependency guards and regular support files
+bound routing; broader, changed, missing or explicitly generic work keeps the
+conservative fallback. Related controller tests preserve both companions.
+The cohort runs no model, native-host or whole-software program.

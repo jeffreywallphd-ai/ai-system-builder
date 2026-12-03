@@ -5046,3 +5046,13 @@ Use headless-system-test-api checks for original Desktop/Managed Roots, Core/SQL
 ## Fixed System-test chat workflow qualification
 
 Use headless-system-test-tools checks for original build metadata, supported fixed-profile execution/status/Stop through existing chat cards, immutable evidence and a fresh approved correction after confirmed cleanup. Retain actual original Root/policy and related build regressions, strict split consumer/MCP programs, portable skill examples and exact browser-client tests. Exact reversible scope and regular complete support permit focused routing; broader or explicit generic requests keep fallback. Source-bound Work may qualify Task9 only for supported reference-data software checks. Imported/authored code stays denied without qualified isolation. Installed-host/PostgreSQL Tasks13/14 and finalI13 remain pending. No model scoring, download, provider, new native attempt or full-software suite runs.
+
+## Recorded System release candidate checks
+
+`system-release-candidate-unit` and `system-release-candidate-types` cover the
+original application preparation and shared release derivation. The unit program
+also runs original build, Guided build and build-contract regressions. Closed
+source/dependency guards and regular support files bound the focused route;
+broader, changed, missing and explicit generic work retain fallback. Its local
+controller tests check routing and failure cases. Candidate metadata grants no
+approval, public Headless activation, release write, runtime or parent pass.

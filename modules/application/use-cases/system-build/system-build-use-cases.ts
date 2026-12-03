@@ -48,6 +48,8 @@ import {
   type SystemBuildResult,
   type SystemRelease,
   type SystemReleaseComparison,
+  type SystemReleasePreparation,
+  type SystemReleaseCandidate,
 } from "../../../contracts/system-build";
 
 const FACET_RESOLUTION_ORDER: readonly AssetImplementationFacetKind[] = [
@@ -584,6 +586,39 @@ export class CancelSystemBuildUseCase {
   }
 }
 
+/** Recorded metadata only. This owner cannot read artifact bytes, save a
+ * release, grant approval or start a deployment/runtime. */
+export class PrepareSystemReleaseUseCase {
+  public constructor(
+    private readonly repository: Pick<SystemBuildRepositoryPort, "readBuild">,
+    private readonly hasher: SystemBuildHasherPort,
+  ) {}
+  public async execute(query: ReadSystemBuildQuery): Promise<SystemBuildResult<SystemReleasePreparation>> {
+    const build = await this.repository.readBuild(query.workspaceId, query.buildId);
+    if (!build || build.targetWorkspaceId !== query.workspaceId || build.buildId !== query.buildId)
+      return systemBuildFailure("not-found", "Build was not found.");
+    if (build.status !== "succeeded" || !build.lock || !build.lockDigest)
+      return systemBuildFailure("conflict", "Only a successful evidence-backed build can be prepared.");
+    const artifacts = [...build.outputArtifacts, ...build.evidenceArtifacts];
+    const candidate: SystemReleaseCandidate = {
+      ...deriveSystemReleaseAddress(build.lockDigest, artifacts, this.hasher),
+      targetWorkspaceId: query.workspaceId,
+      systemId: build.systemId,
+      systemRevisionId: build.systemRevisionId,
+      sourceBuildId: build.buildId,
+      lockDigest: build.lockDigest,
+      lock: build.lock,
+      artifacts,
+      compatibility: systemReleaseCompatibility(build.lock),
+      assurance: build.assurance,
+    };
+    // Detach the metadata so a preview consumer cannot mutate the saved build.
+    const detached: SystemReleaseCandidate = JSON.parse(canonicalizeSystemBuildValue(candidate));
+    return systemBuildSuccess({effects: "none", approval: "required", artifactIntegrity: "not-checked",
+      executionReadiness: "not-checked", buildRevision: build.revision, candidate: detached});
+  }
+}
+
 export class ApproveSystemReleaseUseCase {
   private readonly now: () => string;
   public constructor(
@@ -623,21 +658,7 @@ export class ApproveSystemReleaseUseCase {
         "A build artifact failed integrity verification; release publication was denied.",
       );
     }
-    const releaseDigest = this.hasher.digest(
-      canonicalizeSystemBuildValue({
-        lockDigest: build.lockDigest,
-        artifacts: allArtifacts
-          .map((item) => ({ kind: item.kind, digest: item.digest }))
-          .sort((left, right) =>
-            `${left.kind}:${left.digest}`.localeCompare(
-              `${right.kind}:${right.digest}`,
-            ),
-          ),
-      }),
-    );
-    const derivedReleaseId = normalizeSystemReleaseId(
-      `system-release:${releaseDigest.slice("sha256:".length)}`,
-    );
+    const {releaseDigest, releaseId: derivedReleaseId} = deriveSystemReleaseAddress(build.lockDigest, allArtifacts, this.hasher);
     if (command.releaseId && command.releaseId !== derivedReleaseId)
       return systemBuildFailure(
         "validation",
@@ -655,13 +676,7 @@ export class ApproveSystemReleaseUseCase {
       releaseDigest,
       lock: build.lock,
       artifacts: allArtifacts,
-      compatibility: {
-        deploymentProfiles: compatibleDeploymentProfiles(build.lock),
-        hostApiVersion: build.lock.hostApiVersion,
-        ...(build.lock.runtimeAbiVersion
-          ? { runtimeAbiVersion: build.lock.runtimeAbiVersion }
-          : {}),
-      },
+      compatibility: systemReleaseCompatibility(build.lock),
       assurance: build.assurance,
       approvedAt: createdAt,
       approvedBy: command.actorId,
@@ -835,4 +850,32 @@ function createEvidence(
       digest: item.digest,
     })),
   };
+}
+
+function deriveSystemReleaseAddress(
+  lockDigest: SystemRelease["lockDigest"],
+  allArtifacts: SystemRelease["artifacts"],
+  hasher: SystemBuildHasherPort,
+): Pick<SystemRelease, "releaseId" | "releaseDigest"> {
+  const releaseDigest = hasher.digest(
+    canonicalizeSystemBuildValue({
+      lockDigest,
+      artifacts: allArtifacts
+        .map((item) => ({ kind: item.kind, digest: item.digest }))
+        .sort((left, right) =>
+          `${left.kind}:${left.digest}`.localeCompare(
+            `${right.kind}:${right.digest}`,
+          ),
+        ),
+    }),
+  );
+  const releaseId = normalizeSystemReleaseId(
+    `system-release:${releaseDigest.slice("sha256:".length)}`,
+  );
+  return {releaseId, releaseDigest};
+}
+
+function systemReleaseCompatibility(lock: SystemBuildLockManifest): SystemRelease["compatibility"] {
+  return {deploymentProfiles: compatibleDeploymentProfiles(lock), hostApiVersion: lock.hostApiVersion,
+    ...(lock.runtimeAbiVersion ? {runtimeAbiVersion: lock.runtimeAbiVersion} : {})};
 }

@@ -2060,3 +2060,14 @@ Extend existing plan-step endpoints with closed task-status and Stop operations 
 ## Reuse existing chat cards for original fixed tests
 
 Expose bounded original manifest-descriptor metadata through the existing lifecycle family; no new public operation or artifact-byte read is introduced. Keep internal template descriptions private while accepting the original stored shape. Reuse the existing plan cards, read-system selector and approved-step Stop selector; keep47tools/10modes/max34. Original ledger/policy/publication and independent accepted execution owners remain authoritative. Browser popup/chat decode the exact v21 preview. This adds no runtime, supplier, storage, permission or topology decision. Actual installed-host/PostgreSQL and final qualification remain separate.
+
+## Reuse original release derivation without publication
+
+The original application family exposes detached recorded candidate metadata
+through a reader with only the original `readBuild` dependency and hasher.
+Release address and compatibility derivation are shared with original approval;
+the approval sequence and immutable artifact checks remain unchanged. Metadata
+reports unapproved and unchecked integrity/readiness. This is no new wire action,
+Root activation, permission, storage, runtime or publication policy. Headless
+exposure must still reproduce the candidate under current scoped authority and
+obtain separate exact release approval through the original app boundary.

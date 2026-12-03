@@ -6005,3 +6005,22 @@ Threats include approval bypass, stale or foreign task access, permission withdr
 ## Chat-side fixed-test requests and recorded manifest metadata
 
 Treat recorded manifest digests as bounded metadata in the same read class as existing build lock digests, never artifact contents, physical integrity or permission. Original template revisions can retain a private description; accept that known field without projecting it, reject accessors and retain all other closed-field checks. Threats include cross-selector substitution, stale/forged source hashes, approval confusion, secret echo, late aborted disclosure and treating uncertain Stop as success. Controls use exact original metadata/plan/task correlation, original current role/client/workspace/host/organization, closed passive decoding, fixed TLS paths, unchanged quotas/deadlines and no redirects. Mutually exclude context-query/build-cancel/test-cancel selectors. Read failures stay unavailable; Stop transport ambiguity stays operation-unconfirmed. Existing original execution still verifies physical artifacts and refuses unsupported/imported code. Preserve failures and require new explicit approval for corrected intent only after confirmed cleanup. Synthetic Root/SQLite/TLS/SDK and browser-client evidence is not installed-host/PostgreSQL, model-quality or final parent qualification.
+
+## Recorded System release candidate preparation
+
+- Assets and boundary: the original typed build repository, immutable release
+  identity, compatibility and artifact descriptors. This private application
+  reader does not accept a caller's actor, permission or approval claim.
+- Threats: a preview presented as approval or verified evidence; foreign or
+  unsuccessful records; mutable preview data changing saved input; drift between
+  preparation and actual release derivation; bypass of original artifact checks.
+- Controls: exact workspace/build association; successful locked record only;
+  detached metadata explicitly marked no effects, approval required, integrity
+  unchecked and readiness unchecked. The reader has no artifact, writer,
+  provider, runtime or lazy catalog port. Shared derivation preserves original
+  content addresses and compatibility. Original approval keeps expected-lock,
+  full verified-artifact, requested-address and immutable repository checks.
+- Evidence and limits: focused metadata/equivalence/mutation/denial tests and
+  original build/contract/Guided regressions. Typed repository data is not a
+  Headless wire decoder or an authority proof. No public Headless operation,
+  installed host, Task10, deployment/runtime or parent qualification follows.
