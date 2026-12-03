@@ -5377,6 +5377,50 @@
           "The remaining system tests, publishing and final roadmap checks are separate."
         ]
       }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4b0f2b94b95f045bd1d4b8b0c4c8117f6f39842027f0744306077a250a9e8c70",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers only the stated data-testing components.",
+          "The agent must finish the user-facing test workflow and final app checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "01e00fc1c82e679af18a500508b88b1bb526b8bf720cf07c03bb4dbf762c1fc2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app can read a built system's data rules without changing its permissions.",
+          "Reading the rules does not prove the system runs."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a5ccfbb3370f3789d5bd418365bafe6955d54b195949b203bffbd0ff68b31130",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app can test data entry, permissions and validation with new temporary test data.",
+          "Tests respect protected fields and remove their own temporary records."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3977464ce74e6486bcf21d0f1c34235ee0972ee8f726a5d22559dcb1c949529c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tests check the exact built system and its saved files.",
+          "Changed, damaged or revoked source cannot be shown as a successful test."
+        ]
+      }
     }
   ]
 }

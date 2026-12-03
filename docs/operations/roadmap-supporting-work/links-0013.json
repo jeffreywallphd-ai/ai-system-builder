@@ -1410,6 +1410,96 @@
       "limitations": [
         "Task8 qualifies local build and control software. Functional tests, release/runtime, installed-host and final roadmap qualification still need their own evidence."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-reference-data-inputs-20261203-r1",
+      "work_criteria": [
+        "original-reference-data-parser"
+      ],
+      "receipt_digest": "ef192fd42032a9c07fd1d98f00301e50847782aba8b70b360066d8664642b9e5",
+      "review_digest": "9a6bba418ced78e05c4af53d954e79d326f9805e01caff8d1e89143ee4316c8e",
+      "scope": "Reviewed original shared data-reference schema/policy parser. Original workspace/release/verified lookup and original runtime decisions remain unchanged; pure parsing grants no execution.",
+      "limitations": [
+        "Private fixed trusted-reference-data support only. These components do not complete Task9, test every System behavior, enable public approved testing, establish an arbitrary-code/OS sandbox or qualify installed hosts or the parent roadmap. Public approval/task/progress/cancellation/evidence integration remains pending; models/providers are not executed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-reference-data-inputs-20261203-r1",
+      "work_criteria": [
+        "original-reference-data-parser"
+      ],
+      "receipt_digest": "ef192fd42032a9c07fd1d98f00301e50847782aba8b70b360066d8664642b9e5",
+      "review_digest": "9a6bba418ced78e05c4af53d954e79d326f9805e01caff8d1e89143ee4316c8e",
+      "scope": "Reviewed original shared data-reference schema/policy parser. Original workspace/release/verified lookup and original runtime decisions remain unchanged; pure parsing grants no execution.",
+      "limitations": [
+        "Private fixed trusted-reference-data support only. These components do not complete Task9, test every System behavior, enable public approved testing, establish an arbitrary-code/OS sandbox or qualify installed hosts or the parent roadmap. Public approval/task/progress/cancellation/evidence integration remains pending; models/providers are not executed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-bounded-reference-checks-20261203-r1",
+      "work_criteria": [
+        "isolated-original-reference-checks"
+      ],
+      "receipt_digest": "98b7d76210c3e76a2a80a43237bc6f0882fbe2f143dde90568788d539eaf5cea",
+      "review_digest": "355b2eaaaf9e75dde8cb82dd76c062d94de48f746592329e8f2a98971c27b2d4",
+      "scope": "Reviewed fixed original data-reference cases in fresh bounded memory-only allocations, exact per-run namespaces, atomic quota/CAS/audit writes, latched currentness, masked/raw persistence checks, finite non-sensitive results and permanent retirement.",
+      "limitations": [
+        "Private fixed trusted-reference-data support only. These components do not complete Task9, test every System behavior, enable public approved testing, establish an arbitrary-code/OS sandbox or qualify installed hosts or the parent roadmap. Public approval/task/progress/cancellation/evidence integration remains pending; models/providers are not executed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-bounded-reference-checks-20261203-r1",
+      "work_criteria": [
+        "isolated-original-reference-checks"
+      ],
+      "receipt_digest": "98b7d76210c3e76a2a80a43237bc6f0882fbe2f143dde90568788d539eaf5cea",
+      "review_digest": "355b2eaaaf9e75dde8cb82dd76c062d94de48f746592329e8f2a98971c27b2d4",
+      "scope": "Reviewed fixed original data-reference cases in fresh bounded memory-only allocations, exact per-run namespaces, atomic quota/CAS/audit writes, latched currentness, masked/raw persistence checks, finite non-sensitive results and permanent retirement.",
+      "limitations": [
+        "Private fixed trusted-reference-data support only. These components do not complete Task9, test every System behavior, enable public approved testing, establish an arbitrary-code/OS sandbox or qualify installed hosts or the parent roadmap. Public approval/task/progress/cancellation/evidence integration remains pending; models/providers are not executed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-reference-build-source-20261203-r1",
+      "work_criteria": [
+        "exact-original-built-reference-source"
+      ],
+      "receipt_digest": "23043928442b9c709f69497b0c785333c6a35dc9612e43c460361297bfb0c101",
+      "review_digest": "095869b92c050f940801066f5e963460c44c9cfcd85d2cbdf49c8a56887ee2f3",
+      "scope": "Reviewed exact original successful build/lock/manifest/shipped facet proof using original current resolver before/after fixed checks, independent verified-byte/native-slot/hash/size/UTF8/source correlation and rechecked saved source.",
+      "limitations": [
+        "Private fixed trusted-reference-data support only. These components do not complete Task9, test every System behavior, enable public approved testing, establish an arbitrary-code/OS sandbox or qualify installed hosts or the parent roadmap. Public approval/task/progress/cancellation/evidence integration remains pending; models/providers are not executed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-reference-build-source-20261203-r1",
+      "work_criteria": [
+        "exact-original-built-reference-source"
+      ],
+      "receipt_digest": "23043928442b9c709f69497b0c785333c6a35dc9612e43c460361297bfb0c101",
+      "review_digest": "095869b92c050f940801066f5e963460c44c9cfcd85d2cbdf49c8a56887ee2f3",
+      "scope": "Reviewed exact original successful build/lock/manifest/shipped facet proof using original current resolver before/after fixed checks, independent verified-byte/native-slot/hash/size/UTF8/source correlation and rechecked saved source.",
+      "limitations": [
+        "Private fixed trusted-reference-data support only. These components do not complete Task9, test every System behavior, enable public approved testing, establish an arbitrary-code/OS sandbox or qualify installed hosts or the parent roadmap. Public approval/task/progress/cancellation/evidence integration remains pending; models/providers are not executed."
+      ]
     }
   ]
 }
