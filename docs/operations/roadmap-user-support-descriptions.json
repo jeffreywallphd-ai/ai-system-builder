@@ -5487,6 +5487,52 @@
           "A stale response cannot hide a Stop request or use a withdrawn connection."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "42f6a7dd8713cef9675b59aca1324fbe4d817d36929657afe973a20298947ea5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Desktop and server clients can start an approved System test.",
+          "Clients can read progress and stop their own test.",
+          "The app checks current permissions before it returns a result."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c36aba71873a26428a056a66c1ee572cab29ae2b572fd3b3caffd096c878a580",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated test work.",
+          "Installed-app tests, publishing, operations and final roadmap checks are separate."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "46407f37bddb75bb148f1aeb9417396dc97af6b2a73130de1e0a5eb06aab3962",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Chat clients can run the approved fixed-data checks and read the result.",
+          "A failed test stays in the history.",
+          "A corrected test needs a new approval before it runs."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "fae39396ef817df1911126895d70dd5ea25956fb3aa414220a2ffacffbaf183c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the stated test work.",
+          "Installed-app tests, publishing, operations and final roadmap checks are separate."
+        ]
+      }
     }
   ]
 }

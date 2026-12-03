@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-03T07:17:54Z`
+- Updated: `2026-12-03T16:54:15Z`
 
 ## Objective
 
@@ -654,9 +654,9 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Expose approved system design changes in chat and the app (`system-design-public-approval`): complete
   - Connect a model conversation to saved history (`system-conversation-design-binding`): complete
   - Build exact Canvas and Form system designs (`approved-system-design`): complete
-- **Build and test an immutable candidate**: 1 of 2 tasks complete
+- **Build and test an immutable candidate**: 2 of 2 tasks complete
   - Run and observe an approved deterministic build (`approved-system-build`): complete
-  - Run bounded functional tests and read evidence (`bounded-system-test`): planned
+  - Run bounded functional tests and read evidence (`bounded-system-test`): complete
 - **Prepare and approve publication**: 0 of 5 tasks complete
   - Prepare and separately approve an immutable release (`approved-system-release`): planned
   - Control published systems with separate permission (`approved-system-operations`): planned

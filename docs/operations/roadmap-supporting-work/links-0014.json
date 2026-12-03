@@ -1,0 +1,65 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-test-api-20261203-r2",
+      "work_criteria": [
+        "original-system-test-api-ownership"
+      ],
+      "receipt_digest": "d9dcc875c23fb259ebec28847086198882803feeb2a44363ff7ab18b7678c132",
+      "review_digest": "8e23056b80cebc192f587c78e239c1c7d4ba7bcc2dbda6af4b9b5e02c5e6a8c8",
+      "scope": "Reviewed original Desktop and Managed Root/API integration for approved fixed-profile System tests. Current permissions, exact task identity, original task reads and Stop, immutable evidence, stable publication and shutdown remain enforced.",
+      "limitations": [
+        "This API component alone does not complete Task9 or qualify installed hosts, publishing, operations or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-test-api-20261203-r2",
+      "work_criteria": [
+        "original-system-test-api-ownership"
+      ],
+      "receipt_digest": "d9dcc875c23fb259ebec28847086198882803feeb2a44363ff7ab18b7678c132",
+      "review_digest": "8e23056b80cebc192f587c78e239c1c7d4ba7bcc2dbda6af4b9b5e02c5e6a8c8",
+      "scope": "Reviewed original Desktop and Managed Root/API integration for approved fixed-profile System tests. Current permissions, exact task identity, original task reads and Stop, immutable evidence, stable publication and shutdown remain enforced.",
+      "limitations": [
+        "This API component alone does not complete Task9 or qualify installed hosts, publishing, operations or the parent roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-test-tools-20261203-r1",
+      "work_criteria": [
+        "system-test-tool-workflow"
+      ],
+      "receipt_digest": "b94c475cc8814ebc95aff111c8b5f7d24ac2149ef0078f079d0f187ac2c5af44",
+      "review_digest": "55ba38d6701c313f91bd4ddf8dc89079305e7bab432aac58e77b9e5c1b61de23",
+      "scope": "Current Task9 qualification runs the supported fixed-data profile through original approvals, public owners, official chat tools and browser consent decoding. Exact source metadata, verified evidence, progress, replay, Stop and a newly approved correction preserve original ownership and failed history.",
+      "limitations": [
+        "Task9 qualifies the supported fixed-data test workflow. It does not call models or run imported code. Installed-app journeys, release, operations and final roadmap qualification need their own evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-test-tools-20261203-r1",
+      "work_criteria": [
+        "system-test-tool-workflow"
+      ],
+      "receipt_digest": "b94c475cc8814ebc95aff111c8b5f7d24ac2149ef0078f079d0f187ac2c5af44",
+      "review_digest": "55ba38d6701c313f91bd4ddf8dc89079305e7bab432aac58e77b9e5c1b61de23",
+      "scope": "Current Task9 qualification runs the supported fixed-data profile through original approvals, public owners, official chat tools and browser consent decoding. Exact source metadata, verified evidence, progress, replay, Stop and a newly approved correction preserve original ownership and failed history.",
+      "limitations": [
+        "Task9 qualifies the supported fixed-data test workflow. It does not call models or run imported code. Installed-app journeys, release, operations and final roadmap qualification need their own evidence."
+      ]
+    }
+  ]
+}
