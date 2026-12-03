@@ -182,3 +182,7 @@ omits preparation outside plan-review configuration. No build starts here.
 ## Approved System build transport
 
 Existing authenticated plan-review/plan-step routes project a separate trusted `allowSystemBuilds` flag. No request body or claimed identity enables it. Preserve original organization/client/workspace authorization and bounded passive framing. Decode a build reply only with explicit support and exact plan correlation; the original domain owner must publish its accepted reference under the existing stable-read boundary. Existing read routes expose truthful build lifecycle status. This transport grants no release, deployment or runtime authority.
+
+## Explicit System build cancellation
+
+The existing authenticated plan-step POST accepts the closed `systems.cancel-build` operation only when original captured build support and its cancellation handler are present. Header/body limits, fixed route, organization/client binding and ordinary short deadline remain unchanged. Publish only through the original owning stable-read callback. Unknown or malformed post-effect results are unconfirmed, not safe input rejections. Cancel is independent of renewed plan approval but always requires current original role and accepted ownership.

@@ -1,3 +1,5 @@
+import {readHeadlessSystemBuildCancellationRequest, HEADLESS_SYSTEM_BUILD_SCOPES} from "../../../contracts/headless";
+import {composeHeadlessSystemBuildCancellation} from "../../shared/composition/headlessSystemBuildCancellation";
 import {captureHeadlessSystemBuildConfiguration, composeOwnedHeadlessSystemBuildPlans, createOwnedSystemBuildReviewValidation,
   type HeadlessSystemBuildPlanPolicy} from "../../shared/composition/headlessSystemBuildPlans";
 import {composeHeadlessSystemBuildSteps} from "../../shared/composition/headlessSystemBuildStep";
@@ -184,7 +186,7 @@ export function composeDesktopHeadlessPlanReview(options: {
 
   async function authorize(
     repository: typeof workspaces, policy: WorkspaceOperationAuthorizationPort,
-    workspaceId: WorkspaceId, operation: HeadlessPlanReviewAgentRequest["operation"] | "plan.run-step" | "models.cancel-download" | "models.training-task" | "models.review-training" | "models.cancel-training",
+    workspaceId: WorkspaceId, operation: HeadlessPlanReviewAgentRequest["operation"] | "plan.run-step" | "models.cancel-download" | "models.training-task" | "models.review-training" | "models.cancel-training" | "systems.cancel-build",
     savesFile = false, usesModel = false, modelPurpose?: "prepare" | "review" | "execute" | "training", training = false,
     additionalScopes: readonly ("model:read" | "artifact:read" | "artifact:write")[] = [],
   ) {
@@ -193,7 +195,7 @@ export function composeDesktopHeadlessPlanReview(options: {
       if (workspace?.organizationId !== identity.organizationId || workspace.workspaceId !== workspaceId ||
           workspace.status !== "active") return false;
       await policy.authorizeWorkspaceOperation({ workspace, operation: `headless.${operation}`,
-        requiredScopes: operation === "models.cancel-download" ? ["workspace:read", "model:read", "model:write"] : [...(usesModel ? savesFile ? ragScopes : queryScopes : savesFile ? fileSaveScopes : requiredScopes),
+        requiredScopes: operation === "systems.cancel-build" ? HEADLESS_SYSTEM_BUILD_SCOPES.filter(scope => scope !== "model:read") : operation === "models.cancel-download" ? ["workspace:read", "model:read", "model:write"] : [...(usesModel ? savesFile ? ragScopes : queryScopes : savesFile ? fileSaveScopes : requiredScopes),
           ...(modelPurpose ? ["model:read", "model:write"] as const : []),
           ...(modelPurpose === "prepare" ? ["provider-credential:use"] as const : []),
           ...(training ? ["artifact:read"] as const : []), ...additionalScopes] });
@@ -208,7 +210,10 @@ export function composeDesktopHeadlessPlanReview(options: {
       grant.principalId === identity.principalId && grant.workspaceIds.includes(workspaceId));
   }
 
-  function systemBuildOwner(target: HeadlessPlanReviewTarget, current: () => boolean, selected?: () => void) {
+  const buildCancellation = buildSteps ? composeHeadlessSystemBuildCancellation({documents: platform, publication: "serialized-owner"}) : undefined;
+
+  function systemBuildOwner(target: HeadlessPlanReviewTarget, current: () => boolean, selected?: () => void,
+    controlOperation: "plan.run-step" | "systems.cancel-build" = "plan.run-step") {
     if (!allowSystemBuilds || !systemBuildConfiguration) return;
     const policy: HeadlessSystemBuildPlanPolicy = async (owner, request, actual) => {
       const expected = target.scope;
@@ -233,7 +238,7 @@ export function composeDesktopHeadlessPlanReview(options: {
       if (request) {selected?.(); return current() && await policy(owner, request, actual.scope) === true && current();}
       const repository = createLocalWorkspaceRepository({rootDirectory, documents: owner.forOrganization(expected.organizationId)});
       return current() && await authorize(repository, composeDesktopWorkspaceAuthorization({documents: owner, localIdentity: identity}),
-        expected.workspaceId, "plan.run-step") && current();
+        expected.workspaceId, controlOperation) && current();
     };
     return {plans, authorize: authorizeBuild};
   }
@@ -331,6 +336,30 @@ export function composeDesktopHeadlessPlanReview(options: {
       return current();
     }});
   }
+
+  const cancelSystemBuild: NonNullable<LoopbackPlanReview["cancelSystemBuild"]> = async (incoming, initial, getCurrentGrant) => {
+    let captured: unknown;
+    try {captured = copyHeadlessTrainingPlanInput(incoming);} catch {return {result: {ok: false, code: "headless.invalid-request"}};}
+    const parsed = readHeadlessSystemBuildCancellationRequest(captured, hostIncarnationId);
+    if (!parsed.ok) return {result: parsed};
+    const {workspaceId, fingerprint, approvalRevision, step} = parsed.request.input, client = initial.registeredClientId;
+    if (!buildCancellation || !isDesktopHeadlessClientId(client)) return {result: forbidden};
+    const original = captureHeadlessTrainingMethod<() => boolean>(initial, "isCurrent"),
+      operation = captureHeadlessTrainingMethod<() => boolean>(initial, "isOperationCurrent"),
+      fresh = trainingGrantFence(client, workspaceId, "isOperationCurrent");
+    if (!original || !operation) return {result: forbidden};
+    const current = () => admits(initial, client, workspaceId, original) && isHeadlessReadCurrent(operation) && fresh.current();
+    const canUse = async () => current() && fresh.retain(await getCurrentGrant()) &&
+      await authorize(workspaces, authorization, workspaceId, parsed.request.operation) && current();
+    try {
+      if (!await canUse()) return {result: forbidden};
+      const target = {hostIncarnationId, fingerprint, scope: {organizationId: identity.organizationId,
+        principalId: identity.principalId, registeredClientId: client, workspaceId}},
+        builds = systemBuildOwner(target, current, undefined, "systems.cancel-build");
+      return builds ? await buildCancellation.cancel(parsed.request, {target, approvalRevision, step}, builds.authorize, current, canUse)
+        : {result: forbidden};
+    } catch {return {result: current() ? {ok: false, code: "headless.operation-unconfirmed"} : forbidden};}
+  };
 
   const runStep: NonNullable<LoopbackPlanReview["runStep"]> = async (incoming, initial, currentGrant) => {
     let captured = incoming;
@@ -692,6 +721,7 @@ export function composeDesktopHeadlessPlanReview(options: {
     ...(allowAssetDraftTransitions ? {allowAssetDraftTransitions: true as const} : {}),
     ...(allowSystemDesignChanges ? {allowSystemDesignChanges: true as const} : {}),
     ...(allowSystemBuilds ? {allowSystemBuilds: true as const} : {}),
+    ...(buildCancellation ? {cancelSystemBuild} : {}),
     closeSystemBuildAdmission() {buildSteps?.closeAdmission();},
     async waitForSystemBuildIdle() {await buildSteps?.waitForIdle();},
     ...(systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds ? { runStep } : {}),

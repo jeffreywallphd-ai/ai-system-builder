@@ -1,3 +1,4 @@
+import {readHeadlessSystemBuildCancellationRequest, readHeadlessSystemBuildCancellationResult, type HeadlessSystemBuildCancellationRequest, type HeadlessSystemBuildCancellationResult} from "../../../../contracts/headless";
 import {HEADLESS_ASSET_TRUST_OPERATION, readHeadlessAssetTrustValue} from "../../../../contracts/headless";
 import {readHeadlessSystemBuildPreparationRequest, readHeadlessSystemBuildPreparationReply, readHeadlessSystemDesignPreparationRequest, readHeadlessSystemDesignPreparationReply, readHeadlessSystemLifecycleInputsRequest, readHeadlessSystemLifecycleInputsReply} from "../../../../contracts/headless";
 import {isHeadlessAssetDraftInputOperation, readHeadlessAssetDraftInputs, readHeadlessPreparedAssetDraftChange, readHeadlessPreparedAssetDraftTransition} from "../../../../contracts/headless";
@@ -156,6 +157,10 @@ export type ManagedAgentRouteHandlers<Agent> = {
     current: () => boolean) => Promise<unknown>;
   readonly modelTaskControl?: (input: HeadlessModelTaskCancellationRequest, agent: Agent,
     current: () => boolean) => Promise<HeadlessModelTaskCancellationResult>;
+  readonly cancelSystemBuild?: (input: HeadlessSystemBuildCancellationRequest, agent: Agent, current: () => boolean) => Promise<{
+    readonly result: HeadlessSystemBuildCancellationResult;
+    readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+  }>;
   readonly planStep?: (input: HeadlessPlanStepRequest, agent: Agent, current: () => boolean) => Promise<{
     readonly result: HeadlessPlanStepResult;
     readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
@@ -194,7 +199,7 @@ export function registerManagedHeadlessAgentRoutes<Agent extends object>(
       if (!open || !handlers) return failure(response, 404, "headless.unavailable");
       if (kind === "window" && !handlers.window) return failure(response, 404, "headless.unavailable");
       if (kind === "plan-review" && !handlers.planReview) return failure(response, 404, "headless.unavailable");
-      if (kind === "plan-step" && !handlers.planStep) return failure(response, 404, "headless.unavailable");
+      if (kind === "plan-step" && !handlers.planStep && !handlers.cancelSystemBuild) return failure(response, 404, "headless.unavailable");
       if (kind === "local-file-preview" && !handlers.localFilePreview) return failure(response, 404, "headless.unavailable");
       if (kind === "provider-file-preview" && !handlers.providerFilePreview) return failure(response, 404, "headless.unavailable");
       if (kind === "model-task-control" && !handlers.modelTaskControl && !handlers.trainingTaskControl) return failure(response, 400, "headless.unsupported-operation");
@@ -320,6 +325,22 @@ async function respond<Agent>(
     return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
   }
 
+  if (kind === "plan-step" && (value as {operation?: unknown})?.operation === "systems.cancel-build") {
+    if (handlers.allowSystemBuilds !== true || !handlers.cancelSystemBuild) return failure(response, 400, "headless.unsupported-operation");
+    const parsed = readHeadlessSystemBuildCancellationRequest(value, handlers.hostIncarnationId);
+    if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
+    const outcome = await handlers.cancelSystemBuild(parsed.request, agent, current);
+    if (!current()) return failure(response, 403, "headless.forbidden");
+    const result = readHeadlessSystemBuildCancellationResult(outcome.result, parsed.request.input);
+    if (!result.ok) return failure(response, result.code === "headless.forbidden" ? 403 : 503,
+      result.code === "headless.forbidden" ? result.code : "headless.operation-unconfirmed");
+    const sent = await outcome.publishIfCurrent?.(() => {
+      if (!current() || response.headersSent || response.destroyed) return false;
+      send(response, result); return response.statusCode === 200 && response.headersSent;
+    });
+    if (!sent) return failure(response, 403, "headless.forbidden");
+    return;
+  }
   if (kind === "plan-step") {
     const parsed = readHeadlessPlanStepRequest(value, handlers.hostIncarnationId);
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);

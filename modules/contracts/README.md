@@ -384,3 +384,7 @@ approval, execution owner or permission grant.
 ## Approved System build results
 
 `readHeadlessPlanStepResult` admits `systems.request-build` only with separate build support. A started/replayed result contains exact workspace, saved System/revision and original build IDs, plus the original plan fingerprint, decision revision, step and expiry. It reports queue acceptance, not successful compilation, publication or runtime readiness. Reject unknown fields, paths, credentials, changed correlation and incomplete references. Read actual status through the existing lifecycle selector.
+
+## Accepted build control
+
+`headless-system-build-control` defines the closed `systems.cancel-build` target and correlated acknowledgement. The original host/client/workspace/plan revision/step and accepted build ID are required. Terminal `succeeded`/`failed` reports are not cancellation. A `cancelled` record acknowledgement does not prove worker shutdown or artifact cleanup. Portable parsers reject accessors/unknown fields; Node ingress rejects Proxies before portable reflection.

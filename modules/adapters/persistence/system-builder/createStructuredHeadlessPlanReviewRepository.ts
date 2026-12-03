@@ -597,6 +597,19 @@ export async function readStructuredRecordedContextQuery(partition: StructuredDo
     ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;
 }
 
+/** Historical build input only. Callers must independently prove accepted
+ * causal/business ownership and current authority. This never grants execution. */
+export async function readStructuredRecordedSystemBuild(partition: StructuredDocumentStore,
+  target: HeadlessPlanReviewTarget, expectedRevision: number, step: number) {
+  if (!validTarget(target) || partition.organizationId !== target.scope.organizationId ||
+      !Number.isSafeInteger(expectedRevision) || expectedRevision < 1 ||
+      !Number.isSafeInteger(step) || step < 1 || step > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
+  const review = await readReview(partition, target, planKey(target));
+  if (!review || expectedRevision > review.state.revision) return;
+  const request = review.requests[step - 1];
+  return request?.operation === "systems.request-build" ? structuredClone(request) : undefined;
+}
+
 /** Used by the execution adapter after current authorization in the same transaction. */
 export async function readStructuredApprovedPlan(
   partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,

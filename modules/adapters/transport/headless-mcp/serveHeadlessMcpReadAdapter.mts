@@ -1,4 +1,4 @@
-import type {HeadlessTrainingCancellationRequest, HeadlessSystemBuildPreparationRequest} from "../../../contracts/headless/index.js";
+import type {HeadlessTrainingCancellationRequest, HeadlessSystemBuildPreparationRequest, HeadlessSystemBuildCancellationRequest} from "../../../contracts/headless/index.js";
 import { createHash } from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -54,7 +54,7 @@ function toolResult<T extends { ok: boolean }>(result:T) {
 
 async function invoke(request: HeadlessReadRequest | HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest |
   HeadlessApprovedTurnRequest | HeadlessWindowRequest | HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest |
-  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest,
+  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest,
   signal?: AbortSignal) {
   return toolResult(await forward?.(request, signal) ?? { ok: false, code: "headless.unavailable" });
 }
@@ -924,14 +924,21 @@ function addSystemBuilderTools(server: McpServer) {
       inputSchema: z.strictObject(reviewTarget), annotations: queryHints,
     }, (input, context) => reviewPlan("plan.status", input, context.mcpReq.signal));
     server.registerTool("aisb_run_approved_build_step", {
-      description: "Run the next exact approved change. For a new Context query, supply the exact approved question as contextQuery. Accepted replay can omit it. The question is transient. Use the same step and revision to recover an uncertain reply while approval is current.",
+      description: "Run the next exact approved change. To cancel an already accepted System build instead, supply its cancelBuildId with the original step/revision and omit contextQuery. Cancel requires current ownership and scopes but does not renew approval or assert worker cleanup. For a new Context query, supply its exact approved transient contextQuery. Recover uncertain execution only with the same step/revision while approval is current.",
       inputSchema: z.strictObject({ ...reviewTarget, approvalRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
         step: z.number().int().min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS),
-        contextQuery: z.string().min(1).max(headless.HEADLESS_CONTEXT_QUERY_MAX_CHARACTERS).optional() }),
-      annotations: { ...writeHints, destructiveHint: false },
+        contextQuery: z.string().min(1).max(headless.HEADLESS_CONTEXT_QUERY_MAX_CHARACTERS).optional(),
+        cancelBuildId: z.string().length(36).refine(headless.isHeadlessHostIncarnationId, "Invalid accepted build ID").optional() }),
+      annotations: { ...writeHints, destructiveHint: true },
     }, (input, context) => {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-      const {contextQuery, ...target} = input;
+      const {contextQuery, cancelBuildId, ...target} = input;
+      if (cancelBuildId !== undefined) {
+        if (contextQuery !== undefined) return invalidAuthoring();
+        const cancelled = headless.readHeadlessSystemBuildCancellationRequest({version, operation: "systems.cancel-build",
+          input: {...target, buildId: cancelBuildId}}, target.hostIncarnationId);
+        return cancelled.ok ? invoke(cancelled.request, context.mcpReq.signal) : invalidAuthoring();
+      }
       const decoded = headless.readHeadlessPlanStepRequest({ version, operation: "plan.run-step", input: target,
         ...(contextQuery === undefined ? {} : {transient: {contextQuery}}) }, target.hostIncarnationId);
       return decoded.ok ? invoke(decoded.request, context.mcpReq.signal) : invalidAuthoring();

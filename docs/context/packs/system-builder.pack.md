@@ -2,7 +2,7 @@
 
 ## Purpose
 
-- Headless builds capture trusted profiles before waits. Exact metadata/preview v20 bind saved bases, digests, resources, scopes and counts. The private effect owner selects actual approved data, checks prior receipts/expiry/current policy and the physical profile, then fences original queued acceptance. Unknown history grants no retry; accepted jobs are drained independently of caller life. Generic authors need explicit metadata admission for sibling steps and never dispatch builds. Public Root/tool/stable publication/Cancel and installed-host qualification remain separate. See System Builder architecture and the Headless threat model.
+- Headless builds capture trusted profiles before waits. Exact metadata/preview v20 bind saved bases, digests, resources, scopes and counts. The private effect owner selects actual approved data, checks prior receipts/expiry/current policy and the physical profile, then fences original queued acceptance. Unknown history grants no retry; accepted jobs are drained independently of caller life. Generic authors need explicit metadata admission for sibling steps and never dispatch builds. Public Root/tool/stable publication and explicit accepted-build Cancel reuse original ownership; installed-host qualification remains separate. See System Builder architecture and the Headless threat model.
 - Headless Form design reuses original routes, actions and final native mapping rules through observed resources; draft Save grants no runtime or record-write authority. See the System Builder architecture and Headless threat model.
 - Keep composed-system work aligned to the Asset Kernel and the Systems product area.
 - Prevent builder-application status from being modeled as user system state.
@@ -126,7 +126,7 @@
   Compose handoff, duplication, recoverable archive, and restore while retaining
   immutable history; Compose refreshes its active-only picker after changes.
 - Compose shows edit-existing, create-new, and create-from-template forms without eager system or layout loads. Edit stages then loads; new uses Minimal; both creation flows require names. Loaded actions share a toolbar below the forms, and the catalog is requested only for an edit, creation, or Manage handoff.
-- Separate `system-build` seams own attempts and releases. Explicit public Headless builds reuse original scoped approvals/Guided execution, return only original references/status and drain accepted jobs; public Cancel and installed-host qualification remain pending. Guided preparation
+- Separate `system-build` seams own attempts and releases. Explicit public Headless builds reuse original scoped approvals/Guided execution, return only original references/status and drain accepted jobs; explicit Cancel preserves original accepted ownership/current scopes; installed-host qualification remains pending. Guided preparation
   re-reads, validates, and resolves every implementation against the build's
   host-owned target; renderers cannot choose technical policy. Foundation 3.0 has
   exact trusted implementations/resources while immutable 1.0/2.0 remain. Publish

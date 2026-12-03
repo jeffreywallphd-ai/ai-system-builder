@@ -453,3 +453,7 @@ accepted original build receipts. Generic/default execution stays unchanged.
 ## Read-only build publication proof
 
 The original build-step owner can inspect accepted causal history in the caller's actual owning/stable-read transaction. It reselects the exact stored approval and original prior receipts, rechecks current full policy and expiry, and compares the accepted original build ID. This path writes no execution fence, recompiles no historical source and grants no continuation. The Root response bridge uses it before exposing a build reference.
+
+## Original accepted build cancellation
+
+`readStructuredRecordedSystemBuild` returns only exact historical build input, without approval or execution authority. `headlessOwnedSystemBuildCancellation` proves original accepted attempt/index/business lineage and current policy in the actual owning transaction, then calls the original `CancelSystemBuildUseCase`. Original revoked/expired approval cannot dispatch but does not prevent control of an already accepted owned build. Unknown issues cannot be adopted. Lost current policy after a write throws for rollback. Repeated Cancel and already terminal reports are read-only. Publication rechecks the same lineage and terminal value without repeating the mutation.

@@ -2805,4 +2805,8 @@ checks run in this feature cohort.
 
 ## Public approved build feature checks
 
-The `headless-public-approved-build-*` cohorts cover closed build result contracts, actual original Desktop/Managed approval and Form build journeys, original design compatibility, authenticated HTTP and official SDK loopback/TLS, strict source/MCP types and affected app builds. Retain exact guarded Source scope, all required regular support and generic fallback for broader or unknown changes. Controlled fixtures are not installed hosts, public Cancel, Task8 or parent qualification. Do not run whole-software or accuracy suites for this feature slice.
+The `headless-public-approved-build-*` cohorts cover closed build result contracts, actual original Desktop/Managed approval and Form build journeys, original design compatibility, authenticated HTTP and official SDK loopback/TLS, strict source/MCP types and affected app builds. Retain exact guarded Source scope, all required regular support and generic fallback for broader or unknown changes. Controlled fixtures are not installed hosts, Task8 or parent qualification. Do not run whole-software or accuracy suites for this feature slice.
+
+## Accepted build Cancel feature checks
+
+The three `headless-owned-build-cancel-*` cohorts execute original-owner/closed-contract cancellation tests and strict source/MCP types. Reuse the existing six public approved-build programs for original success/replay, HTTP/TLS/official-SDK control and affected app builds. Narrow controller routing requires the exact 34-path scope, reversible original Source guards and all 46 regular support files checked in batches of at most 16. Broader, unknown or unsupported edits and explicit generic requests retain generic coverage. No model, accuracy, download, installed-host or whole-software pass is inferred.

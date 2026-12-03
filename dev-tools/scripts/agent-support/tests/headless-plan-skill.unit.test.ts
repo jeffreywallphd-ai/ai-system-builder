@@ -701,7 +701,7 @@ test("portable original build steps retain exact approvals and report accepted c
   const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
   for (const text of ["aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step", "systems.request-build",
     "The model cannot approve", "each change", "original receipts", "accepted queue custody", "not successful compilation",
-    "buildId", "revisionId", "Current role/consent", "Public Cancel remains pending", "grants no test, release, publish, deploy"])
+    "buildId", "revisionId", "Current role/consent", "Explicit Cancel uses current ownership", "grants no test, release, publish, deploy"])
     assert.ok(guide.includes(text), text);
   const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
   for (const name of ["aisb_preview_build_plan", "aisb_request_build_plan_approval"]) {
@@ -713,4 +713,18 @@ test("portable original build steps retain exact approvals and report accepted c
   }
   for (const name of ["aisb_preview_edits", "aisb_apply_edits"])
     assert.equal(JSON.stringify(reference.tools.find((row: {name: string}) => row.name === name)?.inputSchema).includes("systems.request-build"), false);
+});
+
+test("portable Cancel stays within the original step tool and separates acknowledgement from shutdown", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
+  for (const text of ["cancelBuildId", "systems.cancel-build", "Omit `contextQuery`", "Current role", "unknown issued attempt",
+    "cancellationAccepted: true", "cancellationAccepted: false", "does not prove the background worker stopped"])
+    assert.ok(guide.includes(text), text);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  const tool = reference.tools.find((row: {name: string}) => row.name === "aisb_run_approved_build_step"); assert.ok(tool);
+  assert.equal(tool.inputSchema.additionalProperties, false); assert.equal(tool.inputSchema.properties.cancelBuildId.minLength, 36);
+  assert.equal(tool.inputSchema.properties.cancelBuildId.maxLength, 36);
+  assert.equal(tool.inputSchema.required.includes("cancelBuildId"), false);
+  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+  assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
 });

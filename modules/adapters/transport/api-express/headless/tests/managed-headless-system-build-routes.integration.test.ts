@@ -84,8 +84,10 @@ test("Managed build replies and discovery stop at current authority loss", async
   } finally {await f.close();}
 });
 
-test("authenticated Managed routes start only the original approved build and expose its actual lifecycle status", {timeout: 90_000}, async t => {
+for (const cancelBuild of [false, true])
+test(`authenticated Managed routes start only the original approved build and ${cancelBuild ? "cancel it" : "expose its actual lifecycle status"}`, {timeout: 90_000}, async t => {
   const f = await publicSystemBuildFixture(t, "Managed", "SQLite"), app = express(), state = {enabled: true};
+  f.state.pauseArtifacts = cancelBuild;
   app.use((req, _res, next) => {
     if (req.headers.authorization === "Bearer synthetic-build") {
       setExpressAuthContext(req, {authenticated: true, authMethod: "bearer-token", principal: {principalId: f.identity.principalId,
@@ -100,7 +102,8 @@ test("authenticated Managed routes start only the original approved build and ex
     identify: ({auth, organization, organizationHeader}) => auth?.authenticated && organization?.organizationId === f.identity.organizationId &&
       organizationHeader === f.identity.organizationId ? f.registration : undefined,
     isCurrent: f.current, allowSystemBuilds: true, read, author: async () => ({ok: false, code: "headless.forbidden"}),
-    planReview: f.managed, planStep: async (request, agent, current) => f.managed.runStep!(request, agent, current)};
+    planReview: f.managed, cancelSystemBuild: (request, agent, current) => f.managed.cancelSystemBuild!(request, agent, current),
+    planStep: async (request, agent, current) => f.managed.runStep!(request, agent, current)};
   const retire = registerManagedHeadlessAgentRoutes(app, () => ({...handlers, allowSystemBuilds: state.enabled}));
   const server = app.listen(0, "127.0.0.1"); await once(server, "listening"); const address = server.address(); assert.ok(address && typeof address !== "string");
   const call = (kind: "plan-review" | "plan-step" | "read", body: unknown, auth = true, organization = f.identity.organizationId as string) =>
@@ -119,6 +122,22 @@ test("authenticated Managed routes start only the original approved build and ex
     const approved = await f.status(); assert.ok(approved.ok);
     response = await call("plan-step", step(approved.value.revision)); assert.equal(response.status, 200);
     const started = await response.json() as {value: {kind: string; reference: {buildId: string}}}; assert.equal(started.value.kind, "started");
+    if (cancelBuild) {
+      await f.artifactReached;
+      const cancel = {version, operation: "systems.cancel-build", input: {...step(approved.value.revision).input, buildId: started.value.reference.buildId}};
+      for (const denied of [await call("plan-step", cancel, false), await call("plan-step", cancel, true, "organization.foreign")]) assert.equal(denied.status, 403);
+      state.enabled = false; assert.equal((await call("plan-step", cancel)).status, 400); state.enabled = true;
+      assert.ok((await f.decide({kind: "revoke"}, "app-popup")).ok);
+      response = await call("plan-step", cancel); assert.equal(response.status, 200);
+      const cancelled = await response.json() as {value: {state: string; cancellationAccepted: boolean}};
+      assert.equal(cancelled.value.state, "cancelled"); assert.equal(cancelled.value.cancellationAccepted, true);
+      response = await call("plan-step", cancel); assert.equal(response.status, 200); assert.deepEqual(await response.json(), cancelled);
+      f.release(); await f.waitForIdle();
+      response = await call("read", {version, operation: "systems.lifecycle-inputs", input: {hostIncarnationId: f.host,
+        workspaceId: f.scope.workspaceId, selection: {kind: "build", buildId: started.value.reference.buildId}}});
+      assert.equal(response.status, 200); assert.equal((await response.json() as {value: {buildStatus: string}}).value.buildStatus, "cancelled");
+      assert.equal(f.publicState.factories, 1); return;
+    }
     await f.waitForIdle();
     response = await call("read", {version, operation: "systems.lifecycle-inputs", input: {hostIncarnationId: f.host,
       workspaceId: f.scope.workspaceId, selection: {kind: "build", buildId: started.value.reference.buildId}}});

@@ -371,7 +371,13 @@ compilation. Use `aisb_read_system` with `lifecycle: {kind: "build", buildId}` t
 read actual original status and bounded artifact counts. Withdrawal or an
 uncertain response is not cancellation; do not invent a new key or retry an
 unconfirmed issue. Current role/consent, decision, expiry and accepted causal
-proof are checked before response publication. Public Cancel remains pending.
+proof are checked before execution response publication. Explicit Cancel uses current ownership without renewing execution permission.
 
 Build success grants no test, release, publish, deploy or runtime Start authority.
 Use the separately authorized original owners for those actions once supported.
+
+## Cancel an accepted System build
+
+Call `aisb_run_approved_build_step` with the original target, step and approval revision, plus `cancelBuildId` from the accepted build reference. Omit `contextQuery`. This explicitly invokes `systems.cancel-build` on the existing plan-step path. It controls only an accepted build owned by the same current client/organization/actor/workspace/host. Current role and full original scopes are still required; expired or revoked build approval is not renewed. Never try to adopt an unknown issued attempt.
+
+A `cancelled` reply with `cancellationAccepted: true` acknowledges the original record. It does not prove the background worker stopped or files were removed. Repeated Cancel is read-only; already `succeeded` or `failed` builds report `cancellationAccepted: false`. Continue using the original lifecycle selector for status. Immutable artifacts and the original host shutdown/drain rules are unchanged.

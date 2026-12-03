@@ -1,3 +1,5 @@
+import {readHeadlessSystemBuildCancellationRequest, HEADLESS_SYSTEM_BUILD_SCOPES} from "../../../contracts/headless";
+import {composeHeadlessSystemBuildCancellation} from "../../shared/composition/headlessSystemBuildCancellation";
 import {captureHeadlessSystemBuildConfiguration, composeOwnedHeadlessSystemBuildPlans, createOwnedSystemBuildReviewValidation,
   type HeadlessSystemBuildPlanPolicy} from "../../shared/composition/headlessSystemBuildPlans";
 import {composeHeadlessSystemBuildSteps} from "../../shared/composition/headlessSystemBuildStep";
@@ -285,6 +287,25 @@ export function composeManagedHeadlessPlanReview(options: {
     } catch { return { result: access.current() ? unavailable : forbidden }; }
   }
 
+  async function cancelSystemBuild(incoming: unknown, registration: ManagedPlanReviewRegistration, isOpen: () => boolean) {
+    let captured: unknown;
+    try {captured = copyHeadlessTrainingPlanInput(incoming);} catch {return {result: {ok: false, code: "headless.invalid-request"} as const};}
+    const parsed = readHeadlessSystemBuildCancellationRequest(captured, hostIncarnationId);
+    if (!parsed.ok) return {result: parsed};
+    try {
+      if (!buildCancellation) return {result: forbidden};
+      registration = captureTrainingRegistration(registration);
+      const originalOpen = isOpen;
+      const access = admit(parsed.request.input, parsed.request.operation, registration, () => isHeadlessReadCurrent(originalOpen),
+        HEADLESS_SYSTEM_BUILD_SCOPES.filter(scope => scope !== "model:read"));
+      if (!access || !await access.authorizeCurrent()) return {result: forbidden};
+      const builds = systemBuildOwner(access.target, access.current, registration, undefined, "systems.cancel-build");
+      return builds ? await buildCancellation.cancel(parsed.request, {target: access.target,
+        approvalRevision: parsed.request.input.approvalRevision, step: parsed.request.input.step}, builds.authorize,
+        access.current, access.authorizeCurrent) : {result: forbidden};
+    } catch {return {result: {ok: false, code: "headless.operation-unconfirmed"} as const};}
+  }
+
   const cancelModelDownload = peekModelDownloadTasks ? async (incoming: unknown, registration: ManagedPlanReviewRegistration,
     isOpen: () => boolean): Promise<HeadlessModelTaskCancellationResult> => {
     const parsed = readHeadlessModelTaskCancellationRequest(incoming, hostIncarnationId);
@@ -309,7 +330,10 @@ export function composeManagedHeadlessPlanReview(options: {
     } catch {return current() ? unavailable : forbidden;}
   } : undefined;
 
-  function systemBuildOwner(target: HeadlessPlanReviewTarget, current: () => boolean, registration: ManagedPlanReviewRegistration, selected?: () => void) {
+  const buildCancellation = buildSteps ? composeHeadlessSystemBuildCancellation({documents: platform, publication: "stable-reads"}) : undefined;
+
+  function systemBuildOwner(target: HeadlessPlanReviewTarget, current: () => boolean, registration: ManagedPlanReviewRegistration, selected?: () => void,
+    controlOperation: "plan.run-step" | "systems.cancel-build" = "plan.run-step") {
     if (!allowSystemBuilds || !systemBuildConfiguration) return;
     const policy: HeadlessSystemBuildPlanPolicy = async (owner, request, actual) => {
       const expected = target.scope;
@@ -326,7 +350,8 @@ export function composeManagedHeadlessPlanReview(options: {
           actual.scope.organizationId !== expected.organizationId || actual.scope.principalId !== expected.principalId ||
           actual.scope.registeredClientId !== expected.registeredClientId || actual.scope.workspaceId !== expected.workspaceId) return false;
       if (request) {selected?.(); return current() && await policy(owner, request, actual.scope) === true && current();}
-      const access = admitWorkspace({hostIncarnationId, workspaceId: expected.workspaceId}, "plan.run-step", registration, current);
+      const access = admitWorkspace({hostIncarnationId, workspaceId: expected.workspaceId}, controlOperation, registration, current,
+        controlOperation === "systems.cancel-build" ? HEADLESS_SYSTEM_BUILD_SCOPES.filter(scope => scope !== "model:read") : undefined);
       return Boolean(access && await access.authorizeOwned(owner) === true && current());
     };
     return {plans, authorize: authorizeBuild};
@@ -861,6 +886,7 @@ export function composeManagedHeadlessPlanReview(options: {
     allowAssetDraftTransitions,
     allowSystemDesignChanges,
     allowSystemBuilds,
+    cancelSystemBuild: buildCancellation ? cancelSystemBuild : undefined,
     closeSystemBuildAdmission() {buildSteps?.closeAdmission();},
     async waitForSystemBuildIdle() {await buildSteps?.waitForIdle();},
     runStep: (systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds) && platform.publishWithStableReads ? handlers.runStep : undefined,

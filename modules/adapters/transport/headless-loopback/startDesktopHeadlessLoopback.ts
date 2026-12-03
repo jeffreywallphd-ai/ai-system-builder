@@ -1,3 +1,4 @@
+import {readHeadlessSystemBuildCancellationRequest, readHeadlessSystemBuildCancellationResult, type HeadlessSystemBuildCancellationRequest, type HeadlessSystemBuildCancellationResult} from "../../../contracts/headless";
 import {readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult, type HeadlessModelTrainingInputsRequest,
   readHeadlessTrainingCancellationRequest, readHeadlessTrainingCancellationResult, type HeadlessTrainingCancellationRequest,
   type HeadlessTrainingTaskResult} from "../../../contracts/headless";
@@ -104,6 +105,11 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: HeadlessPlanReviewAgentRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessPlanReviewAgentResult>;
+    readonly cancelSystemBuild?: (request: HeadlessSystemBuildCancellationRequest, grant: DesktopHeadlessAuthoringWireGrant,
+      currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
+        readonly result: HeadlessSystemBuildCancellationResult;
+        readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+      }>;
     readonly runStep?: (request: HeadlessPlanStepRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
         readonly result: HeadlessPlanStepResult;
@@ -480,11 +486,39 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       if (!sent && admitting() && !response.destroyed && !response.headersSent) fail(response, 403, "headless.forbidden");
       return;
     }
-    if (request.url === HEADLESS_PLAN_STEP_PATH && dependencies.planReview?.runStep) {
+    if (request.url === HEADLESS_PLAN_STEP_PATH && (dependencies.planReview?.runStep || dependencies.planReview?.cancelSystemBuild)) {
       if (initialGrant.planReview !== true || !grantIsCurrent(initialGrant, true)) {
         fail(response, 403, "headless.forbidden");
         return;
       }
+      if ((body as {operation?: unknown})?.operation === "systems.cancel-build") {
+        if (dependencies.planReview.allowSystemBuilds !== true || !dependencies.planReview.cancelSystemBuild) {
+          fail(response, 400, "headless.unsupported-operation"); return;
+        }
+        const parsed = readHeadlessSystemBuildCancellationRequest(body, dependencies.planReview.hostIncarnationId);
+        if (!parsed.ok) {fail(response, errorStatus(parsed.code), parsed.code); return;}
+        const grant = await currentGrant(), target = parsed.request.input;
+        if (grant?.planReview !== true || !grantIsCurrent(grant, true) || !grant.workspaceIds.includes(target.workspaceId)) {
+          fail(response, 403, "headless.forbidden"); return;
+        }
+        const operationCurrent = () => admitting() && !response.destroyed && !response.writableEnded;
+        const fresh = async () => {const value = await currentGrant(); return value && operationCurrent() ? {...value, isOperationCurrent: operationCurrent} : undefined;};
+        const outcome = await dependencies.planReview.cancelSystemBuild(parsed.request, {...grant, isOperationCurrent: operationCurrent}, fresh);
+        const result = readHeadlessSystemBuildCancellationResult(outcome.result, target);
+        if (!result.ok) {fail(response, result.code === "headless.forbidden" ? 403 : 503,
+          result.code === "headless.forbidden" ? result.code : "headless.operation-unconfirmed"); return;}
+        const final = await currentGrant();
+        if (final?.planReview !== true || !grantIsCurrent(final, true) || !final.workspaceIds.includes(target.workspaceId)) {
+          fail(response, 403, "headless.forbidden"); return;
+        }
+        const sent = await outcome.publishIfCurrent?.(() => {
+          if (!operationCurrent() || !grantIsCurrent(final, true)) return false;
+          send(response, 200, result); return true;
+        });
+        if (!sent && admitting() && !response.destroyed && !response.headersSent) fail(response, 403, "headless.forbidden");
+        return;
+      }
+      if (!dependencies.planReview.runStep) {fail(response, 404, "headless.unavailable"); return;}
       const decoded = readHeadlessPlanStepRequest(body, dependencies.planReview.hostIncarnationId);
       if (!decoded.ok) { fail(response, errorStatus(decoded.code), decoded.code); return; }
       const grant = await currentGrant();

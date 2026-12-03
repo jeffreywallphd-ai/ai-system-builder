@@ -528,6 +528,8 @@ export async function createServer(
             agent.purpose === "plan-review" ? planReview.cancelModelDownload!(input, agent, current) : denied} : {}),
           planReview: async (input, agent, current) =>
             agent.purpose === "plan-review" ? planReview(input, agent, current) : denied } : {}),
+        ...(planReview?.allowSystemBuilds && planReview.cancelSystemBuild ? {cancelSystemBuild: async (input, agent, current) =>
+          agent.purpose === "plan-review" ? planReview.cancelSystemBuild!(input, agent, current) : {result: denied}} : {}),
         ...(runPlanStep ? { planStep: async (input, agent, current) =>
           agent.purpose === "plan-review" ? runPlanStep(input, agent, current) : { result: denied } } : {}),
         ...(previewSelectedFile ? { localFilePreview: async (input, agent, current) =>

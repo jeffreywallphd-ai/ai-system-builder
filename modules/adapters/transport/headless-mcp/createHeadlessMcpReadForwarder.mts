@@ -1,3 +1,4 @@
+import type {HeadlessSystemBuildCancellationRequest, HeadlessSystemBuildCancellationResult} from "../../../contracts/headless/index.js";
 import type {HeadlessTrainingCancellationRequest, HeadlessTrainingCancellationResult} from "../../../contracts/headless/index.js";
 import { Agent, request } from "node:https";
 import {createHash, randomUUID} from "node:crypto";
@@ -150,13 +151,13 @@ const unavailable: ReadResult = { ok: false, code: deadlineCode };
 type AuthoringRequest = HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest;
 export type HeadlessPlanReviewForwardRequest = HeadlessPlanReviewAgentRequest & { readonly version: typeof HEADLESS_CONTRACT_VERSION };
 type ForwardRequest = HeadlessReadRequest | AuthoringRequest | HeadlessApprovedTurnRequest | HeadlessWindowRequest |
-  HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest |
+  HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest |
   HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest;
 const unknownWrite: HeadlessAuthoringWireResult = { ok: false, code: "headless.operation-unconfirmed" };
 const unknownTurn = { ok: false, code: "headless.operation-unconfirmed" } as const;
 export const MANAGED_HEADLESS_READS = ["host.describe", "templates.list", "systems.read", "plan.capabilities"] as const;
 type ForwardResult = ReadResult | HeadlessAuthoringWireResult | HeadlessApprovedTurnResult | HeadlessWindowResult |
-  HeadlessModelTaskCancellationResult | HeadlessTrainingCancellationResult |
+  HeadlessModelTaskCancellationResult | HeadlessTrainingCancellationResult | HeadlessSystemBuildCancellationResult |
   HeadlessPlanReviewAgentResult | HeadlessPlanStepResult | HeadlessLocalFileImportResult | HeadlessProviderFileImportResult;
 
 export function createManagedHeadlessMcpReadForwarder(configuration: {
@@ -191,6 +192,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   // Each fixed POST independently prevents proxying and redirect following.
   const agent = new Agent({rejectUnauthorized: true, keepAlive: false, maxSockets: MAX_ACTIVE});
   const guard = (input: ForwardRequest) => {
+    if (input.operation === "systems.cancel-build") return enablePlanReview && input.input.workspaceId === workspaceId;
     if (input.operation === "models.cancel-download" || input.operation === "models.cancel-training") return enablePlanReview && enableModelTaskControl && input.input.workspaceId === workspaceId;
     if (input.operation === "data.prepare-provider-file" || input.operation === "data.prepare-local-file")
       return enablePlanReview && input.input.workspaceId === workspaceId;
@@ -312,6 +314,22 @@ function createForwarder(options: {
       } catch {return unavailable;}
     }
     let copiedInput = workflowRequest ?? suppliedInput;
+    if (copiedInput.operation === "systems.cancel-build") {
+      if (!options.planStepAddress || options.allowSystemBuilds !== true) return {ok: false, code: "headless.forbidden"};
+      const parsed = headless.readHeadlessSystemBuildCancellationRequest(copiedInput, copiedInput.input.hostIncarnationId);
+      if (!parsed.ok) return parsed;
+      if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
+      active++;
+      try {
+        const {status, raw} = await sendRead(options.planStepAddress, agent, authorization, parsed.request, signal, headers);
+        const result = headless.readHeadlessSystemBuildCancellationResult(raw, parsed.request.input);
+        if (status === 200 && result.ok && !signal?.aborted) return result;
+        if (!result.ok && ((status === 400 && (result.code === "headless.invalid-request" || result.code === "headless.unsupported-operation")) ||
+            (status === 409 && result.code === "headless.host-changed"))) return result;
+        return unknownWrite;
+      } catch {return unknownWrite;}
+      finally {active--;}
+    }
     if (copiedInput.operation === "models.cancel-download" || copiedInput.operation === "models.cancel-training") {
       if (!options.modelTaskControlAddress) return {ok: false, code: "headless.forbidden"};
       const training = copiedInput.operation === "models.cancel-training";

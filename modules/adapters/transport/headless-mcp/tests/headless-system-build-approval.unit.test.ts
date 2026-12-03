@@ -1,3 +1,4 @@
+import {normalizeSystemBuildId} from "../../../../contracts/system-build";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
@@ -10,7 +11,7 @@ import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 import selfsigned from "selfsigned";
 import {createDesktopHeadlessClientAuthority} from "../../../security/headless";
 import {startDesktopHeadlessLoopback} from "../../headless-loopback";
-import {parseHeadlessReadRequest, readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepRequest, parseHeadlessBuildPlanProposal,
+import {readHeadlessSystemBuildCancellationRequest, parseHeadlessReadRequest, readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepRequest, parseHeadlessBuildPlanProposal,
   readHeadlessPreparedSystemBuild, headlessPreparedSystemBuildForPlan, HEADLESS_SYSTEM_BUILD_SCOPES,
   type HeadlessSystemBuildPreparationRequest, type HeadlessSystemResourceReference} from "../../../../contracts/headless";
 import {composeDesktopHeadlessPlanApprovals} from "../../../../hosts/desktop/composition/composeDesktopHeadlessPlanApprovals";
@@ -21,12 +22,14 @@ import {publicSystemBuildFixture, publicSystemBuildCapabilities} from "../../../
 const entrypoint = path.resolve("modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts");
 function text(result: Awaited<ReturnType<Client["callTool"]>>) {
   const block = result.content?.[0]; assert.equal(block?.type, "text"); if (block?.type !== "text") throw Error("Expected text");
-  return JSON.parse(block.text) as {ok: boolean; code?: string; value: {kind: string; reference: {buildId: string}; revision: number; buildStatus: string}};
+  return JSON.parse(block.text) as {ok: boolean; code?: string; value: {kind: string; reference: {buildId: string}; revision: number; buildStatus: string; state: string; cancellationAccepted: boolean}};
 }
 
 for (const kind of ["Desktop", "Managed"] as const)
-test(`official SDK prepares, approves outside the model, starts and observes an original ${kind} Form build`, {timeout: 90_000}, async t => {
+for (const cancelBuild of [false, true])
+test(`official SDK prepares, approves outside the model, starts and ${cancelBuild ? "cancels" : "observes"} an original ${kind} Form build`, {timeout: 90_000}, async t => {
   const f = await publicSystemBuildFixture(t, kind, "SQLite"), client = new Client({name: "build-approval", version: "1.0.0"});
+  f.state.pauseArtifacts = cancelBuild;
   let close: (() => Promise<void>) | undefined, env: Record<string, string>;
   let desktopApproval: ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
   if (kind === "Desktop") {
@@ -61,6 +64,13 @@ test(`official SDK prepares, approves outside the model, starts and observes an 
         if (request.url?.endsWith("/read")) {
           const parsed = parseHeadlessReadRequest(raw, f.host); assert.ok(parsed.ok); send(await read(parsed.request, f.registration, f.current)); return;
         }
+        if (request.url?.endsWith("/plan-step") && raw.operation === "systems.cancel-build") {
+          const parsed = readHeadlessSystemBuildCancellationRequest(raw, f.host); assert.ok(parsed.ok);
+          const outcome = await f.managed.cancelSystemBuild!(parsed.request, f.registration, f.current);
+          if (!outcome.result.ok) {send(outcome.result); return;}
+          if (!await outcome.publishIfCurrent?.(() => send(outcome.result))) send({ok: false, code: "headless.forbidden"});
+          return;
+        }
         const parsed = request.url?.endsWith("/plan-step") ? readHeadlessPlanStepRequest(raw, f.host)
           : readHeadlessPlanReviewAgentRequest(raw, f.host, publicSystemBuildCapabilities); assert.ok(parsed.ok);
         if (parsed.request.operation === "plan.run-step") {
@@ -82,6 +92,7 @@ test(`official SDK prepares, approves outside the model, starts and observes an 
     await client.connect(new StdioClientTransport({command: process.execPath, args: ["--import", "tsx", entrypoint], stderr: "ignore", maxBufferSize: 256 * 1024,
       env: {...env, AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1", TSX_DISABLE_CACHE: "1"}}));
     const tools = await client.listTools(); assert.ok(tools.tools.length <= 34);
+    assert.equal(tools.tools.find(tool => tool.name === "aisb_run_approved_build_step")?.annotations?.destructiveHint, true, "Live SDK discovery supplies annotations; the generated schema catalog does not.");
     assert.equal(tools.tools.some(tool => /approve_plan|grant_permission/.test(tool.name)), false);
     const reference = JSON.parse(await readFile("skills/control-ai-system-builder/references/mcp-tools.json", "utf8")) as {tools: {name: string; inputSchema: unknown}[]};
     for (const name of ["aisb_read_system", "aisb_request_build_plan_approval", "aisb_preview_build_plan"])
@@ -163,7 +174,25 @@ test(`official SDK prepares, approves outside the model, starts and observes an 
     } else assert.ok((await f.decide({kind: "approve", mode: "each-change", step: 1}, "authenticated-chat")).ok);
     const approved = await f.status(); assert.ok(approved.ok);
     const run = () => client.callTool({name: "aisb_run_approved_build_step", arguments: {...args, approvalRevision: approved.value.revision}});
-    const started = text(await run()); assert.ok(started.ok, JSON.stringify(started)); assert.equal(started.value.kind, "started"); await f.waitForIdle();
+    const started = text(await run()); assert.ok(started.ok, JSON.stringify(started)); assert.equal(started.value.kind, "started");
+    if (cancelBuild) {
+      await f.artifactReached;
+      const cancelArguments = {...args, approvalRevision: approved.value.revision, cancelBuildId: started.value.reference.buildId};
+      assert.equal(text(await client.callTool({name: "aisb_run_approved_build_step",
+        arguments: {...cancelArguments, contextQuery: "must not accompany Cancel"}})).ok, false);
+      assert.notEqual((await f.repository.readBuild(f.scope.workspaceId, normalizeSystemBuildId(started.value.reference.buildId)))?.status, "cancelled");
+      assert.ok((await f.decide({kind: "revoke"}, "app-popup")).ok);
+      const cancel = () => client.callTool({name: "aisb_run_approved_build_step", arguments: cancelArguments});
+      const cancelled = text(await cancel()); assert.ok(cancelled.ok, JSON.stringify(cancelled));
+      assert.equal(cancelled.value.state, "cancelled"); assert.equal(cancelled.value.cancellationAccepted, true);
+      assert.deepEqual(text(await cancel()), cancelled);
+      f.release(); await f.waitForIdle();
+      const status = text(await client.callTool({name: "aisb_read_system", arguments: {hostIncarnationId: f.host,
+        workspaceId: f.scope.workspaceId, lifecycle: {kind: "build", buildId: started.value.reference.buildId}}}));
+      assert.ok(status.ok); assert.equal(status.value.buildStatus, "cancelled"); assert.equal(f.publicState.factories, 1);
+      return;
+    }
+    await f.waitForIdle();
     const status = text(await client.callTool({name: "aisb_read_system", arguments: {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId,
       lifecycle: {kind: "build", buildId: started.value.reference.buildId}}})); assert.ok(status.ok, JSON.stringify(status)); assert.equal(status.value.buildStatus, "succeeded");
     const replay = text(await run()); assert.ok(replay.ok); assert.equal(replay.value.kind, "replayed"); assert.deepEqual(replay.value.reference, started.value.reference);
