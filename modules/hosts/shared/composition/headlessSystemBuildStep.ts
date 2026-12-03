@@ -1,0 +1,87 @@
+import {isDeepStrictEqual} from "node:util";
+import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
+import {createStructuredApprovedSystemBuildStep, type ApprovedSystemBuildPolicy, type ApprovedSystemBuildPreparation}
+  from "../../../adapters/persistence/system-builder/headlessApprovedSystemBuildStep";
+import {captureStructuredHeadlessSystemBuildStepQuery} from "../../../adapters/persistence/system-builder/createStructuredHeadlessSystemBuildAttemptStore";
+import {captureHeadlessAssetPlanningMethod as capture, copyHeadlessAssetPlanningData as copy, freezeHeadlessAssetPlanningData as freeze}
+  from "../../../application/use-cases/asset/headless-asset-planning-data";
+import {readHeadlessPlanStepRequest, readHeadlessPlanStepResult, type HeadlessPlanStepRequest, type HeadlessPlanStepResult} from "../../../contracts/headless";
+import {composeApprovedSystemBuildExecution, type ResolveApprovedSystemBuildOptions} from "./headlessApprovedSystemBuildExecution";
+import {isHeadlessReadCurrent} from "./headlessReadCurrent";
+
+const forbidden = {ok: false, code: "headless.forbidden"} as const;
+const unconfirmed = {ok: false, code: "headless.operation-unconfirmed"} as const;
+export type PublicSystemBuildStep = {readonly kind: "other"} | {readonly result: HeadlessPlanStepResult;
+  readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>};
+
+/** Original public plan-step bridge. This owns no alternate builder, approval,
+ * retry, storage or runtime authority. Publication uses original accepted proof. */
+export function composeHeadlessSystemBuildSteps(options: {readonly documents: StructuredDocumentStore;
+  readonly rootDirectory: string; readonly getBuild: ResolveApprovedSystemBuildOptions;
+  readonly publication: "serialized-owner" | "stable-reads"}) {
+  const {documents, rootDirectory, publication} = options;
+  const getBuild = capture<ResolveApprovedSystemBuildOptions>(options, "getBuild"),
+    transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction"),
+    stableReads = capture<NonNullable<StructuredDocumentStore["publishWithStableReads"]>>(documents, "publishWithStableReads");
+  if (!getBuild || !transaction || documents.organizationId !== undefined ||
+      publication !== "serialized-owner" && publication !== "stable-reads" || publication === "stable-reads" && !stableReads)
+    throw Error("Original public System build ownership is unavailable.");
+  const active = new Set<ReturnType<typeof composeApprovedSystemBuildExecution>>(); let closed = false;
+  return Object.freeze({
+    async run(request: HeadlessPlanStepRequest, raw: unknown, authorize: ApprovedSystemBuildPolicy,
+      prepare: ApprovedSystemBuildPreparation, isCurrent: () => boolean, canUse: () => Promise<boolean>): Promise<PublicSystemBuildStep> {
+      let live = true, deadline: number | undefined;
+      const current = () => live = live && !closed && isHeadlessReadCurrent(isCurrent) && (deadline === undefined || Date.now() < deadline);
+      try {
+        const query = captureStructuredHeadlessSystemBuildStepQuery(raw); freeze(query);
+        const parsed = readHeadlessPlanStepRequest(copy(request), query.target.hostIncarnationId);
+        if (!parsed.ok || parsed.request.input.workspaceId !== query.target.scope.workspaceId ||
+            parsed.request.input.fingerprint !== query.target.fingerprint || parsed.request.input.step !== query.step ||
+            parsed.request.input.approvalRevision !== query.approvalRevision) return {result: forbidden};
+        if (parsed.request.transient) return {kind: "other"};
+        if (!current() || !await canUse() || !current()) return {result: forbidden};
+        const witness = createStructuredApprovedSystemBuildStep({documents, rootDirectory, authorize, prepare});
+        const execution = composeApprovedSystemBuildExecution({documents, rootDirectory, authorize, prepare, getBuild});
+        active.add(execution);
+        let outcome: Awaited<ReturnType<typeof execution.runApproved>>;
+        try {outcome = await execution.runApproved(query, current);} finally {
+          // Accepted jobs keep original custody after this tool/consent ends.
+          void execution.waitForIdle().then(() => {active.delete(execution);}, () => {active.delete(execution);});
+        }
+        if (!current()) return {result: forbidden};
+        if (outcome.kind === "other") return {kind: "other"};
+        if (outcome.kind === "denied") return {result: forbidden};
+        if (outcome.kind === "unconfirmed") return {result: unconfirmed};
+        if (outcome.kind === "not-started") return {result: {ok: false, code: "headless.not-started"}};
+        if (!("reference" in outcome)) return {result: unconfirmed};
+        const buildId = outcome.reference.buildId;
+        const selected = await transaction!(owner => witness.readAccepted(owner, query, buildId, current),
+          () => {if (!current()) throw Error("Original System build response ended.");});
+        if (!selected || !current()) return {result: unconfirmed};
+        deadline = selected.expiresAt;
+        const effect = selected.effect;
+        const result = readHeadlessPlanStepResult({ok: true, value: {kind: outcome.kind === "started" ? "started" : "replayed",
+          operation: "systems.request-build", fingerprint: query.target.fingerprint, approvalRevision: query.approvalRevision,
+          step: query.step, expiresAt: deadline, reference: {workspaceId: effect.target.scope.workspaceId,
+            systemId: effect.request.input.systemId, revisionId: effect.request.input.baseRevisionId, buildId}}},
+        parsed.request.input, {allowLocalFileSave: false, allowSystemBuilds: true});
+        if (!result.ok || !current() || !await canUse() || !current()) return {result: current() ? unconfirmed : forbidden};
+        freeze(result);
+        return {result, async publishIfCurrent(publish) {
+          try {
+            if (!current() || !await canUse() || !current()) return false;
+            const allowed = async (owner: StructuredDocumentStore) => {
+              const actual = await witness.readAccepted(owner, query, buildId, current);
+              return Boolean(actual && actual.expiresAt === deadline && isDeepStrictEqual(actual.effect, effect) && current());
+            };
+            const send = () => current() && publish();
+            return publication === "stable-reads" ? await stableReads!(allowed, send)
+              : await transaction!(async owner => await allowed(owner) && send(), () => {});
+          } catch {return false;}
+        }};
+      } catch {return {result: current() ? unconfirmed : forbidden};}
+    },
+    closeAdmission() {closed = true; for (const owner of active) owner.closeAdmission();},
+    async waitForIdle() {await Promise.allSettled([...active].map(owner => owner.waitForIdle()));},
+  });
+}

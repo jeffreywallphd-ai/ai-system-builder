@@ -1971,3 +1971,7 @@ private metadata admission allows sibling legacy steps in mixed plans without
 enabling generic build dispatch. Backend completion is independently owned and
 drained after admission closes. This implements the accepted delegation design;
 public Root/tool and stable publication wiring remain separate qualification.
+
+## Public approved original System build implementation
+
+Implement the accepted original-ledger/original-builder design through the existing plan tools and original Desktop/Managed approval channels. No alternate compiler, approval store, capability grant, runtime boundary or supplier is introduced. Trusted Roots explicitly provide the original profile/placement/port factory; reusable compositions remain disabled without complete capture. Pure preparation and approval do not initialize features or dispatch a builder. The original fence serializes queue acceptance against decisions, and final reply publication independently checks current scope, expiry and accepted causal/business history. Mixed plans preserve original sibling effects and their actual prior receipts. No result asserts build success or grants publication/deployment authority. Explicit public cancellation and installed-host qualification remain pending. Controlled tests exercise actual Core/SQLite original Form builds and original host composers, authenticated HTTP and official SDK/TLS/loopback paths without model accuracy or training.

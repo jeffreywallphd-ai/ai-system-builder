@@ -133,3 +133,7 @@ original server profile and explicit platform definition placement. The current
 issuer-verified plan-review client and original organization/workspace/resource
 policy surround preparation and reply. No feature initializer or public build
 execution is enabled. HTTP framing independently correlates the detached reply.
+
+## Approved Headless System builds
+
+Managed Root connects its captured original profile and original Guided build ports to the existing scoped plan owner. An empty original-port slot fails closed during startup, without accessing a later declaration before initialization. Browser/chat approvals and authenticated agent routes use the same exact stored ledger. Accepted references are published only through original stable-read checks of current identity, role, decision, expiry and causal history. Host retirement closes build admission, and shutdown drains accepted jobs before storage closure. Controlled Core/SQLite/TLS fixtures do not replace installed Managed PostgreSQL qualification; public Cancel remains pending.

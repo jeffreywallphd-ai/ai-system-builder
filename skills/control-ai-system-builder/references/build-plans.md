@@ -347,6 +347,31 @@ The reply has `effects: none`, `approval: required` and
 `headless.stale` requires a fresh current read. `headless.source-not-ready`
 requires fixing the saved System's original readiness issues before preparation.
 Missing configuration remains unavailable. This read grants no approval or
-execution. Public approved build execution and Cancel remain separate work;
-do not submit the draft as an executable step until the host supports it.
+execution. Public approved build execution requires the separate configured
+original owner described below. Public Cancel remains separate pending work.
 Install this guide and the generated catalog from the same repository revision.
+
+## Run an approved deterministic build
+
+Use `aisb_preview_build_plan` with the complete prepared `systems.request-build`
+descriptor. Keep its exact saved System/revision, digests, resource references,
+profile, required scopes and counts. The app selects the trusted profile; these
+descriptive values cannot change it. Preview reproduces the original no-effects
+preparation. A stale result requires a new current preparation.
+
+Submit the same plan with `aisb_request_build_plan_approval`. The user approves
+through the existing app popup or authenticated chat, for the whole scoped plan
+or each change. The model cannot approve. Use the returned fingerprint, current
+decision revision and exact step with `aisb_run_approved_build_step`. Complete
+preceding steps first; only their original receipts establish ordering.
+
+A `started` or `replayed` build reply names the original `buildId`, `systemId`,
+`revisionId` and workspace. This is accepted queue custody, not successful
+compilation. Use `aisb_read_system` with `lifecycle: {kind: "build", buildId}` to
+read actual original status and bounded artifact counts. Withdrawal or an
+uncertain response is not cancellation; do not invent a new key or retry an
+unconfirmed issue. Current role/consent, decision, expiry and accepted causal
+proof are checked before response publication. Public Cancel remains pending.
+
+Build success grants no test, release, publish, deploy or runtime Start authority.
+Use the separately authorized original owners for those actions once supported.

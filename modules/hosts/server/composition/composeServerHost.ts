@@ -283,7 +283,7 @@ import { ReadHeadlessDatasetMetadataUseCase } from "../../../application/use-cas
 import { composeManagedHeadlessPlanApprovals } from "./composeManagedHeadlessPlanApprovals";
 import type { HeadlessHostIncarnationId } from "../../../contracts/headless";
 import type { TenantPlacementConfig } from "../../../contracts/config";
-import { composeSystemBuild } from "../../shared/composition/composeSystemBuild";
+import { composeSystemBuild, type ComposeSystemBuildOptions } from "../../shared/composition/composeSystemBuild";
 import { composeSystemData, createManagedSystemDataPrincipal } from "../../shared/composition/composeSystemData";
 import { composePublishedSystemForms } from "../../shared/composition/composePublishedSystemForms";
 import { createStructuredOrganizationRepositories } from "../../../adapters/persistence/organization";
@@ -691,6 +691,7 @@ export interface ServerHostComposition {
       readonly allowAssetDraftChanges?: boolean;
       readonly allowAssetDraftTransitions?: boolean;
       readonly allowSystemDesignChanges?: boolean;
+      readonly allowSystemBuilds?: boolean;
     };
   } | undefined;
   closeRuntimeDatabases: () => Promise<void>;
@@ -795,14 +796,17 @@ export function composeServerHost(
   let managedSavedState: ReturnType<typeof composeManagedSavedState> | undefined;
   let managedBrowserConsent: ReturnType<ServerHostComposition["getManagedBrowserConsent"]>;
   let managedHeadlessAgent: ReturnType<ServerHostComposition["getManagedHeadlessAgent"]>;
+  let headlessSystemBuildOptions: ComposeSystemBuildOptions | undefined;
   let managedConversations: ReturnType<typeof composeManagedHeadlessConversation> | undefined;
   const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
   let systemRuntimeDatabases = options.runtimeDatabases;
 
+  const headlessBuildOwners = new Set<Pick<ReturnType<typeof composeManagedHeadlessPlanReview>, "closeSystemBuildAdmission" | "waitForSystemBuildIdle">>();
   let shutdownBackgroundTasks: (() => Promise<void>) | undefined;
   let hostRetired = false;
   let retireBackgroundAdmission: (() => void) | undefined;
   function retireHost() {
+    for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
     // Retirement is monotonic and precedes every asynchronous startup/cleanup
     // wait. A late resource observation cannot create a new admitting lifetime.
     hostRetired = true;
@@ -1832,6 +1836,11 @@ export function composeServerHost(
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
             allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
             allowSystemDesignChanges: true, systemDesignDefinitionScope: "platform",
+            allowSystemBuilds: true, systemBuildDefinitionScope: "platform", systemBuildProfile: headlessLifecycleProfile,
+            async getSystemBuild(effect, current) {
+              return !hostRetired && current() === true && effect.target.scope.organizationId === headlessSystemBuildOptions?.documents.organizationId
+                ? headlessSystemBuildOptions : undefined;
+            },
             assetDraftArtifactsForOwner: composeManagedHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
               logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
             placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
@@ -1849,6 +1858,7 @@ export function composeServerHost(
             isModelHostCurrent: trainingHostCurrent, peekModelDownloadTasks: () => modelDownloadTasksUseCase,
             peekModelReferenceSave: options.managedHeadlessAgent.modelSourceRead === true ? () => modelDownloadTasksUseCase : undefined,
           }) : undefined;
+        if (originalPlanReview) headlessBuildOwners.add(originalPlanReview);
         managedHeadlessAgent = {hostIncarnationId, workflowReads: true, author: authoring.execute,
           ...(messageKeys ? { conversation: (input, registration, current) => managedConversations
             ? managedConversations.execute(input, registration, current)
@@ -2014,6 +2024,7 @@ export function composeServerHost(
             allowAssetPlanChanges: originalPlanReview?.allowAssetPlanChanges === true,
             allowAssetDraftChanges: originalPlanReview?.allowAssetDraftChanges === true, allowAssetDraftTransitions: originalPlanReview?.allowAssetDraftTransitions === true,
             allowSystemDesignChanges: originalPlanReview?.allowSystemDesignChanges === true, systemDesignDefinitionScope: "platform",
+            allowSystemBuilds: originalPlanReview?.allowSystemBuilds === true, systemBuildDefinitionScope: "platform", systemBuildProfile: headlessLifecycleProfile,
             allowModelDownloadReview: options.managedHeadlessAgent.modelSourceRead === true,
             allowModelReferenceSaveReview: options.managedHeadlessAgent.modelSourceRead === true,
             ...(headlessTrainingResources && originalPlanReview ? {trainingResourcePolicy: headlessTrainingResources.policy,
@@ -2084,9 +2095,9 @@ export function composeServerHost(
         }
       }
       const systemBuildArtifacts = createSystemBuildArtifactAdapter(storage);
-      const systemBuild =
+      const systemBuildOptions: ComposeSystemBuildOptions | undefined =
         organizationDocuments && systemBuilder && assetImplementation
-          ? composeSystemBuild({
+          ? {
               documents: organizationDocuments,
               systemBuilder,
               resolver: {
@@ -2097,8 +2108,10 @@ export function composeServerHost(
               hasher: createSha256SystemBuildHasher(),
               guidedProfile: headlessLifecycleProfile,
               now: options.now,
-            })
+            }
           : undefined;
+      const systemBuild = systemBuildOptions ? composeSystemBuild(systemBuildOptions) : undefined;
+      headlessSystemBuildOptions = systemBuildOptions;
       const systemData =
         organizationDocuments && systemBuild
           ? composeSystemData({
@@ -2409,6 +2422,9 @@ export function composeServerHost(
       });
       const runtimeTaskRegistry = { ...routedRuntimeTaskRegistry, startTask: (request: Parameters<typeof routedRuntimeTaskRegistry.startTask>[0]) => { taskReconciler.assertAccepting(); return routedRuntimeTaskRegistry.startTask(request); } };
       shutdownBackgroundTasks = async () => {
+        for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
+        await Promise.all([...headlessBuildOwners].map(owner => owner.waitForSystemBuildIdle()));
+        headlessBuildOwners.clear();
         taskReconciler.stopAccepting();
         imageRuntimeTaskRegistry.closeAdmission();
         try { await shutdownOwnedTasks({ reconciler: taskReconciler,

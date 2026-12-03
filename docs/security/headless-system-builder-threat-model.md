@@ -5842,3 +5842,7 @@ concurrency, explicit original Cancel and shutdown ownership. No model,
 download, training, release or runtime is started. Public Root/tool dispatch,
 stable multi-tenant response publication and installed-host/PostgreSQL evidence
 remain genuine separate qualification gaps.
+
+## Approved deterministic build transport controls
+
+Threats include caller-selected profiles, forged or stale approval, reordered mixed steps, cross-client/tenant references, duplicate queue effects and disclosure after revocation or role loss. The public Roots enable only separately captured original profile/placement/ports. Original owned metadata validates exact saved resources, required scopes and the entire prepared result; original decision fences and causal attempt receipts guard acceptance. Closed results expose only exact original identities and expiry. Before publishing, reselect the original approved step and accepted business/causal proof under current full role/grant/expiry in the actual owned/stable-read transaction. Unknown issues remain unconfirmed and cannot be retried or adopted. Original accepted backend custody survives outward withdrawal and drains before storage closure. Focused actual Core/SQLite host-composer, authenticated route and official SDK journeys cover success/replay plus disabled, unapproved, stale/foreign correlation, lost permission, revocation and original sibling/shutdown boundaries. No actual model, release/runtime, external provider or installed PostgreSQL pass follows; explicit public Cancel remains pending.

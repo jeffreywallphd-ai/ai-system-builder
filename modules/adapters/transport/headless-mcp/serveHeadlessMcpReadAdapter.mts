@@ -1,4 +1,4 @@
-import type {HeadlessTrainingCancellationRequest} from "../../../contracts/headless/index.js";
+import type {HeadlessTrainingCancellationRequest, HeadlessSystemBuildPreparationRequest} from "../../../contracts/headless/index.js";
 import { createHash } from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -12,6 +12,7 @@ import systemBuilder from "../../../contracts/system-builder/index.js";
 import type { SystemBuilderSystemId } from "../../../contracts/system-builder/index.js";
 import workspace from "../../../contracts/workspace/index.js";
 import asset from "../../../contracts/asset/index.js";
+import assetImplementation from "../../../contracts/asset-implementation/index.js";
 import type { WorkspaceId } from "../../../contracts/workspace/index.js";
 import { createHeadlessMcpReadForwarder, createManagedHeadlessMcpReadForwarder,
   type HeadlessPlanReviewForwardRequest } from "./createHeadlessMcpReadForwarder.mjs";
@@ -231,6 +232,7 @@ function addSystemBuilderTools(server: McpServer) {
   const allowAssetDraftChanges = enablePlanReview;
   const allowAssetDraftTransitions = enablePlanReview;
   const allowSystemDesignChanges = enablePlanReview;
+  const allowSystemBuilds = enablePlanReview;
   const ingestionId = z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
   const localFileTarget = { taskId: ingestionId, fileId: ingestionId,
     taskRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) };
@@ -610,6 +612,19 @@ function addSystemBuilderTools(server: McpServer) {
     removedInstanceCount: z.number().int().min(0).max(513), removedBindingCount: z.number().int().min(0).max(1024),
     validation: z.enum(["valid", "valid-with-warnings"])});
   const step = z.discriminatedUnion("operation", [
+    z.strictObject({operation: z.literal("systems.request-build"), ...savedRevision, idempotencyKey,
+      profileDigest: z.string().regex(/^[a-f0-9]{64}$/), preparationDigest: z.string().regex(/^[a-f0-9]{64}$/),
+      profile: z.strictObject({id: z.string().min(1), label: z.string().min(1),
+        deploymentProfile: z.enum(assetImplementation.ASSET_IMPLEMENTATION_DEPLOYMENT_PROFILES)}),
+      resources: z.array(z.discriminatedUnion("kind", [
+        z.strictObject({kind: z.literal("model-record"), instanceId: z.string().min(1).max(200), modelRecordId: z.string().min(1).max(160),
+          modelRevisionDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/).optional()}),
+        z.strictObject({kind: z.literal("asset-reference"), instanceId: z.string().min(1).max(200),
+          reference: z.strictObject({kind: z.enum(asset.ASSET_REFERENCE_KINDS), id: z.string().min(1).max(200), version: z.string().min(1).max(128).optional()})}),
+      ])).max(headless.HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT),
+      requiredScopes: z.array(z.enum(headless.HEADLESS_SYSTEM_BUILD_SCOPES)).min(5).max(6),
+      summary: z.strictObject({instanceCount: z.number().int().min(0).max(5000), bindingCount: z.number().int().min(0).max(10000),
+        resourceCount: z.number().int().min(0).max(headless.HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT), revisionNumber: positiveInteger})}),
     z.strictObject({operation: z.literal("systems.apply-edits"), ...savedRevision, edits: designEdits, idempotencyKey,
       previewDigest: z.string().regex(/^[a-f0-9]{64}$/), summary: designSummary,
       requiredScopes: z.array(z.enum(headless.HEADLESS_SYSTEM_DESIGN_SCOPES)).min(3).max(5)}),
@@ -664,7 +679,7 @@ function addSystemBuilderTools(server: McpServer) {
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -674,6 +689,20 @@ function addSystemBuilderTools(server: McpServer) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "systems.request-build") {
+        const {profileDigest: _profileDigest, preparationDigest: _preparationDigest, resources: _resources,
+          profile: _profile, requiredScopes: _scopes, summary: _summary, ...target} = request.input;
+        const selected: HeadlessSystemBuildPreparationRequest = {version, operation: "systems.prepare-build", input: target};
+        const response = await forward?.(selected, signal);
+        if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)
+          return toolResult(signal.aborted || response?.ok ? unavailable : response ?? unavailable);
+        try {
+          const current = headless.readHeadlessPreparedSystemBuild(response.value, selected);
+          if (!isDeepStrictEqual(current, headless.headlessPreparedSystemBuildForPlan(request)))
+            return toolResult({ok: false, code: "headless.stale"});
+        } catch {return toolResult({ok: false, code: "headless.stale"});}
+        continue;
+      }
       if (request.operation === "assets.transition-draft") {
         const selected = {...request, operation: "assets.prepare-draft-transition" as const};
         const response = await forward?.(selected, signal);
@@ -883,7 +912,7 @@ function addSystemBuilderTools(server: McpServer) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {

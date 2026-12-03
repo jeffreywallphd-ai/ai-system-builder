@@ -600,3 +600,7 @@ It returns no private configuration or artifact bytes, starts no build and
 grants no approval. `effects: none` and `executionReadiness: not-checked` remain.
 Public approved build execution/Cancel and installed-host qualification are separate.
 The original tool counts and discovery/transport limits remain unchanged.
+
+## Original approved System build steps
+
+The existing plan tools accept the closed `systems.request-build` descriptor only in explicit plan-review mode. Preview reproduces original no-effects preparation and compares the whole result. Submission cannot grant permission; the user decides through the existing app or authenticated chat. Step execution returns a separately capability-bound original build reference, and `aisb_read_system` with a build lifecycle selector reports actual status. No new tool, endpoint, model call or publication authority is inferred. Generated discovery retains 47 distinct tools, ten modes and at most 34 tools per mode.

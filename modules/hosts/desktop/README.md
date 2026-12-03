@@ -20,3 +20,7 @@ organization definitions without lazy feature initialization. Current actor,
 client, host, workspace, Asset/Artifact and conditional Model rights surround
 the read and detached reply. Missing configuration omits this read. It grants
 no public build execution, approval, runtime or Cancel authority.
+
+## Approved Headless System builds
+
+Desktop Root shares the ordinary original Guided build options with the separately approved Headless path. Resolving the port factory initializes no feature; the original resolver/artifact methods still own lazy implementation and storage access during actual execution. Existing app-popup/authenticated-chat approval records govern both whole-plan and each-change modes. The connector exposes only the exact accepted build reference and existing lifecycle status. Close admission and drain original accepted jobs before storage shutdown; caller withdrawal does not cancel them. Public Cancel remains separate pending work.

@@ -170,3 +170,7 @@ Original backend work remains owned after caller withdrawal. Hosts close
 admission and drain both pre-acceptance requests and accepted jobs before closing
 storage. This is a private effect owner; public Root/tool dispatch, stable HTTP
 publication, Cancel wiring and installed-host qualification remain separate.
+
+## Public approved System builds
+
+`composeHeadlessSystemBuildSteps` reuses the qualified original approval/Guided execution owner. Trusted configuration captures the original full profile, definition placement and build-port factory; reusable owners stay default-off. Original metadata validation gates proposal and approval, and actual queued acceptance remains atomic with the original causal receipt. Publish a closed original build reference only after current original decision/role/grant/deadline proof, using the actual owned transaction or Managed stable-read boundary. Accepted backend work remains independent of the caller and is drained before storage shutdown. Original sibling authors handle nonbuild steps through the explicit metadata wrapper. Explicit public Cancel and installed-host qualification remain pending.

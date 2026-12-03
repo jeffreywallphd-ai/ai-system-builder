@@ -1,3 +1,5 @@
+import {composeManagedAgentReads} from "../../../../../hosts/server/composition/composeManagedAgentReads";
+import {publicSystemBuildFixture} from "../../../../../hosts/shared/composition/tests/headless-system-build-public.fixture";
 import assert from "node:assert/strict";
 import {once} from "node:events";
 import test from "node:test";
@@ -80,4 +82,52 @@ test("Managed build replies and discovery stop at current authority loss", async
     f.state.planning = true; f.state.reply = {ok: true, operation: query.operation, value: value()}; f.state.onRead = () => {f.state.live = false;};
     response = await f.call(); assert.equal(response.status, 403); assert.deepEqual(await response.json(), {ok: false, code: "headless.forbidden"});
   } finally {await f.close();}
+});
+
+test("authenticated Managed routes start only the original approved build and expose its actual lifecycle status", {timeout: 90_000}, async t => {
+  const f = await publicSystemBuildFixture(t, "Managed", "SQLite"), app = express(), state = {enabled: true};
+  app.use((req, _res, next) => {
+    if (req.headers.authorization === "Bearer synthetic-build") {
+      setExpressAuthContext(req, {authenticated: true, authMethod: "bearer-token", principal: {principalId: f.identity.principalId,
+        kind: "service", roles: [], scopes: ["workspace:read", "asset:read", "asset:write", "artifact:read", "artifact:write"]}});
+      setExpressOrganizationContext(req, f.identity);
+    }
+    next();
+  });
+  const read = composeManagedAgentReads({hostIncarnationId: f.host, contexts: f.contexts, workspaces: f.workspaces,
+    authorization: f.authorization, systems: {} as never, getSystemBuildPreparation: f.getInputs, getSystemLifecycleInputs: f.getLifecycleInputs});
+  const handlers: ManagedAgentRouteHandlers<typeof f.registration> = {hostIncarnationId: f.host,
+    identify: ({auth, organization, organizationHeader}) => auth?.authenticated && organization?.organizationId === f.identity.organizationId &&
+      organizationHeader === f.identity.organizationId ? f.registration : undefined,
+    isCurrent: f.current, allowSystemBuilds: true, read, author: async () => ({ok: false, code: "headless.forbidden"}),
+    planReview: f.managed, planStep: async (request, agent, current) => f.managed.runStep!(request, agent, current)};
+  const retire = registerManagedHeadlessAgentRoutes(app, () => ({...handlers, allowSystemBuilds: state.enabled}));
+  const server = app.listen(0, "127.0.0.1"); await once(server, "listening"); const address = server.address(); assert.ok(address && typeof address !== "string");
+  const call = (kind: "plan-review" | "plan-step" | "read", body: unknown, auth = true, organization = f.identity.organizationId as string) =>
+    fetch(`http://127.0.0.1:${address.port}${MANAGED_HEADLESS_AGENT_PATHS[kind]}`, {method: "POST", headers: {"content-type": "application/json",
+      "x-organization-id": organization, ...(auth ? {authorization: "Bearer synthetic-build"} : {})}, body: JSON.stringify(body)});
+  const submit = {version, operation: "plan.submit", input: {...f.proposal, fingerprint: f.fingerprint}};
+  const step = (approvalRevision: number) => ({version, operation: "plan.run-step", input: {hostIncarnationId: f.host,
+    workspaceId: f.scope.workspaceId, fingerprint: f.fingerprint, approvalRevision, step: 1}});
+  try {
+    for (const response of [await call("plan-review", submit, false), await call("plan-review", submit, true, "organization.foreign")]) assert.equal(response.status, 403);
+    state.enabled = false; assert.equal((await call("plan-review", submit)).status, 400); state.enabled = true;
+    let response = await call("plan-review", submit); assert.equal(response.status, 200); const pending = await response.json() as {value: {revision: number}};
+    assert.notEqual((await call("plan-step", step(pending.value.revision))).status, 200);
+    assert.equal(f.publicState.factories, 0); assert.equal(f.state.writes, 0);
+    assert.ok((await f.decide({kind: "approve", mode: "each-change", step: 1}, "authenticated-chat")).ok);
+    const approved = await f.status(); assert.ok(approved.ok);
+    response = await call("plan-step", step(approved.value.revision)); assert.equal(response.status, 200);
+    const started = await response.json() as {value: {kind: string; reference: {buildId: string}}}; assert.equal(started.value.kind, "started");
+    await f.waitForIdle();
+    response = await call("read", {version, operation: "systems.lifecycle-inputs", input: {hostIncarnationId: f.host,
+      workspaceId: f.scope.workspaceId, selection: {kind: "build", buildId: started.value.reference.buildId}}});
+    assert.equal(response.status, 200); const status = await response.json() as {value: {buildStatus: string; outputCount: number}};
+    assert.equal(status.value.buildStatus, "succeeded"); assert.ok(status.value.outputCount > 0);
+    response = await call("plan-step", step(approved.value.revision)); assert.equal(response.status, 200); const replay = await response.json() as typeof started;
+    assert.equal(replay.value.kind, "replayed"); assert.deepEqual(replay.value.reference, started.value.reference);
+    assert.equal(f.publicState.factories, 1);
+    assert.ok((await f.decide({kind: "revoke"}, "app-popup")).ok);
+    assert.equal((await call("plan-step", step(approved.value.revision))).status, 403); assert.equal(f.publicState.factories, 1);
+  } finally {retire(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await f.cleanup();}
 });

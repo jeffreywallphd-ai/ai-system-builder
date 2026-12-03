@@ -216,7 +216,7 @@ import {
   createSha256SystemBuildHasher,
   createSystemBuildArtifactAdapter,
 } from "../../../adapters/storage/system-build";
-import { composeSystemBuild } from "../../shared/composition/composeSystemBuild";
+import { composeSystemBuild, type ComposeSystemBuildOptions } from "../../shared/composition/composeSystemBuild";
 import { composeSystemData } from "../../shared/composition/composeSystemData";
 import { composePublishedSystemForms } from "../../shared/composition/composePublishedSystemForms";
 import { createStructuredOrganizationRepositories } from "../../../adapters/persistence/organization";
@@ -732,6 +732,7 @@ export function composeDesktopHost(
   let uiControlOwner: DesktopUiControlOwner | undefined;
   let headlessAudit: DesktopHeadlessAudit | undefined;
   let headlessReadAdmissionClosed = false;
+  const headlessBuildOwners = new Set<Pick<ReturnType<typeof composeDesktopHeadlessPlanReview>, "closeSystemBuildAdmission" | "waitForSystemBuildIdle">>();
   let closeImageAdmission: (() => void) | undefined;
   let stopOwnedImageRuntime: (() => Promise<void>) | undefined;
   let readComfyUiLifecycleState: Parameters<typeof createDesktopRuntimeReadinessService>[0]["readComfyUiLifecycleState"] = () => "uninitialized";
@@ -753,6 +754,7 @@ export function composeDesktopHost(
     },
     async shutdownBackgroundTasks() {
       headlessReadAdmissionClosed = true;
+      for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
       headlessPlanApprovals = undefined;
       uiControlOwner?.close();
       uiControlOwner = undefined;
@@ -762,6 +764,7 @@ export function composeDesktopHost(
       closeImageAdmission?.();
       const failures: unknown[] = [];
       try {await headlessConnection?.close(); headlessConnection = undefined;} catch (error) {failures.push(error);}
+      try {await Promise.all([...headlessBuildOwners].map(owner => owner.waitForSystemBuildIdle())); headlessBuildOwners.clear();} catch (error) {failures.push(error);}
       try {
         await shutdownOwnedTasks({ reconciler: taskReconciler,
           stopPython: async () => { if (pythonRuntimeFoundationPromise) await (await pythonRuntimeFoundationPromise).supervisor.stop(); },
@@ -1212,9 +1215,9 @@ export function composeDesktopHost(
           ).readVerified(workspaceId, descriptor);
         },
       };
-      const systemBuild =
+      const systemBuildOptions: ComposeSystemBuildOptions | undefined =
         organizationDocuments && systemBuilder
-          ? composeSystemBuild({
+          ? {
               documents: organizationDocuments,
               systemBuilder,
               resolver: {
@@ -1242,8 +1245,9 @@ export function composeDesktopHost(
               hasher: createSha256SystemBuildHasher(),
               guidedProfile: headlessLifecycleProfile,
               now: options.now,
-            })
+            }
           : undefined;
+      const systemBuild = systemBuildOptions ? composeSystemBuild(systemBuildOptions) : undefined;
       const systemData =
         organizationDocuments && systemBuild
           ? composeSystemData({
@@ -2577,10 +2581,15 @@ export function composeDesktopHost(
               if (headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
               const {composeDesktopHeadlessAssetDraftArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
               if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
-              return composeDesktopHeadlessPlanReview({
+              const review = composeDesktopHeadlessPlanReview({
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftDefinitionScope: "organization",
                 allowSystemDesignChanges: true, systemDesignDefinitionScope: "organization",
+                allowSystemBuilds: Boolean(systemBuildOptions), systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
+                async getSystemBuild(effect, current) {
+                  return !headlessReadAdmissionClosed && current() === true &&
+                    effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;
+                },
                 assetDraftArtifactsForOwner: composeDesktopHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
                   logging: loggingPort, now: options.now}),
                 getModelSourcePreview: getHeadlessModelSource,
@@ -2615,13 +2624,15 @@ export function composeDesktopHost(
                 systems: systemBuilder, audit: headlessAudit,
 
               });
+              headlessBuildOwners.add(review);
+              return review;
             })();
             getOriginalTrainingReview = getReview;
             const headlessPlanReview = planReviewOwner ? {
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
               allowModelTraining: true, allowModelTrainingSave: true,
               allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true,
-              allowSystemDesignChanges: true,
+              allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions),
               allowLocalFileSave: true as const, allowProviderFileSave: true as const,
               allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
               allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
@@ -2675,6 +2686,7 @@ export function composeDesktopHost(
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,
                   allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",
+                  allowSystemBuilds: original.allowSystemBuilds === true, systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
                   allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
                   ...(resources ? {allowModelTrainingReview: true, trainingResourcePolicy: resources.policy,
                     reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate} : {})});

@@ -696,8 +696,8 @@ and rechecks current actor/resource permissions. Digests bind the full captured
 profile without publishing capabilities, trust lists or toolchain configuration.
 Existing build scopes are descriptive requirements, not new permission grants.
 No execution, installation, artifact-byte access or release authority follows.
-Public approved build execution and its attempt/status/Cancel ownership remain
-separate until wired and qualified through the original build owner.
+Public execution uses the separately wired original owner described below;
+preparation itself grants no execution, status/Cancel or release authority.
 
 The private attempt owner records one issue for an exact approved-plan target.
 Only its newly returned one-use continuation can accept the original queued build;
@@ -737,8 +737,9 @@ validation reproduces the entire original no-effects preparation in the actual
 root transaction, against the captured host profile and current resource policy.
 Stored read/decide and finite permission facts also require explicit opt-in.
 The existing popup/chat renders this exact projection and original decisions.
-Generic authors/step preparation deny build requests. Public original build
-dispatch, status/Cancel and installed-host qualification remain pending.
+Generic authors/step preparation deny selected builds. Public build/status
+use the separately wired original owner below; explicit public Cancel and
+installed-host qualification remain pending.
 
 Actual private build dispatch selects the original saved approval instead of
 accepting caller-declared build contents. Current actor/client/host/workspace,
@@ -754,3 +755,7 @@ storage shutdown. A separate explicit metadata wrapper lets original sibling
 steps run in a build-bearing plan, while selected builds remain unavailable to
 generic authors. Public Root/transport publication and installed hosts are not
 qualified by this private component.
+
+## Public original build integration
+
+Both trusted Roots now connect exact prepared build proposals, existing approval surfaces and original Guided execution through `composeHeadlessSystemBuildSteps`. The separate build configuration captures the app-selected full profile and definition placement; the actual execution ports must match the approved profile digest. Existing scoped records, owned prior-step receipts, execution fences and queued business rows remain authoritative. The public result names the exact original build, saved System and revision, and existing lifecycle reads report actual outcome. Final publication rechecks original accepted proof and current policy in the real owned/stable-read boundary. Original headed composition remains unchanged. Original accepted backend jobs survive caller withdrawal and drain before storage closure. Explicit public Cancel and installed-host journeys remain pending; this feature does not qualify the parent roadmap.

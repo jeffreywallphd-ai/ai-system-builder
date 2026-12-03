@@ -449,3 +449,7 @@ other original steps in a mixed plan; its private admission marker is unavailabl
 to older wrappers or wire inputs. It still refuses to dispatch a selected build.
 Original predecessor proof is shared across all existing families, adding only
 accepted original build receipts. Generic/default execution stays unchanged.
+
+## Read-only build publication proof
+
+The original build-step owner can inspect accepted causal history in the caller's actual owning/stable-read transaction. It reselects the exact stored approval and original prior receipts, rechecks current full policy and expiry, and compares the accepted original build ID. This path writes no execution fence, recompiles no historical source and grants no continuation. The Root response bridge uses it before exposing a build reference.

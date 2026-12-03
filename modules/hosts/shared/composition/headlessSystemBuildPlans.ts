@@ -1,4 +1,4 @@
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import type {SystemBuildReviewOptions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import type {HeadlessOperationScope} from "../../../application/ports/system-builder";
@@ -20,6 +20,24 @@ export interface OwnedHeadlessSystemBuildPlans {
 }
 export type HeadlessSystemBuildPlanPolicy = (owner: StructuredDocumentStore, request: HeadlessSystemBuildPlanRequest,
   scope: HeadlessOperationScope) => Promise<boolean>;
+
+export interface HeadlessSystemBuildConfigurationOptions {
+  readonly allowSystemBuilds?: boolean;
+  readonly systemBuildProfile?: GuidedSystemBuildProfile;
+  readonly systemBuildDefinitionScope?: "organization" | "platform";
+}
+/** Only the trusted app's own explicit values activate build support. */
+export function captureHeadlessSystemBuildConfiguration(options: unknown) {
+  try {
+    if (!options || typeof options !== "object" || types.isProxy(options)) return;
+    const own = (key: string) => {const d = Object.getOwnPropertyDescriptor(options, key); return d && "value" in d ? d.value : undefined;};
+    if (own("allowSystemBuilds") !== true) return;
+    const definitionScope: unknown = own("systemBuildDefinitionScope");
+    if (definitionScope !== "organization" && definitionScope !== "platform") return;
+    const profile = captureHeadlessSystemBuildProfile({profile: own("systemBuildProfile")});
+    return Object.freeze({profile, definitionScope});
+  } catch {return undefined;}
+}
 
 /** Original metadata only, through the ledger's actual root transaction owner.
  * Definition placement and full profile are trusted configuration, never a

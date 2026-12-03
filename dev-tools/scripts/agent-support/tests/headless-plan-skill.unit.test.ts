@@ -688,11 +688,29 @@ test("portable build preparation is a bounded passive selector without executabl
   const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
   for (const text of ["systems.prepare-build", "buildRequest", "baseRecordRevision", "baseRevisionId", "idempotencyKey",
     "app selects the trusted profile", "ArtifactWrite", "ModelRead", "effects: none", "approval: required",
-    "executionReadiness: not-checked", "headless.source-not-ready", "Public approved build execution and Cancel remain separate"])
+    "executionReadiness: not-checked", "headless.source-not-ready", "Public approved build execution requires the separate configured"])
     assert.ok(guide.includes(text), text);
   const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
   const tool = reference.tools.find((row: {name: string}) => row.name === "aisb_read_system"); assert.ok(tool);
   const input = tool.inputSchema.properties.buildRequest; assert.equal(input.additionalProperties, false);
   assert.deepEqual(Object.keys(input.properties).sort(), ["baseRecordRevision", "baseRevisionId", "idempotencyKey", "systemId"]);
   assert.equal(reference.tools.length, 47); assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
+});
+
+test("portable original build steps retain exact approvals and report accepted custody separately from success", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
+  for (const text of ["aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step", "systems.request-build",
+    "The model cannot approve", "each change", "original receipts", "accepted queue custody", "not successful compilation",
+    "buildId", "revisionId", "Current role/consent", "Public Cancel remains pending", "grants no test, release, publish, deploy"])
+    assert.ok(guide.includes(text), text);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  for (const name of ["aisb_preview_build_plan", "aisb_request_build_plan_approval"]) {
+    const tool = reference.tools.find((row: {name: string}) => row.name === name); assert.ok(tool);
+    const step = tool.inputSchema.properties.steps.items.oneOf.find((row: {properties: {operation: {const: string}}}) => row.properties.operation.const === "systems.request-build");
+    assert.ok(step); assert.equal(step.additionalProperties, false); assert.equal(step.properties.profile.additionalProperties, false);
+    assert.equal(step.properties.resources.maxItems, 64); assert.equal(step.properties.requiredScopes.minItems, 5); assert.equal(step.properties.requiredScopes.maxItems, 6);
+    for (const key of ["profileDigest", "preparationDigest", "baseRecordRevision", "baseRevisionId", "idempotencyKey"]) assert.ok(step.required.includes(key));
+  }
+  for (const name of ["aisb_preview_edits", "aisb_apply_edits"])
+    assert.equal(JSON.stringify(reference.tools.find((row: {name: string}) => row.name === name)?.inputSchema).includes("systems.request-build"), false);
 });

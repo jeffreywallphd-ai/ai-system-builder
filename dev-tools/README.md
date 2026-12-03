@@ -2802,3 +2802,7 @@ the previously recorded type debt; only that file is excluded from strict
 argv, never from executed unit coverage. Public host/transport/installed-host
 and full-software qualification remain separate. No actual models or accuracy
 checks run in this feature cohort.
+
+## Public approved build feature checks
+
+The `headless-public-approved-build-*` cohorts cover closed build result contracts, actual original Desktop/Managed approval and Form build journeys, original design compatibility, authenticated HTTP and official SDK loopback/TLS, strict source/MCP types and affected app builds. Retain exact guarded Source scope, all required regular support and generic fallback for broader or unknown changes. Controlled fixtures are not installed hosts, public Cancel, Task8 or parent qualification. Do not run whole-software or accuracy suites for this feature slice.

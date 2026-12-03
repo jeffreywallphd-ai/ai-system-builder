@@ -380,3 +380,7 @@ digests, resource references, required scopes and counts remain in the approved
 input. Older previews retain their versions and projections. Popup and Managed
 view codecs reconstruct the same closed build projection. Decoding creates no
 approval, execution owner or permission grant.
+
+## Approved System build results
+
+`readHeadlessPlanStepResult` admits `systems.request-build` only with separate build support. A started/replayed result contains exact workspace, saved System/revision and original build IDs, plus the original plan fingerprint, decision revision, step and expiry. It reports queue acceptance, not successful compilation, publication or runtime readiness. Reject unknown fields, paths, credentials, changed correlation and incomplete references. Read actual status through the existing lifecycle selector.

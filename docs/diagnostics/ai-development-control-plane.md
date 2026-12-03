@@ -4943,3 +4943,7 @@ missing/nonregular support and explicit generic requests preserve fallback;
 colocated older cohorts cannot remove already selected new feature programs.
 These receipts grant no public dispatch, stable response publication, installed
 host, Task8 or parent completion. Model accuracy is not rerun.
+
+## Public approved build evidence limits
+
+The focused public approved-build cohorts require actual original approval-to-queue-to-artifact/status and current reply publication evidence, plus denial/replay/sibling/shutdown regressions. Narrow controller routing uses exact reversible Source guards and every required regular support file; broader edits or missing/unsupported support retain generic coverage. Keep earlier failed evidence and the separate private receipts. Public Cancel, installed-host journeys and parent qualification remain pending. No model accuracy, training, download or whole-software command belongs to this feature slice.

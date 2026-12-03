@@ -126,7 +126,7 @@
   Compose handoff, duplication, recoverable archive, and restore while retaining
   immutable history; Compose refreshes its active-only picker after changes.
 - Compose shows edit-existing, create-new, and create-from-template forms without eager system or layout loads. Edit stages then loads; new uses Minimal; both creation flows require names. Loaded actions share a toolbar below the forms, and the catalog is requested only for an edit, creation, or Manage handoff.
-- Separate `system-build` seams own attempts and releases. Guided preparation
+- Separate `system-build` seams own attempts and releases. Explicit public Headless builds reuse original scoped approvals/Guided execution, return only original references/status and drain accepted jobs; public Cancel and installed-host qualification remain pending. Guided preparation
   re-reads, validates, and resolves every implementation against the build's
   host-owned target; renderers cannot choose technical policy. Foundation 3.0 has
   exact trusted implementations/resources while immutable 1.0/2.0 remain. Publish

@@ -13,6 +13,9 @@ import {isHeadlessContextQuestion} from "./headless-context-query-preview";
 import {readHeadlessSavedModelReference, type HeadlessSavedModelReference} from "./headless-model-download-plan";
 import {readHeadlessSavedTrainingModelReference, type HeadlessSavedTrainingModelReference} from "./headless-model-training-plan";
 import {readHeadlessSavedAssetPlanReference, type HeadlessSavedAssetPlanReference} from "./headless-asset-plan-change";
+import {normalizeSystemBuildId, type SystemBuildId} from "../system-build";
+import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId, type SystemBuilderSystemId, type SystemBuilderRevisionId} from "../system-builder";
+import {readHeadlessSystemLifecycleIdentity} from "./headless-system-lifecycle-inputs";
 
 export const HEADLESS_PLAN_STEP_PATH = "/aisb-headless/v1/plan-step";
 export const MANAGED_HEADLESS_PLAN_STEP_PATH = "/api/headless/agent/plan-step";
@@ -59,9 +62,12 @@ type SavedAssetPlanEffect = {readonly kind: "committed" | "replayed"; readonly o
   readonly reference: HeadlessSavedAssetPlanReference};
 type SavedAssetDraftEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.change-draft"; readonly reference: HeadlessSavedAssetDraftReference};
 type AssetDraftTransitionEffect = {readonly kind: "committed" | "replayed"; readonly operation: "assets.transition-draft"; readonly reference: HeadlessAssetDraftTransitionReference};
+export type HeadlessStartedSystemBuildEffect = {readonly kind: "started" | "replayed"; readonly operation: "systems.request-build";
+  readonly reference: {readonly workspaceId: WorkspaceId; readonly systemId: SystemBuilderSystemId;
+    readonly revisionId: SystemBuilderRevisionId; readonly buildId: SystemBuildId}};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -97,7 +103,7 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
     const raw = readStrictPassiveRecord(copyBoundedPassiveData(value), ["ok", "code", "value"]);
     if (raw.ok === false && !("value" in raw)) {
       if (raw.code === "headless.not-started" && Object.keys(raw).length === 2 &&
-          (options?.allowContextPackGeneration === true || options?.allowContextRagGeneration === true || options?.allowContextQuery === true || options?.allowModelDownload === true || options?.allowModelTraining === true))
+          (options?.allowContextPackGeneration === true || options?.allowContextRagGeneration === true || options?.allowContextQuery === true || options?.allowModelDownload === true || options?.allowModelTraining === true || options?.allowSystemBuilds === true))
         return {ok: false, code: "headless.not-started"};
       const fault = readHeadlessAuthoringWireResult({ ok: false, code: raw.code });
       return fault.ok ? unavailable : fault;
@@ -110,6 +116,18 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
         !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if (operation === "systems.request-build") {
+        if (options?.allowSystemBuilds !== true || (kind !== "started" && kind !== "replayed")) return unavailable;
+        const data = readStrictPassiveRecord(reference, ["workspaceId", "systemId", "revisionId", "buildId"]);
+        if (Object.keys(data).length !== 4 || data.workspaceId !== exact.workspaceId) return unavailable;
+        const systemId = readHeadlessSystemLifecycleIdentity(data.systemId), revisionId = readHeadlessSystemLifecycleIdentity(data.revisionId),
+          buildId = readHeadlessSystemLifecycleIdentity(data.buildId);
+        if (normalizeSystemBuilderSystemId(systemId) !== systemId || normalizeSystemBuilderRevisionId(revisionId) !== revisionId ||
+            normalizeSystemBuildId(buildId) !== buildId) return unavailable;
+        return {ok: true, value: {kind, operation, fingerprint, step, approvalRevision, expiresAt,
+          reference: {workspaceId: exact.workspaceId, systemId: normalizeSystemBuilderSystemId(systemId),
+            revisionId: normalizeSystemBuilderRevisionId(revisionId), buildId: normalizeSystemBuildId(buildId)}}};
+      }
       if (operation === "assets.transition-draft") {
         if (options?.allowAssetDraftTransitions !== true || (kind !== "committed" && kind !== "replayed")) return unavailable;
         const saved = readHeadlessAssetDraftTransitionReference(reference);

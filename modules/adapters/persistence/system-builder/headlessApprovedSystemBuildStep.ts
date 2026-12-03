@@ -70,6 +70,19 @@ export function createStructuredApprovedSystemBuildStep(options: {
     return selected?.kind === "build" && isDeepStrictEqual(selected.effect, effect) && life.current() ? selected : undefined;
   }
   return Object.freeze({
+    /** Read-only publication proof in the caller's actual original owned/stable
+     * transaction. No fence write, source recompilation or retry authority. */
+    async readAccepted(owner: StructuredDocumentStore, raw: unknown, buildId: string, isCurrent: () => boolean) {
+      const life = lifetime(isCurrent);
+      try {
+        const query = captureStructuredHeadlessSystemBuildStepQuery(raw), selected = await select(owner, query, life);
+        if (selected?.kind !== "build" || typeof buildId !== "string" || !buildId || !life.current()) return;
+        const state = await inspectStructuredHeadlessSystemBuildAttempt(selected.partition, selected.effect);
+        if (state.kind !== "accepted" || state.buildId !== buildId || !life.current() ||
+            await authorize(owner, selected.effect.target, selected.effect.request) !== true || !life.current()) return;
+        const result = {effect: selected.effect, expiresAt: selected.expiresAt}; freeze(result); return result;
+      } catch {return undefined;}
+    },
     async read(raw: unknown, isCurrent: () => boolean) {
       const life = lifetime(isCurrent);
       try {

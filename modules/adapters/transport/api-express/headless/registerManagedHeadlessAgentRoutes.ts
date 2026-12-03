@@ -149,6 +149,7 @@ export type ManagedAgentRouteHandlers<Agent> = {
     readonly allowAssetDraftChanges?: boolean;
     readonly allowAssetDraftTransitions?: boolean;
     readonly allowSystemDesignChanges?: boolean;
+    readonly allowSystemBuilds?: boolean;
   readonly allowModelTraining?: boolean;
   readonly allowModelTrainingSave?: boolean;
   readonly trainingTaskControl?: (input: HeadlessTrainingCancellationRequest, agent: Agent,
@@ -286,7 +287,7 @@ async function respond<Agent>(
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true,
+          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
     if (!handlers.planReview) return failure(response, 404, "headless.unavailable");
@@ -337,7 +338,7 @@ async function respond<Agent>(
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true,
+          allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
     const sent = await outcome.publishIfCurrent?.(() => {
