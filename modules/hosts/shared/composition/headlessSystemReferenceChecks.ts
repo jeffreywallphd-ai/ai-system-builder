@@ -145,7 +145,7 @@ export function composeHeadlessSystemReferenceChecks(options: {readonly limits: 
         return !result.ok && result.error.code === "system-data.forbidden";
       });
       await check("unknown-field-denial", async () => {
-        let extra = "referenceUnexpected"; while (Object.hasOwn(values, extra)) extra += "X";
+        let extra = "referenceUnexpected"; while (Object.prototype.hasOwnProperty.call(values, extra)) extra += "X";
         const result = await runtime.create({...context, recordId: "invalid-extra", values: {...values, [extra]: "test"}});
         return !result.ok && result.error.code === "system-data.field-unknown";
       });
@@ -165,13 +165,13 @@ export function composeHeadlessSystemReferenceChecks(options: {readonly limits: 
         const fields = definition.descriptor.fields.filter(field => field.protected), role = definition.rolesByAction.read.find(value => !definition.unmaskRoles.includes(value));
         if (!fields.length || !role) return;
         const result = await runtime.read({...context, recordId, principal: {...principal, roles: [role]}});
-        return result.ok && fields.every(field => !Object.hasOwn(result.value.values, field.name));
+        return result.ok && fields.every(field => !Object.prototype.hasOwnProperty.call(result.value.values, field.name));
       });
       await check("audit-evidence", async () => {
         const audit = await runtime.listAudit({...context, limit: 100});
         return audit.ok && audit.value.some(item => item.outcome === "allowed") && audit.value.some(item => item.outcome === "denied") &&
           audit.value.some(item => item.outcome === "validation-failed") && audit.value.some(item => item.outcome === "conflict") &&
-          audit.value.every(item => !Object.hasOwn(item, "values"));
+          audit.value.every(item => !Object.prototype.hasOwnProperty.call(item, "values"));
       });
       status = cases.some(item => item.outcome === "failed") || allocation.state().limitDenials ? "failed" : "completed";
     } catch {status = current() ? allocation ? "failed" : "unavailable" : "cancelled";}

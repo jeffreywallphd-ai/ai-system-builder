@@ -2845,3 +2845,10 @@ fallback for broader or unsupported edits. These fixtures qualify data shapes
 and honest evidence rules; they grant no original approval, task ownership,
 public dispatch, physical artifact verification or installed-host pass. No model,
 provider, native or whole-software program is selected for this protocol slice.
+
+`headless-system-test-plans-*` runs original approval/ledger codecs, actual saved
+build metadata and ownership/failure-path fixtures, plus strict affected/consumer
+types. The complete known Source/controller scope and reversible guards retain
+focused coverage; missing/nonregular support, broader edits or explicit generic
+requests keep conservative fallback. This private approval slice enables no app
+execution and runs no model, provider, native or whole-software program.

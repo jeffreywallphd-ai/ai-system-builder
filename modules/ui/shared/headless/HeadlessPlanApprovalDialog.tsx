@@ -209,9 +209,10 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const assetDraftChanges = view.preview.steps.some(step => step.operation === "assets.change-draft");
   const systemDesignChanges = view.preview.steps.some(step => step.operation === "systems.apply-edits");
   const systemBuilds = view.preview.steps.some(step => step.operation === "systems.request-build");
+  const systemTests = view.preview.steps.some(step => step.operation === "systems.test-build");
   const systemModelRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("model:read"));
   const systemArtifactRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("artifact:read"));
-  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || systemBuilds;
+  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || systemBuilds || systemTests;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
     : { kind: "approve", mode, step: state.approvedSteps + 1 } as const;
   return <>
@@ -223,6 +224,11 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
         <li>Check the saved source and your permissions again before starting. Repeating an accepted request returns its existing build.</li>
         <li>Read selected Model records only when listed for these build steps. No model is downloaded, trained or run by these build steps.</li>
         <li>These build steps do not save design changes, run the built system, publish a release or control a window. Other listed steps have their own permissions.</li>
+      </> : null}
+      {systemTests ? <>
+        <li>For these test steps: Read the listed saved build, asset definitions and build files. Run the fixed reference-data checks with temporary test records, then save a bounded test report.</li>
+        <li>These test steps make no model calls or outside service calls. They do not run custom code, change saved business records, publish a release or control a window. Other listed steps keep their own permissions.</li>
+        <li>Check the exact saved source and your permissions again before these test steps start. Approval does not mean these test steps can run or that the system passed.</li>
       </> : null}
       {systemDesignChanges ? <>
         <li>Read the selected saved system and asset definitions. Save only the exact design changes listed below.</li>
@@ -436,6 +442,18 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
             {" "}Overlap: {step.input.settings.overlapCharacters} characters. Maximum chunks: {step.input.settings.maximumChunks}.</div>
           <div>{step.operation === "context.generate-rag" ? "Use local embeddings." : "No summarization or model calls."}
             {" "}Result review and a separate save request are required.</div>
+        </> : step.operation === "systems.test-build" ? <>
+          <strong>Test saved build</strong>
+          <div>Saved system: {step.input.systemId}. Saved revision: {step.input.revisionId}. Build: {step.input.buildId}.</div>
+          <div>Data type: {step.input.entityType}. Fixed profile: {step.input.profileId}.</div>
+          <div>{step.profile.cases.length} fixed reference-data checks. At most {step.profile.limits.maxRecords} temporary records and {step.profile.limits.maxAuditEntries} audit entries.</div>
+          <div>Test data limit: {step.profile.limits.maxStoredBytes / (1024 * 1024)} MiB of stored JSON. This does not reserve process memory.</div>
+          <div>Case runtime limit: {step.profile.limits.maxDurationMs / 1000} seconds. Report limit: {step.profile.limits.maxReportBytes / 1024} KiB.</div>
+          <details><summary>Exact saved build and permissions</summary>
+            <div>Lock digest: <code>{step.input.lockDigest}</code>. Manifest digest: <code>{step.input.manifestDigest}</code>.</div>
+            <div>Required permissions: {step.requiredScopes.join(", ")}.</div>
+          </details>
+          <div>Readiness has not been checked. These checks cover reference-data behavior only, not every feature in the built system.</div>
         </> : step.operation === "systems.request-build" ? <>
           <strong>Build saved system</strong>
           <div>Saved system: {step.input.systemId}. Saved revision: {step.input.baseRevisionId}. Record version: {step.input.baseRecordRevision}.</div>

@@ -4991,3 +4991,15 @@ broader edits and explicit generic requests retain generic coverage. Codec
 acceptance is not approval, artifact verification, execution or task/parent closure.
 Original public ownership/control/evidence wiring, installed hosts and final
 qualification remain pending. No accuracy or full-software suite belongs here.
+
+## Original System-test approval evidence limits
+
+Use `headless-system-test-plans-*` for the separately opted-in original ledger,
+exact saved-build metadata validator and popup/chat/Managed projection codecs.
+The focused tests use actual original builds and Core/SQLite transactions with
+controlled current-policy callbacks; they preserve original legacy/build approvals
+and disabled generic execution. Strict affected/consumer types and closed
+controller routing retain broader/explicit-generic fallback. Metadata approval is
+not physical test execution, actual app policy, PostgreSQL, installed-host, saved
+evidence or task/parent closure. Keep those later checks pending. No model
+accuracy, download, provider, native or full-software suite belongs to this slice.

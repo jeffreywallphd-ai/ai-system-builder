@@ -399,3 +399,12 @@ approval, execution owner or permission grant.
 ## Accepted build control
 
 `headless-system-build-control` defines the closed `systems.cancel-build` target and correlated acknowledgement. The original host/client/workspace/plan revision/step and accepted build ID are required. Terminal `succeeded`/`failed` reports are not cancellation. A `cancelled` record acknowledgement does not prove worker shutdown or artifact cleanup. Portable parsers reject accessors/unknown fields; Node ingress rejects Proxies before portable reflection.
+
+## Fixed-profile System-test approval
+
+Preview v21 adds `systems.test-build` behind separate, default-off
+`allowSystemTests`. It binds an existing immutable build, workspace/System/revision,
+lock/manifest digests, entity and fixed profile. Popup, chat-wire and Managed-view
+codecs reconstruct the same limits and scopes and reject altered effects. Earlier
+previews stay unchanged. Parsing and approval never create a test task or prove
+execution readiness.

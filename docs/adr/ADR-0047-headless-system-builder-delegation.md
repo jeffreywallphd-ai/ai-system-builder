@@ -2006,3 +2006,14 @@ publication separate. No new Root/tool operation is enabled by exporting codecs.
 ## Explicit control after original acceptance
 
 Extend the existing original plan-step broker with `systems.cancel-build`, using the already accepted exact original attempt. This follows original Model cancellation ownership: current trusted client/actor/organization/workspace/host and business scopes remain mandatory, independently of renewed approval. The historical build reader is data only and cannot replace `readStructuredApprovedPlan`, fence execution or adopt an unknown issued attempt. Reuse the original Cancel use case/repository/CAS and original owned/stable publication; no alternate builder, storage boundary, new endpoint/tool, provider or execution permission is introduced. The existing MCP run-step schema adds optional `cancelBuildId` and truthfully marks cancellation as potentially destructive. Original background custody and immutable artifact semantics remain authoritative; installed-host and final qualification are separate.
+
+## Fixed-profile System-test approvals
+
+Extend the existing ledger with a separate default-off test capability, original
+encoded proposal representation and preview v21. A captured metadata validator
+runs in the actual owning transaction under current original scopes. It binds an
+existing successful immutable build and fixed profile without allocating tests,
+reading artifact bytes or establishing execution readiness. Reuse both original
+approval modes and channels; old public permission/step owners refuse the new
+request. Later task/runtime/evidence ownership is separately qualified. This adds
+no storage boundary, provider, executable facet or new permission grant.

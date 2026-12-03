@@ -5927,3 +5927,19 @@ Preserve observed case facts after later evidence failure without promoting task
 success: a failed task may retain a completed report only with an explicit closed
 diagnostic. Timeout may retain a cancelled partial report under a failed task
 with a deadline diagnostic. Neither creates a user cancellation request or a pass.
+
+## Original System-test approval ledger
+
+Threats include a build approval being reused as test permission, foreign or stale
+build/manifest substitution, altered popup limits, active inputs, lost policy or
+transaction custody, and a stored private test entering an older public owner.
+Use separate default-off new/stored gates, captured callbacks, passive detached
+inputs, exact source digests, the actual original transaction and current required
+scopes before/after metadata reads. Preserve original encoded JSON identity,
+decision revisions, expiry and fence checks. Fixed preview v21 effects/limits
+are reconstructed by original popup/chat/Managed codecs. Existing app owners
+and generic receipt fallbacks deny tests. Focused Core/SQLite fixtures build real
+original Systems, then prove ledger behavior under controlled policy callbacks;
+no installed-host, physical test execution, full business-policy, PostgreSQL or
+parent qualification is claimed. Later execution must independently verify all
+source bytes, implementation trust, current authority, task custody and cleanup.

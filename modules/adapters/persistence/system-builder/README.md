@@ -457,3 +457,14 @@ The original build-step owner can inspect accepted causal history in the caller'
 ## Original accepted build cancellation
 
 `readStructuredRecordedSystemBuild` returns only exact historical build input, without approval or execution authority. `headlessOwnedSystemBuildCancellation` proves original accepted attempt/index/business lineage and current policy in the actual owning transaction, then calls the original `CancelSystemBuildUseCase`. Original revoked/expired approval cannot dispatch but does not prevent control of an already accepted owned build. Unknown issues cannot be adopted. Lost current policy after a write throws for rollback. Repeated Cancel and already terminal reports are read-only. Publication rechecks the same lineage and terminal value without repeating the mutation.
+
+## Private System-test approval metadata
+
+The original plan-review ledger has separate default-off System-test new/stored
+options. New proposals require the captured validator in the actual owning
+transaction. Stored proposals use the existing encoded representation to retain
+exact JSON identity across Core/SQLite/JSONB; no second approval ledger is added.
+Whole-plan/each-change and popup/chat decisions retain original fences and expiry.
+Existing public permission owners and generic step authors refuse these requests.
+The validator checks metadata only; later execution must recheck source, policy,
+implementation and artifact bytes. Approval cannot create a task or runtime.

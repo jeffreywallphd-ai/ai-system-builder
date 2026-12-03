@@ -204,3 +204,12 @@ correlation, then run only the fixed data cases. Recheck the build before the
 safe result. Native byte slots avoid accessors; shared mutable buffers refuse.
 Finite failure stages contain no private payloads or exception text. This enables
 no public approval, task, tool, provider, model or executable-facet execution.
+
+`headlessSystemTestPlans` checks original successful saved-build metadata inside
+the review ledger's actual platform transaction, through a captured current policy
+and original organization partition. Compare exact workspace/System/revision,
+build/lock/manifest digests and the fixed test profile; bound the manifest descriptor
+and refuse Model/conversation bindings. Recheck policy after reading. This reads no
+artifact bytes, initializes no feature and creates no task/allocation. Original
+public compositions remain unconfigured. Tests use original builds/stores and
+controlled policy callbacks; they do not qualify installed hosts or test execution.

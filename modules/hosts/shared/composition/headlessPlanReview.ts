@@ -347,6 +347,8 @@ export async function validateHeadlessPlanSavedSources(
       if (eligible !== true) return eligible;
       continue;
     }
+    // No public test execution owner is installed in this composition.
+    if (operation === "systems.test-build") return false;
     if (operation === "systems.create") continue;
     const record = await systems.readRecord(workspaceId, input.systemId);
     if (!isCurrent()) return false;

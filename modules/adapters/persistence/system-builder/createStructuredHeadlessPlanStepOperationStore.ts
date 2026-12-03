@@ -292,6 +292,8 @@ async function prepareStoredPlanStep(
     // This generic author owns no build dispatcher. An approved build intent
     // cannot be reinterpreted as a System save, clone or Model operation.
     const originalRequests: readonly HeadlessBuildPlanRequest[] = approved.requests;
+    // Test metadata is not an installed execution capability in these authors.
+    if (originalRequests.some(candidate => candidate.operation === "systems.test-build")) return;
     if (!allowBuildPlanSteps && originalRequests.some(candidate => candidate.operation === "systems.request-build")) return;
     let request = originalRequests[step - 1];
     if (request?.operation === "systems.request-build") return;
@@ -1180,6 +1182,7 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
               ? (await inspectStructuredContextPlanTask(partition, contextTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
             : previous.operation === "context.save-result"
               ? await readCommittedStructuredContextResult(partition, contextResultRootDirectory!, contextResultEffect(target, previous, index + 1, approvalRevision))
+          : previous.operation === "systems.test-build" ? false
           : await hasStructuredHeadlessOperationReceipt(partition, target.scope, previous.operation,
           stepKey(target, previous, index + 1), sum(serializeHeadlessMutationInput(previous)));
       if (!received) return false;

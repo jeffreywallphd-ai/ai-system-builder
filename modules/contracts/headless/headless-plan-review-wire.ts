@@ -69,7 +69,7 @@ export function readHeadlessPlanReviewAgentRequest(value: unknown, expectedHost:
         allowModelTraining: options?.allowModelTraining === true, allowModelTrainingSave: options?.allowModelTrainingSave === true,
         allowAssetPlanChanges: options?.allowAssetPlanChanges === true, allowAssetDraftChanges: options?.allowAssetDraftChanges === true, allowAssetDraftTransitions: options?.allowAssetDraftTransitions === true,
         allowSystemDesignChanges: options?.allowSystemDesignChanges === true,
-        allowSystemBuilds: options?.allowSystemBuilds === true });
+        allowSystemBuilds: options?.allowSystemBuilds === true, allowSystemTests: options?.allowSystemTests === true });
     return proposal.ok ? { ok: true, request: { operation, target, proposal } } : invalid;
   } catch { return invalid; }
 }

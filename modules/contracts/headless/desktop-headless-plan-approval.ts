@@ -11,6 +11,7 @@ import {HEADLESS_CONTEXT_QUERY_MAX_CHARACTERS} from "./headless-context-query-pr
 import {CONTEXT_GENERATION_LIMITS} from "../context-management";
 import {HEADLESS_DATASET_MAX_SOURCE_BYTES, HEADLESS_DATASET_MAX_TOTAL_BYTES, HEADLESS_DATASET_MAX_ROWS_PER_SOURCE} from "./headless-dataset-preparation";
 import {HEADLESS_CONTEXT_MAX_SOURCE_BYTES, HEADLESS_CONTEXT_MAX_SOURCES} from "./headless-context-preview";
+import {HEADLESS_SYSTEM_TEST_PROFILE} from "./headless-system-test";
 
 export const DESKTOP_HEADLESS_PLAN_APPROVAL_CHANNELS = Object.freeze({
   list: "desktop.headless.plan-approvals.list",
@@ -107,6 +108,14 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.test-build") {
+        const test = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "profile", "executionReadiness"]);
+        const input = readStrictPassiveRecord(test.input, ["idempotencyKey", "systemId", "revisionId", "buildId", "lockDigest", "manifestDigest", "entityType", "profileId"]);
+        if (test.effect !== "bounded-system-test" || test.externalProviderCalls !== 0 || test.modelCalls !== 0 || test.executionReadiness !== "not-checked" ||
+            JSON.stringify(test.requiredScopes) !== JSON.stringify(HEADLESS_SYSTEM_TEST_PROFILE.requiredScopes) ||
+            JSON.stringify(test.profile) !== JSON.stringify(HEADLESS_SYSTEM_TEST_PROFILE)) throw new Error("Invalid System test approval.");
+        return {operation: test.operation, ...input};
+      }
       if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.request-build") {
         const build = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "executionReadiness"]);
         const input = readStrictPassiveRecord(build.input, ["idempotencyKey", "systemId", "baseRecordRevision", "baseRevisionId",

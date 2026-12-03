@@ -7,6 +7,15 @@ the same existing controls and original view/selection/revision identity. Openin
 a request does not approve it. Per-change and whole-plan decisions preserve their
 existing permission and cancellation behavior.
 
+Fixed-profile System-test previews show the exact saved build/revision, lock and
+manifest digests, test type, permissions, JSON quotas and report/case limits.
+Explain the reference-data-only scope and unchecked readiness. Stored JSON limits
+do not reserve process memory. Both surfaces retain original whole-plan/per-change
+decision identity; opening a preview grants no execution authority. App Root test
+execution remains disabled until its separate owner is qualified.
+In mixed plans, test-only permissions apply to those test steps. Original Save,
+Model and Context steps retain their own listed permissions and limits.
+
 Training previews list all requested settings. Resource-bearing version 15 plans
 also show exact RAM, model-copy, result, free-disk reserve and time limits. Explain
 that ceilings do not reserve RAM at startup. To change them, the user opens

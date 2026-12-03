@@ -326,3 +326,17 @@ Case facts remain separate from task success: if saving evidence fails, retain
 the completed case report under a failed task with its closed diagnostic. A
 cooperative timeout can retain a cancelled partial report under a failed task
 with a deadline diagnostic; do not fabricate a user cancellation request.
+
+## Exact System-test plan approval
+
+The original headless plan ledger supports fixed-profile `systems.test-build`
+metadata behind separate default-off new/stored gates and preview v21. Validate
+the original successful immutable build, workspace/System/revision and lock/manifest
+digests inside the actual owning transaction with current original business scopes
+before and after the read. A renamed System does not change its old immutable
+build; retain existing mutable-revision conflict checks for other operations.
+Approval-view codecs preserve the fixed quotas, zero model/provider calls and
+`executionReadiness: not-checked`. Use original encoded JSON identity and decision
+fences, never a shadow ledger. Current app Roots stay disabled. Execution still
+requires separate original task ownership, verified bytes/implementations, bounded
+checks, progress/Cancel, saved evidence and stable publication.
