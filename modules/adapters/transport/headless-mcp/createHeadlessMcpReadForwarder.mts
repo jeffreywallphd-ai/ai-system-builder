@@ -1,4 +1,4 @@
-import type {HeadlessSystemBuildCancellationRequest, HeadlessSystemBuildCancellationResult} from "../../../contracts/headless/index.js";
+import type {HeadlessSystemTestTaskRequest, HeadlessSystemTestCancellationRequest, HeadlessSystemTestTaskResult, HeadlessSystemBuildCancellationRequest, HeadlessSystemBuildCancellationResult} from "../../../contracts/headless/index.js";
 import type {HeadlessTrainingCancellationRequest, HeadlessTrainingCancellationResult} from "../../../contracts/headless/index.js";
 import { Agent, request } from "node:https";
 import {createHash, randomUUID} from "node:crypto";
@@ -151,13 +151,13 @@ const unavailable: ReadResult = { ok: false, code: deadlineCode };
 type AuthoringRequest = HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest;
 export type HeadlessPlanReviewForwardRequest = HeadlessPlanReviewAgentRequest & { readonly version: typeof HEADLESS_CONTRACT_VERSION };
 type ForwardRequest = HeadlessReadRequest | AuthoringRequest | HeadlessApprovedTurnRequest | HeadlessWindowRequest |
-  HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest |
+  HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest | HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest |
   HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest;
 const unknownWrite: HeadlessAuthoringWireResult = { ok: false, code: "headless.operation-unconfirmed" };
 const unknownTurn = { ok: false, code: "headless.operation-unconfirmed" } as const;
 export const MANAGED_HEADLESS_READS = ["host.describe", "templates.list", "systems.read", "plan.capabilities"] as const;
 type ForwardResult = ReadResult | HeadlessAuthoringWireResult | HeadlessApprovedTurnResult | HeadlessWindowResult |
-  HeadlessModelTaskCancellationResult | HeadlessTrainingCancellationResult | HeadlessSystemBuildCancellationResult |
+  HeadlessModelTaskCancellationResult | HeadlessTrainingCancellationResult | HeadlessSystemBuildCancellationResult | HeadlessSystemTestTaskResult |
   HeadlessPlanReviewAgentResult | HeadlessPlanStepResult | HeadlessLocalFileImportResult | HeadlessProviderFileImportResult;
 
 export function createManagedHeadlessMcpReadForwarder(configuration: {
@@ -192,7 +192,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   // Each fixed POST independently prevents proxying and redirect following.
   const agent = new Agent({rejectUnauthorized: true, keepAlive: false, maxSockets: MAX_ACTIVE});
   const guard = (input: ForwardRequest) => {
-    if (input.operation === "systems.cancel-build") return enablePlanReview && input.input.workspaceId === workspaceId;
+    if (input.operation === "systems.cancel-build" || input.operation === "systems.test-task" || input.operation === "systems.cancel-test") return enablePlanReview && input.input.workspaceId === workspaceId;
     if (input.operation === "models.cancel-download" || input.operation === "models.cancel-training") return enablePlanReview && enableModelTaskControl && input.input.workspaceId === workspaceId;
     if (input.operation === "data.prepare-provider-file" || input.operation === "data.prepare-local-file")
       return enablePlanReview && input.input.workspaceId === workspaceId;
@@ -211,7 +211,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
-    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, allowSystemTests: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
     // Require the independent client capability as well as the server's current
     // actor policy. Default Managed readers keep their previous closed shape.
@@ -228,7 +228,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
     if (!result.ok) return result;
     const serialized = JSON.stringify(result);
     if (serialized.includes(credential) || serialized.toLowerCase().includes(presentationSession))
-      return input.operation === "plan.run-step" || isAuthoring(input) && input.operation !== "systems.preview-edits"
+      return input.operation === "plan.run-step" || input.operation === "systems.cancel-test" || isAuthoring(input) && input.operation !== "systems.preview-edits"
         ? unknownWrite : unavailable;
     if (input.version === headless.UI_CONTROL_VERSION) return managedWindow.readManagedWindowResult(result, input);
     if (resultHasOperation(result, "host.describe")) {
@@ -264,7 +264,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   const authorization = `Bearer ${credential}`;
   return createForwarder({address, authoringAddress, conversationAddress, presentationAddress, planReviewAddress, planStepAddress, modelTaskControlAddress,
     localFilePreviewAddress, providerFilePreviewAddress,
-    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
+    agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, allowSystemTests: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enablePresentation,
     allowApprovedSessionIds: true});
 }
@@ -292,7 +292,7 @@ function createForwarder(options: {
   allowAssetDraftChanges?: boolean;
   readonly allowAssetDraftTransitions?: boolean;
   readonly allowSystemDesignChanges?: boolean;
-    readonly allowSystemBuilds?: boolean;
+    readonly allowSystemBuilds?: boolean; readonly allowSystemTests?: boolean;
   agent: Agent | undefined; authorization: string; headers?: Readonly<Record<string, string>>;
   presentationHeaders?: Readonly<Record<string, string>>;
   enableAuthoring: boolean; enableConversation: boolean; enablePresentation: boolean;
@@ -314,6 +314,24 @@ function createForwarder(options: {
       } catch {return unavailable;}
     }
     let copiedInput = workflowRequest ?? suppliedInput;
+    if (copiedInput.operation === "systems.test-task" || copiedInput.operation === "systems.cancel-test") {
+      const reading = copiedInput.operation === "systems.test-task";
+      if (!options.planStepAddress || options.allowSystemTests !== true) return {ok: false, code: "headless.forbidden"};
+      const parsed = reading ? headless.readHeadlessSystemTestTaskRequest(copiedInput, copiedInput.input.hostIncarnationId) :
+        headless.readHeadlessSystemTestCancellationRequest(copiedInput, copiedInput.input.hostIncarnationId);
+      if (!parsed.ok) return parsed;
+      if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
+      active++;
+      try {
+        const {status, raw} = await sendRead(options.planStepAddress, agent, authorization, parsed.request, signal, headers);
+        const result = headless.readHeadlessSystemTestTaskResult(raw, parsed.request);
+        if (status === 200 && result.ok && !signal?.aborted && !JSON.stringify(result).includes(authorization.slice("Bearer ".length))) return result;
+        if (!result.ok && ((status === 400 && (result.code === "headless.invalid-request" || result.code === "headless.unsupported-operation")) ||
+            (status === 409 && result.code === "headless.host-changed") || reading && status === 403 && result.code === "headless.forbidden")) return result;
+        return reading ? unavailable : unknownWrite;
+      } catch {return reading ? unavailable : unknownWrite;}
+      finally {active--;}
+    }
     if (copiedInput.operation === "systems.cancel-build") {
       if (!options.planStepAddress || options.allowSystemBuilds !== true) return {ok: false, code: "headless.forbidden"};
       const parsed = headless.readHeadlessSystemBuildCancellationRequest(copiedInput, copiedInput.input.hostIncarnationId);
@@ -484,7 +502,7 @@ function createForwarder(options: {
             allowContextRagGeneration: options.allowContextRagGeneration === true,
             allowContextResultSave: options.allowContextResultSave === true, allowContextQuery: options.allowContextQuery === true,
             allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true, allowModelTraining: options.allowModelTraining === true, allowModelTrainingSave: options.allowModelTrainingSave === true,
-            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true, allowAssetDraftTransitions: options.allowAssetDraftTransitions === true, allowSystemDesignChanges: options.allowSystemDesignChanges === true, allowSystemBuilds: options.allowSystemBuilds === true });
+            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true, allowAssetDraftTransitions: options.allowAssetDraftTransitions === true, allowSystemDesignChanges: options.allowSystemDesignChanges === true, allowSystemBuilds: options.allowSystemBuilds === true, allowSystemTests: options.allowSystemTests === true });
         if (status === 200 && result.ok)
           return result.value.expiresAt > Date.now() ? result : unknownWrite;
         if (status === 503 && !result.ok && result.code === "headless.not-started") return result;
@@ -520,6 +538,7 @@ function createForwarder(options: {
           input.proposal.requests.some(step => step.operation === "context.save-result"))
         return {ok: false, code: "headless.forbidden"};
       if (input.operation === "plan.submit" && input.proposal.requests.some(step =>
+          step.operation === "systems.test-build" && options.allowSystemTests !== true ||
           step.operation === "systems.request-build" && options.allowSystemBuilds !== true ||
           step.operation === "systems.apply-edits" && options.allowSystemDesignChanges !== true ||
           step.operation === "assets.transition-draft" && options.allowAssetDraftTransitions !== true ||

@@ -4012,6 +4012,61 @@
                   "properties": {
                     "operation": {
                       "type": "string",
+                      "const": "systems.test-build"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "systemId": {
+                      "type": "string"
+                    },
+                    "revisionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "buildId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "lockDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "manifestDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "pattern": "^[A-Za-z][A-Za-z0-9._:-]{0,79}$"
+                    },
+                    "profileId": {
+                      "type": "string",
+                      "const": "trusted-reference-data-v1"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "systemId",
+                    "revisionId",
+                    "buildId",
+                    "lockDigest",
+                    "manifestDigest",
+                    "entityType",
+                    "profileId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
                       "const": "systems.request-build"
                     },
                     "systemId": {
@@ -8920,6 +8975,53 @@
               "idempotencyKey"
             ],
             "additionalProperties": false
+          },
+          "systemTest": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "task"
+                  },
+                  "taskId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "taskId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "plan-step"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "step": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  }
+                },
+                "required": [
+                  "kind",
+                  "fingerprint",
+                  "step"
+                ],
+                "additionalProperties": false
+              }
+            ]
           }
         },
         "required": [
@@ -9150,6 +9252,61 @@
             "type": "array",
             "items": {
               "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "systems.test-build"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "systemId": {
+                      "type": "string"
+                    },
+                    "revisionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "buildId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "lockDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "manifestDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "pattern": "^[A-Za-z][A-Za-z0-9._:-]{0,79}$"
+                    },
+                    "profileId": {
+                      "type": "string",
+                      "const": "trusted-reference-data-v1"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "idempotencyKey",
+                    "systemId",
+                    "revisionId",
+                    "buildId",
+                    "lockDigest",
+                    "manifestDigest",
+                    "entityType",
+                    "profileId"
+                  ],
+                  "additionalProperties": false
+                },
                 {
                   "type": "object",
                   "properties": {
@@ -12633,6 +12790,11 @@
             "type": "string",
             "minLength": 36,
             "maxLength": 36
+          },
+          "cancelTestTaskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [

@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {normalizeSystemBuildArtifactId, normalizeSystemBuildDigest} from "../../../contracts/system-build";
 import {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";
 import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
 import {isDesktopHeadlessClientId, readHeadlessSystemLifecycleInputsRequest, readHeadlessSystemLifecycleInputs,
@@ -52,7 +53,9 @@ function array(value: unknown, maximum: number): unknown[] {
 }
 const systemKeys = ["systemId", "targetWorkspaceId", "name", "description", "status", "revision", "currentRevisionId", "composition", "sourceCompositionPlanId",
   "systemDefinitionRef", "createdAt", "updatedAt", "createdBy", "updatedBy", "archivedAt"];
-const revisionKeys = ["revisionId", "systemId", "targetWorkspaceId", "revisionNumber", "composition", "instances", "bindings", "structure", "placements", "validationIssues", "createdAt", "createdBy"];
+// Original template-created records can retain an internal description. Accept
+// that known stored field without projecting its private text to the client.
+const revisionKeys = ["revisionId", "systemId", "targetWorkspaceId", "revisionNumber", "description", "composition", "instances", "bindings", "structure", "placements", "validationIssues", "createdAt", "createdBy"];
 const buildKeys = ["buildId", "targetWorkspaceId", "systemId", "systemRevisionId", "status", "revision", "lock", "lockDigest", "outputArtifacts", "evidenceArtifacts",
   "diagnostics", "assurance", "cancellationRequested", "createdAt", "startedAt", "completedAt", "requestedBy"];
 const releaseKeys = ["releaseId", "targetWorkspaceId", "systemId", "systemRevisionId", "sourceBuildId", "lockDigest", "releaseDigest", "lock", "artifacts", "compatibility", "assurance", "approvedAt", "approvedBy", "createdAt"];
@@ -182,9 +185,22 @@ export class ReadHeadlessSystemLifecycleInputsUseCase {
         const checks = array(prepared.checks, 5).map(value => {const row = record(value, ["id", "label", "status", "message"]); return {id: row.id, status: row.status};});
         result = {...base, kind: selection.kind, ready: prepared.status === "ready", checks};
       } else if (selection.kind === "build") {
+        // Original recorded descriptor only. This discloses no artifact bytes
+        // and proves neither physical integrity nor test/runtime readiness.
+        const outputs = array(selected!.outputArtifacts, 10000).map(item => record(item, ["artifactId", "kind", "digest", "mediaType", "sizeBytes"]));
+        const manifests = outputs.filter(item => item.kind === "manifest");
+        let manifestDigest: string | undefined;
+        if (selected!.status === "succeeded" && selected!.cancellationRequested === false && selected!.lockDigest !== undefined && manifests.length === 1) {
+          const manifest = manifests[0];
+          if (typeof manifest.artifactId !== "string" || normalizeSystemBuildArtifactId(manifest.artifactId) !== manifest.artifactId ||
+              typeof manifest.digest !== "string" || normalizeSystemBuildDigest(manifest.digest) !== manifest.digest ||
+              manifest.mediaType !== "application/vnd.ai-system-builder.system-manifest+json" ||
+              !Number.isSafeInteger(manifest.sizeBytes) || (manifest.sizeBytes as number) < 1 || (manifest.sizeBytes as number) > 256 * 1024) return unavailable;
+          manifestDigest = manifest.digest;
+        }
         result = {...base, kind: selection.kind, buildId: selection.buildId, buildStatus: selected!.status, buildRevision: selected!.revision,
           assurance: selected!.assurance, cancellationRequested: selected!.cancellationRequested, ...(selected!.lockDigest === undefined ? {} : {lockDigest: selected!.lockDigest}),
-          outputCount: array(selected!.outputArtifacts, 10000).length, evidenceCount: array(selected!.evidenceArtifacts, 10000).length};
+          ...(manifestDigest === undefined ? {} : {manifestDigest}), outputCount: outputs.length, evidenceCount: array(selected!.evidenceArtifacts, 10000).length};
       } else {
         if (selected!.lock === undefined) return unavailable;
         // Reconcile the immutable release with its original recorded source build.

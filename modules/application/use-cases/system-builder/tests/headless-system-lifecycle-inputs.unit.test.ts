@@ -5,7 +5,7 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {normalizeAssetId} from "../../../../contracts/asset";
 import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId, createSystemBuilderModelBinding,
   type SystemBuilderRecord, type SystemBuilderRevision} from "../../../../contracts/system-builder";
-import {normalizeSystemBuildId, normalizeSystemReleaseId, normalizeSystemBuildDigest, type SystemBuildRecord, type SystemRelease,
+import {normalizeSystemBuildId, normalizeSystemReleaseId, normalizeSystemBuildDigest, normalizeSystemBuildArtifactId, type SystemBuildRecord, type SystemRelease,
   type SystemBuildLockManifest, type SystemBuildPreparation} from "../../../../contracts/system-build";
 import {HEADLESS_CONTRACT_VERSION, type HeadlessSystemLifecycleSelection} from "../../../../contracts/headless";
 import {ReadHeadlessSystemLifecycleInputsUseCase as Reader, type HeadlessSystemLifecycleAuthority} from "../headless-system-lifecycle-inputs.use-case";
@@ -69,6 +69,44 @@ function fixture() {
   return {state, authority, dependencies, reader, systems, builds, query, run};
 }
 const forbidden = {ok: false, code: "headless.forbidden"}, unavailable = {ok: false, code: "headless.unavailable"};
+
+test("original build metadata exposes only one bounded recorded manifest digest without reading artifact bytes", async () => {
+  const f = fixture(), manifest = {artifactId: normalizeSystemBuildArtifactId("manifest.synthetic"), kind: "manifest" as const,
+    digest: hash, mediaType: "application/vnd.ai-system-builder.system-manifest+json", sizeBytes: 128};
+  f.state.build = {...f.state.build!, outputArtifacts: [manifest]};
+  const observed = await f.run({kind: "build", buildId}); assert.ok(observed.ok && observed.value.kind === "build");
+  assert.equal(observed.value.manifestDigest, hash); assert.equal(observed.value.executionReadiness, "not-checked");
+  assert.deepEqual(f.state.reads, ["build", "system", "revision"]); assert.equal(JSON.stringify(observed).includes("PRIVATE"), false);
+  for (const artifacts of [[], [manifest, manifest]]) {
+    f.state.build = {...f.state.build!, outputArtifacts: artifacts};
+    const legacy = await f.run({kind: "build", buildId}); assert.ok(legacy.ok && legacy.value.kind === "build");
+    assert.equal(legacy.value.manifestDigest, undefined, "Missing or ambiguous metadata cannot identify an exact test source.");
+  }
+});
+
+test("original template descriptions do not make a valid saved revision unreadable or escape its metadata view", async () => {
+  const f = fixture(); f.state.revision = Object.assign({...f.state.revision}, {description: "PRIVATE template description"});
+  for (const selection of [{kind: "system", systemId, revisionId}, {kind: "build", buildId}] as const) {
+    const result = await f.run(selection); assert.ok(result.ok, JSON.stringify(result));
+    assert.equal(JSON.stringify(result).includes("PRIVATE"), false);
+  }
+  let getters = 0;
+  Object.defineProperty(f.state.revision, "description", {enumerable: true, get() {getters++; return "PRIVATE";}});
+  assert.deepEqual(await f.run(), unavailable); assert.equal(getters, 0);
+});
+
+test("malformed and active manifest metadata deny without evaluating getters or leaking original diagnostics", async () => {
+  const manifest = {artifactId: normalizeSystemBuildArtifactId("manifest.synthetic"), kind: "manifest" as const,
+    digest: hash, mediaType: "application/vnd.ai-system-builder.system-manifest+json", sizeBytes: 128};
+  let getters = 0;
+  for (const bad of [{...manifest, sizeBytes: 256 * 1024 + 1}, {...manifest, digest: "PRIVATE"}, {...manifest, mediaType: "text/plain"},
+    {...manifest, path: "PRIVATE"}, Object.defineProperty({...manifest}, "digest", {enumerable: true, get() {getters++; return hash;}}),
+    new Proxy(manifest, {getPrototypeOf() {getters++; throw Error("PRIVATE");}})]) {
+    const f = fixture(); f.state.build = {...f.state.build!, outputArtifacts: [bad] as unknown as SystemBuildRecord["outputArtifacts"]};
+    assert.deepEqual(await f.run({kind: "build", buildId}), unavailable);
+  }
+  assert.equal(getters, 0);
+});
 
 test("exact system metadata requires resource policy and discloses no private composition/configuration", async () => {
   const f = fixture(), result = await f.run(); assert.ok(result.ok && result.value.kind === "system");

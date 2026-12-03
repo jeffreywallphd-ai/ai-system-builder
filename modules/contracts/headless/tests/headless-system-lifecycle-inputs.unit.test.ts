@@ -17,6 +17,17 @@ const base = {workspaceId, systemId, revisionId, effects: "none", executionReadi
 const system = {...base, kind: "system", recordStatus: "validated", recordRevision: 3, revisionNumber: 1, isCurrentRevision: true, instanceCount: 4, bindingCount: 2};
 const checks = ["saved", "active", "current", "valid", "implementations"].map(id => ({id, status: "passed"}));
 
+test("recorded manifest metadata is optional, closed and cannot promote failed or unverified build facts", () => {
+  const req = request({kind: "build", buildId}), legacy = {...base, kind: "build", buildId, buildStatus: "succeeded",
+    buildRevision: 2, assurance: "repeatable", cancellationRequested: false, lockDigest: hash, outputCount: 1, evidenceCount: 0};
+  assert.deepEqual(result(legacy, req), legacy);
+  const recorded = {...legacy, manifestDigest: "sha256:" + "b".repeat(64)};
+  assert.deepEqual(result(recorded, req), recorded);
+  for (const bad of [{...recorded, buildStatus: "running"}, {...recorded, cancellationRequested: true},
+    {...recorded, lockDigest: undefined}, {...recorded, manifestDigest: "private/path"}, {...recorded, artifactBytes: "PRIVATE"},
+    {...recorded, executionReadiness: "ready"}]) assert.throws(() => result(bad, req));
+});
+
 test("all four lifecycle selections and closed metadata results preserve exact identities", () => {
   const samples = [
     [{kind: "system", systemId, revisionId}, system],

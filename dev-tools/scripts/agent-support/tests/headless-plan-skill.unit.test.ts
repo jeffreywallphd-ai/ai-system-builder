@@ -8,6 +8,7 @@ import ts from "typescript";
 import {
   HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentResult, readUiPresentationIntent,
   readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
+  readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest, HEADLESS_SYSTEM_TEST_PROFILE,
   type HeadlessHostIncarnationId, parseHeadlessReadRequest,
 } from "../../../../modules/contracts/headless";
 import { createWorkspaceId } from "../../../../modules/contracts/workspace";
@@ -31,6 +32,33 @@ test("portable Managed conversation guidance distinguishes key setup, passive re
 const hostIncarnationId = "130707f1-04a5-43ca-9bed-d750a674fe53" as HeadlessHostIncarnationId;
 const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
+
+test("portable fixed System-test examples use original scoped status and Stop without new tool authority", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8"), marker = "<!-- fixed-system-test-selectors-v1 -->";
+  assert.equal(guide.split(marker).length, 2);
+  const block = guide.slice(guide.indexOf(marker) + marker.length).match(/```json\s*([\s\S]*?)```/); assert.ok(block);
+  const examples = JSON.parse(block[1]); assert.deepEqual(examples.map((item: {kind: string}) => item.kind), ["task", "plan-step"]);
+  for (const selection of examples) {
+    assert.ok(readHeadlessSystemTestTaskRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.test-task", input: {...scope, selection}}, hostIncarnationId).ok);
+    assert.equal(readHeadlessSystemTestTaskRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.test-task", input: {...scope, selection: {...selection, approve: true}}}, hostIncarnationId).ok, false);
+  }
+  const cancel = {version: HEADLESS_CONTRACT_VERSION, operation: "systems.cancel-test", input: {...scope, taskId: examples[0].taskId,
+    fingerprint: examples[1].fingerprint, approvalRevision: 2, step: examples[1].step}};
+  assert.ok(readHeadlessSystemTestCancellationRequest(cancel, hostIncarnationId).ok);
+  assert.equal(readHeadlessSystemTestCancellationRequest({...cancel, input: {...cancel.input, contextQuery: "PRIVATE"}}, hostIncarnationId).ok, false);
+  const plan = parseHeadlessBuildPlanProposal({...scope, steps: [{operation: "systems.test-build", idempotencyKey: examples[0].taskId,
+    systemId: "system.example", revisionId: "revision.1", buildId: "build.1", lockDigest: "sha256:" + "a".repeat(64), manifestDigest: "sha256:" + "b".repeat(64),
+    entityType: "service-request", profileId: HEADLESS_SYSTEM_TEST_PROFILE.id}]}, hostIncarnationId, {allowLocalFileSave: false, allowSystemTests: true});
+  assert.ok(plan.ok); assert.equal(plan.preview.version, "aisb-build-plan-preview-v21");
+  const data = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  assert.equal(data.tools.length, 47); assert.equal(data.modes.length, 10); assert.ok(data.modes.every((mode: {tools: string[]}) => mode.tools.length <= 34));
+  const read = data.tools.find((tool: {name: string}) => tool.name === "aisb_read_system"), run = data.tools.find((tool: {name: string}) => tool.name === "aisb_run_approved_build_step");
+  assert.ok(read.inputSchema.properties.systemTest); assert.ok(run.inputSchema.properties.cancelTestTaskId);
+  const text = guide.replace(/\s+/g, " ");
+  for (const meaning of ["recorded metadata", "not proof", "model cannot approve", "cleanup", "fresh exact plan/key", "new explicit approval",
+    "Preserve the failed task", "no imported or authored code", "no model or external provider", "not measure model quality", "separate RAG creation/query"])
+    assert.ok(text.includes(meaning), `Missing fixed-test boundary: ${meaning}`);
+});
 
 test("portable design preparation examples use the existing read-system card without granting Save", () => {
   const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8"), marker = "<!-- system-design-preparation-v1 -->";

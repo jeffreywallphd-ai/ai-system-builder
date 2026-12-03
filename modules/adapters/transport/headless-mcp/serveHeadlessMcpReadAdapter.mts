@@ -1,4 +1,4 @@
-import type {HeadlessTrainingCancellationRequest, HeadlessSystemBuildPreparationRequest, HeadlessSystemBuildCancellationRequest} from "../../../contracts/headless/index.js";
+import type {HeadlessSystemLifecycleInputsRequest, HeadlessSystemTestTaskRequest, HeadlessSystemTestCancellationRequest, HeadlessTrainingCancellationRequest, HeadlessSystemBuildPreparationRequest, HeadlessSystemBuildCancellationRequest} from "../../../contracts/headless/index.js";
 import { createHash } from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -21,6 +21,10 @@ import { boundHeadlessMcpStdio } from "./boundHeadlessMcpStdio.mjs";
 const hostIncarnationId = z.string().refine(headless.isHeadlessHostIncarnationId, "Invalid host ID");
 const workspaceId = z.string().refine(workspace.isWorkspaceId, "Invalid workspace ID");
 const systemId = z.string().refine(systemBuilder.isSystemBuilderSystemId, "Invalid system ID");
+const systemTestSelection = z.discriminatedUnion("kind", [
+  z.strictObject({kind: z.literal("task"), taskId: z.string().uuid()}),
+  z.strictObject({kind: z.literal("plan-step"), fingerprint: z.string().regex(/^[a-f0-9]{64}$/), step: z.number().int().min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS)}),
+]);
 const workflowId = z.string().refine(headless.isHeadlessWorkflowId, "Invalid workflow ID");
 const workflowSource = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("approved-release"), sourceId: workflowId, sourceDigest: z.string().length(71).regex(/^sha256:[a-f0-9]{64}$/) }),
@@ -54,7 +58,7 @@ function toolResult<T extends { ok: boolean }>(result:T) {
 
 async function invoke(request: HeadlessReadRequest | HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest |
   HeadlessApprovedTurnRequest | HeadlessWindowRequest | HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest |
-  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest,
+  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest | HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest,
   signal?: AbortSignal) {
   return toolResult(await forward?.(request, signal) ?? { ok: false, code: "headless.unavailable" });
 }
@@ -233,6 +237,7 @@ function addSystemBuilderTools(server: McpServer) {
   const allowAssetDraftTransitions = enablePlanReview;
   const allowSystemDesignChanges = enablePlanReview;
   const allowSystemBuilds = enablePlanReview;
+  const allowSystemTests = enablePlanReview;
   const ingestionId = z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
   const localFileTarget = { taskId: ingestionId, fileId: ingestionId,
     taskRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) };
@@ -612,6 +617,10 @@ function addSystemBuilderTools(server: McpServer) {
     removedInstanceCount: z.number().int().min(0).max(513), removedBindingCount: z.number().int().min(0).max(1024),
     validation: z.enum(["valid", "valid-with-warnings"])});
   const step = z.discriminatedUnion("operation", [
+    z.strictObject({operation: z.literal("systems.test-build"), idempotencyKey, systemId,
+      revisionId: z.string().min(1).max(160), buildId: z.string().min(1).max(160),
+      lockDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), manifestDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+      entityType: z.string().min(1).max(80).regex(/^[A-Za-z][A-Za-z0-9._:-]{0,79}$/), profileId: z.literal(headless.HEADLESS_SYSTEM_TEST_PROFILE.id)}),
     z.strictObject({operation: z.literal("systems.request-build"), ...savedRevision, idempotencyKey,
       profileDigest: z.string().regex(/^[a-f0-9]{64}$/), preparationDigest: z.string().regex(/^[a-f0-9]{64}$/),
       profile: z.strictObject({id: z.string().min(1), label: z.string().min(1),
@@ -679,7 +688,7 @@ function addSystemBuilderTools(server: McpServer) {
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -689,6 +698,23 @@ function addSystemBuilderTools(server: McpServer) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "systems.test-build") {
+        const selected: HeadlessSystemLifecycleInputsRequest = {version, operation: "systems.lifecycle-inputs", input: {hostIncarnationId: scope.hostIncarnationId,
+          workspaceId: scope.workspaceId, selection: {kind: "build" as const, buildId: request.input.buildId}}};
+        const response = await forward?.(selected, signal);
+        if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)
+          return toolResult(signal.aborted || response?.ok ? unavailable : response ?? unavailable);
+        try {
+          const recorded = headless.readHeadlessSystemLifecycleInputs(response.value, selected), source = request.input;
+          if (recorded.kind !== "build" || recorded.buildStatus !== "succeeded" || recorded.cancellationRequested ||
+              recorded.systemId !== source.systemId || recorded.revisionId !== source.revisionId || recorded.lockDigest !== source.lockDigest ||
+              recorded.manifestDigest !== source.manifestDigest || recorded.resources.some(resource => resource.kind === "model-record"))
+            return toolResult({ok: false, code: "headless.stale"});
+        } catch {return toolResult({ok: false, code: "headless.stale"});}
+        // This confirms recorded identity only. Original approval and execution
+        // independently verify artifacts, supported facets and entity schema.
+        continue;
+      }
       if (request.operation === "systems.request-build") {
         const {profileDigest: _profileDigest, preparationDigest: _preparationDigest, resources: _resources,
           profile: _profile, requiredScopes: _scopes, summary: _summary, ...target} = request.input;
@@ -912,7 +938,7 @@ function addSystemBuilderTools(server: McpServer) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {
@@ -924,15 +950,22 @@ function addSystemBuilderTools(server: McpServer) {
       inputSchema: z.strictObject(reviewTarget), annotations: queryHints,
     }, (input, context) => reviewPlan("plan.status", input, context.mcpReq.signal));
     server.registerTool("aisb_run_approved_build_step", {
-      description: "Run the next exact approved change. To cancel an already accepted System build instead, supply its cancelBuildId with the original step/revision and omit contextQuery. Cancel requires current ownership and scopes but does not renew approval or assert worker cleanup. For a new Context query, supply its exact approved transient contextQuery. Recover uncertain execution only with the same step/revision while approval is current.",
+      description: "Run the next exact approved change. To request Stop for an original System test, supply cancelTestTaskId with that task's original plan/step/approval revision. To cancel an accepted System build, supply its cancelBuildId with the original step/revision. Choose at most one of cancelTestTaskId, cancelBuildId or contextQuery. Cancel requires current ownership and scopes but does not renew approval or assert worker cleanup. For a new Context query, supply its exact approved transient contextQuery. Recover uncertain execution only with the same step/revision while approval is current.",
       inputSchema: z.strictObject({ ...reviewTarget, approvalRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
         step: z.number().int().min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS),
         contextQuery: z.string().min(1).max(headless.HEADLESS_CONTEXT_QUERY_MAX_CHARACTERS).optional(),
-        cancelBuildId: z.string().length(36).refine(headless.isHeadlessHostIncarnationId, "Invalid accepted build ID").optional() }),
+        cancelBuildId: z.string().length(36).refine(headless.isHeadlessHostIncarnationId, "Invalid accepted build ID").optional(),
+        cancelTestTaskId: z.string().uuid().optional() }),
       annotations: { ...writeHints, destructiveHint: true },
     }, (input, context) => {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-      const {contextQuery, cancelBuildId, ...target} = input;
+      const {contextQuery, cancelBuildId, cancelTestTaskId, ...target} = input;
+      if ([contextQuery, cancelBuildId, cancelTestTaskId].filter(value => value !== undefined).length > 1) return invalidAuthoring();
+      if (cancelTestTaskId !== undefined) {
+        const cancelled = headless.readHeadlessSystemTestCancellationRequest({version, operation: "systems.cancel-test",
+          input: {...target, taskId: cancelTestTaskId}}, target.hostIncarnationId);
+        return cancelled.ok ? invoke(cancelled.request, context.mcpReq.signal) : invalidAuthoring();
+      }
       if (cancelBuildId !== undefined) {
         if (contextQuery !== undefined) return invalidAuthoring();
         const cancelled = headless.readHeadlessSystemBuildCancellationRequest({version, operation: "systems.cancel-build",
@@ -979,10 +1012,16 @@ serveStdio(() => {
   const buildRequest = z.strictObject({systemId, baseRecordRevision: z.number().int().min(1),
     baseRevisionId: z.string().min(1).max(160), idempotencyKey: z.string().uuid()});
   server.registerTool("aisb_read_system", {
-    description: "Read one saved system using systemId. On a configured plan-review connection, lifecycle reads an exact saved system/revision, build-preparation, build ID or release ID; designChange prepares exact semantic edits to an exact current saved revision with an idempotency key. buildRequest prepares an exact saved revision for the host-selected build profile. Specify exactly one of systemId, lifecycle, designChange or buildRequest. Build preparation requires current WorkspaceRead, AssetRead, AssetWrite, ArtifactRead, ArtifactWrite and conditional ModelRead, and returns a bounded draft, profile label, counts and required scopes. It starts no build and grants no approval. Design preparation requires current AssetWrite plus original resource permissions and returns only the requested proposal, change/removal counts and required scopes. It performs no Save and grants no approval. Lifecycle replies contain only bounded original readiness, resource references and saved digests/counts. Private settings, source, artifact bytes, model discovery, installation and execution remain unavailable. effects stays none and executionReadiness stays not-checked. Saving, building, testing, publication and runtime require separate approval.",
-    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional(), buildRequest: buildRequest.optional()})
-      .refine(value => [value.systemId, value.lifecycle, value.designChange, value.buildRequest].filter(item => item !== undefined).length === 1, "Choose exactly one systemId, lifecycle, designChange or buildRequest selector."), annotations,
+    description: "Read one saved system using systemId. On a configured plan-review connection, lifecycle reads an exact saved system/revision, build-preparation, build ID or release ID; designChange prepares exact semantic edits to an exact current saved revision with an idempotency key. buildRequest prepares an exact saved revision for the host-selected build profile. systemTest reads one original scoped test task by task ID or plan/step. Specify exactly one of systemId, lifecycle, designChange, buildRequest or systemTest. A recorded manifest digest is metadata, not physical integrity or test readiness. Task status needs current original read authority and no renewed execution approval. Build preparation requires current WorkspaceRead, AssetRead, AssetWrite, ArtifactRead, ArtifactWrite and conditional ModelRead, and returns a bounded draft, profile label, counts and required scopes. It starts no build and grants no approval. Design preparation requires current AssetWrite plus original resource permissions and returns only the requested proposal, change/removal counts and required scopes. It performs no Save and grants no approval. Lifecycle replies contain only bounded original readiness, resource references and saved digests/counts. Private settings, source, artifact bytes, model discovery, installation and execution remain unavailable. effects stays none and executionReadiness stays not-checked. Saving, building, testing, publication and runtime require separate approval.",
+    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional(), buildRequest: buildRequest.optional(), systemTest: systemTestSelection.optional()})
+      .refine(value => [value.systemId, value.lifecycle, value.designChange, value.buildRequest, value.systemTest].filter(item => item !== undefined).length === 1, "Choose exactly one systemId, lifecycle, designChange, buildRequest or systemTest selector."), annotations,
   }, (input, context) => {
+    if (input.systemTest !== undefined) {
+      if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
+      const parsed = headless.readHeadlessSystemTestTaskRequest({version, operation: "systems.test-task", input: {
+        hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, selection: input.systemTest}}, input.hostIncarnationId as HeadlessHostIncarnationId);
+      return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+    }
     if (input.buildRequest !== undefined) {
       if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
       const parsed = headless.readHeadlessSystemBuildPreparationRequest({version, operation: "systems.prepare-build",

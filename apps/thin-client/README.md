@@ -333,3 +333,7 @@ limits: four sources, 4 MiB per source, 16 MiB total and 1,000 chunks. This
 permission permits no model call or installation. Review and a separate save
 request are required before the pack becomes saved content. Recorded license
 information stays attached; missing terms remain unknown.
+
+## Approve fixed System tests
+
+The browser approval client accepts the original fixed-profile v21 test preview in popup and authenticated chat. It preserves the exact selected fingerprint, saved build/lock/manifest and five permissions. Changed previews, foreign/private fields and retired requests remain unavailable. Approval grants the declared bounded software checks only. Original server policy and task ownership still govern execution, progress and Stop. No model scoring or new provider/key access is added.

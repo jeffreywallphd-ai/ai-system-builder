@@ -110,6 +110,12 @@ current saved revision. Describe the affected elements, then apply that exact
 preview. If the revision changes, prepare a fresh preview and ask before applying
 if the proposed change differs materially from the user's request.
 
+For fixed functional tests of an exact saved build, follow the System guide's
+[Test an exact saved build](references/build-plans.md#test-an-exact-saved-build).
+It reuses plan approval, execution, scoped status and Stop. Recorded metadata
+and started references are not test passes. Keep observed results, evidence and
+confirmed cleanup separate; these tests measure software behavior, not models.
+
 ## Send one approved conversation turn
 
 1. Confirm which message the user wants to send. The app must offer

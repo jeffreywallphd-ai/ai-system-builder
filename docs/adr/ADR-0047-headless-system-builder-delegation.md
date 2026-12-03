@@ -2056,3 +2056,7 @@ activation, new storage boundary, model authority or publication/deployment gran
 ## Connect original System-test APIs
 
 Extend existing plan-step endpoints with closed task-status and Stop operations beside original approved execution. Concrete Roots opt into the fixed profile using original saved-build ports and one retained execution owner. Reuse native/chat approval and serialized/stable-read publication. Keep generic owners default-off, original channel/role/task lineage and shutdown drain; no new runtime, supplier or permission boundary is introduced. Exact terminal test facts may order later steps but never establish release quality. Browser client decoding, MCP registration and installed-host qualification follow separately.
+
+## Reuse existing chat cards for original fixed tests
+
+Expose bounded original manifest-descriptor metadata through the existing lifecycle family; no new public operation or artifact-byte read is introduced. Keep internal template descriptions private while accepting the original stored shape. Reuse the existing plan cards, read-system selector and approved-step Stop selector; keep47tools/10modes/max34. Original ledger/policy/publication and independent accepted execution owners remain authoritative. Browser popup/chat decode the exact v21 preview. This adds no runtime, supplier, storage, permission or topology decision. Actual installed-host/PostgreSQL and final qualification remain separate.

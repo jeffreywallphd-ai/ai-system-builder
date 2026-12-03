@@ -34,7 +34,7 @@ export type HeadlessSystemLifecycleInputs = Base & (
   | {readonly kind: "build-preparation"; readonly ready: boolean;
       readonly checks: readonly {readonly id: "saved" | "active" | "current" | "valid" | "implementations"; readonly status: "passed" | "blocked"}[]}
   | {readonly kind: "build"; readonly buildId: SystemBuildId; readonly buildStatus: SystemBuildStatus; readonly buildRevision: number;
-      readonly assurance: SystemBuildAssurance; readonly cancellationRequested: boolean; readonly lockDigest?: string;
+      readonly assurance: SystemBuildAssurance; readonly cancellationRequested: boolean; readonly lockDigest?: string; readonly manifestDigest?: string;
       readonly outputCount: number; readonly evidenceCount: number}
   | {readonly kind: "release"; readonly releaseId: SystemReleaseId; readonly sourceBuildId: SystemBuildId;
       readonly lockDigest: string; readonly releaseDigest: string; readonly assurance: SystemBuildAssurance; readonly artifactCount: number});
@@ -97,7 +97,7 @@ export function readHeadlessSystemLifecycleInputsRequest(raw: unknown, host: Hea
 export function readHeadlessSystemLifecycleInputs(raw: unknown, request: HeadlessSystemLifecycleInputsRequest): HeadlessSystemLifecycleInputs {
   const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["workspaceId", "effects", "executionReadiness", "systemId", "revisionId", "resources", "kind",
     "recordStatus", "recordRevision", "revisionNumber", "isCurrentRevision", "instanceCount", "bindingCount", "ready", "checks", "buildId", "buildStatus", "buildRevision",
-    "assurance", "cancellationRequested", "lockDigest", "outputCount", "evidenceCount", "releaseId", "sourceBuildId", "releaseDigest", "artifactCount"]);
+    "assurance", "cancellationRequested", "lockDigest", "manifestDigest", "outputCount", "evidenceCount", "releaseId", "sourceBuildId", "releaseDigest", "artifactCount"]);
   const selected = request.input.selection;
   if (row.workspaceId !== request.input.workspaceId || row.kind !== selected.kind || row.effects !== "none" || row.executionReadiness !== "not-checked" ||
       !isSystemBuilderSystemId(row.systemId)) fail();
@@ -123,11 +123,11 @@ export function readHeadlessSystemLifecycleInputs(raw: unknown, request: Headles
     if (new Set(checks.map(value => value.id)).size !== 5 || flag(row.ready) !== checks.every(value => value.status === "passed")) fail();
     result = {...base, kind: "build-preparation", ready: row.ready as boolean, checks};
   } else if (selected.kind === "build") {
-    readStrictPassiveRecord(row, [...common, "buildId", "buildStatus", "buildRevision", "assurance", "cancellationRequested", "lockDigest", "outputCount", "evidenceCount"]);
-    if (row.buildId !== selected.buildId) fail();
+    readStrictPassiveRecord(row, [...common, "buildId", "buildStatus", "buildRevision", "assurance", "cancellationRequested", "lockDigest", "manifestDigest", "outputCount", "evidenceCount"]);
+    if (row.buildId !== selected.buildId || row.manifestDigest !== undefined && (row.buildStatus !== "succeeded" || row.cancellationRequested !== false || row.lockDigest === undefined)) fail();
     result = {...base, kind: "build", buildId: selected.buildId, buildStatus: enumeration(row.buildStatus, ["queued", "running", "succeeded", "failed", "cancelled"] as const),
       buildRevision: count(row.buildRevision, Number.MAX_SAFE_INTEGER), assurance: enumeration(row.assurance, ["repeatable", "independently-reproduced", "not-verified"] as const),
-      cancellationRequested: flag(row.cancellationRequested), ...(row.lockDigest === undefined ? {} : {lockDigest: digest(row.lockDigest)}), outputCount: count(row.outputCount), evidenceCount: count(row.evidenceCount)};
+      cancellationRequested: flag(row.cancellationRequested), ...(row.lockDigest === undefined ? {} : {lockDigest: digest(row.lockDigest)}), ...(row.manifestDigest === undefined ? {} : {manifestDigest: digest(row.manifestDigest)}), outputCount: count(row.outputCount), evidenceCount: count(row.evidenceCount)};
   } else {
     readStrictPassiveRecord(row, [...common, "releaseId", "sourceBuildId", "lockDigest", "releaseDigest", "assurance", "artifactCount"]);
     if (row.releaseId !== selected.releaseId) fail();

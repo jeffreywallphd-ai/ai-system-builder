@@ -335,8 +335,8 @@ to `aisb_read_system` with the outer host/workspace and these exact fields:
 {"systemId":"system.example","baseRecordRevision":1,"baseRevisionId":"revision.1","idempotencyKey":"aa3f9e7b-10c6-4699-95b3-ef04d6e19801"}
 ```
 
-Choose exactly one selector: `systemId`, `lifecycle`, `designChange`, or
-`buildRequest`. The app selects the trusted profile. Do not send a profile,
+Choose exactly one selector: `systemId`, `lifecycle`, `designChange`,
+`buildRequest`, or `systemTest`. The app selects the trusted profile. Do not send a profile,
 capabilities, an approval, or a command. Keep the returned draft, digests,
 resource references, required scopes, profile label and counts together.
 Current WorkspaceRead, AssetRead, AssetWrite, ArtifactRead and ArtifactWrite are
@@ -348,7 +348,7 @@ The reply has `effects: none`, `approval: required` and
 requires fixing the saved System's original readiness issues before preparation.
 Missing configuration remains unavailable. This read grants no approval or
 execution. Public approved build execution requires the separate configured
-original owner described below. Public Cancel remains separate pending work.
+original owner described below. Explicit Cancel uses the original accepted build owner described below.
 Install this guide and the generated catalog from the same repository revision.
 
 ## Run an approved deterministic build
@@ -381,3 +381,63 @@ Use the separately authorized original owners for those actions once supported.
 Call `aisb_run_approved_build_step` with the original target, step and approval revision, plus `cancelBuildId` from the accepted build reference. Omit `contextQuery`. This explicitly invokes `systems.cancel-build` on the existing plan-step path. It controls only an accepted build owned by the same current client/organization/actor/workspace/host. Current role and full original scopes are still required; expired or revoked build approval is not renewed. Never try to adopt an unknown issued attempt.
 
 A `cancelled` reply with `cancellationAccepted: true` acknowledges the original record. It does not prove the background worker stopped or files were removed. Repeated Cancel is read-only; already `succeeded` or `failed` builds report `cancellationAccepted: false`. Continue using the original lifecycle selector for status. Immutable artifacts and the original host shutdown/drain rules are unchanged.
+
+
+## Test an exact saved build
+
+Use the existing plan-review connection. Read the original build with
+`aisb_read_system` and `lifecycle: {kind: "build", buildId}`. Keep its exact
+System ID, revision, lock digest and manifest digest. The manifest digest is
+recorded metadata, not proof that artifact bytes are valid. Missing metadata
+cannot be replaced with an invented digest.
+
+Choose the entity type from the saved System's data design. Propose a
+`systems.test-build` step with those exact IDs/digests, that entity type, a fresh
+idempotency key and `profileId: "trusted-reference-data-v1"`. This fixed profile
+uses eight bounded reference-data cases. It calls no model or external provider
+and runs no imported or authored code. It does not measure model quality or
+retrieve RAG data inside a built System. Existing separate RAG creation/query
+keeps its own workflow.
+
+Preview the proposal with `aisb_preview_build_plan`. It checks current recorded
+identity; runtime, implementation and physical artifact verification happen in
+the original execution owner. Submit the exact fingerprint with
+`aisb_request_build_plan_approval`. The user chooses whole-plan or each-change
+approval through the original popup or authenticated chat. The model cannot
+approve. Run only the approved step/revision with
+`aisb_run_approved_build_step`.
+
+A started/replayed reply identifies the original task. It is not a test pass.
+Read it with `aisb_read_system`, choosing exactly one `systemTest` selector:
+
+<!-- fixed-system-test-selectors-v1 -->
+```json
+[
+  {"kind":"task","taskId":"9b1b0cf3-90ba-4b83-b61c-c51f2808a5b0"},
+  {"kind":"plan-step","fingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","step":1}
+]
+```
+
+Status uses current original client, organization, actor, workspace and read
+permission. It does not need renewed execution approval. Keep task state,
+observed case counts, verified evidence and cleanup as separate facts. Report
+finite failure diagnostics without inventing private logs or successful cleanup.
+
+For Stop, call `aisb_run_approved_build_step` with the original task's fingerprint,
+approval revision and step, plus `cancelTestTaskId: taskId`. Omit `contextQuery`
+and `cancelBuildId`. Stop requires current full test permissions and original
+task ownership. An acknowledgement requests cancellation; cleanup can stay
+pending until the actual owned call ends. Poll the same task. Unknown custody
+stays unconfirmed and grants no adoption or automatic retry.
+
+After a diagnosed failure and confirmed cleanup, propose the correction as a
+fresh exact plan/key and obtain new explicit approval. Preserve the failed task
+and its evidence. Repeat a lost successful start only with its original plan,
+key and approval revision while that decision remains current. A new key is
+never recovery for an uncertain effect.
+
+Only a succeeded task with its original verified evidence qualifies these fixed
+checks. It grants no release, publication, installation, activation or runtime
+Start permission. Use separately approved original owners for those actions.
+Install this guide and the generated tool catalog from the same revision. The
+existing47 tools, ten modes,34-per-mode limit and transport limits stay unchanged.

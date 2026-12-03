@@ -1,10 +1,39 @@
 // @vitest-environment node
 import {createHash, randomUUID} from "node:crypto";
 import {expect, test, vi} from "vitest";
-import {parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES,
+import {HEADLESS_SYSTEM_TEST_PROFILE, parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES,
   MANAGED_BROWSER_PLAN_APPROVAL_PATH, MANAGED_BROWSER_PLAN_CHAT_PATH} from "../../../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../../../modules/contracts/workspace";
 import {createManagedBrowserConsentClient} from "../api/managedBrowserConsentClient";
+
+for (const chat of [false, true]) test(`Managed fixed System-test ${chat ? "chat" : "popup"} preserves exact v21 approval`, async () => {
+  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, workspaceId = createWorkspaceId("workspace.system-test-browser");
+  const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId, steps: [{operation: "systems.test-build", idempotencyKey: randomUUID(),
+    systemId: "system.synthetic", revisionId: "revision.synthetic", buildId: "build.synthetic", lockDigest: "sha256:" + "a".repeat(64),
+    manifestDigest: "sha256:" + "b".repeat(64), entityType: "service-request", profileId: HEADLESS_SYSTEM_TEST_PROFILE.id}]}, hostIncarnationId,
+    {allowLocalFileSave: false, allowSystemTests: true});
+  if (!parsed.ok) throw Error("Invalid synthetic System-test proposal.");
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex"),
+    selection = {workspaceId, registeredClientId: randomUUID(), fingerprint}, viewId = randomUUID(),
+    state = {fingerprint, revision: 1, stepCount: 1, expiresAt: Date.now() + 60_000, status: "pending" as const, approvedSteps: 0},
+    view = {selection, viewId, preview: parsed.preview, state};
+  const changed = structuredClone(view); Object.assign(changed.preview.steps[0]!.input, {manifestDigest: "sha256:" + "c".repeat(64)});
+  const transport = vi.fn<typeof fetch>(), client = createManagedBrowserConsentClient("synthetic-org", transport),
+    tab = {target: {hostIncarnationId, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()}, proof: "a".repeat(43)}, signal = new AbortController().signal;
+  for (const body of [changed, {...view, source: "PRIVATE"}, view]) transport.mockResolvedValueOnce(Response.json(body));
+  expect(await client.openPlanApproval(tab, selection, signal, chat)).toBeUndefined();
+  expect(await client.openPlanApproval(tab, selection, signal, chat)).toBeUndefined();
+  const opened = await client.openPlanApproval(tab, selection, signal, chat); expect(opened).toEqual(view); expect(opened?.preview.version).toBe("aisb-build-plan-preview-v21");
+  transport.mockResolvedValueOnce(Response.json({fingerprint, revision: 2, stepCount: 1, expiresAt: state.expiresAt,
+    status: "approved", approvedSteps: 1, mode: "each-change"}));
+  expect((await client.decidePlanApproval(tab, {selection, viewId, expectedRevision: 1, decision: {kind: "approve", mode: "each-change", step: 1}},
+    state, signal, chat))?.status).toBe("approved");
+  for (const [route, options] of transport.mock.calls) {
+    expect(route).toBe(chat ? MANAGED_BROWSER_PLAN_CHAT_PATH : MANAGED_BROWSER_PLAN_APPROVAL_PATH);
+    expect(options).toMatchObject({credentials: "same-origin", mode: "same-origin", redirect: "error", cache: "no-store"});
+    expect(new Headers(options?.headers).get("x-aisb-headless-document")).toBe(tab.proof);
+  }
+});
 
 test("private Asset client keeps document proof, complete bounded source and ordinary response limits", async () => {
   const tab = {target: {hostIncarnationId: randomUUID() as HeadlessHostIncarnationId, workspaceId: createWorkspaceId("workspace.saved"),
