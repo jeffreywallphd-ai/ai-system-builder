@@ -2,7 +2,7 @@
 
 ## Purpose
 
-- Headless builds capture trusted profiles before waits. Exact no-effects metadata preparation and private preview v20 bind saved bases, digests, resources, scopes and counts. Original transaction-owned proposal validation and existing popup/chat approvals grant no generic execution. Public read-system `buildRequest` adds no build authority. Private queued acceptance is atomic; original Guided/artifact I/O stay outside metadata transactions. Caller withdrawal does not cancel accepted jobs. Public dispatch/status/Cancel and installed-host qualification remain separate. See System Builder architecture and the Headless threat model.
+- Headless builds capture trusted profiles before waits. Exact metadata/preview v20 bind saved bases, digests, resources, scopes and counts. The private effect owner selects actual approved data, checks prior receipts/expiry/current policy and the physical profile, then fences original queued acceptance. Unknown history grants no retry; accepted jobs are drained independently of caller life. Generic authors need explicit metadata admission for sibling steps and never dispatch builds. Public Root/tool/stable publication/Cancel and installed-host qualification remain separate. See System Builder architecture and the Headless threat model.
 - Headless Form design reuses original routes, actions and final native mapping rules through observed resources; draft Save grants no runtime or record-write authority. See the System Builder architecture and Headless threat model.
 - Keep composed-system work aligned to the Asset Kernel and the Systems product area.
 - Prevent builder-application status from being modeled as user system state.

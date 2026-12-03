@@ -10,6 +10,16 @@ import {composeSystemBuildWithRepository, type ComposeSystemBuildOptions} from "
 type AttemptOptions = Parameters<typeof createStructuredHeadlessSystemBuildAttemptStore>[0];
 type BuildReply = {readonly kind: "started" | "replayed" | "unconfirmed"; readonly reference: {readonly workspaceId: string; readonly buildId: string}}
   | {readonly kind: "denied" | "capacity" | "not-started"};
+export type HeadlessSystemBuildExecutionResult = BuildReply;
+
+/** Trusted original execution ports with an independently captured immutable
+ * profile. The approving owner can check this actual profile before any issue. */
+export function captureHeadlessSystemBuildExecutionOptions(raw: unknown): ComposeSystemBuildOptions {
+  if (types.isProxy(raw)) throw Error("System build execution is unavailable.");
+  const build = readStrictPassiveRecord(raw, ["documents", "systemBuilder", "resolver", "artifacts", "hasher", "guidedProfile", "now"]);
+  const profile = captureHeadlessSystemBuildProfile({profile: build.guidedProfile});
+  return Object.freeze({...build, guidedProfile: profile}) as unknown as ComposeSystemBuildOptions;
+}
 
 /** Private original build execution. The original plan owner supplies actual
  * transaction-scoped current policy and metadata compilation. No public tool,
@@ -20,10 +30,7 @@ export function composeHeadlessSystemBuildExecution(options: {
 }) {
   if (types.isProxy(options)) throw Error("System build execution is unavailable.");
   const raw = readStrictPassiveRecord(options, ["attempts", "build"]);
-  if (types.isProxy(raw.build)) throw Error("System build execution is unavailable.");
-  const build = readStrictPassiveRecord(raw.build, ["documents", "systemBuilder", "resolver", "artifacts", "hasher", "guidedProfile", "now"]);
-  const profile = captureHeadlessSystemBuildProfile({profile: build.guidedProfile});
-  const buildOptions = {...build, guidedProfile: profile} as unknown as ComposeSystemBuildOptions;
+  const buildOptions = captureHeadlessSystemBuildExecutionOptions(raw.build);
   const organizationId = buildOptions.documents.organizationId;
   if (!isOrganizationId(organizationId)) throw Error("System build execution requires an organization partition.");
   const attempts = createStructuredHeadlessSystemBuildAttemptStore(raw.attempts as AttemptOptions);

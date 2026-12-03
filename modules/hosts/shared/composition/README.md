@@ -159,3 +159,14 @@ scope policy and only the approved resource references. The validation adapter
 compares the entire original prepared result, including profile/digests/counts.
 It contains no installer, build, artifact-byte or runtime port. Public Root
 approval/dispatch/status/Cancel integration remains separate.
+
+`composeApprovedSystemBuildExecution` binds the actual approved saved step to
+the original Guided builder/queued-attempt owner. It captures the original port
+factory, enforces the observed decision deadline through queue commit and checks
+the actual immutable execution profile against its approved digest. The factory
+returns original ports without initializing features. Accepted, uncertain and
+terminal non-start history bypasses that factory and grants no new attempt.
+Original backend work remains owned after caller withdrawal. Hosts close
+admission and drain both pre-acceptance requests and accepted jobs before closing
+storage. This is a private effect owner; public Root/tool dispatch, stable HTTP
+publication, Cancel wiring and installed-host qualification remain separate.

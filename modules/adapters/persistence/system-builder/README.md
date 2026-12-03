@@ -437,3 +437,15 @@ Finite permission facts require explicit build opt-in and include ArtifactWrite
 and conditional ModelRead. Generic step preparation denies any plan containing
 `systems.request-build` until a qualified original build dispatcher is supplied.
 An accepted approval alone cannot make a generic author dispatch a build.
+
+`headlessApprovedSystemBuildStep` selects the actual stored approved request,
+current decision revision, deadline and preceding original receipts through the
+root transaction. It returns data only. New issue and queued acceptance recheck
+that same request/policy and write the original approval execution fence.
+Readonly build-attempt inspection checks original indexes and the business row;
+it exposes no continuation and cannot adopt an uncertain issue. The explicit
+`prepareStructuredHeadlessPlanStepWithSystemBuilds` metadata wrapper permits
+other original steps in a mixed plan; its private admission marker is unavailable
+to older wrappers or wire inputs. It still refuses to dispatch a selected build.
+Original predecessor proof is shared across all existing families, adding only
+accepted original build receipts. Generic/default execution stays unchanged.

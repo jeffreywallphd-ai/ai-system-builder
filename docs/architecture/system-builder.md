@@ -739,3 +739,18 @@ Stored read/decide and finite permission facts also require explicit opt-in.
 The existing popup/chat renders this exact projection and original decisions.
 Generic authors/step preparation deny build requests. Public original build
 dispatch, status/Cancel and installed-host qualification remain pending.
+
+Actual private build dispatch selects the original saved approval instead of
+accepting caller-declared build contents. Current actor/client/host/workspace,
+decision revision, expiry and original predecessor receipts are checked in the
+root owner. Exact metadata preparation is reproduced before new effects; the
+actual captured Guided profile must match the approved profile digest. The
+original approval execution fence serializes issue/queued acceptance against
+decisions. Existing original attempt indexes and business rows prove replay or
+uncertainty; no historical issue gains a new continuation. Original materializer,
+artifact integrity, status and explicit Cancel behavior remain in use. Accepted
+jobs outlive outward consent but stay tracked for admission-close/drain before
+storage shutdown. A separate explicit metadata wrapper lets original sibling
+steps run in a build-bearing plan, while selected builds remain unavailable to
+generic authors. Public Root/transport publication and installed hosts are not
+qualified by this private component.

@@ -1,3 +1,5 @@
+import {inspectStructuredHeadlessSystemBuildAttempt} from "./createStructuredHeadlessSystemBuildAttemptStore";
+import type {HeadlessSystemBuildPlanRequest, HeadlessPreparedSystemBuild} from "../../../contracts/headless";
 import {createStructuredHeadlessAssetDraftTransitionStore, inspectStructuredHeadlessAssetDraftTransition, type OwnedAssetDraftTransitions, type AssetDraftTransitionEffect} from "./createStructuredHeadlessAssetDraftTransitionStore";
 import type {HeadlessAssetDraftTransitionRequest} from "../../../contracts/headless";
 import {createStructuredHeadlessAssetDraftChangeStore, inspectStructuredHeadlessAssetDraftChange, type OwnedAssetDraftChanges, type AssetDraftChangeEffect} from "./createStructuredHeadlessAssetDraftChangeStore";
@@ -60,6 +62,7 @@ import {readHeadlessSystemDesignPlanRequest, headlessOriginalSystemDesignRequest
 import {copyHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod, freezeHeadlessAssetPlanningData} from "../../../application/use-cases/asset/headless-asset-planning-data";
 
 const denied = { kind: "denied" } as const;
+const SYSTEM_BUILD_PLAN_ADMISSION = Symbol("headless-system-build-plan-admission");
 
 type Authorize = (owner: StructuredDocumentStore, scope: HeadlessOperationScope, request?: HeadlessBuildPlanRequest) => Promise<boolean>;
 
@@ -72,6 +75,10 @@ type StepQuery = HeadlessPlanReviewQuery & {
 export interface OwnedSystemDesignChanges {
   prepare(owner: StructuredDocumentStore, request: HeadlessSystemDesignPlanRequest, scope: HeadlessOperationScope,
     isCurrent: () => boolean): Promise<HeadlessPreparedSystemDesignChange | undefined>;
+}
+export interface OwnedSystemBuildPlanMetadata {
+  prepare(owner: StructuredDocumentStore, request: HeadlessSystemBuildPlanRequest, scope: HeadlessOperationScope,
+    isCurrent: () => boolean): Promise<HeadlessPreparedSystemBuild | undefined>;
 }
 type CompiledDataset = Extract<Awaited<ReturnType<PrepareHeadlessDatasetInputsUseCase["execute"]>>, {ok: true}>["prepared"];
 export type CompileApprovedDataset = (owner: StructuredDocumentStore, request: HeadlessLocalDatasetPlanRequest,
@@ -203,6 +210,31 @@ export async function prepareStructuredHeadlessPlanStepWithSystemDesigns(...inpu
   } catch {return;}
 }
 
+/** Explicit metadata owner allows the original author to handle other steps in
+ * a build-bearing plan. It never dispatches a selected build step. The private
+ * token cannot be supplied through an older wrapper or a wire request. */
+export async function prepareStructuredHeadlessPlanStepWithSystemBuilds(...input: Parameters<typeof prepareStoredPlanStep>) {
+  try {
+    const prepare = captureHeadlessAssetPlanningMethod<OwnedSystemBuildPlanMetadata["prepare"]>(input[20], "prepare");
+    if (!prepare || types.isProxy(input[1]) || types.isProxy(input[2]) || typeof input[2] !== "function") return;
+    const query = readStrictPassiveRecord(input[1], ["target", "isCurrent", "approvalRevision", "step"]);
+    const gate = captureHeadlessAssetPlanningMethod<StepQuery["isCurrent"]>(input[1], "isCurrent"); if (!gate) return;
+    const target = copyHeadlessAssetPlanningData(query.target) as StepQuery["target"]; freezeHeadlessAssetPlanningData(target);
+    let live = true;
+    const current = () => {try {if (!live) return false; const value: unknown = gate();
+      if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+      return live = value === true;} catch {return live = false;}};
+    const authorize = input[2];
+    input[2] = async (...args) => {try {
+      if (!current() || await authorize(...args) !== true || !current()) return live = false;
+      return true;
+    } catch {return live = false;}};
+    input[1] = {target, isCurrent: current, approvalRevision: query.approvalRevision as number, step: query.step as number};
+    input[20] = Object.freeze({prepare}); input[21] = SYSTEM_BUILD_PLAN_ADMISSION;
+    return prepareStoredPlanStep(...input);
+  } catch {return;}
+}
+
 /** Prepare the stored request, then independently enforce the same exact plan inside the mutation transaction. */
 async function prepareStoredPlanStep(
   documents: StructuredDocumentStore, query: StepQuery, authorize: Authorize, now: () => number = Date.now,
@@ -222,10 +254,14 @@ async function prepareStoredPlanStep(
   assetDraftChanges?: OwnedAssetDraftChanges,
   assetDraftTransitions?: OwnedAssetDraftTransitions,
   systemDesigns?: OwnedSystemDesignChanges,
+  systemBuildPlans?: OwnedSystemBuildPlanMetadata,
+  buildPlanAdmission?: symbol,
 ) {
   const { approvalRevision, step, isCurrent } = query;
   const target: HeadlessPlanReviewTarget = { ...query.target, scope: { ...query.target.scope } };
   const compileSystemDesign = captureHeadlessAssetPlanningMethod<OwnedSystemDesignChanges["prepare"]>(systemDesigns, "prepare");
+  const allowBuildPlanSteps = buildPlanAdmission === SYSTEM_BUILD_PLAN_ADMISSION &&
+    Boolean(captureHeadlessAssetPlanningMethod<OwnedSystemBuildPlanMetadata["prepare"]>(systemBuildPlans, "prepare"));
   if (compileSystemDesign) freezeHeadlessAssetPlanningData(target);
   const ownedTransaction = documents.runInOwnedTransaction?.bind(documents);
   const stableReads = documents.publishWithStableReads?.bind(documents);
@@ -256,10 +292,9 @@ async function prepareStoredPlanStep(
     // This generic author owns no build dispatcher. An approved build intent
     // cannot be reinterpreted as a System save, clone or Model operation.
     const originalRequests: readonly HeadlessBuildPlanRequest[] = approved.requests;
-    const authoringRequests = originalRequests.filter((candidate): candidate is Exclude<HeadlessBuildPlanRequest, {operation: "systems.request-build"}> =>
-      candidate.operation !== "systems.request-build");
-    if (authoringRequests.length !== approved.requests.length) return;
-    let request = authoringRequests[step - 1];
+    if (!allowBuildPlanSteps && originalRequests.some(candidate => candidate.operation === "systems.request-build")) return;
+    let request = originalRequests[step - 1];
+    if (request?.operation === "systems.request-build") return;
     if (request?.operation === "systems.apply-edits") {
       const captured = readHeadlessSystemDesignPlanRequest(copyHeadlessAssetPlanningData(request), target.hostIncarnationId);
       if (!captured.ok) return;
@@ -276,42 +311,8 @@ async function prepareStoredPlanStep(
           request.operation === "data.prepare-local-dataset" || request.operation === "data.save-prepared-dataset" ||
           request.operation === "context.generate-pack" || request.operation === "context.generate-rag" || request.operation === "context.save-result" || request.operation === "context.query" || request.operation === "models.download" || request.operation === "models.save-download" || request.operation === "models.train" || request.operation === "models.save-training" || request.operation === "assets.change-plan" || request.operation === "assets.change-draft" || request.operation === "assets.transition-draft" || request.operation === "systems.apply-edits") &&
           !await authorize(owner, target.scope, request))) return;
-    for (let index = 0; index < step - 1; index++) {
-      const previous = authoringRequests[index];
-      if (!previous) return;
-      const previousTraining = approved.modelTrainings?.find(binding => binding.step === index + 1);
-      const received = previous.operation === "assets.transition-draft"
-        ? (await inspectStructuredHeadlessAssetDraftTransition(partition, assetTransitionEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
-        : previous.operation === "assets.change-draft"
-        ? (await inspectStructuredHeadlessAssetDraftChange(partition, assetDraftEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
-        : previous.operation === "assets.change-plan"
-        ? (await inspectStructuredHeadlessAssetPlanChange(partition, assetPlanEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
-        : previous.operation === "models.save-training"
-        ? (await inspectStructuredModelTrainingSave(partition, trainingSaveEffect(target, previous, index + 1, approvalRevision))).kind === "committed"
-        : previous.operation === "models.train"
-        ? previousTraining && (await inspectStructuredTrainingPlanTask(partition, trainingTaskEffect(target, previous,
-          index + 1, approvalRevision, previousTraining))).kind === "accepted"
-        : previous.operation === "models.save-download"
-        ? (await inspectStructuredModelReferenceSave(partition, modelReferenceEffect(target, previous, index + 1, approvalRevision))).kind === "committed"
-        : previous.operation === "models.download"
-        ? (await inspectStructuredModelPlanTask(partition, modelTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
-        : previous.operation === "data.save-local-source"
-        ? await readCommittedStructuredLocalFilePlanEffect(partition, localFileEffect(target, previous, index + 1))
-        : previous.operation === "data.save-provider-source"
-          ? await readCommittedStructuredProviderFilePlanEffect(partition, providerFileEffect(target, previous, index + 1))
-          : previous.operation === "data.prepare-local-dataset"
-            ? (await inspectStructuredDatasetPlanTask(partition, datasetTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
-            : previous.operation === "data.save-prepared-dataset"
-              ? await readCommittedStructuredDatasetResult(partition, datasetResultEffect(target, previous, index + 1, approvalRevision))
-            : previous.operation === "context.generate-pack" || previous.operation === "context.generate-rag" || previous.operation === "context.query"
-              ? (await inspectStructuredContextPlanTask(partition, contextTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
-            : previous.operation === "context.save-result"
-              ? await readCommittedStructuredContextResult(partition, contextResultRootDirectory!, contextResultEffect(target, previous, index + 1, approvalRevision))
-          : await hasStructuredHeadlessOperationReceipt(partition, target.scope, previous.operation,
-          stepKey(target, previous, index + 1), sum(serializeHeadlessMutationInput(previous)));
-      if (!received) return;
-      if (!isCurrent() || !timestampBefore(approved.expiresAt)) return;
-    }
+    if (!await hasStructuredHeadlessPriorStepReceipts(partition, target, approved, step, approvalRevision, now, isCurrent,
+      contextResultRootDirectory)) return;
     if (request.operation === "systems.apply-edits") {
       if (!compileSystemDesign) return;
       const original = headlessOriginalSystemDesignRequest(request);
@@ -1134,6 +1135,57 @@ async function prepareStoredPlanStep(
     request: structuredClone(request.operation === "systems.apply-edits" ? headlessOriginalSystemDesignRequest(request) : request), isCurrent: current, operations, expiresAt: prepared.expiresAt,
     publishIfCurrent: (publish: () => boolean) => publishIfCurrent(publish),
   };
+}
+
+/** Original predecessor receipts only. This supplies no approval, mutation or
+ * retry authority. Call within the actual approved-plan policy transaction. */
+export async function hasStructuredHeadlessPriorStepReceipts(partition: StructuredDocumentStore,
+  target: HeadlessPlanReviewTarget, approved: NonNullable<Awaited<ReturnType<typeof readStructuredApprovedPlan>>>,
+  beforeStep: number, approvalRevision: number, now: () => number, isCurrent: () => boolean,
+  contextResultRootDirectory?: string): Promise<boolean> {
+  if (partition.organizationId !== target.scope.organizationId || !isCurrent() || !Number.isSafeInteger(beforeStep) ||
+      beforeStep < 1 || beforeStep > approved.requests.length || !Number.isSafeInteger(approvalRevision) || approvalRevision < 1) return false;
+  const requests: readonly HeadlessBuildPlanRequest[] = approved.requests;
+  const timestampBefore = (deadline: number) => {const time = now(); return Number.isSafeInteger(time) && time >= 0 && time < deadline;};
+  for (let index = 0; index < beforeStep - 1; index++) {
+      const previous = requests[index];
+      if (!previous) return false;
+      const previousTraining = approved.modelTrainings?.find(binding => binding.step === index + 1);
+      const received = previous.operation === "systems.request-build"
+        ? (await inspectStructuredHeadlessSystemBuildAttempt(partition, {target, request: previous, step: index + 1, approvalRevision})).kind === "accepted"
+        : previous.operation === "assets.transition-draft"
+        ? (await inspectStructuredHeadlessAssetDraftTransition(partition, assetTransitionEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
+        : previous.operation === "assets.change-draft"
+        ? (await inspectStructuredHeadlessAssetDraftChange(partition, assetDraftEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
+        : previous.operation === "assets.change-plan"
+        ? (await inspectStructuredHeadlessAssetPlanChange(partition, assetPlanEffect(target, previous, index + 1, approvalRevision), now())).kind === "committed"
+        : previous.operation === "models.save-training"
+        ? (await inspectStructuredModelTrainingSave(partition, trainingSaveEffect(target, previous, index + 1, approvalRevision))).kind === "committed"
+        : previous.operation === "models.train"
+        ? previousTraining && (await inspectStructuredTrainingPlanTask(partition, trainingTaskEffect(target, previous,
+          index + 1, approvalRevision, previousTraining))).kind === "accepted"
+        : previous.operation === "models.save-download"
+        ? (await inspectStructuredModelReferenceSave(partition, modelReferenceEffect(target, previous, index + 1, approvalRevision))).kind === "committed"
+        : previous.operation === "models.download"
+        ? (await inspectStructuredModelPlanTask(partition, modelTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
+        : previous.operation === "data.save-local-source"
+        ? await readCommittedStructuredLocalFilePlanEffect(partition, localFileEffect(target, previous, index + 1))
+        : previous.operation === "data.save-provider-source"
+          ? await readCommittedStructuredProviderFilePlanEffect(partition, providerFileEffect(target, previous, index + 1))
+          : previous.operation === "data.prepare-local-dataset"
+            ? (await inspectStructuredDatasetPlanTask(partition, datasetTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
+            : previous.operation === "data.save-prepared-dataset"
+              ? await readCommittedStructuredDatasetResult(partition, datasetResultEffect(target, previous, index + 1, approvalRevision))
+            : previous.operation === "context.generate-pack" || previous.operation === "context.generate-rag" || previous.operation === "context.query"
+              ? (await inspectStructuredContextPlanTask(partition, contextTaskEffect(target, previous, index + 1, approvalRevision))).kind === "accepted"
+            : previous.operation === "context.save-result"
+              ? await readCommittedStructuredContextResult(partition, contextResultRootDirectory!, contextResultEffect(target, previous, index + 1, approvalRevision))
+          : await hasStructuredHeadlessOperationReceipt(partition, target.scope, previous.operation,
+          stepKey(target, previous, index + 1), sum(serializeHeadlessMutationInput(previous)));
+      if (!received) return false;
+      if (!isCurrent() || !timestampBefore(approved.expiresAt)) return false;
+    }
+  return true;
 }
 
 function sameScope(left: HeadlessOperationScope, right: HeadlessOperationScope) {

@@ -5818,3 +5818,27 @@ step preparation deny a build-bearing plan. The existing ModalDialog/chat shows
 the exact permissions and profile with escaped text and original decision
 envelopes. Focused Core/SQLite and UI tests cover these controls. Public original
 dispatch, Cancel, installed-host and final qualification are separate gaps.
+
+## Actual approval-bound private build execution
+
+Security impact: security-relevant. A client could forge a decision or body,
+skip an earlier step, change the physical profile, race expiry/revocation,
+repeat an uncertain attempt or abandon backend work. Node ingress captures only
+the exact query; the original ledger supplies its immutable approved request.
+Current original policy, decision revision, deadline and real predecessor
+receipts are checked in the actual root owner. Issue/queued acceptance writes
+the original execution fence. The observed deadline remains in the commit
+predicate. Exact original metadata and the actual captured execution profile
+must reproduce the approved digests. Readonly original attempt/index/business
+proof returns accepted/uncertain/terminal history without a new factory call or
+continuation. Selected builds cannot fall through to generic authoring. A
+private marker and captured metadata owner allow only original sibling steps
+in mixed plans. Accepted backend jobs continue under their original owner and
+are drained before storage closes; caller withdrawal is not implicit Cancel.
+Focused Core/SQLite/profile tests cover original Form outputs/integrity, replay,
+malformed/foreign/profile/policy/expiry denial, actual queued-commit expiry,
+real decision withdrawal, predecessor ordering, uncertain/no-start history,
+concurrency, explicit original Cancel and shutdown ownership. No model,
+download, training, release or runtime is started. Public Root/tool dispatch,
+stable multi-tenant response publication and installed-host/PostgreSQL evidence
+remain genuine separate qualification gaps.

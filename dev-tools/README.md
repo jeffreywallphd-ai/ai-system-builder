@@ -2789,3 +2789,16 @@ The unchanged original operation-store unit file is still executed in full.
 Its eleven pre-existing fixture type errors are excluded only from this new
 strict type command. All new/modified sources and owned tests are strictly
 checked; the earlier errors remain a separate qualification gap.
+
+The `headless-approved-build-execution-*` cohort validates actual original
+approval-to-Guided dispatch with Core/SQLite and Desktop/Managed profiles.
+It covers original Form outputs/integrity, real predecessor and decision
+proof, expiry at queued commit, uncertainty/replay, profile/policy denial,
+concurrency, original Cancel and owned shutdown. Earlier attempt, builder,
+approval and generic-step unit files remain fully executed. Strict new and
+modified sources/tests, affected app builds and exact Source/regular-support
+guards are retained. The unchanged legacy operation-store fixture still has
+the previously recorded type debt; only that file is excluded from strict
+argv, never from executed unit coverage. Public host/transport/installed-host
+and full-software qualification remain separate. No actual models or accuracy
+checks run in this feature cohort.

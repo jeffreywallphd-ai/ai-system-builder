@@ -2,11 +2,28 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import test from "node:test";
 import {buildAttemptFixture} from "./headless-system-build-attempt.fixture";
-import {createStructuredHeadlessSystemBuildAttemptStore} from "../createStructuredHeadlessSystemBuildAttemptStore";
+import {createStructuredHeadlessSystemBuildAttemptStore, inspectStructuredHeadlessSystemBuildAttempt} from "../createStructuredHeadlessSystemBuildAttemptStore";
 import {HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE} from "../createStructuredHeadlessOperationStore";
 import {CancelSystemBuildUseCase} from "../../../../application/use-cases/system-build";
 
 for (const storage of ["Core", "SQLite"] as const) {
+  test(`${storage} original causal inspection is read-only and exposes no new attempt continuation`, async t => {
+    const f = await buildAttemptFixture(t, storage);
+    const inspect = (effect = f.effect) => f.documents.runInOwnedTransaction!(owned => {
+      const partition = owned.forOrganization(f.effect.target.scope.organizationId);
+      return inspectStructuredHeadlessSystemBuildAttempt({...partition,
+        writeDocument: async () => assert.fail("Inspection cannot write."), deleteDocument: async () => assert.fail("Inspection cannot delete.")}, effect);
+    }, () => {});
+    assert.deepEqual(await inspect(), {kind: "none"}); assert.equal((await f.scoped.listDocuments("headless/system-build/plan-attempts")).length, 0);
+    const issued = await f.begin(); assert.equal(issued.kind, "new"); if (issued.kind !== "new") return;
+    assert.deepEqual(await inspect(), {kind: "unconfirmed", buildId: issued.buildId});
+    assert.deepEqual(await inspect(), {kind: "unconfirmed", buildId: issued.buildId});
+    assert.ok(await issued.acceptQueued(f.queued(issued.buildId)));
+    assert.deepEqual(await inspect(), {kind: "accepted", buildId: issued.buildId});
+    await assert.rejects(inspect({...f.effect, target: {...f.effect.target, scope: {...f.effect.target.scope, principalId: "principal.foreign"}}}));
+    assert.equal((await f.scoped.listDocuments("headless/system-build/plan-attempts")).length, 1);
+    assert.equal((await f.repository.listBuilds(f.effect.target.scope.workspaceId)).length, 1);
+  });
   test(`${storage} atomically accepts one original queued build and replays only its causal reference`, async t => {
     const f = await buildAttemptFixture(t, storage), first = await f.begin(); assert.equal(first.kind, "new"); if (first.kind !== "new") return;
     assert.equal(await f.repository.readBuild(f.effect.target.scope.workspaceId, first.buildId), undefined);

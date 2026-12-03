@@ -7,7 +7,7 @@ import {isOrganizationId} from "../../../contracts/organization";
 import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
 import {isDesktopHeadlessClientId, isHeadlessHostIncarnationId, HEADLESS_MAX_BUILD_PLAN_STEPS,
   readHeadlessSystemBuildPlanRequest, headlessPreparedSystemBuildForPlan, readHeadlessPreparedSystemBuild,
-  readHeadlessSystemBuildPreparationRequest, type HeadlessSystemBuildPlanRequest, type HeadlessPreparedSystemBuild} from "../../../contracts/headless";
+  readHeadlessSystemBuildPreparationRequest, readHeadlessPlanStepRequest, type HeadlessSystemBuildPlanRequest, type HeadlessPreparedSystemBuild} from "../../../contracts/headless";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {normalizeSystemBuildId, type SystemBuildId, type SystemBuildRecord} from "../../../contracts/system-build";
 import type {StructuredDocumentStore} from "../shared";
@@ -16,10 +16,12 @@ import {HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE} from "./createStructuredHeadless
 
 const ATTEMPTS = "headless/system-build/plan-attempts", PLANS = "headless/system-build/plan-attempt-index",
   BUILDS = "headless/system-build/accepted-build-index", COUNTS = "headless/system-build/plan-attempt-counts";
-export interface HeadlessSystemBuildAttemptEffect {
+export interface HeadlessSystemBuildStepQuery {
   readonly target: HeadlessPlanReviewTarget;
   readonly approvalRevision: number;
   readonly step: number;
+}
+export interface HeadlessSystemBuildAttemptEffect extends HeadlessSystemBuildStepQuery {
   readonly request: HeadlessSystemBuildPlanRequest;
 }
 type Policy = (owner: StructuredDocumentStore, effect: HeadlessSystemBuildAttemptEffect) => Promise<boolean>;
@@ -30,19 +32,29 @@ const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value
   !item || typeof item !== "object" || Array.isArray(item) ? item : Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)))).digest("hex");
 const digest = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 function positive(value: unknown): value is number {return Number.isSafeInteger(value) && (value as number) > 0;}
-export function captureStructuredHeadlessSystemBuildAttemptEffect(raw: unknown): HeadlessSystemBuildAttemptEffect {
-  const row = readStrictPassiveRecord(copy(raw), ["target", "approvalRevision", "step", "request"]),
+export function captureStructuredHeadlessSystemBuildStepQuery(raw: unknown): HeadlessSystemBuildStepQuery {
+  const row = readStrictPassiveRecord(copy(raw), ["target", "approvalRevision", "step"]),
     target = readStrictPassiveRecord(row.target, ["scope", "hostIncarnationId", "fingerprint"]),
     scope = readStrictPassiveRecord(target.scope, ["organizationId", "workspaceId", "principalId", "registeredClientId"]);
   if (!isOrganizationId(scope.organizationId) || !isWorkspaceId(scope.workspaceId) || !isDesktopHeadlessClientId(scope.registeredClientId) ||
       !isHeadlessHostIncarnationId(target.hostIncarnationId) || !digest(target.fingerprint) || !positive(row.approvalRevision) || !positive(row.step) || row.step > HEADLESS_MAX_BUILD_PLAN_STEPS ||
       typeof scope.principalId !== "string" || !scope.principalId || scope.principalId !== scope.principalId.trim() || scope.principalId.length > 160 ||
       /[\u0000-\u001f\u007f]/.test(scope.principalId) || hasKnownPassiveCredential(scope.principalId)) fail();
-  const parsed = readHeadlessSystemBuildPlanRequest(row.request, target.hostIncarnationId); if (!parsed.ok || parsed.request.input.workspaceId !== scope.workspaceId) fail();
-  const result: HeadlessSystemBuildAttemptEffect = {target: {scope: {organizationId: scope.organizationId, workspaceId: scope.workspaceId,
+  const checked = readHeadlessPlanStepRequest({version: "aisb-headless-v1", operation: "plan.run-step", input: {
+    hostIncarnationId: target.hostIncarnationId, workspaceId: scope.workspaceId, fingerprint: target.fingerprint,
+    approvalRevision: row.approvalRevision, step: row.step}}, target.hostIncarnationId);
+  if (!checked.ok) fail();
+  const result: HeadlessSystemBuildStepQuery = {target: {scope: {organizationId: scope.organizationId, workspaceId: scope.workspaceId,
     principalId: scope.principalId, registeredClientId: scope.registeredClientId}, hostIncarnationId: target.hostIncarnationId, fingerprint: target.fingerprint},
-    approvalRevision: row.approvalRevision, step: row.step, request: parsed.request};
+    approvalRevision: row.approvalRevision, step: row.step};
   freeze(result); return result;
+}
+export function captureStructuredHeadlessSystemBuildAttemptEffect(raw: unknown): HeadlessSystemBuildAttemptEffect {
+  const row = readStrictPassiveRecord(copy(raw), ["target", "approvalRevision", "step", "request"]);
+  const query = captureStructuredHeadlessSystemBuildStepQuery({target: row.target, approvalRevision: row.approvalRevision, step: row.step});
+  const parsed = readHeadlessSystemBuildPlanRequest(row.request, query.target.hostIncarnationId);
+  if (!parsed.ok || parsed.request.input.workspaceId !== query.target.scope.workspaceId) fail();
+  const result = {...query, request: parsed.request}; freeze(result); return result;
 }
 function identity(effect: HeadlessSystemBuildAttemptEffect) {
   return {...effect.target.scope, hostIncarnationId: effect.target.hostIncarnationId, fingerprint: effect.target.fingerprint,
@@ -81,6 +93,15 @@ async function read(owner: StructuredDocumentStore, effect: HeadlessSystemBuildA
   if (!build || build.buildId !== row.buildId || build.systemId !== effect.request.input.systemId || build.systemRevisionId !== effect.request.input.baseRevisionId ||
       build.requestedBy !== effect.target.scope.principalId || !["queued", "running", "succeeded", "failed", "cancelled"].includes(build.status)) fail();
   return row;
+}
+/** Read-only causal proof after the caller's original policy in the same
+ * root-owned transaction. It checks the
+ * original indexes/business record and never issues/adopts/retries an attempt. */
+export async function inspectStructuredHeadlessSystemBuildAttempt(owner: StructuredDocumentStore, raw: unknown) {
+  const effect = captureStructuredHeadlessSystemBuildAttemptEffect(raw), row = await read(owner, effect);
+  if (!row) return {kind: "none"} as const;
+  return {kind: row.phase === "accepted" ? "accepted" as const : row.phase === "not-started" ? "not-started" as const : "unconfirmed" as const,
+    buildId: row.buildId};
 }
 function queued(raw: unknown, effect: HeadlessSystemBuildAttemptEffect, buildId: SystemBuildId): SystemBuildRecord {
   const row = readStrictPassiveRecord(copy(raw), ["buildId", "targetWorkspaceId", "systemId", "systemRevisionId", "status", "revision", "outputArtifacts", "evidenceArtifacts",

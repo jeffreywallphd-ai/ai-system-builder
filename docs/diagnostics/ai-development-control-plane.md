@@ -4932,3 +4932,14 @@ types and affected app builds. Narrowing requires the exact guarded Source
 scope and all regular support. Colocated legacy cohorts cannot discard the
 already selected new feature tests/types/builds; generic requests remain whole.
 This is private approval support, not public dispatch, Task8 or parent closure.
+
+The focused `headless-approved-build-execution-*` programs qualify only the
+private original approval-to-builder effect and ownership boundary. They retain
+original both-store Form builds, actor/expiry/profile/predecessor denial,
+uncertainty and original builder/attempt/approval/step regressions plus strict
+new/modified types and affected app builds. Exact reversible Source guards and
+regular support are mandatory for controller narrowing. Unknown/broader edits,
+missing/nonregular support and explicit generic requests preserve fallback;
+colocated older cohorts cannot remove already selected new feature programs.
+These receipts grant no public dispatch, stable response publication, installed
+host, Task8 or parent completion. Model accuracy is not rerun.

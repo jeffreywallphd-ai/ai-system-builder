@@ -1960,3 +1960,14 @@ The full prepared result is compared against the proposed trusted-profile
 description, digests, references, scopes and counts. Existing popup/chat and
 whole-plan/each-change decisions are reused. This enables no new writer: generic
 authors deny the operation until the original build dispatcher is connected.
+
+The private effect composition joins the existing scoped approval owner with
+the original Guided builder. It selects stored data, enforces actual decision
+revision/deadline, original predecessor receipts and current business policy,
+and fences queued acceptance using the original approval row. It verifies the
+actual captured execution profile before new effects. Readonly attempt proof
+preserves uncertain and terminal history without adoption/retry. An explicit
+private metadata admission allows sibling legacy steps in mixed plans without
+enabling generic build dispatch. Backend completion is independently owned and
+drained after admission closes. This implements the accepted delegation design;
+public Root/tool and stable publication wiring remain separate qualification.
