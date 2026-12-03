@@ -284,3 +284,22 @@ Unsupported definitions remain unavailable; absent applicable fields are skipped
 explicitly. Public source/facet verification, approval/task/evidence integration
 and installed-host journeys remain pending. Arbitrary authored/imported execution
 still requires its independently qualified sandbox and is not enabled here.
+
+## Original built-source binding for private checks
+
+The private built-reference owner captures original repository, verified-artifact
+and implementation-resolution methods. The exact target includes saved build,
+System/revision and expected lock/manifest digests. Require original success and
+no cancellation, recompute the lock hash, and match every implementation to an
+existing exact shipped trusted seed with original normalized facets. Original
+resolution before and after checks preserves binding, compatibility and revocation
+decisions; it never initializes catalogs or invokes facet entry points.
+
+The manifest descriptor must be unique and at most 256 KiB. Original storage/read
+bounds remain authoritative during I/O. Verify actual bytes, size, lock and
+instance identities before fixed data execution; refuse shared mutable buffers
+and Model/conversation runtime bindings. Re-read the original build and original
+implementation decisions before returning the source-correlated finite report.
+This proves the declared data-reference cases against a verified snapshot, not
+every behavior of the System. Public approval/task/control/evidence integration,
+accepted backend custody and installed-host qualification remain separate.

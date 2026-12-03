@@ -192,3 +192,15 @@ exception text. Absent required/masked fields are not applicable, not test passe
 This private owner grants no production release, arbitrary-code sandbox or
 public execution. Callers must prove actual source/facets and accepted backend
 custody separately; caller withdrawal alone is not backend cancellation.
+
+`headlessSystemReferenceBuild` adds private source binding through captured
+original build, verified-artifact and implementation-resolution ports. Require
+the exact successful build, workspace/System/revision, lock and manifest hashes.
+Compare implementations against existing exact trusted seeds using original
+facet normalization; labels are not identity. Original resolution before and
+after testing checks compatibility and revocation without initialization.
+Read and independently verify the bounded manifest, its lock and instance
+correlation, then run only the fixed data cases. Recheck the build before the
+safe result. Native byte slots avoid accessors; shared mutable buffers refuse.
+Finite failure stages contain no private payloads or exception text. This enables
+no public approval, task, tool, provider, model or executable-facet execution.

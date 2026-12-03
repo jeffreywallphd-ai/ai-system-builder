@@ -4967,3 +4967,15 @@ new test Maps; they prove no production release, arbitrary-code/OS isolation,
 process-memory ceiling or native cleanup. Task9 public source/facet admission,
 approval/task/control/evidence wiring, installed hosts and parent qualification
 remain pending. No accuracy or whole-software suite belongs to this checkpoint.
+
+## Exact built-reference source evidence
+
+The `headless-reference-build-source-*` cohort binds fixed private checks to
+actual original successful builds and verified manifests. Require exact hashes,
+original shipped facets, current original implementation resolution, final
+source/currentness checks and safe finite reports. Retain original private data,
+reference/build/form regression tests and generic coverage for broader edits or
+missing/nonregular support. A local receipt qualifies only this private source
+component. Public approval/task/control/evidence, independent backend custody,
+installed hosts and parent qualification remain pending. No model accuracy,
+downloads or whole-software program is selected.

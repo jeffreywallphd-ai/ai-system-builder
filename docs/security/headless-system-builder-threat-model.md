@@ -5874,3 +5874,29 @@ is cooperative, and Map retirement proves no native cleanup. No approved release
 is created. Public exact-build/facet authority, approved dispatch, independent
 accepted-backend custody and installed-host evidence remain pending. Imported
 or authored code, models and providers remain unavailable through this owner.
+
+## Exact original built-reference source boundary
+
+Protect private artifact bytes, original source identity and truthful test reports.
+Threats include forged caller manifests, cross-workspace or stale build selection,
+substituted artifacts, forged trusted labels, revoked implementations, active
+binary/object replies and disclosure after authority loss. Capture original read
+and resolution methods; admit exact successful build/System/revision and expected
+hashes. Recompute the original lock hash and compare exact existing shipped seed
+identities and originally normalized facets. Use original resolution before and
+after tests for current compatibility, binding and revocation. Display labels do
+not define identity. Never initialize features or call executable facet entries.
+
+Bound the unique manifest descriptor before reading, retain original read/storage
+guards, and independently verify bytes, hash, size, lock and instance correlation.
+Use native typed-array slots without invoking accessors; refuse shared buffers.
+Original currentness surrounds awaits and latches on loss. Re-read the original
+build after fixed execution; changed/revoked/withdrawn results cannot be published.
+Fresh test Maps retire inside the qualified inner owner. Failure output contains
+only closed stages, with no exceptions, paths, source or records. Focused actual
+template/builder/seed/resolver/artifact tests cover success, mutation/corruption,
+before/after revocation, currentness, concurrency, active ingress and safe output.
+Residual limits: this private fixed data suite is not public execution authority,
+an arbitrary-code/OS sandbox, a process-memory ceiling, all System behavior or
+installed-host qualification. Approval/task/control/evidence and independent
+accepted backend custody remain pending; model/provider sources remain refused.

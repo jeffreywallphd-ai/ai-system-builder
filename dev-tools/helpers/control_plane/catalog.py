@@ -4017,6 +4017,45 @@ HEADLESS_BOUNDED_REFERENCE_CHECKS_REQUIRED = ('modules/adapters/persistence/syst
  'modules/hosts/shared/composition/composePublishedSystemForms.ts',
  'dev-tools/helpers/tests/test_control_plane_headless_reference_checks.py')
 
+HEADLESS_REFERENCE_BUILD_SOURCE_GUARDS = {
+}
+HEADLESS_REFERENCE_BUILD_SOURCE_CODE = ('modules/hosts/shared/composition/headlessSystemReferenceBuild.ts',)
+HEADLESS_REFERENCE_BUILD_SOURCE_OWNED_TESTS = ('modules/hosts/shared/composition/tests/headless-system-reference-build.unit.test.ts',)
+HEADLESS_REFERENCE_BUILD_SOURCE_TESTS = ('modules/hosts/shared/composition/tests/headless-system-reference-build.unit.test.ts',
+ 'modules/adapters/persistence/system-data/tests/ephemeral-system-data-test-allocation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-reference-checks.unit.test.ts',
+ 'modules/application/services/system-data/tests/release-bound-system-data-definition.unit.test.ts',
+ 'modules/application/use-cases/system-data/tests/system-data-use-cases.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/secured-reference-system.e2e.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/compose-published-system-forms.unit.test.ts')
+HEADLESS_REFERENCE_BUILD_SOURCE_CONSUMERS = ('modules/hosts/shared/composition/headlessSystemReferenceChecks.ts',
+ 'modules/adapters/persistence/system-data/createEphemeralSystemDataTestAllocation.ts')
+HEADLESS_REFERENCE_BUILD_SOURCE_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_reference_build.py'
+HEADLESS_REFERENCE_BUILD_SOURCE_SCOPE = ('modules/hosts/shared/composition/headlessSystemReferenceBuild.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-reference-build.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_reference_build.py')
+HEADLESS_REFERENCE_BUILD_SOURCE_REQUIRED = ('modules/hosts/shared/composition/headlessSystemReferenceBuild.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-reference-build.unit.test.ts',
+ 'modules/adapters/persistence/system-data/tests/ephemeral-system-data-test-allocation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-reference-checks.unit.test.ts',
+ 'modules/application/services/system-data/tests/release-bound-system-data-definition.unit.test.ts',
+ 'modules/application/use-cases/system-data/tests/system-data-use-cases.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/secured-reference-system.e2e.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/compose-published-system-forms.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemReferenceChecks.ts',
+ 'modules/adapters/persistence/system-data/createEphemeralSystemDataTestAllocation.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_reference_build.py')
+
 HEADLESS_OWNED_BUILD_CANCEL_GUARDS = {
     'modules/contracts/headless/index.ts': ('7b27596c9d4bba6e8877831eb3c7fb7e702e03e9aea5752840906f401dbb9b87', (('export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\n', 'export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\n'),)),
     'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts': ('67874f470860e5fbdac78e0dfc55e358ca0542af565a293fb4124e05432493a5', (('    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Historical build input only. Callers must independently prove accepted\n * causal/business ownership and current authority. This never grants execution. */\nexport async function readStructuredRecordedSystemBuild(partition: StructuredDocumentStore,\n  target: HeadlessPlanReviewTarget, expectedRevision: number, step: number) {\n  if (!validTarget(target) || partition.organizationId !== target.scope.organizationId ||\n      !Number.isSafeInteger(expectedRevision) || expectedRevision < 1 ||\n      !Number.isSafeInteger(step) || step < 1 || step > HEADLESS_MAX_BUILD_PLAN_STEPS) return;\n  const review = await readReview(partition, target, planKey(target));\n  if (!review || expectedRevision > review.state.revision) return;\n  const request = review.requests[step - 1];\n  return request?.operation === "systems.request-build" ? structuredClone(request) : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n', '    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n'),)),
@@ -14896,6 +14935,18 @@ PUBLISHED_FORM_CHECKS = {
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
             + HEADLESS_BOUNDED_REFERENCE_CHECKS_CODE + HEADLESS_BOUNDED_REFERENCE_CHECKS_OWNED_TESTS + HEADLESS_BOUNDED_REFERENCE_CHECKS_CONSUMERS, "timeout": 120,
     },
+    "headless-reference-build-source-unit": {
+        "automatic_sources": HEADLESS_REFERENCE_BUILD_SOURCE_CODE + HEADLESS_REFERENCE_BUILD_SOURCE_OWNED_TESTS + (HEADLESS_REFERENCE_BUILD_SOURCE_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_REFERENCE_BUILD_SOURCE_CODE + HEADLESS_REFERENCE_BUILD_SOURCE_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_REFERENCE_BUILD_SOURCE_REQUIRED, "sources": HEADLESS_REFERENCE_BUILD_SOURCE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_REFERENCE_BUILD_SOURCE_TESTS, "timeout": 120,
+    },
+    "headless-reference-build-source-types": {
+        "companion_to": "headless-reference-build-source-unit", "sources": HEADLESS_REFERENCE_BUILD_SOURCE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + HEADLESS_REFERENCE_BUILD_SOURCE_CODE + HEADLESS_REFERENCE_BUILD_SOURCE_OWNED_TESTS + HEADLESS_REFERENCE_BUILD_SOURCE_CONSUMERS, "timeout": 120,
+    },
     "headless-owned-build-cancel-unit": {
         "automatic_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS + (HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER,),
         "automatic_coverage_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS,
@@ -19810,6 +19861,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_reference_checks"]
+    if (paths and set(paths) <= set(HEADLESS_REFERENCE_BUILD_SOURCE_SCOPE)
+            and HEADLESS_REFERENCE_BUILD_SOURCE_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-reference-build-source-unit" in selected_ids
+            and _asset_bridge_only(root, paths, HEADLESS_REFERENCE_BUILD_SOURCE_GUARDS)
+            and _DeferredSupport(root, HEADLESS_REFERENCE_BUILD_SOURCE_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-reference-build-source-unit", "headless-reference-build-source-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_reference_build"]
     if (paths and set(paths) <= set(HEADLESS_OWNED_BUILD_CANCEL_SCOPE)
             and HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

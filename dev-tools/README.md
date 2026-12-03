@@ -2824,3 +2824,14 @@ the complete regular support set; broader edits, missing/nonregular support and
 explicit generic requests retain generic checks. These are private data-isolated
 checks, not public test admission or an arbitrary-code sandbox. No model, provider,
 download, native qualification or full-software command is selected.
+
+## Exact built-reference source feature cohort
+
+`headless-reference-build-source-*` runs actual original template/build/trusted
+seed/resolver/artifact journeys and the retained private/reference/build/form
+regressions. It checks source and artifact correlation, current revocation,
+safe finite failure stages and cleanup, plus strict source/test types. Exact
+owned scope and all regular support are required for narrow controller routing;
+broader edits and explicit generic requests retain generic coverage. Private
+fixed data behavior grants no public test, model, executable or installed-host
+qualification. No accuracy or whole-software suite belongs to this cohort.

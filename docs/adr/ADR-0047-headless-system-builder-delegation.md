@@ -1987,6 +1987,14 @@ process launcher or storage service. Cooperative deadlines and JSON counters are
 not a process sandbox. Original source authority, approved public dispatch,
 accepted backend ownership and installed-host qualification remain separate.
 
+Bind private checks to original successful build records and verified immutable
+manifests through their existing ports. Require exact expected digests and original
+shipped seed identities/facets, using existing normalization. Current original
+implementation resolution before and after execution preserves revocation and
+compatibility; do not install missing implementations. Recheck the original build
+and publish only finite correlated results. A source descriptor grants no public
+execution approval. The fixed data suite never invokes imported code or Models.
+
 ## Explicit control after original acceptance
 
 Extend the existing original plan-step broker with `systems.cancel-build`, using the already accepted exact original attempt. This follows original Model cancellation ownership: current trusted client/actor/organization/workspace/host and business scopes remain mandatory, independently of renewed approval. The historical build reader is data only and cannot replace `readStructuredApprovedPlan`, fence execution or adopt an unknown issued attempt. Reuse the original Cancel use case/repository/CAS and original owned/stable publication; no alternate builder, storage boundary, new endpoint/tool, provider or execution permission is introduced. The existing MCP run-step schema adds optional `cancelBuildId` and truthfully marks cancellation as potentially destructive. Original background custody and immutable artifact semantics remain authoritative; installed-host and final qualification are separate.
