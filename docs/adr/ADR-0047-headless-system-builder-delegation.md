@@ -1995,6 +1995,14 @@ compatibility; do not install missing implementations. Recheck the original buil
 and publish only finite correlated results. A source descriptor grants no public
 execution approval. The fixed data suite never invokes imported code or Models.
 
+Use a closed portable System-test protocol before public wiring. Exact source
+IDs/hashes and a fixed reviewed profile are data only. Reuse original identity
+and passive-record readers; a codec cannot create approval, task ownership or
+execution authority. Successful task data needs actual complete cases, confirmed
+owned test-data cleanup and separate saved evidence metadata. Keep original
+artifact verification, scoped approvals, accepted backend custody and stable
+publication separate. No new Root/tool operation is enabled by exporting codecs.
+
 ## Explicit control after original acceptance
 
 Extend the existing original plan-step broker with `systems.cancel-build`, using the already accepted exact original attempt. This follows original Model cancellation ownership: current trusted client/actor/organization/workspace/host and business scopes remain mandatory, independently of renewed approval. The historical build reader is data only and cannot replace `readStructuredApprovedPlan`, fence execution or adopt an unknown issued attempt. Reuse the original Cancel use case/repository/CAS and original owned/stable publication; no alternate builder, storage boundary, new endpoint/tool, provider or execution permission is introduced. The existing MCP run-step schema adds optional `cancelBuildId` and truthfully marks cancellation as potentially destructive. Original background custody and immutable artifact semantics remain authoritative; installed-host and final qualification are separate.

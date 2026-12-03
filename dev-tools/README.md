@@ -2835,3 +2835,13 @@ owned scope and all regular support are required for narrow controller routing;
 broader edits and explicit generic requests retain generic coverage. Private
 fixed data behavior grants no public test, model, executable or installed-host
 qualification. No accuracy or whole-software suite belongs to this cohort.
+
+## Bounded System-test protocol checks
+
+`headless-system-test-protocol-*` covers closed test-plan/source/task/Cancel and
+report codecs, current disabled-plan compatibility and strict changed/consumer
+types. Retain exact reversible scope, every regular support file and generic
+fallback for broader or unsupported edits. These fixtures qualify data shapes
+and honest evidence rules; they grant no original approval, task ownership,
+public dispatch, physical artifact verification or installed-host pass. No model,
+provider, native or whole-software program is selected for this protocol slice.

@@ -1,5 +1,16 @@
 # Contracts
 
+The data-only System-test protocol defines exact saved-build targets, one fixed
+trusted data profile, task/progress selection, accepted-task Cancel and finite
+source-correlated reports. Only required-field and masking cases may be not
+applicable. Successful task data requires actual complete cases, confirmed test
+Map disposal and separate saved evidence metadata; parsing verifies no artifact
+bytes or authority. Unknown, unavailable, cancelled and pending cleanup remain
+distinct. Quotas describe stored JSON, not process RAM or an OS sandbox.
+Node callers apply original Proxy-safe ingress first. Existing plan/Root/tool
+readers do not enable the new operation; original approval and task ownership
+are still required by the later integration.
+
 The private Managed browser `asset-contents` request carries an exact document,
 lease, sequence and command ID. The delivered queue entry selects the saved
 Asset. Complete contents use a separate app-only response capped at 8 MiB;

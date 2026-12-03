@@ -303,3 +303,26 @@ implementation decisions before returning the source-correlated finite report.
 This proves the declared data-reference cases against a verified snapshot, not
 every behavior of the System. Public approval/task/control/evidence integration,
 accepted backend custody and installed-host qualification remain separate.
+
+## Portable bounded-test protocol
+
+`headless-system-test` defines passive messages for exact original built targets,
+one fixed data-test profile, task/progress selection and explicit accepted-task
+Cancel. The profile declares the reviewed eight cases, JSON/count/deadline limits,
+zero Model/provider calls and original read/write scopes. It is descriptive data,
+not approval or process isolation. The current plan/Root/tool readers remain
+unchanged and reject the unconfigured operation.
+
+Reports correlate the exact manifest digest, fixed ordered case identities and
+counts. Only required-field/masking cases may be not applicable. Preserve actual
+failure before allocation, partial failure and unavailability. Report disposal
+covers only owned test Maps. Successful task data additionally requires confirmed
+cleanup and separate immutable evidence metadata; artifact bytes, source, original
+policy, causal ownership and current publication must still be verified by their
+original owners. Queued/running, cancellation and unconfirmed evidence never
+substitute for a test pass. Public execution/task/control wiring remains pending.
+
+Case facts remain separate from task success: if saving evidence fails, retain
+the completed case report under a failed task with its closed diagnostic. A
+cooperative timeout can retain a cancelled partial report under a failed task
+with a deadline diagnostic; do not fabricate a user cancellation request.

@@ -4979,3 +4979,15 @@ missing/nonregular support. A local receipt qualifies only this private source
 component. Public approval/task/control/evidence, independent backend custody,
 installed hosts and parent qualification remain pending. No model accuracy,
 downloads or whole-software program is selected.
+
+## Bounded System-test protocol evidence limits
+
+The `headless-system-test-protocol-*` cohort proves passive exact source/task/control
+messages, fixed profile data and source-correlated reports with truthful cases,
+cleanup and saved evidence metadata. Retain original disabled-plan and related
+build/control contract tests plus strict changed/consumer types. Exact reversible
+scope and complete regular support are required for narrow controller routing;
+broader edits and explicit generic requests retain generic coverage. Codec
+acceptance is not approval, artifact verification, execution or task/parent closure.
+Original public ownership/control/evidence wiring, installed hosts and final
+qualification remain pending. No accuracy or full-software suite belongs here.

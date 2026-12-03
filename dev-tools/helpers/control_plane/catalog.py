@@ -4056,6 +4056,42 @@ HEADLESS_REFERENCE_BUILD_SOURCE_REQUIRED = ('modules/hosts/shared/composition/he
  'modules/adapters/persistence/system-data/createEphemeralSystemDataTestAllocation.ts',
  'dev-tools/helpers/tests/test_control_plane_headless_reference_build.py')
 
+HEADLESS_SYSTEM_TEST_PROTOCOL_GUARDS = {
+    'modules/contracts/headless/index.ts': ('e6a55806b7dc921fd3ca312d673e2ffe2b813cf88bddfb1e53f8fb825ccf9867', (('export * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\nexport * from "./headless-system-test";\n', 'export * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\n'),)),
+}
+HEADLESS_SYSTEM_TEST_PROTOCOL_CODE = ('modules/contracts/headless/headless-system-test.ts', 'modules/contracts/headless/index.ts')
+HEADLESS_SYSTEM_TEST_PROTOCOL_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-test.unit.test.ts',)
+HEADLESS_SYSTEM_TEST_PROTOCOL_TESTS = ('modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-management.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-plan.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-step.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-control.unit.test.ts')
+HEADLESS_SYSTEM_TEST_PROTOCOL_CONSUMERS = ('modules/contracts/headless/headless-system-management.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts')
+HEADLESS_SYSTEM_TEST_PROTOCOL_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_test_protocol.py'
+HEADLESS_SYSTEM_TEST_PROTOCOL_SCOPE = ('modules/contracts/headless/headless-system-test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_test_protocol.py')
+HEADLESS_SYSTEM_TEST_PROTOCOL_REQUIRED = ('modules/contracts/headless/headless-system-test.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-management.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-plan.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-step.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-build-control.unit.test.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_test_protocol.py')
+
 HEADLESS_OWNED_BUILD_CANCEL_GUARDS = {
     'modules/contracts/headless/index.ts': ('7b27596c9d4bba6e8877831eb3c7fb7e702e03e9aea5752840906f401dbb9b87', (('export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\nexport * from "./headless-system-build-control";\n', 'export * from "./headless-system-build-preparation";\nexport * from "./headless-system-build-plan";\nexport * from "./headless-system-design-plan";\n'),)),
     'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts': ('67874f470860e5fbdac78e0dfc55e358ca0542af565a293fb4124e05432493a5', (('    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Historical build input only. Callers must independently prove accepted\n * causal/business ownership and current authority. This never grants execution. */\nexport async function readStructuredRecordedSystemBuild(partition: StructuredDocumentStore,\n  target: HeadlessPlanReviewTarget, expectedRevision: number, step: number) {\n  if (!validTarget(target) || partition.organizationId !== target.scope.organizationId ||\n      !Number.isSafeInteger(expectedRevision) || expectedRevision < 1 ||\n      !Number.isSafeInteger(step) || step < 1 || step > HEADLESS_MAX_BUILD_PLAN_STEPS) return;\n  const review = await readReview(partition, target, planKey(target));\n  if (!review || expectedRevision > review.state.revision) return;\n  const request = review.requests[step - 1];\n  return request?.operation === "systems.request-build" ? structuredClone(request) : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n', '    ? structuredClone(request) as HeadlessContextQueryPlanRequest : undefined;\n}\n\n/** Used by the execution adapter after current authorization in the same transaction. */\nexport async function readStructuredApprovedPlan(\n  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,\n'),)),
@@ -14947,6 +14983,18 @@ PUBLISHED_FORM_CHECKS = {
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
             + HEADLESS_REFERENCE_BUILD_SOURCE_CODE + HEADLESS_REFERENCE_BUILD_SOURCE_OWNED_TESTS + HEADLESS_REFERENCE_BUILD_SOURCE_CONSUMERS, "timeout": 120,
     },
+    "headless-system-test-protocol-unit": {
+        "automatic_sources": HEADLESS_SYSTEM_TEST_PROTOCOL_CODE + HEADLESS_SYSTEM_TEST_PROTOCOL_OWNED_TESTS + (HEADLESS_SYSTEM_TEST_PROTOCOL_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_SYSTEM_TEST_PROTOCOL_CODE + HEADLESS_SYSTEM_TEST_PROTOCOL_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_SYSTEM_TEST_PROTOCOL_REQUIRED, "sources": HEADLESS_SYSTEM_TEST_PROTOCOL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_SYSTEM_TEST_PROTOCOL_TESTS, "timeout": 120,
+    },
+    "headless-system-test-protocol-types": {
+        "companion_to": "headless-system-test-protocol-unit", "sources": HEADLESS_SYSTEM_TEST_PROTOCOL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + HEADLESS_SYSTEM_TEST_PROTOCOL_CODE + HEADLESS_SYSTEM_TEST_PROTOCOL_OWNED_TESTS + HEADLESS_SYSTEM_TEST_PROTOCOL_CONSUMERS, "timeout": 120,
+    },
     "headless-owned-build-cancel-unit": {
         "automatic_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS + (HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER,),
         "automatic_coverage_sources": HEADLESS_OWNED_BUILD_CANCEL_CODE + HEADLESS_OWNED_BUILD_CANCEL_OWNED_TESTS,
@@ -19875,6 +19923,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_reference_build"]
+    if (paths and set(paths) <= set(HEADLESS_SYSTEM_TEST_PROTOCOL_SCOPE)
+            and HEADLESS_SYSTEM_TEST_PROTOCOL_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-test-protocol-unit" in selected_ids
+            and _asset_bridge_only(root, paths, HEADLESS_SYSTEM_TEST_PROTOCOL_GUARDS)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_TEST_PROTOCOL_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-system-test-protocol-unit", "headless-system-test-protocol-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_test_protocol"]
     if (paths and set(paths) <= set(HEADLESS_OWNED_BUILD_CANCEL_SCOPE)
             and HEADLESS_OWNED_BUILD_CANCEL_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

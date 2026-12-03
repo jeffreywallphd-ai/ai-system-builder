@@ -126,7 +126,7 @@
   Compose handoff, duplication, recoverable archive, and restore while retaining
   immutable history; Compose refreshes its active-only picker after changes.
 - Compose shows edit-existing, create-new, and create-from-template forms without eager system or layout loads. Edit stages then loads; new uses Minimal; both creation flows require names. Loaded actions share a toolbar below the forms, and the catalog is requested only for an edit, creation, or Manage handoff.
-- Separate `system-build` seams own attempts/releases. Private fixed data checks use fresh bounded Maps; their built-source owner verifies original build/lock/manifest and exact shipped facets with before/after resolution and source checks. No release, sandbox or public test authority follows. Public builds reuse original approvals/Guided execution and drain accepted jobs; Cancel retains ownership/current scopes. Public test integration and installed-host qualification remain pending. Guided preparation
+- Separate `system-build` seams own attempts/releases. Private data checks use fresh bounded Maps and verify original build/lock/manifest plus exact shipped facets/current resolution. Portable test codecs bind finite cases, task/control and cleanup/evidence data; parsing grants no authority. Public builds retain original approvals/Guided execution, custody and Cancel. Public test integration and installed-host qualification remain pending. Guided preparation
   re-reads, validates, and resolves every implementation against the build's
   host-owned target; renderers cannot choose technical policy. Foundation 3.0 has
   exact trusted implementations/resources while immutable 1.0/2.0 remain. Publish

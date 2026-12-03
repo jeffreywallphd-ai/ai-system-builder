@@ -5900,3 +5900,30 @@ Residual limits: this private fixed data suite is not public execution authority
 an arbitrary-code/OS sandbox, a process-memory ceiling, all System behavior or
 installed-host qualification. Approval/task/control/evidence and independent
 accepted backend custody remain pending; model/provider sources remain refused.
+
+## Data-only System-test protocol boundary
+
+Threats are forged source/host/task selection, authority or profile-limit claims,
+arbitrary caller code/paths, active fields, fabricated cases/counts/cleanup, raw
+diagnostic disclosure and treating a source-verified report as qualification.
+The closed portable codecs reuse original passive and identity readers, exact
+known fields, canonical hashes/UUIDs and a fixed reviewed profile. Node ingress
+must retain its original Proxy guard before portable reflection. Permissions
+and JSON quotas are descriptive, never grants or process-RAM/OS isolation.
+
+Correlate reports to the expected manifest; require actual fixed ordered cases
+and counts, restrict not-applicable to the two eligible cases, and preserve
+pre-allocation/partial failures and unavailable results. A report exposes no raw
+records or exceptions. Successful task data needs confirmed retirement of owned
+test Maps plus a separate bounded evidence descriptor; the descriptor alone
+verifies no bytes. Task/progress/control identities stay bound to the current
+host/workspace/selection and original step. Queued/running, cancelled, unknown
+or cleanup-pending data cannot become success. Focused positive/negative codecs
+and original plan tests guard these claims. Current public readers remain
+unconfigured; original policy, approval, causal store/backend, artifact verification
+and stable publication are required by later wiring and remain pending.
+
+Preserve observed case facts after later evidence failure without promoting task
+success: a failed task may retain a completed report only with an explicit closed
+diagnostic. Timeout may retain a cancelled partial report under a failed task
+with a deadline diagnostic. Neither creates a user cancellation request or a pass.
