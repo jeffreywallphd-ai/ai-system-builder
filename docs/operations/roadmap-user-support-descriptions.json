@@ -6031,6 +6031,30 @@
           "The reader grants no permission to edit, publish or run a System."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a6d1a73b3f164f43196c1ff854ce8206fdc5f4eceac5b0e65b3bbb162c8f6409",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The saved build, test report and publication readers passed seven focused checks and independent review.",
+          "Tests cover saved source identity, current permissions, file size limits and verified report contents.",
+          "A test found a replaced reader could be hidden by a wrapper. That issue was fixed and checked."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1ddfcda89adc8650920aeabe6a86bb24627c8c2f10acc2770c6c049fbf2ecd24",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This is part of the saved-window task, which remains pending.",
+          "App connections, saved displays and installed-app tests remain separate work.",
+          "Reading a saved report grants no permission to edit, publish or run a System."
+        ]
+      }
     }
   ]
 }

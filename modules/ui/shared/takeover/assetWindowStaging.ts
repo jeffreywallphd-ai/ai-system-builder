@@ -1,13 +1,13 @@
 import type {AssetWindowContents} from "../../../application/ports/asset/asset-window-contents-read.port";
 
-export interface NativeAssetWindowStage {
+export interface NativeAssetWindowStage<T = AssetWindowContents> {
   readonly key: number;
-  readonly contents: AssetWindowContents;
+  readonly contents: T;
   readonly isCurrent: () => boolean;
 }
-export interface NativeAssetWindowSnapshot {
-  readonly active?: NativeAssetWindowStage;
-  readonly staged?: NativeAssetWindowStage;
+export interface NativeAssetWindowSnapshot<T = AssetWindowContents> {
+  readonly active?: NativeAssetWindowStage<T>;
+  readonly staged?: NativeAssetWindowStage<T>;
 }
 export interface ReadyNativeAssetWindow {
   /** Invoke inside the app's synchronous React commit. */
@@ -16,8 +16,8 @@ export interface ReadyNativeAssetWindow {
   readonly isVisible: () => boolean;
   readonly retire: () => void;
 }
-type Entry = {
-  readonly view: NativeAssetWindowStage;
+type Entry<T> = {
+  readonly view: NativeAssetWindowStage<T>;
   readonly signal: AbortSignal;
   readonly leaseCurrent: () => boolean;
   readonly canReveal: () => boolean;
@@ -28,7 +28,7 @@ type Entry = {
   ready: boolean;
   resolve?: (value: ReadyNativeAssetWindow | undefined) => void;
 };
-const empty: NativeAssetWindowSnapshot = Object.freeze({});
+const empty: NativeAssetWindowSnapshot<never> = Object.freeze({});
 function freeze(value: unknown): void {
   if (value && typeof value === "object") {
     for (const child of Object.values(value)) freeze(child);
@@ -43,32 +43,32 @@ function immediate(value: unknown) {
 }
 
 /** Private app state only: no transport, navigation, permission or editor client. */
-export function createAssetWindowStaging(ownerDocument: Document) {
+export function createAssetWindowStaging<T = AssetWindowContents>(ownerDocument: Document) {
   const listeners = new Set<() => void>();
-  let serial = 0, active: Entry | undefined, staged: Entry | undefined;
-  let snapshot = empty;
+  let serial = 0, active: Entry<T> | undefined, staged: Entry<T> | undefined;
+  let snapshot: NativeAssetWindowSnapshot<T> = empty;
   function notify() {
     snapshot = active || staged ? Object.freeze({...(active ? {active: active.view} : {}), ...(staged ? {staged: staged.view} : {})}) : empty;
     for (const listener of [...listeners]) {
       try {listener();} catch { /* A failed observer cannot escape retirement. */ }
     }
   }
-  function retire(entry: Entry | undefined) {
+  function retire(entry: Entry<T> | undefined) {
     if (!entry || entry.retired) return;
     entry.retired = true;
     entry.signal.removeEventListener("abort", entry.abort);
     entry.root = undefined; entry.native = undefined;
     const resolve = entry.resolve; entry.resolve = undefined; resolve?.(undefined);
   }
-  function current(entry: Entry) {
+  function current(entry: Entry<T>) {
     try {return !entry.retired && (active === entry || !entry.signal.aborted) && !ownerDocument.hidden && immediate(entry.leaseCurrent());}
     catch {return false;}
   }
-  function connected(entry: Entry) {
+  function connected(entry: Entry<T>) {
     return current(entry) && !!entry.root?.isConnected && entry.root.ownerDocument === ownerDocument &&
       !!entry.native?.isConnected && entry.native.ownerDocument === ownerDocument && entry.root.contains(entry.native);
   }
-  function discard(entry: Entry) {
+  function discard(entry: Entry<T>) {
     if (staged !== entry && active !== entry) return;
     if (staged === entry) staged = undefined;
     if (active === entry) active = undefined;
@@ -77,13 +77,13 @@ export function createAssetWindowStaging(ownerDocument: Document) {
   return {
     subscribe(listener: () => void) {listeners.add(listener); return () => {listeners.delete(listener);};},
     getSnapshot: () => snapshot,
-    stage(contents: AssetWindowContents, signal: AbortSignal, leaseCurrent: () => boolean,
+    stage(contents: T, signal: AbortSignal, leaseCurrent: () => boolean,
       canReveal: () => boolean): Promise<ReadyNativeAssetWindow | undefined> {
       retire(staged); staged = undefined;
-      let captured: AssetWindowContents;
+      let captured: T;
       try {captured = structuredClone(contents); freeze(captured);} catch {notify(); return Promise.resolve(undefined);}
       return new Promise(resolve => {
-        const entry: Entry = {
+        const entry: Entry<T> = {
           view: Object.freeze({key: ++serial, contents: captured, isCurrent: () => current(entry)}),
           signal, leaseCurrent, canReveal, retired: false, ready: false, resolve,
           abort: () => discard(entry),
@@ -131,4 +131,4 @@ export function createAssetWindowStaging(ownerDocument: Document) {
     },
   };
 }
-export type AssetWindowStaging = ReturnType<typeof createAssetWindowStaging>;
+export type AssetWindowStaging<T = AssetWindowContents> = ReturnType<typeof createAssetWindowStaging<T>>;

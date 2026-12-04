@@ -29253,7 +29253,115 @@ SYSTEM_WINDOW_EVIDENCE_GUARDS = {'modules/application/services/asset/private-ass
  'modules/hosts/server/composition/composeServerHost.ts': ('c7cf556ca606f0cc96fb8ce20a4649fe6f98f84436c9efd7abc76caf2d00d138',
                                                            ())}
 
+
+
+# Native readonly saved-System components; original policy and preview stay unchanged.
+SYSTEM_WINDOW_NATIVE_CODE = ('modules/ui/shared/takeover/assetWindowStaging.ts',
+ 'modules/ui/shared/takeover/AssetWindowSurface.tsx',
+ 'modules/ui/shared/takeover/SavedWindowSurfaceFrame.tsx',
+ 'modules/ui/shared/takeover/savedWindowContents.ts',
+ 'modules/ui/shared/takeover/NativeSystemWindow.tsx',
+ 'modules/ui/shared/takeover/SavedWindowPresentation.tsx',
+ 'modules/ui/shared/takeover/SavedWindowSurface.tsx')
+SYSTEM_WINDOW_NATIVE_OWNED_TESTS = ('modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx')
+SYSTEM_WINDOW_NATIVE_RELATED_TESTS = ('modules/ui/shared/takeover/tests/asset-window-staging.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/asset-window-surface.unit.test.tsx')
+SYSTEM_WINDOW_NATIVE_TESTS = ('modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/asset-window-staging.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/asset-window-surface.unit.test.tsx')
+SYSTEM_WINDOW_NATIVE_CONSUMERS = ('apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts')
+SYSTEM_WINDOW_NATIVE_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_window_native.py'
+SYSTEM_WINDOW_NATIVE_SCOPE = ('modules/ui/shared/takeover/assetWindowStaging.ts',
+ 'modules/ui/shared/takeover/AssetWindowSurface.tsx',
+ 'modules/ui/shared/takeover/SavedWindowSurfaceFrame.tsx',
+ 'modules/ui/shared/takeover/savedWindowContents.ts',
+ 'modules/ui/shared/takeover/NativeSystemWindow.tsx',
+ 'modules/ui/shared/takeover/SavedWindowPresentation.tsx',
+ 'modules/ui/shared/takeover/SavedWindowSurface.tsx',
+ 'modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx',
+ 'modules/ui/shared/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_native.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json')
+SYSTEM_WINDOW_NATIVE_REQUIRED = ('modules/ui/shared/takeover/assetWindowStaging.ts',
+ 'modules/ui/shared/takeover/AssetWindowSurface.tsx',
+ 'modules/ui/shared/takeover/SavedWindowSurfaceFrame.tsx',
+ 'modules/ui/shared/takeover/savedWindowContents.ts',
+ 'modules/ui/shared/takeover/NativeSystemWindow.tsx',
+ 'modules/ui/shared/takeover/SavedWindowPresentation.tsx',
+ 'modules/ui/shared/takeover/SavedWindowSurface.tsx',
+ 'modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx',
+ 'modules/ui/shared/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_native.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/ui/shared/takeover/tests/asset-window-staging.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/asset-window-surface.unit.test.tsx',
+ 'apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'modules/ui/shared/takeover/NativeAssetWindow.tsx',
+ 'modules/ui/shared/takeover/ManualWindowSurfaceContext.tsx',
+ 'modules/ui/shared/components/ModalDialog.tsx',
+ 'modules/ui/shared/system-builder/SystemCompositionPreview.tsx',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts')
+SYSTEM_WINDOW_NATIVE_GUARDS = {'modules/ui/shared/takeover/NativeAssetWindow.tsx': ('72d0e1e372e3236550130e09a1f59dd39b6aa7df05a9422a54261c2dd03a938c',
+                                                      ()),
+ 'modules/ui/shared/takeover/ManualWindowSurfaceContext.tsx': ('7458e73407b33a755cc4c090ebf34e07cacb96dbc616dda2e97fec8ec64ce8c0',
+                                                               ()),
+ 'modules/ui/shared/components/ModalDialog.tsx': ('2bad7d87da1ab9c31f07faf1b6961ae8f667bc8e7dc740788a46f86e60a9e0bf',
+                                                  ()),
+ 'modules/ui/shared/system-builder/SystemCompositionPreview.tsx': ('4b7529ae5960940d5b83855489ec2ff90679daf5c8ede675ba2e4ffb25fc3b1c',
+                                                                   ()),
+ 'modules/contracts/headless/ui-control-authority.ts': ('2310c68e2de240a429318650df67d0ce66c148f4c43ada4ef9cef335f088587e',
+                                                        ()),
+ 'modules/contracts/headless/ui-control-delivery.ts': ('141ea5d4a2afb6d93fa6611399b36a995aaa922c4c3a6cbcd428ca9bd00d57f7',
+                                                       ()),
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts': ('bc7cf214c6aadf12c1f6413c61d74689539f1e520958c8556dcaeaf12e01816c',
+                                                                                          ()),
+ 'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts': ('62a979727c42f42076818a36ac5e2260ae7d731b0645646bcf5564675a099fb5',
+                                                                                                   ())}
+
 PUBLISHED_FORM_CHECKS = {
+    "system-window-native-unit": {
+        "automatic_sources": SYSTEM_WINDOW_NATIVE_CODE + SYSTEM_WINDOW_NATIVE_OWNED_TESTS + (SYSTEM_WINDOW_NATIVE_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_WINDOW_NATIVE_CODE + SYSTEM_WINDOW_NATIVE_OWNED_TESTS,
+        "automatic_required_files": SYSTEM_WINDOW_NATIVE_CODE + SYSTEM_WINDOW_NATIVE_OWNED_TESTS,
+        "sources": SYSTEM_WINDOW_NATIVE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_WINDOW_NATIVE_TESTS, "timeout": 180,
+    },
+    "system-window-native-types": {
+        "companion_to": "system-window-native-unit", "sources": SYSTEM_WINDOW_NATIVE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM")
+            + SYSTEM_WINDOW_NATIVE_CODE + SYSTEM_WINDOW_NATIVE_OWNED_TESTS + SYSTEM_WINDOW_NATIVE_CONSUMERS, "timeout": 180,
+    },
     "system-window-evidence-unit": {
         "automatic_sources": SYSTEM_WINDOW_EVIDENCE_CODE + SYSTEM_WINDOW_EVIDENCE_OWNED_TESTS + (SYSTEM_WINDOW_EVIDENCE_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_WINDOW_EVIDENCE_CODE + SYSTEM_WINDOW_EVIDENCE_OWNED_TESTS,
@@ -37793,6 +37901,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_evidence", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
+    if (paths and set(paths) <= set(SYSTEM_WINDOW_NATIVE_SCOPE)
+            and SYSTEM_WINDOW_NATIVE_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-window-native-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_WINDOW_NATIVE_GUARDS), SYSTEM_WINDOW_NATIVE_GUARDS)
+            and _DeferredSupport(root, SYSTEM_WINDOW_NATIVE_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-window-native-unit", "system-window-native-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_native", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

@@ -6308,6 +6308,23 @@ final roadmap qualification retain their separate owning tasks.
 
 ## Private original saved System window contents
 
+Native display delta (`security-relevant`): protect saved source/evidence and
+unsaved manual drafts across the private reply-to-DOM boundary. The renderer
+checks data descriptors and the existing 8 MiB body bound before cloning and
+correlates exact selection, workspace and current-versus-historical semantics.
+Malformed or mismatched data cannot establish readiness. Escaped text and the
+original bounded preview execute no saved code; optional raw details render a
+bounded sample only after expansion. The generic original staging still owns
+current document/lease, dirty navigation, connected DOM, hidden/inert preparation,
+visibility proof and retirement. A single suspension frame prevents a nested
+manual provider from reactivating hidden dialogs or focus traps. Host readers
+remain the policy authority; these UI components neither authenticate transport
+nor grant read/edit/run/publication rights. Focused tests cover correlation,
+wrong source, malformed/oversized/accessor data, retained fields and portals,
+failed mounts, dirty/revoke/hidden/detached denials and OS focus ownership.
+Private transport activation, actual installed hosts and parent qualification
+remain separate; no feature/roadmap pass follows from component evidence alone.
+
 - Protected data: exact saved System configuration, selected component and recorded
   validation. Complete bodies are private app data, never connector context.
 - Authority: original interactive actor/workspace, separately revocable window

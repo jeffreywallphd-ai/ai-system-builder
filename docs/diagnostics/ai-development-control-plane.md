@@ -5276,3 +5276,11 @@ controller scope, regular prerequisites and unchanged original guards can use
 focused routing. Unknown scope, explicit broad requests or missing/changed
 originals keep conservative coverage. No public selector, native window,
 installed-host, Model/accuracy or parent qualification follows.
+
+The exact `system-window-native` cohort checks readonly System/evidence display
+and the shared original Asset staging/manual frame. It retains Asset staging,
+native-view and manual-surface regressions and strict affected UI consumers.
+Focused routing requires its known source/controller scope, regular prerequisites
+and unchanged original policy/preview owners. Missing support, unknown changes
+or explicit broad checks retain conservative coverage. Component receipts grant
+no transport activation, installed-host pass, Task12 completion or parent pass.

@@ -1,5 +1,19 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+`takeover/SavedWindowSurface.tsx` extends the original private Asset staging with
+readonly saved System composition, component, validation, build, fixed-profile
+test and publication views. The Asset-only surface keeps its original default
+type and behavior. Both use one `SavedWindowSurfaceFrame` suspension owner, so
+the same manual tree, dialog fields, scroll and safe focus restoration survive
+switching saved views. Private replies must match the exact captured selection
+and workspace; normal views require the current revision, while saved evidence
+may display its correlated older source. The original bounded composition
+preview runs no backend code. Pending views stay hidden and inert; readiness
+requires connected current contents. Reports distinguish saved test outcomes
+from unchecked execution readiness and unchecked build/release artifact bytes.
+This component work enables no public tool, transport or host activation and
+does not qualify installed-host journeys or the parent task.
+
 Native Form action and routing controls use the pure application-level Form
 configuration rules. Their existing helper exports forward to that same leaf,
 preserving callers and supported mapping behavior. This keeps the reusable rules

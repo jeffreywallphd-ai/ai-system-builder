@@ -2282,6 +2282,17 @@ final roadmap qualification retain their separate owning tasks.
 
 ### Private original saved System reads
 
+Native readonly System/evidence presentation reuses the existing Asset staging
+mechanism and original bounded System composition preview. A generic private
+contents type does not change Asset defaults, lease/currentness/dirty checks or
+connected readiness. One shared frame suspends the retained manual workspace
+and its portals, preserving fields, scroll and safe focus restoration. Full
+private data stays in the app; the renderer correlates the captured selection
+and workspace without granting authority. Historical evidence is labeled; saved
+report outcomes do not imply execution readiness or general artifact integrity.
+This component checkpoint is partial support, not host/public-tool activation
+or installed-host/parent qualification.
+
 Approved System window presentation reuses the existing private saved-view data
 and captured-method guards. The application port contains only exact original
 System/revision point reads; a separate current interactive lease, workspace

@@ -3095,3 +3095,9 @@ It runs CommonJS production consumers and actual NodeNext clients, plus focused
 routing/support and documentation/architecture checks. Broader changes, missing
 support or altered original guards preserve conservative coverage. Public window
 actions, native rendering, model tests and whole-roadmap qualification stay separate.
+
+`system-window-native` focuses readonly System/evidence components and original
+Asset staging/manual-frame regressions. Strict UI types and scoped routing/support
+checks accompany component tests. Known regular prerequisites and unchanged
+original policy/preview owners are required; broad/unknown changes retain the
+conservative catalog. No host activation, Model test or full suite is implied.

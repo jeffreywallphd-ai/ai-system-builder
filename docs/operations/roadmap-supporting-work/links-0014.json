@@ -690,6 +690,36 @@
       "limitations": [
         "This is partial Task12 support. Private app transports, native saved views, exact build/test/release displays, installed Desktop/PostgreSQL and final roadmap qualification remain separate. It grants no task or parent pass, acknowledgement, broker body, edit, publication or execution authority. Earlier type and capacity failures plus lossless archive recovery are preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-system-window-evidence-20261204-r2",
+      "work_criteria": [
+        "private-saved-system-window-evidence"
+      ],
+      "receipt_digest": "a17eb137170f31f3b7db4aa45271210a02af8fc8bad395a005860399e6027885",
+      "review_digest": "f2a49caccefa963de0f3240429d9ceb4f2c4848d80156055297b206e5eba0f39",
+      "scope": "Reviewed private saved System build/test/publication readers passed seven checks and independent review. Exact historical source and current actor/lease/workspace/resource/artifact rights are preserved. Original verified storage bounds and hashes the selected report before decoding its fixed task/profile/manifest. Actual Core/SQLite and filesystem fixtures cover original readonly owners and late raw-owner replacement; the detected finding is fixed.",
+      "limitations": [
+        "This is partial Task12 support. Public window selectors, private app transports, native display activation, installed Desktop/PostgreSQL journeys and final qualification remain separate. It grants no task/parent pass or edit/run/publication authority. Prior type, documentation and late-owner failures remain in history. Saved report verification does not attest all build/release artifacts or execution readiness."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-window-evidence-20261204-r2",
+      "work_criteria": [
+        "private-saved-system-window-evidence"
+      ],
+      "receipt_digest": "a17eb137170f31f3b7db4aa45271210a02af8fc8bad395a005860399e6027885",
+      "review_digest": "f2a49caccefa963de0f3240429d9ceb4f2c4848d80156055297b206e5eba0f39",
+      "scope": "Reviewed private saved System build/test/publication readers passed seven checks and independent review. Exact historical source and current actor/lease/workspace/resource/artifact rights are preserved. Original verified storage bounds and hashes the selected report before decoding its fixed task/profile/manifest. Actual Core/SQLite and filesystem fixtures cover original readonly owners and late raw-owner replacement; the detected finding is fixed.",
+      "limitations": [
+        "This is partial Task12 support. Public window selectors, private app transports, native display activation, installed Desktop/PostgreSQL journeys and final qualification remain separate. It grants no task/parent pass or edit/run/publication authority. Prior type, documentation and late-owner failures remain in history. Saved report verification does not attest all build/release artifacts or execution readiness."
+      ]
     }
   ]
 }

@@ -635,6 +635,20 @@ final roadmap qualification retain their separate owning tasks.
 
 ## Private saved System window reads
 
+The shared native saved-System components now display exact composition,
+component, validation and saved build/test/publication contents. They reuse
+`SystemCompositionPreview` and the original Asset staging lifecycle, generalized
+only by its private contents type. One shared manual-surface frame keeps the
+original workspace, dialog state and focus ownership while a connected saved
+view is visible. Pending DOM stays hidden and inert. A failed mount, dirty
+navigation, hidden document or revoked lease cannot establish visible readiness.
+Private reply correlation keeps ordinary views current-only and matches saved
+evidence to its exact historical source. Text is escaped; large optional details
+are opened on demand and display a bounded sample. Report verification is
+separate from overall execution readiness and unchecked build/release artifacts.
+These components activate no host, private transport or public tool; those
+connections and installed-host journeys remain separate Task12/13/14 work.
+
 The application reads one exact current saved System/revision for existing
 open-System, selected-component and validation intents. The original repository
 point readers retain their receivers; no listing, writer, initialization, build,
