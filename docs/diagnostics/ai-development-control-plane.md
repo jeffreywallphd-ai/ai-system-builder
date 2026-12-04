@@ -5205,3 +5205,10 @@ The exact lifecycle-reply cohort also covers the six explicitly disabled
 Context/data reply calls and their original feature tests. Optional or erased
 flags cannot narrow a declared result type. Changed host/executor authority,
 broader scopes and missing support retain the conservative fallback.
+
+The exact `system-operation-step-bridge-*` cohort runs the original stored-approval,
+six-action execution, causal custody, current reply and new bridge regressions on
+controlled Core/SQLite ports. Strict production and CommonJS/NodeNext consumers
+remain required. Only complete regular support and unchanged original public/
+native authorities permit focused routing; unknown/broader scopes retain fallback.
+No model, provider, installed/native or full-suite qualification is selected.

@@ -3027,3 +3027,15 @@ The additional Context/data behavioral scenarios run through their existing TSX
 programs. Strict types cover all original finite contract branches and changed
 helpers plus actual production consumers; this does not impose a new strict
 compilation requirement on unrelated historical scenario fixtures.
+
+The exact `system-operation-step-bridge-*` cohort runs the original stored-approval,
+six-action execution, causal custody, current reply and new bridge regressions on
+controlled Core/SQLite ports. Strict production and CommonJS/NodeNext consumers
+remain required. Only complete regular support and unchanged original public/
+native authorities permit focused routing; unknown/broader scopes retain fallback.
+No model, provider, installed/native or full-suite qualification is selected.
+
+The bridge unit cohort retains the original software lifecycle cases and uses
+a 420-second check deadline. The prior original-owner cohort measured 236 seconds
+on this host and the new seven-case bridge measured 56 seconds. This is a test
+command allowance; model/native execution guards and product limits are unchanged.

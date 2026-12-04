@@ -573,3 +573,13 @@ for a legacy-only reply type. Omitted options stay default-off. Structurally
 erased or optional flags keep the full union because the runtime object can
 still own a true flag. The original closed Context/data reply helpers explicitly
 set false; they enable no lifecycle action or additional permission.
+
+The shared existing-plan-step bridge selects only the original stored lifecycle
+request. It validates exact host/workspace/fingerprint/approval/step before
+execution and takes expiry only from that selected decision. Original permission,
+source/context checks, effects, immutable custody and current one-use result
+publication remain with the original owner. Known failed outcomes remain failed;
+uncertain effects remain unconfirmed. Transient questions and substituted action
+bodies/deadlines deny before dispatch. Shutdown drains the original owner.
+Public Root/transport activation, native/database journeys and window authority
+remain separate; this bridge enables none of them by itself.

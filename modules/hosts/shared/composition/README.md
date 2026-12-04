@@ -337,3 +337,13 @@ The six original Context/data result projections explicitly set
 `allowSystemOperations: false`. Their runtime formats, permissions, execution
 and audit records stay unchanged. This also gives callers a sound legacy-only
 result type. An optional or structurally erased flag cannot establish that type.
+
+The shared existing-plan-step bridge selects only the original stored lifecycle
+request. It validates exact host/workspace/fingerprint/approval/step before
+execution and takes expiry only from that selected decision. Original permission,
+source/context checks, effects, immutable custody and current one-use result
+publication remain with the original owner. Known failed outcomes remain failed;
+uncertain effects remain unconfirmed. Transient questions and substituted action
+bodies/deadlines deny before dispatch. Shutdown drains the original owner.
+Public Root/transport activation, native/database journeys and window authority
+remain separate; this bridge enables none of them by itself.

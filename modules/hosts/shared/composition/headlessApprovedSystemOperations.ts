@@ -51,7 +51,7 @@ export function composeApprovedHeadlessSystemOperations(options: {
   function time() {const value: unknown = clock(); if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
     if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) fail(); return value;}
   return Object.freeze({closeAdmission() {open = false;}, async waitForIdle() {await Promise.allSettled([...jobs]);},
-    async run(raw: unknown, isCurrent: () => boolean): Promise<{readonly result: Outcome; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>}> {
+    async run(raw: unknown, isCurrent: () => boolean): Promise<{readonly result: Outcome; readonly expiresAt?: number; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>}> {
       let live = true, deadline: number | undefined;
       const current = () => {try {
         if (!open || !live || typeof isCurrent !== "function" || types.isProxy(isCurrent)) return live = false;
@@ -90,7 +90,7 @@ export function composeApprovedHeadlessSystemOperations(options: {
           };
           if (!await transaction(proof, () => {if (!current()) fail();}) || !current()) return {result: {kind: "denied"} as const};
           let attempted = false, sent = false;
-          return {result: exact, async publishIfCurrent(publish: () => boolean) {
+          return {result: exact, expiresAt: selected.expiresAt, async publishIfCurrent(publish: () => boolean) {
             if (attempted || sent || !current() || typeof publish !== "function" || types.isProxy(publish)) return false;
             attempted = true; let entered = false;
             const send = () => {
