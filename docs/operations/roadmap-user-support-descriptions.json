@@ -5696,6 +5696,102 @@
           "Public access, installed-app journeys and final qualification remain pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8d78752936223fc689b58bdfb54b8eb6f6319aa2a1caa4a07e9c8de8de789e0b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal checks bind the action to the selected run and affected installations.",
+          "They also check saved limits, source data and current permissions.",
+          "Focused tests and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "34d3787fed748724b3a37652c5c22ee2e29124553e341ac44483d53210fd665e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the original executor and verify its results.",
+          "This preparation does not carry out an action.",
+          "Public access, installed-app journeys and final qualification remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3b9878d9eee7f93cf583a7ad0f5ac476a2b073ec6521d9b7ecb0ca97a689f972",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The approval shows the action, affected releases, limits and permissions.",
+          "Both approval modes and channels passed focused tests in Desktop and server hosts.",
+          "A changed request requires new approval."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c074ff9efbd1dea729603c03fd3cb2bc15fb64e9058517ec9a6af27f2031d571",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect approvals to the original executor and public interface.",
+          "Approval alone does not run an action or open a window.",
+          "Installed-app journeys and final qualification remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fe8352381c73de78adc27f3ceedda2426b4af51f6ee95aebb797756c6b0efc28",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The records allow one issued attempt for the exact approved action.",
+          "Tests cover duplicate attempts, uncertain results and safe cancellation before issue.",
+          "Focused tests and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ba980ba08100957bd4b6c2bb91b5f3de0fee642545ed4f94b66df0d2d2cb5637",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect these records to the original command executor.",
+          "The agent must also check unfinished actions from earlier app starts.",
+          "Public access, installed-app journeys and final qualification remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3c8b15ec2c6cef40e790c3279e64fb3b9bee2c6dccc5e53a334ff4ffaa6911e9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The reader checks one exact original event without scanning the full history.",
+          "It rejects changed records, scope and unsafe data.",
+          "Focused tests and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1e6914f0685f7e4832a05d3547f741408856ee8cb91bdf1149e472cf6c4507bb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect original execution results to this event evidence.",
+          "Reading one event does not prove the whole action completed.",
+          "Public access, installed-app journeys and final qualification remain pending."
+        ]
+      }
     }
   ]
 }

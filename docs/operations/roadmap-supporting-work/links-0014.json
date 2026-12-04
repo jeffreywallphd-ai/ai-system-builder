@@ -270,6 +270,126 @@
       "limitations": [
         "This internal proposal grants no approval or execution. The agent must connect and test exact active-run and other affected-installation authorization, operational execution/replay and public access. Installed-app journeys and final qualification remain pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-context-20261204-r1",
+      "work_criteria": [
+        "exact-original-system-operation-context"
+      ],
+      "receipt_digest": "f066d70b91c87e3751e0df7c95a152cf57c8f055ceb2a02817c5e4af8d568fe4",
+      "review_digest": "65b342a5efb4b2da002b44d1fdde6b8ce5fa72b62d5fc5f8d4962b2475c82b9a",
+      "scope": "Reviewed exact operation context binds the selected run, earlier installation, original release, saved limits and current permissions. Changed source, policy or resources deny preparation. All nine focused checks and independent review passed.",
+      "limitations": [
+        "This private preparation does not carry out an action. The agent must connect the original executor and its result evidence. Public access, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-context-20261204-r1",
+      "work_criteria": [
+        "exact-original-system-operation-context"
+      ],
+      "receipt_digest": "f066d70b91c87e3751e0df7c95a152cf57c8f055ceb2a02817c5e4af8d568fe4",
+      "review_digest": "65b342a5efb4b2da002b44d1fdde6b8ce5fa72b62d5fc5f8d4962b2475c82b9a",
+      "scope": "Reviewed exact operation context binds the selected run, earlier installation, original release, saved limits and current permissions. Changed source, policy or resources deny preparation. All nine focused checks and independent review passed.",
+      "limitations": [
+        "This private preparation does not carry out an action. The agent must connect the original executor and its result evidence. Public access, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-approval-20261204-r2",
+      "work_criteria": [
+        "owned-exact-system-operation-consent"
+      ],
+      "receipt_digest": "78243893fa6e047b976efaedef2d8912889890bc5a9b893630ded84e128a3426",
+      "review_digest": "03ea48f50e12db2c0e9323752e66084c63e6c611cdbd5eee8ca9c1e1c8a04485",
+      "scope": "Reviewed standalone operation consent uses the original Core and SQLite approval records. Private Desktop and Managed popup and chat paths show the action, affected releases, limits and permissions in both approval modes. Changed intent is denied. All 24 focused checks and independent review passed.",
+      "limitations": [
+        "Consent does not run an action. The agent must connect the original executor, public API and host wiring. Window access, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-approval-20261204-r2",
+      "work_criteria": [
+        "owned-exact-system-operation-consent"
+      ],
+      "receipt_digest": "78243893fa6e047b976efaedef2d8912889890bc5a9b893630ded84e128a3426",
+      "review_digest": "03ea48f50e12db2c0e9323752e66084c63e6c611cdbd5eee8ca9c1e1c8a04485",
+      "scope": "Reviewed standalone operation consent uses the original Core and SQLite approval records. Private Desktop and Managed popup and chat paths show the action, affected releases, limits and permissions in both approval modes. Changed intent is denied. All 24 focused checks and independent review passed.",
+      "limitations": [
+        "Consent does not run an action. The agent must connect the original executor, public API and host wiring. Window access, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-attempts-20261204-r1",
+      "work_criteria": [
+        "causal-system-operation-attempts"
+      ],
+      "receipt_digest": "3dc5908cdc40127f6b671f941a8a8574c8732e78a1ec6a956420f3847f2fb9ba",
+      "review_digest": "a1a3aefd63cbbe1279e75212e4f4702e17337ca2397eb102464dd38a995604ce",
+      "scope": "Reviewed private Core and SQLite records permit one issued attempt per exact approved operation. Duplicate and uncertain attempts deny continuation. Safe cancellation before issue and immutable result-witness checks passed. All nine focused checks and independent review passed.",
+      "limitations": [
+        "These records do not execute a command. The lease covers one host incarnation and workspace; earlier app starts require separate checks. Original command custody, public integration, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-attempts-20261204-r1",
+      "work_criteria": [
+        "causal-system-operation-attempts"
+      ],
+      "receipt_digest": "3dc5908cdc40127f6b671f941a8a8574c8732e78a1ec6a956420f3847f2fb9ba",
+      "review_digest": "a1a3aefd63cbbe1279e75212e4f4702e17337ca2397eb102464dd38a995604ce",
+      "scope": "Reviewed private Core and SQLite records permit one issued attempt per exact approved operation. Duplicate and uncertain attempts deny continuation. Safe cancellation before issue and immutable result-witness checks passed. All nine focused checks and independent review passed.",
+      "limitations": [
+        "These records do not execute a command. The lease covers one host incarnation and workspace; earlier app starts require separate checks. Original command custody, public integration, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-causal-audit-20261204-r1",
+      "work_criteria": [
+        "exact-original-operation-audit-evidence"
+      ],
+      "receipt_digest": "c12c79b38eebe3bf5284d079896f0d92b0efb92d0c3bcfd1582c6ff4139e4012",
+      "review_digest": "5fa5eeff83537129d066d859365418301c485ad6ff7a568df006e8bc4c6a03a4",
+      "scope": "Reviewed exact original event lookup reads one immutable Core or SQLite deployment audit record. It checks scope, identity, time, revision and passive data, then rechecks the organization after the read. No history scan or mutation is used. All nine focused checks and independent review passed.",
+      "limitations": [
+        "The caller must supply current original authority. One event observation does not prove the full operation completed. The agent must connect original executor result custody; public integration, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-causal-audit-20261204-r1",
+      "work_criteria": [
+        "exact-original-operation-audit-evidence"
+      ],
+      "receipt_digest": "c12c79b38eebe3bf5284d079896f0d92b0efb92d0c3bcfd1582c6ff4139e4012",
+      "review_digest": "5fa5eeff83537129d066d859365418301c485ad6ff7a568df006e8bc4c6a03a4",
+      "scope": "Reviewed exact original event lookup reads one immutable Core or SQLite deployment audit record. It checks scope, identity, time, revision and passive data, then rechecks the organization after the read. No history scan or mutation is used. All nine focused checks and independent review passed.",
+      "limitations": [
+        "The caller must supply current original authority. One event observation does not prove the full operation completed. The agent must connect original executor result custody; public integration, installed-app journeys and final qualification remain pending."
+      ]
     }
   ]
 }
