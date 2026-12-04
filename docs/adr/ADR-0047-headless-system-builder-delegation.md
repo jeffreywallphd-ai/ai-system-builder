@@ -2279,3 +2279,14 @@ SQLite runtime databases. Raw reserved-definition conflicts remain denied.
 Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
 qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
 final roadmap qualification retain their separate owning tasks.
+
+### Private original saved System reads
+
+Approved System window presentation reuses the existing private saved-view data
+and captured-method guards. The application port contains only exact original
+System/revision point reads; a separate current interactive lease, workspace
+policy and independent selected-resource rights govern the complete app-only
+body. Original snapshots, labels, validation and component identity remain intact;
+changed owners, source or authority deny. No broker body, writer, initializer,
+provider, runtime or new consent follows. Transport/delivery, native mounting,
+saved build/test/release views and installed-host/final qualification remain separate.

@@ -5249,3 +5249,11 @@ scopes and explicit generic requests retain fallback. The 480-second software un
 allowance changes no product/model/native limit. Installed Electron/PostgreSQL,
 window reveal and final qualification remain separate. No model, accuracy,
 provider, download, guarded Tiny qualification or full suite is selected.
+
+The private `system-window-contents` cohort runs exact current reader tests,
+original saved System/Asset regressions and strict types. It substitutes only for
+its known complete source/controller scope with regular prerequisites and
+unchanged original authority/data capture. Missing support, unrelated edits,
+changed originals or explicit broad checks retain conservative coverage. Its
+feature receipt is partial Task12 support; no transport, native window,
+installed-host or parent pass follows.

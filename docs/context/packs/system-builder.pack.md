@@ -1,6 +1,7 @@
 # Context Pack: System Builder
 
 ## Purpose
+- Private saved-System window reads retain exact current revision/component, original workspace/resource rights, captured readers and revocable lease checks. Complete bodies stay app-only; delivery/native rendering and build/test/release views remain separate. See System Builder architecture and the Headless threat model.
 - Headless builds capture trusted profiles before waits. Exact metadata/preview v20 bind saved bases, digests, resources, scopes and counts. The private effect owner selects actual approved data, checks prior receipts/expiry/current policy and the physical profile, then fences original queued acceptance. Unknown history grants no retry; accepted jobs are drained independently of caller life. Generic authors need explicit metadata admission for sibling steps and never dispatch builds. Public Root/tool/stable publication and explicit accepted-build Cancel reuse original ownership; installed-host qualification remains separate. See System Builder architecture and the Headless threat model.
 - Fixed-profile System tests use default-off approval gates and original ledger preview v21. Private execution owns exact fenced intent, fixed source-bound checks, numeric progress/Stop and verified reports. The shared response bridge rechecks original decisions or exact task facts/current action policy through actual serialized/stable views; status/Stop needs no renewed approval. Caller loss does not erase custody; unknown history is never adopted. Late failures retain cases without success. Public wiring and host/parent qualification remain pending. See System Builder architecture and the Headless threat model.
 - Headless Form design reuses original routes, actions and final native mapping rules through observed resources; draft Save grants no runtime or record-write authority. See the System Builder architecture and Headless threat model.
@@ -8,7 +9,6 @@
 - Prevent builder-application status from being modeled as user system state.
 
 ## Use When
-
 - Changing System Builder records, system composition semantics, or the Systems page.
 - Preparing system creation, editing, validation, persistence, or plan materialization.
 - Preparing deterministic builds, immutable releases, composed policy, finite workflows, or system-level Run & Test.

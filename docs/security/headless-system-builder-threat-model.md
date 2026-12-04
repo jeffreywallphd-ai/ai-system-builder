@@ -6305,3 +6305,22 @@ SQLite runtime databases. Raw reserved-definition conflicts remain denied.
 Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
 qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
 final roadmap qualification retain their separate owning tasks.
+
+## Private original saved System window contents
+
+- Protected data: exact saved System configuration, selected component and recorded
+  validation. Complete bodies are private app data, never connector context.
+- Authority: original interactive actor/workspace, separately revocable window
+  lease, original Asset-read policy and independent selected Model/resource rights.
+- Controls: passive detached input/data; captured original method/receiver and
+  dependency identity; current monotonic lease/actor/policy checks around awaits;
+  correlated active saved records/revisions/components; repeated original snapshot
+  comparison; immutable output within the existing 8 MiB private-view envelope.
+- Denials: missing/foreign/archived/stale source, changed readers or actor, resource
+  withdrawal, accessors/Proxies, non-immediate lease predicates and oversized bodies.
+  Synthetic tests preserve original label-bearing references without broadening
+  identifier-only wire codecs. No error body or source content is logged.
+- Limits: this application reader has no writes, discovery, artifact bytes,
+  compiler, provider or runtime capability. Exact delivered-command binding,
+  private transport, native rendering and saved build/test/release views remain
+  separate Task12 work; installed-host and final qualification remain pending.

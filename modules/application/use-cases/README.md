@@ -474,3 +474,11 @@ original private preview before later policy waits. Proposed Model bindings
 need observed authorized record identities. No mutation, approval or runtime port
 is present. The returned exact apply proposal needs independent current preview
 and approval at the later original effect owner; it cannot authorize Save.
+
+`ReadSystemWindowContentsUseCase` reads the exact current saved System/revision
+for original open-System, component and validation intents. Original private
+view capture retains safe data and method receivers. Lease, actor, workspace and
+resource rights surround awaits; replaced owners, changed snapshots, archived or
+foreign records deny. Original display labels stay in private bodies and do not
+enter identifier-only decoders. Results are immutable and capped at the existing
+8 MiB complete-view envelope. No host, window, build or execution is enabled.

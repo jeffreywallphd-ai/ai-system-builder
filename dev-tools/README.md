@@ -3076,3 +3076,9 @@ scopes and explicit generic requests retain fallback. The 480-second software un
 allowance changes no product/model/native limit. Installed Electron/PostgreSQL,
 window reveal and final qualification remain separate. No model, accuracy,
 provider, download, guarded Tiny qualification or full suite is selected.
+
+The exact `system-window-contents` cohort covers the private original System
+reader, existing saved metadata/Asset-view regressions and strict types. Controller
+checks validate focused scope, regular prerequisites and unchanged original
+authority/data guards. Broader, missing or changed support retains conservative
+coverage. It performs no model, native, installed-host or full-roadmap qualification.

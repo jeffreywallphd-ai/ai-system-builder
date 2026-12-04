@@ -28971,7 +28971,81 @@ SYSTEM_OPERATION_PRODUCTION_ROOTS_GUARDS = {'modules/hosts/desktop/composition/c
  'modules/application/services/asset-packs/install-system-asset-pack.service.ts': ('fbb8fe8db32572eaab5c21b016b17717dfb4a9f192ea7a8ea57a3dc8a52b35ca',
                                                                                    ())}
 
+
+# Private original saved-System contents only; no transport or renderer activation.
+SYSTEM_WINDOW_CONTENTS_CODE = ('modules/application/ports/system-builder/system-window-contents-read.port.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts')
+SYSTEM_WINDOW_CONTENTS_OWNED_TESTS = ('modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',)
+SYSTEM_WINDOW_CONTENTS_RELATED_TESTS = ('modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts')
+SYSTEM_WINDOW_CONTENTS_TESTS = ('modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts')
+SYSTEM_WINDOW_CONTENTS_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_window_contents.py'
+SYSTEM_WINDOW_CONTENTS_SCOPE = ('modules/application/ports/system-builder/system-window-contents-read.port.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/README.md',
+ 'modules/application/use-cases/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_contents.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+SYSTEM_WINDOW_CONTENTS_REQUIRED = ('modules/application/ports/system-builder/system-window-contents-read.port.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/README.md',
+ 'modules/application/use-cases/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_contents.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts',
+ 'modules/application/services/asset/private-asset-view-data.ts',
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/contracts/headless/headless-system-lifecycle-inputs.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture.ts',
+ 'modules/application/use-cases/asset/tests/asset-window-contents-fixture.ts')
+SYSTEM_WINDOW_CONTENTS_GUARDS = {'modules/application/services/asset/private-asset-view-data.ts': ('79781b08ba43998fef74e6ca96ffe7df9c66797e65faa62926de333589f77d73',
+                                                                   ()),
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts': ('b7f727847f5f6f3742c2530095e94beee8d27c7f54f23415872a8504fe12c11b',
+                                                                         ()),
+ 'modules/contracts/headless/ui-control-authority.ts': ('2310c68e2de240a429318650df67d0ce66c148f4c43ada4ef9cef335f088587e',
+                                                        ()),
+ 'modules/contracts/headless/ui-control-delivery.ts': ('141ea5d4a2afb6d93fa6611399b36a995aaa922c4c3a6cbcd428ca9bd00d57f7',
+                                                       ()),
+ 'modules/contracts/headless/headless-system-lifecycle-inputs.ts': ('a18bb7505e6ec9895db981a04c10c2ec72c0f5f53c60aff9a1bfc0ef9f66e1c1',
+                                                                    ()),
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts': ('225f8a184a81c1130afb1ddfcd4749ef842a0d244ef359e281669bccae91083a',
+                                                                                               ())}
+
 PUBLISHED_FORM_CHECKS = {
+    "system-window-contents-unit": {
+        "automatic_sources": SYSTEM_WINDOW_CONTENTS_CODE + SYSTEM_WINDOW_CONTENTS_OWNED_TESTS + (SYSTEM_WINDOW_CONTENTS_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_WINDOW_CONTENTS_CODE + SYSTEM_WINDOW_CONTENTS_OWNED_TESTS,
+        "automatic_required_files": SYSTEM_WINDOW_CONTENTS_CODE + SYSTEM_WINDOW_CONTENTS_TESTS,
+        "sources": SYSTEM_WINDOW_CONTENTS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_WINDOW_CONTENTS_TESTS, "timeout": 180,
+    },
+    "system-window-contents-types": {
+        "companion_to": "system-window-contents-unit", "sources": SYSTEM_WINDOW_CONTENTS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + SYSTEM_WINDOW_CONTENTS_CODE + SYSTEM_WINDOW_CONTENTS_OWNED_TESTS, "timeout": 120,
+    },
+
     "headless-system-operation-approval-unit": {
         "automatic_sources": HEADLESS_SYSTEM_OPERATION_APPROVAL_CODE + HEADLESS_SYSTEM_OPERATION_APPROVAL_OWNED_TESTS + (HEADLESS_SYSTEM_OPERATION_APPROVAL_CONTROLLER,),
         "automatic_coverage_sources": HEADLESS_SYSTEM_OPERATION_APPROVAL_CODE + HEADLESS_SYSTEM_OPERATION_APPROVAL_OWNED_TESTS,
@@ -37421,6 +37495,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_operation_production_roots", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
+    if (paths and set(paths) <= set(SYSTEM_WINDOW_CONTENTS_SCOPE)
+            and SYSTEM_WINDOW_CONTENTS_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-window-contents-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_WINDOW_CONTENTS_GUARDS), SYSTEM_WINDOW_CONTENTS_GUARDS)
+            and _DeferredSupport(root, SYSTEM_WINDOW_CONTENTS_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-window-contents-unit", "system-window-contents-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_contents"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

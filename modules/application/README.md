@@ -290,3 +290,12 @@ deployment/run, runtime-instance, release, active System and binding metadata.
 The read owner accepts the existing full dependency shape for compatibility;
 commands keep their full original dependencies. Read composition needs no fake
 runtime/database service and performs no effects or physical readiness probe.
+
+## Private saved System window contents
+
+The readonly System window port exposes only original record/revision point reads.
+Its use case returns complete detached saved data to the private app view after
+current lease, actor, workspace and selected-resource authorization. No writer,
+listing, compiler, artifact-byte, provider or runtime dependency is present.
+The existing separate delivery owner must still prove the delivered command;
+this application component enables no transport, renderer or broker payload.
