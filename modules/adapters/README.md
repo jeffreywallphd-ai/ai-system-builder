@@ -167,3 +167,13 @@ Existing 2,048-receipt and 24-hour conventions are unchanged. No command/runtime
 window port, automatic retry, adoption, deletion or native recovery is provided.
 A failed issue leaves its live handle cancel-only. Cancellation still requires
 the actual reserved row, exact lease and current authority; an issued row denies.
+
+`readStructuredSystemDeploymentAuditEntry` reads one original immutable
+deployment audit event by its exact organization/workspace/deployment/time/audit
+reference. Use an already authorized actual organization partition; unassigned,
+foreign or active/proxy inputs deny. Require revision 1 and the original passive
+finite field schema; return a detached frozen observation. No history scan,
+write, deletion or operation grant occurs. This supports future causal result
+verification without treating a lookalike current status as execution evidence.
+Recheck the same passive organization partition after the awaited point read.
+A changed partition or replacement accessor makes that observation unavailable.

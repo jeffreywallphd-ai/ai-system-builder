@@ -464,3 +464,9 @@ observation at operation completion. It binds workspace/release/action/original
 context and the published source identity, carries only the bounded lifecycle
 projection, and grants no window or new operational authority. Replay does not
 claim this snapshot is the current live state. No public result/tool is enabled.
+
+The original `SystemDeploymentAuditEntry` shape remains unchanged. Its private
+persistence point reader validates exact scope, original identity/time, finite
+action/outcome, bounded actor/reason fields and optional run identity. Overwritten
+or malformed events do not qualify as immutable evidence. This is an internal
+observation and adds no public Headless operation or authorization grant.

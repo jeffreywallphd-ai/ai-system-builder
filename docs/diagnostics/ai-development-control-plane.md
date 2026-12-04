@@ -5138,3 +5138,14 @@ for specialization; missing/broader/mixed input and explicit generic requests
 retain fallback. No original command, runtime, provider, model, native job or
 whole-system suite is executed. A passing receipt supports Task11 only; the
 future executor must separately establish actual command/result custody.
+
+`headless-system-operation-audit-*` covers one original immutable audit point
+reader and its actual Core/SQLite regressions. The unit group also retains
+original deployment persistence/lifecycle and private operation context,
+preparation, journal and result cases. Strict CommonJS/NodeNext and actual
+server/thin compiler profiles, controller/docs/agent/architecture are retained.
+Only complete known scope with regular support and unchanged original identity,
+storage and authority guards can narrow unrelated checks. No history scan,
+command, model/provider call, native attempt or full suite is selected. This
+supports Task11 evidence integrity without establishing command custody or a
+parent pass; original executor and public/installed/final qualification remain.

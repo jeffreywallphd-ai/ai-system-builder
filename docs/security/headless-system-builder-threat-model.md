@@ -6165,3 +6165,14 @@ effects, public channels and installed/final qualification remain pending.
 After a failed issue, only the same live handle can request cancellation. The
 transaction must prove the exact attempt is still reserved. A committed issue,
 including one whose response was lost, cannot be cancelled or issued again.
+
+Exact audit-point threat/control review: a foreign, overwritten, malformed or
+lookalike event must not become causal execution evidence. The private original
+adapter requires an actual matching organization partition, exact workspace/
+deployment/time/audit key, revision 1, passive finite fields and original identity
+checks. Active/proxy inputs, extra bodies and unsafe labels deny without exposing
+their content. The result is detached/frozen; no list or mutation path is used.
+The caller still supplies current original metadata authority. This point read
+alone grants no command, public disclosure or full operation/parent pass.
+The exact passive partition is checked both before and after the awaited read.
+Changing it to another scope or an accessor cannot return the earlier result.

@@ -514,3 +514,10 @@ still establish its own command/result custody, physical checks and final curren
 publication; journal tests cannot substitute for that integration.
 The host-incarnation lease does not prove serialization across app restarts. The
 execution layer must separately check unfinished work from earlier app starts.
+
+The original deployment persistence adapter now exposes a private exact audit
+point reader alongside its unchanged insert-only writer. Causal consumers use
+the actual authorized organization partition and original event key, require an
+immutable revision and validate finite detached fields. Whole audit history is
+not loaded. A point observation is neither an approval nor complete operation
+proof; the execution owner must still bind it to its issued command and result.

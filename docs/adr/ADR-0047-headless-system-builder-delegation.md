@@ -2153,3 +2153,11 @@ original immutable causal witness in the actual owner and current authorization.
 Historical result metadata does not assert live state. This metadata seam adds
 no original command executor, public tool, runtime/model/window effect or parent
 qualification. Existing retention bounds and original operator policy remain.
+
+Causal operation verification can resolve one original immutable deployment
+audit event through the original persistence adapter. Match organization,
+workspace, deployment, time and audit identity exactly; require revision 1 and
+passive bounded original fields. The caller retains original metadata permission
+and actual owner responsibility. No namespace/history scan, new event, command,
+public tool or operational authority is introduced. Original command/result
+custody and later installed/final qualification still need separate evidence.

@@ -2964,3 +2964,12 @@ consent/preparation/context/build-attempt/lifecycle cases and strict production
 consumers remain. Only complete known scope with unchanged original guards and
 regular support can narrow generic checks. No command, model, provider, native
 attempt or whole-system suite runs; this does not complete operational Task11.
+
+The exact `headless-system-operation-audit-*` cohort qualifies the private
+original immutable audit point reader with real Core/SQLite writer/read cases,
+point-only IO and scope/identity/time/revision/passive-data denial. Original
+persistence, lifecycle, operation context/preparation/journal cases and strict
+consumers/production profiles remain. Specialization requires complete known
+scope, regular support and unchanged original authority guards; broader,
+missing/nonregular or explicit generic input keeps fallback. No runtime, model,
+provider, native or whole-system suite is executed.

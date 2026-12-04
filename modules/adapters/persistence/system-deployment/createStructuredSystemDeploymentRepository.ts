@@ -1,10 +1,17 @@
 import type { SystemDeploymentRepositoryPort } from "../../../application/ports/system-deployment";
+import {types} from "node:util";
+import {isOrganizationId} from "../../../contracts/organization";
+import {isWorkspaceId} from "../../../contracts/workspace";
+import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
+import {captureHeadlessAssetPlanningMethod as capture} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {
   normalizeSystemDeploymentRuntimeIdentity,
   resolveSystemDeploymentHostTargetId,
   type SystemDeployment,
   type SystemDeploymentId,
   type SystemDeploymentRun,
+  type SystemDeploymentAuditEntry,
+  normalizeSystemDeploymentId, normalizeSystemDeploymentRunId, normalizeSystemDeploymentAuditId,
 } from "../../../contracts/system-deployment";
 import {
   StructuredDocumentConflictError,
@@ -16,6 +23,53 @@ const DEPLOYMENTS = "system-deployment/deployments";
 const CURRENT_DEPLOYMENTS = "system-deployment/current-deployments";
 const RUNS = "system-deployment/runs";
 const AUDIT = "system-deployment/audit";
+
+export type StructuredSystemDeploymentAuditReference = Pick<SystemDeploymentAuditEntry,
+  "organizationId" | "workspaceId" | "deploymentId" | "occurredAt" | "auditId">;
+
+/** Private original evidence only. The caller supplies its already authorized
+ * actual organization partition. No history scan, mutation or effect grant. */
+export async function readStructuredSystemDeploymentAuditEntry(documents: StructuredDocumentStore,
+  input: unknown): Promise<Readonly<SystemDeploymentAuditEntry> | undefined> {
+  const passive = (raw: unknown, keys: readonly string[]) => {
+    if (!raw || typeof raw !== "object" || types.isProxy(raw)) throw Error("Audit evidence is unavailable.");
+    return readStrictPassiveRecord(raw, keys);
+  };
+  const label = (raw: unknown, maximum = 160): string => {
+    if (typeof raw !== "string" || !raw || raw.length > maximum || raw !== raw.trim() || /[\u0000-\u001f\u007f]/.test(raw) || hasKnownPassiveCredential(raw))
+      throw Error("Audit evidence is unavailable."); return raw;
+  };
+  const identity = <T extends string>(raw: unknown, normalize: (value: string) => T): T => {
+    const value = label(raw), normalized = normalize(value); if (normalized !== value) throw Error("Audit evidence is unavailable."); return normalized;
+  };
+  try {
+    const ref = passive(input, ["organizationId", "workspaceId", "deploymentId", "occurredAt", "auditId"]),
+      organizationId = label(ref.organizationId), workspaceId = label(ref.workspaceId),
+      deploymentId = identity(ref.deploymentId, normalizeSystemDeploymentId), auditId = identity(ref.auditId, normalizeSystemDeploymentAuditId), occurredAt = label(ref.occurredAt, 24);
+    if (!isOrganizationId(organizationId) || !isWorkspaceId(workspaceId) || new Date(occurredAt).toISOString() !== occurredAt ||
+        !documents || types.isProxy(documents)) return;
+    const matchingPartition = () => {
+      const partition = Object.getOwnPropertyDescriptor(documents, "organizationId");
+      return Boolean(partition && "value" in partition && partition.value === organizationId);
+    }, read = capture<StructuredDocumentStore["readDocument"]>(documents, "readDocument");
+    if (!matchingPartition() || !read) return;
+    const key = `${organizationId}/${workspaceId}/${deploymentId}/${occurredAt}/${auditId}`,
+      found = await read(AUDIT, key);
+    if (!matchingPartition() || found === undefined) return;
+    const stored = passive(found, ["namespace", "key", "value", "revision", "updatedAt"]);
+    if (stored.revision !== 1 || stored.namespace !== AUDIT || stored.key !== key) return;
+    const value = passive(stored.value, ["organizationId", "workspaceId", "deploymentId", "occurredAt", "auditId", "runId", "action", "outcome", "actorId", "reasonCode"]);
+    if (value.organizationId !== organizationId || value.workspaceId !== workspaceId || value.deploymentId !== deploymentId || value.auditId !== auditId || value.occurredAt !== occurredAt ||
+        typeof value.action !== "string" || !["install", "activate", "deactivate", "uninstall", "health", "rollback", "revoke", "run-start", "run-cancel", "capability"].includes(value.action) ||
+        typeof value.outcome !== "string" || !["allowed", "denied", "failed"].includes(value.outcome)) return;
+    const actorId = label(value.actorId), reasonCode = label(value.reasonCode);
+    if (!/^[a-z][a-z0-9.-]{0,159}$/.test(reasonCode)) return;
+    const runId = "runId" in value ? identity(value.runId, normalizeSystemDeploymentRunId) : undefined;
+    return Object.freeze({organizationId, workspaceId, deploymentId, occurredAt, auditId,
+      action: value.action as SystemDeploymentAuditEntry["action"], outcome: value.outcome as SystemDeploymentAuditEntry["outcome"], actorId, reasonCode,
+      ...(runId === undefined ? {} : {runId})});
+  } catch {return undefined;}
+}
 
 export function createStructuredSystemDeploymentRepository(
   documents: StructuredDocumentStore,
