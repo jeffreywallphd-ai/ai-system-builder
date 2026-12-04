@@ -33,6 +33,26 @@ const hostIncarnationId = "130707f1-04a5-43ca-9bed-d750a674fe53" as HeadlessHost
 const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
 
+test("portable release support keeps separate exact approval on existing tools and bounded metadata selectors", () => {
+  const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8").replace(/\s+/g, " "),
+    guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
+  for (const text of ["standalone popup/chat approval", "no deployment or runtime Start"]) assert.ok(skill.includes(text), text);
+  for (const text of ["aisb_read_system.releaseRequest", "aisb_read_system.releaseComparison", "testTaskId", "separate plan", "model cannot approve",
+    "original plan/key", "causal receipt", "content address alone", "metadata-only", "not-checked", "separate RAG creation/query"])
+    assert.ok(guide.includes(text), text);
+  const data = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  const read = data.tools.find((row: {name: string}) => row.name === "aisb_read_system");
+  for (const field of ["releaseRequest", "releaseComparison"]) {assert.ok(read.inputSchema.properties[field]); assert.equal(read.inputSchema.required.includes(field), false); assert.equal(read.inputSchema.properties[field].additionalProperties, false);}
+  assert.equal(read.inputSchema.properties.releaseRequest.properties.buildRevision.minimum, 1);
+  assert.equal(read.inputSchema.properties.releaseRequest.required.includes("testTaskId"), false);
+  for (const name of ["aisb_preview_build_plan", "aisb_request_build_plan_approval"]) {
+    const tool = data.tools.find((row: {name: string}) => row.name === name), release = tool.inputSchema.properties.steps.items.oneOf.find((row: {properties: {operation: {const: string}}}) => row.properties.operation.const === "systems.approve-release");
+    assert.ok(release); assert.equal(release.additionalProperties, false); assert.equal(release.properties.resources.maxItems, 64);
+    assert.equal(release.properties.requiredScopes.minItems, 5); assert.equal(release.properties.summary.additionalProperties, false);
+  }
+  assert.equal(data.tools.length, 47); assert.equal(data.modes.length, 10); assert.ok(data.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
+});
+
 test("portable fixed System-test examples use original scoped status and Stop without new tool authority", () => {
   const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8"), marker = "<!-- fixed-system-test-selectors-v1 -->";
   assert.equal(guide.split(marker).length, 2);

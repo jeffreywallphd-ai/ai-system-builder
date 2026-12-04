@@ -337,3 +337,7 @@ information stays attached; missing terms remain unknown.
 ## Approve fixed System tests
 
 The browser approval client accepts the original fixed-profile v21 test preview in popup and authenticated chat. It preserves the exact selected fingerprint, saved build/lock/manifest and five permissions. Changed previews, foreign/private fields and retired requests remain unavailable. Approval grants the declared bounded software checks only. Original server policy and task ownership still govern execution, progress and Stop. No model scoring or new provider/key access is added.
+
+## Original System release approval
+
+The existing browser consent client decodes exact v22 standalone release previews in popup and chat modes. It preserves same-origin credentials, document proof, request correlation and closed fields. The server must publish each preview and decision through its original stable-read permission fence. User approval is distinct from build, test, deployment and runtime Start.

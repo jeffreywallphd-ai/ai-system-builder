@@ -416,3 +416,7 @@ Preview v22 adds a default-off `allowSystemReleases` descriptor for one exact in
 ## Private System release receipts
 
 The closed release reference contains only the workspace, System/revision/build, content-addressed release and lock/release digests. `readHeadlessPlanStepResult` accepts committed/replayed publication only behind separate release support and exact original result correlation. Parsing grants no deployment, runtime or permanent file-integrity proof; old/default readers deny this effect.
+
+## Public System release reads
+
+The finite read protocol includes `systems.prepare-release` and `systems.compare-releases`. Closed request/reply readers preserve the exact host/workspace/build/version and content addresses, source correlation, original Asset instance identifiers and metadata-only limits. Preparation requires separate approval; integrity/readiness remain unchecked. Committed/replayed release results require their separate explicit opt-in. No public request can supply an actor, artifact port, execution policy or integrity assertion.

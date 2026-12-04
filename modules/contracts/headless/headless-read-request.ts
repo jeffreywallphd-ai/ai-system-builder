@@ -32,6 +32,7 @@ import {readHeadlessTrainingTaskReadRequest, type HeadlessTrainingTaskReadReques
 import {readHeadlessSystemLifecycleInputsRequest, type HeadlessSystemLifecycleInputsRequest} from "./headless-system-lifecycle-inputs";
 import {readHeadlessSystemDesignPreparationRequest, type HeadlessSystemDesignPreparationRequest} from "./headless-system-design-preparation";
 import {readHeadlessSystemBuildPreparationRequest, type HeadlessSystemBuildPreparationRequest} from "./headless-system-build-preparation";
+import {readHeadlessSystemReleaseReadRequest, isHeadlessSystemReleaseReadOperation, type HeadlessSystemReleaseReadRequest} from "./headless-system-release-preparation";
 
 export const HEADLESS_DATA_READ_OPERATIONS = Object.freeze([
   "data.ingestion-status", "data.dataset-versions", "data.compare-dataset-versions", "data.preview-dataset-preparation", "data.dataset-task-status", "data.dataset-task-review",
@@ -48,6 +49,8 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   "systems.lifecycle-inputs",
   "systems.prepare-design-change",
   "systems.prepare-build",
+  "systems.prepare-release",
+  "systems.compare-releases",
   "templates.list",
   "systems.snapshot",
   "systems.changes",
@@ -96,6 +99,7 @@ type ReadRequest<Operation extends HeadlessReadOperation, Input> = {
 };
 
 export type HeadlessReadRequest =
+  | HeadlessSystemReleaseReadRequest
   | HeadlessSystemBuildPreparationRequest
   | HeadlessSystemDesignPreparationRequest
   | HeadlessSystemLifecycleInputsRequest
@@ -215,6 +219,7 @@ export function parseHeadlessReadRequest(
   if (!isHeadlessReadOperation(operation)) return { ok: false, code: "headless.unsupported-operation" };
 
   const version = HEADLESS_CONTRACT_VERSION;
+  if (isHeadlessSystemReleaseReadOperation(operation)) return readHeadlessSystemReleaseReadRequest(value, currentHost);
   if (operation === "systems.lifecycle-inputs") return readHeadlessSystemLifecycleInputsRequest(value, currentHost);
   if (operation === "systems.prepare-design-change") return readHeadlessSystemDesignPreparationRequest(value, currentHost);
   if (operation === "systems.prepare-build") return readHeadlessSystemBuildPreparationRequest(value, currentHost);

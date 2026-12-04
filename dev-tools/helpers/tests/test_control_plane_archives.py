@@ -17,7 +17,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane.common import digest, read_json
 from control_plane.contracts import ControlError
-from control_plane.records import Records, ARCHIVE_SCHEMA, STORAGE_SCHEMA, MAX_ARCHIVE_INPUT_BYTES, MAX_JSON
+from control_plane.records import Records, ARCHIVE_SCHEMA, STORAGE_SCHEMA, MAX_ARCHIVE_INPUT_BYTES, MAX_JSON, MAX_ARCHIVES, MAX_ARCHIVE_EVENTS
 from control_plane.storage import atomic_write, canonical_bytes, exclusive_lock
 from test_control_plane_delivery import Fixture
 from windows_subprocess import background_process_options as _background_process_options
@@ -225,9 +225,60 @@ class CompletedArchiveTests(unittest.TestCase):
             reference = {"schema_version": ARCHIVE_SCHEMA, "work_id": "work-a", "archive_digest": identity}
             with self.subTest(change=change), self.assertRaises(ControlError): self.records._read_archive(reference, "work-a")
 
+    def test_audit_capacity_matches_existing_archive_object_ceiling(self):
+        self.assertEqual(MAX_ARCHIVE_EVENTS, MAX_ARCHIVES)
+        self.assertEqual(MAX_ARCHIVE_EVENTS, 1024)
+        self.assertEqual(MAX_JSON, 8 * 1024 * 1024)
+        self.assertEqual(MAX_ARCHIVE_INPUT_BYTES, 32 * 1024 * 1024)
+
+    def test_archive_appends_after_legacy_audit_limit_without_rewriting_history(self):
+        self.archive()
+        def seed_history(state):
+            template = state["storage_archive_events"][0]
+            state["storage_archive_events"] = [
+                {**copy.deepcopy(template), "authority_ref": f"retained-synthetic-{i}"}
+                for i in range(64)
+            ]
+        self.records.mutate(seed_history)
+        before = self.records.load()
+        old_objects = {p.name: p.read_bytes() for p in self.records._archive_directory().glob("*.json")}
+        self.archive(["work-b"])
+        after = self.records.load()
+        self.assertEqual(len(after["storage_archive_events"]), 65)
+        self.assertEqual(after["storage_archive_events"][:64], before["storage_archive_events"])
+        self.assertEqual(after["work_items"], before["work_items"])
+        for name, raw in old_objects.items():
+            self.assertEqual((self.records._archive_directory() / name).read_bytes(), raw)
+
+    def test_audit_append_boundary_preserves_exact_history_and_denies_overflow(self):
+        self.archive()
+        def seed_history(state):
+            template = state["storage_archive_events"][0]
+            state["storage_archive_events"] = [
+                {**copy.deepcopy(template), "authority_ref": f"retained-synthetic-{i}"}
+                for i in range(MAX_ARCHIVE_EVENTS - 1)
+            ]
+        self.records.mutate(seed_history)
+        before = self.records.load()
+        self.archive(["work-b"])
+        after = self.records.load()
+        self.assertEqual(len(after["storage_archive_events"]), MAX_ARCHIVE_EVENTS)
+        self.assertEqual(after["storage_archive_events"][:-1], before["storage_archive_events"])
+        self.records.mutate(lambda s: s["work_items"].update({"work-c": completed("work-c")}))
+        raw = self.records.path.read_bytes()
+        index = self.records.index.read_bytes()
+        objects = {p.name: p.read_bytes() for p in self.records._archive_directory().glob("*.json")}
+        with self.assertRaises(ControlError) as error:
+            self.archive(["work-c"])
+        self.assertEqual(error.exception.code, "archive.capacity")
+        self.assertEqual(self.records.path.read_bytes(), raw)
+        self.assertEqual(self.records.index.read_bytes(), index)
+        self.assertFalse(self.records.journal.exists())
+        self.assertEqual({p.name: p.read_bytes() for p in self.records._archive_directory().glob("*.json")}, objects)
+
     def test_archive_audit_shape_and_bounds_are_validated_on_full_load(self):
         self.archive(); original = self.records.load()
-        mutations = [lambda s: s.update(storage_archive_events=s["storage_archive_events"] * 65),
+        mutations = [lambda s: s.update(storage_archive_events=s["storage_archive_events"] * (MAX_ARCHIVE_EVENTS + 1)),
                      lambda s: s["storage_archive_events"][0].update(work_ids=["work-a", "work-a"]),
                      lambda s: s["storage_archive_events"][0].update(authority_ref="../private"),
                      lambda s: s["storage_archive_events"][0].update(before_state_digest="bad"),

@@ -5602,6 +5602,29 @@
           "Public chat access, app workflows and final testing remain separate work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "255f1894c9fb37b92307de83c1ad2e102589a1fc1e9a64ac9b94299430e534b7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal release publisher passed all 23 focused checks and independent review.",
+          "It verifies build files and saves the release and its receipt together.",
+          "It checks permission again before returning a result."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3bfef717e0f40283d0ba7217a0d3e76a033d186962c8fed3b8d66f53935560c9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Public API and chat access, app workflows and final testing remain separate work.",
+          "This record does not close a task or give permission to run a system."
+        ]
+      }
     }
   ]
 }

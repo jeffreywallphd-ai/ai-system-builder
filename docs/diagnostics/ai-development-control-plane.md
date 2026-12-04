@@ -2989,7 +2989,9 @@ Legacy state and journals remain readable. New recovery matches aligned physical
 and logical predecessors and verifies the final index. It retains unfinished
 journals and harmless unreferenced objects instead of deleting them. Per-file and
 journal limits remain 8 MiB; aggregate archive input is capped at 32 MiB and 1,024 objects,
-with at most 128 IDs per request and 64 archive audit entries.
+with at most 128 IDs per request and 1,024 archive audit entries. Each successful
+archive event consumes at least one new archive object, so its event ceiling
+matches the existing object ceiling. All earlier audit entries remain unchanged.
 Each archive object and source snapshot also retains its 8 MiB limit. The
 separate aggregate allowance admits at most 40 MiB of serialized input for a
 full logical read, including the physical state. Hashes, immutable objects,
@@ -5075,3 +5077,9 @@ or parent qualification follows from this private metadata component.
 ## Private immutable release check plan
 
 `headless-system-release-publication-unit` and its types/server-build/thin-build companions qualify original private publication and causal replay under current original authority. Its controller verifies finite scope, exact shared-code/support-append reversals, unchanged original owners/profiles and generic fallback for unrelated edits or removed exports. The control-plane program includes existing support-registry consumers; append-only links reference the already completed approval component without changing Task10 or criterion outcomes. Original public-build compatibility companions remain selected. Public Root/tool activation, installed-app workflows and final roadmap qualification are separate. Focused regressions include channel-only withdrawal before or during final verification in both publication modes; Core/SQLite policy loss after the final quota write; changed saved and replayed record bodies; and JSONB-only reordering. The original canonical serializer and its barrel remain pinned.
+
+## Public System release check plan
+
+The bounded public-release cohort keeps actual protocol, owner, transport, consent and portable-skill evidence together with strict affected consumers and unchanged production profiles. Its exact shared-source reversals and original dependency pins permit narrow selection only for the reviewed feature changes and historical support append. Source drift, removed exports, missing prerequisites, broader edits and explicit generic requests retain the original full check-plan fallback. The historical private publisher support remains declarative evidence and never grants current Task10 or parent qualification.
+
+Public release qualification also retains the exact original public-build, plan-owner and approved-build test/consumer sets. Two bounded compatibility companions deduplicate identical test paths; shared production and NodeNext programs run once in this cohort. Controller regressions compare these unions to the original unchanged program definitions. This preserves feature coverage when a successor adopts an inherited candidate and changes only its protocol fixture or support metadata.

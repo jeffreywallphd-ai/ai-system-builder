@@ -28,3 +28,7 @@ Desktop Root shares the ordinary original Guided build options with the separate
 ## Explicit build Cancel
 
 The existing paired plan-step route accepts `systems.cancel-build` only with captured build support. The original current paired client, workspace, operation lifetime and fresh grant remain required. Original owning policy checks workspace/Asset/Artifact read-write scopes before historical input and includes conditional ModelRead from that exact saved request. A live approval is not required to explicitly cancel already accepted owned work. Disconnect, revocation and expiry remain distinct from Cancel.
+
+## Scoped internal System release workflow
+
+The concrete Desktop Root composes original read-only release preparation/comparison and separately approved immutable publication. The original native popup or authenticated chat can approve the exact standalone release in either mode. All original actor/client/workspace/host/source scopes and expiry/revocation checks remain required. Artifact metadata uses the supplied SQLite owner; no lazy feature is initialized while that owner is held. Preparation and publication grant no deployment, activation, runtime Start or window control.

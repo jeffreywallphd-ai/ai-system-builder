@@ -722,3 +722,7 @@ configured plan-review purpose and original workspace Asset read permission.
 ## Fixed functional System tests
 
 Refresh the entire portable skill and generated catalog from this revision. The existing plan-review setup now supports fixed System tests through the original plan tools. Read a successful saved build with the lifecycle selector and retain its optional recorded manifest digest; do not invent missing metadata. The System guide explains exact approval, scoped status with systemTest, Stop with cancelTestTaskId and a fresh explicitly approved correction after confirmed cleanup. Eight bounded reference-data cases call no model/provider or imported code. Recorded digests, started references, case facts, verified evidence and cleanup remain distinct. This reuses47tools/10modes/max34 with existing TLS, byte and response limits; no installation or connector policy changes. Installed-host/PostgreSQL and final roadmap qualification remain separate.
+
+## Install original System release support
+
+Copy the entire portable skill and regenerated catalog from the same revision. In plan-review mode use `aisb_read_system.releaseRequest` or `.releaseComparison`, then the existing exact standalone preview/request-approval/approved-step tools. Both app popup and authenticated chat use the original approval service. Read metadata and tool discovery grant no publication permission. Keep causal retry identity and report uncertain effects without inventing a fresh key. No new tool or provider/model connection is introduced.

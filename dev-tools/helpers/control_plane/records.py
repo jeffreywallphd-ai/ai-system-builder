@@ -27,7 +27,7 @@ def state_bytes(value):
 MAX_ARCHIVES = 1024
 MAX_ARCHIVE_INPUT_BYTES = 32 * 1024 * 1024
 MAX_ARCHIVE_BATCH = 128
-MAX_ARCHIVE_EVENTS = 64
+MAX_ARCHIVE_EVENTS = MAX_ARCHIVES
 STORAGE_SCHEMA = "development-state-storage-v1"
 ARCHIVE_SCHEMA = "completed-work-reference-v1"
 

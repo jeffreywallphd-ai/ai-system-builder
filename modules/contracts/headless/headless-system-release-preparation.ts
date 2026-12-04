@@ -55,6 +55,35 @@ export interface HeadlessComparedSystemReleases {
   readonly workspaceId: WorkspaceId; readonly effects: "none"; readonly artifactIntegrity: "not-checked";
   readonly left: ReleaseSummary; readonly right: ReleaseSummary; readonly comparison: SystemReleaseComparison;
 }
+export type HeadlessSystemReleaseReadRequest = HeadlessSystemReleasePreparationRequest | HeadlessSystemReleaseComparisonRequest;
+export function isHeadlessSystemReleaseReadOperation(value: unknown): value is HeadlessSystemReleaseReadRequest["operation"] {
+  return value === "systems.prepare-release" || value === "systems.compare-releases";
+}
+export function readHeadlessSystemReleaseReadRequest(raw: unknown, host: HeadlessHostIncarnationId) {
+  try {
+    const value = row(copyBoundedPassiveData(raw), ["version", "operation", "input"]);
+    return value.operation === "systems.prepare-release" ? readHeadlessSystemReleasePreparationRequest(value, host) :
+      value.operation === "systems.compare-releases" ? readHeadlessSystemReleaseComparisonRequest(value, host) : {ok: false, code: "headless.invalid-request"} as const;
+  } catch {return {ok: false, code: "headless.invalid-request"} as const;}
+}
+/** Public projection preserves correlation and never implies byte verification. */
+export function readHeadlessSystemReleaseReadReply(raw: unknown, request: HeadlessSystemReleaseReadRequest) {
+  try {
+    const value = row(copyBoundedPassiveData(raw), ["ok", "code", "operation", "value"], ["ok"]);
+    if (value.ok === false && Object.keys(value).length === 2) {
+      switch (value.code) {
+        case "headless.not-ready": case "headless.source-not-ready": return {ok: false, code: "headless.source-not-ready"} as const;
+        case "headless.forbidden": case "headless.stale": return {ok: false, code: value.code} as const;
+        default: return {ok: false, code: "headless.unavailable"} as const;
+      }
+    }
+    row(value, ["ok", "operation", "value"]);
+    if (value.ok !== true || value.operation !== request.operation) fail();
+    return request.operation === "systems.prepare-release" ?
+      {ok: true, operation: request.operation, value: readHeadlessPreparedSystemRelease(value.value, request)} as const :
+      {ok: true, operation: request.operation, value: readHeadlessComparedSystemReleases(value.value, request)} as const;
+  } catch {return {ok: false, code: "headless.unavailable"} as const;}
+}
 function fail(): never {throw Error("System release metadata is unavailable.");}
 function hasOwn(value: object, key: string): boolean {return Object.prototype.hasOwnProperty.call(value, key);}
 function row(raw: unknown, keys: readonly string[], required: readonly string[] = keys) {

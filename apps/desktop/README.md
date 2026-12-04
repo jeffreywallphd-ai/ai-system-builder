@@ -342,3 +342,7 @@ roadmap qualification follows; accepted model accuracy/OCR stay closed.
 ## Headless fixed System tests
 
 The Desktop plan-review Root forwards the fixed reference-data test profile and its original task/status/Stop owner. Native popup and chat approval previews retain the exact v21 permissions and saved-build references through main and preload codecs. Approval grants no model inference, arbitrary code, release or deployment. Status and cancellation use current scoped authority; requested Stop does not claim confirmed cleanup. Installed-host and MCP qualification are separate.
+
+## Original System release approval
+
+Main and preload decode the original standalone v22 release preview for both the existing popup and authenticated chat. The preview states the saved build, internal workspace destination, permissions and recorded test or its absence; integrity and runtime readiness remain unchecked at preview. Only the trusted current window and original scoped approval service may decide. Native transport grants no extra release, deployment or runtime authority.

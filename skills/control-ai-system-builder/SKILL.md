@@ -29,6 +29,10 @@ For a written request to build a system or carry out several approved changes,
 use [Build from a written request](references/build-plans.md). It covers the
 supported plan connections, exact resources, approval choices, ordered
 execution and recovery. Open it before preparing a plan.
+For an internal System release, follow its separate release workflow: prepare
+current metadata, obtain real standalone popup/chat approval, then publish
+through the original approved-step owner. Keep optional test history distinct
+from fresh integrity checks. A release grants no deployment or runtime Start.
 
 For asset selection, read [Workspace asset metadata](references/assets.md).
 Use its `plan-inputs` and `prepare-plan-change` selections only when their exact

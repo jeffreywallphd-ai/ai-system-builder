@@ -1,3 +1,4 @@
+import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
 import {realpath} from "node:fs/promises";
 import {composeHeadlessTrainingResources} from "../../shared/composition/composeHeadlessTrainingResources";
 import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
@@ -181,7 +182,7 @@ import {
   type StructuredLogSink,
 } from "../../../adapters/observability/logging";
 import { createArtifactRepoStorageAdapter } from "../../../adapters/storage/artifact-repo";
-import {composeManagedHeadlessAssetDraftArtifacts} from "./composeManagedHeadlessAssetDraftArtifacts";
+import {composeManagedHeadlessAssetDraftArtifacts, composeManagedHeadlessSystemReleaseArtifacts} from "./composeManagedHeadlessAssetDraftArtifacts";
 import {
   createFilesystemArtifactBrowserReadAdapter,
   createFilesystemArtifactContentRetrievalAdapter,
@@ -1846,6 +1847,9 @@ export function composeServerHost(
               return !hostRetired && current() === true && effect.target.scope.organizationId === headlessSystemBuildOptions?.documents.organizationId
                 ? headlessSystemBuildOptions : undefined;
             },
+            allowSystemReleases: true,
+            systemReleaseArtifactsForOwner: composeManagedHeadlessSystemReleaseArtifacts({rootDirectory: registerOptions.storageRootDirectory,
+              logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
             assetDraftArtifactsForOwner: composeManagedHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
               logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
             placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
@@ -1940,6 +1944,11 @@ export function composeServerHost(
               return composeHeadlessSystemDesignPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaceAccess: assetWorkspaceAccess, authorizeResource, definitionDocuments: managedDocuments});
             } : undefined,
+            getSystemReleasePreparation: organizationDocuments ? async (authorizeResource, authorizeRelease) =>
+              composeHeadlessSystemReleasePreparation({documents: organizationDocuments, definitionDocuments: managedDocuments,
+                rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess, authorizeResource, authorizeRelease,
+                profile: headlessLifecycleProfile, getTestTask: composeHeadlessSystemReleaseTestRead(managedDocuments,
+                  async () => originalPlanReview?.readOwnedSystemTestTask)}) : undefined,
             getSystemBuildPreparation: organizationDocuments ? async (authorizeResource, authorizeBuild) => {
               const {composeHeadlessSystemBuildPreparation} = await import("../../shared/composition/headlessSystemBuildPreparation");
               return composeHeadlessSystemBuildPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
@@ -2017,6 +2026,7 @@ export function composeServerHost(
           const planReviewClientId = options.managedHeadlessAgent.planReviewClientId;
           const planApprovals = planReviewClientId ? composeManagedHeadlessPlanApprovals({hostIncarnationId,
             planClientId:planReviewClientId, platform:managedDocuments, rootDirectory:registerOptions.storageRootDirectory,
+            allowSystemReleases: originalPlanReview?.allowSystemReleases === true, getSystemReleasePreparation: originalPlanReview?.getSystemReleasePreparation,
             contexts, placement:options.managedHeadlessAgent.placement, localIngestion: ingestionTasks,
             allowLocalFileSave: Boolean(localFileSave && managedDocuments.publishWithStableReads),
             allowProviderFileSave: Boolean(providerFileSave && managedDocuments.publishWithStableReads),

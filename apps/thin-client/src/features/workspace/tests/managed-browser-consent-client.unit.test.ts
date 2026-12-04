@@ -6,6 +6,25 @@ import {HEADLESS_SYSTEM_TEST_PROFILE, parseHeadlessBuildPlanProposal, type Headl
 import {createWorkspaceId} from "../../../../../../modules/contracts/workspace";
 import {createManagedBrowserConsentClient} from "../api/managedBrowserConsentClient";
 
+for (const chat of [false, true]) test(`Managed standalone release ${chat ? "chat" : "popup"} preserves the exact source, permissions and document proof`, async () => {
+  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, workspaceId = createWorkspaceId("workspace.release-browser"), sha = (c: string) => `sha256:${c.repeat(64)}`;
+  const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId, steps: [{operation: "systems.approve-release", systemId: "system.intake", revisionId: "revision.intake",
+    buildId: "build.intake", buildRevision: 1, lockDigest: sha("1"), idempotencyKey: randomUUID(), releaseId: `system-release:${"2".repeat(64)}`, releaseDigest: sha("2"),
+    artifactSetDigest: sha("3"), preparationDigest: "a".repeat(64), resources: [], destination: {kind: "workspace-release", workspaceId},
+    compatibility: {deploymentProfiles: ["local-desktop"], hostApiVersion: "1.0.0"}, requiredScopes: ["workspace:read", "asset:read", "asset:write", "artifact:read", "artifact:write"],
+    summary: {outputCount: 1, evidenceCount: 1, resourceCount: 0, assurance: "repeatable"}, recordedTest: null}]}, hostIncarnationId, {allowLocalFileSave: false, allowSystemReleases: true});
+  if (!parsed.ok) throw Error("Invalid synthetic release consent.");
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex"), selection = {workspaceId, registeredClientId: randomUUID(), fingerprint};
+  const view = {selection, viewId: randomUUID(), preview: parsed.preview, state: {fingerprint, revision: 1, stepCount: 1, expiresAt: Date.now() + 60000, status: "pending", approvedSteps: 0}};
+  const tampered = structuredClone(view); Object.assign(tampered.preview.steps[0]!.input, {artifactSetDigest: sha("4")});
+  const transport = vi.fn<typeof fetch>(); for (const body of [tampered, {...view, private: "PRIVATE"}, view]) transport.mockResolvedValueOnce(Response.json(body));
+  const client = createManagedBrowserConsentClient("org.synthetic", transport), tab = {target: {hostIncarnationId, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()}, proof: "a".repeat(43)}, signal = new AbortController().signal;
+  expect(await client.openPlanApproval(tab, selection, signal, chat)).toBeUndefined(); expect(await client.openPlanApproval(tab, selection, signal, chat)).toBeUndefined();
+  expect(await client.openPlanApproval(tab, selection, signal, chat)).toEqual(view);
+  for (const [route, options] of transport.mock.calls) {expect(route).toBe(chat ? MANAGED_BROWSER_PLAN_CHAT_PATH : MANAGED_BROWSER_PLAN_APPROVAL_PATH);
+    expect(options).toMatchObject({credentials: "same-origin", mode: "same-origin", redirect: "error", cache: "no-store"}); expect(new Headers(options?.headers).get("x-aisb-headless-document")).toBe(tab.proof);}
+});
+
 for (const chat of [false, true]) test(`Managed fixed System-test ${chat ? "chat" : "popup"} preserves exact v21 approval`, async () => {
   const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, workspaceId = createWorkspaceId("workspace.system-test-browser");
   const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId, steps: [{operation: "systems.test-build", idempotencyKey: randomUUID(),

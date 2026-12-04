@@ -238,6 +238,7 @@ function addSystemBuilderTools(server: McpServer) {
   const allowSystemDesignChanges = enablePlanReview;
   const allowSystemBuilds = enablePlanReview;
   const allowSystemTests = enablePlanReview;
+  const allowSystemReleases = enablePlanReview;
   const ingestionId = z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
   const localFileTarget = { taskId: ingestionId, fileId: ingestionId,
     taskRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) };
@@ -616,7 +617,28 @@ function addSystemBuilderTools(server: McpServer) {
     connectCount: z.number().int().min(0).max(24), moveCount: z.number().int().min(0).max(24), removeCount: z.number().int().min(0).max(24),
     removedInstanceCount: z.number().int().min(0).max(513), removedBindingCount: z.number().int().min(0).max(1024),
     validation: z.enum(["valid", "valid-with-warnings"])});
+  const releaseTarget = {systemId, revisionId: z.string().min(1).max(160), buildId: z.string().min(1).max(160),
+    buildRevision: positiveInteger, lockDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), idempotencyKey,
+    testTaskId: hostIncarnationId.optional()};
+  const releaseResources = z.array(z.discriminatedUnion("kind", [
+    z.strictObject({kind: z.literal("model-record"), instanceId: z.string().min(1).max(200), modelRecordId: z.string().min(1).max(160),
+      modelRevisionDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/).optional()}),
+    z.strictObject({kind: z.literal("asset-reference"), instanceId: z.string().min(1).max(200),
+      reference: z.strictObject({kind: z.enum(asset.ASSET_REFERENCE_KINDS), id: z.string().min(1).max(200), version: z.string().min(1).max(128).optional()})}),
+  ])).max(headless.HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT);
   const step = z.discriminatedUnion("operation", [
+    z.strictObject({operation: z.literal("systems.approve-release"), ...releaseTarget,
+      releaseId: z.string().min(1).max(160), releaseDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+      artifactSetDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), preparationDigest: z.string().regex(/^[a-f0-9]{64}$/),
+      resources: releaseResources, destination: z.strictObject({kind: z.literal("workspace-release"), workspaceId}),
+      compatibility: z.strictObject({deploymentProfiles: z.array(z.enum(assetImplementation.ASSET_IMPLEMENTATION_DEPLOYMENT_PROFILES)).min(1).max(4),
+        hostApiVersion: z.string().min(1).max(160), runtimeAbiVersion: z.string().min(1).max(160).optional()}),
+      requiredScopes: z.array(z.enum(headless.HEADLESS_SYSTEM_RELEASE_SCOPES)).min(5).max(6),
+      summary: z.strictObject({outputCount: z.number().int().min(0).max(10000), evidenceCount: z.number().int().min(0).max(10000),
+        resourceCount: z.number().int().min(0).max(headless.HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT), assurance: z.enum(["repeatable", "independently-reproduced", "not-verified"])}),
+      recordedTest: z.strictObject({taskId: hostIncarnationId, profileId: z.literal(headless.HEADLESS_SYSTEM_TEST_PROFILE.id),
+        manifestDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), evidenceDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+        passed: z.number().int().min(6).max(8), notApplicable: z.number().int().min(0).max(2), integrity: z.literal("not-checked")}).nullable()}),
     z.strictObject({operation: z.literal("systems.test-build"), idempotencyKey, systemId,
       revisionId: z.string().min(1).max(160), buildId: z.string().min(1).max(160),
       lockDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), manifestDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
@@ -688,7 +710,7 @@ function addSystemBuilderTools(server: McpServer) {
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -713,6 +735,19 @@ function addSystemBuilderTools(server: McpServer) {
         } catch {return toolResult({ok: false, code: "headless.stale"});}
         // This confirms recorded identity only. Original approval and execution
         // independently verify artifacts, supported facets and entity schema.
+        continue;
+      }
+      if (request.operation === "systems.approve-release") {
+        const {releaseId: _release, releaseDigest: _digest, artifactSetDigest: _artifacts, preparationDigest: _preparation, resources: _resources, ...target} =
+          headless.headlessOriginalSystemReleaseDraft(request).input;
+        const selected = {version, operation: "systems.prepare-release", input: target} as const;
+        const response = await forward?.(selected, signal);
+        if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)
+          return toolResult(signal.aborted || response?.ok ? unavailable : response ?? unavailable);
+        try {
+          const current = headless.readHeadlessPreparedSystemRelease(response.value, selected);
+          if (!isDeepStrictEqual(current, headless.headlessPreparedSystemReleaseForPlan(request))) return toolResult({ok: false, code: "headless.stale"});
+        } catch {return toolResult({ok: false, code: "headless.stale"});}
         continue;
       }
       if (request.operation === "systems.request-build") {
@@ -938,7 +973,7 @@ function addSystemBuilderTools(server: McpServer) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {
@@ -1013,9 +1048,16 @@ serveStdio(() => {
     baseRevisionId: z.string().min(1).max(160), idempotencyKey: z.string().uuid()});
   server.registerTool("aisb_read_system", {
     description: "Read one saved system using systemId. On a configured plan-review connection, lifecycle reads an exact saved system/revision, build-preparation, build ID or release ID; designChange prepares exact semantic edits to an exact current saved revision with an idempotency key. buildRequest prepares an exact saved revision for the host-selected build profile. systemTest reads one original scoped test task by task ID or plan/step. Specify exactly one of systemId, lifecycle, designChange, buildRequest or systemTest. A recorded manifest digest is metadata, not physical integrity or test readiness. Task status needs current original read authority and no renewed execution approval. Build preparation requires current WorkspaceRead, AssetRead, AssetWrite, ArtifactRead, ArtifactWrite and conditional ModelRead, and returns a bounded draft, profile label, counts and required scopes. It starts no build and grants no approval. Design preparation requires current AssetWrite plus original resource permissions and returns only the requested proposal, change/removal counts and required scopes. It performs no Save and grants no approval. Lifecycle replies contain only bounded original readiness, resource references and saved digests/counts. Private settings, source, artifact bytes, model discovery, installation and execution remain unavailable. effects stays none and executionReadiness stays not-checked. Saving, building, testing, publication and runtime require separate approval.",
-    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional(), buildRequest: buildRequest.optional(), systemTest: systemTestSelection.optional()})
-      .refine(value => [value.systemId, value.lifecycle, value.designChange, value.buildRequest, value.systemTest].filter(item => item !== undefined).length === 1, "Choose exactly one systemId, lifecycle, designChange, buildRequest or systemTest selector."), annotations,
+    inputSchema: z.strictObject({hostIncarnationId, workspaceId, systemId: systemId.optional(), lifecycle: lifecycle.optional(), designChange: designChange.optional(), buildRequest: buildRequest.optional(), systemTest: systemTestSelection.optional(), releaseRequest: z.strictObject({systemId, revisionId: z.string().min(1).max(160), buildId: z.string().min(1).max(160), buildRevision: z.number().int().min(1), lockDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), idempotencyKey: hostIncarnationId, testTaskId: hostIncarnationId.optional()}).optional(), releaseComparison: z.strictObject({leftReleaseId: z.string().min(1).max(160), rightReleaseId: z.string().min(1).max(160)}).optional()})
+      .refine(value => [value.systemId, value.lifecycle, value.designChange, value.buildRequest, value.systemTest, value.releaseRequest, value.releaseComparison].filter(item => item !== undefined).length === 1, "Choose exactly one system, lifecycle, design, build, test, release preparation or release comparison selector."), annotations,
   }, (input, context) => {
+    if (input.releaseRequest !== undefined || input.releaseComparison !== undefined) {
+      if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
+      const parsed = headless.readHeadlessSystemReleaseReadRequest({version,
+        operation: input.releaseRequest ? "systems.prepare-release" : "systems.compare-releases",
+        input: {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, ...(input.releaseRequest ?? input.releaseComparison)}}, input.hostIncarnationId as HeadlessHostIncarnationId);
+      return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+    }
     if (input.systemTest !== undefined) {
       if (!enablePlanReview) return toolResult({ok: false, code: "headless.forbidden"});
       const parsed = headless.readHeadlessSystemTestTaskRequest({version, operation: "systems.test-task", input: {

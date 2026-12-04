@@ -190,3 +190,7 @@ The existing authenticated plan-step POST accepts the closed `systems.cancel-bui
 ## Scoped System-test task controls
 
 The configured plan-review registration forwards allowSystemTests and original task/Stop handlers. The existing POST /api/headless/agent/plan-step accepts systems.test-task and systems.cancel-test with closed exact-target inputs. Keep ordinary response deadlines, original authentication, organization/client/workspace policy and bounded passive framing. Task DTO validation never replaces the original stable publication proof. Missing proof, changed authority, active replies and foreign facts deny disclosure. Test acceptance, case results and confirmed cleanup remain separate facts. MCP and installed-host qualification remain pending.
+
+## Exact internal System release routes
+
+The existing authenticated Headless read/review/step routes accept finite release preparation/comparison and separately approved publication only through configured original owners. Decode detached replies against the original request and suppress unknown fields. The existing same-origin browser consent route requires stable-read publication of release approval previews and decisions under their complete scopes; a missing publisher cannot be replaced by an unchecked JSON response. Original tenant, credential, document, channel and current-permission checks remain in force.

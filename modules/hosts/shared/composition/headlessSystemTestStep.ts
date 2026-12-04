@@ -121,6 +121,7 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
         })};
       } catch {return {result: life.current() ? unconfirmed : forbidden};}
     },
+    readTaskOwned: execution.readTaskOwned,
     readTask: (request: unknown, scope: unknown, current: () => boolean, canUse: SystemTestDisclosurePermission) => task(request, scope, current, canUse, "read"),
     cancelTask: (request: unknown, scope: unknown, current: () => boolean, canUse: SystemTestDisclosurePermission) => task(request, scope, current, canUse, "cancel"),
     closeAdmission() {closed = true; execution.closeAdmission();},

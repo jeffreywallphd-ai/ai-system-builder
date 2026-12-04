@@ -150,6 +150,36 @@
       "limitations": [
         "This component records release approval intent only. Original artifact verification and atomic publication, public Root/tool integration, installed-app workflows and final roadmap qualification remain pending. No task or parent criterion is completed by this support link."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-release-publication-20261203-r1",
+      "work_criteria": [
+        "headless-original-release-publication"
+      ],
+      "receipt_digest": "e1ff493b3b568ff13a8f3f16ebdeb0bbb33009c1408c424f4f18560132b4d6c0",
+      "review_digest": "c795757ec43f0a70c821f0ab98284e1c34309a1b8aaeaa5d46b217f9d3cf1e56",
+      "scope": "Reviewed private original immutable System release publication. Original artifact verification, causal receipt and shared quota commit in one actual owner. Full original record digests bind replay; authorization is rechecked after receipt writes and the final response rechecks owner-aware channel permission. All 23 focused checks and independent review passed after three review findings were fixed.",
+      "limitations": [
+        "Public API and chat access, installed-app workflows and final roadmap testing remain separate. This historical component does not complete a task or parent criterion and grants no deployment or runtime permission."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-release-publication-20261203-r1",
+      "work_criteria": [
+        "headless-original-release-publication"
+      ],
+      "receipt_digest": "e1ff493b3b568ff13a8f3f16ebdeb0bbb33009c1408c424f4f18560132b4d6c0",
+      "review_digest": "c795757ec43f0a70c821f0ab98284e1c34309a1b8aaeaa5d46b217f9d3cf1e56",
+      "scope": "Reviewed private original immutable System release publication. Original artifact verification, causal receipt and shared quota commit in one actual owner. Full original record digests bind replay; authorization is rechecked after receipt writes and the final response rechecks owner-aware channel permission. All 23 focused checks and independent review passed after three review findings were fixed.",
+      "limitations": [
+        "Public API and chat access, installed-app workflows and final roadmap testing remain separate. This historical component does not complete a task or parent criterion and grants no deployment or runtime permission."
+      ]
     }
   ]
 }

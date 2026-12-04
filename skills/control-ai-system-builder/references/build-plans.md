@@ -441,3 +441,38 @@ checks. It grants no release, publication, installation, activation or runtime
 Start permission. Use separately approved original owners for those actions.
 Install this guide and the generated tool catalog from the same revision. The
 existing47 tools, ten modes,34-per-mode limit and transport limits stay unchanged.
+
+
+## Approve and publish an internal System release
+
+Use this only when the current host advertises `systems.prepare-release`.
+Read the successful build and its exact saved revision, lock and build version.
+If a fixed System test succeeded, keep its original scoped task ID. Use
+`aisb_read_system.releaseRequest` with those exact identities, an idempotency key
+and the optional `testTaskId`. Do not attach a foreign task or invent test evidence.
+Preparation reads original recorded metadata only: `artifactIntegrity` and
+`executionReadiness` stay `not-checked`. No artifact bytes or private lock are returned.
+
+Create a separate plan containing only the returned `systems.approve-release`
+request. Carry its complete destination, compatibility, `requiredScopes`, summary
+and `recordedTest` beside the original proposal fields. Preview and request approval
+with the existing build-plan tools. Fresh preparation must still match exactly.
+The model cannot approve. The user chooses whole-plan or each-change through the
+existing popup or authenticated chat. Even a one-step plan requires that decision.
+
+After approval, call `aisb_run_approved_build_step` with the original fingerprint,
+approval revision and step. The original publisher verifies selected build files
+and saves the internal immutable release with its causal receipt. A successful
+reply contains only the exact release reference. A lost successful reply may be
+replayed only with its original plan/key and still-current approval. A matching
+content address alone never authorizes adoption. Preserve uncertainty and earlier
+failures; do not invent a fresh key to retry an uncertain effect.
+
+Read the original release through the lifecycle selector. To compare versions,
+use `aisb_read_system.releaseComparison` with exact `leftReleaseId` and
+`rightReleaseId`. Comparison is metadata-only and checks current read/resource
+rights. Recorded test counts and replay digests do not prove fresh file integrity
+or runtime readiness. Publication grants no deployment, activation, window control,
+model/provider calls or runtime Start. Keep separate RAG creation/query separate
+from retrieval inside built Systems. Install this guide and generated `mcp-tools.json`
+from one revision;47 tools, ten modes,34-per-mode and transport bounds stay unchanged.

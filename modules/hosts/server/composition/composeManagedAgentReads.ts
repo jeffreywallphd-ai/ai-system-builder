@@ -1,3 +1,5 @@
+import {isHeadlessSystemReleaseReadOperation} from "../../../contracts/headless";
+import {captureHeadlessSystemReleaseReadRequest, composeHeadlessSystemReleaseRead, type GetHeadlessSystemReleasePreparation} from "../../shared/composition/headlessSystemReleasePreparation";
 import {captureHeadlessSystemDesignPreparationRequest, composeHeadlessSystemDesignRead, type GetHeadlessSystemDesignPreparation} from "../../shared/composition/headlessSystemDesignChanges";
 import {captureHeadlessSystemBuildPreparationRequest, composeHeadlessSystemBuildRead, type GetHeadlessSystemBuildPreparation} from "../../shared/composition/headlessSystemBuildPreparation";
 import {captureHeadlessSystemLifecycleInputsRequest, composeHeadlessSystemLifecycleRead, type GetHeadlessSystemLifecycleInputs} from "../../shared/composition/headlessSystemLifecycleInputs";
@@ -84,6 +86,7 @@ export function composeManagedAgentReads(options: {
   readonly getSystemLifecycleInputs?: GetHeadlessSystemLifecycleInputs;
   readonly getSystemDesignPreparation?: GetHeadlessSystemDesignPreparation;
   readonly getSystemBuildPreparation?: GetHeadlessSystemBuildPreparation;
+  readonly getSystemReleasePreparation?: GetHeadlessSystemReleasePreparation;
   readonly getAssetMetadata?: () => Promise<Pick<ReadHeadlessAssetMetadataUseCase, "execute">>;
   readonly getAssetCompositionPreview?: () => Promise<Pick<PreviewHeadlessAssetCompositionUseCase, "execute">>;
   readonly getAssetPlanInputs?: () => Promise<Pick<ReadHeadlessAssetPlanInputsUseCase, "execute">>;
@@ -108,8 +111,10 @@ export function composeManagedAgentReads(options: {
   const readSystemLifecycle = composeHeadlessSystemLifecycleRead({hostIncarnationId: options.hostIncarnationId, getInputs: getSystemLifecycleInputs, workspaces: options.workspaces, authorization: options.authorization});
   const getSystemDesignPreparation = captureHeadlessTrainingMethod<GetHeadlessSystemDesignPreparation>(options, "getSystemDesignPreparation");
   const getSystemBuildPreparation = captureHeadlessTrainingMethod<GetHeadlessSystemBuildPreparation>(options, "getSystemBuildPreparation");
+  const getSystemReleasePreparation = captureHeadlessTrainingMethod<GetHeadlessSystemReleasePreparation>(options, "getSystemReleasePreparation");
   const readSystemDesign = composeHeadlessSystemDesignRead({hostIncarnationId: options.hostIncarnationId, getPreparation: getSystemDesignPreparation, workspaces: options.workspaces, authorization: options.authorization});
   const readSystemBuild = composeHeadlessSystemBuildRead({hostIncarnationId: options.hostIncarnationId, getPreparation: getSystemBuildPreparation, workspaces: options.workspaces, authorization: options.authorization});
+  const readSystemRelease = composeHeadlessSystemReleaseRead({hostIncarnationId: options.hostIncarnationId, getPreparation: getSystemReleasePreparation, workspaces: options.workspaces, authorization: options.authorization});
   const getAssetMetadata = captureHeadlessTrainingMethod<NonNullable<typeof options.getAssetMetadata>>(options, "getAssetMetadata");
   const getAssetCompositionPreview = captureHeadlessTrainingMethod<NonNullable<typeof options.getAssetCompositionPreview>>(options, "getAssetCompositionPreview");
   const getAssetPlanInputs = captureHeadlessTrainingMethod<NonNullable<typeof options.getAssetPlanInputs>>(options, "getAssetPlanInputs");
@@ -132,7 +137,10 @@ export function composeManagedAgentReads(options: {
     try {
       if (types.isProxy(request)) return {ok: false, code: "headless.invalid-request"};
       const envelope = readStrictPassiveRecord(request, ["version", "operation", "input"]);
-      if (envelope.operation === "systems.prepare-build") {
+      if (isHeadlessSystemReleaseReadOperation(envelope.operation)) {
+        const parsed = captureHeadlessSystemReleaseReadRequest(request, options.hostIncarnationId);
+        if (!parsed.ok) return parsed; request = parsed.request;
+      } else if (envelope.operation === "systems.prepare-build") {
         const parsed = captureHeadlessSystemBuildPreparationRequest(request, options.hostIncarnationId);
         if (!parsed.ok) return parsed; request = parsed.request;
       } else if (envelope.operation === "systems.prepare-design-change") {
@@ -221,6 +229,7 @@ export function composeManagedAgentReads(options: {
           ...(identity.purpose === "plan-review" && getSystemLifecycleInputs ? ["systems.lifecycle-inputs"] as const : []),
           ...(identity.purpose === "plan-review" && getSystemDesignPreparation ? ["systems.prepare-design-change"] as const : []),
           ...(identity.purpose === "plan-review" && getSystemBuildPreparation ? ["systems.prepare-build"] as const : []),
+          ...(identity.purpose === "plan-review" && getSystemReleasePreparation ? ["systems.prepare-release", "systems.compare-releases"] as const : []),
           ...(identity.purpose === "plan-review" && getAssetMetadata ? ["assets.list", "assets.read"] as const : []),
           ...(identity.purpose === "plan-review" && getAssetCompositionPreview ? [HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION] : []),
           ...(identity.purpose === "plan-review" && getAssetPlanInputs ? HEADLESS_ASSET_PLAN_INPUT_OPERATIONS : []),
@@ -243,12 +252,12 @@ export function composeManagedAgentReads(options: {
           ...(identity.purpose === "plan-review" && options.getDatasetTaskStatus ? ["data.dataset-task-status"] as const : []),
           ...(identity.purpose === "plan-review" && options.getDatasetTaskReview ? ["data.dataset-task-review"] as const : [])]}};
     }
-    if (operation !== "systems.prepare-build" && operation !== "systems.prepare-design-change" && operation !== "systems.lifecycle-inputs" && operation !== HEADLESS_ASSET_TRUST_OPERATION && operation !== "assets.draft-inputs" && operation !== "assets.prepare-draft-change" && operation !== "assets.prepare-draft-transition" && operation !== "assets.plan-inputs" && operation !== "assets.prepare-plan-change" && operation !== HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION && operation !== "assets.list" && operation !== "assets.read" && operation !== "models.preview-training-inputs" && operation !== "workflows.list" && operation !== "workflows.prepare" && operation !== "conversation-tasks.read" && operation !== "models.review-training" && operation !== "models.training-task" && operation !== "models.task" && operation !== "models.review-download" && operation !== "models.preview-source" && operation !== "models.inventory" && operation !== "models.record" && operation !== "context.preview-query" && operation !== "context.preview-rebuild" && operation !== "context.saved" && operation !== "context.task" && operation !== "context.models" && operation !== "context.preview-generation" && operation !== "templates.list" && operation !== "systems.read" && operation !== "plan.capabilities" &&
+    if (operation !== "systems.prepare-release" && operation !== "systems.compare-releases" && operation !== "systems.prepare-build" && operation !== "systems.prepare-design-change" && operation !== "systems.lifecycle-inputs" && operation !== HEADLESS_ASSET_TRUST_OPERATION && operation !== "assets.draft-inputs" && operation !== "assets.prepare-draft-change" && operation !== "assets.prepare-draft-transition" && operation !== "assets.plan-inputs" && operation !== "assets.prepare-plan-change" && operation !== HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION && operation !== "assets.list" && operation !== "assets.read" && operation !== "models.preview-training-inputs" && operation !== "workflows.list" && operation !== "workflows.prepare" && operation !== "conversation-tasks.read" && operation !== "models.review-training" && operation !== "models.training-task" && operation !== "models.task" && operation !== "models.review-download" && operation !== "models.preview-source" && operation !== "models.inventory" && operation !== "models.record" && operation !== "context.preview-query" && operation !== "context.preview-rebuild" && operation !== "context.saved" && operation !== "context.task" && operation !== "context.models" && operation !== "context.preview-generation" && operation !== "templates.list" && operation !== "systems.read" && operation !== "plan.capabilities" &&
         operation !== "data.ingestion-status" && operation !== "data.dataset-versions" && operation !== "data.compare-dataset-versions" &&
         operation !== "data.preview-dataset-preparation" && operation !== "data.dataset-task-status" && operation !== "data.dataset-task-review")
       return {ok: false, code: "headless.unsupported-operation"};
     if (isWorkflowRead(operation) && (identity.purpose !== "agent" || !isDesktopHeadlessClientId(identity.registeredClientId))) return denied;
-    if ((operation === "systems.prepare-build" || operation === "systems.prepare-design-change" || operation === "systems.lifecycle-inputs" || operation === HEADLESS_ASSET_TRUST_OPERATION || isHeadlessAssetDraftInputOperation(operation) || isHeadlessAssetPlanInputOperation(operation) || operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || isHeadlessAssetReadOperation(operation) || operation === "models.preview-training-inputs" || isHeadlessModelTaskReadOperation(operation) || operation === "models.preview-source" || isHeadlessModelReadOperation(operation) || isHeadlessDataReadOperation(operation) || isHeadlessContextReadOperation(operation) || operation === "context.task" || operation === "context.saved" || operation === "context.preview-query" || operation === "context.preview-rebuild") && identity.purpose !== "plan-review") return denied;
+    if (((operation === "systems.prepare-release" || operation === "systems.compare-releases") || operation === "systems.prepare-build" || operation === "systems.prepare-design-change" || operation === "systems.lifecycle-inputs" || operation === HEADLESS_ASSET_TRUST_OPERATION || isHeadlessAssetDraftInputOperation(operation) || isHeadlessAssetPlanInputOperation(operation) || operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || isHeadlessAssetReadOperation(operation) || operation === "models.preview-training-inputs" || isHeadlessModelTaskReadOperation(operation) || operation === "models.preview-source" || isHeadlessModelReadOperation(operation) || isHeadlessDataReadOperation(operation) || isHeadlessContextReadOperation(operation) || operation === "context.task" || operation === "context.saved" || operation === "context.preview-query" || operation === "context.preview-rebuild") && identity.purpose !== "plan-review") return denied;
     if (operation === "models.preview-source" && identity.modelSourceRead !== true) return denied;
     if (input.hostIncarnationId !== options.hostIncarnationId) return {ok: false, code: "headless.host-changed"};
     const authorized = async (workspaceId: WorkspaceId,
@@ -434,6 +443,15 @@ export function composeManagedAgentReads(options: {
       if (operation === "systems.prepare-design-change") {
         if (capturedRequest.operation !== operation || !isDesktopHeadlessClientId(identity.registeredClientId) || !trainingContext) return denied;
         return readSystemDesign(capturedRequest, {hostIncarnationId: options.hostIncarnationId, clientId: identity.registeredClientId,
+          context: Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId, workspaceId: input.workspaceId}),
+          isCurrent: () => {try {const observed = trainingContext(); return current() && Boolean(observed && !types.isProxy(observed) &&
+            Object.getOwnPropertyDescriptor(observed, "organizationId")?.value === identity.organizationId &&
+            Object.getOwnPropertyDescriptor(observed, "principalId")?.value === identity.principalId);} catch {return false;}},
+          stillAllowed: async () => current()});
+      }
+      if ((operation === "systems.prepare-release" || operation === "systems.compare-releases")) {
+        if (capturedRequest.operation !== operation || !isDesktopHeadlessClientId(identity.registeredClientId) || !trainingContext) return denied;
+        return readSystemRelease(capturedRequest, {hostIncarnationId: options.hostIncarnationId, clientId: identity.registeredClientId,
           context: Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId, workspaceId: input.workspaceId}),
           isCurrent: () => {try {const observed = trainingContext(); return current() && Boolean(observed && !types.isProxy(observed) &&
             Object.getOwnPropertyDescriptor(observed, "organizationId")?.value === identity.organizationId &&
@@ -667,6 +685,7 @@ export function composeManagedAgentReads(options: {
         if (!await authorized(input.workspaceId) || !current()) return denied;
         return {ok: true, operation, value: templates.map(({templateId, displayName}) => ({templateId, displayName}))};
       }
+      if (operation !== "systems.read") return {ok: false, code: "headless.unsupported-operation"};
       const record = await options.systems.read.execute({workspaceId: input.workspaceId, systemId: input.systemId});
       if (!await authorized(input.workspaceId) || !current()) return denied;
       if (!record.ok || record.value.systemId !== input.systemId || record.value.targetWorkspaceId !== input.workspaceId || record.value.status === "archived")

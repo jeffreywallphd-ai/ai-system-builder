@@ -141,3 +141,7 @@ Managed Root connects its captured original profile and original Guided build po
 ## Managed accepted build control
 
 The original plan-review registration and context authorize `systems.cancel-build` through the same fixed plan-step path. Resolve the historical request only inside original owned metadata, prove accepted client/host lineage, and retain full current business scopes. Original stable-read checks gate the acknowledgement. A control result never grants new build, release, deployment, runtime or cleanup authority.
+
+## Scoped internal System release workflow
+
+The Managed Root exposes original release preparation/comparison only to the plan-review channel and connects exact separate approval to the original immutable publisher. Artifact and optional test metadata retain their actual organization/transaction owners. Browser popup/chat previews and decisions include the original required scopes in stable-read response publication, including System tests and releases. Current role, context, channel, source and expiry remain required through the final response. Generic, unconfigured and read-only-purpose clients remain denied.

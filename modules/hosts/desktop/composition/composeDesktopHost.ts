@@ -1,3 +1,4 @@
+import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
 import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustomizationDraftViewQuery} from "../../../contracts/asset-authoring";
 import {realpath} from "node:fs/promises";
 import {composeDesktopHeadlessTrainingResources} from "./composeDesktopHeadlessTraining";
@@ -2285,6 +2286,7 @@ export function composeDesktopHost(
         const hostIncarnationId = randomUUID();
         if (isHeadlessHostIncarnationId(hostIncarnationId)) {
           const workflows = new HeadlessWorkflowMetadataUseCase(systemRunWorkflow.useCases);
+          let getReleaseTestReader: (() => Promise<OwnedSystemReleaseTestReader | undefined>) | undefined;
           const readWorkflowRole = async () => {
             if (!platformDocuments) return undefined;
             const { memberships } = createStructuredOrganizationRepositories(platformDocuments);
@@ -2378,6 +2380,10 @@ export function composeDesktopHost(
               return composeHeadlessSystemDesignPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaceAccess: assetWorkspaceAccess, authorizeResource});
             } : undefined,
+            getSystemReleasePreparation: organizationDocuments && platformDocuments ? async (authorizeResource, authorizeRelease) =>
+              composeHeadlessSystemReleasePreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
+                workspaceAccess: assetWorkspaceAccess, authorizeResource, authorizeRelease, profile: headlessLifecycleProfile,
+                getTestTask: composeHeadlessSystemReleaseTestRead(platformDocuments, async () => getReleaseTestReader?.())}) : undefined,
             getSystemBuildPreparation: organizationDocuments ? async (authorizeResource, authorizeBuild) => {
               const {composeHeadlessSystemBuildPreparation} = await import("../../shared/composition/headlessSystemBuildPreparation");
               return composeHeadlessSystemBuildPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
@@ -2579,7 +2585,7 @@ export function composeDesktopHost(
               if (!planReviewOwner || headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
               const resources = await getHeadlessTrainingResources?.();
               if (headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
-              const {composeDesktopHeadlessAssetDraftArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
+              const {composeDesktopHeadlessAssetDraftArtifacts, composeDesktopHeadlessSystemReleaseArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
               if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
               const review = composeDesktopHeadlessPlanReview({
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
@@ -2594,6 +2600,9 @@ export function composeDesktopHost(
                   return !headlessReadAdmissionClosed && current() === true &&
                     effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;
                 },
+                allowSystemReleases: Boolean(systemBuildOptions),
+                systemReleaseArtifactsForOwner: composeDesktopHeadlessSystemReleaseArtifacts({rootDirectory: registerOptions.storageRootDirectory,
+                  logging: loggingPort, now: options.now}),
                 assetDraftArtifactsForOwner: composeDesktopHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
                   logging: loggingPort, now: options.now}),
                 getModelSourcePreview: getHeadlessModelSource,
@@ -2632,11 +2641,12 @@ export function composeDesktopHost(
               return review;
             })();
             getOriginalTrainingReview = getReview;
+            getReleaseTestReader = async () => (await getReview()).readOwnedSystemTestTask;
             const headlessPlanReview = planReviewOwner ? {
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
               allowModelTraining: true, allowModelTrainingSave: true,
               allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true,
-              allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions),
+              allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions), allowSystemReleases: Boolean(systemBuildOptions),
               allowLocalFileSave: true as const, allowProviderFileSave: true as const,
               allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
               allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
@@ -2700,6 +2710,7 @@ export function composeDesktopHost(
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,
                   allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",
                   allowSystemBuilds: original.allowSystemBuilds === true, allowSystemTests: original.allowSystemTests === true,
+                  allowSystemReleases: original.allowSystemReleases === true, getSystemReleasePreparation: original.getSystemReleasePreparation,
                   async getSystemTestBuild(effect, current) {
                     return !headlessReadAdmissionClosed && current() === true &&
                       effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;

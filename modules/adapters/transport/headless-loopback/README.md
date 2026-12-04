@@ -61,3 +61,7 @@ System design plans require the original configured `planReview.allowSystemDesig
 ## Scoped System-test task controls
 
 With the original explicit allowSystemTests capability, the existing plan-review and plan-step endpoints accept fixed test plans and exact started/replayed references. POST /aisb-headless/v1/plan-step also accepts systems.test-task (task or plan-step selector) and systems.cancel-test (exact task, plan, approval revision and step). Both retain ordinary response deadlines, original TLS credential/workspace checks and closed passive codecs. Publish successful task replies only through the captured original publication callback. Stop acknowledges requested cancellation; cleanup remains pending until the owner confirms it. These operations enable no models, executable facets, release or deployment.
+
+## Separately approved System releases
+
+The existing paired read and plan-step routes carry closed release preparation/comparison and exact standalone release decisions. The trusted host advertises release execution only with complete original publication configuration. Original pairing, channel grants, expiry and revocation still govern every response. Publication returns only a correlated immutable release reference; retry uses the original plan/key/approval and its causal receipt. No new endpoint, artifact write, runtime Start or external publication is introduced.
