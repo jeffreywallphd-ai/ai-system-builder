@@ -600,6 +600,36 @@
       "limitations": [
         "This historical evidence covers controlled SQLite protocol and owner tests. Production Root/native wiring, installed Desktop/PostgreSQL, saved-window display and final roadmap tests have separate owning evidence. It grants no Task11 or parent criterion pass. The first SDK schema failure and unverified predecessor remain preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-production-roots-20261204-r1",
+      "work_criteria": [
+        "production-original-system-operations"
+      ],
+      "receipt_digest": "c901cfd3e1ef2c899476e9b3e918878d3b61e2aaf25dff50bea6187b9e39de7d",
+      "review_digest": "e24380338d82d665ce2146939905206e3a1344d7966303726011e312d9034d0c",
+      "scope": "Reviewed production System operations reuse original runtime, artifact, database, revocation, binding and default-policy owners. Nine current focused checks and independent review passed. Desktop and Managed Core/SQLite cases use real files and SQLite data, six original actions, separate approval, replay, withdrawn access, one allocation, retained data and zero window opens.",
+      "limitations": [
+        "This feature evidence completes only approved-system-operations. Saved-window display, actual installed Electron/PostgreSQL/RLS journeys and final roadmap qualification remain separate. Managed stable publication uses a controlled test shim. No parent pass or new execution authority follows. Unsupported published rollback remains unavailable."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-production-roots-20261204-r1",
+      "work_criteria": [
+        "production-original-system-operations"
+      ],
+      "receipt_digest": "c901cfd3e1ef2c899476e9b3e918878d3b61e2aaf25dff50bea6187b9e39de7d",
+      "review_digest": "e24380338d82d665ce2146939905206e3a1344d7966303726011e312d9034d0c",
+      "scope": "Reviewed production System operations reuse original runtime, artifact, database, revocation, binding and default-policy owners. Nine current focused checks and independent review passed. Desktop and Managed Core/SQLite cases use real files and SQLite data, six original actions, separate approval, replay, withdrawn access, one allocation, retained data and zero window opens.",
+      "limitations": [
+        "This feature evidence completes only approved-system-operations. Saved-window display, actual installed Electron/PostgreSQL/RLS journeys and final roadmap qualification remain separate. Managed stable publication uses a controlled test shim. No parent pass or new execution authority follows. Unsupported published rollback remains unavailable."
+      ]
     }
   ]
 }

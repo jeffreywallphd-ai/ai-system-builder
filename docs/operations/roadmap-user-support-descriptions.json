@@ -5959,6 +5959,30 @@
           "This part does not complete the task or roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "9bf3d55375eae9e4a44164c5194de4c1a9681601fce4192790a78940bd680cfa",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The original System operations passed all nine focused checks and independent review.",
+          "Tests use the production app setup, real saved files and SQLite databases.",
+          "Approval, repeated requests, withdrawn access and retained data are covered."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1d4d259447a540dc480832ee3a099229e33a32d4e38784c55b141bf7fc40cc52",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence completes the System operations task only.",
+          "Saved-window views, installed-app journeys and final roadmap testing remain separate.",
+          "The tests grant no new permission to run or publish a system."
+        ]
+      }
     }
   ]
 }
