@@ -2934,3 +2934,15 @@ regular support and pinned original owners/command/plan contracts are required
 for the local controller. Broader changes, changed support or explicit generic
 requests retain conservative routing. No model/native or full-system suite runs;
 private intent qualification grants no operational or parent pass.
+
+## Exact private System operation-context checks
+
+The closed `headless-system-operation-context-*` cohort checks the original
+readonly context reader, proposal/codec integration, exact run and prior-target
+replacement, resource/currentness/legacy and malformed-data denial. It preserves
+original status/lifecycle/source, release-plan and default read compatibility,
+strict CommonJS/NodeNext consumers and unchanged actual production profiles.
+Exact source scope, regular support and pinned original owners/commands/profiles
+permit the narrow controller; changed, missing, broader or explicitly generic
+requests retain conservative checks. No model/native/full-software qualification
+or task/parent completion follows from this private metadata component.

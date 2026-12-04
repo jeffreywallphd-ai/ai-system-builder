@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createWorkspaceId} from "../../workspace";
-import {normalizeSystemReleaseId, normalizeSystemBuildDigest} from "../../system-build";
+import {normalizeSystemReleaseId, normalizeSystemBuildId, normalizeSystemBuildDigest} from "../../system-build";
 import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId} from "../../system-builder";
 import {HEADLESS_CONTRACT_VERSION, parseHeadlessReadRequest, parseHeadlessBuildPlanProposal,
   HEADLESS_SYSTEM_OPERATION_ACTIONS, HEADLESS_SYSTEM_OPERATION_SCOPES, headlessSystemOperationEffects,
@@ -23,6 +23,7 @@ function prepared(target = request): HeadlessPreparedSystemOperation {
     requiredScopes: HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read"), summary: headlessSystemOperationEffects(target.input.action),
     proposal: {sourceFingerprint: hash, request: {version: target.version, operation: "systems.invoke-lifecycle", input: {...target.input, lifecycle,
       lockDigest: hash, releaseDigest: hash, hostPolicyDigest: "b".repeat(64), operationPolicyDigest: "c".repeat(64), preparationDigest: "a".repeat(64), resources: [],
+      operationContextDigest: "e".repeat(64), selectedRunDigest: target.input.action === "stop" ? "d".repeat(64) : null, relatedRelease: null,
       limits: {maximumRunSeconds: 300, maximumMemoryMiB: 512, maximumOutputBytes: 1024, maximumConcurrentRuns: 1}}}}};
 }
 
@@ -48,7 +49,7 @@ test("all six original effects are explicit without granting window, data deleti
     assert.equal("hostIncarnationId" in step.input, false); assert.equal("workspaceId" in step.input, false);
     assert.deepEqual(step.summary.lifecycleActions, action === "install" ? ["install", "activate"] : [action]);
     assert.equal(step.summary.runtimeData, action === "uninstall" ? "retained" : "not-deleted");
-    assert.equal(step.summary.previousDeployment, action === "install" || action === "activate" ? "may-stop-and-deactivate" : "not-affected");
+    assert.equal(step.summary.previousDeployment, "not-affected");
   }
 });
 
@@ -64,7 +65,7 @@ test("source, eligibility, readiness, permission and quota corruption cannot bec
   for (const patch of [{effects: "executed"}, {approval: "granted"}, {executionReadiness: "ready"}, {artifactIntegrity: "verified"},
     {requiredScopes: ["asset:read"]}, {summary: {...value.summary, runtimeData: "deleted"}},
     {summary: {...value.summary, lifecycleActions: ["install"]}}, {summary: {...value.summary, windowAuthority: "granted"}},
-    {summary: {...value.summary, previousDeployment: "not-affected"}},
+    {summary: {...value.summary, previousDeployment: "stop-and-deactivate"}},
     {proposal: {...value.proposal, sourceFingerprint: "sha256:" + "c".repeat(64)}}, {privatePath: "private fixture"}]) {
     assert.throws(() => readHeadlessPreparedSystemOperation({...value, ...patch}, request));
   }
@@ -79,6 +80,29 @@ test("Model scope follows actual resources and duplicate or oversized proposals 
   const duplicate = {...model.proposal.request, input: {...model.proposal.request.input, resources: [resource, resource]}};
   assert.equal(readHeadlessSystemOperationPlanRequest(duplicate, host).ok, false);
   assert.equal(readHeadlessSystemOperationPlanRequest({...duplicate, input: {...duplicate.input, unknown: "x".repeat(20_000)}}, host).ok, false);
+});
+
+test("exact run and affected-release metadata are required, scoped and reflected in permissions", () => {
+  const value = prepared(), related = {workspaceId: request.input.workspaceId, effects: "none" as const, executionReadiness: "not-checked" as const,
+    kind: "release" as const, releaseId: normalizeSystemReleaseId("release.previous"),
+    systemId: normalizeSystemBuilderSystemId("system.previous"), revisionId: normalizeSystemBuilderRevisionId("revision.previous"),
+    sourceBuildId: normalizeSystemBuildId("build.previous"), lockDigest: hash, releaseDigest: hash, assurance: "repeatable" as const, artifactCount: 1,
+    resources: [{instanceId: "node.previous", kind: "model-record" as const, modelRecordId: "model.previous", modelRevisionDigest: hash}]};
+  const affected = {...value, requiredScopes: HEADLESS_SYSTEM_OPERATION_SCOPES, summary: headlessSystemOperationEffects("install", true),
+    proposal: {...value.proposal, request: {...value.proposal.request, input: {...value.proposal.request.input, relatedRelease: related}}}};
+  assert.deepEqual(readHeadlessPreparedSystemOperation(affected, request), affected);
+  for (const patch of [{workspaceId: createWorkspaceId("workspace.foreign")}, {effects: "executed"}, {releaseId: "../private"},
+    {systemId: "../private"}, {kind: "build"}, {privateDescriptor: {value: "private"}}]) {
+    assert.throws(() => readHeadlessPreparedSystemOperation({...affected, proposal: {...affected.proposal, request: {...affected.proposal.request,
+      input: {...affected.proposal.request.input, relatedRelease: {...related, ...patch}}}}}, request));
+  }
+  assert.throws(() => readHeadlessPreparedSystemOperation({...affected, requiredScopes: value.requiredScopes}, request));
+  assert.throws(() => readHeadlessPreparedSystemOperation({...affected, summary: value.summary}, request));
+  const stop = {...request, input: {...request.input, action: "stop" as const}}, stopValue = prepared(stop);
+  assert.equal(readHeadlessSystemOperationPlanRequest({...stopValue.proposal.request,
+    input: {...stopValue.proposal.request.input, selectedRunDigest: null}}, host).ok, false);
+  assert.equal(readHeadlessSystemOperationPlanRequest({...value.proposal.request,
+    input: {...value.proposal.request.input, selectedRunDigest: "f".repeat(64)}}, host).ok, false);
 });
 
 test("descriptors remain passive and detached, and existing global read/plan parsers stay closed", () => {

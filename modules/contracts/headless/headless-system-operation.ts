@@ -1,12 +1,12 @@
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../shared";
 import type {SystemDeploymentQuotaPolicy, SystemPublishedLifecycleAction} from "../system-deployment";
-import {normalizeSystemBuildDigest, type SystemBuildDigest} from "../system-build";
+import {normalizeSystemBuildDigest, normalizeSystemReleaseId, type SystemBuildDigest} from "../system-build";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "./headless-protocol";
 import {readHeadlessPublishedSystemLifecycleRequest, readHeadlessPublishedSystemLifecycle,
   type HeadlessPublishedSystemLifecycleReadRequest, type HeadlessPublishedSystemLifecycle} from "./headless-published-system-lifecycle";
 import {HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT, HEADLESS_SYSTEM_LIFECYCLE_REPLY_BYTES,
-  readHeadlessSystemLifecycleIdentity, readHeadlessSystemResourceReference,
-  type HeadlessSystemResourceReference} from "./headless-system-lifecycle-inputs";
+  readHeadlessSystemLifecycleIdentity, readHeadlessSystemResourceReference, readHeadlessSystemLifecycleInputs,
+  type HeadlessSystemResourceReference, type HeadlessSystemLifecycleInputs} from "./headless-system-lifecycle-inputs";
 import {headlessSystemBuildResourceKey} from "./headless-system-build-preparation";
 
 /** Private intent only: neither this codec nor a displayed proposal grants permission. */
@@ -28,6 +28,8 @@ export interface HeadlessSystemOperationDraft {
     readonly lifecycle: HeadlessPublishedSystemLifecycle;
     readonly lockDigest: SystemBuildDigest; readonly releaseDigest: SystemBuildDigest;
     readonly hostPolicyDigest: string; readonly operationPolicyDigest: string; readonly preparationDigest: string;
+    readonly operationContextDigest: string; readonly selectedRunDigest: string | null;
+    readonly relatedRelease: Extract<HeadlessSystemLifecycleInputs, {kind: "release"}> | null;
     readonly resources: readonly HeadlessSystemResourceReference[];
     readonly limits: SystemDeploymentQuotaPolicy;
   };
@@ -40,10 +42,11 @@ export interface HeadlessPreparedSystemOperation {
   readonly summary: ReturnType<typeof headlessSystemOperationEffects>;
   readonly proposal: {readonly request: HeadlessSystemOperationDraft; readonly sourceFingerprint: string};
 }
-export function headlessSystemOperationEffects(action: SystemPublishedLifecycleAction) {
+export function headlessSystemOperationEffects(action: SystemPublishedLifecycleAction, affectsPrevious = false) {
+  if (affectsPrevious && action !== "install" && action !== "activate") fail();
   return {action, lifecycleActions: action === "install" ? ["install", "activate"] as const : [action],
     runtimeData: action === "uninstall" ? "retained" as const : "not-deleted" as const,
-    previousDeployment: action === "install" || action === "activate" ? "may-stop-and-deactivate" as const : "not-affected" as const,
+    previousDeployment: affectsPrevious ? "stop-and-deactivate" as const : "not-affected" as const,
     windowAuthority: "not-granted" as const};
 }
 function fail(): never {throw Error("Published System operation proposal is unavailable.");}
@@ -88,8 +91,10 @@ export function readHeadlessSystemOperationDraft(raw: unknown, request: Headless
   const value = row(copyBoundedPassiveData(raw), ["version", "operation", "input"]);
   if (value.version !== request.version || value.operation !== "systems.invoke-lifecycle") fail();
   const input = row(value.input, ["hostIncarnationId", "workspaceId", "releaseId", "action", "expectedRevision", "idempotencyKey",
-    "lifecycle", "lockDigest", "releaseDigest", "hostPolicyDigest", "operationPolicyDigest", "preparationDigest", "resources", "limits"]);
-  const {lifecycle: rawStatus, lockDigest, releaseDigest, hostPolicyDigest, operationPolicyDigest, preparationDigest, resources: rawResources, limits, ...target} = input;
+    "lifecycle", "lockDigest", "releaseDigest", "hostPolicyDigest", "operationPolicyDigest", "preparationDigest", "operationContextDigest",
+    "selectedRunDigest", "relatedRelease", "resources", "limits"]);
+  const {lifecycle: rawStatus, lockDigest, releaseDigest, hostPolicyDigest, operationPolicyDigest, preparationDigest,
+    operationContextDigest, selectedRunDigest, relatedRelease: rawRelated, resources: rawResources, limits, ...target} = input;
   const parsed = readHeadlessSystemOperationPreparationRequest({version: value.version, operation: "systems.prepare-operation", input: target}, request.input.hostIncarnationId);
   if (!parsed.ok || Object.entries(request.input).some(([key, expected]) =>
       parsed.request.input[key as keyof HeadlessSystemOperationPreparationRequest["input"]] !== expected)) fail();
@@ -98,10 +103,24 @@ export function readHeadlessSystemOperationDraft(raw: unknown, request: Headless
   if (!Array.isArray(rawResources) || rawResources.length > HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT) fail();
   const resources = rawResources.map(readHeadlessSystemResourceReference);
   if (new Set(resources.map(headlessSystemBuildResourceKey)).size !== resources.length) fail();
+  let relatedRelease: Extract<HeadlessSystemLifecycleInputs, {kind: "release"}> | null = null;
+  if (rawRelated !== null) {
+    if (request.input.action !== "install" && request.input.action !== "activate") fail();
+    const raw = readStrictPassiveRecord(rawRelated, ["workspaceId", "systemId", "revisionId", "effects", "executionReadiness", "resources", "kind",
+      "releaseId", "sourceBuildId", "lockDigest", "releaseDigest", "assurance", "artifactCount"]);
+    const releaseId = readHeadlessSystemLifecycleIdentity(raw.releaseId);
+    if (normalizeSystemReleaseId(releaseId) !== releaseId) fail();
+    const source = readHeadlessSystemLifecycleInputs(raw, {version: request.version, operation: "systems.lifecycle-inputs",
+      input: {hostIncarnationId: request.input.hostIncarnationId, workspaceId: request.input.workspaceId, selection: {kind: "release", releaseId: normalizeSystemReleaseId(releaseId)}}});
+    if (source.kind !== "release") fail(); relatedRelease = source;
+  }
+  if (new Set([...resources, ...(relatedRelease?.resources ?? [])].map(headlessSystemBuildResourceKey)).size > HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT) fail();
+  if (request.input.action === "stop" ? selectedRunDigest === null : selectedRunDigest !== null) fail();
   const result: HeadlessSystemOperationDraft = {version: request.version, operation: "systems.invoke-lifecycle",
     input: {...request.input, lifecycle, lockDigest: buildDigest(lockDigest), releaseDigest: buildDigest(releaseDigest),
       hostPolicyDigest: fingerprint(hostPolicyDigest), operationPolicyDigest: fingerprint(operationPolicyDigest), preparationDigest: fingerprint(preparationDigest), resources,
-      limits: readHeadlessSystemOperationLimits(limits)}};
+      operationContextDigest: fingerprint(operationContextDigest), selectedRunDigest: selectedRunDigest === null ? null : fingerprint(selectedRunDigest),
+      relatedRelease, limits: readHeadlessSystemOperationLimits(limits)}};
   budget(result); return result;
 }
 export function readHeadlessPreparedSystemOperation(raw: unknown, request: HeadlessSystemOperationPreparationRequest): HeadlessPreparedSystemOperation {
@@ -110,9 +129,10 @@ export function readHeadlessPreparedSystemOperation(raw: unknown, request: Headl
       value.artifactIntegrity !== "not-checked" || value.executionReadiness !== "not-checked") fail();
   const proposal = row(value.proposal, ["request", "sourceFingerprint"]), draft = readHeadlessSystemOperationDraft(proposal.request, request);
   if (proposal.sourceFingerprint !== `sha256:${draft.input.preparationDigest}`) fail();
-  const requiredScopes = HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" || draft.input.resources.some(resource => resource.kind === "model-record"));
+  const requiredScopes = HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" ||
+    [...draft.input.resources, ...(draft.input.relatedRelease?.resources ?? [])].some(resource => resource.kind === "model-record"));
   if (!Array.isArray(value.requiredScopes) || JSON.stringify(value.requiredScopes) !== JSON.stringify(requiredScopes)) fail();
-  const summary = headlessSystemOperationEffects(draft.input.action), actual = row(value.summary, ["action", "lifecycleActions", "runtimeData", "previousDeployment", "windowAuthority"]);
+  const summary = headlessSystemOperationEffects(draft.input.action, draft.input.relatedRelease !== null), actual = row(value.summary, ["action", "lifecycleActions", "runtimeData", "previousDeployment", "windowAuthority"]);
   if (actual.action !== summary.action || actual.runtimeData !== summary.runtimeData || actual.windowAuthority !== summary.windowAuthority ||
       actual.previousDeployment !== summary.previousDeployment || JSON.stringify(actual.lifecycleActions) !== JSON.stringify(summary.lifecycleActions)) fail();
   const result: HeadlessPreparedSystemOperation = {workspaceId: request.input.workspaceId, effects: "none", approval: "required",
@@ -126,9 +146,10 @@ export function readHeadlessSystemOperationPlanRequest(raw: unknown, host: Headl
     const value = row(copyBoundedPassiveData(raw), ["version", "operation", "input"]);
     if (value.operation !== "systems.invoke-lifecycle") fail();
     const input = row(value.input, ["hostIncarnationId", "workspaceId", "releaseId", "action", "expectedRevision", "idempotencyKey",
-      "lifecycle", "lockDigest", "releaseDigest", "hostPolicyDigest", "operationPolicyDigest", "preparationDigest", "resources", "limits"]);
+      "lifecycle", "lockDigest", "releaseDigest", "hostPolicyDigest", "operationPolicyDigest", "preparationDigest", "operationContextDigest",
+      "selectedRunDigest", "relatedRelease", "resources", "limits"]);
     const {lifecycle: _status, lockDigest: _lock, releaseDigest: _release, hostPolicyDigest: _policy, operationPolicyDigest: _operationPolicy, preparationDigest: _digest,
-      resources: _resources, limits: _limits, ...target} = input;
+      operationContextDigest: _context, selectedRunDigest: _run, relatedRelease: _related, resources: _resources, limits: _limits, ...target} = input;
     const parsed = readHeadlessSystemOperationPreparationRequest({version: value.version, operation: "systems.prepare-operation", input: target}, host);
     if (!parsed.ok) return parsed;
     return {ok: true, request: readHeadlessSystemOperationDraft(value, parsed.request)} as const;
@@ -137,8 +158,9 @@ export function readHeadlessSystemOperationPlanRequest(raw: unknown, host: Headl
 export function projectHeadlessSystemOperationPlanStep(request: HeadlessSystemOperationDraft) {
   const {hostIncarnationId: _host, workspaceId: _workspace, ...input} = request.input;
   return {operation: request.operation, input, effect: "published-system-operation" as const,
-    requiredScopes: HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" || input.resources.some(resource => resource.kind === "model-record")),
-    summary: headlessSystemOperationEffects(input.action), artifactIntegrity: "not-checked" as const, executionReadiness: "not-checked" as const};
+    requiredScopes: HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" ||
+      [...input.resources, ...(input.relatedRelease?.resources ?? [])].some(resource => resource.kind === "model-record")),
+    summary: headlessSystemOperationEffects(input.action, input.relatedRelease !== null), artifactIntegrity: "not-checked" as const, executionReadiness: "not-checked" as const};
 }
 function budget(value: unknown) {
   if (new TextEncoder().encode(JSON.stringify(value)).byteLength > HEADLESS_SYSTEM_LIFECYCLE_REPLY_BYTES) fail();

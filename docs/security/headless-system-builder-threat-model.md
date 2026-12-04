@@ -6109,6 +6109,29 @@ worker, runtime, model/provider call or window port is accepted. Later concrete
 integration must reproduce intent inside its original owner and retain final
 current publication fencing; these metadata checks grant no execution authority.
 
-Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the preparation summary identifies the affected release when that effect is present. Exact related-target authorization still belongs to later original-owner approval/execution integration.
 
 Original revision zero and the original passive host-target/deployment-profile fallback remain valid. Later operational approval/execution must also bind exact affected prior deployments and active run identity inside the original owner; an opaque lifecycle revision alone is not that authority. This private preparation component grants none.
+
+## Exact run and affected-installation metadata
+
+An opaque lifecycle revision is not a run identifier. The private reader binds
+the original first active run identity/revision and the exact earlier
+installation selected by Install/Activate, including relevant runtime-instance,
+policy and active prior-run identities. Replacing a run or an earlier
+installation without changing its visible revision changes the context digest.
+The private reply exposes only digests and authorized affected-release source
+metadata. Original resource checks cover both releases before disclosure.
+
+Readonly port methods are safely captured. Every await rechecks sticky current
+authority; metadata collections are bounded before item inspection and selected
+fields use own passive descriptors. Proxy/getter, foreign scope/target, missing
+required context and malformed/oversized data deny without reflecting private
+bodies. Original zero revisions, lazy legacy target fallback, first-selection
+order and missing/inactive prior cases stay compatible. A selected different
+host denies rather than silently selecting another host or granting remote
+control. No mutation, native/model/provider call, window, approval or command
+port is accepted. Later original-owner approval/execution must reproduce all
+bindings and retain causal recovery and current final publication safeguards.
+
+Before disclosure, recorded installation release identity/digest must match its authorized original release-input source, for both current and affected earlier snapshots. A stable mismatch denies the automated proposal. This is metadata consistency only; physical artifact integrity remains unchecked and original operator recovery paths retain their own policy.

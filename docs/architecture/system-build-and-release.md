@@ -473,4 +473,23 @@ bytes and performs no command, provider/model call, runtime bootstrap or window
 operation. Original owner-bound approval/execution/replay and public/installed
 integration are separate; a displayed descriptor is never a grant.
 
-Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the preparation summary identifies the affected release when that effect is present. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+
+## Exact operational context before consent
+
+The private context reader reuses original current/by-ID/list deployment and run
+ports. Stop is bound to actual selected run identity, not only an opaque revision;
+replacement runs can share revision numbers. Install follows the original first
+active matching-profile selection. Activate follows the stored previous pointer,
+including original missing/inactive no-effect cases. An affected different host
+is unsupported and denied before any effect.
+
+The proposal binds complete relevant current/prior metadata, saved policy,
+runtime-instance identity and active prior-run set through an opaque context
+digest. Safe affected-release source metadata is returned only after original
+workspace/resource checks. Context, source, status and host-policy drift deny.
+The 128-row returned-collection and existing combined resource/reply bounds remain
+enforced. Physical IO/runtime qualification and actual owner-held approval,
+execution/replay and public/installed integration remain separate work.
+
+Before disclosure, recorded installation release identity/digest must match its authorized original release-input source, for both current and affected earlier snapshots. A stable mismatch denies the automated proposal. This is metadata consistency only; physical artifact integrity remains unchecked and original operator recovery paths retain their own policy.

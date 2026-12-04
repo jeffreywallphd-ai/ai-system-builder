@@ -5099,3 +5099,15 @@ readers, command contracts and global approval parsing. Broader/unmatched edits,
 missing prerequisites and explicit generic requests keep conservative fallback.
 No public route, ledger grant, runtime/model call, native attempt or whole-system
 qualification is implied by these focused checks.
+
+## Exact private System operation-context check plan
+
+`headless-system-operation-context-*` covers the bounded original context reader
+and its private operation descriptor, source/resource and currentness checks.
+Exact run/prior-installation identity and same-revision replacement denials are
+included with original legacy, status/source, release approval and public read
+compatibility. Strict affected CommonJS/NodeNext and production project profiles
+remain selected. Required regular support and pinned original sources/profiles
+select the local controller; unknown/broader/missing/changed and explicit generic
+requests retain fallback. Approval, execution, public/installed hosts and final
+roadmap qualification remain separate; these checks run no models or native jobs.

@@ -4,8 +4,8 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {normalizeSystemReleaseId, normalizeSystemBuildId, normalizeSystemBuildDigest} from "../../../../contracts/system-build";
 import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId, type SystemBuilderRecord} from "../../../../contracts/system-builder";
-import {SYSTEM_PUBLISHED_LIFECYCLE_SCHEMA_VERSION, type SystemDeployment, type SystemPublishedLifecycleAction, type SystemPublishedLifecycleProjection} from "../../../../contracts/system-deployment";
-import {HEADLESS_CONTRACT_VERSION, readHeadlessSystemOperationPlanRequest,
+import {SYSTEM_PUBLISHED_LIFECYCLE_SCHEMA_VERSION, type SystemDeployment, type SystemDeploymentRun, type SystemPublishedLifecycleAction, type SystemPublishedLifecycleProjection} from "../../../../contracts/system-deployment";
+import {HEADLESS_CONTRACT_VERSION, readHeadlessSystemOperationPlanRequest, readHeadlessSystemLifecycleInputsRequest,
   type HeadlessSystemOperationPreparationRequest, type HeadlessSystemResourceReference,
   type HeadlessSystemLifecycleInputs} from "../../../../contracts/headless";
 import type {HeadlessSystemLifecycleAuthority} from "../../../../application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case";
@@ -25,7 +25,9 @@ function fixture(action: SystemPublishedLifecycleAction = "install") {
   const state = {live: true, allowed: true, operationalAllowed: true, resourceAllowed: true, archived: false,
     factories: 0, statusReads: 0, inputReads: 0, policyReads: 0, effects: 0, deploymentReads: 0,
     deployment: undefined as SystemDeployment | undefined, scopes: [] as string[][],
-    resources: [] as HeadlessSystemResourceReference[], observations: 0,
+    previous: undefined as SystemDeployment | undefined, candidates: [] as readonly SystemDeployment[],
+    runs: [] as readonly SystemDeploymentRun[], priorRuns: [] as readonly SystemDeploymentRun[],
+    resources: [] as HeadlessSystemResourceReference[], relatedResources: [] as HeadlessSystemResourceReference[], observations: 0,
     sourceHook: undefined as ((count: number) => void | Promise<void>) | undefined,
     statusHook: undefined as ((count: number) => void | Promise<void>) | undefined,
     policyHook: undefined as ((count: number) => void) | undefined,
@@ -37,12 +39,16 @@ function fixture(action: SystemPublishedLifecycleAction = "install") {
     hostCapabilities: [], sandboxQualified: false, installationPolicy: {allowedCapabilities: [], allowedSecretReferences: [],
       egress: {mode: "deny-all", allowedOrigins: []}, quotas: {maximumRunSeconds: 300, maximumMemoryMiB: 512, maximumOutputBytes: 1024, maximumConcurrentRuns: 1}}};
   if (action !== "install") state.deployment = {organizationId, workspaceId, releaseId, hostTargetId: policy.hostTargetId,
-    deploymentProfile: policy.deploymentProfile, deploymentId: "deployment.original", revision: 2, policy: structuredClone(policy.installationPolicy)} as SystemDeployment;
+    releaseDigest: hash,
+    deploymentProfile: policy.deploymentProfile, status: action === "activate" || action === "uninstall" ? "inactive" : "active",
+    deploymentId: "deployment.original", revision: 2, policy: structuredClone(policy.installationPolicy)} as SystemDeployment;
+  if (action === "stop") state.runs = [{organizationId, workspaceId, releaseId, deploymentId: state.deployment!.deploymentId,
+    runId: "run.original", revision: 0, status: "running", cancellationRequested: false} as SystemDeploymentRun];
   const authority: HeadlessSystemLifecycleAuthority = {hostIncarnationId: host, clientId: "e56ca681-8c0c-486f-a2c5-cf86891884d3",
     context: {organizationId, principalId: "issuer|subject:opaque/path", workspaceId}, isCurrent: () => state.live, stillAllowed: async () => state.allowed};
   const lifecycle: SystemPublishedLifecycleProjection = {schemaVersion: SYSTEM_PUBLISHED_LIFECYCLE_SCHEMA_VERSION, releaseId,
     state: action === "install" ? "not-installed" : action === "stop" ? "running" : action === "activate" || action === "uninstall" ? "inactive-stopped" : "active-stopped",
-    revision: action === "install" ? "not-installed" : "deployment:2:session:none", eligibleActions: [action], health: "stopped", diagnostics: []};
+    revision: action === "install" ? "not-installed" : action === "stop" ? "deployment:2:session:0" : "deployment:2:session:none", eligibleActions: [action], health: "stopped", diagnostics: []};
   const target = {...request, input: {...request.input, action, expectedRevision: lifecycle.revision}};
   const resourceAccess: HeadlessPublishedSystemLifecycleReadOptions["resourceAccess"] = {async authorize(workspace, resource) {
     assert.equal(workspace, workspaceId); assert.ok(Object.isFrozen(resource)); await state.resourceHook?.();
@@ -51,14 +57,23 @@ function fixture(action: SystemPublishedLifecycleAction = "install") {
   const inputs = (operation: boolean): HeadlessPublishedSystemLifecycleReadOptions["getInputs"] => observe => {
     state.factories++; if (operation) state.observer = observe;
     return {async execute(input, child) {
+      const parsed = readHeadlessSystemLifecycleInputsRequest(input, host); assert.equal(parsed.ok, true);
+      if (!parsed.ok || parsed.request.input.selection.kind !== "release") throw Error("Original release selection expected.");
+      const selectedRelease = parsed.request.input.selection.releaseId, related = selectedRelease !== releaseId;
+      assert.ok(selectedRelease === releaseId || operation && (state.previous?.releaseId === selectedRelease ||
+        state.candidates.some(candidate => candidate.releaseId === selectedRelease)));
       assert.deepEqual(input, {version: HEADLESS_CONTRACT_VERSION, operation: "systems.lifecycle-inputs",
-        input: {hostIncarnationId: host, workspaceId, selection: {kind: "release", releaseId}}});
+        input: {hostIncarnationId: host, workspaceId, selection: {kind: "release", releaseId: selectedRelease}}});
       assert.ok(Object.isFrozen(child)); assert.ok(Object.isFrozen(input));
       if (operation) {state.inputReads++; await state.sourceHook?.(state.inputReads);}
-      for (const resource of state.resources) await observe(workspaceId, resource);
-      const value: Extract<HeadlessSystemLifecycleInputs, {kind: "release"}> = {workspaceId, systemId, revisionId, kind: "release",
-        effects: "none", executionReadiness: "not-checked", releaseId, sourceBuildId: normalizeSystemBuildId("build.1"),
-        resources: state.resources, lockDigest: hash, releaseDigest: hash, assurance: "repeatable", artifactCount: 1};
+      const resources = related ? state.relatedResources : state.resources;
+      for (const resource of resources) await observe(workspaceId, resource);
+      const value: Extract<HeadlessSystemLifecycleInputs, {kind: "release"}> = {workspaceId,
+        systemId: related ? normalizeSystemBuilderSystemId("system.previous") : systemId,
+        revisionId: related ? normalizeSystemBuilderRevisionId("revision.previous") : revisionId, kind: "release",
+        effects: "none", executionReadiness: "not-checked", releaseId: selectedRelease,
+        sourceBuildId: normalizeSystemBuildId(related ? "build.previous" : "build.1"),
+        resources, lockDigest: hash, releaseDigest: hash, assurance: "repeatable", artifactCount: 1};
       return {ok: true, value: (operation && state.changeSource ? state.changeSource(value) : value) as typeof value};
     }};
   };
@@ -71,6 +86,12 @@ function fixture(action: SystemPublishedLifecycleAction = "install") {
     deployments: {async readCurrentDeployment(org, workspace, release, targetId) {
       assert.equal(org, organizationId); assert.equal(workspace, workspaceId); assert.equal(release, releaseId); assert.equal(targetId, policy.hostTargetId);
       state.deploymentReads++; await state.deploymentHook?.(state.deploymentReads); return state.deployment;
+    }, async readDeployment(org, workspace, id) {
+      assert.equal(org, organizationId); assert.equal(workspace, workspaceId); assert.equal(id, state.deployment?.previousDeploymentId); return state.previous;
+    }, async listDeployments(org, workspace) {
+      assert.equal(org, organizationId); assert.equal(workspace, workspaceId); return state.candidates;
+    }, async listRuns(org, workspace, id) {
+      assert.equal(org, organizationId); assert.equal(workspace, workspaceId); return id === state.deployment?.deploymentId ? state.runs : state.priorRuns;
     }},
     async authorize(workspace, scopes) {assert.equal(workspace, workspaceId); assert.ok(Object.isFrozen(scopes));
       state.scopes.push([...scopes]); return state.operationalAllowed;},
@@ -103,6 +124,77 @@ test("same scoped intent is deterministic and changed trusted host policy change
   if (!first.ok || !changed.ok) throw Error("Valid proposals expected.");
   assert.notEqual(first.value.proposal.sourceFingerprint, changed.value.proposal.sourceFingerprint);
   assert.notEqual(first.value.proposal.request.input.hostPolicyDigest, changed.value.proposal.request.input.hostPolicyDigest);
+});
+
+test("same-revision replacement runs cannot reuse exact Stop intent", async () => {
+  const f = fixture("stop"), first = await f.prepare.execute(f.target, f.authority); assert.equal(first.ok, true);
+  f.state.runs = [{...f.state.runs[0], runId: "run.replacement" as SystemDeploymentRun["runId"]}];
+  const second = await f.prepare.execute(f.target, f.authority); assert.equal(second.ok, true);
+  if (!first.ok || !second.ok) throw Error("Exact Stop metadata expected.");
+  assert.notEqual(first.value.proposal.request.input.selectedRunDigest, second.value.proposal.request.input.selectedRunDigest);
+  assert.notEqual(first.value.proposal.request.input.operationContextDigest, second.value.proposal.request.input.operationContextDigest);
+  assert.notEqual(first.value.proposal.sourceFingerprint, second.value.proposal.sourceFingerprint);
+  assert.equal(first.value.proposal.request.input.expectedRevision, second.value.proposal.request.input.expectedRevision);
+  assert.doesNotMatch(JSON.stringify([first, second]), /run\.original|run\.replacement|deployment\.original/);
+  const race = fixture("stop"); race.state.deploymentHook = count => {if (count === 2)
+    race.state.runs = [{...race.state.runs[0], runId: "run.changed" as SystemDeploymentRun["runId"]}];};
+  assert.deepEqual(await race.prepare.execute(race.target, race.authority), stale);
+});
+
+test("Install and Activate bind actual affected release source and permission without private runtime identities", async () => {
+  for (const action of ["install", "activate"] as const) {
+    const f = fixture(action), prior = {...fixture("start").state.deployment!, releaseId: normalizeSystemReleaseId("release.previous"),
+      deploymentId: "deployment.previous" as SystemDeployment["deploymentId"], status: "active" as const};
+    f.state.relatedResources = [{...model, instanceId: "node.previous-model"}];
+    if (action === "install") f.state.candidates = [prior];
+    else {f.state.deployment = {...f.state.deployment!, previousDeploymentId: prior.deploymentId}; f.state.previous = prior;}
+    f.state.priorRuns = [{organizationId, workspaceId, releaseId: prior.releaseId, deploymentId: prior.deploymentId,
+      runId: "run.previous" as SystemDeploymentRun["runId"], revision: 0, status: "running", cancellationRequested: false} as SystemDeploymentRun];
+    const result = await f.prepare.execute(f.target, f.authority); assert.equal(result.ok, true);
+    if (!result.ok) throw Error("Original related-release scope expected.");
+    assert.equal(result.value.proposal.request.input.relatedRelease?.releaseId, prior.releaseId);
+    assert.equal(result.value.summary.previousDeployment, "stop-and-deactivate");
+    assert.ok(result.value.requiredScopes.includes("model:read")); assert.equal(f.state.inputReads, 4);
+    assert.doesNotMatch(JSON.stringify(result), /deployment\.previous|run\.previous|installationPolicy/);
+    assert.equal(f.state.effects, 0);
+    f.state.resourceAllowed = false; assert.deepEqual(await f.prepare.execute(f.target, f.authority), denied);
+  }
+});
+
+test("changing a prior installation or its source suppresses a proposal even when current lifecycle revision is unchanged", async () => {
+  const build = () => {
+    const f = fixture("activate"), prior = {...fixture("start").state.deployment!, releaseId: normalizeSystemReleaseId("release.previous"),
+      deploymentId: "deployment.previous" as SystemDeployment["deploymentId"], status: "active" as const};
+    f.state.deployment = {...f.state.deployment!, previousDeploymentId: prior.deploymentId}; f.state.previous = prior; return f;
+  };
+  const replacement = build(); replacement.state.deploymentHook = count => {if (count === 2) {
+    replacement.state.previous = {...replacement.state.previous!, deploymentId: "deployment.changed" as SystemDeployment["deploymentId"]};
+    replacement.state.deployment = {...replacement.state.deployment!, previousDeploymentId: replacement.state.previous.deploymentId};
+  }};
+  assert.deepEqual(await replacement.prepare.execute(replacement.target, replacement.authority), stale);
+  const source = build(); source.state.changeSource = value => value.releaseId === source.state.previous?.releaseId && source.state.inputReads >= 4
+    ? {...value, releaseDigest: normalizeSystemBuildDigest("sha256:" + "b".repeat(64))} : value;
+  assert.deepEqual(await source.prepare.execute(source.target, source.authority), stale);
+  const foreign = build(); foreign.state.previous = {...foreign.state.previous!, hostTargetId: "other-host"};
+  assert.deepEqual(await foreign.prepare.execute(foreign.target, foreign.authority), {ok: false, code: "headless.source-not-ready"});
+});
+
+test("installed release and profile identity changes cannot reuse an otherwise identical context", async () => {
+  for (const patch of [{releaseDigest: normalizeSystemBuildDigest("sha256:" + "c".repeat(64))}, {deploymentProfile: "campus-server"}]) {
+    const f = fixture("start"); f.state.deploymentHook = count => {if (count === 2) Object.assign(f.state.deployment!, patch);};
+    assert.deepEqual(await f.prepare.execute(f.target, f.authority), stale);
+  }
+});
+
+test("stable installed release digests must match the actual authorized current and affected source", async () => {
+  const mismatch = normalizeSystemBuildDigest("sha256:" + "d".repeat(64));
+  const current = fixture("start"); current.state.deployment = {...current.state.deployment!, releaseDigest: mismatch};
+  assert.deepEqual(await current.prepare.execute(current.target, current.authority), {ok: false, code: "headless.source-not-ready"});
+  const prior = fixture("activate"), earlier = {...fixture("start").state.deployment!, releaseId: normalizeSystemReleaseId("release.previous"),
+    deploymentId: "deployment.previous" as SystemDeployment["deploymentId"], releaseDigest: mismatch, status: "active" as const};
+  prior.state.deployment = {...prior.state.deployment!, previousDeploymentId: earlier.deploymentId}; prior.state.previous = earlier;
+  assert.deepEqual(await prior.prepare.execute(prior.target, prior.authority), {ok: false, code: "headless.source-not-ready"});
+  assert.equal(current.state.effects, 0); assert.equal(prior.state.effects, 0);
 });
 
 test("existing operations bind original saved deployment limits instead of current installation defaults", async () => {
@@ -154,8 +246,8 @@ test("original zero revision and legacy host-target fallback remain eligible wit
   const foreign = fixture("activate"); (foreign.state.deployment as any).hostTargetId = "foreign-host";
   assert.deepEqual(await foreign.prepare.execute(foreign.target, foreign.authority), {ok: false, code: "headless.source-not-ready"});
   const explicit = fixture("activate"); let traps = 0;
-  Object.defineProperty(explicit.state.deployment, "deploymentProfile", {enumerable: true, get() {traps++; throw Error("Unused legacy fallback must not be read.");}});
-  assert.equal((await explicit.prepare.execute(explicit.target, explicit.authority)).ok, true); assert.equal(traps, 0);
+  Object.defineProperty(explicit.state.deployment, "deploymentProfile", {enumerable: true, get() {traps++; throw Error("Operation context requires passive profile metadata.");}});
+  assert.deepEqual(await explicit.prepare.execute(explicit.target, explicit.authority), unavailable); assert.equal(traps, 0);
   for (const revision of [-1, 0.5, Infinity]) {
     const invalid = fixture("activate"); (invalid.state.deployment as any).revision = revision;
     assert.deepEqual(await invalid.prepare.execute(invalid.target, invalid.authority), unavailable);

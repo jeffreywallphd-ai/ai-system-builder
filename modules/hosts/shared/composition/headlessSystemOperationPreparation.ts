@@ -3,14 +3,12 @@ import {isOrganizationId, type OrganizationId} from "../../../contracts/organiza
 import {normalizeAssetImplementationDeploymentProfile} from "../../../contracts/asset-implementation";
 import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
 import {HEADLESS_SYSTEM_OPERATION_SCOPES, HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT,
-  readHeadlessSystemOperationPreparationRequest, readHeadlessPreparedSystemOperation, readHeadlessSystemOperationLimits,
+  readHeadlessSystemOperationPreparationRequest, readHeadlessPreparedSystemOperation,
   readHeadlessPublishedSystemLifecycleReply, readHeadlessSystemLifecycleInputs, readHeadlessSystemResourceReference,
   headlessSystemBuildResourceKey, headlessSystemOperationEffects, isDesktopHeadlessClientId,
   type HeadlessSystemOperationScope, type HeadlessSystemLifecycleInputsRequest,
   type HeadlessSystemResourceReference, type HeadlessPreparedSystemOperation} from "../../../contracts/headless";
 import type {WorkspaceId} from "../../../contracts/workspace";
-import {resolveSystemDeploymentHostTargetId} from "../../../contracts/system-deployment";
-import type {SystemDeploymentRepositoryPort} from "../../../application/ports/system-deployment";
 import type {SystemPublishedLifecycleHostPolicy} from "../../../application/use-cases/system-deployment/system-published-lifecycle.use-cases";
 import type {HeadlessSystemLifecycleAuthority} from "../../../application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case";
 import {canonicalizeSystemBuildValue} from "../../../application/services/system-build";
@@ -19,6 +17,8 @@ import {captureHeadlessAssetPlanningMethod as capture, copyHeadlessAssetPlanning
   freezeHeadlessAssetPlanningData as freeze} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
 import type {HeadlessPublishedSystemLifecycleReadOptions, composeHeadlessPublishedSystemLifecycleRead} from "./headlessPublishedSystemLifecycleRead";
+import {composeHeadlessSystemOperationContext, HeadlessSystemOperationContextError,
+  readHeadlessOriginalSystemOperationPolicy as operationPolicy, type HeadlessSystemOperationContextPorts} from "./headlessSystemOperationContext";
 
 type FailureCode = "headless.invalid-request" | "headless.host-changed" | "headless.forbidden" | "headless.source-not-ready" | "headless.stale" | "headless.unavailable";
 type Reply = {readonly ok: true; readonly value: HeadlessPreparedSystemOperation} | {readonly ok: false; readonly code: FailureCode};
@@ -27,7 +27,7 @@ export interface HeadlessSystemOperationPreparationOptions {
   readonly status: Pick<ReturnType<typeof composeHeadlessPublishedSystemLifecycleRead>, "execute">;
   readonly getInputs: HeadlessPublishedSystemLifecycleReadOptions["getInputs"];
   readonly resourceAccess: HeadlessPublishedSystemLifecycleReadOptions["resourceAccess"];
-  readonly deployments: Pick<SystemDeploymentRepositoryPort, "readCurrentDeployment">;
+  readonly deployments: HeadlessSystemOperationContextPorts;
   readonly authorize: (workspaceId: WorkspaceId, scopes: readonly HeadlessSystemOperationScope[]) => Promise<boolean>;
   /** Current original host metadata only. No runtime bootstrap or effect is allowed. */
   readonly getHostPolicy: () => SystemPublishedLifecycleHostPolicy;
@@ -44,20 +44,12 @@ function label(raw: unknown): string {
 function labels(raw: unknown): string[] {
   if (!Array.isArray(raw) || raw.length > 64) fail(); return raw.map(label);
 }
-function operationPolicy(raw: unknown) {
-  const value = row(copy(raw), ["allowedCapabilities", "allowedSecretReferences", "egress", "quotas"]),
-    egress = row(value.egress, ["mode", "allowedOrigins"]);
-  if (egress.mode !== "deny-all" && egress.mode !== "allowlist") fail();
-  const result = {allowedCapabilities: labels(value.allowedCapabilities), allowedSecretReferences: labels(value.allowedSecretReferences),
-    egress: {mode: egress.mode, allowedOrigins: labels(egress.allowedOrigins)}, quotas: readHeadlessSystemOperationLimits(value.quotas)};
-  freeze(result); return result;
-}
 function hostPolicy(raw: unknown) {
   const value = row(copy(raw), ["hostTargetId", "deploymentProfile", "hostApiVersion", "runtimeAbiVersion", "hostCapabilities", "sandboxQualified", "installationPolicy"],
     ["hostTargetId", "deploymentProfile", "hostApiVersion", "hostCapabilities", "sandboxQualified", "installationPolicy"]);
-  const profile = label(value.deploymentProfile);
-  if (normalizeAssetImplementationDeploymentProfile(profile) !== profile || typeof value.sandboxQualified !== "boolean") fail();
-  const result = {hostTargetId: label(value.hostTargetId), deploymentProfile: profile, hostApiVersion: label(value.hostApiVersion),
+  const profile = label(value.deploymentProfile), deploymentProfile = normalizeAssetImplementationDeploymentProfile(profile);
+  if (deploymentProfile !== profile || typeof value.sandboxQualified !== "boolean") fail();
+  const result = {hostTargetId: label(value.hostTargetId), deploymentProfile, hostApiVersion: label(value.hostApiVersion),
     ...(value.runtimeAbiVersion === undefined ? {} : {runtimeAbiVersion: label(value.runtimeAbiVersion)}),
     hostCapabilities: labels(value.hostCapabilities), sandboxQualified: value.sandboxQualified,
     installationPolicy: operationPolicy(value.installationPolicy)};
@@ -68,7 +60,7 @@ export function composeHeadlessSystemOperationPreparation(options: HeadlessSyste
   let configured: {organizationId: OrganizationId; status: HeadlessSystemOperationPreparationOptions["status"]["execute"];
     inputs: HeadlessSystemOperationPreparationOptions["getInputs"]; resource: HeadlessSystemOperationPreparationOptions["resourceAccess"]["authorize"];
     authorize: HeadlessSystemOperationPreparationOptions["authorize"]; policy: HeadlessSystemOperationPreparationOptions["getHostPolicy"];
-    deployment: SystemDeploymentRepositoryPort["readCurrentDeployment"]} | undefined;
+    context: ReturnType<typeof composeHeadlessSystemOperationContext>} | undefined;
   try {
     const value = row(options, ["organizationId", "status", "getInputs", "resourceAccess", "deployments", "authorize", "getHostPolicy"]),
       status = capture<HeadlessSystemOperationPreparationOptions["status"]["execute"]>(value.status, "execute"),
@@ -76,9 +68,15 @@ export function composeHeadlessSystemOperationPreparation(options: HeadlessSyste
       resource = capture<HeadlessSystemOperationPreparationOptions["resourceAccess"]["authorize"]>(value.resourceAccess, "authorize"),
       authorize = capture<HeadlessSystemOperationPreparationOptions["authorize"]>(options, "authorize"),
       policy = capture<HeadlessSystemOperationPreparationOptions["getHostPolicy"]>(options, "getHostPolicy"),
-      deployment = capture<SystemDeploymentRepositoryPort["readCurrentDeployment"]>(value.deployments, "readCurrentDeployment");
-    if (isOrganizationId(value.organizationId) && status && inputs && resource && authorize && policy && deployment)
-      configured = {organizationId: value.organizationId, status, inputs, resource, authorize, policy, deployment};
+      current = capture<HeadlessSystemOperationContextPorts["readCurrentDeployment"]>(value.deployments, "readCurrentDeployment"),
+      read = capture<HeadlessSystemOperationContextPorts["readDeployment"]>(value.deployments, "readDeployment"),
+      list = capture<HeadlessSystemOperationContextPorts["listDeployments"]>(value.deployments, "listDeployments"),
+      runs = capture<HeadlessSystemOperationContextPorts["listRuns"]>(value.deployments, "listRuns");
+    if (isOrganizationId(value.organizationId) && status && inputs && resource && authorize && policy && current && read && list && runs)
+      configured = {organizationId: value.organizationId, status, inputs, resource, authorize, policy,
+        context: composeHeadlessSystemOperationContext({organizationId: value.organizationId, deployments: {
+          readCurrentDeployment: current, readDeployment: read, listDeployments: list, listRuns: runs,
+        }})};
   } catch { /* Missing or active trusted configuration stays unavailable. */ }
   const hasher = createSha256SystemBuildHasher();
   const digest = (value: unknown) => hasher.digest(canonicalizeSystemBuildValue(value)).slice(7);
@@ -127,9 +125,9 @@ export function composeHeadlessSystemOperationPreparation(options: HeadlessSyste
       });
       if (types.isPromise(owner)) void Promise.prototype.then.call(owner, undefined, () => {});
       const readInputs = capture<ReturnType<HeadlessSystemOperationPreparationOptions["getInputs"]>["execute"]>(owner, "execute"); if (!readInputs) fail();
-      const selected: HeadlessSystemLifecycleInputsRequest = {version: request.version, operation: "systems.lifecycle-inputs",
-        input: {hostIncarnationId: request.input.hostIncarnationId, workspaceId, selection: {kind: "release", releaseId}}}; freeze(selected);
-      const readSource = async () => {
+      const readSource = async (selectedReleaseId = releaseId) => {
+        const selected: HeadlessSystemLifecycleInputsRequest = {version: request.version, operation: "systems.lifecycle-inputs",
+          input: {hostIncarnationId: request.input.hostIncarnationId, workspaceId, selection: {kind: "release", releaseId: selectedReleaseId}}}; freeze(selected);
         if (!await allowed()) fail("headless.forbidden");
         const response = await readInputs(selected, child); if (!await allowed()) fail("headless.forbidden");
         const envelope = row(copy(response), ["ok", "value", "code"], ["ok"]);
@@ -153,50 +151,38 @@ export function composeHeadlessSystemOperationPreparation(options: HeadlessSyste
         const rawPolicy = d.policy(); if (types.isPromise(rawPolicy)) {void Promise.prototype.then.call(rawPolicy, undefined, () => {}); fail();}
         const value = hostPolicy(rawPolicy); if (!await allowed()) fail("headless.forbidden"); return value;
       };
-      const readOperationPolicy = async (host: ReturnType<typeof hostPolicy>) => {
+      const readOperationContext = async (host: ReturnType<typeof hostPolicy>) => {
         if (!await allowed()) fail("headless.forbidden");
-        const source: unknown = await d.deployment(d.organizationId, workspaceId, releaseId, host.hostTargetId);
+        const value = await d.context.read({workspaceId, releaseId, action: request.input.action,
+          hostTargetId: host.hostTargetId, deploymentProfile: host.deploymentProfile, installationPolicy: host.installationPolicy}, allowed);
         if (!await allowed()) fail("headless.forbidden");
-        if (request.input.action === "install") {
-          if (source !== undefined) fail("headless.stale");
-          return {binding: {kind: "not-installed", organizationId: d.organizationId, workspaceId, releaseId, hostTargetId: host.hostTargetId},
-            policy: host.installationPolicy};
-        }
-        if (!source) fail("headless.stale");
-        if (typeof source !== "object" || types.isProxy(source) || Array.isArray(source)) fail();
-        // Select only original scoped identity, freshness and persisted policy.
-        // Never copy private runtime descriptors, diagnostics or storage data.
-        const field = (name: string, optional = false): unknown => {
-          const descriptor = Object.getOwnPropertyDescriptor(source, name);
-          if (!descriptor && optional) return undefined;
-          if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) fail(); return descriptor.value;
-        };
-        const hostTargetId = field("hostTargetId", true), originalTarget = resolveSystemDeploymentHostTargetId({
-          hostTargetId: hostTargetId as string | undefined,
-          deploymentProfile: (hostTargetId == null ? field("deploymentProfile") : undefined) as SystemPublishedLifecycleHostPolicy["deploymentProfile"],
-        });
-        if (field("organizationId") !== d.organizationId || field("workspaceId") !== workspaceId ||
-            field("releaseId") !== releaseId || originalTarget !== host.hostTargetId) fail("headless.source-not-ready");
-        const revision = field("revision"); if (!Number.isSafeInteger(revision) || (revision as number) < 0) fail();
-        return {binding: {kind: "installed", organizationId: d.organizationId, workspaceId, releaseId, hostTargetId: host.hostTargetId,
-          deploymentId: label(field("deploymentId")), revision}, policy: operationPolicy(field("policy"))};
+        return value;
       };
       const beforePolicy = await readPolicy(), before = await readSource(), status = await readStatus();
       if (status.systemId !== before.systemId || status.revisionId !== before.revisionId) fail("headless.source-not-ready");
-      const effective = await readOperationPolicy(beforePolicy), after = await readSource(), afterStatus = await readStatus(), afterPolicy = await readPolicy(),
-        afterEffective = await readOperationPolicy(afterPolicy);
+      const effective = await readOperationContext(beforePolicy), related = effective.affectedReleaseId ? await readSource(effective.affectedReleaseId) : null,
+        after = await readSource(), afterStatus = await readStatus(), afterPolicy = await readPolicy(), afterEffective = await readOperationContext(afterPolicy),
+        afterRelated = afterEffective.affectedReleaseId ? await readSource(afterEffective.affectedReleaseId) : null;
       if (!isDeepStrictEqual(before, after) || !isDeepStrictEqual(status, afterStatus) || !isDeepStrictEqual(beforePolicy, afterPolicy) ||
-          !isDeepStrictEqual(effective, afterEffective)) fail("headless.stale");
+          !isDeepStrictEqual(effective, afterEffective) || !isDeepStrictEqual(related, afterRelated)) fail("headless.stale");
+      const bound = (context: typeof effective, source: typeof before, prior: typeof related) =>
+        (!context.current || context.current.releaseId === source.releaseId && context.current.releaseDigest === source.releaseDigest) &&
+        (context.affectedReleaseId === null ? prior === null : context.previous !== null && prior !== null &&
+          context.previous.releaseId === prior.releaseId && context.previous.releaseDigest === prior.releaseDigest);
+      if (!bound(effective, before, related) || !bound(afterEffective, after, afterRelated)) fail("headless.source-not-ready");
       for (const resource of observed.values()) {await d.resource(workspaceId, resource); if (!await allowed()) fail("headless.forbidden");}
-      const limits = effective.policy.quotas, hostPolicyDigest = digest(beforePolicy), operationPolicyDigest = digest(effective),
+      const limits = effective.effectivePolicy.quotas, hostPolicyDigest = digest(beforePolicy),
+        operationPolicyDigest = digest({current: effective.current, effectivePolicy: effective.effectivePolicy}),
         intent = {...request.input, lifecycle: status, lockDigest: before.lockDigest, releaseDigest: before.releaseDigest,
-          hostPolicyDigest, operationPolicyDigest, resources: before.resources, limits},
+          hostPolicyDigest, operationPolicyDigest, operationContextDigest: digest(effective),
+          selectedRunDigest: effective.activeRun ? digest(effective.activeRun) : null, relatedRelease: related, resources: before.resources, limits},
         preparationDigest = digest(intent);
       const value = readHeadlessPreparedSystemOperation({workspaceId, effects: "none", approval: "required", artifactIntegrity: "not-checked", executionReadiness: "not-checked",
-        requiredScopes: scopes(), summary: headlessSystemOperationEffects(request.input.action),
+        requiredScopes: scopes(), summary: headlessSystemOperationEffects(request.input.action, related !== null),
         proposal: {sourceFingerprint: `sha256:${preparationDigest}`, request: {version: request.version, operation: "systems.invoke-lifecycle", input: {...intent, preparationDigest}}}}, request);
       if (!await allowed() || resourceFailure || pending) fail("headless.forbidden"); freeze(value); return {ok: true, value};
-    } catch (error) {return {ok: false, code: !current() ? "headless.forbidden" : error instanceof Failure ? error.code : "headless.unavailable"};}
+    } catch (error) {return {ok: false, code: !current() ? "headless.forbidden" :
+      error instanceof Failure || error instanceof HeadlessSystemOperationContextError ? error.code : "headless.unavailable"};}
     finally {open = false;}
   }});
 }

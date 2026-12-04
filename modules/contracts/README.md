@@ -440,4 +440,14 @@ retains runtime data. Window authority, approval and physical readiness remain
 ungranted. The existing global read and plan parsers still reject these private
 operations; integration must reproduce the proposal through its actual owner.
 
-Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the preparation summary identifies the affected release when that effect is present. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+
+## Exact private operation-context binding
+
+Operational descriptors now include an opaque complete context digest, a separate
+selected-run digest for Stop, and original source metadata for an actually
+affected earlier release. Required Model read scope includes both releases.
+The summary identifies actual earlier-release deactivation rather than a generic
+possibility. No raw deployment/run identifiers or private runtime bodies are
+returned. These remain private no-grant descriptors; public/global plan parsing
+and execution are still disabled.

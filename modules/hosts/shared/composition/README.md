@@ -297,6 +297,27 @@ to the same actual owner. This component has no approval ledger or invoke port,
 and grants no command, runtime, worker or window authority. Public integration
 must retain its owner/channel publication fence and separately qualify execution.
 
-Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the preparation summary identifies the affected release when that effect is present. Exact related-target authorization still belongs to later original-owner approval/execution integration.
 
 Original revision zero and the original passive host-target/deployment-profile fallback remain valid. Later operational approval/execution must also bind exact affected prior deployments and active run identity inside the original owner; an opaque lifecycle revision alone is not that authority. This private preparation component grants none.
+
+## Original operation-context reader
+
+`composeHeadlessSystemOperationContext` captures only original readonly current,
+by-ID and list deployment/run methods. It selects the same first eligible run
+and earlier installation as the original facade. Revision zero and lazy legacy
+host-target fallback stay valid. An originally selected different host is denied;
+the reader never skips it to choose another target. Returned collections are
+checked against the existing 128-row metadata bound before item inspection.
+Actual repository IO and physical readiness remain separate qualifications.
+
+Preparation compares exact current/prior installation, runtime-instance, policy
+and selected-run metadata before/after its original reads. It authorizes affected
+release source/resources through the same bounded observation scope, and binds
+only safe source metadata and digests into the detached proposal. Original
+active prior-run sets are included privately in the context digest; terminal
+history and private launch bodies are omitted. Command consent, causal execution
+and final owner/channel publication still require their separately qualified
+original owner. This reader performs no mutation, runtime bootstrap or window IO.
+
+Before disclosure, recorded installation release identity/digest must match its authorized original release-input source, for both current and affected earlier snapshots. A stable mismatch denies the automated proposal. This is metadata consistency only; physical artifact integrity remains unchecked and original operator recovery paths retain their own policy.

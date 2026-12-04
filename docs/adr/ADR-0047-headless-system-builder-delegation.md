@@ -2119,4 +2119,16 @@ Original current scope/resource and owner/publication checks remain mandatory.
 This extends the accepted delegation boundary without changing runtime policy,
 storage, suppliers or the existing public/default capability set.
 
-Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the preparation summary identifies the affected release when that effect is present. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+
+### Exact original operational context
+
+Private operational preparation binds original current/prior installation and
+runtime-instance identities, selected active run and affected prior-run set
+through opaque digests. This preserves original selection order, revision zero
+and passive legacy host-target semantics. Unsupported affected different-host
+context denies without choosing another candidate or enabling remote control.
+Affected release metadata/resources receive the original scoped checks. The
+accepted authority boundary remains unchanged: metadata cannot approve or invoke
+commands, and later original-owner validation/execution must reproduce this
+exact context and retain causal/current publication protection.

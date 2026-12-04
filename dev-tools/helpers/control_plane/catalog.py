@@ -27212,7 +27212,164 @@ HEADLESS_SYSTEM_OPERATION_PREPARATION_GUARDS = {'modules/contracts/headless/inde
  'modules/application/use-cases/system-deployment/system-deployment-use-cases.ts': ('cea949fbdd4cf3c3233aca80d4b72f6211accaf4c2b8d9d7c4ad6a70e756d417',
                                                                                     ())}
 
+
+
+# Exact original run/prior-target metadata cohort; effect authority stays closed.
+HEADLESS_SYSTEM_OPERATION_CONTEXT_CODE = ('modules/contracts/headless/headless-system-operation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationPreparation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationContext.ts')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-context.unit.test.ts')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_RELATED_TESTS = ('modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-release-plan.unit.test.ts')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_TESTS = ('modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-context.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-release-plan.unit.test.ts')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_CONSUMERS = ('modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts',
+ 'modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/contracts/headless/headless-read-request.ts',
+ 'modules/application/services/system-build/canonical-system-build-json.ts',
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_NODE_NEXT_CONSUMERS = ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_system_operation_context.py'
+HEADLESS_SYSTEM_OPERATION_CONTEXT_SCOPE = ('modules/contracts/headless/headless-system-operation.ts',
+ 'modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationPreparation.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-preparation.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/hosts/shared/composition/headlessSystemOperationContext.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-context.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_operation_context.py')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_REQUIRED = ('modules/contracts/headless/headless-system-operation.ts',
+ 'modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationPreparation.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-preparation.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/hosts/shared/composition/headlessSystemOperationContext.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-context.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_system_operation_context.py',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-release-plan.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts',
+ 'modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/contracts/headless/headless-read-request.ts',
+ 'modules/application/services/system-build/canonical-system-build-json.ts',
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/headless-published-system-lifecycle.ts',
+ 'modules/contracts/headless/headless-system-release-plan.ts',
+ 'modules/contracts/system-deployment/system-deployment-commands.ts',
+ 'modules/contracts/system-deployment/system-deployment-models.ts',
+ 'modules/contracts/system-builder/system-builder-status.ts',
+ 'modules/contracts/security/auth-scope.ts',
+ 'modules/application/use-cases/system-deployment/system-deployment-use-cases.ts',
+ 'modules/application/ports/system-deployment/system-deployment-repository.port.ts',
+ 'apps/server/tsconfig.json',
+ 'apps/thin-client/tsconfig.json',
+ 'tsconfig.json',
+ 'dev-tools/config/contributor-check-profiles.json')
+HEADLESS_SYSTEM_OPERATION_CONTEXT_GUARDS = {'modules/contracts/headless/index.ts': ('2612ec84a5c9daa9d27bc4505821ec75d165d96aa2b35d2d5c2a143bd61fe372', ()),
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts': ('7c1d6f546b777f78c2f8221dcbc64f7f95d61e689194fd11d65346d2dec3c478',
+                                                                              ()),
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts': ('225f8a184a81c1130afb1ddfcd4749ef842a0d244ef359e281669bccae91083a',
+                                                                                               ()),
+ 'modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts': ('71dc523d2ab074bca7acacdfd50370c6c6952108eb8ba2f7287265e8540f6f91',
+                                                                                             ()),
+ 'modules/contracts/headless/headless-system-management.ts': ('969c22b9e15269910807c557353282918610a29034fbb69b1144f4b842cf969c',
+                                                              ()),
+ 'modules/contracts/headless/headless-read-request.ts': ('56d7c38ed33e7f2e782d0d97a94dc3996ded60713ac92b98d466a52428fa0099',
+                                                         ()),
+ 'modules/application/services/system-build/canonical-system-build-json.ts': ('1ba222c43831f27aa2f306228f789b4d4f4f2077f285f2433a1164952c444be4',
+                                                                              ()),
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts': ('2c712e3d7475fc7e188d63f548809aab1b698f20813239da07c9827487e7f877',
+                                                                               ()),
+ 'modules/contracts/headless/headless-published-system-lifecycle.ts': ('800aba988e61a8910d95d3aa2616465518172a3a94c4609882fae3fa7a5c9573',
+                                                                       ()),
+ 'modules/contracts/headless/headless-system-release-plan.ts': ('37db117a76781f261cc5e370aa25c219311c9abc4645e1a3a1ea7e4d435d00f9',
+                                                                ()),
+ 'modules/contracts/system-deployment/system-deployment-commands.ts': ('075b07cf0dc8489989b8d8a8a28607852e0945aaf19393798e3d275d5f6ba7fa',
+                                                                       ()),
+ 'modules/contracts/system-deployment/system-deployment-models.ts': ('91f64f1adb475a53f0b9ddeb2edf1bad2de736c1b506f509fa2c4bef9bf7b830',
+                                                                     ()),
+ 'modules/contracts/system-builder/system-builder-status.ts': ('5f0e1c222693fc3459d9f2ca6f61fbe672e50f2c3afb920500453977c559e7e0',
+                                                               ()),
+ 'modules/contracts/security/auth-scope.ts': ('58a327493392dfbd35ec051feb473ea2278258ef561f3342f062262ec9973213', ()),
+ 'modules/application/use-cases/system-deployment/system-deployment-use-cases.ts': ('cea949fbdd4cf3c3233aca80d4b72f6211accaf4c2b8d9d7c4ad6a70e756d417',
+                                                                                    ()),
+ 'modules/application/ports/system-deployment/system-deployment-repository.port.ts': ('093a615a795ef289b669a49ed22d2f59762b5a8849c766dba6f6d87138ad2727',
+                                                                                      ()),
+ 'apps/server/tsconfig.json': ('0dfa5f9c6e1c6340abb4d1ce2a31ca4d031d5bfd500b8ac4daeb3bc7d4108102', ()),
+ 'apps/thin-client/tsconfig.json': ('4f2f8c453c82f1a770ebdf7e9a43badba426ce84a6cf1cacd846d86e6d737382', ()),
+ 'tsconfig.json': ('a276c17be7c640a65fbf1df84e690be005f301c7eb696f5cc8396f45d943bf2a', ()),
+ 'dev-tools/config/contributor-check-profiles.json': ('662b6b63656e58416e17032b6f059462087bc463d0c3719e29a4f24a285a824f',
+                                                      ())}
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-system-operation-context-unit": {
+        "automatic_sources": HEADLESS_SYSTEM_OPERATION_CONTEXT_CODE + HEADLESS_SYSTEM_OPERATION_CONTEXT_OWNED_TESTS + (HEADLESS_SYSTEM_OPERATION_CONTEXT_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_SYSTEM_OPERATION_CONTEXT_CODE + HEADLESS_SYSTEM_OPERATION_CONTEXT_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_SYSTEM_OPERATION_CONTEXT_CODE + HEADLESS_SYSTEM_OPERATION_CONTEXT_OWNED_TESTS + HEADLESS_SYSTEM_OPERATION_CONTEXT_RELATED_TESTS,
+        "sources": HEADLESS_SYSTEM_OPERATION_CONTEXT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_SYSTEM_OPERATION_CONTEXT_TESTS, "timeout": 180,
+    },
+    "headless-system-operation-context-types": {
+        "companion_to": "headless-system-operation-context-unit", "sources": HEADLESS_SYSTEM_OPERATION_CONTEXT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM")
+            + HEADLESS_SYSTEM_OPERATION_CONTEXT_CODE + HEADLESS_SYSTEM_OPERATION_CONTEXT_OWNED_TESTS + HEADLESS_SYSTEM_OPERATION_CONTEXT_CONSUMERS, "timeout": 180,
+    },
+    "headless-system-operation-context-nodenext": {
+        "companion_to": "headless-system-operation-context-unit", "sources": HEADLESS_SYSTEM_OPERATION_CONTEXT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + HEADLESS_SYSTEM_OPERATION_CONTEXT_NODE_NEXT_CONSUMERS + HEADLESS_SYSTEM_OPERATION_CONTEXT_CODE, "timeout": 180,
+    },
+    "headless-system-operation-context-server-build": {
+        "companion_to": "headless-system-operation-context-unit", "sources": HEADLESS_SYSTEM_OPERATION_CONTEXT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-system-operation-context-thin-build": {
+        "companion_to": "headless-system-operation-context-unit", "sources": HEADLESS_SYSTEM_OPERATION_CONTEXT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
     "headless-system-operation-preparation-unit": {
         "automatic_sources": HEADLESS_SYSTEM_OPERATION_PREPARATION_CODE + HEADLESS_SYSTEM_OPERATION_PREPARATION_OWNED_TESTS + (HEADLESS_SYSTEM_OPERATION_PREPARATION_CONTROLLER,),
         "automatic_coverage_sources": HEADLESS_SYSTEM_OPERATION_PREPARATION_CODE + HEADLESS_SYSTEM_OPERATION_PREPARATION_OWNED_TESTS,
@@ -33950,6 +34107,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_release_candidate"]
+    if (paths and set(paths) <= set(HEADLESS_SYSTEM_OPERATION_CONTEXT_SCOPE)
+            and HEADLESS_SYSTEM_OPERATION_CONTEXT_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-system-operation-context-unit" in selected_ids
+            and _asset_bridge_only(root, list(HEADLESS_SYSTEM_OPERATION_CONTEXT_GUARDS), HEADLESS_SYSTEM_OPERATION_CONTEXT_GUARDS)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_OPERATION_CONTEXT_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-system-operation-context-unit", "headless-system-operation-context-types", "headless-system-operation-context-nodenext",
+            "headless-system-operation-context-server-build", "headless-system-operation-context-thin-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_operation_context"]
     if (paths and set(paths) <= set(HEADLESS_SYSTEM_OPERATION_PREPARATION_SCOPE)
             and HEADLESS_SYSTEM_OPERATION_PREPARATION_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
