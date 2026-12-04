@@ -5149,3 +5149,15 @@ storage and authority guards can narrow unrelated checks. No history scan,
 command, model/provider call, native attempt or full suite is selected. This
 supports Task11 evidence integrity without establishing command custody or a
 parent pass; original executor and public/installed/final qualification remain.
+
+`headless-system-operation-execution-*` qualifies private original command and
+result custody with feature-focused Core/SQLite tests. It covers all six existing
+actions, original retained data, no-effect replay, live pre-issue cancellation,
+source archival, changed metadata, transaction retries, lost acknowledgements and
+cross-app unknown leases. Known returned failures remain distinct from uncertain
+mutating replies. Source/resource checks use original metadata owners after the
+executor's own state changes. Related original tests, strict CommonJS/NodeNext
+consumers, server/thin compiler profiles and docs/agent/architecture/controller
+checks stay selected. Narrowing applies only to the complete known scope with
+regular support and unchanged original authority. Public/Root wiring, installed
+Desktop/PostgreSQL journeys and final roadmap qualification remain pending.

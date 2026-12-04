@@ -2973,3 +2973,12 @@ consumers/production profiles remain. Specialization requires complete known
 scope, regular support and unchanged original authority guards; broader,
 missing/nonregular or explicit generic input keeps fallback. No runtime, model,
 provider, native or whole-system suite is executed.
+
+The exact `headless-system-operation-execution-*` cohort runs actual original
+multi-component secured-intake build/release/lifecycle software cases on Core
+and SQLite with controlled runtime/database ports. It retains original lifecycle,
+runtime-instance, persistence, context/preparation, attempt and audit regressions,
+strict consumers and actual production compiler profiles. The focused controller
+checks complete scope, support files and unchanged original authority guards.
+Broader, missing/nonregular or explicit generic requests keep fallback checks.
+No model, provider, native qualification or full-system suite is selected.

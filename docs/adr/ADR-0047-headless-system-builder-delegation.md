@@ -2161,3 +2161,18 @@ passive bounded original fields. The caller retains original metadata permission
 and actual owner responsibility. No namespace/history scan, new event, command,
 public tool or operational authority is introduced. Original command/result
 custody and later installed/final qualification still need separate evidence.
+
+Private operational execution reuses the actual original Install, Activate,
+Deactivate, Start, Stop and retained Uninstall use cases. Keep metadata retries
+separate from external runtime/database invocation. Retry-local expected state
+advances only after an acknowledged commit; changed original records or unknown
+commits close custody. Recheck active original System/release metadata, selected
+resources, permissions and host policy before subsequent steps; do not compare
+the old lifecycle projection after the command's own legitimate writes.
+One logical host/workspace lease prevents adopting unfinished work from another
+app start. Thrown mutating replies retain uncertainty and the lease. A known
+original returned failure is distinct from success and uncertainty. Pre-issue
+cancellation uses only the same live handle and original reserved/CAS proof.
+Original immutable audit points plus executor-owned completion records back
+historical results; current authority is still required for replay. No recovery,
+deletion, window grant or public activation follows from this private support.

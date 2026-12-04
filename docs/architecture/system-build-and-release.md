@@ -521,3 +521,18 @@ the actual authorized organization partition and original event key, require an
 immutable revision and validate finite detached fields. Whole audit history is
 not loaded. A point observation is neither an approval nor complete operation
 proof; the execution owner must still bind it to its issued command and result.
+
+The private Headless operation executor owns the original command invocation,
+guarded original metadata and immutable causal result together. Existing typed
+repositories retain their CAS and pointer rules. A bounded workspace snapshot
+fence detects concurrent changes while each retry uses its own shadow state.
+Runtime/database calls never run in retryable metadata callbacks. Effect counts
+are aggregated by finite port method, so larger releases do not grow one trace
+entry per artifact. Original release artifact and runtime mapping controls stay
+intact; a generic build with no qualified runtime mapping remains unavailable.
+Results distinguish original success, known returned failure and uncertainty.
+Unknown mutating replies cannot become failure proof through catch-written
+status. Scope-bound original audit points and immutable executor-owned evidence
+support replay without new effects. No automatic adoption or clearing of unknown
+leases occurs. Installed hosts, public wiring and final qualification remain
+separate from the controlled Core/SQLite software tests.

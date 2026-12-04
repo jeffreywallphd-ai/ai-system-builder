@@ -574,3 +574,21 @@ Both actual host assemblies provide the optional original trust metadata owner.
 original plan-review read purpose permits it. Preserve actor/client/workspace
 checks and lost-grant rejection around original reads and output. Its descriptive
 trust summaries grant no executable, package admission, release or runtime power.
+
+Private System operation execution instantiates the original six-action lifecycle
+facade and use cases. It uses original repositories, artifact verification,
+revocation and saved runtime policies. Short owned metadata transactions may
+retry; runtime/database calls run only after commit. Exact source, resource,
+permission and host-policy checks continue after legitimate lifecycle writes.
+Logical host/workspace leases preserve uncertain work across app starts. An
+exception from a mutating port remains uncertain; an original returned failure
+can be recorded as failure. Only the live original executor writes immutable
+causal completion evidence. Public tools, default Roots and window access remain
+disabled for this private component. Later wiring must select the no-window
+runtime owner, not the headed Desktop window-opening wrapper.
+
+Execution configuration must supply its original metadata input-reader factory
+and a separate current per-resource authorizer. Source observers verify exact
+approved references and invoke that authorizer in the actual owner. Historical
+replay keeps current resource permission while preserving the original observed
+completion instead of reproducing the old pre-operation lifecycle state.

@@ -6176,3 +6176,24 @@ The caller still supplies current original metadata authority. This point read
 alone grants no command, public disclosure or full operation/parent pass.
 The exact passive partition is checked both before and after the awaited read.
 Changing it to another scope or an accessor cannot return the earlier result.
+
+Original operation execution threat/control review: prevent replayed effects,
+foreign installation/run adoption, stale source/resource authority, metadata
+retry side effects and forged completion from a lookalike status. Reuse original
+commands, saved quotas, artifact verification, revocations and retained-data
+semantics. Fence exact original metadata with retry-local state, current host
+policy, active System/release and resource checks. Physical IO runs after short
+owned transactions. Lost mutating replies remain unknown even if an original
+catch would write a failed status; keep both attempt and logical host/workspace
+lease. Unknown earlier app starts cannot be adopted or cleared. Definite
+pre-issue cancellation requires the same live reserved/CAS proof. Executor-only
+immutable completion binds exact original audit events and observed command
+outcome. Replay requires current permission and intact original evidence; it is
+historical observation, not a fresh operational or window grant. Native/installed
+and public integration remain pending; no release authority is introduced.
+
+Current resource permission is a distinct captured original authorizer, not
+inferred from approved-reference membership or workspace scopes. Invoke it in the
+actual metadata owner before and after policy continuations. Require it for both
+new execution and historical result replay; replay does not re-run old lifecycle
+preparation or reinterpret the historical completion state.
