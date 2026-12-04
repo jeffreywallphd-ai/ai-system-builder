@@ -6,7 +6,7 @@ import {normalizeSystemReleaseId, normalizeSystemBuildDigest} from "../../../../
 import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId} from "../../../../contracts/system-builder";
 import {HEADLESS_CONTRACT_VERSION, headlessPreparedSystemOperationForPlan, readHeadlessSystemOperationReference,
   type HeadlessSystemOperationDraft} from "../../../../contracts/headless";
-import {createStructuredHeadlessSystemOperationAttemptStore, type HeadlessSystemOperationEffect, type HeadlessSystemOperationWitness} from "../createStructuredHeadlessSystemOperationAttemptStore";
+import {createStructuredHeadlessSystemOperationAttemptStore, inspectStructuredHeadlessSystemOperationAttempt, type HeadlessSystemOperationEffect, type HeadlessSystemOperationWitness} from "../createStructuredHeadlessSystemOperationAttemptStore";
 import {HEADLESS_RECEIPT_TTL_MS, HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE} from "../createStructuredHeadlessOperationStore";
 import type {StructuredDocumentStore} from "../../shared";
 async function fixture(t: TestContext, storage: "Core" | "SQLite") {
@@ -52,6 +52,19 @@ function request(): HeadlessSystemOperationDraft {
   return {base, e, options, state, store, current, prove, proofs, next, rows, begin: (value = e) => store.begin(value, current)};
 }
 for (const storage of ["Core", "SQLite"] as const) {
+  test(`${storage} private attempt inspection observes exact acceptance and expiry without issuing`, async t => {
+    const f = await fixture(t, storage), inspect = () => f.base.documents.runInOwnedTransaction!(owner =>
+      inspectStructuredHeadlessSystemOperationAttempt(owner.forOrganization(f.e.target.scope.organizationId), f.e, f.state.time), () => {});
+    assert.deepEqual(await inspect(), {kind: "none"});
+    const reserved = await f.begin(); assert.equal(reserved.kind, "new"); if (reserved.kind !== "new") return;
+    assert.deepEqual(await inspect(), {kind: "unconfirmed"}); const issued = await reserved.issue(); assert.ok(issued);
+    const proof = f.prove(issued.attemptId); assert.ok(await issued.record(proof));
+    const accepted = await inspect(); assert.equal(accepted.kind, "accepted");
+    if (accepted.kind === "accepted") {assert.equal(accepted.attemptId, issued.attemptId); assert.deepEqual(accepted.witness, proof);}
+    await assert.rejects(inspectStructuredHeadlessSystemOperationAttempt(f.base.documents, f.e, f.state.time));
+    f.state.time += HEADLESS_RECEIPT_TTL_MS; assert.deepEqual(await inspect(), {kind: "expired"});
+    assert.equal((await f.rows()).length, 1);
+  });
   test(`${storage} records one causal result and replays historical completion without reissuing`, async t => {
     const f = await fixture(t, storage), reserved = await f.begin(); assert.equal(reserved.kind, "new"); if (reserved.kind !== "new") return;
     assert.equal(f.state.retained!(), false); const issued = await reserved.issue(); assert.ok(issued); assert.equal(issued.isCurrent(), true);

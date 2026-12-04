@@ -2176,3 +2176,18 @@ cancellation uses only the same live handle and original reserved/CAS proof.
 Original immutable audit points plus executor-owned completion records back
 historical results; current authority is still required for replay. No recovery,
 deletion, window grant or public activation follows from this private support.
+
+Private operational dispatch reads the standalone request from the actual
+original approved ledger, not from caller-supplied effect fields. Bind actor,
+client, host, workspace, fingerprint, decision revision, channel and expiry.
+Current original approval/fences protect each execution owner; fresh preparation
+is reproduced only before issue. Accepted historical replay checks original
+attempt and causal evidence without reinterpreting the changed lifecycle.
+Operational result publication follows the existing explicit host selection:
+qualified serialized Core/SQLite ownership or Managed stable point reads.
+Require the selected port and a distinct owner-aware disclosure guard, called
+last after exact original result and current resource/role checks. Guard callback
+entry before check/send; retried or unknown publication never grants automatic
+resend. Drain owned publication before storage shutdown. This is private support;
+public registration, installed-host evidence and final qualification remain
+separate, with no new recovery, window or release authority.

@@ -75,6 +75,18 @@ async function read(partition: StructuredDocumentStore, e: HeadlessSystemOperati
   const value = record(found.value, found.revision, e);
   if (!index || index.revision !== 1 || !isDeepStrictEqual(copy(index.value), binding(e, value.attemptId))) fail(); return value;
 }
+/** Private observation after original current authorization. This never issues,
+ * adopts, clears or retries a command. The caller must verify original causal
+ * evidence separately before publishing an accepted result. */
+export async function inspectStructuredHeadlessSystemOperationAttempt(partition: StructuredDocumentStore, raw: unknown, now: number) {
+  const e = effect(raw);
+  if (!positive(now)) fail();
+  const value = await read(partition, e); if (!value) return {kind: "none"} as const;
+  if (now < value.createdAt || now >= value.createdAt + HEADLESS_RECEIPT_TTL_MS) return {kind: "expired"} as const;
+  if (value.phase === "accepted" && value.result) return Object.freeze({kind: "accepted" as const, attemptId: value.attemptId, witness: value.result});
+  return {kind: value.phase === "not-started" ? "not-started" : "unconfirmed"} as const;
+}
+export {effect as captureStructuredHeadlessSystemOperationEffect};
 function lease(raw: unknown) {
   const value = row(raw, ["version", "key", "ownerDigest", "attemptId", "status"]);
   if (value.version !== 1 || typeof value.key !== "string" || value.key.length > 240 || !isHeadlessHostIncarnationId(value.attemptId) ||

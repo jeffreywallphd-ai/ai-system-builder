@@ -536,3 +536,15 @@ status. Scope-bound original audit points and immutable executor-owned evidence
 support replay without new effects. No automatic adoption or clearing of unknown
 leases occurs. Installed hosts, public wiring and final qualification remain
 separate from the controlled Core/SQLite software tests.
+
+Private stored-operation dispatch selects only one exact original approved
+request. Its metadata adapter has no command/runtime capability; the host bridge
+invokes the original executor with original approval checks in each actual
+owner. Current permissions and intact accepted attempt/result evidence guard
+historical replies. A separate owner-aware channel guard remains mandatory after
+evidence verification. Explicit existing serialized-owner/stable-reads publication
+modes prevent a missing capability from choosing a weaker path. A callback can
+enter proof/send only once, including under an unexpected retried wrapper. Lost
+publication acknowledgement remains uncertain and grants no automatic resend.
+Shutdown drains publication alongside execution. No public tool, window grant,
+installed-host or full-roadmap qualification follows from these private tests.

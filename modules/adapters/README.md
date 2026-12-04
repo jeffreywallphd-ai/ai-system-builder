@@ -177,3 +177,13 @@ write, deletion or operation grant occurs. This supports future causal result
 verification without treating a lookalike current status as execution evidence.
 Recheck the same passive organization partition after the awaited point read.
 A changed partition or replacement accessor makes that observation unavailable.
+
+`createStructuredApprovedSystemOperationStep` reads only the exact standalone
+original stored operation under the original actor/client/host/workspace,
+approval revision, decision channel and expiry. It has no runtime port. A fresh
+attempt reproduces original no-effects preparation; historical acceptance checks
+the original attempt and leaves the old lifecycle pre-state alone. Current
+authorization and original execution fences remain required. Metadata callbacks
+expire on return; retained authority cannot escape their owner. The private
+attempt inspector observes exact acceptance/expiry without issue, adoption,
+recovery, deletion or a public disclosure grant.

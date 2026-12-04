@@ -592,3 +592,17 @@ and a separate current per-resource authorizer. Source observers verify exact
 approved references and invoke that authorizer in the actual owner. Historical
 replay keeps current resource permission while preserving the original observed
 completion instead of reproducing the old pre-operation lifecycle state.
+
+`composeApprovedHeadlessSystemOperations` privately connects actual stored
+approval metadata to the original six-action executor. The caller supplies a step
+query; the request comes from the original ledger. Capture original ports before
+permission continuations. Current approval, original causal result and resource
+permission are rechecked before disclosure. A separate owner-aware channel guard
+is the last awaited check before send. Explicit trusted `serialized-owner` uses
+qualified serialized Core/SQLite ownership; `stable-reads` requires its original
+non-retrying point-read publisher. Missing/invalid modes or disclosure guards
+deny; never infer a fallback from a missing port. One-use callback-entry guards
+prevent repeated checks or send after a retry/unknown acknowledgement. Runtime
+execution remains outside these publication callbacks. Close admission, drain
+requests and in-flight publication, then close storage. Public Root/tool wiring,
+installed-host journeys and final qualification remain separate.

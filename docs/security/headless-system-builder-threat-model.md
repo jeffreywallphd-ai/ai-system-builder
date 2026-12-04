@@ -6197,3 +6197,18 @@ inferred from approved-reference membership or workspace scopes. Invoke it in th
 actual metadata owner before and after policy continuations. Require it for both
 new execution and historical result replay; replay does not re-run old lifecycle
 preparation or reinterpret the historical completion state.
+
+Approved operation dispatch threat/control review: reject substituted effects,
+foreign actor/client/host/workspace, stale/expired/revoked decisions and forged or
+changed accepted result evidence. Read the request from the original standalone
+ledger, reproduce its original metadata before new issue, and keep current
+approval/fences/resource policy across execution. Historical replies require
+exact original accepted attempt plus immutable causal proof, not lookalike live
+status. Distinct owner-aware channel permission is checked last before send.
+Explicit trusted publication modes reuse existing Core/SQLite serialization or
+Managed stable point reads; missing support denies. Guard callback entry before
+both proof and send so a retried callback cannot publish twice. Unknown send
+acknowledgement grants no automatic resend. Retire callback lifetimes and drain
+in-flight publication before storage close. Original unknown execution history,
+window separation, native policies and pending public/installed/final evidence
+remain intact; this introduces no recovery or release authority.

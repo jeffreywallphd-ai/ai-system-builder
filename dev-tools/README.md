@@ -2982,3 +2982,14 @@ strict consumers and actual production compiler profiles. The focused controller
 checks complete scope, support files and unchanged original authority guards.
 Broader, missing/nonregular or explicit generic requests keep fallback checks.
 No model, provider, native qualification or full-system suite is selected.
+
+The exact `approved-system-operation-owner-*` cohort checks original stored
+approval-to-execution and owner-aware disclosure on controlled Core/SQLite. It
+retains original operation execution, metadata custody, consent, preparation,
+lifecycle and audit regressions, plus strict consumers and production compiler
+profiles. The bounded unit group includes both stored approval modes/channels,
+point-only stable-read fixtures, withdrawal, stale/substituted input, retry/send
+and shutdown cases. Explicit complete scope/support/unchanged-authority guards
+are required; broader or missing/nonregular support keeps conservative fallback.
+Controlled stable fixtures do not qualify PostgreSQL or installed/native hosts.
+No model/provider/native/full-suite checks are selected.

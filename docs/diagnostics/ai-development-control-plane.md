@@ -5161,3 +5161,16 @@ consumers, server/thin compiler profiles and docs/agent/architecture/controller
 checks stay selected. Narrowing applies only to the complete known scope with
 regular support and unchanged original authority. Public/Root wiring, installed
 Desktop/PostgreSQL journeys and final roadmap qualification remain pending.
+
+`approved-system-operation-owner-*` qualifies the private original stored
+approval bridge with a focused 300-second software unit group, strict
+CommonJS/NodeNext consumers, actual server/thin compiler profiles and
+docs/agent/architecture/controller checks. Preserve original six-action execution,
+custody, consent, preparation, lifecycle and immutable audit cases. Mode selection
+is explicit trusted host configuration; Core/SQLite serialized ownership and
+controlled point-only stable fixtures cover disclosure separately from execution.
+Changed approval, channel or evidence denies replies without repeating effects.
+Retry/send and shutdown cases preserve unknown history. Complete known scope,
+regular support and unchanged original guards are mandatory for narrowing;
+broader or explicit generic requests retain fallback. Public Root/tool,
+installed-host/PostgreSQL and final roadmap qualification remain pending.
