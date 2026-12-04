@@ -6061,3 +6061,29 @@ Threats include stale or corrupt build files, lost authority during verification
 ## Public release approval and disclosure
 
 Public release ingress rejects unknown fields, changed targets, injected actors, stale proposal metadata and readiness claims. Read-only-purpose or foreign clients cannot open the preparation owner. Test history remains bound to the original task client and actual metadata owner. Complete trusted configuration alone enables the publisher; absent support and explicit invalid overrides deny. The existing popup/chat preserves exact standalone scope, both modes and real user decisions. Managed test/release previews and decisions require the original stable-read response policy with their complete scopes; withheld permission suppresses the reply. Original artifact verification, atomic causal receipt, full immutable-record binding, post-write authorization and final owner-aware channel checks remain enforced. No artifact writes, provider/model calls, deployment/activation or executable input is added. Controlled local transport evidence does not claim installed or PostgreSQL qualification.
+
+## Private published-system status boundary
+
+Protected facts include workspace/release identity, runtime metadata and private
+launch descriptors, diagnostic text, paths and prompts. A caller supplies only a
+bounded host/workspace/release target. Actor identity comes from captured current
+authority. Original source/resource queries and the original published-lifecycle
+reader supply the data; no command or runtime port is accepted.
+
+Passive capture rejects active configuration and Proxy inputs before reflection.
+A sticky lifetime and immutable caller context fence every await. Workspace and
+runtime-read scope are separate from resource checks; Model read is added only
+for an original Model resource. Bounded observations must settle and remain
+authorized, including at final disclosure. Reconcile source metadata around the
+lifecycle read. Recheck exact System identity and active status through the
+same original readonly repository before and after it; the release-input
+projection alone omits archival status. Read only passive identity/activity
+scalars, without requiring the latest draft or copying private composition.
+Select public fields before copying so private or large launch
+and diagnostic bodies never enter the small reply budget. Generic/default public
+readers still deny the private operation.
+
+Residual integration work is explicit: concrete Roots must use their actual
+readonly owner, prepare lazy services outside owned views and retain the current
+channel/publication fence. Status is metadata and grants no command consent,
+worker/window authority, physical readiness or installed-host qualification.

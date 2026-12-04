@@ -444,3 +444,18 @@ A separately selected private approved-step preparer accepts exactly one origina
 ## Public original release integration
 
 The configured Desktop and Managed Roots now connect the previously qualified original metadata preparation/comparison and immutable publisher to the existing scoped Headless read/review/step APIs. Release approval is standalone and separate from routine build/test plans. Optional recorded test history is selected through its original actual owned task reader; it never proves current artifact integrity. Original publication verifies the selected bytes and commits release metadata, causal receipt and unchanged shared quota atomically. The resulting reference is disclosed only after current owner-aware role/channel/source checks. Ordinary artifact placement is reused through read-only owner-bound adapters; no storage boundary, worker, model, deployment or activation is added. Controlled Core/SQLite, HTTP/TLS, SDK and approval-client evidence is feature-level proof. Actual installed-host/PostgreSQL and final roadmap qualification remain separate tasks.
+
+## Private headless published-system status
+
+The private status adapter reads the original release-input and published
+lifecycle services under current workspace, resource and runtime-read policy.
+It preserves the original finite state, opaque revision and eligible action
+names. It selects a bounded projection before copying; runtime launch data and
+raw diagnostics stay internal. Health is recorded metadata, and execution
+readiness remains unchecked. Status grants no operational permission.
+
+The current public Headless read parser still rejects this private operation.
+Command preparation, consent, execution/replay and concrete owner/channel
+publication require their own integration and evidence. Only original eligible
+actions are candidates: the published facade currently has no rollback action,
+even though a separate lower-level rollback use case exists.

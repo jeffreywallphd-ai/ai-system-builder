@@ -420,3 +420,12 @@ The closed release reference contains only the workspace, System/revision/build,
 ## Public System release reads
 
 The finite read protocol includes `systems.prepare-release` and `systems.compare-releases`. Closed request/reply readers preserve the exact host/workspace/build/version and content addresses, source correlation, original Asset instance identifiers and metadata-only limits. Preparation requires separate approval; integrity/readiness remain unchecked. Committed/replayed release results require their separate explicit opt-in. No public request can supply an actor, artifact port, execution policy or integrity assertion.
+
+## Private published-system status
+
+`headless-published-system-lifecycle` defines the private `systems.read-lifecycle`
+request and a correlated status projection bounded to 4 KiB. It retains original
+state, opaque revision, health and finite eligible action names. It carries no
+launch descriptor, diagnostic text or operational authority. The generic public
+read parser still rejects this operation. Concrete host/channel integration and
+separate command approval remain later work.

@@ -2097,3 +2097,13 @@ Reuse the original immutable release command and repository, not a second publis
 ## Compose original public release access
 
 Apply the accepted original-owner design to public release reads, separate approval and immutable publication through existing Desktop/Managed/MCP boundaries. Keep one standalone release request, original current resource scopes, actor/client/organization/workspace/host, source fingerprints, optional recorded-test lineage and causal receipts. Captured artifact readers use the actual supplied transaction; no lazy feature or nested ambient lookup is allowed there. Browser release/test consent replies join the original stable-read scope fence. Explicit invalid preparation overrides deny rather than borrowing a default. Final publication uses the already qualified owner-aware channel check and full-record digest. No new architecture, storage/security policy, supplier, external destination or runtime boundary is introduced; installed-host and final qualification remain separate.
+
+### Private published-system status component
+
+The accepted boundary also permits a private bounded status projection of the
+original published-lifecycle query. Current workspace, resource and runtime-read
+authority remain mandatory. The adapter preserves original eligibility and older
+published revisions, strips private launch/diagnostic data and claims no physical
+readiness or command authority. It registers no public operation. Concrete
+owner-bound channel publication and separately approved lifecycle actions remain
+subsequent integration; this component changes no deployment or storage policy.

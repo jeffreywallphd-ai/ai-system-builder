@@ -27011,7 +27011,117 @@ FORM_ACTION_CONFIGURATION_REQUIRED = FORM_ACTION_CONFIGURATION_CODE + FORM_ACTIO
     FORM_ACTION_CONFIGURATION_UI_TEST, FORM_ACTION_CONFIGURATION_CONTROLLER, "dev-tools/helpers/run_vitest_checks.mjs",
 )
 
+
+# Exact private published-lifecycle metadata cohort; public/runtime authority stays closed.
+HEADLESS_PUBLISHED_LIFECYCLE_READ_CODE = ('modules/contracts/headless/headless-published-system-lifecycle.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_OWNED_TESTS = ('modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_RELATED_TESTS = ('modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_TESTS = ('modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_CONSUMERS = ('modules/contracts/headless/headless-read-request.ts',
+ 'modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_NODE_NEXT_CONSUMERS = ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_published_system_lifecycle_read.py'
+HEADLESS_PUBLISHED_LIFECYCLE_READ_SCOPE = ('modules/contracts/headless/headless-published-system-lifecycle.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_published_system_lifecycle_read.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_REQUIRED = ('modules/contracts/headless/headless-published-system-lifecycle.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_published_system_lifecycle_read.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'modules/contracts/headless/headless-read-request.ts',
+ 'modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts',
+ 'modules/contracts/system-deployment/system-deployment-commands.ts',
+ 'modules/contracts/system-deployment/system-deployment-lifecycle.ts',
+ 'modules/contracts/system-deployment/system-deployment-models.ts',
+ 'modules/contracts/security/auth-scope.ts',
+ 'dev-tools/config/contributor-check-profiles.json')
+HEADLESS_PUBLISHED_LIFECYCLE_READ_GUARDS = {'modules/contracts/headless/index.ts': ('35a8366ffb511b79cc298e9fe07dff4179948e6fba2c0981fb06914450ac51d2',
+                                         (('export * from "./headless-published-system-lifecycle";\n', ''),)),
+ 'modules/contracts/headless/headless-read-request.ts': ('56d7c38ed33e7f2e782d0d97a94dc3996ded60713ac92b98d466a52428fa0099',
+                                                         ()),
+ 'modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts': ('71dc523d2ab074bca7acacdfd50370c6c6952108eb8ba2f7287265e8540f6f91',
+                                                                                             ()),
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts': ('225f8a184a81c1130afb1ddfcd4749ef842a0d244ef359e281669bccae91083a',
+                                                                                               ()),
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts': ('b7f727847f5f6f3742c2530095e94beee8d27c7f54f23415872a8504fe12c11b',
+                                                                         ()),
+ 'modules/contracts/system-deployment/system-deployment-commands.ts': ('075b07cf0dc8489989b8d8a8a28607852e0945aaf19393798e3d275d5f6ba7fa',
+                                                                       ()),
+ 'modules/contracts/system-deployment/system-deployment-lifecycle.ts': ('7347393a31aaf3472c4de9e3c3139bc8657ed2119d54628b2285037f34fe8772',
+                                                                        ()),
+ 'modules/contracts/system-deployment/system-deployment-models.ts': ('91f64f1adb475a53f0b9ddeb2edf1bad2de736c1b506f509fa2c4bef9bf7b830',
+                                                                     ()),
+ 'modules/contracts/security/auth-scope.ts': ('58a327493392dfbd35ec051feb473ea2278258ef561f3342f062262ec9973213', ())}
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-published-system-lifecycle-read-unit": {
+        "automatic_sources": HEADLESS_PUBLISHED_LIFECYCLE_READ_CODE + HEADLESS_PUBLISHED_LIFECYCLE_READ_OWNED_TESTS + (HEADLESS_PUBLISHED_LIFECYCLE_READ_CONTROLLER,),
+        "automatic_coverage_sources": HEADLESS_PUBLISHED_LIFECYCLE_READ_CODE + HEADLESS_PUBLISHED_LIFECYCLE_READ_OWNED_TESTS,
+        "automatic_required_files": HEADLESS_PUBLISHED_LIFECYCLE_READ_CODE + HEADLESS_PUBLISHED_LIFECYCLE_READ_OWNED_TESTS + HEADLESS_PUBLISHED_LIFECYCLE_READ_RELATED_TESTS,
+        "sources": HEADLESS_PUBLISHED_LIFECYCLE_READ_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + HEADLESS_PUBLISHED_LIFECYCLE_READ_TESTS, "timeout": 180,
+    },
+    "headless-published-system-lifecycle-read-types": {
+        "companion_to": "headless-published-system-lifecycle-read-unit", "sources": HEADLESS_PUBLISHED_LIFECYCLE_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM")
+            + HEADLESS_PUBLISHED_LIFECYCLE_READ_CODE + HEADLESS_PUBLISHED_LIFECYCLE_READ_OWNED_TESTS + HEADLESS_PUBLISHED_LIFECYCLE_READ_CONSUMERS, "timeout": 180,
+    },
+    "headless-published-system-lifecycle-read-nodenext": {
+        "companion_to": "headless-published-system-lifecycle-read-unit", "sources": HEADLESS_PUBLISHED_LIFECYCLE_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + HEADLESS_PUBLISHED_LIFECYCLE_READ_NODE_NEXT_CONSUMERS + HEADLESS_PUBLISHED_LIFECYCLE_READ_CODE, "timeout": 180,
+    },
+    "headless-published-system-lifecycle-read-server-build": {
+        "companion_to": "headless-published-system-lifecycle-read-unit", "sources": HEADLESS_PUBLISHED_LIFECYCLE_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "headless-published-system-lifecycle-read-thin-build": {
+        "companion_to": "headless-published-system-lifecycle-read-unit", "sources": HEADLESS_PUBLISHED_LIFECYCLE_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
     "background-process-visibility-unit": {
         "interpreter": "python", "automatic_sources": (), "automatic_coverage_sources": (),
         "sources": BACKGROUND_PROCESS_VISIBILITY_SCOPE,
@@ -33695,6 +33805,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_release_candidate"]
+    if (paths and set(paths) <= set(HEADLESS_PUBLISHED_LIFECYCLE_READ_SCOPE)
+            and HEADLESS_PUBLISHED_LIFECYCLE_READ_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-published-system-lifecycle-read-unit" in selected_ids
+            and _asset_bridge_only(root, list(HEADLESS_PUBLISHED_LIFECYCLE_READ_GUARDS), HEADLESS_PUBLISHED_LIFECYCLE_READ_GUARDS)
+            and _DeferredSupport(root, HEADLESS_PUBLISHED_LIFECYCLE_READ_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-published-system-lifecycle-read-unit", "headless-published-system-lifecycle-read-types", "headless-published-system-lifecycle-read-nodenext",
+            "headless-published-system-lifecycle-read-server-build", "headless-published-system-lifecycle-read-thin-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_published_system_lifecycle_read"]
     if (paths and set(paths) <= set(HEADLESS_PUBLIC_SYSTEM_RELEASE_SCOPE)
             and HEADLESS_PUBLIC_SYSTEM_RELEASE_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

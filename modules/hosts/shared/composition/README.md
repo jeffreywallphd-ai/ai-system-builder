@@ -260,3 +260,25 @@ Concrete Desktop and Managed Roots opt into the fixed trusted-reference-data pro
 ## Public original System release bridge
 
 `composeHeadlessSystemReleasePreparation` reuses the original preparation/comparison, lifecycle and recorded-task owners. Public reads recheck current workspace/resource/channel policy around metadata reads; optional test history comes from the original owned task reader, not another client or a nested ambient lookup. Stored approval/publication reproduces preparation inside the actual ledger owner. Concrete Roots use owner-bound read-only artifact adapters and the original immutable publisher. A missing override may use the trusted Root default; an explicit invalid, inherited or active override never borrows it. Final response publication rechecks the channel through its supplied owner and a sticky lifetime fence. These controlled checks do not replace installed-host or PostgreSQL qualification.
+
+## Private published-system status
+
+`composeHeadlessPublishedSystemLifecycleRead` composes the original scoped
+release-input and published-lifecycle queries. It captures passive configuration,
+checks current workspace/resource/runtime-read policy, and adds Model read scope
+only when an original resource requires it. It reconciles source metadata before
+and after the original lifecycle read. The same original readonly System
+repository also rechecks exact identity and active status before and after the
+read; release-input metadata alone omits archival status. Only passive identity
+and activity scalars are read, without copying composition or confusing locked
+Model resources with current draft resources. An older published revision can remain
+readable after the System draft changes. The reply selects public metadata before
+copying, omits private diagnostics and launch data, and grants no operational
+authority. Resource observations are bounded, awaited and reauthorized; callbacks
+retained after the request cannot authorize more work.
+
+Factories must already be configured readonly owners. They must not initialize
+catalog, storage or runtime state. Concrete Root integration must bind these
+factories to its actual supplied owner and keep its separate current channel and
+publication fence. This private component enables no public route, runtime
+command, window, worker or physical-readiness claim.
