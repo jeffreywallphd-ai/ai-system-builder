@@ -5212,3 +5212,13 @@ controlled Core/SQLite ports. Strict production and CommonJS/NodeNext consumers
 remain required. Only complete regular support and unchanged original public/
 native authorities permit focused routing; unknown/broader scopes retain fallback.
 No model, provider, installed/native or full-suite qualification is selected.
+
+The exact `system-operation-host-step-*` cohort covers controlled Core/SQLite
+Desktop and Managed original lifecycle actions/approvals, current permission loss,
+replay, passive native configuration and active/late result-publication drain.
+It retains original step/plan contracts and the existing Desktop connection
+regressions, strict actual CommonJS/NodeNext and production consumers. The complete
+bounded scope and unchanged original/public authority guards are required;
+unknown/missing/broader scopes retain conservative fallback. A 480-second software
+unit allowance does not change any product/model/native execution limit. No model,
+download, accuracy, provider, installed-host or full-suite test is selected.

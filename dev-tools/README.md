@@ -3039,3 +3039,13 @@ The bridge unit cohort retains the original software lifecycle cases and uses
 a 420-second check deadline. The prior original-owner cohort measured 236 seconds
 on this host and the new seven-case bridge measured 56 seconds. This is a test
 command allowance; model/native execution guards and product limits are unchanged.
+
+The exact `system-operation-host-step-*` cohort covers controlled Core/SQLite
+Desktop and Managed original lifecycle actions/approvals, current permission loss,
+replay, passive native configuration and active/late result-publication drain.
+It retains original step/plan contracts and the existing Desktop connection
+regressions, strict actual CommonJS/NodeNext and production consumers. The complete
+bounded scope and unchanged original/public authority guards are required;
+unknown/missing/broader scopes retain conservative fallback. A 480-second software
+unit allowance does not change any product/model/native execution limit. No model,
+download, accuracy, provider, installed-host or full-suite test is selected.

@@ -1,3 +1,8 @@
+import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
+  composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
+import {composeHeadlessSystemOperationDispatch} from "../../shared/composition/headlessSystemOperationDispatch";
+import {headlessPreparedSystemOperationForPlan, projectHeadlessSystemOperationPlanStep,
+  type HeadlessSystemOperationDraft} from "../../../contracts/headless";
 import {captureHeadlessSystemOperationConfiguration, createOwnedSystemOperationReviewValidation, type ResolveSystemOperationPreparation} from "../../shared/composition/headlessSystemOperationPlans";
 import {HEADLESS_SYSTEM_OPERATION_SCOPES, type HeadlessSystemOperationScope} from "../../../contracts/headless";
 import {types} from "node:util";
@@ -141,6 +146,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   /** Private standalone approval metadata only; never enables publication. */
   readonly allowSystemReleases?: boolean;
   readonly allowSystemOperations?: boolean;
+  readonly systemOperationNativePorts?: HeadlessSystemOperationNativePorts;
   readonly getSystemOperationPreparation?: ResolveSystemOperationPreparation;
   readonly getSystemReleasePreparation?: ResolveSystemReleasePreparation;
   readonly systemReleaseArtifactsForOwner?: OwnedSystemReleaseArtifactReader;
@@ -191,7 +197,13 @@ export function composeDesktopHeadlessPlanReview(options: {
           testBusinessPolicy(owner, scope, "systems.prepare-release", scopes),
         (owner, request, scope, current) => testSteps ? testSteps.readTaskOwned(owner, request, scope, current) : Promise.resolve(undefined))}) : undefined);
   const allowSystemReleases = Boolean(systemReleaseConfiguration);
-  const systemOperationConfiguration = captureHeadlessSystemOperationConfiguration(options);
+  const operationNativeConfiguration = captureHeadlessSystemOperationHostConfiguration(options);
+  const systemOperationConfiguration = captureHeadlessSystemOperationConfiguration(options) ??
+    (!types.isProxy(options) && (Object.getPrototypeOf(options) === Object.prototype || Object.getPrototypeOf(options) === null) &&
+      !Object.prototype.hasOwnProperty.call(options, "getSystemOperationPreparation") && operationNativeConfiguration ?
+      Object.freeze({getPreparation: composeOwnedHeadlessSystemOperationPreparation({rootDirectory, ...operationNativeConfiguration,
+        policy: (owner, _request, scope, scopes) => testBusinessPolicy(owner, scope, "systems.prepare-operation", scopes)})}) : undefined);
+  const operationSteps = composeHeadlessSystemOperationDispatch();
   const allowSystemOperations = Boolean(systemOperationConfiguration);
   const buildSteps = allowSystemBuilds && getSystemBuild ? composeHeadlessSystemBuildSteps({documents: platform, rootDirectory,
     getBuild: getSystemBuild, publication: "serialized-owner", systemTests: allowSystemTests ? ORIGINAL_SYSTEM_TEST_PLAN_STEPS : undefined}) : undefined;
@@ -452,7 +464,7 @@ export function composeDesktopHeadlessPlanReview(options: {
       : {version: captured.version, operation: captured.operation, input: {...captured.input}};
     const { workspaceId, fingerprint, approvalRevision, step } = request.input;
     const { registeredClientId } = initial;
-    if ((!systems && !allowAssetPlanChanges && !allowAssetDraftChanges && !allowAssetDraftTransitions && !allowSystemDesignChanges && !allowSystemBuilds && !allowSystemTests && !allowSystemReleases) || request.input.hostIncarnationId !== hostIncarnationId ||
+    if ((!systems && !allowAssetPlanChanges && !allowAssetDraftChanges && !allowAssetDraftTransitions && !allowSystemDesignChanges && !allowSystemBuilds && !allowSystemTests && !allowSystemReleases && !allowSystemOperations) || request.input.hostIncarnationId !== hostIncarnationId ||
         !isDesktopHeadlessClientId(registeredClientId)) return { result: forbidden };
     const { organizationId, principalId } = identity;
     const scope = { organizationId, principalId, registeredClientId, workspaceId };
@@ -465,17 +477,18 @@ export function composeDesktopHeadlessPlanReview(options: {
     let isBuildStep = false;
     let isTestStep = false;
     let isReleaseStep = false;
+    let isOperationStep = false;
     // Selection is established by the owned stored request. Thereafter every
     // reservation/issue/dispatch fence includes this request's synchronous life.
-    const isCurrent = () => admits(initial, registeredClientId, workspaceId, isTrainingStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep ? originalCurrent ?? (() => false) : undefined) &&
-      (!(isModelStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep) || isHeadlessReadCurrent(operationCurrent)) && (!(isTrainingStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep) || freshGrants.current());
+    const isCurrent = () => admits(initial, registeredClientId, workspaceId, isTrainingStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep || isOperationStep ? originalCurrent ?? (() => false) : undefined) &&
+      (!(isModelStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep || isOperationStep) || isHeadlessReadCurrent(operationCurrent)) && (!(isTrainingStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep || isOperationStep) || freshGrants.current());
     const canUse = async (savesFile = false, usesModel = false, modelPurpose?: "execute" | "training") => {
       if (!isCurrent()) return false;
       const fresh = await currentGrant();
       // Retain the first observation before the stored operation is selected.
       // Apply this extra fence only to training; preserve other family gates.
       const retained = trainingTasks || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations ? freshGrants.retain(fresh) : true;
-      if (isTrainingStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep ? !retained : !admits(fresh, registeredClientId, workspaceId)) return false;
+      if (isTrainingStep || isAssetStep || isBuildStep || isTestStep || isReleaseStep || isOperationStep ? !retained : !admits(fresh, registeredClientId, workspaceId)) return false;
       return await authorize(workspaces, authorization, workspaceId, request.operation, savesFile, usesModel,
         modelPurpose ?? (isTrainingStep ? "training" : undefined), isTrainingStep) && isCurrent();
     };
@@ -567,6 +580,36 @@ export function composeDesktopHeadlessPlanReview(options: {
         } : undefined, Boolean(getModelDownloadStart), Boolean(peekModelReferenceSave), trainingTasks ? (owner, selected, taskScope) =>
           compileHeadlessTrainingStepMetadata({owner, rootDirectory, resourcePolicy: trainingResourcePolicy, placement: createTenantPlacementConfig({mode: "dedicated", organizationId}),
             target: {hostIncarnationId, fingerprint, scope: taskScope}, request: selected, isCurrent}) : undefined, allowTrainingSave, assets, drafts, transitions, designs?.changes, builds?.plans, undefined, allowSystemTests ? ORIGINAL_SYSTEM_TEST_PLAN_STEPS : undefined);
+      if (!prepared && allowSystemOperations && operationNativeConfiguration && systemOperationConfiguration && question === undefined) {
+        isOperationStep = true;
+        if (!await canUse() || !isCurrent()) return {result: forbidden};
+        const target = {hostIncarnationId, fingerprint, scope};
+        const matches = (actual: HeadlessPlanReviewTarget) => actual.hostIncarnationId === hostIncarnationId &&
+          actual.fingerprint === fingerprint && actual.scope.organizationId === scope.organizationId &&
+          actual.scope.principalId === scope.principalId && actual.scope.registeredClientId === scope.registeredClientId &&
+          actual.scope.workspaceId === scope.workspaceId;
+        const policy: import("../../shared/composition/headlessSystemOperationPlans").HeadlessSystemOperationPlanPolicy =
+          async (owner, selected, actual, scopes) => isCurrent() && freshGrants.current() &&
+            actual.organizationId === scope.organizationId && actual.principalId === scope.principalId &&
+            actual.registeredClientId === scope.registeredClientId && actual.workspaceId === scope.workspaceId &&
+            selected.input.hostIncarnationId === hostIncarnationId && selected.input.workspaceId === scope.workspaceId &&
+            await testBusinessPolicy(owner, actual, "systems.prepare-operation", scopes) && isCurrent() && freshGrants.current();
+        const validation = createOwnedSystemOperationReviewValidation(policy, systemOperationConfiguration.getPreparation, isCurrent);
+        const authorize = async (owner: StructuredDocumentStore, actual: HeadlessPlanReviewTarget, selected?: HeadlessSystemOperationDraft) =>
+          matches(actual) && isCurrent() && freshGrants.current() && (selected ?
+            await policy(owner, selected, actual.scope, projectHeadlessSystemOperationPlanStep(selected).requiredScopes) :
+            await testBusinessPolicy(owner, actual.scope, "plan.run-step")) && isCurrent() && freshGrants.current();
+        return operationSteps.run(request, {target, approvalRevision, step}, {documents: platform, authorize,
+          async prepare(owner, effect, current) {
+            return matches(effect.target) && current() &&
+              await validation(owner.forOrganization(scope.organizationId), effect.target, [effect.request], owner) === true && current() ?
+              headlessPreparedSystemOperationForPlan(effect.request) : undefined;
+          }, execution: composeOwnedHeadlessSystemOperationExecution({rootDirectory, ...operationNativeConfiguration, policy}, isCurrent),
+          publication: "serialized-owner", async canDisclose(owner, effect) {
+            return matches(effect.target) && isCurrent() && freshGrants.current() &&
+              await policy(owner, effect.request, effect.target.scope, projectHeadlessSystemOperationPlanStep(effect.request).requiredScopes) && isCurrent();
+          }}, isCurrent);
+      }
       if (!prepared || !await canUse() || !prepared.isCurrent() || question !== undefined && prepared.kind !== "context-query") return { result: forbidden };
       if (prepared.kind === "asset-transition") return runPreparedHeadlessAssetDraftTransition({prepared, request, canUse});
       if (prepared.kind === "asset-draft") return runPreparedHeadlessAssetDraftChange({prepared, request, canUse});
@@ -871,8 +914,8 @@ export function composeDesktopHeadlessPlanReview(options: {
       readSystemTestTask: (request, grant, fresh) => controlSystemTest(request, grant, fresh, "read"),
       cancelSystemTest: (request, grant, fresh) => controlSystemTest(request, grant, fresh, "cancel"),
     } satisfies Pick<LoopbackPlanReview, "readSystemTestTask" | "cancelSystemTest"> : {}),
-    closeSystemBuildAdmission() {buildSteps?.closeAdmission(); testSteps?.closeAdmission();},
-    async waitForSystemBuildIdle() {await Promise.all([buildSteps?.waitForIdle(), testSteps?.waitForIdle()]);},
+    closeSystemBuildAdmission() {operationSteps.closeAdmission(); buildSteps?.closeAdmission(); testSteps?.closeAdmission();},
+    async waitForSystemBuildIdle() {await Promise.all([operationSteps.waitForIdle(), buildSteps?.waitForIdle(), testSteps?.waitForIdle()]);},
     ...(systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations ? { runStep } : {}),
     async execute(incoming, initialGrant, getCurrentGrant) {
       let request = incoming;

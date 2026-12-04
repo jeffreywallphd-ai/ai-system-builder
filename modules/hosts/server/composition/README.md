@@ -520,3 +520,17 @@ reproduce original operation metadata in the actual owner and require runtime
 read/admin plus selected-resource permissions. Stale intent denies; withdrawal
 remains possible without validating old source. Public Roots and lifecycle
 execution are not enabled by this private consent component.
+
+With an own strict-true operation opt-in and complete original native primitives,
+the Desktop/Managed plan-step owners select the original standalone approved
+action. The host supplies original owner-scoped metadata and current business
+permissions; native configuration cannot replace those readers or authorization.
+The trusted profile/definition placement is independent of permission to build.
+Preparation calls no native effect method. Execution reuses original commands,
+data retention and uncertainty. Current caller/operation and resource rights are
+rechecked, with a distinct owner-aware channel check last before delivery.
+The host dispatch fence drains active commands and result publication before
+storage shutdown, including late idle replies and concurrent callback attempts.
+No idle response owner is retained globally. Missing/active/inherited/partial
+configuration denies execution. Actual production Root/transport activation,
+installed-host journeys, windows and final qualification remain separate.
