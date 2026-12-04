@@ -5862,6 +5862,55 @@
           "This support does not complete the task or roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f51daea17269e46e7a50abb308ded700f6525ba98bdcd88fe9f115077cd5d83f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent added safe reports for approved System actions.",
+          "The tests keep failed actions separate from actions whose result is not known.",
+          "The existing result formats still work."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f3f0e5d8f0dfebb51ce858d4d1647e53f951cbf359b02ffb5bca5a8beca6743b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This part does not run an action or grant permission.",
+          "The agent still needs to connect public execution and test the installed apps.",
+          "The agent must also finish the combined controller checks.",
+          "The task and roadmap remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "be79610d762414b5f9994265e48c8b6b2c9b913d175a3a311c8216961fe1940d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent connected the existing step request to the original saved approval and System action.",
+          "The tests check both approval choices, repeated requests, failed actions and shutdown.",
+          "A duplicate request does not repeat the action."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8c57fa57cb3e5ef06120a725b58b73e26a3a7de4c5c9affe4cb0f6b5c00266c1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect the public Desktop and server paths.",
+          "Tests of the installed apps and final roadmap testing remain.",
+          "This support does not complete the task or roadmap."
+        ]
+      }
     }
   ]
 }

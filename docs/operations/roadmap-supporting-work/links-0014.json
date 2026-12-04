@@ -480,6 +480,66 @@
       "limitations": [
         "These reads perform no action and grant no approval, runtime, window or physical-readiness permission. Public execution, installed Desktop and PostgreSQL journeys, and final roadmap qualification remain pending. The earlier Managed route finding and failed test evidence remain preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-step-wire-20261204-r3",
+      "work_criteria": [
+        "exact-original-operation-step-replies"
+      ],
+      "receipt_digest": "fe30abd15818fb6c3de40a59e1747cb9af1eed25541dc98297f5338f7da1bd3f",
+      "review_digest": "a2a436a7d219fc4b46512a6e7b964f39be4f9c9db835fd2ad5501858a7809d14",
+      "scope": "Reviewed lifecycle reply formats distinguish completed, replayed, failed and uncertain original actions. All finite old reply branches, explicit support flags, exact source-bound references and the erased-TypeScript-options regression are covered. Nine focused checks and independent review passed.",
+      "limitations": [
+        "These formats do not grant approval, prove causal execution or enable a public command, runtime or window. Earlier failures and the reviewed correction remain preserved. The agent must finish public execution, installed-host journeys and final qualification. Earlier broader controller failures remain for final qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-step-wire-20261204-r3",
+      "work_criteria": [
+        "exact-original-operation-step-replies"
+      ],
+      "receipt_digest": "fe30abd15818fb6c3de40a59e1747cb9af1eed25541dc98297f5338f7da1bd3f",
+      "review_digest": "a2a436a7d219fc4b46512a6e7b964f39be4f9c9db835fd2ad5501858a7809d14",
+      "scope": "Reviewed lifecycle reply formats distinguish completed, replayed, failed and uncertain original actions. All finite old reply branches, explicit support flags, exact source-bound references and the erased-TypeScript-options regression are covered. Nine focused checks and independent review passed.",
+      "limitations": [
+        "These formats do not grant approval, prove causal execution or enable a public command, runtime or window. Earlier failures and the reviewed correction remain preserved. The agent must finish public execution, installed-host journeys and final qualification. Earlier broader controller failures remain for final qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-step-bridge-20261204-r1",
+      "work_criteria": [
+        "original-operation-step-bridge"
+      ],
+      "receipt_digest": "166786f73bba6f14284b162423e37f0f5809da51e4a04cc061d8de663e63db97",
+      "review_digest": "ba20a4f3d741626ab8d66411d307a06a39787bcf93ffdd3d49780672997b5d09",
+      "scope": "Reviewed shared plan-step integration selects the exact stored approved action, uses its original expiry, executes through the original lifecycle owner and reuses protected one-use result delivery. Core and SQLite cases cover both consent choices, replay, failure, duplicate requests, withdrawn access and shutdown. Nine focused checks and independent review passed.",
+      "limitations": [
+        "Controlled software runtime and database ports were used. Public Desktop/server handlers and Root activation, installed native and PostgreSQL journeys, saved-window reveal and final qualification remain agent work. This support does not complete Task11 or the roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-step-bridge-20261204-r1",
+      "work_criteria": [
+        "original-operation-step-bridge"
+      ],
+      "receipt_digest": "166786f73bba6f14284b162423e37f0f5809da51e4a04cc061d8de663e63db97",
+      "review_digest": "ba20a4f3d741626ab8d66411d307a06a39787bcf93ffdd3d49780672997b5d09",
+      "scope": "Reviewed shared plan-step integration selects the exact stored approved action, uses its original expiry, executes through the original lifecycle owner and reuses protected one-use result delivery. Core and SQLite cases cover both consent choices, replay, failure, duplicate requests, withdrawn access and shutdown. Nine focused checks and independent review passed.",
+      "limitations": [
+        "Controlled software runtime and database ports were used. Public Desktop/server handlers and Root activation, installed native and PostgreSQL journeys, saved-window reveal and final qualification remain agent work. This support does not complete Task11 or the roadmap."
+      ]
     }
   ]
 }
