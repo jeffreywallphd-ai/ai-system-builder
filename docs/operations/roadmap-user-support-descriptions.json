@@ -5648,6 +5648,54 @@
           "This task does not give permission to deploy or run a system."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4054cbf8f35e0ff929522038a908c98a29654ad7c7b69dbe421f4f09411f10f3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal status reader passed its focused tests and independent review.",
+          "It checks the current system and permissions before returning status.",
+          "It does not run a system or open a window."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8d0caef55715a3e9bbb65699aab66f68b52c43cda664dbe98bf2233fd7da77e0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish operation approvals and execution.",
+          "Exact running tasks and other affected installations must be checked before an action.",
+          "Public access, installed-app journeys and final qualification remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d9b15ed0ae9dc15bae3d845e2db83793c157d8aa959a150843d53d8ef579a149",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal proposal builder passed its focused tests and independent review.",
+          "It lists the action and the saved limits for an existing installation.",
+          "It does not grant permission or carry out the action."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4d301d787a47335018ad6a5ed8f5491bc5b00946246fdbab6dc5b118f95e0c21",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish operation approvals and execution.",
+          "Exact running tasks and other affected installations must be checked before an action.",
+          "Public access, installed-app journeys and final qualification remain pending."
+        ]
+      }
     }
   ]
 }

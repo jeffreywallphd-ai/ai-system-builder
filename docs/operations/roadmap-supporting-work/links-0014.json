@@ -210,6 +210,66 @@
       "limitations": [
         "Installed Desktop and Managed PostgreSQL journeys, published-system operations, saved-window presentation and final roadmap testing remain separate. This task evidence grants no parent pass, deployment, activation, runtime or external publication permission."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-published-system-lifecycle-read-20261203-r1",
+      "work_criteria": [
+        "current-published-system-lifecycle-read"
+      ],
+      "receipt_digest": "740d72280c5780c633868ec422a0a4944af35b67dee5af008599fa549ece10fc",
+      "review_digest": "95cb84676639de6f166227e354b9f22ec214d0dd5ee14e5e0f0d31a83bf5120a",
+      "scope": "Reviewed private original lifecycle-status reader. Current workspace, actor, resource and runtime-read permissions are rechecked. Exact active System identity is checked before and after the original status read; finite original states and eligible actions are returned without private runtime details. All nine focused checks and independent review passed.",
+      "limitations": [
+        "This internal reader grants no operation, public access, window or runtime authority. Approval, execution, exact active-run and related-target binding, public integration, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-published-system-lifecycle-read-20261203-r1",
+      "work_criteria": [
+        "current-published-system-lifecycle-read"
+      ],
+      "receipt_digest": "740d72280c5780c633868ec422a0a4944af35b67dee5af008599fa549ece10fc",
+      "review_digest": "95cb84676639de6f166227e354b9f22ec214d0dd5ee14e5e0f0d31a83bf5120a",
+      "scope": "Reviewed private original lifecycle-status reader. Current workspace, actor, resource and runtime-read permissions are rechecked. Exact active System identity is checked before and after the original status read; finite original states and eligible actions are returned without private runtime details. All nine focused checks and independent review passed.",
+      "limitations": [
+        "This internal reader grants no operation, public access, window or runtime authority. Approval, execution, exact active-run and related-target binding, public integration, installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-preparation-20261204-r1",
+      "work_criteria": [
+        "exact-no-effects-system-operation-proposal"
+      ],
+      "receipt_digest": "ced9a7aa783779c81c3996edceea5bfec47a914e15b59e9783847f14fd2d1f48",
+      "review_digest": "aab5139ffa88ea2445e2eb55e04ce9d8a23bb7f84f6a0c0927a3ffdbe4aaba04",
+      "scope": "Reviewed private operational proposal builder. It checks original eligibility, exact lifecycle revision, source and current permissions. The proposal binds current host policy and the saved limits of an existing installation, preserves original legacy records and lists possible earlier-installation stop/deactivation. All nine focused checks and independent review passed.",
+      "limitations": [
+        "This internal proposal grants no approval or execution. The agent must connect and test exact active-run and other affected-installation authorization, operational execution/replay and public access. Installed-app journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-preparation-20261204-r1",
+      "work_criteria": [
+        "exact-no-effects-system-operation-proposal"
+      ],
+      "receipt_digest": "ced9a7aa783779c81c3996edceea5bfec47a914e15b59e9783847f14fd2d1f48",
+      "review_digest": "aab5139ffa88ea2445e2eb55e04ce9d8a23bb7f84f6a0c0927a3ffdbe4aaba04",
+      "scope": "Reviewed private operational proposal builder. It checks original eligibility, exact lifecycle revision, source and current permissions. The proposal binds current host policy and the saved limits of an existing installation, preserves original legacy records and lists possible earlier-installation stop/deactivation. All nine focused checks and independent review passed.",
+      "limitations": [
+        "This internal proposal grants no approval or execution. The agent must connect and test exact active-run and other affected-installation authorization, operational execution/replay and public access. Installed-app journeys and final qualification remain pending."
+      ]
     }
   ]
 }
