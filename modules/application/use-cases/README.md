@@ -482,3 +482,16 @@ resource rights surround awaits; replaced owners, changed snapshots, archived or
 foreign records deny. Original display labels stay in private bodies and do not
 enter identifier-only decoders. Results are immutable and capped at the existing
 8 MiB complete-view envelope. No host, window, build or execution is enabled.
+
+`ReadSystemWindowEvidenceContentsUseCase` reads exact original build/release
+metadata and saved fixed-profile test reports. Captured original actor, lease,
+workspace/resource/artifact rights and methods remain current around awaits.
+Original source/build/release snapshots are compared again before disclosure.
+Reports require a separately authorized bounded verified read, matching bytes,
+task, profile and manifest, plus the original report case/count/cleanup codec.
+Metadata views retain `artifactIntegrity: not-checked`; only the selected saved
+report is byte-verified. All views keep execution readiness unchecked.
+A trusted `allowHistoricalRevision` option defaults off in the full System
+reader. Raw selector input cannot set it, and replacement across awaits denies.
+Only private saved-evidence composition enables it for exact old build/release
+source revisions; archived/foreign sources and current permission loss still deny.

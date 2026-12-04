@@ -3088,3 +3088,10 @@ System reads and tenant-scoped Core/SQLite composition. It retains original
 System-reader, Asset-window and queue regressions, strict types, support-registry
 and routing controls. Unknown scope, missing regular support or changed original
 authority/data owners keeps conservative checks. No model or full suite runs.
+
+The exact `system-window-evidence` cohort covers finite private saved evidence
+selectors, historical-source and bounded artifact reads with original regressions.
+It runs CommonJS production consumers and actual NodeNext clients, plus focused
+routing/support and documentation/architecture checks. Broader changes, missing
+support or altered original guards preserve conservative coverage. Public window
+actions, native rendering, model tests and whole-roadmap qualification stay separate.

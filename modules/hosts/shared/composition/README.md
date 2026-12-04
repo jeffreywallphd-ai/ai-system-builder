@@ -394,3 +394,14 @@ System repository composer supplies point readers only and performs no storage,
 catalog or runtime initialization. It accepts a root or matching organization
 partition and refuses foreign placement. Public transport and native mounting
 remain separate; this support neither acknowledges nor reveals a view.
+
+Private saved-evidence composition adds original organization-scoped build and
+release point readers plus an explicit historical System reader. It projects
+only readonly methods, retains original receivers and checks supplied artifact
+method identity across pending reads. No agent task identity is borrowed.
+The optional original verified artifact reader forwards the existing storage
+byte ceiling; report views use their existing64KiB limit and independent current
+artifact-read authority. No feature initialization, public window action,
+private app endpoint or native renderer is activated by these composers.
+
+The readonly artifact projection also carries a private synchronous owner-currentness check. The application captures it and rechecks the raw read/authorization identities after all final source and policy awaits; a stable projection cannot hide a late owner replacement.

@@ -6339,3 +6339,32 @@ perform point reads through readonly adapters; foreign partitions and changed
 placement deny instead of falling back. Core/SQLite cases preserve saved data.
 No public transport, new action, native mount, model/provider/runtime or writer
 is enabled. Those later Task12/installed-host/final requirements remain pending.
+
+## Private saved System evidence readers
+
+- Protected data: exact saved System source, build/release metadata and fixed-
+  profile test reports. All complete bodies stay private to the app.
+- Selectors: finite exact source, build revision/release digest or task/artifact
+  metadata. They neither advertise a window action nor accept paths, bodies,
+  executable profiles, caller limits or permission grants.
+- Authority: current captured interactive actor/window lease and original
+  workspace/Asset/resource reads. Report bytes additionally require current
+  artifact-read rights before and after I/O and at final disclosure. No registered
+  agent or accepted-task control credential is impersonated or manufactured.
+- Bounds: the original verified artifact adapter optionally forwards existing
+  `maximumBytes` to storage and denies oversize descriptors before retrieval.
+  Reports retain their existing64KiB ceiling, original hash/size checks and an
+  independent detached-byte check. Legacy two-argument consumers are unchanged.
+- Integrity: exact saved source/build/release snapshots and original method
+  identity remain stable across awaits. Saved report schema/task/profile/manifest
+  and case/count/cleanup semantics must match. The full-source report decoder
+  retains its complete source validation around the shared report-body codec.
+- Historical source: trusted evidence composition alone enables exact old
+  revisions. Ordinary views default to current-only, raw opt-in fields deny, and
+  constructor-option replacement across awaits cannot acquire historical reads.
+  Archived/foreign source and withdrawn resource rights remain denied.
+- Limits: metadata display does not verify all build/release artifact bytes.
+  Selected report verification grants no parent pass, compiler/writer/provider/
+  Model/runtime authority, new UI action, native readiness or installed-host pass.
+
+The artifact projection retains a private synchronous raw-owner fence checked by final application currentness. Core/SQLite regressions replace the raw method after successful I/O and after a later artifact permission callback; both must withhold the body without invoking the replacement. A stable readonly wrapper alone is not ownership proof.

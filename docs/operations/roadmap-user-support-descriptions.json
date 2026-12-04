@@ -6007,6 +6007,30 @@
           "The reader grants no permission to edit, publish or run a System."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1985bcc4a9698f2682d0c757411459c72a98511eac78d7d71cf272119e7b1a8e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The saved-System delivery reader passed six focused checks and independent review.",
+          "Only the command actually delivered to the controlled window selects the saved view.",
+          "Tests preserve original stored data and cover expiry, permission changes and wrong requests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a5847c243033fff4ff8b5535dbf975477c7e6cf59210c4d6959513ddce989220",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This is part of the saved-window task, which remains pending.",
+          "App connections, saved displays and installed-app tests remain separate work.",
+          "The reader grants no permission to edit, publish or run a System."
+        ]
+      }
     }
   ]
 }

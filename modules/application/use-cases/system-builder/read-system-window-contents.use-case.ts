@@ -23,18 +23,19 @@ function immediate(value: unknown): boolean {
 function dense(value: unknown): asserts value is unknown[] {
   if (!Array.isArray(value) || Reflect.ownKeys(value).length !== value.length + 1) fail();
 }
-function records(rawRecord: unknown, rawRevision: unknown, target: SystemWindowTarget, workspaceId: string) {
+function records(rawRecord: unknown, rawRevision: unknown, target: SystemWindowTarget, workspaceId: string, requireCurrent: boolean) {
   readStrictPassiveRecord(rawRecord, ["systemId", "targetWorkspaceId", "name", "description", "status", "revision", "currentRevisionId",
     "composition", "sourceCompositionPlanId", "systemDefinitionRef", "createdAt", "updatedAt", "createdBy", "updatedBy", "archivedAt"]);
   readStrictPassiveRecord(rawRevision, ["revisionId", "systemId", "targetWorkspaceId", "revisionNumber", "description", "composition",
     "instances", "bindings", "structure", "placements", "validationIssues", "createdAt", "createdBy"]);
   const record = rawRecord as SystemBuilderRecord, revision = rawRevision as SystemBuilderRevision;
-  if (record.systemId !== target.systemId || record.targetWorkspaceId !== workspaceId || record.currentRevisionId !== target.revisionId ||
+  if (record.systemId !== target.systemId || record.targetWorkspaceId !== workspaceId ||
+      typeof record.currentRevisionId !== "string" || requireCurrent && record.currentRevisionId !== target.revisionId ||
       !isSystemBuilderStatus(record.status) || record.status === "archived" || record.archivedAt !== undefined ||
       !Number.isSafeInteger(record.revision) || record.revision < 1 || typeof record.name !== "string" ||
       revision.systemId !== target.systemId || revision.targetWorkspaceId !== workspaceId || revision.revisionId !== target.revisionId ||
       !Number.isSafeInteger(revision.revisionNumber) || revision.revisionNumber < 1 || !revision.composition ||
-      !isSystemBuilderCompositionType(revision.composition.compositionType) || !isDeepStrictEqual(record.composition, revision.composition)) fail();
+      !isSystemBuilderCompositionType(revision.composition.compositionType) || requireCurrent && !isDeepStrictEqual(record.composition, revision.composition)) fail();
   for (const items of [revision.instances, revision.bindings, revision.validationIssues]) dense(items);
   if (revision.placements !== undefined) dense(revision.placements);
   const ids = new Set<string>();
@@ -70,12 +71,15 @@ function resources(revision: SystemBuilderRevision): readonly HeadlessSystemReso
  * rendering remain separate owners; this reader has no effects capability. */
 export class ReadSystemWindowContentsUseCase {
   constructor(private readonly d: {readonly organizationId: OrganizationId; readonly workspaceAccess: WorkspaceAssetAccessPort;
-    readonly readers: SystemWindowContentsReadPort; readonly resourceAccess?: SystemWindowResourceAccessPort}) {}
+    readonly readers: SystemWindowContentsReadPort; readonly resourceAccess?: SystemWindowResourceAccessPort;
+    /** Trusted private evidence composition only; never read from the request. */
+    readonly allowHistoricalRevision?: boolean}) {}
 
   async execute(raw: unknown, authority: SystemWindowContentsReadAuthority): Promise<SystemWindowContents | undefined> {
     try {
       if (types.isProxy(this.d) || types.isProxy(authority)) return;
-      const d = readStrictPassiveRecord(this.d, ["organizationId", "workspaceAccess", "readers", "resourceAccess"]);
+      const d = readStrictPassiveRecord(this.d, ["organizationId", "workspaceAccess", "readers", "resourceAccess", "allowHistoricalRevision"]);
+      if (d.allowHistoricalRevision !== undefined && typeof d.allowHistoricalRevision !== "boolean") return;
       const given = readStrictPassiveRecord(authority, ["target", "isCurrent", "context", "stillAllowed"]);
       if (!isOrganizationId(d.organizationId) || types.isProxy(given.context)) return;
       const actor = readStrictPassiveRecord(given.context, ["organizationId", "principalId", "workspaceId", "requestId", "correlationId"]);
@@ -91,7 +95,7 @@ export class ReadSystemWindowContentsUseCase {
       const resourceAccess = d.resourceAccess === undefined ? undefined : original(d.resourceAccess, "authorize");
       const same = () => {
         if (types.isProxy(this.d) || types.isProxy(authority) || types.isProxy(given.context)) return false;
-        const deps = readStrictPassiveRecord(this.d, ["organizationId", "workspaceAccess", "readers", "resourceAccess"]);
+        const deps = readStrictPassiveRecord(this.d, ["organizationId", "workspaceAccess", "readers", "resourceAccess", "allowHistoricalRevision"]);
         const next = readStrictPassiveRecord(authority, ["target", "isCurrent", "context", "stillAllowed"]);
         const who = readStrictPassiveRecord(given.context, ["organizationId", "principalId", "workspaceId", "requestId", "correlationId"]);
         return Object.keys(d).every(key => deps[key] === d[key]) && Object.keys(deps).length === Object.keys(d).length &&
@@ -121,7 +125,7 @@ export class ReadSystemWindowContentsUseCase {
         if (!await allowed()) fail(); return value;
       };
       const first = records(await read(readRecord, workspaceId, target.systemId),
-        await read(readRevision, workspaceId, target.systemId, target.revisionId), target, workspaceId);
+        await read(readRevision, workspaceId, target.systemId, target.revisionId), target, workspaceId, d.allowHistoricalRevision !== true);
       const selectedResources = resources(first.revision);
       const resourcesAllowed = async () => {
         for (const resource of selectedResources) {
@@ -132,7 +136,7 @@ export class ReadSystemWindowContentsUseCase {
       };
       if (!await resourcesAllowed()) return;
       const last = records(await read(readRecord, workspaceId, target.systemId),
-        await read(readRevision, workspaceId, target.systemId, target.revisionId), target, workspaceId);
+        await read(readRevision, workspaceId, target.systemId, target.revisionId), target, workspaceId, d.allowHistoricalRevision !== true);
       if (!isDeepStrictEqual(first, last)) return;
       const result: SystemWindowContents = {workspaceId, target, effects: "none", executionReadiness: "not-checked", ...first};
       if (new TextEncoder().encode(JSON.stringify(result)).byteLength > SYSTEM_WINDOW_CONTENTS_MAX_BYTES) return;

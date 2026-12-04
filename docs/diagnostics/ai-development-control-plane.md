@@ -5266,3 +5266,13 @@ source/controller scope, regular support and unchanged original authority/data
 guards; explicit broad checks and unknown or changed sources keep conservative
 coverage. Its receipt is partial Task12 support, not a private transport, native
 window, installed-host or parent qualification pass.
+
+The exact private `system-window-evidence` cohort qualifies saved build/test/
+release selectors, original readonly source/evidence composition and optional
+bounded original artifact reads. It retains current-view, original build/release,
+Asset/delivery, filesystem retrieval and report regressions; strict CommonJS
+production and NodeNext consumers also compile. Only known complete source/
+controller scope, regular prerequisites and unchanged original guards can use
+focused routing. Unknown scope, explicit broad requests or missing/changed
+originals keep conservative coverage. No public selector, native window,
+installed-host, Model/accuracy or parent qualification follows.

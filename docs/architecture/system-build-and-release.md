@@ -658,3 +658,28 @@ Core and SQLite tests read nested saved compositions through readonly point
 owners and preserve all stored records. No broker context or acknowledgement
 is produced. This does not activate private app transport, native rendering,
 new presentation actions, saved build/test/release views or installed-host tests.
+
+## Private saved build, test and release window data
+
+Finite private selectors bind exact System/revision IDs to a build revision,
+release digest or saved test task/artifact descriptor. They add no public window
+action or broker body. Original organization-scoped readonly repositories and
+current interactive actor/lease/workspace/resource rights remain authoritative.
+Only this trusted evidence composition enables historical saved revision reads;
+ordinary System/composer/validation readers remain current-only by default, and
+request data cannot enable the option. Archived and foreign records still deny.
+The original verified artifact port accepts an optional `maximumBytes` and
+forwards it to existing bounded storage retrieval. It rejects oversized declared
+sizes before retrieval and retains hash/size checks; two-argument consumers keep
+their existing behavior. Reports use the existing64KiB limit, separate current
+artifact-read permission and a detached byte/hash check. The original saved
+report envelope must match the selected task/profile and saved manifest digest.
+A shared report-body codec retains all original count/case/cleanup controls;
+the full-source Headless report decoder still validates its entire source.
+Build/release views do not claim artifact integrity; only selected report bytes
+are verified. Source/build/release and current rights are rechecked before the
+immutable app-only body. No agent impersonation, task control, compiler, writer,
+provider, Model or runtime owner is present. Public selectors/transports, native
+view presentation, installed-host journeys and final qualification remain separate.
+
+The readonly artifact projection retains a private synchronous currentness callback for its original read and authorization methods. The evidence reader captures that method and checks it through final publication currentness, including after the last policy await. This denial-only callback grants no read permission or wire capability.

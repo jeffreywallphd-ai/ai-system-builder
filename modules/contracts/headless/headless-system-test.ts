@@ -145,9 +145,18 @@ export interface HeadlessSystemTestReport {
 }
 export function readHeadlessSystemTestReport(raw: unknown, expected: HeadlessSystemTestSource): HeadlessSystemTestReport | undefined {
   try {
-    const target = source(copyBoundedPassiveData(expected)), row = record(copyBoundedPassiveData(raw), ["scope", "status", "sourceDigest", "cases", "counts", "allocation"]);
+    const target = source(copyBoundedPassiveData(expected));
+    return readHeadlessSystemTestReportForManifest(raw, target.manifestDigest);
+  } catch {return;}
+}
+/** Report-body data validation only. Private saved-artifact readers must first
+ * authorize and correlate the original saved build and verified artifact. */
+export function readHeadlessSystemTestReportForManifest(raw: unknown, expectedManifestDigest: string): HeadlessSystemTestReport | undefined {
+  try {
+    if (typeof expectedManifestDigest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(expectedManifestDigest)) return;
+    const row = record(copyBoundedPassiveData(raw), ["scope", "status", "sourceDigest", "cases", "counts", "allocation"]);
     if (row.scope !== HEADLESS_SYSTEM_TEST_PROFILE.scope || !["completed", "failed", "unavailable", "cancelled", "busy"].includes(row.status as string) ||
-        row.sourceDigest !== target.manifestDigest || !Array.isArray(row.cases) || row.cases.length > HEADLESS_SYSTEM_TEST_CASES.length) return;
+        row.sourceDigest !== expectedManifestDigest || !Array.isArray(row.cases) || row.cases.length > HEADLESS_SYSTEM_TEST_CASES.length) return;
     const cases: HeadlessSystemTestReport["cases"][number][] = [];
     for (const [index, value] of row.cases.entries()) {
       const item = record(value, ["id", "outcome"]);
@@ -166,7 +175,7 @@ export function readHeadlessSystemTestReport(raw: unknown, expected: HeadlessSys
         row.status === "completed" && (cases.length !== HEADLESS_SYSTEM_TEST_CASES.length || actual.failed !== 0 || !allocation.created || allocation.limitDenials !== 0) ||
         (row.status === "unavailable" || row.status === "busy") && (cases.length !== 0 || allocation.created)) return;
     const report: HeadlessSystemTestReport = {scope: HEADLESS_SYSTEM_TEST_PROFILE.scope, status: row.status as HeadlessSystemTestReport["status"],
-      sourceDigest: target.manifestDigest, cases: Object.freeze(cases), counts: Object.freeze(actual), allocation: Object.freeze({created: allocation.created,
+      sourceDigest: expectedManifestDigest, cases: Object.freeze(cases), counts: Object.freeze(actual), allocation: Object.freeze({created: allocation.created,
         disposed: true, records: 0, auditEntries: 0, storedBytes: 0, limitDenials: allocation.limitDenials})};
     if (new TextEncoder().encode(JSON.stringify(report)).byteLength > HEADLESS_SYSTEM_TEST_PROFILE.limits.maxReportBytes) return;
     return Object.freeze(report);

@@ -158,3 +158,25 @@ test("non-immediate lease predicates and oversized private views do not acquire 
   const g = await fixture(); g.state.record = {...g.state.record, description: "x".repeat(SYSTEM_WINDOW_CONTENTS_MAX_BYTES)};
   assert.equal(await g.run(), undefined);
 });
+
+test("only explicit trusted evidence composition can read an exact historical revision; ordinary views stay current-only", async () => {
+  const f = await fixture();
+  f.state.record = {...f.state.record, currentRevisionId: "revision.newer" as SystemBuilderRecord["currentRevisionId"],
+    composition: {...f.state.record.composition, displayName: "Current saved composition"}};
+  assert.equal(await f.run(), undefined);
+  assert.equal(await f.run({...f.selection, allowHistoricalRevision: true}), undefined, "Raw input cannot opt into historical reads.");
+  const reader = new Reader({...f.dependencies, allowHistoricalRevision: true});
+  const value = await reader.execute(f.selection, f.authority); assert.ok(value);
+  assert.equal(value.record.currentRevisionId, "revision.newer"); assert.equal(value.revision.revisionId, f.selection.revisionId);
+  assert.deepEqual(value.revision, f.original.revision);
+  const invalid = new Reader({...f.dependencies, allowHistoricalRevision: "true" as never});
+  assert.equal(await invalid.execute(f.selection, f.authority), undefined);
+  f.state.record = {...f.state.record, status: "archived"};
+  assert.equal(await reader.execute(f.selection, f.authority), undefined, "Historical read still requires an active current System record.");
+});
+
+test("a historical-read option cannot be injected into a captured current-only reader across awaits", async () => {
+  const f = await fixture(); let changed = false;
+  f.state.beforePolicy = () => {if (!changed) {changed = true; Object.assign(f.dependencies, {allowHistoricalRevision: true});}};
+  assert.equal(await f.run(), undefined); assert.deepEqual(f.state.reads, []);
+});

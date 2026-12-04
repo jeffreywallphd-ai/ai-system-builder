@@ -23,9 +23,13 @@ export function createSystemBuildArtifactAdapter(storage: ArtifactObjectStorageP
       if (!result.ok && result.error.code !== "conflict") throw new Error("System build artifact storage failed.");
       return { artifactId, kind, digest, mediaType: request.mediaType, sizeBytes: bytes.byteLength };
     },
-    async readVerified<TContent>(workspaceId: WorkspaceId, descriptor: SystemBuildArtifactDescriptor): Promise<TContent> {
+    async readVerified<TContent>(workspaceId: WorkspaceId, descriptor: SystemBuildArtifactDescriptor,
+      options?: {readonly maximumBytes: number}): Promise<TContent> {
       const hex = descriptor.digest.slice("sha256:".length);
-      const result = await storage.retrieveArtifact<Uint8Array>(createRetrieveArtifactRequest(storageKey(workspaceId, descriptor.kind, hex)), { workspaceId });
+      const request = createRetrieveArtifactRequest(storageKey(workspaceId, descriptor.kind, hex), options);
+      if (request.maximumBytes !== undefined && (!Number.isSafeInteger(descriptor.sizeBytes) || descriptor.sizeBytes < 0 || descriptor.sizeBytes > request.maximumBytes))
+        throw new Error("System build artifact exceeds the bounded read size.");
+      const result = await storage.retrieveArtifact<Uint8Array>(request, { workspaceId });
       if (!result.ok) throw new Error("System build artifact was not found.");
       const bytes = toBytes(result.value.content);
       const actual = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;

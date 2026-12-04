@@ -29107,7 +29107,173 @@ SYSTEM_WINDOW_DELIVERY_GUARDS = {'modules/application/services/asset/private-ass
  'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts': ('5c4e6ca37dc8c53f041261b47c26e14d8f40156f75a5e310672f8e8c78824a49',
                                                                                           ())}
 
+
+# Private saved build/test/release data and optional bounded original artifact reads.
+SYSTEM_WINDOW_EVIDENCE_CODE = ('modules/contracts/headless/headless-system-window-evidence.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/application/ports/system-builder/system-window-evidence-contents-read.port.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/hosts/shared/composition/composeSystemWindowEvidenceContents.ts',
+ 'modules/application/ports/system-build/system-build-artifact.port.ts',
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts')
+SYSTEM_WINDOW_EVIDENCE_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-window-evidence.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts',
+ 'modules/adapters/storage/system-build/tests/system-build-artifact-bounded.unit.test.ts')
+SYSTEM_WINDOW_EVIDENCE_RELATED_TESTS = ('modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts',
+ 'modules/adapters/storage/filesystem/artifact-store/tests/filesystem-artifact-content-retrieval.adapter.integration.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts')
+SYSTEM_WINDOW_EVIDENCE_TESTS = ('modules/contracts/headless/tests/headless-system-window-evidence.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts',
+ 'modules/adapters/storage/system-build/tests/system-build-artifact-bounded.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts',
+ 'modules/adapters/storage/filesystem/artifact-store/tests/filesystem-artifact-content-retrieval.adapter.integration.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts')
+SYSTEM_WINDOW_EVIDENCE_CONSUMERS = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts')
+SYSTEM_WINDOW_EVIDENCE_NODE_NEXT_CONSUMERS = ('modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts')
+SYSTEM_WINDOW_EVIDENCE_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_window_evidence.py'
+SYSTEM_WINDOW_EVIDENCE_SCOPE = ('modules/contracts/headless/headless-system-window-evidence.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/contracts/headless/tests/headless-system-window-evidence.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/application/ports/system-builder/system-window-evidence-contents-read.port.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/composeSystemWindowEvidenceContents.ts',
+ 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts',
+ 'modules/application/README.md',
+ 'modules/application/use-cases/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/contracts/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_evidence.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/application/ports/system-build/system-build-artifact.port.ts',
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts',
+ 'modules/adapters/storage/system-build/tests/system-build-artifact-bounded.unit.test.ts',
+ 'modules/adapters/storage/system-build/README.md')
+SYSTEM_WINDOW_EVIDENCE_REQUIRED = ('modules/contracts/headless/headless-system-window-evidence.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/headless-system-test.ts',
+ 'modules/contracts/headless/tests/headless-system-window-evidence.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-test.unit.test.ts',
+ 'modules/application/ports/system-builder/system-window-evidence-contents-read.port.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/composeSystemWindowEvidenceContents.ts',
+ 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts',
+ 'modules/application/README.md',
+ 'modules/application/use-cases/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/contracts/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_evidence.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/application/ports/system-build/system-build-artifact.port.ts',
+ 'modules/adapters/storage/system-build/createSystemBuildArtifactAdapter.ts',
+ 'modules/adapters/storage/system-build/tests/system-build-artifact-bounded.unit.test.ts',
+ 'modules/adapters/storage/system-build/README.md',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-build-use-cases.unit.test.ts',
+ 'modules/application/use-cases/system-build/tests/system-release-preparation.unit.test.ts',
+ 'modules/adapters/storage/filesystem/artifact-store/tests/filesystem-artifact-content-retrieval.adapter.integration.test.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-lifecycle-inputs.unit.test.ts',
+ 'modules/application/services/asset/private-asset-view-data.ts',
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/adapters/persistence/system-build/createStructuredSystemBuildRepository.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredSystemBuilderRepository.ts',
+ 'modules/contracts/storage/retrieve-artifact-request.ts',
+ 'modules/application/use-cases/system-build/system-build-use-cases.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture.ts',
+ 'modules/adapters/persistence/system-builder/tests/headless-system-design-plan.fixture.ts')
+SYSTEM_WINDOW_EVIDENCE_GUARDS = {'modules/application/services/asset/private-asset-view-data.ts': ('79781b08ba43998fef74e6ca96ffe7df9c66797e65faa62926de333589f77d73',
+                                                                   ()),
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts': ('b7f727847f5f6f3742c2530095e94beee8d27c7f54f23415872a8504fe12c11b',
+                                                                         ()),
+ 'modules/contracts/headless/ui-control-authority.ts': ('2310c68e2de240a429318650df67d0ce66c148f4c43ada4ef9cef335f088587e',
+                                                        ()),
+ 'modules/contracts/headless/ui-control-delivery.ts': ('141ea5d4a2afb6d93fa6611399b36a995aaa922c4c3a6cbcd428ca9bd00d57f7',
+                                                       ()),
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts': ('763b3080273e8d42eeac3b35e8fb20b28cc30e90c4ace1cf7d9aa10973d03259',
+                                                              ()),
+ 'modules/adapters/persistence/system-build/createStructuredSystemBuildRepository.ts': ('c5ece8cf3432e9fe4433265711fce66978783f71b220b8dea27d509494be196f',
+                                                                                        ()),
+ 'modules/adapters/persistence/system-builder/createStructuredSystemBuilderRepository.ts': ('e1caf08c7fbe9e4d9fe268d1f2b97b31a2d062930dd5a5f2f47183975a741def',
+                                                                                            ()),
+ 'modules/contracts/storage/retrieve-artifact-request.ts': ('088f29403f68b4e5091fc960dfa2646360b6ff25cccc7bad504c95d6c8eb694f',
+                                                            ()),
+ 'modules/application/use-cases/system-build/system-build-use-cases.ts': ('4a163f00462291ea9466e7ced2e6f5ec7d8da10a5cf7ebf7f76062cc72316ac5',
+                                                                          ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('d29bdccd8918c851b23512098c8b111fb1a9ffe895b95ed0ca338e7d63e503fa',
+                                                             ()),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('c7cf556ca606f0cc96fb8ce20a4649fe6f98f84436c9efd7abc76caf2d00d138',
+                                                           ())}
+
 PUBLISHED_FORM_CHECKS = {
+    "system-window-evidence-unit": {
+        "automatic_sources": SYSTEM_WINDOW_EVIDENCE_CODE + SYSTEM_WINDOW_EVIDENCE_OWNED_TESTS + (SYSTEM_WINDOW_EVIDENCE_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_WINDOW_EVIDENCE_CODE + SYSTEM_WINDOW_EVIDENCE_OWNED_TESTS,
+        "automatic_required_files": SYSTEM_WINDOW_EVIDENCE_CODE + SYSTEM_WINDOW_EVIDENCE_OWNED_TESTS,
+        "sources": SYSTEM_WINDOW_EVIDENCE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_WINDOW_EVIDENCE_TESTS, "timeout": 180,
+    },
+    "system-window-evidence-types": {
+        "companion_to": "system-window-evidence-unit", "sources": SYSTEM_WINDOW_EVIDENCE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM")
+            + SYSTEM_WINDOW_EVIDENCE_CODE + SYSTEM_WINDOW_EVIDENCE_OWNED_TESTS + SYSTEM_WINDOW_EVIDENCE_CONSUMERS, "timeout": 180,
+    },
+    "system-window-evidence-nodenext": {
+        "companion_to": "system-window-evidence-unit", "sources": SYSTEM_WINDOW_EVIDENCE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + SYSTEM_WINDOW_EVIDENCE_NODE_NEXT_CONSUMERS, "timeout": 180,
+    },
+
     "system-window-delivery-unit": {
         "automatic_sources": SYSTEM_WINDOW_DELIVERY_CODE + SYSTEM_WINDOW_DELIVERY_OWNED_TESTS + (SYSTEM_WINDOW_DELIVERY_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_WINDOW_DELIVERY_CODE + SYSTEM_WINDOW_DELIVERY_OWNED_TESTS,
@@ -37613,6 +37779,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_delivery", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
+    if (paths and set(paths) <= set(SYSTEM_WINDOW_EVIDENCE_SCOPE)
+            and SYSTEM_WINDOW_EVIDENCE_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-window-evidence-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_WINDOW_EVIDENCE_GUARDS), SYSTEM_WINDOW_EVIDENCE_GUARDS)
+            and _DeferredSupport(root, SYSTEM_WINDOW_EVIDENCE_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-window-evidence-unit", "system-window-evidence-types", "system-window-evidence-nodenext",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_evidence", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

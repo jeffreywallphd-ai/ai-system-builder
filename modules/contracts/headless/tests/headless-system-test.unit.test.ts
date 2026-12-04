@@ -5,7 +5,8 @@ import {HEADLESS_CONTRACT_VERSION, type HeadlessHostIncarnationId} from "../head
 import {parseHeadlessBuildPlanProposal} from "../headless-system-management";
 import {HEADLESS_SYSTEM_TEST_CASES as cases, HEADLESS_SYSTEM_TEST_PROFILE as profile, HEADLESS_SYSTEM_TEST_EVIDENCE_MEDIA_TYPE as mediaType,
   readHeadlessSystemTestSource, readHeadlessSystemTestPlanRequest, projectHeadlessSystemTestPlanStep, readHeadlessSystemTestTaskRequest,
-  readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestReport, readHeadlessSystemTestTaskValue, readHeadlessSystemTestTaskResult} from "../headless-system-test";
+  readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestReport, readHeadlessSystemTestReportForManifest,
+  readHeadlessSystemTestTaskValue, readHeadlessSystemTestTaskResult} from "../headless-system-test";
 
 const host = "5a44e1c8-e27c-4f59-99a6-0216ff4ca97e" as HeadlessHostIncarnationId, foreign = "5a44e1c8-e27c-4f59-89a6-0216ff4ca97e" as HeadlessHostIncarnationId,
   taskId = "edcd1745-8142-463f-a71a-958f263f7718", workspaceId = createWorkspaceId("workspace.reference-protocol"), fp = "a".repeat(64);
@@ -21,6 +22,17 @@ const report = () => ({scope: profile.scope, status: "completed", sourceDigest: 
 const value = () => ({hostIncarnationId: host, taskId, fingerprint: fp, approvalRevision: 2, step: 1, source: rawSource(), profileId: profile.id,
   state: "succeeded", cancellationRequested: false, cleanup: "confirmed", progress: {phase: "finished", completedCases: 8, totalCases: 8}, report: report(),
   evidence: {artifactId: "artifact.reference-evidence", kind: "evidence", digest: "sha256:" + "c".repeat(64), mediaType, sizeBytes: 2000}, diagnostic: null});
+
+test("private manifest-bound report data reuses all report controls without weakening the original full-source decoder", () => {
+  assert.deepEqual(readHeadlessSystemTestReportForManifest(report(), source.manifestDigest), readHeadlessSystemTestReport(report(), source));
+  for (const raw of [{...report(), sourceDigest: rawSource().lockDigest}, {...report(), counts: {passed: 0, failed: 0, notApplicable: 0}},
+    {...report(), allocation: {...report().allocation, disposed: false}}, {...report(), cases: []}, {...report(), extra: "Synthetic private text"}]) {
+    assert.equal(readHeadlessSystemTestReportForManifest(raw, source.manifestDigest), undefined);
+    assert.equal(readHeadlessSystemTestReport(raw, source), undefined);
+  }
+  assert.equal(readHeadlessSystemTestReportForManifest(report(), "loose"), undefined);
+  assert.equal(readHeadlessSystemTestReport(report(), {...source, entityType: "../foreign"}), undefined);
+});
 
 test("closed task replies bind read selections and the complete original Stop target", () => {
   const raw = {ok: true, value: value()}; assert.deepEqual(readHeadlessSystemTestTaskResult(raw, parsedQuery.request), raw);

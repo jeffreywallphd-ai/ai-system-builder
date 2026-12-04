@@ -299,3 +299,11 @@ current lease, actor, workspace and selected-resource authorization. No writer,
 listing, compiler, artifact-byte, provider or runtime dependency is present.
 The existing separate delivery owner must still prove the delivered command;
 this application component enables no transport, renderer or broker payload.
+
+Private saved System evidence reuses original System/resource reads and original
+build/release point readers. Only its trusted composition opts into exact
+historical revisions; existing System views remain current-only. Saved test
+reports need separate current artifact-read rights and the original bounded
+verified byte reader, followed by fixed-envelope/report/source validation.
+The complete detached immutable body remains app-only. No agent credentials,
+task control, build, publication, provider or runtime capability is supplied.

@@ -660,6 +660,36 @@
       "limitations": [
         "This is partial Task12 application support. Delivered-command binding, private transport, native rendering and exact saved build/test/release views remain separate. Installed Desktop/PostgreSQL and final roadmap qualification are pending. No task or parent pass, broker body, edit, publication or execution authority follows. Earlier fixture and documentation failures are preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-system-window-delivery-20261204-r1",
+      "work_criteria": [
+        "delivered-original-system-contents"
+      ],
+      "receipt_digest": "b4bbce4c1e51a32ca746e33f87486eb54f1f7af9564c42639c35c4985517e2e1",
+      "review_digest": "a59398b45dcd119f1d0db6a3505d0f498c87385ce10d026fbc899d0e6a8186cc",
+      "scope": "Reviewed delivered-System contents bind original private point reads to the exact current delivered queue entry. Six focused checks and independent review passed. Actual Core/SQLite nested compositions, original readonly owners, command expiry, terminal state, current actor/lease/resource policy, reply correlation and immutable private bodies are covered. No selector comes from caller input.",
+      "limitations": [
+        "This is partial Task12 support. Private app transports, native saved views, exact build/test/release displays, installed Desktop/PostgreSQL and final roadmap qualification remain separate. It grants no task or parent pass, acknowledgement, broker body, edit, publication or execution authority. Earlier type and capacity failures plus lossless archive recovery are preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-window-delivery-20261204-r1",
+      "work_criteria": [
+        "delivered-original-system-contents"
+      ],
+      "receipt_digest": "b4bbce4c1e51a32ca746e33f87486eb54f1f7af9564c42639c35c4985517e2e1",
+      "review_digest": "a59398b45dcd119f1d0db6a3505d0f498c87385ce10d026fbc899d0e6a8186cc",
+      "scope": "Reviewed delivered-System contents bind original private point reads to the exact current delivered queue entry. Six focused checks and independent review passed. Actual Core/SQLite nested compositions, original readonly owners, command expiry, terminal state, current actor/lease/resource policy, reply correlation and immutable private bodies are covered. No selector comes from caller input.",
+      "limitations": [
+        "This is partial Task12 support. Private app transports, native saved views, exact build/test/release displays, installed Desktop/PostgreSQL and final roadmap qualification remain separate. It grants no task or parent pass, acknowledgement, broker body, edit, publication or execution authority. Earlier type and capacity failures plus lossless archive recovery are preserved."
+      ]
     }
   ]
 }

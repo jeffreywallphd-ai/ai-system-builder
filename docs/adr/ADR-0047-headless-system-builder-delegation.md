@@ -2298,3 +2298,16 @@ document, expiry, terminal state, selected reader and queue identity remain
 authoritative. Original organization-partitioned repositories provide only point
 reads, with no catalog/runtime initialization or persistence fallback. Public
 app transport, native presentation and final qualification remain separate.
+
+Private saved build/test/release contents use finite data selectors and original
+readonly organization-scoped owners. Only their trusted composition may opt into
+an exact historical System revision; ordinary readers remain current-only.
+Saved test report reads use separate current artifact rights and the original
+verified artifact adapter with its optional existing storage byte bound. The
+existing two-argument artifact behavior and full-source report validation remain
+unchanged. This avoids borrowing registered-agent task identities for UI reads.
+Snapshots, current actor/lease/resource/artifact policy, fixed report envelope
+and source correlation surround disclosure. Private data supplies no public
+window action, broker body, native readiness or execution/publication authority.
+
+A readonly artifact projection keeps the supplied raw read/authorization identities observable through a captured private synchronous currentness callback. Final currentness checks retain that proof after every awaited policy/source read; a projection cannot mask a late replacement.
