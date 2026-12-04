@@ -5190,3 +5190,18 @@ and its existing build-read regression. Official Managed MCP uses that real rout
 not a substitute handler. Strict CommonJS plus production profiles check the
 concrete Roots; NodeNext checks the actual ESM MCP owners. Do not impose ESM
 extension rules on existing CJS Root imports or weaken production compilation.
+
+`system-operation-step-wire-*` is an exact portable contract closure: run all
+finite historical/legacy step-reply cases, strict real consumers and actual
+compiler profiles plus docs/agent/architecture/controller checks. It narrows
+only with complete support and unchanged original host/consent/execution/
+transport hashes. The final guarded selection occurs after shared-family
+restoration because no public preparation or command owner changes. A changed
+host or broader/explicit generic request keeps whole fallback. This saves
+unrelated build-journey repeats without weakening codec coverage or claiming
+native, installed-host, model or parent qualification.
+
+The exact lifecycle-reply cohort also covers the six explicitly disabled
+Context/data reply calls and their original feature tests. Optional or erased
+flags cannot narrow a declared result type. Changed host/executor authority,
+broader scopes and missing support retain the conservative fallback.

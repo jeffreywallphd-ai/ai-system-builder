@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import {createHash, randomUUID} from "node:crypto";
 import test from "node:test";
+import {createWorkspaceId} from "../../workspace";
 import {HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessDatasetResultSavePlanRequest,
-  readDesktopPlanApprovalView, readHeadlessPlanStepResult} from "../index";
+  readDesktopPlanApprovalView, readHeadlessPlanStepResult, isHeadlessHostIncarnationId} from "../index";
 
-const host = randomUUID(), taskId = randomUUID(), workspaceId = "workspace.synthetic";
+const host = randomUUID(), previousHost = randomUUID(), taskId = randomUUID(), workspaceId = createWorkspaceId("workspace.synthetic");
+assert.ok(isHeadlessHostIncarnationId(host)); assert.ok(isHeadlessHostIncarnationId(previousHost));
 const input = {hostIncarnationId: host, workspaceId, idempotencyKey: randomUUID(), taskId,
   reportFingerprint: "a".repeat(64), outputBaseName: "Reviewed support answers"};
 const wire = {version: HEADLESS_CONTRACT_VERSION, operation: "data.save-prepared-dataset", input};
@@ -29,7 +31,7 @@ test("result saving rejects unchecked task/report/name extensions and stale host
     {...input, outputBaseName: "x".repeat(161)}, {...input, runtime: {}}, {...input, repository: "unapproved"},
     {...input, report: {rows: ["private"]}}])
     assert.equal(readHeadlessDatasetResultSavePlanRequest({...wire, input: bad}, host).ok, false);
-  assert.deepEqual(readHeadlessDatasetResultSavePlanRequest(wire, randomUUID()), {ok: false, code: "headless.host-changed"});
+  assert.deepEqual(readHeadlessDatasetResultSavePlanRequest(wire, previousHost), {ok: false, code: "headless.host-changed"});
 });
 
 test("the approval view reconstructs exact v5 permissions and refuses changed effects or disabled saving", () => {

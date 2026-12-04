@@ -180,5 +180,5 @@ export async function runPreparedHeadlessContextResult(options: {
   const {fingerprint, approvalRevision, step} = request.input;
   return {result: readHeadlessPlanStepResult({ok: true, value: {kind, operation: "context.save-result", reference,
     fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt}}, request.input,
-    {allowLocalFileSave: false, allowContextResultSave: true}), publishIfCurrent: prepared.publishIfCurrent};
+    {allowLocalFileSave: false, allowSystemOperations: false, allowContextResultSave: true}), publishIfCurrent: prepared.publishIfCurrent};
 }

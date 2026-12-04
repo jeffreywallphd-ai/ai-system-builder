@@ -558,3 +558,18 @@ full action permissions during nested status reads. Current conditional ModelRea
 is retained. Existing MCP forwarding accepts only exact passive targets and safe
 correlated replies. No read initializes runtime/catalog/artifact services or
 grants execution, approval, window or physical-readiness authority.
+
+The approved-step lifecycle result distinguishes known completion (including
+a known failure), historical replay and uncertainty. Its finite shared contract
+correlates step/fingerprint/decision/workspace and carries historical observation,
+not live state or readiness. The original private decoder still binds exact
+release, action, operation context, System and revision before any disclosure.
+Public shape validation cannot substitute for that original evidence. Explicit
+support is required and legacy variants reject the new fields/kind. Actual
+execution/disclosure composition and installed/final evidence remain separate.
+
+Provided capability objects need an explicit `allowSystemOperations: false`
+for a legacy-only reply type. Omitted options stay default-off. Structurally
+erased or optional flags keep the full union because the runtime object can
+still own a true flag. The original closed Context/data reply helpers explicitly
+set false; they enable no lifecycle action or additional permission.

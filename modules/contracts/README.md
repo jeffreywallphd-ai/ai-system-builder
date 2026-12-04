@@ -476,3 +476,22 @@ Scoped planning reads now include `systems.read-lifecycle` and
 codecs; exact reply correlation rejects extra authority/private fields. The six
 original actions remain closed. Metadata grants no consent, execution, physical
 integrity/readiness or window permission. Public command activation is separate.
+
+Explicit supported approved-step replies can carry an original lifecycle
+`completed` or `replayed` result with `outcome: succeeded|failed`. A finite shared
+historical projection checks workspace and field consistency; it proves no
+approval or causal execution. The original request-bound decoder additionally
+retains exact release/action/context/System/revision checks before disclosure.
+Require an own strict-true support flag. Old replies cannot acquire `outcome` or
+`completed`; unknown execution stays unconfirmed. These codecs enable no action,
+transport, runtime, readiness or window permission.
+
+Known-off capability configurations retain the original result-kind return type.
+Enabled or unknown configurations receive the full gated union and must handle
+the lifecycle result explicitly. Existing consumer and audit owners stay intact.
+
+Provided capability objects need an explicit `allowSystemOperations: false`
+for a legacy-only reply type. Omitted options stay default-off. Structurally
+erased or optional flags keep the full union because the runtime object can
+still own a true flag. The original closed Context/data reply helpers explicitly
+set false; they enable no lifecycle action or additional permission.

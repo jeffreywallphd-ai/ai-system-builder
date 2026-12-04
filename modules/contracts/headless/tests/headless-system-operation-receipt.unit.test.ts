@@ -3,7 +3,7 @@ import test from "node:test";
 import {createWorkspaceId} from "../../workspace";
 import {normalizeSystemReleaseId, normalizeSystemBuildDigest} from "../../system-build";
 import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId} from "../../system-builder";
-import {HEADLESS_CONTRACT_VERSION, readHeadlessSystemOperationReference, type HeadlessSystemOperationDraft} from "..";
+import {HEADLESS_CONTRACT_VERSION, readHeadlessSystemOperationReference, readHeadlessSystemOperationReferenceProjection, type HeadlessSystemOperationDraft} from "..";
 const host = "14ac2fc6-adf1-4479-b2f1-e220f76455c1" as HeadlessSystemOperationDraft["input"]["hostIncarnationId"],
   workspaceId = createWorkspaceId("workspace.operation-plan"), releaseId = normalizeSystemReleaseId("release.operation-plan"),
   hash = normalizeSystemBuildDigest("sha256:" + "a".repeat(64));
@@ -40,4 +40,19 @@ test("foreign targets, current-state claims and active/private result payloads d
   // Portable contracts cannot identify a JavaScript Proxy without reflection.
   // The Node-owned journal rejects proxies before it calls this wire codec.
   assert.throws(() => readHeadlessSystemOperationReference(new Proxy(raw, {ownKeys() {throw Error("PRIVATE");}}), original));
+});
+
+test("a finite public projection cannot replace original request-bound result evidence", () => {
+  const original = request(), raw = result(), scope = {hostIncarnationId: host, workspaceId}, otherRelease = normalizeSystemReleaseId("release.other");
+  assert.deepEqual(readHeadlessSystemOperationReferenceProjection(raw, scope), raw);
+  // A bounded self-consistent historical shape proves no original source or
+  // approval. The private decoder must still reject a different approved intent.
+  for (const patch of [{action: "activate"}, {operationContextDigest: "f".repeat(64)},
+    {releaseId: otherRelease, lifecycle: {...raw.lifecycle, releaseId: otherRelease}},
+    {lifecycle: {...raw.lifecycle, systemId: normalizeSystemBuilderSystemId("system.other")}},
+    {lifecycle: {...raw.lifecycle, revisionId: normalizeSystemBuilderRevisionId("revision.other")}}]) {
+    const candidate = {...raw, ...patch};
+    assert.doesNotThrow(() => readHeadlessSystemOperationReferenceProjection(candidate, scope));
+    assert.throws(() => readHeadlessSystemOperationReference(candidate, original));
+  }
 });

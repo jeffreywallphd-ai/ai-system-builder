@@ -133,7 +133,7 @@ export async function runPreparedHeadlessDatasetResult(options: {
   const {fingerprint, approvalRevision, step} = request.input;
   return {result: readHeadlessPlanStepResult({ok: true, value: {kind, operation: "data.save-prepared-dataset", reference,
     fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt}}, request.input,
-    {allowLocalFileSave: false, allowDatasetResultSave: true}), publishIfCurrent: prepared.publishIfCurrent};
+    {allowLocalFileSave: false, allowSystemOperations: false, allowDatasetResultSave: true}), publishIfCurrent: prepared.publishIfCurrent};
 }
 
 /** Only a new durable reservation can call the existing processing owner. */
@@ -178,7 +178,7 @@ export async function runPreparedHeadlessLocalDataset(options: {
   const {fingerprint, approvalRevision, step} = request.input;
   return {result: readHeadlessPlanStepResult({ok: true, value: {kind, operation: "data.prepare-local-dataset",
     reference, fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt}}, request.input,
-    {allowLocalFileSave: false, allowLocalDatasetPreparation: true}), publishIfCurrent: prepared.publishIfCurrent};
+    {allowLocalFileSave: false, allowSystemOperations: false, allowLocalDatasetPreparation: true}), publishIfCurrent: prepared.publishIfCurrent};
 }
 
 /** Run the exact stored selection through the owning ingestion service and confirm its durable receipt. */
@@ -215,7 +215,7 @@ export async function runPreparedHeadlessLocalFile(options: {
   const { fingerprint, approvalRevision, step } = request.input;
   return { result: readHeadlessPlanStepResult({ ok: true, value: { kind, operation: "data.save-local-source",
     reference, fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt } }, request.input,
-    { allowLocalFileSave: true }), publishIfCurrent: prepared.publishIfCurrent };
+    { allowLocalFileSave: true, allowSystemOperations: false }), publishIfCurrent: prepared.publishIfCurrent };
 }
 
 export async function runPreparedHeadlessProviderFile(options: {
@@ -251,7 +251,7 @@ export async function runPreparedHeadlessProviderFile(options: {
   const { fingerprint, approvalRevision, step } = request.input;
   return { result: readHeadlessPlanStepResult({ ok: true, value: { kind, operation: "data.save-provider-source",
     reference, fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt } }, request.input,
-    { allowLocalFileSave: false, allowProviderFileSave: true }), publishIfCurrent: prepared.publishIfCurrent };
+    { allowLocalFileSave: false, allowSystemOperations: false, allowProviderFileSave: true }), publishIfCurrent: prepared.publishIfCurrent };
 }
 
 /** The owning plan transaction calls this only for a new proposal. */

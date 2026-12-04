@@ -17,6 +17,7 @@ import {normalizeSystemBuildId, type SystemBuildId} from "../system-build";
 import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId, type SystemBuilderSystemId, type SystemBuilderRevisionId} from "../system-builder";
 import {readHeadlessSystemLifecycleIdentity} from "./headless-system-lifecycle-inputs";
 import {readHeadlessSystemReleaseReference,type HeadlessSystemReleaseReference} from "./headless-system-release-reference";
+import {readHeadlessSystemOperationReferenceProjection, type HeadlessSystemOperationReference} from "./headless-system-operation";
 
 export const HEADLESS_PLAN_STEP_PATH = "/aisb-headless/v1/plan-step";
 export const MANAGED_HEADLESS_PLAN_STEP_PATH = "/api/headless/agent/plan-step";
@@ -43,6 +44,8 @@ type LocalFileReference = Pick<HeadlessLocalFileImportRequest["input"], "workspa
 type SavedLocalFileEffect = { readonly kind: "committed" | "replayed"; readonly operation: "data.save-local-source" | "data.save-provider-source";
   readonly reference: LocalFileReference };
 type PublishedSystemReleaseEffect = {readonly kind:"committed"|"replayed";readonly operation:"systems.approve-release";readonly reference:HeadlessSystemReleaseReference};
+export type HeadlessCompletedSystemOperationEffect = {readonly kind: "completed" | "replayed"; readonly operation: "systems.invoke-lifecycle";
+  readonly outcome: "succeeded" | "failed"; readonly reference: HeadlessSystemOperationReference};
 type StartedLocalDatasetEffect = {readonly kind: "started" | "replayed"; readonly operation: "data.prepare-local-dataset";
   readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
 type SavedDatasetEffect = {readonly kind: "committed" | "replayed"; readonly operation: "data.save-prepared-dataset";
@@ -71,7 +74,7 @@ export type HeadlessStartedSystemTestEffect = {readonly kind: "started" | "repla
   readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | PublishedSystemReleaseEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | PublishedSystemReleaseEffect | HeadlessCompletedSystemOperationEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -101,23 +104,42 @@ export function readHeadlessPlanStepRequest(value: unknown, expectedHost: Headle
   } catch { return invalid; }
 }
 
+type LegacyPlanStepResult = Extract<HeadlessPlanStepResult, {ok: false}> |
+  {readonly ok: true; readonly value: Exclude<Extract<HeadlessPlanStepResult, {ok: true}>["value"], {readonly operation: "systems.invoke-lifecycle"}>};
+type NonOperationalCapabilities = Omit<HeadlessBuildPlanCapabilities, "allowSystemOperations"> & {readonly allowSystemOperations: false};
+
+/** Only omitted options or an explicit false flag establish a legacy-only
+ * result type. Structural erasure of an optional flag cannot prove it is off. */
+export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanStepTarget,
+  options?: undefined): LegacyPlanStepResult;
+export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanStepTarget,
+  options: NonOperationalCapabilities): LegacyPlanStepResult;
+export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanStepTarget,
+  options: HeadlessBuildPlanCapabilities | undefined): HeadlessPlanStepResult;
 export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanStepTarget,
   options?: HeadlessBuildPlanCapabilities): HeadlessPlanStepResult {
   try {
     const raw = readStrictPassiveRecord(copyBoundedPassiveData(value), ["ok", "code", "value"]);
     if (raw.ok === false && !("value" in raw)) {
       if (raw.code === "headless.not-started" && Object.keys(raw).length === 2 &&
-          (options?.allowContextPackGeneration === true || options?.allowContextRagGeneration === true || options?.allowContextQuery === true || options?.allowModelDownload === true || options?.allowModelTraining === true || options?.allowSystemBuilds === true))
+          (options?.allowContextPackGeneration === true || options?.allowContextRagGeneration === true || options?.allowContextQuery === true || options?.allowModelDownload === true || options?.allowModelTraining === true || options?.allowSystemBuilds === true || systemOperationsEnabled(options)))
         return {ok: false, code: "headless.not-started"};
       const fault = readHeadlessAuthoringWireResult({ ok: false, code: raw.code });
       return fault.ok ? unavailable : fault;
     }
     if (raw.ok !== true || "code" in raw) return unavailable;
-    const { fingerprint, step, approvalRevision, expiresAt, kind, reference, ...operationField } = readStrictPassiveRecord(
-      raw.value, ["fingerprint", "step", "approvalRevision", "expiresAt", "kind", "reference", "operation"],
-    );
+    const body = readStrictPassiveRecord(raw.value, ["fingerprint", "step", "approvalRevision", "expiresAt", "kind", "reference", "operation", "outcome"]);
+    const { fingerprint, step, approvalRevision, expiresAt, kind, reference, outcome, ...operationField } = body;
     if (fingerprint !== exact.fingerprint || step !== exact.step || approvalRevision !== exact.approvalRevision ||
-        !strictPositiveInteger(expiresAt) || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
+        !strictPositiveInteger(expiresAt)) return unavailable;
+    if (operationField.operation === "systems.invoke-lifecycle") {
+      if (!systemOperationsEnabled(options) || (kind !== "completed" && kind !== "replayed") || (outcome !== "succeeded" && outcome !== "failed")) return unavailable;
+      const saved = readHeadlessSystemOperationReferenceProjection(reference, {hostIncarnationId: exact.hostIncarnationId, workspaceId: exact.workspaceId});
+      return {ok: true, value: {kind, operation: "systems.invoke-lifecycle", outcome, reference: saved, fingerprint, step, approvalRevision, expiresAt}};
+    }
+    // Outcome/completed belong only to the explicitly supported lifecycle
+    // variant. Older replies retain their original exact field/kind sets.
+    if ("outcome" in body || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
       if(operation==="systems.approve-release") {
@@ -228,4 +250,9 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
 
 function strictPositiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function systemOperationsEnabled(options: HeadlessBuildPlanCapabilities | undefined): boolean {
+  const flag = options && Object.getOwnPropertyDescriptor(options, "allowSystemOperations");
+  return Boolean(flag && "value" in flag && flag.value === true);
 }

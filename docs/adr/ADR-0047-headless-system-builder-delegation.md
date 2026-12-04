@@ -2204,3 +2204,19 @@ preparation does not reduce the outer operation permissions. Status and proposal
 grant no command, approval, window or physical integrity/readiness authority.
 Public execution, actual installed-host journeys and final qualification remain
 separate.
+
+Original action results use a capability-gated approved-step variant with
+`kind: completed|replayed`, an explicit known `outcome: succeeded|failed` and safe
+historical metadata. A known failed action is not an uncertain effect or a
+successful action. Structural decoding proves no approval or causal result;
+original host custody/current permissions remain mandatory before disclosure.
+Reuse the finite historical projection while retaining the stronger original
+request-bound decoder. Require own strict-true support; preserve exact old reply
+branches and default denial. No command, public transport, runtime or window
+activation follows from this contract support.
+
+Provided capability objects need an explicit `allowSystemOperations: false`
+for a legacy-only reply type. Omitted options stay default-off. Structurally
+erased or optional flags keep the full union because the runtime object can
+still own a true flag. The original closed Context/data reply helpers explicitly
+set false; they enable no lifecycle action or additional permission.

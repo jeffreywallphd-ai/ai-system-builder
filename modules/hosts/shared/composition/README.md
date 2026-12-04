@@ -330,3 +330,10 @@ affected source, policy, resources or limits makes consent stale. Retained child
 authority closes when validation returns. Shared generic saved-source validation
 explicitly denies operations. Original command execution and public activation
 remain separate work; this component performs neither.
+
+## Closed Context and data step replies
+
+The six original Context/data result projections explicitly set
+`allowSystemOperations: false`. Their runtime formats, permissions, execution
+and audit records stay unchanged. This also gives callers a sound legacy-only
+result type. An optional or structurally erased flag cannot establish that type.

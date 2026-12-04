@@ -58,7 +58,7 @@ test("both approval codecs preserve Context saving permissions and reject altere
   assert.deepEqual(readManagedBrowserPlanApprovalValue(managed, value, capabilities), value);
   for (const patch of [{effect: "generate-rag-database"}, {modelCalls: "required"}, {externalProviderCalls: "required"},
     {maximumArtifactBytes: 128 * 1024 * 1024}, {exactReviewRequired: false}]) {
-    const changed = {...value, preview: {...built.preview, steps: [{...built.preview.steps[0], ...patch}]}};
+    const changed: unknown = {...value, preview: {...built.preview, steps: [{...built.preview.steps[0], ...patch}]}};
     assert.equal(readDesktopPlanApprovalView(changed, selection, capabilities), undefined);
     assert.equal(readManagedBrowserPlanApprovalValue(managed, changed, capabilities), undefined);
   }

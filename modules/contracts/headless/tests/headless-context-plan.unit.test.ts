@@ -61,7 +61,7 @@ test("both approval channels reconstruct exact Context permissions and reject ch
     {maximumSourceBytes: 8 * 1024 * 1024}, {maximumTotalBytes: 32 * 1024 * 1024}, {maximumChunks: 1001},
     {reviewRequired: false}, {explicitSaveRequired: false}, {immutableVersion: true}, {outputFormat: "jsonl"},
     {maximumRowsPerSource: 1000}, {effect: "saved-system-write"}]) {
-    const tampered = {...value, preview: {...built.preview, steps: [{...built.preview.steps[0], ...changed}]}};
+    const tampered: unknown = {...value, preview: {...built.preview, steps: [{...built.preview.steps[0], ...changed}]}};
     assert.equal(readDesktopPlanApprovalView(tampered, selection, capabilities), undefined);
     assert.equal(readManagedBrowserPlanApprovalValue(request, tampered, capabilities), undefined);
   }
@@ -145,7 +145,7 @@ test("both approval channels bind RAG permissions and reject hidden or altered l
   for (const patch of [{modelCalls: 0}, {externalProviderCalls: "required"}, {maximumSources: 5}, {maximumTotalBytes: 32 * 1024 * 1024},
     {maximumChunks: 1001}, {reviewRequired: false}, {explicitSaveRequired: false}, {effect: "generate-context-pack"},
     {maximumRowsPerSource: 1000}]) {
-    const changed = {...value, preview: {...built.preview, steps: [{...built.preview.steps[0], ...patch}]}};
+    const changed: unknown = {...value, preview: {...built.preview, steps: [{...built.preview.steps[0], ...patch}]}};
     assert.equal(readDesktopPlanApprovalView(changed, selection, ragCapabilities), undefined);
     assert.equal(readManagedBrowserPlanApprovalValue(request, changed, ragCapabilities), undefined);
   }

@@ -201,16 +201,28 @@ export interface HeadlessSystemOperationReference {
   readonly lifecycle: HeadlessPublishedSystemLifecycle;
   readonly windowAuthority: "not-granted";
 }
-export function readHeadlessSystemOperationReference(raw: unknown, request: HeadlessSystemOperationDraft): HeadlessSystemOperationReference {
+/** Shape and workspace correlation only. This public historical projection is
+ * not evidence of approval or causal execution. Original owners must still use
+ * the stronger request-bound decoder below before disclosure. */
+export function readHeadlessSystemOperationReferenceProjection(raw: unknown,
+  scope: Pick<HeadlessPublishedSystemLifecycleReadRequest["input"], "hostIncarnationId" | "workspaceId">): HeadlessSystemOperationReference {
   const value = row(copyBoundedPassiveData(raw), ["workspaceId", "releaseId", "action", "operationContextDigest", "observation", "lifecycle", "windowAuthority"]);
-  const t = request.input;
-  if (value.workspaceId !== t.workspaceId || value.releaseId !== t.releaseId || value.action !== t.action ||
-      value.operationContextDigest !== t.operationContextDigest || value.observation !== "at-operation-completion" || value.windowAuthority !== "not-granted") fail();
-  const lifecycle = readHeadlessPublishedSystemLifecycle(value.lifecycle, statusRequest(headlessOriginalSystemOperationPreparation(request)));
-  if (lifecycle.systemId !== t.lifecycle.systemId || lifecycle.revisionId !== t.lifecycle.revisionId) fail();
-  const result: HeadlessSystemOperationReference = {workspaceId: t.workspaceId, releaseId: t.releaseId, action: t.action,
-    operationContextDigest: t.operationContextDigest, observation: "at-operation-completion", lifecycle, windowAuthority: "not-granted"};
+  const selected = readHeadlessPublishedSystemLifecycleRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.read-lifecycle",
+    input: {hostIncarnationId: scope.hostIncarnationId, workspaceId: scope.workspaceId, releaseId: value.releaseId}}, scope.hostIncarnationId);
+  if (!selected.ok || value.workspaceId !== scope.workspaceId || typeof value.action !== "string" ||
+      !(HEADLESS_SYSTEM_OPERATION_ACTIONS as readonly string[]).includes(value.action) ||
+      value.observation !== "at-operation-completion" || value.windowAuthority !== "not-granted") fail();
+  const lifecycle = readHeadlessPublishedSystemLifecycle(value.lifecycle, selected.request);
+  const result: HeadlessSystemOperationReference = {workspaceId: selected.request.input.workspaceId, releaseId: selected.request.input.releaseId,
+    action: value.action as SystemPublishedLifecycleAction, operationContextDigest: fingerprint(value.operationContextDigest),
+    observation: "at-operation-completion", lifecycle, windowAuthority: "not-granted"};
   budget(result); return result;
+}
+export function readHeadlessSystemOperationReference(raw: unknown, request: HeadlessSystemOperationDraft): HeadlessSystemOperationReference {
+  const t = request.input, result = readHeadlessSystemOperationReferenceProjection(raw, t);
+  if (result.releaseId !== t.releaseId || result.action !== t.action || result.operationContextDigest !== t.operationContextDigest ||
+      result.lifecycle.systemId !== t.lifecycle.systemId || result.lifecycle.revisionId !== t.lifecycle.revisionId) fail();
+  return result;
 }
 function budget(value: unknown) {
   if (new TextEncoder().encode(JSON.stringify(value)).byteLength > HEADLESS_SYSTEM_LIFECYCLE_REPLY_BYTES) fail();

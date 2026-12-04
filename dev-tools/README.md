@@ -3003,3 +3003,27 @@ docs/agent/architecture/controller checks. Complete known scope, regular bounded
 support and unchanged original authorities are required; broader/missing support
 retains conservative fallback. No native/model/provider or full-suite run is
 selected; installed PostgreSQL and final qualification remain separate.
+
+The exact `system-operation-step-wire-*` cohort checks the portable lifecycle
+result protocol and every existing finite step-reply contract branch directly.
+It retains strict CommonJS host consumers, actual ESM MCP consumers and server/
+thin production profiles. Complete known scope/support and unchanged original
+host, consent, executor and transport hashes allow skipping repeated full build
+journeys for this contract-only closure. Changed/broader/missing original owners
+retain conservative whole/generic fallback; explicit generic requests stay whole.
+No model, native, provider or full-system test is selected, and no command or
+parent qualification follows from a wire pass.
+
+Related negative contract fixtures keep intentionally invalid payloads typed as
+unknown; fixture host/workspace identities use original validated brands. Strict
+legacy-case coverage must not widen production input types to admit test data.
+
+The exact lifecycle-reply cohort also covers the six explicitly disabled
+Context/data reply calls and their original feature tests. Optional or erased
+flags cannot narrow a declared result type. Changed host/executor authority,
+broader scopes and missing support retain the conservative fallback.
+
+The additional Context/data behavioral scenarios run through their existing TSX
+programs. Strict types cover all original finite contract branches and changed
+helpers plus actual production consumers; this does not impose a new strict
+compilation requirement on unrelated historical scenario fixtures.

@@ -165,5 +165,5 @@ export async function runPreparedHeadlessContextPack(options: {
   const {fingerprint, approvalRevision, step} = request.input;
   return {result: readHeadlessPlanStepResult({ok: true, value: {kind, operation: prepared.request.operation,
     reference, fingerprint, approvalRevision, step, expiresAt: prepared.expiresAt}}, request.input,
-    {allowLocalFileSave: false, allowContextPackGeneration: true, allowContextRagGeneration: true}), publishIfCurrent: prepared.publishIfCurrent};
+    {allowLocalFileSave: false, allowSystemOperations: false, allowContextPackGeneration: true, allowContextRagGeneration: true}), publishIfCurrent: prepared.publishIfCurrent};
 }

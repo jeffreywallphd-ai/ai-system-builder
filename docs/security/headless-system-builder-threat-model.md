@@ -6230,3 +6230,19 @@ configured metadata operations. It keeps an independent frozen request proof,
 uses the original safe reply decoder before publication and denies private or
 substituted replies and late callers. Direct dispatcher tests are insufficient:
 qualify the real HTTP route and route official Managed MCP TLS through Express.
+
+Lifecycle result-wire threat/control review: reject substituted step,
+decision, fingerprint or workspace, private fields, live-state/readiness/window
+claims, unsupported kinds and unknown outcomes. Require an own strict-true
+capability; inherited/accessor/truthy flags cannot opt in. Keep the original
+request-bound decoder stronger than structural public projection, preserving
+exact source/action/context checks. Known failure stays explicit; uncertainty
+cannot be recast as completion or a retry grant. Old reply variants reject
+`outcome` and `completed`. These contracts prove neither authority nor causal
+execution and activate no transport, command or runtime.
+
+Provided capability objects need an explicit `allowSystemOperations: false`
+for a legacy-only reply type. Omitted options stay default-off. Structurally
+erased or optional flags keep the full union because the runtime object can
+still own a true flag. The original closed Context/data reply helpers explicitly
+set false; they enable no lifecycle action or additional permission.
