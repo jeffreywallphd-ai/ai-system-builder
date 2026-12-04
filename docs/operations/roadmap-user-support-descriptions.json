@@ -5582,7 +5582,7 @@
     },
     {
       "kind": "support-scope",
-      "source_text_sha256": "69c8c8b3799d7d1348a9acfaf8a2c4ed2343c0f99835d75507b22eaa6268d9e2",
+      "source_text_sha256": "aa9269c8d5f4c0a9fcb46ab1f6d1b5f67605395187fbc01b3d87c633acaa8dec",
       "user_description": {
         "owner": "agent",
         "sentences": [
@@ -5623,6 +5623,29 @@
         "sentences": [
           "Public API and chat access, app workflows and final testing remain separate work.",
           "This record does not close a task or give permission to run a system."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "adf1c0e33e5733d2d11460dbf78c309d730039d5a5d85b53da0df3adbd9c08a5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The public release workflow passed all 13 focused checks and independent review.",
+          "The app and chat clients can prepare a release, ask for separate approval and save it through the original publisher.",
+          "The same saved request can be safely replayed while permission remains valid."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "08edc4cb2992dd48d0c1eaf42736642fbd1378e0a6ba2b8e0eef0ff8400d391a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Installed-app tests, system operations, saved-window views and final testing remain separate work.",
+          "This task does not give permission to deploy or run a system."
         ]
       }
     }

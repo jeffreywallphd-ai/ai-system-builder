@@ -131,7 +131,7 @@
       ],
       "receipt_digest": "d33c49ae1c2ced9757e28217bd24263f45a03ac7db0cda9ad60016aa905bac91",
       "review_digest": "d1953b1238a9957b03983227cb157d8a097ae5fc52067b6e86a1dcc45cf016f6",
-      "scope": "Reviewed private standalone v22 System release approval. Original preparation is reproduced in the actual ledger owner under current scoped policy. Both approval modes and popup/chat channels preserve original expiry, revision and withdrawal behavior. The user sees the exact saved build, internal destination, permissions and unchecked integrity/readiness. The generic executor remains closed. All 23 focused checks and independent review passed after exact shared-source guards and fallback regressions were added.",
+      "scope": "Reviewed private standalone v22 System release approval. Original preparation is reproduced in the ledger owner under current scoped policy. Both modes and popup/chat preserve expiry, revision and withdrawal. Consent shows the exact saved build, internal destination, permissions and unchecked integrity/readiness. Generic execution remains closed. All 23 focused checks and independent review passed, including exact shared-source guards and fallback regression tests.",
       "limitations": [
         "This component records release approval intent only. Original artifact verification and atomic publication, public Root/tool integration, installed-app workflows and final roadmap qualification remain pending. No task or parent criterion is completed by this support link."
       ]
@@ -146,7 +146,7 @@
       ],
       "receipt_digest": "d33c49ae1c2ced9757e28217bd24263f45a03ac7db0cda9ad60016aa905bac91",
       "review_digest": "d1953b1238a9957b03983227cb157d8a097ae5fc52067b6e86a1dcc45cf016f6",
-      "scope": "Reviewed private standalone v22 System release approval. Original preparation is reproduced in the actual ledger owner under current scoped policy. Both approval modes and popup/chat channels preserve original expiry, revision and withdrawal behavior. The user sees the exact saved build, internal destination, permissions and unchecked integrity/readiness. The generic executor remains closed. All 23 focused checks and independent review passed after exact shared-source guards and fallback regressions were added.",
+      "scope": "Reviewed private standalone v22 System release approval. Original preparation is reproduced in the ledger owner under current scoped policy. Both modes and popup/chat preserve expiry, revision and withdrawal. Consent shows the exact saved build, internal destination, permissions and unchecked integrity/readiness. Generic execution remains closed. All 23 focused checks and independent review passed, including exact shared-source guards and fallback regression tests.",
       "limitations": [
         "This component records release approval intent only. Original artifact verification and atomic publication, public Root/tool integration, installed-app workflows and final roadmap qualification remain pending. No task or parent criterion is completed by this support link."
       ]
@@ -179,6 +179,36 @@
       "scope": "Reviewed private original immutable System release publication. Original artifact verification, causal receipt and shared quota commit in one actual owner. Full original record digests bind replay; authorization is rechecked after receipt writes and the final response rechecks owner-aware channel permission. All 23 focused checks and independent review passed after three review findings were fixed.",
       "limitations": [
         "Public API and chat access, installed-app workflows and final roadmap testing remain separate. This historical component does not complete a task or parent criterion and grants no deployment or runtime permission."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-public-system-release-20261203-r3",
+      "work_criteria": [
+        "public-original-system-release"
+      ],
+      "receipt_digest": "cbf9a48f9a8d16fb0c1da2d3351bf322a790a3a63ba9ff60a1ea23096ad69769",
+      "review_digest": "47636174a4af4bb262d7c3b44d3b750a310c4064ea5b9ebb09705e01ab6554db",
+      "scope": "Reviewed System release workflow for Desktop and Managed clients: prepare and compare exact metadata; approve separately in either mode through popup or chat; publish and replay through the original immutable owner. Current permissions, artifact verification, atomic receipts, full-record identity and final scoped disclosure are required. All 13 focused checks and independent review passed, including HTTP/TLS, official SDK and Managed browser consent.",
+      "limitations": [
+        "Installed Desktop and Managed PostgreSQL journeys, published-system operations, saved-window presentation and final roadmap testing remain separate. This task evidence grants no parent pass, deployment, activation, runtime or external publication permission."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-public-system-release-20261203-r3",
+      "work_criteria": [
+        "public-original-system-release"
+      ],
+      "receipt_digest": "cbf9a48f9a8d16fb0c1da2d3351bf322a790a3a63ba9ff60a1ea23096ad69769",
+      "review_digest": "47636174a4af4bb262d7c3b44d3b750a310c4064ea5b9ebb09705e01ab6554db",
+      "scope": "Reviewed System release workflow for Desktop and Managed clients: prepare and compare exact metadata; approve separately in either mode through popup or chat; publish and replay through the original immutable owner. Current permissions, artifact verification, atomic receipts, full-record identity and final scoped disclosure are required. All 13 focused checks and independent review passed, including HTTP/TLS, official SDK and Managed browser consent.",
+      "limitations": [
+        "Installed Desktop and Managed PostgreSQL journeys, published-system operations, saved-window presentation and final roadmap testing remain separate. This task evidence grants no parent pass, deployment, activation, runtime or external publication permission."
       ]
     }
   ]

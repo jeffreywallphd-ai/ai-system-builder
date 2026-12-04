@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-03T16:54:15Z`
+- Updated: `2026-12-04T01:41:27Z`
 
 ## Objective
 
@@ -657,8 +657,8 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Build and test an immutable candidate**: 2 of 2 tasks complete
   - Run and observe an approved deterministic build (`approved-system-build`): complete
   - Run bounded functional tests and read evidence (`bounded-system-test`): complete
-- **Prepare and approve publication**: 0 of 5 tasks complete
-  - Prepare and separately approve an immutable release (`approved-system-release`): planned
+- **Prepare and approve publication**: 1 of 5 tasks complete
+  - Prepare and separately approve an immutable release (`approved-system-release`): complete
   - Control published systems with separate permission (`approved-system-operations`): planned
   - Show exact saved System and release work (`system-window-reveal`): planned
   - Qualify meaningful Desktop System workflows (`desktop-system-lifecycle`): planned
