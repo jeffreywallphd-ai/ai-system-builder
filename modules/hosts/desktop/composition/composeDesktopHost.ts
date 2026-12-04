@@ -2380,6 +2380,14 @@ export function composeDesktopHost(
               return composeHeadlessSystemDesignPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaceAccess: assetWorkspaceAccess, authorizeResource});
             } : undefined,
+            getSystemOperationMetadata: organizationDocuments ? async (authorizeResource, authorize) => {
+              const {composeHeadlessSystemOperationReadMetadata} = await import("../../shared/composition/headlessSystemOperationRead");
+              return composeHeadlessSystemOperationReadMetadata({documents: organizationDocuments,
+                rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess, authorizeResource, authorize,
+                profile: headlessLifecycleProfile, getHostPolicy: () => ({hostTargetId: "local-desktop",
+                  deploymentProfile: "local-desktop", hostApiVersion: "1.0.0", hostCapabilities: [], sandboxQualified: false,
+                  installationPolicy: createDefaultSystemDeploymentPolicy()})});
+            } : undefined,
             getSystemReleasePreparation: organizationDocuments && platformDocuments ? async (authorizeResource, authorizeRelease) =>
               composeHeadlessSystemReleasePreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaceAccess: assetWorkspaceAccess, authorizeResource, authorizeRelease, profile: headlessLifecycleProfile,

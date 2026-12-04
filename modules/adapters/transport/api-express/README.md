@@ -194,3 +194,11 @@ The configured plan-review registration forwards allowSystemTests and original t
 ## Exact internal System release routes
 
 The existing authenticated Headless read/review/step routes accept finite release preparation/comparison and separately approved publication only through configured original owners. Decode detached replies against the original request and suppress unknown fields. The existing same-origin browser consent route requires stable-read publication of release approval previews and decisions under their complete scopes; a missing publisher cannot be replaced by an unchecked JSON response. Original tenant, credential, document, channel and current-permission checks remain in force.
+
+The original authenticated headless read route accepts published System status
+and exact operation preparation only through configured plan-review support.
+Capture a detached frozen target before awaiting the handler; correlate the
+strict safe reply against that original proof before publication. Discovery
+includes only operations actually advertised by that configured host. Preserve
+current caller checks and original HTTP/byte/time limits. No new endpoint,
+command, approval, runtime or window authority follows from these reads.

@@ -33,6 +33,20 @@ import {readHeadlessSystemLifecycleInputsRequest, type HeadlessSystemLifecycleIn
 import {readHeadlessSystemDesignPreparationRequest, type HeadlessSystemDesignPreparationRequest} from "./headless-system-design-preparation";
 import {readHeadlessSystemBuildPreparationRequest, type HeadlessSystemBuildPreparationRequest} from "./headless-system-build-preparation";
 import {readHeadlessSystemReleaseReadRequest, isHeadlessSystemReleaseReadOperation, type HeadlessSystemReleaseReadRequest} from "./headless-system-release-preparation";
+import {readHeadlessPublishedSystemLifecycleRequest, type HeadlessPublishedSystemLifecycleReadRequest} from "./headless-published-system-lifecycle";
+import {readHeadlessSystemOperationPreparationRequest, type HeadlessSystemOperationPreparationRequest} from "./headless-system-operation";
+
+export const HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS = Object.freeze(["systems.read-lifecycle", "systems.prepare-operation"] as const);
+export type HeadlessSystemOperationReadRequest = HeadlessPublishedSystemLifecycleReadRequest | HeadlessSystemOperationPreparationRequest;
+export function isHeadlessSystemOperationReadOperation(value: unknown): value is typeof HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS[number] {
+  return HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS.some(operation => operation === value);
+}
+export function readHeadlessSystemOperationReadRequest(value: unknown, host: HeadlessHostIncarnationId) {
+  const row = exactDataRecord(value, ["version", "operation", "input"]);
+  if (row?.operation === "systems.read-lifecycle") return readHeadlessPublishedSystemLifecycleRequest(value, host);
+  if (row?.operation === "systems.prepare-operation") return readHeadlessSystemOperationPreparationRequest(value, host);
+  return {ok: false, code: "headless.unsupported-operation"} as const;
+}
 
 export const HEADLESS_DATA_READ_OPERATIONS = Object.freeze([
   "data.ingestion-status", "data.dataset-versions", "data.compare-dataset-versions", "data.preview-dataset-preparation", "data.dataset-task-status", "data.dataset-task-review",
@@ -51,6 +65,7 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   "systems.prepare-build",
   "systems.prepare-release",
   "systems.compare-releases",
+  ...HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS,
   "templates.list",
   "systems.snapshot",
   "systems.changes",
@@ -99,6 +114,7 @@ type ReadRequest<Operation extends HeadlessReadOperation, Input> = {
 };
 
 export type HeadlessReadRequest =
+  | HeadlessSystemOperationReadRequest
   | HeadlessSystemReleaseReadRequest
   | HeadlessSystemBuildPreparationRequest
   | HeadlessSystemDesignPreparationRequest
@@ -219,6 +235,7 @@ export function parseHeadlessReadRequest(
   if (!isHeadlessReadOperation(operation)) return { ok: false, code: "headless.unsupported-operation" };
 
   const version = HEADLESS_CONTRACT_VERSION;
+  if (isHeadlessSystemOperationReadOperation(operation)) return readHeadlessSystemOperationReadRequest(value, currentHost);
   if (isHeadlessSystemReleaseReadOperation(operation)) return readHeadlessSystemReleaseReadRequest(value, currentHost);
   if (operation === "systems.lifecycle-inputs") return readHeadlessSystemLifecycleInputsRequest(value, currentHost);
   if (operation === "systems.prepare-design-change") return readHeadlessSystemDesignPreparationRequest(value, currentHost);

@@ -470,3 +470,9 @@ persistence point reader validates exact scope, original identity/time, finite
 action/outcome, bounded actor/reason fields and optional run identity. Overwritten
 or malformed events do not qualify as immutable evidence. This is an internal
 observation and adds no public Headless operation or authorization grant.
+
+Scoped planning reads now include `systems.read-lifecycle` and
+`systems.prepare-operation`. Reuse the original strict target, status and action
+codecs; exact reply correlation rejects extra authority/private fields. The six
+original actions remain closed. Metadata grants no consent, execution, physical
+integrity/readiness or window permission. Public command activation is separate.

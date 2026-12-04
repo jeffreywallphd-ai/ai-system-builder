@@ -1944,6 +1944,14 @@ export function composeServerHost(
               return composeHeadlessSystemDesignPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaceAccess: assetWorkspaceAccess, authorizeResource, definitionDocuments: managedDocuments});
             } : undefined,
+            getSystemOperationMetadata: organizationDocuments ? async (authorizeResource, authorize) => {
+              const {composeHeadlessSystemOperationReadMetadata} = await import("../../shared/composition/headlessSystemOperationRead");
+              return composeHeadlessSystemOperationReadMetadata({documents: organizationDocuments,
+                rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess, authorizeResource, authorize,
+                profile: headlessLifecycleProfile, definitionDocuments: managedDocuments, getHostPolicy: () => ({hostTargetId: systemDeploymentProfile,
+                  deploymentProfile: systemDeploymentProfile, hostApiVersion: "1.0.0", hostCapabilities: [], sandboxQualified: false,
+                  installationPolicy: createDefaultSystemDeploymentPolicy()})});
+            } : undefined,
             getSystemReleasePreparation: organizationDocuments ? async (authorizeResource, authorizeRelease) =>
               composeHeadlessSystemReleasePreparation({documents: organizationDocuments, definitionDocuments: managedDocuments,
                 rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess, authorizeResource, authorizeRelease,

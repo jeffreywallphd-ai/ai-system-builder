@@ -3,6 +3,10 @@ import type {HeadlessSystemLifecycleInputs} from "./headless-system-lifecycle-in
 import type {HeadlessPreparedSystemDesignChange} from "./headless-system-design-preparation";
 import type {HeadlessPreparedSystemBuild} from "./headless-system-build-preparation";
 import type {HeadlessPreparedSystemRelease, HeadlessComparedSystemReleases} from "./headless-system-release-preparation";
+import {readHeadlessPublishedSystemLifecycleReply, type HeadlessPublishedSystemLifecycle} from "./headless-published-system-lifecycle";
+import {readHeadlessPreparedSystemOperation, type HeadlessPreparedSystemOperation} from "./headless-system-operation";
+import type {HeadlessSystemOperationReadRequest} from "./headless-read-request";
+import {copyBoundedPassiveData, readStrictPassiveRecord} from "../shared";
 import type {HeadlessAssetDraftInputs, HeadlessPreparedAssetDraftChange, HeadlessPreparedAssetDraftTransition} from "./headless-asset-draft-inputs";
 import type {HeadlessModelTrainingInputsValue} from "./headless-model-training-inputs";
 import type { SystemBuilderRecord, SystemBuilderRevisionId, SystemBuilderSystemId, SystemBuilderTemplateId } from "../system-builder";
@@ -75,6 +79,8 @@ import type {HeadlessModelTaskValue, HeadlessModelDownloadReviewValue} from "./h
 import type {HeadlessTrainingTaskValue, HeadlessTrainingCompletionValue} from "./headless-model-training-task";
 
 export type HeadlessReadResult =
+  | {readonly ok: true; readonly operation: "systems.read-lifecycle"; readonly value: HeadlessPublishedSystemLifecycle}
+  | {readonly ok: true; readonly operation: "systems.prepare-operation"; readonly value: HeadlessPreparedSystemOperation}
   | {readonly ok: true; readonly operation: "systems.prepare-release"; readonly value: HeadlessPreparedSystemRelease}
   | {readonly ok: true; readonly operation: "systems.compare-releases"; readonly value: HeadlessComparedSystemReleases}
   | {readonly ok: true; readonly operation: "systems.prepare-build"; readonly value: HeadlessPreparedSystemBuild}
@@ -153,3 +159,23 @@ export type HeadlessReadResult =
       readonly code: Extract<HeadlessReadRequestParseResult, { ok: false }>["code"] |
         "headless.forbidden" | "headless.unavailable" | "headless.not-found" | "headless.result-too-large" | "headless.stale" | "headless.source-not-ready";
     };
+
+/** Exact safe original lifecycle/proposal projection. No command, physical
+ * readiness or window capability can be conveyed by a read response. */
+export function readHeadlessSystemOperationReadReply(raw: unknown, request: HeadlessSystemOperationReadRequest): HeadlessReadResult {
+  const unavailable = {ok: false, code: "headless.unavailable"} as const;
+  try {
+    const value = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "operation", "value", "code"]);
+    if (value.ok === false) {
+      readStrictPassiveRecord(value, ["ok", "code"]);
+      const codes = ["headless.unsupported-version", "headless.unsupported-operation", "headless.invalid-request", "headless.host-changed", "headless.forbidden",
+        "headless.unavailable", "headless.not-found", "headless.result-too-large", "headless.stale", "headless.source-not-ready"] as const,
+        code = codes.find(code => code === value.code);
+      return code ? {ok: false, code} : unavailable;
+    }
+    readStrictPassiveRecord(value, ["ok", "operation", "value"]);
+    if (value.ok !== true || value.operation !== request.operation) return unavailable;
+    if (request.operation === "systems.read-lifecycle") return readHeadlessPublishedSystemLifecycleReply(value, request);
+    return {ok: true, operation: request.operation, value: readHeadlessPreparedSystemOperation(value.value, request)};
+  } catch {return unavailable;}
+}

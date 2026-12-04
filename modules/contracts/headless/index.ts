@@ -2,6 +2,10 @@ export {
   HEADLESS_CONTRACT_VERSION,
   HEADLESS_READ_OPERATIONS,
   HEADLESS_DATA_READ_OPERATIONS,
+  HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS,
+  isHeadlessSystemOperationReadOperation,
+  readHeadlessSystemOperationReadRequest,
+  type HeadlessSystemOperationReadRequest,
   isHeadlessDataReadOperation,
   HEADLESS_WORKFLOW_SOURCE_KINDS,
   isHeadlessHostIncarnationId,
@@ -17,6 +21,7 @@ export {
   type HeadlessWorkflowSourceKind,
 } from "./headless-read-request";
 export type { HeadlessReadResult, HeadlessSavedChanges, HeadlessSavedSnapshot, HeadlessSystemSummary } from "./headless-read-result";
+export {readHeadlessSystemOperationReadReply} from "./headless-read-result";
 export {
   HEADLESS_MAX_SEMANTIC_EDITS,
   parseHeadlessSemanticBatchRequest,

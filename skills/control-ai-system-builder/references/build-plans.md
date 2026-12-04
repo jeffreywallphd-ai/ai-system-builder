@@ -476,3 +476,30 @@ or runtime readiness. Publication grants no deployment, activation, window contr
 model/provider calls or runtime Start. Keep separate RAG creation/query separate
 from retrieval inside built Systems. Install this guide and generated `mcp-tools.json`
 from one revision;47 tools, ten modes,34-per-mode and transport bounds stay unchanged.
+
+## Inspect a published System before choosing an action
+
+Use `aisb_read_system.publishedStatus` only when the current plan-review host
+advertises `systems.read-lifecycle`. Pass the exact saved `releaseId` in the
+current host/workspace. The reply reports recorded lifecycle state, revision,
+eligible actions and health. It does not check physical files or start a runtime.
+
+<!-- system-operation-public-selectors-v1 -->
+```json
+{"publishedStatus":{"releaseId":"release.example"},"operationRequest":{"releaseId":"release.example","action":"install","expectedRevision":"not-installed","idempotencyKey":"d2e1d7ee-11be-4744-9bed-b31cc020cab0"}}
+```
+
+The example lists both selector shapes for reference; send exactly one selector
+per call. After reading status, use `operationRequest` only when the host
+advertises `systems.prepare-operation`. Supply one original action: install,
+activate, deactivate, start, stop or uninstall. Preserve the exact observed
+`expectedRevision`, release and a fresh idempotency key for the new request.
+Preparation checks current original resource and runtime permissions and returns
+an exact proposal, required scopes and effects summary. Model references require
+current ModelRead. Both reads keep effects: none and executionReadiness:
+not-checked. Operation preparation also keeps artifactIntegrity: not-checked,
+approval: required and windowAuthority: not-granted. Inspect these facts before
+seeking separate approval. The model cannot approve. Public command execution
+requires its separate configured original owner; these selectors enable no
+command by themselves. Missing support stays unavailable. Install this guide,
+the complete skill and generated catalog from the same revision.

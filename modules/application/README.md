@@ -284,3 +284,9 @@ resources, existing required scopes and profile to a reproducible approval draft
 Actor, registration and resource policy stay live across reads. Preparation has
 no write, installer, artifact-byte or execution port. Actual approved execution
 must independently reproduce the draft; parsing it grants no authority.
+
+`SystemPublishedLifecycleReadDependencies` narrows original lifecycle status to
+deployment/run, runtime-instance, release, active System and binding metadata.
+The read owner accepts the existing full dependency shape for compatibility;
+commands keep their full original dependencies. Read composition needs no fake
+runtime/database service and performs no effects or physical readiness probe.

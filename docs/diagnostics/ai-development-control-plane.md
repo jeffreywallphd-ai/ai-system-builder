@@ -5174,3 +5174,19 @@ Retry/send and shutdown cases preserve unknown history. Complete known scope,
 regular support and unchanged original guards are mandatory for narrowing;
 broader or explicit generic requests retain fallback. Public Root/tool,
 installed-host/PostgreSQL and final roadmap qualification remain pending.
+
+`system-operation-public-read-*` selects one bounded software unit group plus
+strict CommonJS/NodeNext, production server/thin compiler profiles and focused
+docs/agent/architecture/controller checks for the exact lifecycle/proposal read
+scope. It preserves original status, preparation, execution/custody and approval
+regressions, both metadata stores/host profiles, real local MCP/TLS and portable
+skill/catalog checks. Complete scope and unchanged original guards are mandatory
+for narrowing. Broad or explicit generic requests keep fallback. No model/native
+or full suite is implied; public execution and installed/final evidence remain
+separate.
+
+Public lifecycle qualification includes the actual Managed Express read route
+and its existing build-read regression. Official Managed MCP uses that real route,
+not a substitute handler. Strict CommonJS plus production profiles check the
+concrete Roots; NodeNext checks the actual ESM MCP owners. Do not impose ESM
+extension rules on existing CJS Root imports or weaken production compilation.

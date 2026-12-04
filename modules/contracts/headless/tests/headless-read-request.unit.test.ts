@@ -28,6 +28,8 @@ test("accepts only the declared finite read inputs and returns a detached reques
     "systems.prepare-release": {...target, revisionId: "revision.1", buildId: "build.1", buildRevision: 1,
       lockDigest: "sha256:" + "a".repeat(64), idempotencyKey: host},
     "systems.compare-releases": {...scope, leftReleaseId: "release.first", rightReleaseId: "release.second"},
+    "systems.read-lifecycle": {...scope, releaseId: "release.first"},
+    "systems.prepare-operation": {...scope, releaseId: "release.first", action: "install", expectedRevision: "not-installed", idempotencyKey: host},
     "systems.lifecycle-inputs": {...scope, selection: {kind: "system", systemId: "system-1", revisionId: "revision.1"}},
     "systems.prepare-design-change": {...target, baseRecordRevision: 1, baseRevisionId: "revision.1", idempotencyKey: "ead89561-66c4-4f8a-91f6-c5763c39e8b5",
       edits: [{kind: "remove", instanceId: "node.example"}]},

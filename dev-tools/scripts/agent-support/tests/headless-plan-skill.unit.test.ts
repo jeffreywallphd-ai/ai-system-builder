@@ -776,3 +776,24 @@ test("portable Cancel stays within the original step tool and separates acknowle
   assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
   assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
 });
+
+test("portable published lifecycle selectors keep original permissions and grant no command authority", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8"),
+    marker = "<!-- system-operation-public-selectors-v1 -->", block = guide.slice(guide.indexOf(marker) + marker.length).match(/```json\s*([\s\S]*?)```/);
+  assert.equal(guide.split(marker).length, 2); assert.ok(block);
+  const examples = JSON.parse(block[1]), scope = {hostIncarnationId, workspaceId};
+  for (const [selector, operation] of [["publishedStatus", "systems.read-lifecycle"], ["operationRequest", "systems.prepare-operation"]])
+    assert.ok(parseHeadlessReadRequest({version: HEADLESS_CONTRACT_VERSION, operation, input: {...scope, ...examples[selector]}}, hostIncarnationId).ok);
+  const text = guide.replace(/\s+/g, " ");
+  for (const phrase of ["send exactly one selector", "expectedRevision", "ModelRead", "effects: none", "approval: required",
+    "windowAuthority: not-granted", "The model cannot approve", "Missing support stays unavailable", "enable no command by themselves"])
+    assert.ok(text.includes(phrase), phrase);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8")),
+    tool = reference.tools.find((row: {name: string}) => row.name === "aisb_read_system"); assert.ok(tool);
+  for (const key of ["publishedStatus", "operationRequest"]) assert.equal(tool.inputSchema.properties[key].additionalProperties, false);
+  assert.deepEqual(tool.inputSchema.properties.operationRequest.properties.action.enum, ["install", "activate", "deactivate", "start", "stop", "uninstall"]);
+  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+  assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
+  const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8");
+  assert.ok(skill.includes("publishedStatus") && skill.includes("operationRequest"));
+});

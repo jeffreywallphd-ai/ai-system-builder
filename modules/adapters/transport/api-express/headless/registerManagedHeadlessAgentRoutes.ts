@@ -1,3 +1,4 @@
+import {isHeadlessSystemOperationReadOperation, readHeadlessSystemOperationReadRequest, readHeadlessSystemOperationReadReply} from "../../../../contracts/headless";
 import {isHeadlessSystemReleaseReadOperation, readHeadlessSystemReleaseReadRequest, readHeadlessSystemReleaseReadReply} from "../../../../contracts/headless";
 import {readHeadlessSystemBuildCancellationRequest, readHeadlessSystemBuildCancellationResult, type HeadlessSystemBuildCancellationRequest, type HeadlessSystemBuildCancellationResult} from "../../../../contracts/headless";
 import {readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestTaskResult,
@@ -446,6 +447,10 @@ async function respond<Agent>(
     const parsed = parseHeadlessReadRequest(value, handlers.hostIncarnationId);
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
     const assetRead = isAssetReadRequest(parsed.request);
+    const operationProof = isHeadlessSystemOperationReadOperation(parsed.request.operation)
+      ? readHeadlessSystemOperationReadRequest(copyHeadlessAssetPlanningData(parsed.request), handlers.hostIncarnationId) : undefined;
+    if (operationProof && !operationProof.ok) return failure(response, 400, "headless.invalid-request");
+    if (operationProof?.ok) freezeHeadlessAssetPlanningData(operationProof.request);
     const releaseProof = isHeadlessSystemReleaseReadOperation(parsed.request.operation)
       ? readHeadlessSystemReleaseReadRequest(copyHeadlessAssetPlanningData(parsed.request), handlers.hostIncarnationId) : undefined;
     if (releaseProof && !releaseProof.ok) return failure(response, 400, "headless.invalid-request");
@@ -467,7 +472,7 @@ async function respond<Agent>(
     const assetCopy = assetRead ? parseHeadlessReadRequest(copyHeadlessAssetPlanningData(parsed.request), handlers.hostIncarnationId) : undefined;
     if (assetCopy && (!assetCopy.ok || !isAssetReadRequest(assetCopy.request))) return failure(response, 400, "headless.invalid-request");
     const assetProof = assetCopy?.ok && isAssetReadRequest(assetCopy.request) ? assetCopy.request : undefined;
-    const dataRead = (releaseProof?.ok || buildProof?.ok || designProof?.ok || lifecycleProof?.ok || assetRead || (parsed.request.operation === "models.preview-training-inputs" && handlers.allowModelTraining === true) || isHeadlessModelTaskReadOperation(parsed.request.operation) || (parsed.request.operation === "models.preview-source" && handlers.allowModelSourceRead === true) || isHeadlessModelReadOperation(parsed.request.operation) || isHeadlessDataReadOperation(parsed.request.operation) || isHeadlessContextReadOperation(parsed.request.operation) ||
+    const dataRead = (operationProof?.ok || releaseProof?.ok || buildProof?.ok || designProof?.ok || lifecycleProof?.ok || assetRead || (parsed.request.operation === "models.preview-training-inputs" && handlers.allowModelTraining === true) || isHeadlessModelTaskReadOperation(parsed.request.operation) || (parsed.request.operation === "models.preview-source" && handlers.allowModelSourceRead === true) || isHeadlessModelReadOperation(parsed.request.operation) || isHeadlessDataReadOperation(parsed.request.operation) || isHeadlessContextReadOperation(parsed.request.operation) ||
       parsed.request.operation === "context.task" || parsed.request.operation === "context.saved" || parsed.request.operation === "context.preview-query" || parsed.request.operation === "context.preview-rebuild") && Boolean(handlers.planReview);
     const workflowRead = handlers.allowWorkflowReads === true && isHeadlessWorkflowReadOperation(parsed.request.operation);
     if (!dataRead && !workflowRead && parsed.request.operation !== "plan.capabilities" && !availableReads.includes(parsed.request.operation))
@@ -506,13 +511,14 @@ async function respond<Agent>(
     if (completionProof && !completionProof.ok) return failure(response, 400, "headless.invalid-request");
     if (trainingProof && !trainingProof.ok) return failure(response, 400, "headless.invalid-request");
     const rawResult = await handlers.read(parsed.request, agent, current);
-    const result = releaseProof?.ok ? readHeadlessSystemReleaseReadReply(copyHeadlessAssetPlanningData(rawResult), releaseProof.request)
+    const result = operationProof?.ok ? readHeadlessSystemOperationReadReply(copyHeadlessAssetPlanningData(rawResult), operationProof.request)
+      : releaseProof?.ok ? readHeadlessSystemReleaseReadReply(copyHeadlessAssetPlanningData(rawResult), releaseProof.request)
       : buildProof?.ok ? readSystemBuildResult(rawResult, buildProof.request)
       : designProof?.ok ? readSystemDesignResult(rawResult, designProof.request)
       : lifecycleProof?.ok ? readSystemLifecycleResult(rawResult, lifecycleProof.request) : assetProof ? readAssetResult(rawResult, assetProof)
       : inputsProof?.ok ? readHeadlessModelTrainingInputsResult(copyBoundedPassiveData(rawResult), inputsProof.request.input) : rawResult;
     if (!current()) return failure(response, 403, "headless.forbidden");
-    if (releaseProof?.ok || buildProof?.ok || designProof?.ok || lifecycleProof?.ok) return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
+    if (operationProof?.ok || releaseProof?.ok || buildProof?.ok || designProof?.ok || lifecycleProof?.ok) return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
     if (assetProof) return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
     if (inputsProof?.ok) return result.ok ? send(response, result) : failure(response, requestErrorStatus(result.code), result.code);
     if (completionProof?.ok) {
@@ -552,7 +558,7 @@ async function respond<Agent>(
       return send(response, {ok: true, operation: result.operation,
         value: {version, hostIncarnationId, workspaces, operations: [...availableReads,
           ...(handlers.allowWorkflowReads === true ? result.value.operations.filter(isHeadlessWorkflowReadOperation) : []),
-          ...(handlers.planReview ? result.value.operations.filter(operation => isHeadlessSystemReleaseReadOperation(operation) || operation === "systems.prepare-build" || operation === "systems.prepare-design-change" || operation === "systems.lifecycle-inputs" || isHeadlessAssetReadOperation(operation) || isHeadlessAssetDraftInputOperation(operation) || isHeadlessAssetPlanInputOperation(operation) || operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || isHeadlessModelTaskReadOperation(operation) || operation === "models.preview-source" && handlers.allowModelSourceRead === true || isHeadlessModelReadOperation(operation) || isHeadlessDataReadOperation(operation) ||
+          ...(handlers.planReview ? result.value.operations.filter(operation => isHeadlessSystemOperationReadOperation(operation) || isHeadlessSystemReleaseReadOperation(operation) || operation === "systems.prepare-build" || operation === "systems.prepare-design-change" || operation === "systems.lifecycle-inputs" || isHeadlessAssetReadOperation(operation) || isHeadlessAssetDraftInputOperation(operation) || isHeadlessAssetPlanInputOperation(operation) || operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || isHeadlessModelTaskReadOperation(operation) || operation === "models.preview-source" && handlers.allowModelSourceRead === true || isHeadlessModelReadOperation(operation) || isHeadlessDataReadOperation(operation) ||
             isHeadlessContextReadOperation(operation) || operation === "context.task" || operation === "context.saved" || operation === "context.preview-query" || operation === "context.preview-rebuild") : [])]}});
     }
     if (result.operation === "models.preview-source") {

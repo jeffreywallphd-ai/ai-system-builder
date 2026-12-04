@@ -6212,3 +6212,21 @@ acknowledgement grants no automatic resend. Retire callback lifetimes and drain
 in-flight publication before storage close. Original unknown execution history,
 window separation, native policies and pending public/installed/final evidence
 remain intact; this introduces no recovery or release authority.
+
+Public lifecycle metadata threat/control review: reject forged/private fields,
+substituted release targets, active Node input, stale identity/registration,
+withdrawn roles and late replies. Original status/proposal codecs bound outputs;
+current workspace, artifact, runtime, asset and conditional Model scopes surround
+metadata awaits. Preparation preserves full operational permissions even while
+its original readonly status owner requests its exact read scope set. Concrete
+Roots use recorded-only Model metadata and original bindings with no headed
+feature/runtime/artifact initializer. Missing support denies and is not advertised.
+The existing MCP card gains passive selectors only, with unchanged tool/transport
+bounds. Reads grant no approval, window, command or physical integrity/readiness.
+Public execution and installed/final qualification remain pending.
+
+The actual Managed Express read route now admits and discovers these exact
+configured metadata operations. It keeps an independent frozen request proof,
+uses the original safe reply decoder before publication and denies private or
+substituted replies and late callers. Direct dispatcher tests are insufficient:
+qualify the real HTTP route and route official Managed MCP TLS through Express.

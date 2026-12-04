@@ -606,3 +606,20 @@ prevent repeated checks or send after a retry/unknown acknowledgement. Runtime
 execution remains outside these publication callbacks. Close admission, drain
 requests and in-flight publication, then close storage. Public Root/tool wiring,
 installed-host journeys and final qualification remain separate.
+
+Public planning access to original lifecycle metadata now uses
+`composeHeadlessSystemOperationReadMetadata`. Concrete Desktop and Managed Roots
+provide original organization-scoped repositories, recorded-only models, original
+release bindings and the unchanged host policy. No catalog/runtime/artifact
+initializer is borrowed. Dispatch requires a current planning registration,
+actor/client/host/workspace identity and original scopes around awaits. Preparing
+an operation retains all operational scopes while its nested status owner uses
+the exact original read scope set. Model references add current ModelRead.
+Missing factories deny and remain unadvertised. Returned status/proposals grant
+no execution or window authority; public execution and installed/final evidence
+are separate.
+
+Managed lifecycle read integration must reach the existing authenticated
+Express route, including configured admission, safe reply correlation and actual
+host discovery. A direct handler or synthetic TLS route cannot qualify that
+integration. The official Managed MCP feature test uses the real route.

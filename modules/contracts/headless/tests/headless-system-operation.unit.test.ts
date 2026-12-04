@@ -112,7 +112,7 @@ test("descriptors remain passive and detached, and existing global read/plan par
   assert.notEqual(parsed.request.input, draft.input); assert.notEqual(parsed.request.input.limits, draft.input.limits);
   let reads = 0; const active = {...draft.input}; Object.defineProperty(active, "limits", {enumerable: true, get() {reads++; return draft.input.limits;}});
   assert.equal(readHeadlessSystemOperationPlanRequest({...draft, input: active}, host).ok, false); assert.equal(reads, 0);
-  assert.equal(parseHeadlessReadRequest(request, host).ok, false);
+  assert.equal(parseHeadlessReadRequest(request, host).ok, true);
   const {hostIncarnationId, workspaceId, ...input} = draft.input;
   const proposal = {hostIncarnationId, workspaceId, steps: [{operation: draft.operation, ...input}]};
   assert.equal(parseHeadlessBuildPlanProposal(proposal, host).ok, false);

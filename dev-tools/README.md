@@ -2993,3 +2993,13 @@ and shutdown cases. Explicit complete scope/support/unchanged-authority guards
 are required; broader or missing/nonregular support keeps conservative fallback.
 Controlled stable fixtures do not qualify PostgreSQL or installed/native hosts.
 No model/provider/native/full-suite checks are selected.
+
+The exact `system-operation-public-read-*` cohort covers original public status
+and no-effects action proposals on controlled Core/SQLite Desktop/Managed owners,
+official MCP SDK/TLS forwarding, strict contracts, original lifecycle/preparation/
+execution regressions and portable skill/catalog consistency. It includes strict
+CommonJS and NodeNext consumers, actual server/thin compiler profiles and focused
+docs/agent/architecture/controller checks. Complete known scope, regular bounded
+support and unchanged original authorities are required; broader/missing support
+retains conservative fallback. No native/model/provider or full-suite run is
+selected; installed PostgreSQL and final qualification remain separate.

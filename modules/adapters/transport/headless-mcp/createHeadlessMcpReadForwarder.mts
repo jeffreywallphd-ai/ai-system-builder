@@ -1,4 +1,4 @@
-import type {HeadlessSystemTestTaskRequest, HeadlessSystemTestCancellationRequest, HeadlessSystemTestTaskResult, HeadlessSystemBuildCancellationRequest, HeadlessSystemBuildCancellationResult} from "../../../contracts/headless/index.js";
+import type {HeadlessSystemOperationReadRequest, HeadlessSystemTestTaskRequest, HeadlessSystemTestCancellationRequest, HeadlessSystemTestTaskResult, HeadlessSystemBuildCancellationRequest, HeadlessSystemBuildCancellationResult} from "../../../contracts/headless/index.js";
 import type {HeadlessTrainingCancellationRequest, HeadlessTrainingCancellationResult} from "../../../contracts/headless/index.js";
 import { Agent, request } from "node:https";
 import {createHash, randomUUID} from "node:crypto";
@@ -60,6 +60,7 @@ const field = z.strictObject({ fieldId: workflowId, kind: z.enum(["text", "multi
   maximumLength: z.number().int().positive().optional(), options: z.array(workflowId).min(1).max(32).optional() });
 const resultValue = {
   "systems.lifecycle-inputs": z.unknown(),
+  "systems.read-lifecycle": z.unknown(), "systems.prepare-operation": z.unknown(),
   "systems.prepare-build": z.unknown(), "systems.prepare-release": z.unknown(), "systems.compare-releases": z.unknown(),
   "systems.prepare-design-change": z.unknown(),
   "models.preview-source": z.unknown(),
@@ -168,7 +169,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
 }, enableAuthoring = false, enableConsent = false, enableDelivery = false, enablePlanReview = false, enableModelTaskControl = false,
   enableConversation = false) {
   const {httpsOrigin, credential, organizationId, workspaceId} = configuration;
-  const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? ["systems.prepare-build", "systems.prepare-release", "systems.compare-releases", "systems.prepare-design-change", "systems.lifecycle-inputs", ...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_ASSET_READ_OPERATIONS, headless.HEADLESS_ASSET_TRUST_OPERATION, headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, ...headless.HEADLESS_ASSET_PLAN_INPUT_OPERATIONS, ...headless.HEADLESS_ASSET_DRAFT_INPUT_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
+  const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS, "systems.prepare-build", "systems.prepare-release", "systems.compare-releases", "systems.prepare-design-change", "systems.lifecycle-inputs", ...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_ASSET_READ_OPERATIONS, headless.HEADLESS_ASSET_TRUST_OPERATION, headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, ...headless.HEADLESS_ASSET_PLAN_INPUT_OPERATIONS, ...headless.HEADLESS_ASSET_DRAFT_INPUT_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
   if (typeof httpsOrigin !== "string" || httpsOrigin.length > 256 ||
       typeof credential !== "string" || credential.length < 1 || credential.length > 8_192 ||
       !/^[A-Za-z0-9._~+/=-]+$/.test(credential) ||
@@ -370,6 +371,11 @@ function createForwarder(options: {
     }
     // Both Desktop and Managed callers must lose their mutable request reference
     // before transport awaits. Correlate only against this exact dispatched copy.
+    if (copiedInput.operation === "systems.read-lifecycle" || copiedInput.operation === "systems.prepare-operation") {
+      const parsed = headless.readHeadlessSystemOperationReadRequest(copiedInput, copiedInput.input.hostIncarnationId);
+      if (!parsed.ok) return parsed;
+      Object.freeze(parsed.request.input); Object.freeze(parsed.request); copiedInput = parsed.request;
+    }
     if ((copiedInput.operation === "systems.prepare-release" || copiedInput.operation === "systems.compare-releases")) {
       const parsed = headless.readHeadlessSystemReleaseReadRequest(copiedInput, copiedInput.input.hostIncarnationId);
       if (!parsed.ok) return parsed;
@@ -464,7 +470,7 @@ function createForwarder(options: {
       copiedInput = copied.request;
     }
     const input = copiedInput;
-    if (((input.operation === "systems.prepare-release" || input.operation === "systems.compare-releases") || input.operation === "systems.prepare-build" || input.operation === "systems.prepare-design-change" || input.operation === "systems.lifecycle-inputs" || headless.isHeadlessModelTaskReadOperation(input.operation) || input.operation === "models.preview-source" || input.operation === "models.preview-training-inputs" || headless.isHeadlessModelReadOperation(input.operation) || input.operation === headless.HEADLESS_ASSET_TRUST_OPERATION || input.operation === headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || headless.isHeadlessAssetDraftInputOperation(input.operation) || headless.isHeadlessAssetPlanInputOperation(input.operation) || headless.isHeadlessAssetReadOperation(input.operation) || headless.isHeadlessDataReadOperation(input.operation) || headless.isHeadlessContextReadOperation(input.operation) || input.operation === "context.task" || input.operation === "context.saved" || input.operation === "context.preview-query" || input.operation === "context.preview-rebuild") && !options.planReviewAddress) return {ok: false, code: "headless.forbidden"};
+    if ((headless.isHeadlessSystemOperationReadOperation(input.operation) || (input.operation === "systems.prepare-release" || input.operation === "systems.compare-releases") || input.operation === "systems.prepare-build" || input.operation === "systems.prepare-design-change" || input.operation === "systems.lifecycle-inputs" || headless.isHeadlessModelTaskReadOperation(input.operation) || input.operation === "models.preview-source" || input.operation === "models.preview-training-inputs" || headless.isHeadlessModelReadOperation(input.operation) || input.operation === headless.HEADLESS_ASSET_TRUST_OPERATION || input.operation === headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || headless.isHeadlessAssetDraftInputOperation(input.operation) || headless.isHeadlessAssetPlanInputOperation(input.operation) || headless.isHeadlessAssetReadOperation(input.operation) || headless.isHeadlessDataReadOperation(input.operation) || headless.isHeadlessContextReadOperation(input.operation) || input.operation === "context.task" || input.operation === "context.saved" || input.operation === "context.preview-query" || input.operation === "context.preview-rebuild") && !options.planReviewAddress) return {ok: false, code: "headless.forbidden"};
     if (input.operation === "data.prepare-local-file" || input.operation === "data.prepare-provider-file") {
       const provider = input.operation === "data.prepare-provider-file";
       const previewAddress = provider ? options.providerFilePreviewAddress : options.localFilePreviewAddress;
@@ -659,6 +665,10 @@ function createForwarder(options: {
         const value = headless.readHeadlessModelSourcePreviewValue(parsed.data.value, input.input);
         const digest = value ? "sha256:" + createHash("sha256").update(JSON.stringify(value.source), "utf8").digest("hex") : undefined;
         return value && value.manifestDigest === digest ? {ok: true, operation: input.operation, value} : unavailable;
+      }
+      if (headless.isHeadlessSystemOperationReadOperation(input.operation)) {
+        if (signal?.aborted) return unavailable;
+        return headless.readHeadlessSystemOperationReadReply(parsed.data, input as HeadlessSystemOperationReadRequest);
       }
       if ((input.operation === "systems.prepare-release" || input.operation === "systems.compare-releases")) {
         if (signal?.aborted) return unavailable;

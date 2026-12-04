@@ -63,9 +63,20 @@ export interface SystemPublishedLifecycleDependencies {
   readonly generateRunId: () => string;
 }
 
+/** The original lifecycle projection needs persisted metadata only. Full
+ * dependencies remain accepted for existing composition callers. */
+export interface SystemPublishedLifecycleReadDependencies {
+  readonly repository: Pick<SystemDeploymentRepositoryPort, "readCurrentDeployment" | "listRuns">;
+  readonly runtimeInstances: Pick<SystemRuntimeInstanceRepositoryPort, "readRuntimeInstanceByDeployment">;
+  readonly builds: Pick<SystemBuildRepositoryPort, "readRelease">;
+  readonly systems: Pick<SystemBuilderRepositoryPort, "readRecord">;
+  readonly host: SystemPublishedLifecycleHostPolicy;
+  readonly resolveReleaseBindings?: SystemPublishedLifecycleDependencies["resolveReleaseBindings"];
+}
+
 export class ReadSystemPublishedLifecycleUseCase {
   public constructor(
-    private readonly d: SystemPublishedLifecycleDependencies,
+    private readonly d: SystemPublishedLifecycleReadDependencies | SystemPublishedLifecycleDependencies,
   ) {}
 
   async execute(
@@ -214,7 +225,7 @@ export class InvokeSystemPublishedLifecycleUseCase {
 }
 
 async function readActiveReleaseSource(
-  d: SystemPublishedLifecycleDependencies,
+  d: SystemPublishedLifecycleReadDependencies,
   query: ReadSystemPublishedLifecycleQuery,
 ): Promise<SystemDeploymentResult<true>> {
   const release = await d.builds.readRelease(
@@ -242,7 +253,7 @@ async function readActiveReleaseSource(
 }
 
 async function project(
-  d: SystemPublishedLifecycleDependencies,
+  d: SystemPublishedLifecycleReadDependencies,
   query: ReadSystemPublishedLifecycleQuery,
 ): Promise<SystemPublishedLifecycleProjection> {
   const deployment = await d.repository.readCurrentDeployment(
@@ -318,7 +329,7 @@ function lifecycleStatus(
 }
 
 async function readRuntimeReadinessDiagnostic(
-  d: SystemPublishedLifecycleDependencies,
+  d: SystemPublishedLifecycleReadDependencies,
   deployment: SystemDeployment,
 ) {
   let runtimeProfileId: string;
@@ -411,7 +422,7 @@ function runtimeDiagnostic(code: string, message: string) {
 }
 
 async function readActiveRun(
-  repository: SystemDeploymentRepositoryPort,
+  repository: Pick<SystemDeploymentRepositoryPort, "listRuns">,
   deployment: SystemDeployment,
 ): Promise<SystemDeploymentRun | undefined> {
   return (

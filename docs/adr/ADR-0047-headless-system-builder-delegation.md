@@ -2191,3 +2191,16 @@ entry before check/send; retried or unknown publication never grants automatic
 resend. Drain owned publication before storage shutdown. This is private support;
 public registration, installed-host evidence and final qualification remain
 separate, with no new recovery, window or release authority.
+
+Original lifecycle status and no-effects operation preparation are now exposed
+through existing scoped public reads and the existing MCP read-System card.
+Concrete Roots compose persisted metadata with recorded-only Model authority,
+original release binding and unchanged host policy. Read dependencies are narrow;
+the original full dependency constructor remains compatible. Do not initialize
+headed features, artifact storage, catalogs or native runtimes for these reads.
+Current planning, original workspace/resource/runtime scopes and actor/client/
+channel/host fences remain mandatory across awaits. Nested readonly status during
+preparation does not reduce the outer operation permissions. Status and proposals
+grant no command, approval, window or physical integrity/readiness authority.
+Public execution, actual installed-host journeys and final qualification remain
+separate.

@@ -9405,6 +9405,56 @@
               "rightReleaseId"
             ],
             "additionalProperties": false
+          },
+          "publishedStatus": {
+            "type": "object",
+            "properties": {
+              "releaseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "releaseId"
+            ],
+            "additionalProperties": false
+          },
+          "operationRequest": {
+            "type": "object",
+            "properties": {
+              "releaseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "install",
+                  "activate",
+                  "deactivate",
+                  "start",
+                  "stop",
+                  "uninstall"
+                ]
+              },
+              "expectedRevision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "idempotencyKey": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "releaseId",
+              "action",
+              "expectedRevision",
+              "idempotencyKey"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

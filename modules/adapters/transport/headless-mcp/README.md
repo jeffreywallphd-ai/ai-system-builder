@@ -616,3 +616,14 @@ Plan-review mode accepts the closed systems.test-build descriptor. Preview check
 ## Prepare and publish internal System releases
 
 In plan-review mode, `aisb_read_system.releaseRequest` requests original no-effects preparation, and `releaseComparison` compares exact saved release IDs. Carry the complete returned standalone `systems.approve-release` descriptor into the existing preview/request-approval tools. Fresh metadata must match before submission; the model cannot approve. After real popup/chat approval, the existing approved-step tool invokes the original immutable publisher. Preserve exact source, scopes, optional recorded-test metadata, current grants and causal retry identity. Return finite references only. No deployment, activation, model/provider call, artifact-byte disclosure or runtime permission follows. Generated discovery stays47 tools/ten modes/max34 per mode; only three schemas change.
+
+The existing `aisb_read_system` tool adds exactly two passive selectors in
+plan-review mode: `publishedStatus: {releaseId}` reads `systems.read-lifecycle`;
+`operationRequest: {releaseId, action, expectedRevision, idempotencyKey}` prepares
+`systems.prepare-operation`. Select exactly one old or new selector. Forward
+only detached exact requests; correlate strict replies after transport settlement
+and current cancellation/channel checks. Unsupported/ordinary connections deny.
+No new tool, endpoint or effect is introduced. Install the complete portable
+skill, System guide and generated catalog from this revision. Original47 tools,
+ten modes and maximum34 per-mode remain bounded. Public command execution and
+installed-host/final qualification remain separate.

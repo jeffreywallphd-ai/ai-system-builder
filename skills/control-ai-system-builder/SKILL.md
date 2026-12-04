@@ -29,6 +29,10 @@ For a written request to build a system or carry out several approved changes,
 use [Build from a written request](references/build-plans.md). It covers the
 supported plan connections, exact resources, approval choices, ordered
 execution and recovery. Open it before preparing a plan.
+For published System status or an action proposal, follow the System guide's
+`publishedStatus` and `operationRequest` selectors only when advertised. They
+perform no effect and grant no approval or window authority. Install this skill,
+the System guide and generated catalog together from the same revision.
 For an internal System release, follow its separate release workflow: prepare
 current metadata, obtain real standalone popup/chat approval, then publish
 through the original approved-step owner. Keep optional test history distinct

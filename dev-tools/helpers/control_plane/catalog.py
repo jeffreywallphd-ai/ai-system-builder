@@ -28034,6 +28034,182 @@ APPROVED_SYSTEM_OPERATION_OWNER_GUARDS = {'modules/adapters/persistence/system-d
  'modules/hosts/shared/composition/headlessSystemBuildStep.ts': ('05d528d2cf2ef520cd0d58d1b763cde713457021268550aabce934a5ce9e0962', ()),
  'modules/hosts/shared/composition/headlessSystemTestStep.ts': ('8b6e12951bd7e8d9953a2353e4a1033ae46fcdd8df8d8d81743d28b8c75f1b1f', ())}
 
+# Exact public original lifecycle metadata and no-effects action proposals.
+SYSTEM_OPERATION_PUBLIC_READ_CODE = ('modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts',
+ 'modules/contracts/headless/headless-read-request.ts',
+ 'modules/contracts/headless/headless-read-result.ts',
+ 'modules/contracts/headless/headless-workflow-read-result.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRead.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts')
+SYSTEM_OPERATION_PUBLIC_READ_OWNED_TESTS = ('modules/contracts/headless/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-public-read.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-public-reads.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-public-read-routes.integration.test.ts')
+SYSTEM_OPERATION_PUBLIC_READ_RELATED_TESTS = ('modules/hosts/shared/composition/tests/headless-system-operation-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-operations.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-custody.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-build-routes.integration.test.ts')
+SYSTEM_OPERATION_PUBLIC_READ_TESTS = ('modules/contracts/headless/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-public-reads.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-public-read-routes.integration.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-operations.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-custody.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-build-routes.integration.test.ts')
+SYSTEM_OPERATION_PUBLIC_READ_CONSUMERS = ()
+SYSTEM_OPERATION_PUBLIC_READ_NODE_NEXT_CONSUMERS = ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts')
+SYSTEM_OPERATION_PUBLIC_READ_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_operation_public_read.py'
+SYSTEM_OPERATION_PUBLIC_READ_SCOPE = ('modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts',
+ 'modules/contracts/headless/headless-read-request.ts',
+ 'modules/contracts/headless/headless-read-result.ts',
+ 'modules/contracts/headless/headless-workflow-read-result.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRead.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/contracts/headless/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-public-read.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-public-reads.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'modules/application/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_operation_public_read.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'skills/control-ai-system-builder/references/mcp-tools.json',
+ 'skills/control-ai-system-builder/SKILL.md',
+ 'skills/control-ai-system-builder/references/build-plans.md',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-public-read-routes.integration.test.ts',
+ 'modules/adapters/transport/api-express/README.md')
+SYSTEM_OPERATION_PUBLIC_READ_REQUIRED = ('modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases.ts',
+ 'modules/contracts/headless/headless-read-request.ts',
+ 'modules/contracts/headless/headless-read-result.ts',
+ 'modules/contracts/headless/headless-workflow-read-result.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRead.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/contracts/headless/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-public-read.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-public-read.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-public-reads.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'modules/application/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_operation_public_read.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/contracts/headless/tests/headless-system-operation.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-published-system-lifecycle.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-read-request.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'skills/control-ai-system-builder/references/mcp-tools.json',
+ 'skills/control-ai-system-builder/SKILL.md',
+ 'skills/control-ai-system-builder/references/build-plans.md',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-public-read-routes.integration.test.ts',
+ 'modules/adapters/transport/api-express/README.md',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-published-system-lifecycle-read.unit.test.ts',
+ 'modules/application/use-cases/system-deployment/tests/system-published-lifecycle.use-cases.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-operations.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-custody.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-build-routes.integration.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationPreparation.ts',
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts',
+ 'modules/hosts/shared/composition/headlessSystemLifecycleInputs.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationExecution.ts',
+ 'modules/hosts/shared/composition/headlessApprovedSystemOperations.ts',
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts',
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts',
+ 'modules/contracts/headless/headless-system-operation.ts',
+ 'modules/contracts/headless/headless-published-system-lifecycle.ts',
+ 'modules/hosts/shared/composition/composeSystemDeployment.ts',
+ 'modules/adapters/persistence/shared/in-memory-structured-document-store.ts',
+ 'modules/adapters/persistence/sqlite/sqlite-database.ts',
+ 'modules/adapters/persistence/system-deployment/index.ts',
+ 'modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.fixture.ts',
+ 'docs/architecture/module-dependency-rules.md')
+SYSTEM_OPERATION_PUBLIC_READ_GUARDS = {'modules/hosts/shared/composition/headlessSystemOperationPreparation.ts': ('9b92bc99338216bab63c7a1b8e945ff557f61d263acb55727a8fbf2a39ee4c96',
+                                                                            ()),
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts': ('7c1d6f546b777f78c2f8221dcbc64f7f95d61e689194fd11d65346d2dec3c478',
+                                                                              ()),
+ 'modules/hosts/shared/composition/headlessSystemLifecycleInputs.ts': ('50b484c5cd47e99933dc9f1945e5e81bd9d30923f758a8c4d9c7f6f13d9d7db6',
+                                                                       ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationExecution.ts': ('8588c89b46090e63c254ed649fd7115b5da31f902571dd0bad9bb71ecd6daa1f',
+                                                                          ()),
+ 'modules/hosts/shared/composition/headlessApprovedSystemOperations.ts': ('902ef7b12bf13f4615eb8dd841d1985f04e10de063a8deb4e5ae07746ee5274c',
+                                                                          ()),
+ 'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts': ('225f8a184a81c1130afb1ddfcd4749ef842a0d244ef359e281669bccae91083a',
+                                                                                               ()),
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts': ('b7f727847f5f6f3742c2530095e94beee8d27c7f54f23415872a8504fe12c11b',
+                                                                         ()),
+ 'modules/contracts/headless/headless-system-operation.ts': ('d14e32122b04fa14d224afd7604d3de8ffa42379dee366882cb5a38be892ed9e', ()),
+ 'modules/contracts/headless/headless-published-system-lifecycle.ts': ('800aba988e61a8910d95d3aa2616465518172a3a94c4609882fae3fa7a5c9573',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeSystemDeployment.ts': ('e6d579b4d631229b2ae30e94e711c009db672baf4d3932dd347313a5d1c7b1a6', ()),
+ 'modules/adapters/persistence/shared/in-memory-structured-document-store.ts': ('73801510845b04bde770217df09550a13c4dacb1fdf1d52f0fa63d35b3a089c8',
+                                                                                ()),
+ 'modules/adapters/persistence/sqlite/sqlite-database.ts': ('14b4d0fc0e4ec005dec0d6ea75360165f1e6822fbfaa052776826dacbf5f93f3', ()),
+ 'modules/adapters/persistence/system-deployment/index.ts': ('4ae1496d3f65d73b4e0b058964134b351cc3192ff2cba74c551ce72c0e22a754', ()),
+ 'modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts': ('40b0e08ef9fd3fcddbaaf248ba4e27630d2cb2f6f7762c91b5fb6ff0cccbf545',
+                                                                                  ()),
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.fixture.ts': ('d557090b0180ea2e7d43c85df4ee2e99663bdd68a541e19373411bf1a506d26c',
+                                                                                           ()),
+ 'docs/architecture/module-dependency-rules.md': ('b6660795ea8b9b8c98c321aac1f3f4db3ff07b313c67f971ed799a9a5cb2dd20', ())}
+
 PUBLISHED_FORM_CHECKS = {
     "headless-system-operation-approval-unit": {
         "automatic_sources": HEADLESS_SYSTEM_OPERATION_APPROVAL_CODE + HEADLESS_SYSTEM_OPERATION_APPROVAL_OWNED_TESTS + (HEADLESS_SYSTEM_OPERATION_APPROVAL_CONTROLLER,),
@@ -28141,6 +28317,33 @@ PUBLISHED_FORM_CHECKS = {
     },
     "approved-system-operation-owner-thin-build": {
         "companion_to": "approved-system-operation-owner-unit", "sources": APPROVED_SYSTEM_OPERATION_OWNER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
+    "system-operation-public-read-unit": {
+        "automatic_sources": SYSTEM_OPERATION_PUBLIC_READ_CODE + SYSTEM_OPERATION_PUBLIC_READ_OWNED_TESTS + (SYSTEM_OPERATION_PUBLIC_READ_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_OPERATION_PUBLIC_READ_CODE + SYSTEM_OPERATION_PUBLIC_READ_OWNED_TESTS,
+        "automatic_required_files": SYSTEM_OPERATION_PUBLIC_READ_REQUIRED[:16],
+        "sources": SYSTEM_OPERATION_PUBLIC_READ_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_OPERATION_PUBLIC_READ_TESTS, "timeout": 360,
+    },
+    "system-operation-public-read-types": {
+        "companion_to": "system-operation-public-read-unit", "sources": SYSTEM_OPERATION_PUBLIC_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM")
+            + tuple(p for p in SYSTEM_OPERATION_PUBLIC_READ_CODE if p.endswith(".ts")) + SYSTEM_OPERATION_PUBLIC_READ_OWNED_TESTS + SYSTEM_OPERATION_PUBLIC_READ_CONSUMERS, "timeout": 180,
+    },
+    "system-operation-public-read-nodenext": {
+        "companion_to": "system-operation-public-read-unit", "sources": SYSTEM_OPERATION_PUBLIC_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + SYSTEM_OPERATION_PUBLIC_READ_NODE_NEXT_CONSUMERS, "timeout": 180,
+    },
+    "system-operation-public-read-server-build": {
+        "companion_to": "system-operation-public-read-unit", "sources": SYSTEM_OPERATION_PUBLIC_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "system-operation-public-read-thin-build": {
+        "companion_to": "system-operation-public-read-unit", "sources": SYSTEM_OPERATION_PUBLIC_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
     },
     "headless-system-operation-audit-unit": {
@@ -34990,6 +35193,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_approved_system_operation_owner"]
+    if (paths and set(paths) <= set(SYSTEM_OPERATION_PUBLIC_READ_SCOPE)
+            and SYSTEM_OPERATION_PUBLIC_READ_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-operation-public-read-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_OPERATION_PUBLIC_READ_GUARDS), SYSTEM_OPERATION_PUBLIC_READ_GUARDS)
+            and _DeferredSupport(root, SYSTEM_OPERATION_PUBLIC_READ_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-operation-public-read-unit", "system-operation-public-read-types", "system-operation-public-read-nodenext",
+            "system-operation-public-read-server-build", "system-operation-public-read-thin-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_operation_public_read"]
     if (paths and set(paths) <= set(HEADLESS_SYSTEM_OPERATION_AUDIT_SCOPE)
             and HEADLESS_SYSTEM_OPERATION_AUDIT_CONTROLLER in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

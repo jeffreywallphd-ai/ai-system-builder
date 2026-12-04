@@ -548,3 +548,13 @@ enter proof/send only once, including under an unexpected retried wrapper. Lost
 publication acknowledgement remains uncertain and grants no automatic resend.
 Shutdown drains publication alongside execution. No public tool, window grant,
 installed-host or full-roadmap qualification follows from these private tests.
+
+The public lifecycle read boundary preserves the original System deployment
+read use case through a narrow metadata-only dependency interface. Its concrete
+host factory uses original persisted release/System/instance/run metadata,
+recorded Model identity and original bindings. Current plan-review registration
+and exact owner identity surround every await; operation preparation keeps its
+full action permissions during nested status reads. Current conditional ModelRead
+is retained. Existing MCP forwarding accepts only exact passive targets and safe
+correlated replies. No read initializes runtime/catalog/artifact services or
+grants execution, approval, window or physical-readiness authority.

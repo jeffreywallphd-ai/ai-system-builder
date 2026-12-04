@@ -15,10 +15,10 @@ const status = () => ({workspaceId: request.input.workspaceId, releaseId: reques
   effects: "none" as const, executionReadiness: "not-checked" as const, operationalAuthority: "not-granted" as const,
   state: "not-installed" as const, revision: "not-installed", eligibleActions: ["install"], health: "stopped" as const});
 
-test("published lifecycle status is an exact private read, without public command registration", () => {
+test("published lifecycle status is an exact scoped read, without public command registration", () => {
   assert.deepEqual(readHeadlessPublishedSystemLifecycleRequest(request, host), {ok: true, request});
-  assert.equal((HEADLESS_READ_OPERATIONS as readonly string[]).includes(request.operation), false);
-  assert.deepEqual(parseHeadlessReadRequest(request, host), {ok: false, code: "headless.unsupported-operation"});
+  assert.equal((HEADLESS_READ_OPERATIONS as readonly string[]).includes(request.operation), true);
+  assert.deepEqual(parseHeadlessReadRequest(request, host), {ok: true, request});
   for (const input of [{...request.input, action: "start"}, {...request.input, policy: {}}, {...request.input, actorId: "foreign"},
     {...request.input, workspaceId: "x".repeat(161)}, {...request.input, releaseId: "../private"},
     {...request.input, releaseId: "token_private"}]) {
