@@ -6103,6 +6103,30 @@
           "It grants no permission to edit, publish or run a System."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "0740da04aad329b802093474ada9c0e6bc0df018e97408943486b9ea207f5e06",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The complete saved-System display passed ten focused checks and independent review.",
+          "Both app views preserve unsaved work when the assistant shows saved Systems and evidence.",
+          "A reveal problem in Studio and customization views was fixed and tested."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e55171fba04b2ac2905c50da197c36d748bbd339c295a5a648cc0d4926ca234a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Installed-app journeys and final roadmap checks remain separate tasks.",
+          "The saved-report display test does not claim a new runtime test was run.",
+          "Window display grants no permission to edit, publish or run a System."
+        ]
+      }
     }
   ]
 }

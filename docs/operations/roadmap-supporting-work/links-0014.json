@@ -780,6 +780,38 @@
       "limitations": [
         "This committed contribution was default-off partial Task12 support. Native hooks, public evidence selectors and production activation require subsequent current qualification; installed Desktop/Managed official-MCP journeys and parent qualification remain separate. It grants no task/parent pass or edit/run/publication permission. Earlier denied socket, test selection and typing failures remain preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-system-window-integration-20261204-r2",
+      "work_criteria": [
+        "native-saved-system-window-outcome",
+        "native-saved-system-window-guards"
+      ],
+      "receipt_digest": "6c315bc2ec28eb44acc0acd73faa4762301032b01456945b83b6f981c0104aab",
+      "review_digest": "4b2d06bfc1fd9435e45939d70f8aa702ea124cda9835a203b8b31fefdefc8e7b",
+      "scope": "Reviewed exact saved System/evidence presentation passed ten focused checks and independent review. Both original app hooks stage complete composition, component, validation, build, test and publication views through original consent, delivered private readers and current Model/Artifact rights. Core/SQLite Roots read all six views. Original manual drafts/dialogs and native editor identity survive reveal/revoke; the Studio/customization reveal regression was fixed.",
+      "limitations": [
+        "This completes the Task12 saved-window outcome only. Controlled Root, native-hook and official SDK/schema checks do not replace installed Desktop/Electron and Managed PostgreSQL journeys in Tasks13/14 or I13 overall qualification. Synthetic saved reports qualify verification/display only. No backend action or permission is granted. The legacy MCP fixture retains65 static diagnostics with zero new diagnostics; no strict-test pass is claimed for it."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-window-integration-20261204-r2",
+      "work_criteria": [
+        "native-saved-system-window-outcome",
+        "native-saved-system-window-guards"
+      ],
+      "receipt_digest": "6c315bc2ec28eb44acc0acd73faa4762301032b01456945b83b6f981c0104aab",
+      "review_digest": "4b2d06bfc1fd9435e45939d70f8aa702ea124cda9835a203b8b31fefdefc8e7b",
+      "scope": "Reviewed exact saved System/evidence presentation passed ten focused checks and independent review. Both original app hooks stage complete composition, component, validation, build, test and publication views through original consent, delivered private readers and current Model/Artifact rights. Core/SQLite Roots read all six views. Original manual drafts/dialogs and native editor identity survive reveal/revoke; the Studio/customization reveal regression was fixed.",
+      "limitations": [
+        "This completes the Task12 saved-window outcome only. Controlled Root, native-hook and official SDK/schema checks do not replace installed Desktop/Electron and Managed PostgreSQL journeys in Tasks13/14 or I13 overall qualification. Synthetic saved reports qualify verification/display only. No backend action or permission is granted. The legacy MCP fixture retains65 static diagnostics with zero new diagnostics; no strict-test pass is claimed for it."
+      ]
     }
   ]
 }
