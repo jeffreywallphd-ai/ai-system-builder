@@ -6055,6 +6055,30 @@
           "Reading a saved report grants no permission to edit, publish or run a System."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "962afdfb787ffc203565895cfbb489f27ac5d5f96571d728dc03ad46251bdbda",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The saved-System display components passed six focused checks and independent review.",
+          "Tests preserve unsaved fields, open dialogs and focus when saved views are shown.",
+          "A publication display issue found in review was fixed and tested."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7bc30f6ce8737b8986ece00b6353ed05024b8509e48f7daee55867a60ef2faa1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The saved-window task remains pending until the app connections are finished.",
+          "These display components grant no permission to edit, publish or run a System.",
+          "Installed-app tests and final roadmap checks remain separate work."
+        ]
+      }
     }
   ]
 }

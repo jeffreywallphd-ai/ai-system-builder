@@ -135,6 +135,9 @@ export function readUiAssetWindowContentsRequest(raw: unknown) {
   } catch {return undefined;}
 }
 
+/** Same private delivered-position envelope; the queue selects the saved System. */
+export const readUiSystemWindowContentsRequest = readUiAssetWindowContentsRequest;
+
 export function readUiPresentationPullResult(raw: unknown): UiPresentationPullResult {
   try {
     const row = readStrictPassiveRecord(raw, ["status", "command", "receipt", "detail"]);

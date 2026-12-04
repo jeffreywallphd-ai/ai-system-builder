@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Private browser System contents reuse the original authenticated document and
+delivered queue. The System and Asset read methods share the original in-flight
+and policy-read limits. Original scoped point readers retain current actor,
+organization, workspace, source, lease and applicable Model read checks; a held
+reply cannot survive changed policy or retirement. The Root callback performs
+no catalog/runtime startup. Native System activation remains strict/default-off
+until its app hook is integrated; public evidence views and real-host qualification
+remain separate work.
+
 Headless Model provider-source inspection defaults off. The trusted application
 must set `AI_SYSTEM_BUILDER_MANAGED_HEADLESS_MODEL_SOURCE_READ=1` and configure a
 separate plan-review client. Only that exact issuer-verified client receives the

@@ -17,11 +17,13 @@ import { composeDesktopWorkspaceAuthorization } from "./composeDesktopWorkspaceA
 import type { DesktopHeadlessAudit } from "./desktopHeadlessAudit";
 import type {AssetWindowContents, AssetWindowContentsReadAuthority} from "../../../application/ports/asset/asset-window-contents-read.port";
 import {composeHeadlessAssetWindowDeliveredContents} from "../../shared/composition/headlessAssetWindow";
+import {composeHeadlessSystemWindowDeliveredContents} from "../../shared/composition/headlessSystemWindow";
+import type {SystemWindowTarget, SystemWindowContents, SystemWindowContentsReadAuthority} from "../../../application/ports/system-builder/system-window-contents-read.port";
 import {copyHeadlessAssetPlanningData} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {readUiAssetWindowContentsRequest, readHeadlessAssetWindowTarget, type HeadlessAssetWindowTarget} from "../../../contracts/headless";
 
 export function composeDesktopUiControl({
-  hostIncarnationId, identity, documents, rootDirectory, isOpen, canPresent, readAssetContents, nativeAssetPresentation, audit, now = () => performance.now(),
+  hostIncarnationId, identity, documents, rootDirectory, isOpen, canPresent, readAssetContents, nativeAssetPresentation, readSystemContents, nativeSystemPresentation, audit, now = () => performance.now(),
 }: {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly identity: LocalIdentityProfile;
@@ -30,10 +32,14 @@ export function composeDesktopUiControl({
   readonly isOpen: () => boolean;
   /** Enable only after native delivery, consent and host qualification are composed. */
   readonly nativeAssetPresentation?: boolean;
+  /** Remains off until original native System delivery is composed. */
+  readonly nativeSystemPresentation?: boolean;
   readonly canPresent?: (workspaceId: WorkspaceId, intent: UiPresentationIntent, stillAllowed: () => Promise<boolean>,
     binding?: UiPresentationLeaseBinding) => Promise<UiPresentationDetail | undefined>;
   readonly readAssetContents?: (target: HeadlessAssetWindowTarget, authority: AssetWindowContentsReadAuthority,
     authorizeRecordedModelRead: (workspaceId: WorkspaceId) => Promise<boolean>) => Promise<AssetWindowContents | undefined>;
+  readonly readSystemContents?: (target: SystemWindowTarget, authority: SystemWindowContentsReadAuthority,
+    authorizeRecordedModelRead: (workspaceId: WorkspaceId) => Promise<boolean>) => Promise<SystemWindowContents | undefined>;
   readonly now?: () => number;
   readonly audit?: DesktopHeadlessAudit;
 }) {
@@ -231,6 +237,24 @@ export function composeDesktopUiControl({
     } catch {return undefined;}
   }
 
+  async function readSystemWindowContents(raw: unknown, interactive: UiControlInteractiveOwner, documentIsCurrent: () => boolean) {
+    try {
+      const input = readUiAssetWindowContentsRequest(copyHeadlessAssetPlanningData(raw));
+      if (!input || !readSystemContents || nativeSystemPresentation !== true) return;
+      const {target} = input, queue = readDelivery(target);
+      const context = Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId, workspaceId: target.workspaceId});
+      const current = () => isOpen() && documentIsCurrent() === true && context.organizationId === identity.organizationId &&
+        context.principalId === identity.principalId && !!authority.readInteractiveLease(target, interactive, true);
+      if (!queue || !current()) return;
+      const stillAllowed = async () => current() && await canObserve(target.workspaceId) && current();
+      const authorizeModels = async (workspaceId: WorkspaceId) => workspaceId === target.workspaceId && current() &&
+        await authorizeWorkspace(workspaceId, ["workspace:read", "asset:read", "model:read"]) && current();
+      const read = composeHeadlessSystemWindowDeliveredContents({execute: (selection, scope) =>
+        readSystemContents(selection as SystemWindowTarget, scope, authorizeModels)}, queue);
+      return await read(input, {target, context, isCurrent: current, stillAllowed});
+    } catch {return undefined;}
+  }
+
   function closeDelivery(target: UiControlAttempt) {
     for (const entry of contextReads.values()) {
       if (entry.target.requestId === target.requestId && entry.target.attemptId === target.attemptId) entry.resolve(undefined);
@@ -317,7 +341,7 @@ export function composeDesktopUiControl({
   }
 
   return {
-    hostIncarnationId, identity, authority, canObserve, execute, readDelivery, readAssetWindowContents, closeDelivery,
+    hostIncarnationId, identity, authority, canObserve, execute, readDelivery, readAssetWindowContents, readSystemWindowContents, closeDelivery,
     canPublish, authorizePublication, authorizeIntent, publishContext, contextChallenge, close,
   };
 }

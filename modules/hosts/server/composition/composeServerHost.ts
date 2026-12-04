@@ -2092,8 +2092,37 @@ export function composeServerHost(
               return current() ? value : undefined;
             },
           };
+          const systemWindowContents: NonNullable<Parameters<typeof composeManagedBrowserConsent>[0]["systemWindowContents"]> = {
+            async execute(selection, authority) {
+              const context = authority.context, target = authority.target, isCurrent = authority.isCurrent, stillAllowed = authority.stillAllowed;
+              const {organizationId, principalId} = context, workspaceId = target.workspaceId;
+              if (!organizationId || !principalId || organizationId !== organizationDocuments?.organizationId || context.workspaceId !== workspaceId) return;
+              const principal = Object.freeze({organizationId, principalId});
+              const current = () => {
+                const active = contexts.getCurrentOrganizationContext();
+                return authority.context === context && authority.target === target && authority.isCurrent === isCurrent && authority.stillAllowed === stillAllowed &&
+                  context.organizationId === organizationId && context.principalId === principalId && context.workspaceId === workspaceId &&
+                  active?.organizationId === organizationId && active.principalId === principalId && isCurrent.call(authority) === true;
+              };
+              const allowed = async () => current() && await stillAllowed.call(authority) === true && current();
+              if (!await allowed()) return;
+              const {composeSystemWindowContents} = await import("../../shared/composition/composeSystemWindowContents");
+              if (!current()) return;
+              const value = await composeSystemWindowContents({documents: managedDocuments, organizationId, workspaceAccess: assetWorkspaceAccess,
+                resourceAccess: {async authorize(selectedWorkspace, resource) {
+                  if (selectedWorkspace !== workspaceId || !current()) throw Error("Saved System contents are unavailable.");
+                  await assetWorkspaceAccess.authorize(selectedWorkspace, "system-window.resource.read", "asset:read");
+                  if (!current() || resource.kind === "model-record" &&
+                      !await authorize(workspaceAuthorization, [...readScopes, "model:read"])(principal, workspaceId) || !current())
+                    throw Error("Saved System contents are unavailable.");
+                }}}).execute(selection, {target, context: Object.freeze({...principal, workspaceId}), isCurrent: current, stillAllowed: allowed});
+              return current() ? value : undefined;
+            },
+          };
           const browserConsent = composeManagedBrowserConsent({hostIncarnationId, planApprovals,
             nativeAssetPresentation: true, assetWindowContents,
+            // Private connections remain off until the native System hook qualifies.
+            nativeSystemPresentation: false, systemWindowContents,
             authorize: authorize(workspaceAuthorization),
             authorizeObservation: authorize(observation),
             async resolvePresentation(principal, workspaceId, intent, {passive, target, isCurrent}) {

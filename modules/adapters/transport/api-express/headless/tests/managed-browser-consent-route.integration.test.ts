@@ -9,7 +9,8 @@ import { MANAGED_BROWSER_CONSENT_PATH, MANAGED_BROWSER_DOCUMENT_HEADER, MANAGED_
 import { createOrganizationId } from "../../../../../contracts/organization";
 import { normalizeIngestionTaskFileId, normalizeIngestionTaskId } from "../../../../../contracts/ingestion";
 import { MANAGED_BROWSER_ACKNOWLEDGE_PATH, MANAGED_BROWSER_CONTEXT_PATH, MANAGED_BROWSER_DELIVERY_PATH,
-  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES } from "../../../../../contracts/headless";
+  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES,
+  MANAGED_BROWSER_SYSTEM_CONTENTS_PATH } from "../../../../../contracts/headless";
 import { MANAGED_BROWSER_PLAN_APPROVAL_PATH, MANAGED_BROWSER_PLAN_CHAT_PATH } from "../../../../../contracts/headless";
 import { createWorkspaceId } from "../../../../../contracts/workspace";
 import { resolveApiRoutePolicy } from "../../security/apiRouteSecurityPolicy";
@@ -25,7 +26,9 @@ const target = {hostIncarnationId: randomUUID() as HeadlessHostIncarnationId, wi
 const attempt = {...target, requestId: randomUUID(), attemptId: randomUUID()};
 const proof = "a".repeat(43);
 
-test("private Asset route preserves exact document admission, complete bounded output and final publication fences", async () => {
+for (const [label, path, operation] of [["Asset", MANAGED_BROWSER_ASSET_CONTENTS_PATH, "asset-contents"],
+  ["System", MANAGED_BROWSER_SYSTEM_CONTENTS_PATH, "system-contents"]] as const)
+test(`private ${label} route preserves exact document admission, complete bounded output and final publication fences`, async () => {
   const app = express(), lease = {...attempt, leaseId: randomUUID(), generation: 1};
   const input = {target: lease, sequence: 1, commandId: randomUUID()};
   let live = true, publish = true, enabled = true, calls = 0;
@@ -43,19 +46,25 @@ test("private Asset route preserves exact document admission, complete bounded o
       entered.resolve(); await hold;
       return {result, canPublish: () => publish && current()};
     },
+    async readSystemContents(document, actual, current) {
+      calls++; assert.equal(document.proof, proof); assert.deepEqual(document.target, target); assert.deepEqual(actual, input);
+      entered.resolve(); await hold;
+      return {result, canPublish: () => publish && current()};
+    },
   }));
   const server = app.listen(0, "127.0.0.1");
   try {
     await once(server, "listening"); const address = server.address(); assert.ok(address && typeof address !== "string");
-    const url = `http://127.0.0.1:${address.port}${MANAGED_BROWSER_ASSET_CONTENTS_PATH}`;
-    const body = {operation: "asset-contents", document: target, input};
+    const url = `http://127.0.0.1:${address.port}${path}`;
+    const body = {operation, document: target, input};
     const post = (value: unknown = body, headers: Record<string, string> = {}) => fetch(url, {method: "POST", headers: {
       origin: configuredOrigin, "sec-fetch-site": "same-origin", "content-type": "application/json", [MANAGED_BROWSER_DOCUMENT_HEADER]: proof, ...headers,
     }, body: JSON.stringify(value)});
     for (const headers of [{origin: "https://other.invalid"}, {"sec-fetch-site": "cross-site"}, {[MANAGED_BROWSER_DOCUMENT_HEADER]: "bad"}] as Record<string, string>[]) {
       assert.equal((await post(body, headers)).status, 403);
     }
-    for (const value of [{...body, input: {...input, assetTarget: {kind: "catalog"}}},
+    for (const value of [{...body, input: {...input, assetTarget: {kind: "catalog"}}}, {...body, input: {...input, systemId: "system.caller"}},
+      {...body, operation: operation === "asset-contents" ? "system-contents" : "asset-contents"},
       {...body, document: {...target, windowId: randomUUID()}}]) assert.equal((await post(value)).status, 400);
     assert.equal(calls, 0);
     enabled = false; assert.equal((await post()).status, 404); enabled = true;
@@ -79,7 +88,7 @@ test("private Asset route preserves exact document admission, complete bounded o
 test("only the exact POST has a central non-public policy", () => {
   for (const path of [MANAGED_BROWSER_CONSENT_PATH, MANAGED_BROWSER_OBSERVE_PATH, MANAGED_BROWSER_DELIVERY_PATH,
     MANAGED_BROWSER_ACKNOWLEDGE_PATH, MANAGED_BROWSER_CONTEXT_PATH, MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_PLAN_APPROVAL_PATH,
-    MANAGED_BROWSER_ASSET_CONTENTS_PATH]) {
+    MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_SYSTEM_CONTENTS_PATH]) {
     assert.deepEqual(resolveApiRoutePolicy("POST", path), {public:false,
       scopes:["workspace:read", "asset:read", ...(path === MANAGED_BROWSER_PLAN_APPROVAL_PATH ? ["asset:write"] : [])]});
     for (const [method, variant] of [["GET", path], ["POST", `${path}/`], ["POST", path.toUpperCase()], ["OPTIONS", path]] as const) {

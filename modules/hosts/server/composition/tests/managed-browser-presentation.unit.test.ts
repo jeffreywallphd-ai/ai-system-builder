@@ -134,20 +134,26 @@ test("keeps resource policy reads within the fixed limit while requests are held
   } finally {release.resolve(false); owner.close();}
 });
 
-test("private contents require delivered Asset proof, exclude concurrent pulls and retire publication", async () => {
+for (const [label, method, selected] of [
+  ["Asset", "readAssetContents", {action: "show-asset", assetTarget: {kind: "studio-draft", draftId: "draft.saved", expectedRevision: 1}}],
+  ["System", "readSystemContents", intent],
+  ["component", "readSystemContents", {action: "select-component", systemId: "fixture.system", revisionId: "revision-1", instanceId: "component.saved"}],
+  ["validation", "readSystemContents", {action: "show-validation", systemId: "fixture.system", revisionId: "revision-1"}],
+] as const) test(`private contents require delivered ${label} proof, exclude concurrent pulls and retire publication`, async () => {
   const owner = createManagedBrowserPresentation({now: () => 1_000});
   const commandId = randomUUID(), input = {target, sequence: 1, commandId};
   const release = Promise.withResolvers<string>();
   let calls = 0;
   const resolve = async () => {calls++; return release.promise;};
   try {
-    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
-    await owner.submit({target, commandId, intent: {action: "show-asset", assetTarget: {
-      kind: "studio-draft", draftId: "draft.saved", expectedRevision: 1}}}, current, current, async () => true);
-    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
+    assert.equal(await owner[method](input, current, resolve), undefined);
+    await owner.submit({target, commandId, intent: selected}, current, current, async () => true);
+    assert.equal(await owner[method](input, current, resolve), undefined);
     assert.equal((await owner.pull({target, sequence: 1}, current, async () => ({title: "Saved"}))).status, "command");
-    const waiting = owner.readAssetContents(input, current, resolve);
-    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
+    const other = method === "readAssetContents" ? "readSystemContents" : "readAssetContents";
+    assert.equal(await owner[other](input, current, resolve), undefined); assert.equal(calls, 0);
+    const waiting = owner[method](input, current, resolve);
+    assert.equal(await owner[method](input, current, resolve), undefined);
     let pulls = 0;
     assert.deepEqual(await owner.pull({target, sequence: 1}, current, async () => {pulls++; return {title: "Saved"};}), {status: "unavailable"});
     assert.equal(pulls, 0); assert.equal(calls, 1);
@@ -155,8 +161,24 @@ test("private contents require delivered Asset proof, exclude concurrent pulls a
     const read = await waiting; assert.equal(read?.result, "complete private contents"); assert.ok(read?.canPublish());
     assert.equal(owner.acknowledge({target, receipt: {commandId, sequence: 1, status: "applied"}}, current), true);
     assert.equal(read?.canPublish(), false);
-    assert.equal(await owner.readAssetContents(input, current, resolve), undefined);
+    assert.equal(await owner[method](input, current, resolve), undefined);
   } finally {release.resolve("retired"); owner.close();}
+});
+
+test("private Asset and System contents share the same total policy-read allowance", async () => {
+  const owner = createManagedBrowserPresentation({now: () => 1_000}), held = Promise.withResolvers<string>();
+  const pending: ReturnType<typeof owner.readSystemContents<string>>[] = [];
+  try {
+    for (let index = 0; index < 16; index++) {
+      const system = index % 2 === 0, targetForRead = {...target, leaseId: randomUUID()}, commandId = randomUUID();
+      const selected = system ? intent : {action: "show-asset", assetTarget: {kind: "studio-draft", draftId: "draft.saved", expectedRevision: 1}} as const;
+      assert.equal((await owner.submit({target: targetForRead, commandId, intent: selected}, current, current, async () => true)).status, "accepted");
+      assert.equal((await owner.pull({target: targetForRead, sequence: 1}, current, async () => ({title: "Saved"}))).status, "command");
+      pending.push(owner[system ? "readSystemContents" : "readAssetContents"]({target: targetForRead, sequence: 1, commandId}, current, () => held.promise));
+    }
+    assert.deepEqual(await owner.submit({target, commandId: randomUUID(), intent}, current, current, async () => true), {status: "busy"});
+    held.resolve("saved"); assert.ok((await Promise.all(pending)).every(value => value?.canPublish()));
+  } finally {held.resolve("retired"); await Promise.all(pending); owner.close();}
 });
 
 test("private reads share the fixed policy capacity and retain slots until held reads settle", async () => {

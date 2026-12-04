@@ -57,6 +57,26 @@ export function createManagedBrowserPresentation(options: {readonly now?: () => 
     challenge.finish();
   }
 
+  async function readContents<T>(raw: unknown, isCurrent: Current, kind: "asset" | "system",
+    resolve: (delivery: Pick<Queue, "captureDelivered">) => Promise<T | undefined>) {
+    const input = readUiAssetWindowContentsRequest(raw);
+    if (!input || !live(isCurrent)) return;
+    const queue = existing(input.target), proof = queue?.captureDelivered(input.target, input.sequence, input.commandId);
+    if (!queue || !proof) return;
+    const action = proof.command.intent.action;
+    if (kind === "asset" ? action !== "show-asset" : action !== "open-system" && action !== "select-component" && action !== "show-validation") return;
+    const key = `${input.target.leaseId}:${input.sequence}`;
+    // Both private content types share the original in-flight and read limits.
+    if (policyReads >= MAX_POLICY_READS || pendingPulls.has(key)) return;
+    const current = () => live(isCurrent) && proof.isCurrent() && existing(input.target) === queue;
+    pendingPulls.add(key); policyReads++;
+    try {
+      const result = await resolve(queue);
+      return result !== undefined && current() ? {result, canPublish: current} : undefined;
+    } catch {return undefined;}
+    finally {pendingPulls.delete(key); policyReads--;}
+  }
+
   return {
     async submit(raw: unknown, leaseCurrent: Current, requestCurrent: Current,
       authorize: (intent: UiPresentationIntent) => Promise<boolean>) {
@@ -109,21 +129,11 @@ export function createManagedBrowserPresentation(options: {readonly now?: () => 
     },
     async readAssetContents<T>(raw: unknown, isCurrent: Current,
       resolve: (delivery: Pick<Queue, "captureDelivered">) => Promise<T | undefined>) {
-      const input = readUiAssetWindowContentsRequest(raw);
-      if (!input || !live(isCurrent)) return;
-      const queue = existing(input.target);
-      const proof = queue?.captureDelivered(input.target, input.sequence, input.commandId);
-      if (!queue || !proof || proof.command.intent.action !== "show-asset") return;
-      const key = `${input.target.leaseId}:${input.sequence}`;
-      if (policyReads >= MAX_POLICY_READS || pendingPulls.has(key)) return;
-      const current = () => live(isCurrent) && proof.isCurrent() && existing(input.target) === queue;
-      pendingPulls.add(key);
-      policyReads++;
-      try {
-        const result = await resolve(queue);
-        return result !== undefined && current() ? {result, canPublish: current} : undefined;
-      } catch { return undefined; }
-      finally { pendingPulls.delete(key); policyReads--; }
+      return readContents(raw, isCurrent, "asset", resolve);
+    },
+    async readSystemContents<T>(raw: unknown, isCurrent: Current,
+      resolve: (delivery: Pick<Queue, "captureDelivered">) => Promise<T | undefined>) {
+      return readContents(raw, isCurrent, "system", resolve);
     },
     canPublishPull(target: UiControlLeaseTarget, result: UiPresentationPullResult) {
       if (result.status === "command") {

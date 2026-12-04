@@ -19,6 +19,8 @@ import {createUiControlDelivery} from "../../../../../modules/application/servic
 import {readUiAssetWindowContentsRequest} from "../../../../../modules/contracts/headless";
 import {normalizeAssetId} from "../../../../../modules/contracts/asset";
 import type {AssetWindowContents} from "../../../../../modules/application/ports/asset/asset-window-contents-read.port";
+import type {SystemWindowContents} from "../../../../../modules/application/ports/system-builder/system-window-contents-read.port";
+import {designFixture} from "../../../../../modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture";
 
 const id = "e38b2781-e605-4de3-83e1-000000000001";
 const hostIncarnationId = (() => {
@@ -26,12 +28,16 @@ const hostIncarnationId = (() => {
   return id;
 })();
 
-for (const lane of ["pull", "context", "assetContents"] as const) test(`Desktop Asset ${lane} binds the authenticated document and denies retirement during resolution`, async () => {
+for (const lane of ["pull", "context", "assetContents", "systemContents"] as const) test(`Desktop saved-view ${lane} binds the authenticated document and denies retirement during resolution`, async () => {
   const handlers = new Map<string, (event: unknown, input: unknown) => Promise<unknown>>();
   const ipcMain: IpcMainHandlePort = {handle(channel, listener) {handlers.set(channel, (event, raw) => listener(event, raw as never));}};
   const identity = {organizationId: createOrganizationId("asset-ipc-org"), principalId: "asset-ipc-reader",
     principalDisplayName: "Synthetic", createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z"};
   const workspaceId = createWorkspaceId("asset-ipc-workspace"), window = {}, frame = {}, event = {};
+  const source = await designFixture(), sourceRecord = (await source.repository.readRecord(source.workspaceId, source.revision.systemId))!;
+  const systemContents: SystemWindowContents = {workspaceId, target: {action: "open-system", systemId: sourceRecord.systemId, revisionId: source.revision.revisionId},
+    effects: "none", executionReadiness: "not-checked", record: {...sourceRecord, targetWorkspaceId: workspaceId},
+    revision: {...source.revision, targetWorkspaceId: workspaceId}};
   const authority = createUiControlAuthority({hostIncarnationId, now: () => 1, issueId: randomUUID, authorize: async () => true});
   let registered: unknown, interactive: Parameters<typeof authority.registerWindow>[1] | undefined;
   let queue: ReturnType<typeof createUiControlDelivery> | undefined, visible = true, wait = false, published = 0, throwRead = false;
@@ -53,8 +59,14 @@ for (const lane of ["pull", "context", "assetContents"] as const) test(`Desktop 
           provenance: {sourceKind: "human-authored"}}}};
       return contents;
     },
+    async readSystemWindowContents(raw, token, isCurrent) {
+      const input = readUiAssetWindowContentsRequest(raw); assert.ok(input); assert.equal(token, interactive); assert.ok(isCurrent());
+      bindings.push({target: input.target, isCurrent}); if (wait) {entered(); await held;}
+      if (throwRead) throw Error("Private System read failure");
+      return systemContents;
+    },
     async authorizeIntent(workspace, intent, binding) {
-      assert.equal(workspace, workspaceId); assert.equal(intent.action, "show-asset"); assert.ok(binding); assert.ok(binding.isCurrent());
+      assert.equal(workspace, workspaceId); assert.equal(intent.action, lane === "systemContents" ? "open-system" : "show-asset"); assert.ok(binding); assert.ok(binding.isCurrent());
       bindings.push(binding); if (wait) {entered(); await held;}
       return {title: "Studio", summary: "Saved revision 2"};
     },
@@ -73,7 +85,7 @@ for (const lane of ["pull", "context", "assetContents"] as const) test(`Desktop 
     assert.ok(accepted?.target);
     const target = accepted.target;
     assert.ok(await handlers.get(DESKTOP_UI_CONTROL_CHANNELS.ready)!(event, target));
-    const intent = lane === "assetContents" ? {action: "show-asset" as const, assetTarget: {kind: "catalog" as const,
+    const intent = lane === "systemContents" ? systemContents.target : lane === "assetContents" ? {action: "show-asset" as const, assetTarget: {kind: "catalog" as const,
       definitionRef: {kind: "asset-definition-version" as const, id: "asset.report", version: "1.0.0"}}} :
       {action: "show-asset" as const, assetTarget: {kind: "studio-draft" as const, draftId: "studio.report", expectedRevision: 2}};
     queue = createUiControlDelivery({target, now: () => 1, isCurrent: () => !!interactive && !!authority.readInteractiveLease(target, interactive, true)});
@@ -81,19 +93,21 @@ for (const lane of ["pull", "context", "assetContents"] as const) test(`Desktop 
     const pull = handlers.get(DESKTOP_UI_CONTROL_CHANNELS.pull)!;
     const publish = handlers.get(DESKTOP_UI_CONTROL_CHANNELS.context)!;
     const pullInput = {target, sequence: 1}, contextInput = {target, challenge: id,
-      context: {view: "asset", ready: true, dirtyNavigationBlocked: false, selection: intent}};
+      context: {view: lane === "systemContents" ? "system" : "asset", ready: true, dirtyNavigationBlocked: false, selection: intent}};
     const first = await pull(event, pullInput) as {status?: string}; assert.equal(first.status, "command");
     assert.equal(await publish(event, contextInput), true); assert.equal(published, 1);
     assert.equal(await pull({}, pullInput).then(value => (value as {status?: string}).status), "unavailable");
     assert.equal(await publish({}, contextInput), false);
-    const privateRead = handlers.get(DESKTOP_UI_CONTROL_CHANNELS.assetContents)!, privateInput = {...pullInput, commandId};
-    if (lane === "assetContents") {
-      const content = await privateRead(event, privateInput) as AssetWindowContents;
-      assert.ok(content?.kind === "definition"); assert.equal(content.view.definition.description, "Private native contents");
+    const privateRead = handlers.get(lane === "systemContents" ? DESKTOP_UI_CONTROL_CHANNELS.systemContents : DESKTOP_UI_CONTROL_CHANNELS.assetContents)!, privateInput = {...pullInput, commandId};
+    if (lane === "assetContents" || lane === "systemContents") {
+      const content = await privateRead(event, privateInput) as AssetWindowContents | SystemWindowContents;
+      if ("revision" in content) {assert.deepEqual(content, systemContents); assert.ok(content.revision.instances.length >= 3);}
+      else {assert.ok(content?.kind === "definition"); assert.equal(content.view.definition.description, "Private native contents");}
       const before = bindings.length;
       assert.equal(await privateRead({}, privateInput), undefined);
       assert.equal(await privateRead(event, {...privateInput, sequence: 2}), undefined);
       assert.equal(await privateRead(event, {...privateInput, commandId: randomUUID()}), undefined);
+      assert.equal(await privateRead(event, {...privateInput, systemId: "system.caller"}), undefined);
       assert.equal(bindings.length, before);
       throwRead = true; assert.equal(await privateRead(event, privateInput), undefined); throwRead = false;
       assert.ok(await privateRead(event, privateInput), "A failed read releases its bounded operation slot.");
@@ -102,7 +116,7 @@ for (const lane of ["pull", "context", "assetContents"] as const) test(`Desktop 
     const count = bindings.length; wait = true;
     const pending = lane === "pull" ? pull(event, pullInput) : lane === "context" ? publish(event, contextInput) : privateRead(event, privateInput);
     await waiting;
-    if (lane === "assetContents") assert.equal(await privateRead(event, privateInput), undefined, "A duplicate private read cannot overtake the active operation.");
+    if (lane === "assetContents" || lane === "systemContents") assert.equal(await privateRead(event, privateInput), undefined, "A duplicate private read cannot overtake the active operation.");
     visible = false; lifecycle.retire(window); finish();
     const late = await pending;
     if (lane === "pull") assert.deepEqual(late, {status: "unavailable"}); else assert.equal(late, lane === "context" ? false : undefined);
@@ -138,6 +152,7 @@ test("only the exact current interactive sender can register a workspace, and a 
     authorizePublication: async () => false,
     readDelivery: () => undefined,
     readAssetWindowContents: async () => undefined,
+    readSystemWindowContents: async () => undefined,
     closeDelivery: () => {},
     authorizeIntent: async () => undefined,
     publishContext: () => false,

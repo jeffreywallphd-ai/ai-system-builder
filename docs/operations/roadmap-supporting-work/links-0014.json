@@ -720,6 +720,36 @@
       "limitations": [
         "This is partial Task12 support. Public window selectors, private app transports, native display activation, installed Desktop/PostgreSQL journeys and final qualification remain separate. It grants no task/parent pass or edit/run/publication authority. Prior type, documentation and late-owner failures remain in history. Saved report verification does not attest all build/release artifacts or execution readiness."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-system-window-native-20261204-r1",
+      "work_criteria": [
+        "private-native-saved-system-views"
+      ],
+      "receipt_digest": "6d9f0155072db2bd7e4a56ba65ce663faf1d33bfd07b4b17639ad565a2f0e0e0",
+      "review_digest": "a93909a36e2c5dfa80b8e8663f85a513f2f80c91b2807ebad919d70b50b5c6ba",
+      "scope": "Reviewed readonly saved System composition/component/validation and build/test/publication components passed six focused checks and independent review. Original Asset defaults and bounded previews remain. One shared staging/manual frame preserves fields, dialogs, focus and connected currentness. Saved reports distinguish outcomes from unchecked execution readiness. A publication descriptor comparison found in review was corrected to retain original output and evidence artifacts.",
+      "limitations": [
+        "This is partial Task12 support. The components activate no private transport or public selector by themselves. App hooks, production activation, exact delivered host connections, installed Desktop/Managed journeys and final roadmap qualification remain separate. It grants no task/parent pass or edit/run/publication permission. Earlier report-order, type and nonempty-publication regression failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-window-native-20261204-r1",
+      "work_criteria": [
+        "private-native-saved-system-views"
+      ],
+      "receipt_digest": "6d9f0155072db2bd7e4a56ba65ce663faf1d33bfd07b4b17639ad565a2f0e0e0",
+      "review_digest": "a93909a36e2c5dfa80b8e8663f85a513f2f80c91b2807ebad919d70b50b5c6ba",
+      "scope": "Reviewed readonly saved System composition/component/validation and build/test/publication components passed six focused checks and independent review. Original Asset defaults and bounded previews remain. One shared staging/manual frame preserves fields, dialogs, focus and connected currentness. Saved reports distinguish outcomes from unchecked execution readiness. A publication descriptor comparison found in review was corrected to retain original output and evidence artifacts.",
+      "limitations": [
+        "This is partial Task12 support. The components activate no private transport or public selector by themselves. App hooks, production activation, exact delivered host connections, installed Desktop/Managed journeys and final roadmap qualification remain separate. It grants no task/parent pass or edit/run/publication permission. Earlier report-order, type and nonempty-publication regression failures remain preserved."
+      ]
     }
   ]
 }

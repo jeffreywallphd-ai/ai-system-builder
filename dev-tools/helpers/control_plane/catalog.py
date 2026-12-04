@@ -29348,7 +29348,354 @@ SYSTEM_WINDOW_NATIVE_GUARDS = {'modules/ui/shared/takeover/NativeAssetWindow.tsx
  'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts': ('62a979727c42f42076818a36ac5e2260ae7d731b0645646bcf5564675a099fb5',
                                                                                                    ())}
 
+
+
+# Exact private System app connections; original authority, queued selection and Root surroundings stay guarded.
+SYSTEM_WINDOW_TRANSPORT_CODE = ('modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/managed-browser-presentation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/renderer/lib/desktopApi.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts')
+SYSTEM_WINDOW_TRANSPORT_OWNED_TESTS = ('modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts')
+SYSTEM_WINDOW_TRANSPORT_NODE_OWNED_TESTS = ('modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts')
+SYSTEM_WINDOW_TRANSPORT_RELATED_TESTS = ('modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts')
+SYSTEM_WINDOW_TRANSPORT_TESTS = ('modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts')
+SYSTEM_WINDOW_TRANSPORT_UI_TESTS = ('apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',)
+SYSTEM_WINDOW_TRANSPORT_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_window_transport.py'
+SYSTEM_WINDOW_TRANSPORT_SCOPE = ('modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/managed-browser-presentation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/renderer/lib/desktopApi.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/desktop/README.md',
+ 'modules/hosts/server/README.md',
+ 'modules/adapters/transport/api-express/README.md',
+ 'apps/desktop/README.md',
+ 'apps/thin-client/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_transport.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts')
+SYSTEM_WINDOW_TRANSPORT_REQUIRED = ('dev-tools/config/contributor-check-profiles.json',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/managed-browser-presentation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/renderer/lib/desktopApi.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts',
+ 'modules/contracts/README.md',
+ 'modules/hosts/desktop/README.md',
+ 'modules/hosts/server/README.md',
+ 'modules/adapters/transport/api-express/README.md',
+ 'apps/desktop/README.md',
+ 'apps/thin-client/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_transport.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/application/use-cases/asset/tests/read-asset-window-contents.unit.test.ts',
+ 'modules/application/services/ui-control/ui-control-authority.service.ts',
+ 'modules/application/services/ui-control/ui-control-delivery.service.ts',
+ 'modules/application/services/asset/private-asset-view-data.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/shared/composition/composeSystemWindowContents.ts',
+ 'modules/hosts/shared/composition/headlessAssetWindow.ts',
+ 'modules/application/use-cases/asset/read-asset-window-contents.use-case.ts',
+ 'dev-tools/helpers/run_vitest_checks.mjs')
+SYSTEM_WINDOW_TRANSPORT_AUTOMATIC_REQUIRED = ('modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/managed-browser-presentation.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'apps/desktop/src/renderer/lib/desktopApi.ts',
+ 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts',
+ 'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+ 'modules/contracts/headless/tests/managed-browser-asset-contents.unit.test.ts')
+SYSTEM_WINDOW_TRANSPORT_GUARDS = {'modules/application/services/ui-control/ui-control-authority.service.ts': ('2889e36ca6dd58710e40af01fce3d5e2cbd140b797898cd57b1854f15546ba2b',
+                                                                             ()),
+ 'modules/application/services/ui-control/ui-control-delivery.service.ts': ('236cf2246e78c1966cb4c1d7195d6f8aaed8428d780252d41be4b4cec7cc979e',
+                                                                            ()),
+ 'modules/application/services/asset/private-asset-view-data.ts': ('79781b08ba43998fef74e6ca96ffe7df9c66797e65faa62926de333589f77d73',
+                                                                   ()),
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts': ('bc7cf214c6aadf12c1f6413c61d74689539f1e520958c8556dcaeaf12e01816c',
+                                                                                          ()),
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts': ('763b3080273e8d42eeac3b35e8fb20b28cc30e90c4ace1cf7d9aa10973d03259',
+                                                              ()),
+ 'modules/hosts/shared/composition/composeSystemWindowContents.ts': ('8773c40839ed4d5a04cbe5d151eb649235ecabc7fa1c69cd6a6adb35dcf24cb0',
+                                                                     ()),
+ 'modules/hosts/shared/composition/headlessAssetWindow.ts': ('fe08b932fd6218bbbacbc93705863428fe680a3ed4f5afba62fd2a1acf93a014',
+                                                             ()),
+ 'modules/application/use-cases/asset/read-asset-window-contents.use-case.ts': ('02e9475e92fc53817745dbe36ee389288d0445217ab75efdf1248f73e599d0a0',
+                                                                                ()),
+ 'dev-tools/helpers/run_vitest_checks.mjs': ('b8e77732e295cf6cb3b64bb32aebf94ab74f7e16455b40febf425561de541643',
+                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('d29bdccd8918c851b23512098c8b111fb1a9ffe895b95ed0ca338e7d63e503fa',
+                                                             (('              // Enable only with the '
+                                                               'subsequent qualified native System hook.\n'
+                                                               '              nativeSystemPresentation: '
+                                                               'false,\n',
+                                                               ''),
+                                                              ('              },\n'
+                                                               '              async '
+                                                               'readSystemContents(selection, authority, '
+                                                               'authorizeRecordedModelRead) {\n'
+                                                               '                if (!organizationDocuments '
+                                                               '|| organizationDocuments.organizationId !== '
+                                                               'identity.organizationId) return;\n'
+                                                               '                const '
+                                                               '{composeSystemWindowContents} = await '
+                                                               'import("../../shared/composition/composeSystemWindowContents");\n'
+                                                               '                return '
+                                                               'composeSystemWindowContents({documents: '
+                                                               'platformDocuments!, organizationId: '
+                                                               'identity.organizationId,\n'
+                                                               '                  workspaceAccess: '
+                                                               'assetWorkspaceAccess, resourceAccess: {async '
+                                                               'authorize(workspaceId, resource) {\n'
+                                                               '                    await '
+                                                               'assetWorkspaceAccess.authorize(workspaceId, '
+                                                               '"system-window.resource.read", '
+                                                               '"asset:read");\n'
+                                                               '                    if (resource.kind === '
+                                                               '"model-record" && !await '
+                                                               'authorizeRecordedModelRead(workspaceId))\n'
+                                                               '                      throw Error("Saved '
+                                                               'System contents are unavailable.");\n'
+                                                               '                  }}}).execute(selection, '
+                                                               'authority);\n',
+                                                               ''))),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('c7cf556ca606f0cc96fb8ce20a4649fe6f98f84436c9efd7abc76caf2d00d138',
+                                                           (('          const systemWindowContents: '
+                                                             'NonNullable<Parameters<typeof '
+                                                             'composeManagedBrowserConsent>[0]["systemWindowContents"]> '
+                                                             '= {\n'
+                                                             '            async execute(selection, '
+                                                             'authority) {\n'
+                                                             '              const context = '
+                                                             'authority.context, target = authority.target, '
+                                                             'isCurrent = authority.isCurrent, stillAllowed '
+                                                             '= authority.stillAllowed;\n'
+                                                             '              const {organizationId, '
+                                                             'principalId} = context, workspaceId = '
+                                                             'target.workspaceId;\n'
+                                                             '              if (!organizationId || '
+                                                             '!principalId || organizationId !== '
+                                                             'organizationDocuments?.organizationId || '
+                                                             'context.workspaceId !== workspaceId) return;\n'
+                                                             '              const principal = '
+                                                             'Object.freeze({organizationId, principalId});\n'
+                                                             '              const current = () => {\n'
+                                                             '                const active = '
+                                                             'contexts.getCurrentOrganizationContext();\n'
+                                                             '                return authority.context === '
+                                                             'context && authority.target === target && '
+                                                             'authority.isCurrent === isCurrent && '
+                                                             'authority.stillAllowed === stillAllowed &&\n'
+                                                             '                  context.organizationId === '
+                                                             'organizationId && context.principalId === '
+                                                             'principalId && context.workspaceId === '
+                                                             'workspaceId &&\n'
+                                                             '                  active?.organizationId === '
+                                                             'organizationId && active.principalId === '
+                                                             'principalId && isCurrent.call(authority) === '
+                                                             'true;\n'
+                                                             '              };\n'
+                                                             '              const allowed = async () => '
+                                                             'current() && await '
+                                                             'stillAllowed.call(authority) === true && '
+                                                             'current();\n'
+                                                             '              if (!await allowed()) return;\n'
+                                                             '              const '
+                                                             '{composeSystemWindowContents} = await '
+                                                             'import("../../shared/composition/composeSystemWindowContents");\n'
+                                                             '              if (!current()) return;\n'
+                                                             '              const value = await '
+                                                             'composeSystemWindowContents({documents: '
+                                                             'managedDocuments, organizationId, '
+                                                             'workspaceAccess: assetWorkspaceAccess,\n'
+                                                             '                resourceAccess: {async '
+                                                             'authorize(selectedWorkspace, resource) {\n'
+                                                             '                  if (selectedWorkspace !== '
+                                                             'workspaceId || !current()) throw Error("Saved '
+                                                             'System contents are unavailable.");\n'
+                                                             '                  await '
+                                                             'assetWorkspaceAccess.authorize(selectedWorkspace, '
+                                                             '"system-window.resource.read", "asset:read");\n'
+                                                             '                  if (!current() || '
+                                                             'resource.kind === "model-record" &&\n'
+                                                             '                      !await '
+                                                             'authorize(workspaceAuthorization, '
+                                                             '[...readScopes, "model:read"])(principal, '
+                                                             'workspaceId) || !current())\n'
+                                                             '                    throw Error("Saved System '
+                                                             'contents are unavailable.");\n'
+                                                             '                }}}).execute(selection, '
+                                                             '{target, context: Object.freeze({...principal, '
+                                                             'workspaceId}), isCurrent: current, '
+                                                             'stillAllowed: allowed});\n'
+                                                             '              return current() ? value : '
+                                                             'undefined;\n'
+                                                             '            },\n'
+                                                             '          };\n',
+                                                             ''),
+                                                            ('            // Private connections remain off '
+                                                             'until the native System hook qualifies.\n'
+                                                             '            nativeSystemPresentation: false, '
+                                                             'systemWindowContents,\n',
+                                                             '')))}
+
+
+# Preserve unrelated central-route and preload authority in this narrow cohort.
+SYSTEM_WINDOW_TRANSPORT_GUARDS['modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts'] = ('ca694a8cb1fb2226af31838aa113cf9bbca021bf57cf7abc4f5013e6ded4a2a7',
+ (('  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH, '
+   'MANAGED_BROWSER_SYSTEM_CONTENTS_PATH } from "../../../../contracts/headless";\n',
+   '  MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH } from '
+   '"../../../../contracts/headless";\n'),
+  ('  [`POST ${MANAGED_BROWSER_SYSTEM_CONTENTS_PATH}`, { public: false, scopes: ["workspace:read", '
+   '"asset:read"] }],\n',
+   '')))
+SYSTEM_WINDOW_TRANSPORT_GUARDS['apps/desktop/src/preload/exposedApi.ts'] = ('b7856bc82cfcfb37e35d4f6ef4151243c5198e674c3e567fc9693c40ee6328ad',
+ (('  readWindowSystemContents: (input: unknown) => Promise<unknown>;\n', ''),
+  ('      catch {return undefined;}\n'
+   '    },\n'
+   '    async readWindowSystemContents(value) {\n'
+   '      const input = readUiAssetWindowContentsRequest(value);\n'
+   '      if (!input) return undefined;\n'
+   '      try {return await dependencies.ipcRenderer.invoke(DESKTOP_UI_CONTROL_CHANNELS.systemContents, '
+   'input);}\n',
+   '')))
+
 PUBLISHED_FORM_CHECKS = {
+    "system-window-transport-unit": {
+        "automatic_sources": SYSTEM_WINDOW_TRANSPORT_CODE + SYSTEM_WINDOW_TRANSPORT_OWNED_TESTS + (SYSTEM_WINDOW_TRANSPORT_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_WINDOW_TRANSPORT_CODE + SYSTEM_WINDOW_TRANSPORT_NODE_OWNED_TESTS,
+        "automatic_required_files": SYSTEM_WINDOW_TRANSPORT_AUTOMATIC_REQUIRED,
+        "sources": SYSTEM_WINDOW_TRANSPORT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_WINDOW_TRANSPORT_TESTS, "timeout": 180,
+    },
+    "system-window-transport-ui": {
+        "companion_to": "system-window-transport-unit", "sources": SYSTEM_WINDOW_TRANSPORT_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + SYSTEM_WINDOW_TRANSPORT_UI_TESTS, "timeout": 180,
+    },
+    "system-window-transport-types": {
+        "companion_to": "system-window-transport-unit", "sources": SYSTEM_WINDOW_TRANSPORT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + SYSTEM_WINDOW_TRANSPORT_CODE + SYSTEM_WINDOW_TRANSPORT_OWNED_TESTS, "timeout": 180,
+    },
+    "system-window-transport-server-build": {
+        "companion_to": "system-window-transport-unit", "sources": SYSTEM_WINDOW_TRANSPORT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "system-window-transport-thin-build": {
+        "companion_to": "system-window-transport-unit", "sources": SYSTEM_WINDOW_TRANSPORT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
     "system-window-native-unit": {
         "automatic_sources": SYSTEM_WINDOW_NATIVE_CODE + SYSTEM_WINDOW_NATIVE_OWNED_TESTS + (SYSTEM_WINDOW_NATIVE_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_WINDOW_NATIVE_CODE + SYSTEM_WINDOW_NATIVE_OWNED_TESTS,
@@ -37915,6 +38262,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_native", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
+    if (paths and set(paths) <= set(SYSTEM_WINDOW_TRANSPORT_SCOPE)
+            and SYSTEM_WINDOW_TRANSPORT_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-window-transport-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_WINDOW_TRANSPORT_GUARDS), SYSTEM_WINDOW_TRANSPORT_GUARDS)
+            and _DeferredSupport(root, SYSTEM_WINDOW_TRANSPORT_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-window-transport-unit", "system-window-transport-ui", "system-window-transport-types",
+            "system-window-transport-server-build", "system-window-transport-thin-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_transport", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

@@ -174,6 +174,12 @@ the host still verifies current original inputs and a new approval before effect
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Private saved-System contents reuse the original three-field delivered-position
+envelope. The separate `system-contents` IPC/browser operation permits no caller
+System/revision selector, new window action or editing authority. Its browser
+reply uses the same 8 MiB bound as private Asset contents and requires the exact
+current document. Production native System activation remains separate/default-off.
+
 This module contains shared boundary contracts used across application, hosts,
 and adapters.
 

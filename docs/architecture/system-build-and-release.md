@@ -635,6 +635,18 @@ final roadmap qualification retain their separate owning tasks.
 
 ## Private saved System window reads
 
+The private Desktop/browser System connection uses the original three-field
+delivered-position envelope. A separate IPC channel and exact same-origin POST
+bind the current interactive owner/document to the original delivered queue;
+the caller cannot choose another System or revision. Both content families share
+existing concurrency bounds and the 8 MiB private response policy. Central
+browser policy retains exact non-public WorkspaceRead/AssetRead, with original
+Model/resource checks in the owning scoped reader. The Root callbacks reuse
+original tenant point repositories, initialize no catalog/runtime and retain
+current actor/policy around waits. Native System production activation remains
+explicitly off until renderer-hook integration and focused checks. These private
+connections add no public evidence selector, tool or backend effect.
+
 The shared native saved-System components now display exact composition,
 component, validation and saved build/test/publication contents. They reuse
 `SystemCompositionPreview` and the original Asset staging lifecycle, generalized

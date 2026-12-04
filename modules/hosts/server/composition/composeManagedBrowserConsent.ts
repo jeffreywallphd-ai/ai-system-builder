@@ -19,6 +19,8 @@ import {createManagedBrowserPresentation} from "./createManagedBrowserPresentati
 import type { ManagedHeadlessAuthoringRegistration } from "./composeManagedHeadlessAuthoring";
 import type {ReadAssetWindowContentsUseCase} from "../../../application/use-cases/asset/read-asset-window-contents.use-case";
 import {composeHeadlessAssetWindowDeliveredContents} from "../../shared/composition/headlessAssetWindow";
+import type {ReadSystemWindowContentsUseCase} from "../../../application/use-cases/system-builder/read-system-window-contents.use-case";
+import {composeHeadlessSystemWindowDeliveredContents} from "../../shared/composition/headlessSystemWindow";
 
 type Principal = Pick<OrganizationRequestContext, "organizationId" | "principalId">;
 type AgentRegistration = ManagedHeadlessAuthoringRegistration & {readonly agentSessionId: string};
@@ -39,6 +41,8 @@ export function composeManagedBrowserConsent(options: {
   readonly planApprovals?: ReturnType<typeof composeManagedHeadlessPlanApprovals>;
   readonly nativeAssetPresentation?: boolean;
   readonly assetWindowContents?: Pick<ReadAssetWindowContentsUseCase, "execute">;
+  readonly nativeSystemPresentation?: boolean;
+  readonly systemWindowContents?: Pick<ReadSystemWindowContentsUseCase, "execute">;
   readonly resolvePresentation?: (principal: Principal, workspaceId: WorkspaceId, intent: UiPresentationIntent,
     mode: {readonly passive: boolean; readonly target: UiControlLeaseTarget; readonly isCurrent: () => boolean}) => Promise<unknown>;
   readonly now?: () => number;
@@ -47,6 +51,8 @@ export function composeManagedBrowserConsent(options: {
   // Both preparation and private reads stay disabled until host integration qualifies.
   const nativeAssetPresentation = options.nativeAssetPresentation === true;
   const assetWindowContents = options.assetWindowContents;
+  const nativeSystemPresentation = options.nativeSystemPresentation === true;
+  const systemWindowContents = options.systemWindowContents;
   let open = true;
   const presentation = createManagedBrowserPresentation({now});
   const contextDeadlines = new WeakMap<object, number>();
@@ -205,6 +211,21 @@ export function composeManagedBrowserConsent(options: {
       const current = () => live() && document.identity.organizationId === organizationId && document.identity.principalId === principalId;
       return presentation.readAssetContents(input, current, delivery =>
         composeHeadlessAssetWindowDeliveredContents(assetWindowContents, delivery)(input, {
+          target: input.target, context, isCurrent: current,
+          stillAllowed: () => permitted(context, input.target.workspaceId),
+        }));
+    },
+    async readSystemContents(document: AuthenticatedDocument, raw: unknown, requestIsCurrent: () => boolean) {
+      if (!nativeSystemPresentation || !systemWindowContents) return;
+      const input = readUiAssetWindowContentsRequest(raw);
+      if (!input) return;
+      const live = await browserLease(document, input.target, requestIsCurrent, true);
+      if (!live) return;
+      const {organizationId, principalId} = document.identity;
+      const context = Object.freeze({organizationId, principalId, workspaceId: input.target.workspaceId});
+      const current = () => live() && document.identity.organizationId === organizationId && document.identity.principalId === principalId;
+      return presentation.readSystemContents(input, current, delivery =>
+        composeHeadlessSystemWindowDeliveredContents(systemWindowContents, delivery)(input, {
           target: input.target, context, isCurrent: current,
           stillAllowed: () => permitted(context, input.target.workspaceId),
         }));

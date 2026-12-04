@@ -5284,3 +5284,13 @@ Focused routing requires its known source/controller scope, regular prerequisite
 and unchanged original policy/preview owners. Missing support, unknown changes
 or explicit broad checks retain conservative coverage. Component receipts grant
 no transport activation, installed-host pass, Task12 completion or parent pass.
+
+The exact `system-window-transport` cohort checks private System contracts,
+Desktop/browser ownership, IPC/preload, HTTP and the source-owned browser client.
+It retains original saved-System/Asset regressions, strict consumers and the
+affected server/thin-client builds. The existing exact-file Vitest helper avoids
+collecting saved source copies. Focused routing requires regular prerequisites,
+unchanged original authority/read owners and unchanged Root, preload and central-policy surroundings outside
+the reviewed callback additions. Unknown scope, missing support, unrelated Root
+edits or explicit broad checks keep conservative coverage. No native activation,
+new public selector, installed-host pass or parent qualification follows.

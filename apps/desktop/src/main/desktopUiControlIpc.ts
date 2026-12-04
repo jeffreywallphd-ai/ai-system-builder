@@ -186,6 +186,21 @@ export function registerDesktopUiControlIpc(dependencies: {
     } catch {return undefined;}
     finally {pulling.delete(input.target.leaseId);}
   });
+  ipcMain.handle(DESKTOP_UI_CONTROL_CHANNELS.systemContents, async (event, raw) => {
+    const input = readUiAssetWindowContentsRequest(raw);
+    const owned = input && activeLease(event, input.target);
+    if (!input || !owned || pulling.has(input.target.leaseId) || pulling.size >= 8) return;
+    const admitted = owned.main.readDelivery(input.target)?.captureDelivered(input.target, input.sequence, input.commandId);
+    const action = admitted?.command.intent.action;
+    if (!admitted?.isCurrent() || action !== "open-system" && action !== "select-component" && action !== "show-validation") return;
+    pulling.add(input.target.leaseId);
+    try {
+      const contents = await owned.main.readSystemWindowContents(input, owned.token, () => activeLease(event, input.target) === owned);
+      const proof = owned.main.readDelivery(input.target)?.captureDelivered(input.target, input.sequence, input.commandId);
+      return activeLease(event, input.target) === owned && proof?.isCurrent() ? contents : undefined;
+    } catch {return undefined;}
+    finally {pulling.delete(input.target.leaseId);}
+  });
   ipcMain.handle(DESKTOP_UI_CONTROL_CHANNELS.context, async (event, raw) => {
     const input = readUiPresentationPublication(raw);
     const owned = input && activeLease(event, input.target);

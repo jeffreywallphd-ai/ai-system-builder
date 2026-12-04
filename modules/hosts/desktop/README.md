@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Private saved-System reads have a separate default-off native flag and original
+scoped Root callback. Only an actually delivered System/component/validation
+command can choose its contents. Original current interactive owner, frame,
+account, Workspace/Asset policy and applicable Model read rights surround the
+point reads and final return. No broker context, metadata summary or caller
+selector substitutes for that proof. Root activation remains explicitly off
+until the native app hook is integrated and checked; no Task12/parent pass follows.
+
 ## Headless System lifecycle metadata
 
 The original read broker exposes `systems.lifecycle-inputs` only when its saved

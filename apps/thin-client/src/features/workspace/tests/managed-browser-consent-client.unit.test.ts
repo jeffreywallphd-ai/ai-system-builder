@@ -2,6 +2,7 @@
 import {createHash, randomUUID} from "node:crypto";
 import {expect, test, vi} from "vitest";
 import {HEADLESS_SYSTEM_TEST_PROFILE, parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES,
+  MANAGED_BROWSER_SYSTEM_CONTENTS_PATH,
   MANAGED_BROWSER_PLAN_APPROVAL_PATH, MANAGED_BROWSER_PLAN_CHAT_PATH} from "../../../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../../../modules/contracts/workspace";
 import {createManagedBrowserConsentClient} from "../api/managedBrowserConsentClient";
@@ -54,7 +55,10 @@ for (const chat of [false, true]) test(`Managed fixed System-test ${chat ? "chat
   }
 });
 
-test("private Asset client keeps document proof, complete bounded source and ordinary response limits", async () => {
+for (const [label, method, operation, path] of [
+  ["Asset", "readAssetContents", "asset-contents", MANAGED_BROWSER_ASSET_CONTENTS_PATH],
+  ["System", "readSystemContents", "system-contents", MANAGED_BROWSER_SYSTEM_CONTENTS_PATH],
+] as const) test(`private ${label} client keeps document proof, complete bounded source and ordinary response limits`, async () => {
   const tab = {target: {hostIncarnationId: randomUUID() as HeadlessHostIncarnationId, workspaceId: createWorkspaceId("workspace.saved"),
     windowId: randomUUID(), uiIncarnationId: randomUUID()}, proof: "a".repeat(43)};
   const input = {target: {...tab.target, requestId: randomUUID(), attemptId: randomUUID(), leaseId: randomUUID(), generation: 1}, sequence: 1, commandId: randomUUID()};
@@ -62,13 +66,13 @@ test("private Asset client keeps document proof, complete bounded source and ord
   const client = createManagedBrowserConsentClient("org.synthetic", transport), signal = new AbortController().signal;
   const source = {source: "x".repeat(8_000)};
   transport.mockResolvedValueOnce(Response.json(source));
-  expect(await client.readAssetContents(tab, input, signal)).toEqual(source);
-  expect(transport.mock.calls[0]?.[0]).toBe(MANAGED_BROWSER_ASSET_CONTENTS_PATH);
+  expect(await client[method](tab, input, signal)).toEqual(source);
+  expect(transport.mock.calls[0]?.[0]).toBe(path);
   expect(transport.mock.calls[0]?.[1]).toMatchObject({credentials: "same-origin", mode: "same-origin", redirect: "error", cache: "no-store"});
   expect(new Headers(transport.mock.calls[0]?.[1]?.headers).get("x-aisb-headless-document")).toBe(tab.proof);
-  expect(JSON.parse(String(transport.mock.calls[0]?.[1]?.body))).toEqual({operation: "asset-contents", document: tab.target, input});
-  for (const invalid of [{...input, target: {...input.target, windowId: randomUUID()}}, {...input, extra: true}]) {
-    expect(await client.readAssetContents(tab, invalid, signal)).toBeUndefined();
+  expect(JSON.parse(String(transport.mock.calls[0]?.[1]?.body))).toEqual({operation, document: tab.target, input});
+  for (const invalid of [{...input, target: {...input.target, windowId: randomUUID()}}, {...input, extra: true}, {...input, systemId: "system.caller"}]) {
+    expect(await client[method](tab, invalid, signal)).toBeUndefined();
   }
   expect(transport).toHaveBeenCalledTimes(1);
   transport.mockResolvedValueOnce(Response.json({status: "ready", extra: "x".repeat(8_000)}));
@@ -76,14 +80,14 @@ test("private Asset client keeps document proof, complete bounded source and ord
   const overhead = new TextEncoder().encode(JSON.stringify({source: ""})).length;
   const exact = {source: "x".repeat(MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES - overhead)};
   transport.mockResolvedValueOnce(Response.json(exact));
-  expect(await client.readAssetContents(tab, input, signal)).toEqual(exact);
+  expect(await client[method](tab, input, signal)).toEqual(exact);
   transport.mockResolvedValueOnce(Response.json({source: exact.source + "x"}));
-  expect(await client.readAssetContents(tab, input, signal)).toBeUndefined();
+  expect(await client[method](tab, input, signal)).toBeUndefined();
   transport.mockResolvedValueOnce(new Response("{}", {headers: {"content-type": "text/html"}}));
-  expect(await client.readAssetContents(tab, input, signal)).toBeUndefined();
+  expect(await client[method](tab, input, signal)).toBeUndefined();
   const abort = new AbortController();
   transport.mockImplementationOnce(async () => {abort.abort(); return Response.json(source);});
-  expect(await client.readAssetContents(tab, input, abort.signal)).toBeUndefined();
+  expect(await client[method](tab, input, abort.signal)).toBeUndefined();
 });
 
 for (const chat of [false, true]) for (const save of [false, true]) test(`Managed ${chat ? "chat" : "popup"} keeps ${save ? "Save" : "training limits"} exact`, async () => {

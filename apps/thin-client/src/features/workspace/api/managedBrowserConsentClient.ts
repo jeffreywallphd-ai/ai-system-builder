@@ -5,6 +5,7 @@ import { readUiPresentationPullResult, sameUiControlLease, type UiPresentationRe
   type UiPresentationContext } from "../../../../../../modules/contracts/headless";
 import { MANAGED_BROWSER_DELIVERY_PATH, MANAGED_BROWSER_ACKNOWLEDGE_PATH, MANAGED_BROWSER_CONTEXT_PATH,
   MANAGED_BROWSER_PUBLISH_CONTEXT_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES,
+  MANAGED_BROWSER_SYSTEM_CONTENTS_PATH, MANAGED_BROWSER_SYSTEM_CONTENTS_MAX_RESULT_BYTES,
   readUiAssetWindowContentsRequest, sameManagedBrowserDocument } from "../../../../../../modules/contracts/headless";
 import { readStrictPassiveRecord } from "../../../../../../modules/contracts/shared";
 import { MANAGED_BROWSER_PLAN_APPROVAL_MAX_RESULT_BYTES, MANAGED_BROWSER_PLAN_APPROVAL_PATH, MANAGED_BROWSER_PLAN_CHAT_PATH,
@@ -24,6 +25,7 @@ type Request = {readonly operation: "register"; readonly workspaceId: string} |
   {readonly operation: "accept" | "ready" | "revoke"; readonly document: Registration["target"]; readonly target: UiControlAttempt | UiControlLeaseTarget};
 type PresentationRequest = {readonly document: Registration["target"]} & (
   {readonly operation: "asset-contents"; readonly input: NonNullable<ReturnType<typeof readUiAssetWindowContentsRequest>>} |
+  {readonly operation: "system-contents"; readonly input: NonNullable<ReturnType<typeof readUiAssetWindowContentsRequest>>} |
   {readonly operation: "pull"; readonly input: {readonly target: UiControlLeaseTarget; readonly sequence: number}} |
   {readonly operation: "acknowledge"; readonly input: {readonly target: UiControlLeaseTarget; readonly receipt: UiPresentationReceipt}} |
   {readonly operation: "challenge"; readonly input: {readonly target: UiControlLeaseTarget}} |
@@ -36,6 +38,7 @@ const browserPaths = {
   challenge: MANAGED_BROWSER_CONTEXT_PATH,
   publish: MANAGED_BROWSER_PUBLISH_CONTEXT_PATH,
   "asset-contents": MANAGED_BROWSER_ASSET_CONTENTS_PATH,
+  "system-contents": MANAGED_BROWSER_SYSTEM_CONTENTS_PATH,
 };
 
 export function createManagedBrowserConsentClient(organizationId: string, fetch = secureFetch) {
@@ -49,7 +52,8 @@ export function createManagedBrowserConsentClient(organizationId: string, fetch 
     const path = options.approvalPath ??
       (request.operation in browserPaths ? browserPaths[request.operation as keyof typeof browserPaths] : MANAGED_BROWSER_CONSENT_PATH);
     const responseLimit = options.approvalPath ? MANAGED_BROWSER_PLAN_APPROVAL_MAX_RESULT_BYTES :
-      request.operation === "asset-contents" ? MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES : MAX_RESPONSE;
+      request.operation === "asset-contents" ? MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES :
+      request.operation === "system-contents" ? MANAGED_BROWSER_SYSTEM_CONTENTS_MAX_RESULT_BYTES : MAX_RESPONSE;
     const response = await fetch(path, {
       method: "POST", body: JSON.stringify(request), headers, credentials: "same-origin", mode: "same-origin",
       cache: "no-store", redirect: "error", signal, keepalive: options.keepalive,
@@ -176,6 +180,12 @@ export function createManagedBrowserConsentClient(organizationId: string, fetch 
       const input = readUiAssetWindowContentsRequest(raw);
       if (!input || !sameManagedBrowserDocument(tab.target, input.target) || signal.aborted) return;
       const response = await send({operation: "asset-contents", document: tab.target, input}, {proof: tab.proof, signal});
+      return !signal.aborted && response.status === 200 ? response.body : undefined;
+    },
+    async readSystemContents(tab: Registration, raw: unknown, signal: AbortSignal) {
+      const input = readUiAssetWindowContentsRequest(raw);
+      if (!input || !sameManagedBrowserDocument(tab.target, input.target) || signal.aborted) return;
+      const response = await send({operation: "system-contents", document: tab.target, input}, {proof: tab.proof, signal});
       return !signal.aborted && response.status === 200 ? response.body : undefined;
     },
     async challenge(tab: Registration, target: UiControlLeaseTarget, signal: AbortSignal) {

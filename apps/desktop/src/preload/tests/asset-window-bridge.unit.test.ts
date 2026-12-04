@@ -33,3 +33,18 @@ test("private Asset IPC failures return unavailable without exposing error detai
   const api = createDesktopPreloadApi({ipcRenderer: {async invoke() {throw new Error("Synthetic private source");}}});
   assert.equal(await api.readWindowAssetContents(input()), undefined);
 });
+
+test("private System preload sends only the original exact delivered-position envelope", async () => {
+  const seen: unknown[] = [], reply = {syntheticPrivateContents: "saved System body stays in this app"};
+  const api = createDesktopPreloadApi({ipcRenderer: {async invoke(channel, request) {seen.push([channel, request]); return reply;}}});
+  const request = input(); assert.equal(await api.readWindowSystemContents(request), reply);
+  assert.deepEqual(seen, [[DESKTOP_UI_CONTROL_CHANNELS.systemContents, request]]); assert.notEqual((seen[0] as unknown[])[1], request);
+  for (const value of [{...request, sequence: 0}, {...request, commandId: "bad"}, {...request, systemId: "system.caller"},
+    {...request, revisionId: "revision.caller"}, {...request, channel: "arbitrary"}, {...request, target: {...request.target, workspaceId: "../foreign"}},
+    Object.defineProperty({...request}, "sequence", {get() {throw Error("Getter must not run.");}})]) {
+    assert.equal(await api.readWindowSystemContents(value), undefined);
+  }
+  assert.equal(seen.length, 1);
+  const failed = createDesktopPreloadApi({ipcRenderer: {async invoke() {throw Error("Synthetic private failure");}}});
+  assert.equal(await failed.readWindowSystemContents(request), undefined);
+});

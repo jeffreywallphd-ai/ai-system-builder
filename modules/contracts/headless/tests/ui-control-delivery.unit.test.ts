@@ -1,19 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readUiPresentationIntent, readUiPresentationDelivery, readUiPresentationContext, viewForUiPresentationIntent } from "..";
-import {captureUiPresentationLeaseBinding, readUiControlLeaseTarget, readUiAssetWindowContentsRequest} from "..";
+import {captureUiPresentationLeaseBinding, readUiControlLeaseTarget, readUiAssetWindowContentsRequest, readUiSystemWindowContentsRequest} from "..";
 
-test("private Asset contents requests carry only an exact queue position and lease", () => {
+for (const [label, read] of [["Asset", readUiAssetWindowContentsRequest], ["System", readUiSystemWindowContentsRequest]] as const)
+test(`private ${label} contents requests carry only an exact queue position and lease`, () => {
   const id = (n: number) => `e38b2781-e605-4de3-83e1-${String(n).padStart(12, "0")}`;
   const target = readUiControlLeaseTarget({hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3), workspaceId: "assets",
     requestId: id(4), attemptId: id(5), leaseId: id(6), generation: 1})!;
-  const input = {target, sequence: 1, commandId: id(7)}, captured = readUiAssetWindowContentsRequest(input);
+  const input = {target, sequence: 1, commandId: id(7)}, captured = read(input);
   assert.deepEqual(captured, input); assert.notEqual(captured!.target, target);
-  for (const bad of [{...input, assetTarget: {kind: "catalog"}}, {...input, principalId: "other"},
+  for (const bad of [{...input, assetTarget: {kind: "catalog"}}, {...input, systemId: "system.caller"}, {...input, revisionId: "revision.caller"}, {...input, principalId: "other"},
     {...input, sequence: 0}, {...input, commandId: "bad"}, {target, sequence: 1},
-    {...input, target: {...target, generation: 0}}]) assert.equal(readUiAssetWindowContentsRequest(bad), undefined);
+    {...input, target: {...target, generation: 0}}]) assert.equal(read(bad), undefined);
   let getters = 0;
-  assert.equal(readUiAssetWindowContentsRequest(Object.defineProperty({...input}, "sequence", {get() {getters++; return 1;}, enumerable: true})), undefined);
+  assert.equal(read(Object.defineProperty({...input}, "sequence", {get() {getters++; return 1;}, enumerable: true})), undefined);
   assert.equal(getters, 0);
 });
 

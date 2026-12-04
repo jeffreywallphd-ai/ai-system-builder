@@ -6308,6 +6308,24 @@ final roadmap qualification retain their separate owning tasks.
 
 ## Private original saved System window contents
 
+Private transport delta (`security-relevant`): saved configuration crosses only
+the original authenticated app boundary. The new System IPC/browser operation
+accepts the same exact lease/sequence/command envelope as Asset reads; only an
+original delivered System/component/validation command selects the source.
+Main retains sender/frame ownership and shared eight-call admission. Browser
+reads retain current credential/document proof, exact origin/framing, the
+original shared sixteen policy slots and HTTP thirty-two-call/five-second caps.
+The exact new POST keeps original non-public WorkspaceRead/AssetRead policy;
+all method/case/path variants remain denied. Original resource ownership and
+applicable ModelRead remain separate from window consent. Current actor,
+workspace, lease, delivery and policy changes withhold delayed replies. Full
+private JSON is bounded to 8 MiB, serialized once and fenced again before
+publication; it never enters broker context or errors. Production native System
+activation remains strict/default-off pending app-hook integration. Focused
+tests cover exact selectors, wrong document/actor/queue, shared limits, malformed
+input, byte boundary/overflow, late policy/retirement and original Asset behavior.
+No test receipt here qualifies a visible host journey or the parent roadmap.
+
 Native display delta (`security-relevant`): protect saved source/evidence and
 unsaved manual drafts across the private reply-to-DOM boundary. The renderer
 checks data descriptors and the existing 8 MiB body bound before cloning and

@@ -2464,6 +2464,8 @@ export function composeDesktopHost(
             headlessAudit = createStoredDesktopHeadlessAudit(organizationDocuments, identity);
             if (platformDocuments) uiControlOwner = composeDesktopUiControl({
               nativeAssetPresentation: true,
+              // Enable only with the subsequent qualified native System hook.
+              nativeSystemPresentation: false,
               hostIncarnationId, identity, documents: platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
               audit: headlessAudit,
               isOpen: () => !headlessReadAdmissionClosed,
@@ -2475,6 +2477,16 @@ export function composeDesktopHost(
                   definitionScope: "organization", rootDirectory: registerOptions.storageRootDirectory,
                   workspaceAccess: assetWorkspaceAccess, authorizeRecordedModelRead,
                   getArtifacts: async () => createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)}).execute(selection, authority);
+              },
+              async readSystemContents(selection, authority, authorizeRecordedModelRead) {
+                if (!organizationDocuments || organizationDocuments.organizationId !== identity.organizationId) return;
+                const {composeSystemWindowContents} = await import("../../shared/composition/composeSystemWindowContents");
+                return composeSystemWindowContents({documents: platformDocuments!, organizationId: identity.organizationId,
+                  workspaceAccess: assetWorkspaceAccess, resourceAccess: {async authorize(workspaceId, resource) {
+                    await assetWorkspaceAccess.authorize(workspaceId, "system-window.resource.read", "asset:read");
+                    if (resource.kind === "model-record" && !await authorizeRecordedModelRead(workspaceId))
+                      throw Error("Saved System contents are unavailable.");
+                  }}}).execute(selection, authority);
               },
               async canPresent(workspaceId, intent, stillAllowed) {
                 // Native Asset delivery is enabled only with its dedicated

@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The sibling private System POST is
+`/api/headless/browser/delivery/system-contents`. Its exact central policy is
+non-public WorkspaceRead/AssetRead; method/case/path variants remain denied.
+It reuses the original document proof, origin/framing, call/deadline limits,
+finite delivered-position input, one-time serialization, 8 MiB reply cap and
+final publication checks. It grants no agent access or native host activation.
+
 The private `/api/headless/browser/delivery/asset-contents` POST retains central
 WorkspaceRead/AssetRead policy, exact same-origin framing, original authenticated
 document proof, the 32-request cap and five-second deadline. Its finite request

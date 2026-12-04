@@ -17,6 +17,8 @@ import { createOrganizationId } from "../../../../contracts/organization";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import { composeManagedBrowserConsent } from "../composeManagedBrowserConsent";
 import {createAssetWindowContentsFixture} from "../../../../application/use-cases/asset/tests/asset-window-contents-fixture";
+import {designFixture} from "../../../../application/use-cases/system-builder/tests/headless-system-design-preparation.fixture";
+import {ReadSystemWindowContentsUseCase} from "../../../../application/use-cases/system-builder/read-system-window-contents.use-case";
 
 const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
 const workspaceId = createWorkspaceId("fixture-workspace");
@@ -93,6 +95,75 @@ async function savedAssetBrowser(nativeAssetPresentation?: boolean) {
   assert.ok(await service.consent(document, accepted.target, "ready", active));
   return {f, service, document, actor, target: accepted.target, hold(read: () => Promise<void>) {finishRead = read;}};
 }
+
+async function savedSystemBrowser(nativeSystemPresentation?: boolean) {
+  const f = await designFixture(), identity = {...browser, organizationId: f.organizationId, principalId: "principal.design"};
+  const actor = {...agent, organizationId: identity.organizationId, principalId: identity.principalId};
+  const state = {allowed: true, reads: 0, finish: undefined as undefined | (() => Promise<void>)};
+  const source = new ReadSystemWindowContentsUseCase({organizationId: f.organizationId,
+    workspaceAccess: {async authorize() {if (!state.allowed) throw Error("Synthetic private source denial.");}},
+    resourceAccess: {async authorize() {}}, readers: {
+      async readRecord(...args) {state.reads++; return f.repository.readRecord(...args);},
+      async readRevision(...args) {state.reads++; return f.repository.readRevision(...args);},
+    }});
+  const service = composeManagedBrowserConsent({hostIncarnationId, nativeSystemPresentation,
+    authorize: async () => state.allowed, resolvePresentation: async () => ({title: "Saved System"}),
+    systemWindowContents: {async execute(selected, authority) {const value = await source.execute(selected, authority); await state.finish?.(); return value;}},
+  });
+  const registered = await service.register(identity, f.workspaceId, active); assert.ok(registered?.target);
+  const document = {target: registered.target, proof: registered.proof, identity};
+  const requested = await service.execute({version: UI_CONTROL_VERSION, operation: "window.request", input: {
+    target: registered.target, taskId: randomUUID(), requestKey: randomUUID()}}, actor, active);
+  assert.ok(requested.ok && requested.value.kind === "request");
+  const accepted = await service.consent(document, requested.value.request.target, "accept", active); assert.ok(accepted);
+  assert.ok(await service.consent(document, accepted.target, "ready", active));
+  const intent = {action: "open-system", systemId: f.revision.systemId, revisionId: f.revision.revisionId} as const, target = accepted.target;
+  const commandId = randomUUID(), input = {target, sequence: 1, commandId};
+  const submitted = await service.execute({version: UI_CONTROL_VERSION, operation: "window.present", input: {target, commandId, intent}}, actor, active);
+  assert.ok(submitted.ok); assert.equal(state.reads, 0);
+  return {f, state, service, document, actor, intent, target, input, submitted};
+}
+
+test("Managed private System body uses the exact authenticated delivered command and original saved source", async () => {
+  const x = await savedSystemBrowser(true), {service, document, target, input, state, f} = x;
+  const before = JSON.stringify(await f.repository.readRevision(f.workspaceId, f.revision.systemId, f.revision.revisionId));
+  try {
+    assert.equal(await service.readSystemContents(document, input, active), undefined); assert.equal(state.reads, 0);
+    const delivered = await service.pullPresentation(document, {target, sequence: 1}, active); assert.equal(delivered?.result.status, "command");
+    for (const invalid of [{...input, systemId: "system.caller"}, {...input, revisionId: "revision.caller"}, {...input, sequence: 2}, {...input, commandId: randomUUID()}])
+      assert.equal(await service.readSystemContents(document, invalid, active), undefined);
+    assert.equal(await service.readSystemContents({...document, proof: "b".repeat(43)}, input, active), undefined);
+    assert.equal(await service.readSystemContents(document, input, () => false), undefined); assert.equal(state.reads, 0);
+    const read = await service.readSystemContents(document, input, active); assert.ok(read); assert.ok(read.canPublish());
+    assert.deepEqual(read.result?.target, x.intent); assert.deepEqual(read.result?.revision, f.revision);
+    assert.ok(read.result!.revision.instances.length >= 3); assert.equal(await service.readAssetContents(document, input, active), undefined);
+    assert.doesNotMatch(JSON.stringify([x.submitted, delivered]), /PRIVATE existing name|instances|selectedConfiguration/);
+    assert.equal(JSON.stringify(await f.repository.readRevision(f.workspaceId, f.revision.systemId, f.revision.revisionId)), before);
+    assert.equal(await service.revoke(document, target, active), true); assert.equal(read.canPublish(), false);
+    assert.equal(await service.readSystemContents(document, input, active), undefined);
+  } finally {service.close();}
+});
+
+for (const flag of [undefined, false, "true" as unknown as boolean]) test(`Managed private System connection stays strict/default-off: ${String(flag)}`, async () => {
+  const x = await savedSystemBrowser(flag);
+  try {
+    assert.equal((await x.service.pullPresentation(x.document, {target: x.target, sequence: 1}, active))?.result.status, "command");
+    assert.equal(await x.service.readSystemContents(x.document, x.input, active), undefined); assert.equal(x.state.reads, 0);
+  } finally {x.service.close();}
+});
+
+for (const change of ["policy", "actor", "revoke"] as const) test(`Managed private System reply is withheld after late ${change}`, async () => {
+  const x = await savedSystemBrowser(true), entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  try {
+    assert.equal((await x.service.pullPresentation(x.document, {target: x.target, sequence: 1}, active))?.result.status, "command");
+    x.state.finish = async () => {entered.resolve(); await release.promise;};
+    const pending = x.service.readSystemContents(x.document, x.input, active); await entered.promise;
+    if (change === "policy") x.state.allowed = false;
+    if (change === "actor") Reflect.set(x.document.identity, "principalId", "foreign-principal");
+    if (change === "revoke") await x.service.revoke(x.document, x.target, active);
+    release.resolve(); assert.equal(await pending, undefined); assert.ok(x.state.reads > 0);
+  } finally {release.resolve(); x.service.close();}
+});
 
 for (const index of [0, 1, 2, 3, 4, 5, 6]) test(`private Managed saved Asset ${index} uses the original reader and exact delivered command`, async () => {
   const {f, service, document, actor, target} = await savedAssetBrowser(true);

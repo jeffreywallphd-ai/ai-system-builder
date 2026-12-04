@@ -785,6 +785,7 @@ export interface DesktopPreloadApi {
   revokeWindowTakeover: (target: unknown) => Promise<boolean>;
   pullWindowPresentation: (input: unknown) => Promise<UiPresentationPullResult>;
   readWindowAssetContents: (input: unknown) => Promise<unknown>;
+  readWindowSystemContents: (input: unknown) => Promise<unknown>;
   acknowledgeWindowPresentation: (input: unknown) => Promise<boolean>;
   publishWindowContext: (input: unknown) => Promise<boolean>;
   readHeadlessPairingStatus: () => Promise<DesktopHeadlessPairingStatus>;
@@ -2214,6 +2215,12 @@ export function createDesktopPreloadApi(
       const input = readUiAssetWindowContentsRequest(value);
       if (!input) return undefined;
       try {return await dependencies.ipcRenderer.invoke(DESKTOP_UI_CONTROL_CHANNELS.assetContents, input);}
+      catch {return undefined;}
+    },
+    async readWindowSystemContents(value) {
+      const input = readUiAssetWindowContentsRequest(value);
+      if (!input) return undefined;
+      try {return await dependencies.ipcRenderer.invoke(DESKTOP_UI_CONTROL_CHANNELS.systemContents, input);}
       catch {return undefined;}
     },
     async acknowledgeWindowPresentation(value) {

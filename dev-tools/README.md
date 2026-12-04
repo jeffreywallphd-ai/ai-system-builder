@@ -3101,3 +3101,10 @@ Asset staging/manual-frame regressions. Strict UI types and scoped routing/suppo
 checks accompany component tests. Known regular prerequisites and unchanged
 original policy/preview owners are required; broad/unknown changes retain the
 conservative catalog. No host activation, Model test or full suite is implied.
+
+`system-window-transport` covers private System delivery connections, exact
+contract/owner/IPC/preload/HTTP boundaries, the exact-file browser-client test and
+strict affected types/builds. It retains original System/Asset regressions and
+guarded Root, preload and central-policy surroundings. Missing regular prerequisites, broader edits or changed
+original owners retain conservative routing. It runs no Model or whole-system
+qualification and grants no native activation or roadmap completion.

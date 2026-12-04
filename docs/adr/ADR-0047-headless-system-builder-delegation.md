@@ -2282,6 +2282,15 @@ final roadmap qualification retain their separate owning tasks.
 
 ### Private original saved System reads
 
+The private System app transport reuses the existing delivered-position parser,
+current interactive lease and original point readers. Separate System IPC/POST
+names cannot carry a caller-selected source. Asset and System reads share
+existing operation/policy slots and private body limits. The exact central
+browser route stays non-public under original Workspace/Asset read policy;
+the scoped owner also rechecks applicable Model rights. Production native
+System activation remains explicitly off until app-hook integration. This
+transport checkpoint introduces no public selector or new backend authority.
+
 Native readonly System/evidence presentation reuses the existing Asset staging
 mechanism and original bounded System composition preview. A generic private
 contents type does not change Asset defaults, lease/currentness/dirty checks or

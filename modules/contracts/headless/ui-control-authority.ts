@@ -60,6 +60,7 @@ export const DESKTOP_UI_CONTROL_CHANNELS = Object.freeze({
   observe: channel("observe"), accept: channel("accept"), ready: channel("ready"), revoke: channel("revoke"),
   pull: channel("pull"), acknowledge: channel("acknowledge"), context: channel("context"),
   assetContents: channel("asset-contents"),
+  systemContents: channel("system-contents"),
 });
 export const DESKTOP_UI_CONTROL_RETIRED_EVENT = createIpcChannelValue(createTransportOperation("window-control", "retired"), "event");
 export type UiControlTimedGrant = { readonly target: UiControlLeaseTarget; readonly remainingMs: number };

@@ -11,8 +11,13 @@ import {AuthorizeWorkspaceOperationService} from "../../../../application/servic
 import {composeDesktopUiControl} from "../composeDesktopUiControl";
 import {ReadAssetWindowContentsUseCase} from "../../../../application/use-cases/asset/read-asset-window-contents.use-case";
 import {normalizeAssetId} from "../../../../contracts/asset";
+import {designFixture} from "../../../../application/use-cases/system-builder/tests/headless-system-design-preparation.fixture";
+import {ReadSystemWindowContentsUseCase} from "../../../../application/use-cases/system-builder/read-system-window-contents.use-case";
+import type {SystemWindowContents, SystemWindowContentsReadAuthority} from "../../../../application/ports/system-builder/system-window-contents-read.port";
+import {createSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID} from "../../../../contracts/system-builder";
 
-async function privateContentsFixture(nativeAssetPresentation: boolean | "default" = true) {
+async function privateContentsFixture(nativeAssetPresentation: boolean | "default" = true,
+  system?: {readonly contents: SystemWindowContents; readonly flag?: boolean}) {
   const documents = createInMemoryStructuredDocumentStore(), organizationId = createOrganizationId("private-window-org"),
     workspaceId = createWorkspaceId("private-window-workspace"), at = "2026-12-01T00:00:00.000Z";
   const identity = {organizationId, principalId: "private-window-principal", principalDisplayName: "Synthetic", createdAt: at, updatedAt: at};
@@ -24,14 +29,28 @@ async function privateContentsFixture(nativeAssetPresentation: boolean | "defaul
     organizationId, workspaceId, displayName: "Synthetic", status: "active", createdAt: at, updatedAt: at});
   const hostIncarnationId = randomUUID(); assert.ok(isHeadlessHostIncarnationId(hostIncarnationId));
   const reference = {kind: "asset-definition-version" as const, id: normalizeAssetId("asset.private-report"), version: "1.0.0"};
-  const intent = {action: "show-asset" as const, assetTarget: {kind: "catalog" as const, definitionRef: reference}};
+  const assetIntent = {action: "show-asset" as const, assetTarget: {kind: "catalog" as const, definitionRef: reference}};
+  const intent = system?.contents.target ?? assetIntent;
   const state = {reads: 0, genericPresentations: 0, now: 0, onRead: async () => {}};
   const owner = {...identity, isCurrent: () => true};
   const control = composeDesktopUiControl({documents, identity, hostIncarnationId, rootDirectory: ".", isOpen: () => true, now: () => state.now,
     ...(nativeAssetPresentation === "default" ? {} : {nativeAssetPresentation}),
+    ...(system ? {nativeSystemPresentation: system.flag,
+      readSystemContents: async (selected: unknown, scope: SystemWindowContentsReadAuthority, modelRead: (workspace: typeof workspaceId) => Promise<boolean>) => {
+        assert.deepEqual(selected, system.contents.target);
+        assert.deepEqual(scope.context, {organizationId, principalId: identity.principalId, workspaceId});
+        assert.equal(await modelRead(createWorkspaceId("foreign")), false);
+        return new ReadSystemWindowContentsUseCase({organizationId, workspaceAccess: {async authorize() {}},
+          resourceAccess: {async authorize(workspace, resource) {
+            if (resource.kind === "model-record" && !await modelRead(workspace)) throw Error("Synthetic Model read denial.");
+          }}, readers: {
+            async readRecord() {state.reads++; await state.onRead(); return system.contents.record;},
+            async readRevision() {state.reads++; await state.onRead(); return system.contents.revision;},
+          }}).execute(selected, scope);
+      }} : {}),
     canPresent: async () => {state.genericPresentations++; return {title: "Saved report", summary: "Original saved report"};},
     async readAssetContents(selected, scope, modelRead) {
-      assert.deepEqual(selected, intent.assetTarget); assert.deepEqual(scope.context, {organizationId, principalId: identity.principalId, workspaceId});
+      assert.deepEqual(selected, assetIntent.assetTarget); assert.deepEqual(scope.context, {organizationId, principalId: identity.principalId, workspaceId});
       assert.equal(await modelRead(createWorkspaceId("foreign")), false);
       assert.equal(await modelRead(workspaceId), true);
       return new ReadAssetWindowContentsUseCase({organizationId, workspaceAccess: {async authorize() {}}, readers: {async readDefinition() {
@@ -51,13 +70,91 @@ async function privateContentsFixture(nativeAssetPresentation: boolean | "defaul
   assert.equal(accepted.status, "ok"); if (accepted.status !== "ok") assert.fail("Missing accepted lease.");
   const target = accepted.value.target; assert.equal((await control.authority.ready(target, owner)).status, "ok");
   const commandId = randomUUID(), result = await control.execute({version: UI_CONTROL_VERSION, operation: "window.present",
-    input: {target, commandId, intent}}, grant, session); assert.equal(result.ok, nativeAssetPresentation === true);
+    input: {target, commandId, intent}}, grant, session); assert.equal(result.ok, system ? true : nativeAssetPresentation === true);
   // Preparation now uses the same original saved owner. Measure the separate
   // delivered private read below without borrowing preparation's reads.
-  assert.equal(state.reads, nativeAssetPresentation === true ? 2 : 0); state.reads = 0;
-  assert.equal(state.genericPresentations, 0);
+  assert.equal(state.reads, !system && nativeAssetPresentation === true ? 2 : 0); state.reads = 0;
+  if (!system) assert.equal(state.genericPresentations, 0);
   return {control, owner, state, input: {target, sequence: 1, commandId}, repositories, membership};
 }
+
+async function privateSystemFixture(flag?: boolean, modelBound = false) {
+  const original = await designFixture(), workspaceId = createWorkspaceId("private-window-workspace");
+  const record = (await original.repository.readRecord(original.workspaceId, original.revision.systemId))!;
+  // Original saved multi-component data is assigned to this synthetic port's workspace.
+  const contents: SystemWindowContents = {workspaceId, effects: "none", executionReadiness: "not-checked",
+    target: {action: "open-system", systemId: record.systemId, revisionId: original.revision.revisionId},
+    record: {...record, targetWorkspaceId: workspaceId}, revision: {...original.revision, targetWorkspaceId: workspaceId,
+      instances: original.revision.instances.map((item, index) => index === 0 && modelBound ? {...item,
+        selectedConfiguration: {...item.selectedConfiguration, [SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID]: createSystemBuilderModelBinding("model.synthetic-saved")}} : item)}};
+  return {...await privateContentsFixture(true, {contents, flag}), contents};
+}
+
+test("Desktop private System reads require current delivered position, owner and document and retain the original saved body", async () => {
+  const f = await privateSystemFixture(true);
+  try {
+    assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => true), undefined); assert.equal(f.state.reads, 0);
+    f.control.readDelivery(f.input.target)!.next(f.input.target, 1);
+    for (const bad of [{...f.input, systemId: "system.caller"}, {...f.input, sequence: 2}, {...f.input, commandId: randomUUID()}])
+      assert.equal(await f.control.readSystemWindowContents(bad, f.owner, () => true), undefined);
+    assert.equal(await f.control.readSystemWindowContents(f.input, {...f.owner, principalId: "foreign"}, () => true), undefined);
+    assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => false), undefined); assert.equal(f.state.reads, 0);
+    const result = await f.control.readSystemWindowContents(f.input, f.owner, () => true);
+    assert.deepEqual(result, f.contents); assert.ok(Object.isFrozen(result)); assert.ok(result!.revision.instances.length >= 3);
+    assert.equal(f.control.readDelivery(f.input.target)!.readContext(f.input.target), undefined);
+    assert.equal(await f.control.readAssetWindowContents(f.input, f.owner, () => true), undefined);
+    const reads = f.state.reads;
+    f.control.readDelivery(f.input.target)!.acknowledge(f.input.target, 1, f.input.commandId, "applied");
+    assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => true), undefined); assert.equal(f.state.reads, reads);
+  } finally {f.control.close();}
+});
+
+for (const flag of [undefined, false, "true" as unknown as boolean]) test(`Desktop private System activation stays strict/default-off: ${String(flag)}`, async () => {
+  const f = await privateSystemFixture(flag);
+  try {
+    f.control.readDelivery(f.input.target)!.next(f.input.target, 1);
+    assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => true), undefined); assert.equal(f.state.reads, 0);
+  } finally {f.control.close();}
+});
+
+for (const change of ["document", "actor", "membership", "command", "lease"] as const)
+test(`Desktop private System read withholds the body after ${change} changes during original source reads`, async () => {
+  const f = await privateSystemFixture(true); let live = true;
+  try {
+    f.control.readDelivery(f.input.target)!.next(f.input.target, 1);
+    f.state.onRead = async () => {
+      if (change === "document") live = false;
+      if (change === "actor") Reflect.set(f.control.identity, "principalId", "changed-principal");
+      if (change === "membership") await f.repositories.memberships.saveMembership({...f.membership, status: "removed"});
+      if (change === "command") f.state.now = 5_000;
+      if (change === "lease") f.control.authority.revoke(f.input.target, f.owner);
+    };
+    assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => live), undefined);
+    assert.ok(f.state.reads > 0);
+  } finally {f.control.close();}
+});
+
+test("Desktop saved System Model references require separate current ModelRead, including after source reads", async t => {
+  const original = AuthorizeWorkspaceOperationService.prototype.authorizeWorkspaceOperation;
+  let modelAllowed = false, withdraw = false, modelChecks = 0;
+  t.mock.method(AuthorizeWorkspaceOperationService.prototype, "authorizeWorkspaceOperation", async function(this: AuthorizeWorkspaceOperationService,
+    input: Parameters<AuthorizeWorkspaceOperationService["authorizeWorkspaceOperation"]>[0]) {
+    if (input.requiredScopes.includes("model:read")) {
+      modelChecks++; if (!modelAllowed) throw Error("Synthetic Model read denial.");
+      await original.call(this, input); if (withdraw) modelAllowed = false; return;
+    }
+    return original.call(this, input);
+  });
+  const f = await privateSystemFixture(true, true);
+  try {
+    f.control.readDelivery(f.input.target)!.next(f.input.target, 1);
+    assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => true), undefined); assert.ok(modelChecks > 0);
+    modelAllowed = true;
+    assert.ok(await f.control.readSystemWindowContents(f.input, f.owner, () => true));
+    modelChecks = 0; withdraw = true;
+    assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => true), undefined); assert.ok(modelChecks >= 2);
+  } finally {f.control.close();}
+});
 
 test("Desktop private contents use the original authenticated principal and actual delivered position", async () => {
   const f = await privateContentsFixture();
