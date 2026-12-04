@@ -6270,3 +6270,18 @@ storage shutdown, including late idle replies and concurrent callback attempts.
 No idle response owner is retained globally. Missing/active/inherited/partial
 configuration denies execution. Actual production Root/transport activation,
 installed-host journeys, windows and final qualification remain separate.
+
+Original operational plans and historical result projections are now connected
+through configured pinned Desktop HTTPS, authenticated Managed HTTP and MCP.
+Only strict-true trusted operation configuration admits the plan/reply family.
+The existing original step owner still selects the saved standalone decision,
+reauthorizes exact actor/client/workspace/resources and invokes the original
+six commands. Browser popup/chat routes expose the original operational preview
+only with the existing current publisher. SDK schema and canonical parsing both
+reject unknown fields/actions; preview must exactly match fresh preparation.
+Neither preview nor schema acceptance authorizes execution. Results retain the
+original final owner-aware current-channel proof and one-use publication.
+Controlled SQLite/TLS/SDK evidence preserves missing-consent, disabled capability,
+stale/forged preview, malformed private reply and revoked/lost-current denials.
+Production Root/native activation, installed Desktop/PostgreSQL journeys, saved
+window reveal and final qualification remain distinct pending agent work.

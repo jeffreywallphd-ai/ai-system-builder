@@ -202,3 +202,13 @@ strict safe reply against that original proof before publication. Discovery
 includes only operations actually advertised by that configured host. Preserve
 current caller checks and original HTTP/byte/time limits. No new endpoint,
 command, approval, runtime or window authority follows from these reads.
+
+Configured headless plan-review transports now accept the original standalone
+`systems.invoke-lifecycle` plan and its bounded completed/replayed outcome.
+Explicit operation support is required. Existing pairing/authentication,
+workspace scope, original popup/chat consent, current permissions and the
+one-use original publisher still govern every request. No selector, release
+approval or window grant authorizes an action. Uninstall retains System data;
+unsupported rollback remains denied. This transport integration uses the
+original host step owners; production Root/native activation and installed-host
+qualification remain separate pending work.

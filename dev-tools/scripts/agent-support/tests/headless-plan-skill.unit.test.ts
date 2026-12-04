@@ -797,3 +797,23 @@ test("portable published lifecycle selectors keep original permissions and grant
   const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8");
   assert.ok(skill.includes("publishedStatus") && skill.includes("operationRequest"));
 });
+
+test("portable original System actions use separate consent and the matching finite MCP schema", () => {
+  const text = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
+  for (const phrase of ["systems.invoke-lifecycle", "fresh original preparation", "approval must stand alone", "The model cannot approve",
+    "whole-plan or each-change", "completed or replayed", "succeeded or failed", "uncertain effect", "Uninstall retains System data",
+    "rollback is unavailable", "windowAuthority: not-granted"])
+    assert.ok(text.includes(phrase), phrase);
+  const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  for (const name of ["aisb_preview_build_plan", "aisb_request_build_plan_approval"]) {
+    const schema = reference.tools.find((tool: {name: string}) => tool.name === name)?.inputSchema;
+    const variant = schema.properties.steps.items.oneOf.find((row: any) => row.properties.operation.const === "systems.invoke-lifecycle");
+    assert.ok(variant); assert.equal(variant.additionalProperties, false);
+    assert.deepEqual(variant.properties.action.enum, ["install", "activate", "deactivate", "start", "stop", "uninstall"]);
+    for (const field of ["lifecycle", "hostPolicyDigest", "operationPolicyDigest", "operationContextDigest", "preparationDigest",
+      "selectedRunDigest", "relatedRelease", "resources", "limits", "expectedRevision", "idempotencyKey"])
+      assert.ok(variant.required.includes(field), field);
+  }
+  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+  assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
+});

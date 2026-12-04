@@ -33,6 +33,9 @@ For published System status or an action proposal, follow the System guide's
 `publishedStatus` and `operationRequest` selectors only when advertised. They
 perform no effect and grant no approval or window authority. Install this skill,
 the System guide and generated catalog together from the same revision.
+For an original lifecycle action, follow the guide's separate one-step operation
+plan. A displayed action, release approval or window grant cannot approve it.
+Only the original stored action and its current scoped approval may execute.
 For an internal System release, follow its separate release workflow: prepare
 current metadata, obtain real standalone popup/chat approval, then publish
 through the original approved-step owner. Keep optional test history distinct

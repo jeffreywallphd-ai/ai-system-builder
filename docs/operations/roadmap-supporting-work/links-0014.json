@@ -540,6 +540,36 @@
       "limitations": [
         "Controlled software runtime and database ports were used. Public Desktop/server handlers and Root activation, installed native and PostgreSQL journeys, saved-window reveal and final qualification remain agent work. This support does not complete Task11 or the roadmap."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-host-step-20261204-r1",
+      "work_criteria": [
+        "owned-host-system-operation-steps"
+      ],
+      "receipt_digest": "e9894ce4304303dc4480e2f934d8f7d48f500f33f59506ef85cda676087de0e0",
+      "review_digest": "ec0712bb8632bf2e88e90d39294ddaf3aa44f8971334667f08ad20743a39f2b1",
+      "scope": "Reviewed Desktop and Managed step owners use original native primitives with host-owned metadata and business permissions. Nine focused checks and independent review passed. Controlled Core/SQLite tests cover original actions, separate approval modes, replay, withdrawn access, passive configuration and shutdown with active or late replies.",
+      "limitations": [
+        "Controlled runtime and database ports do not qualify installed Desktop or PostgreSQL. Production Root and public transport activation, saved-window reveal and final qualification remain separate agent work. This support does not complete Task11 or any parent criterion."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-host-step-20261204-r1",
+      "work_criteria": [
+        "owned-host-system-operation-steps"
+      ],
+      "receipt_digest": "e9894ce4304303dc4480e2f934d8f7d48f500f33f59506ef85cda676087de0e0",
+      "review_digest": "ec0712bb8632bf2e88e90d39294ddaf3aa44f8971334667f08ad20743a39f2b1",
+      "scope": "Reviewed Desktop and Managed step owners use original native primitives with host-owned metadata and business permissions. Nine focused checks and independent review passed. Controlled Core/SQLite tests cover original actions, separate approval modes, replay, withdrawn access, passive configuration and shutdown with active or late replies.",
+      "limitations": [
+        "Controlled runtime and database ports do not qualify installed Desktop or PostgreSQL. Production Root and public transport activation, saved-window reveal and final qualification remain separate agent work. This support does not complete Task11 or any parent criterion."
+      ]
     }
   ]
 }

@@ -627,3 +627,14 @@ No new tool, endpoint or effect is introduced. Install the complete portable
 skill, System guide and generated catalog from this revision. Original47 tools,
 ten modes and maximum34 per-mode remain bounded. Public command execution and
 installed-host/final qualification remain separate.
+
+The same original System operation flow uses the existing plan preview, approval
+request and approved-step tools. The finite input schema includes the original
+six-action descriptor, exact lifecycle/resources/policies/limits and digests.
+Preview compares the entire descriptor with fresh original preparation; a
+changed source is stale, never an execution grant. Actual handlers require
+strict-true operation support, and replay retains original causal/current-rights
+checks. The SDK-generated catalog changes only the two plan input schemas;
+47 tool names, ten modes and the maximum34-per-mode bound stay unchanged.
+Install the entire portable skill, System guide and generated catalog from this
+revision. Production Root/native and installed-host qualification remain pending.

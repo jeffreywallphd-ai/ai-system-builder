@@ -3049,3 +3049,14 @@ bounded scope and unchanged original/public authority guards are required;
 unknown/missing/broader scopes retain conservative fallback. A 480-second software
 unit allowance does not change any product/model/native execution limit. No model,
 download, accuracy, provider, installed-host or full-suite test is selected.
+
+The exact `system-operation-public-transport-*` cohort covers real pinned Desktop
+HTTPS, Managed Express agent and popup/chat routes, and official MCP SDK journeys
+with original controlled SQLite lifecycle owners. It retains existing release,
+step-contract, Desktop connection and portable-guide regressions, strict actual
+CommonJS/NodeNext consumers, both production build checks and supporting-work
+parser tests. All 27 owned paths, 56 regular prerequisites and 23 unchanged original
+source guards are required for narrow routing; unknown/broader/missing scopes or
+explicit generic requests retain fallback. The 15-file automatic subset remains
+within its existing bound. The 480-second software allowance changes no product,
+model or native limit. No accuracy, model, provider, download or full suite runs.

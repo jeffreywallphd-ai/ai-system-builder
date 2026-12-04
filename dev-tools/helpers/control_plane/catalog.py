@@ -28641,6 +28641,168 @@ SYSTEM_OPERATION_HOST_STEP_GUARDS = {'modules/hosts/desktop/composition/composeD
  'modules/hosts/shared/composition/headlessSystemOperationStep.ts': ('7ae06492be737cdee886d7fd188ce03c83d5fd81a0ce85401f61478aca9b3391',
                                                                      ())}
 
+# Exact public original lifecycle schema, consent and transport regression cohort.
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_CODE = ('modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_OWNED_TESTS = ('modules/adapters/transport/headless-loopback/tests/desktop-headless-system-operation.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-routes.integration.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-approval.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-host.fixture.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_RELATED_TESTS = ('modules/adapters/transport/headless-loopback/tests/desktop-headless-system-release.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-release-routes.integration.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-release-approval.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-operation-step.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_TESTS = ('modules/adapters/transport/headless-loopback/tests/desktop-headless-system-operation.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-routes.integration.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-approval.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/adapters/transport/headless-loopback/tests/desktop-headless-system-release.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-release-routes.integration.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-release-approval.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-operation-step.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_CONSUMERS = ('modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+ 'modules/hosts/shared/composition/headlessApprovedSystemOperations.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationExecution.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationCustody.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_NODE_NEXT_CONSUMERS = ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_operation_public_transport.py'
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_SCOPE = ('modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-host.fixture.ts',
+ 'modules/adapters/transport/headless-loopback/tests/desktop-headless-system-operation.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-routes.integration.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-approval.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'skills/control-ai-system-builder/references/build-plans.md',
+ 'skills/control-ai-system-builder/SKILL.md',
+ 'modules/adapters/transport/headless-loopback/README.md',
+ 'modules/adapters/transport/api-express/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_operation_public_transport.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'skills/control-ai-system-builder/references/mcp-tools.json')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_REQUIRED = ('modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+ 'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-host.fixture.ts',
+ 'modules/adapters/transport/headless-loopback/tests/desktop-headless-system-operation.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-operation-routes.integration.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-approval.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'skills/control-ai-system-builder/references/build-plans.md',
+ 'skills/control-ai-system-builder/SKILL.md',
+ 'modules/adapters/transport/headless-loopback/README.md',
+ 'modules/adapters/transport/api-express/README.md',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_operation_public_transport.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'skills/control-ai-system-builder/references/mcp-tools.json',
+ 'modules/adapters/transport/headless-loopback/tests/desktop-headless-system-release.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-release-routes.integration.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-release-approval.unit.test.ts',
+ 'modules/contracts/headless/tests/headless-system-operation-step.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts',
+ 'modules/hosts/shared/composition/headlessApprovedSystemOperations.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationExecution.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationCustody.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRead.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationPlans.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationPreparation.ts',
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts',
+ 'modules/adapters/persistence/system-builder/headlessApprovedSystemOperationStep.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemOperationAttemptStore.ts',
+ 'modules/contracts/headless/headless-published-system-lifecycle.ts',
+ 'modules/contracts/headless/headless-system-management.ts',
+ 'modules/contracts/headless/index.ts',
+ 'modules/contracts/headless/headless-plan-step-wire.ts',
+ 'modules/contracts/headless/headless-system-operation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationStep.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationHost.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationDispatch.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'dev-tools/helpers/tests/test_control_plane_supporting_work.py')
+SYSTEM_OPERATION_PUBLIC_TRANSPORT_GUARDS = {'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts': ('a75cbacc4ce25de2b16f231a85c6db362b3869274f99848239b78bffb85f5153',
+                                                                              ()),
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts': ('38a0e37e2e490776aa00299a2e73a7a633f09daa1072077e8902b7542ee25a90',
+                                                                             ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationExecution.ts': ('8588c89b46090e63c254ed649fd7115b5da31f902571dd0bad9bb71ecd6daa1f',
+                                                                          ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationCustody.ts': ('c55cd69b5c196cb158146a4233d88c80b6ad70b5848e94f6a6f650a3e285f723',
+                                                                        ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('a024f5f347789711a011115e5c25dcfd83d89166f51c3aa7ca4213c5357b78fb',
+                                                             ()),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('34f006417361463835c2ad53f28f89dcd7c14cf973bbc5387a56e45456a19d7b',
+                                                           ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationRead.ts': ('186c4ae0d6037c74ba066b33c3ac078b4de40270b7236bb295103894880bf771',
+                                                                     ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationPlans.ts': ('c33ed9c040fc5c633b7b211692da020456daff6d539772e52d020272351be050',
+                                                                      ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationPreparation.ts': ('9b92bc99338216bab63c7a1b8e945ff557f61d263acb55727a8fbf2a39ee4c96',
+                                                                            ()),
+ 'modules/hosts/shared/composition/headlessPublishedSystemLifecycleRead.ts': ('7c1d6f546b777f78c2f8221dcbc64f7f95d61e689194fd11d65346d2dec3c478',
+                                                                              ()),
+ 'modules/adapters/persistence/system-builder/headlessApprovedSystemOperationStep.ts': ('b96f7b1e29ffe35b119c94f14cb0d8729171f4d634ae38e7681f93542bd68766',
+                                                                                        ()),
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessSystemOperationAttemptStore.ts': ('5c4baac64944e9281ddc367bab05090821446b6800b3042805bff0e408eb61de',
+                                                                                                        ()),
+ 'modules/contracts/headless/headless-published-system-lifecycle.ts': ('800aba988e61a8910d95d3aa2616465518172a3a94c4609882fae3fa7a5c9573',
+                                                                       ()),
+ 'modules/contracts/headless/headless-system-management.ts': ('65ebfc3a2e20705108b55272f287ea29a0706358d8d80585d062abe8558a3847',
+                                                              ()),
+ 'modules/contracts/headless/index.ts': ('51417c221251db58971089c52eb942a665aeb428759b09f3281bc9fb87db087a', ()),
+ 'modules/contracts/headless/headless-plan-step-wire.ts': ('258d3f9cb93dc3df905651390191d247ab45e611a2bd4d75624e05b6da610bd5',
+                                                           ()),
+ 'modules/contracts/headless/headless-system-operation.ts': ('df1ecc411ce8725ac99c458cdde2295bf2c1430be5de5f81cf308cadd425030b',
+                                                             ()),
+ 'modules/hosts/shared/composition/headlessApprovedSystemOperations.ts': ('ed2e7bf9225daafe3cc7f487719f22653fe70d5911a9410758016c8fbc774c03',
+                                                                          ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationStep.ts': ('7ae06492be737cdee886d7fd188ce03c83d5fd81a0ce85401f61478aca9b3391',
+                                                                     ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationHost.ts': ('af0b7e237c0abc8287557a390d52713fdeb5619c28855a6c62fc68831b9d5219',
+                                                                     ()),
+ 'modules/hosts/shared/composition/headlessSystemOperationDispatch.ts': ('3b3d565e2ea2f267263b5caaec2a756c8c7a51bfc71c98d46c15be7472d71c0a',
+                                                                         ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('6543b0f5dff8fd915fab89d12dfd2a6f2ddadc7a8701bcbd809786a075f93ec9',
+                                                                           ()),
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts': ('cad5344daa4b462b541cd2f16b60cbc497466195ecd2ddef9d3c46333c476ded',
+                                                                          ())}
+
 PUBLISHED_FORM_CHECKS = {
     "headless-system-operation-approval-unit": {
         "automatic_sources": HEADLESS_SYSTEM_OPERATION_APPROVAL_CODE + HEADLESS_SYSTEM_OPERATION_APPROVAL_OWNED_TESTS + (HEADLESS_SYSTEM_OPERATION_APPROVAL_CONTROLLER,),
@@ -28775,6 +28937,33 @@ PUBLISHED_FORM_CHECKS = {
     },
     "system-operation-public-read-thin-build": {
         "companion_to": "system-operation-public-read-unit", "sources": SYSTEM_OPERATION_PUBLIC_READ_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
+    "system-operation-public-transport-unit": {
+        "automatic_sources": SYSTEM_OPERATION_PUBLIC_TRANSPORT_CODE + SYSTEM_OPERATION_PUBLIC_TRANSPORT_OWNED_TESTS + SYSTEM_OPERATION_PUBLIC_TRANSPORT_NODE_NEXT_CONSUMERS + (SYSTEM_OPERATION_PUBLIC_TRANSPORT_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_OPERATION_PUBLIC_TRANSPORT_CODE + SYSTEM_OPERATION_PUBLIC_TRANSPORT_OWNED_TESTS + SYSTEM_OPERATION_PUBLIC_TRANSPORT_NODE_NEXT_CONSUMERS,
+        "automatic_required_files": SYSTEM_OPERATION_PUBLIC_TRANSPORT_CODE + SYSTEM_OPERATION_PUBLIC_TRANSPORT_OWNED_TESTS + SYSTEM_OPERATION_PUBLIC_TRANSPORT_RELATED_TESTS + SYSTEM_OPERATION_PUBLIC_TRANSPORT_NODE_NEXT_CONSUMERS,
+        "sources": SYSTEM_OPERATION_PUBLIC_TRANSPORT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_OPERATION_PUBLIC_TRANSPORT_TESTS, "timeout": 480,
+    },
+    "system-operation-public-transport-types": {
+        "companion_to": "system-operation-public-transport-unit", "sources": SYSTEM_OPERATION_PUBLIC_TRANSPORT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2021,DOM")
+            + SYSTEM_OPERATION_PUBLIC_TRANSPORT_CODE + SYSTEM_OPERATION_PUBLIC_TRANSPORT_OWNED_TESTS + SYSTEM_OPERATION_PUBLIC_TRANSPORT_CONSUMERS, "timeout": 180,
+    },
+    "system-operation-public-transport-nodenext": {
+        "companion_to": "system-operation-public-transport-unit", "sources": SYSTEM_OPERATION_PUBLIC_TRANSPORT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM")
+            + SYSTEM_OPERATION_PUBLIC_TRANSPORT_NODE_NEXT_CONSUMERS, "timeout": 180,
+    },
+    "system-operation-public-transport-server-build": {
+        "companion_to": "system-operation-public-transport-unit", "sources": SYSTEM_OPERATION_PUBLIC_TRANSPORT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "system-operation-public-transport-thin-build": {
+        "companion_to": "system-operation-public-transport-unit", "sources": SYSTEM_OPERATION_PUBLIC_TRANSPORT_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
     },
     "system-operation-host-step-unit": {
@@ -37009,6 +37198,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_operation_host_step"]
+    if (paths and set(paths) <= set(SYSTEM_OPERATION_PUBLIC_TRANSPORT_SCOPE)
+            and SYSTEM_OPERATION_PUBLIC_TRANSPORT_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-operation-public-transport-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_OPERATION_PUBLIC_TRANSPORT_GUARDS), SYSTEM_OPERATION_PUBLIC_TRANSPORT_GUARDS)
+            and _DeferredSupport(root, SYSTEM_OPERATION_PUBLIC_TRANSPORT_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-operation-public-transport-unit", "system-operation-public-transport-types", "system-operation-public-transport-nodenext",
+            "system-operation-public-transport-server-build", "system-operation-public-transport-thin-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_operation_public_transport", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

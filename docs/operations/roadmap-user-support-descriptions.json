@@ -5911,6 +5911,30 @@
           "This support does not complete the task or roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b6946001d211477b7692651c26c5f70b4a3aaea2e30bba46680a0bf87512b418",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent connected both host step owners to the original saved approval and System actions.",
+          "The tests check approval, repeated requests, withdrawn access and shutdown.",
+          "A repeated request does not repeat the action."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8e23e0f9e5743315ce9aa70cbb9680a4e09ce675f6244d3a77f9d1041d6067aa",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect the public interfaces and production app setup.",
+          "Installed-app tests, saved-window display and final roadmap testing remain.",
+          "This part does not complete the task or roadmap."
+        ]
+      }
     }
   ]
 }

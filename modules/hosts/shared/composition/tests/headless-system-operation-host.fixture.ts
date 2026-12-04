@@ -6,6 +6,10 @@ import {composeDesktopHeadlessPlanReview} from "../../../desktop/composition/com
 import {composeManagedHeadlessPlanReview} from "../../../server/composition/composeManagedHeadlessPlanReview";
 import {composeDesktopHeadlessPlanApprovals} from "../../../desktop/composition/composeDesktopHeadlessPlanApprovals";
 import {composeManagedHeadlessPlanApprovals} from "../../../server/composition/composeManagedHeadlessPlanApprovals";
+import {composeDesktopHeadlessReads} from "../../../desktop/composition/composeDesktopHeadlessReads";
+import {composeManagedAgentReads} from "../../../server/composition/composeManagedAgentReads";
+import {composeHeadlessSystemOperationReadMetadata} from "../headlessSystemOperationRead";
+import {WorkspaceAssetAccessService} from "../../../../application/services/asset/workspace-asset-access.service";
 import {HEADLESS_CONTRACT_VERSION as version, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentRequest,
   readHeadlessPlanStepResult, type DesktopPlanApprovalView, type HeadlessPlanReviewDecisionChoice, type HeadlessPlanStepRequest}
   from "../../../../contracts/headless";
@@ -16,8 +20,11 @@ export const operationHostCapabilities = {allowLocalFileSave: false, allowSystem
 
 /** Real original source, approval surfaces, Core/SQLite and six-action owners.
  * Runtime/database ports remain controlled; this is not installed-host proof. */
-export async function systemOperationHostFixture(t: TestContext, kind: "Desktop" | "Managed", storage: "Core" | "SQLite", enabled = true) {
-  const f = await systemOperationExecutionFixture(t, storage, kind), state = {live: true, operation: true, read: true, planReview: true},
+export async function systemOperationHostFixture(t: TestContext, kind: "Desktop" | "Managed", storage: "Core" | "SQLite", enabled = true,
+  configureClient?: (fixture: Awaited<ReturnType<typeof systemOperationExecutionFixture>>) => Promise<string>) {
+  const f = await systemOperationExecutionFixture(t, storage, kind),
+    registeredClientId = configureClient ? await configureClient(f) : f.registeredClientId,
+    state = {live: true, operation: true, read: true, planReview: true},
     current = () => state.live && f.current() && f.operationState.live,
     operationCurrent = () => current() && state.operation,
     {getInputs: _inputs, resourceAccess: _access, documents: _documents, authorize: _authorize, prepare: _prepare, ...native} = f.operationOptions;
@@ -29,11 +36,19 @@ export async function systemOperationHostFixture(t: TestContext, kind: "Desktop"
   const preparation = kind === "Desktop" ? desktop.getSystemOperationPreparation : managed.getSystemOperationPreparation;
   const approvals = {...configuration, getSystemOperationPreparation: preparation};
   const popup = composeDesktopHeadlessPlanApprovals({...approvals, identity: f.identity, isOpen: current,
-    capturePlanReviewClients: async () => [{registeredClientId: f.registeredClientId, isCurrent: current}]});
-  const browser = composeManagedHeadlessPlanApprovals({...approvals, contexts: f.contexts, placement: f.placement, planClientId: f.registeredClientId});
-  const grant = {...f.grant, isCurrent: current, isReadCurrent: () => current() && state.read, isOperationCurrent: operationCurrent};
+    capturePlanReviewClients: async () => [{registeredClientId, isCurrent: current}]});
+  const browser = composeManagedHeadlessPlanApprovals({...approvals, contexts: f.contexts, placement: f.placement, planClientId: registeredClientId});
+  const grant = {...f.grant, registeredClientId, isCurrent: current, isReadCurrent: () => current() && state.read, isOperationCurrent: operationCurrent};
   const getGrant = async () => state.planReview ? grant : {...grant, planReview: undefined};
-  const registration = {...f.registration, isCurrent: current};
+  const registration = {...f.registration, registeredClientId, isCurrent: current};
+  const workspaceAccess = new WorkspaceAssetAccessService({workspaceRepository: f.workspaces, workspaceAuthorization: f.authorization});
+  const getSystemOperationMetadata: NonNullable<Parameters<typeof composeDesktopHeadlessReads>[0]["getSystemOperationMetadata"]> =
+    async (authorizeResource, authorize) => composeHeadlessSystemOperationReadMetadata({documents: f.documents,
+      definitionDocuments: kind === "Managed" ? f.platform : f.documents, rootDirectory: f.base.rootDirectory,
+      profile: f.profile, workspaceAccess, authorizeResource, authorize, getHostPolicy: () => f.operationHost});
+  const desktopRead = composeDesktopHeadlessReads({hostIncarnationId: f.host, identity: f.identity, workspaceRepository: f.workspaces,
+    authorization: f.authorization, isOpen: current, getUseCases: () => assert.fail("Operation reads cannot initialize features."), getSystemOperationMetadata});
+  const managedRead = composeManagedAgentReads({...f.base, contexts: f.contexts, systems: f.build.systemBuilder.useCases, getSystemOperationMetadata});
   async function review(action: SystemPublishedLifecycleAction) {
     const original = await f.operationRequest(action), {hostIncarnationId, workspaceId, ...input} = original.request.input,
       proposal = {hostIncarnationId, workspaceId, steps: [{operation: original.request.operation, ...input}]};
@@ -41,7 +56,7 @@ export async function systemOperationHostFixture(t: TestContext, kind: "Desktop"
     const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex"),
       decoded = readHeadlessPlanReviewAgentRequest({version, operation: "plan.submit", input: {...proposal, fingerprint}}, f.host, operationHostCapabilities);
     assert.ok(decoded.ok);
-    const selection = {workspaceId, registeredClientId: f.registeredClientId, fingerprint};
+    const selection = {workspaceId, registeredClientId, fingerprint};
     const submit = () => kind === "Desktop" ? desktop.execute(decoded.request, grant, getGrant) : managed(decoded.request, registration, current);
     const status = () => {
       const request = {operation: "plan.status", target: {hostIncarnationId, workspaceId, fingerprint}} as const;
@@ -71,12 +86,13 @@ export async function systemOperationHostFixture(t: TestContext, kind: "Desktop"
       return reply ? {...reply, result: readHeadlessPlanStepResult(reply.result, request.input, operationHostCapabilities)} : undefined;
     }
     async function run() {const observed = await status(); assert.ok(observed.ok); return runAt(observed.value.revision);}
-    return {original, proposal, parsed, fingerprint, selection, decoded, submit, status, open, decide, step, runAt, run};
+    const submitRequest = {version, operation: "plan.submit", input: {...proposal, fingerprint}};
+    return {original, proposal, parsed, fingerprint, selection, submitRequest, decoded, submit, status, open, decide, step, runAt, run};
   }
   async function cleanup() {
     desktop.closeSystemBuildAdmission(); managed.closeSystemBuildAdmission();
     await Promise.all([desktop.waitForSystemBuildIdle(), managed.waitForSystemBuildIdle()]); await f.cleanup();
   }
-  return {...f, hostState: state, hostCurrent: current, operationCurrent, nativePorts, configuration, desktop, managed,
-    popup, browser, grant, getGrant, registration, review, cleanup};
+  return {...f, registeredClientId, hostState: state, hostCurrent: current, operationCurrent, nativePorts, configuration, desktop, managed,
+    popup, browser, desktopRead, managedRead, grant, getGrant, registration, review, cleanup};
 }

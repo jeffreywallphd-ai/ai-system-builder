@@ -65,3 +65,13 @@ With the original explicit allowSystemTests capability, the existing plan-review
 ## Separately approved System releases
 
 The existing paired read and plan-step routes carry closed release preparation/comparison and exact standalone release decisions. The trusted host advertises release execution only with complete original publication configuration. Original pairing, channel grants, expiry and revocation still govern every response. Publication returns only a correlated immutable release reference; retry uses the original plan/key/approval and its causal receipt. No new endpoint, artifact write, runtime Start or external publication is introduced.
+
+Configured headless plan-review transports now accept the original standalone
+`systems.invoke-lifecycle` plan and its bounded completed/replayed outcome.
+Explicit operation support is required. Existing pairing/authentication,
+workspace scope, original popup/chat consent, current permissions and the
+one-use original publisher still govern every request. No selector, release
+approval or window grant authorizes an action. Uninstall retains System data;
+unsupported rollback remains denied. This transport integration uses the
+original host step owners; production Root/native activation and installed-host
+qualification remain separate pending work.

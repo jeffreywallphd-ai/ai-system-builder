@@ -239,6 +239,7 @@ function addSystemBuilderTools(server: McpServer) {
   const allowSystemBuilds = enablePlanReview;
   const allowSystemTests = enablePlanReview;
   const allowSystemReleases = enablePlanReview;
+  const allowSystemOperations = enablePlanReview;
   const ingestionId = z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
   const localFileTarget = { taskId: ingestionId, fileId: ingestionId,
     taskRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) };
@@ -626,7 +627,25 @@ function addSystemBuilderTools(server: McpServer) {
     z.strictObject({kind: z.literal("asset-reference"), instanceId: z.string().min(1).max(200),
       reference: z.strictObject({kind: z.enum(asset.ASSET_REFERENCE_KINDS), id: z.string().min(1).max(200), version: z.string().min(1).max(128).optional()})}),
   ])).max(headless.HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT);
+  const operationAction = z.enum(headless.HEADLESS_SYSTEM_OPERATION_ACTIONS),
+    operationIdentity = z.string().min(1).max(160), operationDigest = z.string().regex(/^[a-f0-9]{64}$/),
+    buildDigest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
+  const operationLifecycle = z.strictObject({workspaceId, releaseId: operationIdentity, systemId, revisionId: operationIdentity,
+    effects: z.literal("none"), executionReadiness: z.literal("not-checked"), operationalAuthority: z.literal("not-granted"),
+    state: z.enum(["not-installed", "active-stopped", "inactive-stopped", "running", "recovering"]), revision: operationIdentity,
+    eligibleActions: z.array(operationAction).max(6).refine(values => new Set(values).size === values.length),
+    health: z.enum(["unknown", "starting", "ready", "not-ready", "unhealthy", "stopped"]), runtimeKind: z.enum(["visual", "service"]).optional()});
+  const operationRelatedRelease = z.strictObject({workspaceId, systemId, revisionId: operationIdentity, effects: z.literal("none"),
+    executionReadiness: z.literal("not-checked"), resources: releaseResources, kind: z.literal("release"), releaseId: operationIdentity,
+    sourceBuildId: operationIdentity, lockDigest: buildDigest, releaseDigest: buildDigest,
+    assurance: z.enum(["repeatable", "independently-reproduced", "not-verified"]), artifactCount: z.number().int().min(0).max(10000)});
   const step = z.discriminatedUnion("operation", [
+    z.strictObject({operation: z.literal("systems.invoke-lifecycle"), releaseId: operationIdentity, action: operationAction,
+      expectedRevision: operationIdentity, idempotencyKey, lifecycle: operationLifecycle, lockDigest: buildDigest, releaseDigest: buildDigest,
+      hostPolicyDigest: operationDigest, operationPolicyDigest: operationDigest, preparationDigest: operationDigest,
+      operationContextDigest: operationDigest, selectedRunDigest: operationDigest.nullable(), relatedRelease: operationRelatedRelease.nullable(),
+      resources: releaseResources, limits: z.strictObject({maximumRunSeconds: positiveInteger, maximumMemoryMiB: positiveInteger,
+        maximumOutputBytes: positiveInteger, maximumConcurrentRuns: positiveInteger})}),
     z.strictObject({operation: z.literal("systems.approve-release"), ...releaseTarget,
       releaseId: z.string().min(1).max(160), releaseDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
       artifactSetDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), preparationDigest: z.string().regex(/^[a-f0-9]{64}$/),
@@ -710,7 +729,7 @@ function addSystemBuilderTools(server: McpServer) {
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -720,6 +739,16 @@ function addSystemBuilderTools(server: McpServer) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "systems.invoke-lifecycle") {
+        const selected = headless.headlessOriginalSystemOperationPreparation(request), response = await forward?.(selected, signal);
+        if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)
+          return toolResult(signal.aborted || response?.ok ? unavailable : response ?? unavailable);
+        try {
+          const current = headless.readHeadlessPreparedSystemOperation(response.value, selected);
+          if (!isDeepStrictEqual(current, headless.headlessPreparedSystemOperationForPlan(request))) return toolResult({ok: false, code: "headless.stale"});
+        } catch {return toolResult({ok: false, code: "headless.stale"});}
+        continue;
+      }
       if (request.operation === "systems.test-build") {
         const selected: HeadlessSystemLifecycleInputsRequest = {version, operation: "systems.lifecycle-inputs", input: {hostIncarnationId: scope.hostIncarnationId,
           workspaceId: scope.workspaceId, selection: {kind: "build" as const, buildId: request.input.buildId}}};
@@ -973,7 +1002,7 @@ function addSystemBuilderTools(server: McpServer) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {

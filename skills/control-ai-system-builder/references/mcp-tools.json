@@ -4012,6 +4012,490 @@
                   "properties": {
                     "operation": {
                       "type": "string",
+                      "const": "systems.invoke-lifecycle"
+                    },
+                    "releaseId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "install",
+                        "activate",
+                        "deactivate",
+                        "start",
+                        "stop",
+                        "uninstall"
+                      ]
+                    },
+                    "expectedRevision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "lifecycle": {
+                      "type": "object",
+                      "properties": {
+                        "workspaceId": {
+                          "type": "string"
+                        },
+                        "releaseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "systemId": {
+                          "type": "string"
+                        },
+                        "revisionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "effects": {
+                          "type": "string",
+                          "const": "none"
+                        },
+                        "executionReadiness": {
+                          "type": "string",
+                          "const": "not-checked"
+                        },
+                        "operationalAuthority": {
+                          "type": "string",
+                          "const": "not-granted"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "not-installed",
+                            "active-stopped",
+                            "inactive-stopped",
+                            "running",
+                            "recovering"
+                          ]
+                        },
+                        "revision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "eligibleActions": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "install",
+                              "activate",
+                              "deactivate",
+                              "start",
+                              "stop",
+                              "uninstall"
+                            ]
+                          }
+                        },
+                        "health": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "starting",
+                            "ready",
+                            "not-ready",
+                            "unhealthy",
+                            "stopped"
+                          ]
+                        },
+                        "runtimeKind": {
+                          "type": "string",
+                          "enum": [
+                            "visual",
+                            "service"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "workspaceId",
+                        "releaseId",
+                        "systemId",
+                        "revisionId",
+                        "effects",
+                        "executionReadiness",
+                        "operationalAuthority",
+                        "state",
+                        "revision",
+                        "eligibleActions",
+                        "health"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "lockDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "releaseDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "hostPolicyDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "operationPolicyDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "preparationDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "operationContextDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "selectedRunDigest": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "relatedRelease": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "workspaceId": {
+                              "type": "string"
+                            },
+                            "systemId": {
+                              "type": "string"
+                            },
+                            "revisionId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "effects": {
+                              "type": "string",
+                              "const": "none"
+                            },
+                            "executionReadiness": {
+                              "type": "string",
+                              "const": "not-checked"
+                            },
+                            "resources": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "model-record"
+                                      },
+                                      "instanceId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "modelRecordId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 160
+                                      },
+                                      "modelRevisionDigest": {
+                                        "type": "string",
+                                        "pattern": "^sha256:[a-f0-9]{64}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "instanceId",
+                                      "modelRecordId"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "asset-reference"
+                                      },
+                                      "instanceId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "reference": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "asset-definition",
+                                              "asset-definition-version",
+                                              "asset-instance",
+                                              "asset-composition",
+                                              "asset-binding",
+                                              "asset-placement",
+                                              "asset-requirement",
+                                              "resource-backed-asset",
+                                              "asset-resource-backing",
+                                              "artifact",
+                                              "resource",
+                                              "external-repository-object"
+                                            ]
+                                          },
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "version": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 128
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "id"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "instanceId",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "release"
+                            },
+                            "releaseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "sourceBuildId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "lockDigest": {
+                              "type": "string",
+                              "pattern": "^sha256:[a-f0-9]{64}$"
+                            },
+                            "releaseDigest": {
+                              "type": "string",
+                              "pattern": "^sha256:[a-f0-9]{64}$"
+                            },
+                            "assurance": {
+                              "type": "string",
+                              "enum": [
+                                "repeatable",
+                                "independently-reproduced",
+                                "not-verified"
+                              ]
+                            },
+                            "artifactCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "workspaceId",
+                            "systemId",
+                            "revisionId",
+                            "effects",
+                            "executionReadiness",
+                            "resources",
+                            "kind",
+                            "releaseId",
+                            "sourceBuildId",
+                            "lockDigest",
+                            "releaseDigest",
+                            "assurance",
+                            "artifactCount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "resources": {
+                      "maxItems": 64,
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "model-record"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "modelRecordId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "modelRevisionDigest": {
+                                "type": "string",
+                                "pattern": "^sha256:[a-f0-9]{64}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "modelRecordId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "asset-reference"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "reference": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "asset-definition",
+                                      "asset-definition-version",
+                                      "asset-instance",
+                                      "asset-composition",
+                                      "asset-binding",
+                                      "asset-placement",
+                                      "asset-requirement",
+                                      "resource-backed-asset",
+                                      "asset-resource-backing",
+                                      "artifact",
+                                      "resource",
+                                      "external-repository-object"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "version": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "reference"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "properties": {
+                        "maximumRunSeconds": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumMemoryMiB": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumOutputBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumConcurrentRuns": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "maximumRunSeconds",
+                        "maximumMemoryMiB",
+                        "maximumOutputBytes",
+                        "maximumConcurrentRuns"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "releaseId",
+                    "action",
+                    "expectedRevision",
+                    "idempotencyKey",
+                    "lifecycle",
+                    "lockDigest",
+                    "releaseDigest",
+                    "hostPolicyDigest",
+                    "operationPolicyDigest",
+                    "preparationDigest",
+                    "operationContextDigest",
+                    "selectedRunDigest",
+                    "relatedRelease",
+                    "resources",
+                    "limits"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
                       "const": "systems.approve-release"
                     },
                     "systemId": {
@@ -9685,6 +10169,490 @@
             "type": "array",
             "items": {
               "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "const": "systems.invoke-lifecycle"
+                    },
+                    "releaseId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "install",
+                        "activate",
+                        "deactivate",
+                        "start",
+                        "stop",
+                        "uninstall"
+                      ]
+                    },
+                    "expectedRevision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "lifecycle": {
+                      "type": "object",
+                      "properties": {
+                        "workspaceId": {
+                          "type": "string"
+                        },
+                        "releaseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "systemId": {
+                          "type": "string"
+                        },
+                        "revisionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "effects": {
+                          "type": "string",
+                          "const": "none"
+                        },
+                        "executionReadiness": {
+                          "type": "string",
+                          "const": "not-checked"
+                        },
+                        "operationalAuthority": {
+                          "type": "string",
+                          "const": "not-granted"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "not-installed",
+                            "active-stopped",
+                            "inactive-stopped",
+                            "running",
+                            "recovering"
+                          ]
+                        },
+                        "revision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "eligibleActions": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "install",
+                              "activate",
+                              "deactivate",
+                              "start",
+                              "stop",
+                              "uninstall"
+                            ]
+                          }
+                        },
+                        "health": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "starting",
+                            "ready",
+                            "not-ready",
+                            "unhealthy",
+                            "stopped"
+                          ]
+                        },
+                        "runtimeKind": {
+                          "type": "string",
+                          "enum": [
+                            "visual",
+                            "service"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "workspaceId",
+                        "releaseId",
+                        "systemId",
+                        "revisionId",
+                        "effects",
+                        "executionReadiness",
+                        "operationalAuthority",
+                        "state",
+                        "revision",
+                        "eligibleActions",
+                        "health"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "lockDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "releaseDigest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "hostPolicyDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "operationPolicyDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "preparationDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "operationContextDigest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "selectedRunDigest": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "relatedRelease": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "workspaceId": {
+                              "type": "string"
+                            },
+                            "systemId": {
+                              "type": "string"
+                            },
+                            "revisionId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "effects": {
+                              "type": "string",
+                              "const": "none"
+                            },
+                            "executionReadiness": {
+                              "type": "string",
+                              "const": "not-checked"
+                            },
+                            "resources": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "model-record"
+                                      },
+                                      "instanceId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "modelRecordId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 160
+                                      },
+                                      "modelRevisionDigest": {
+                                        "type": "string",
+                                        "pattern": "^sha256:[a-f0-9]{64}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "instanceId",
+                                      "modelRecordId"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "asset-reference"
+                                      },
+                                      "instanceId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "reference": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "asset-definition",
+                                              "asset-definition-version",
+                                              "asset-instance",
+                                              "asset-composition",
+                                              "asset-binding",
+                                              "asset-placement",
+                                              "asset-requirement",
+                                              "resource-backed-asset",
+                                              "asset-resource-backing",
+                                              "artifact",
+                                              "resource",
+                                              "external-repository-object"
+                                            ]
+                                          },
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "version": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 128
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "id"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "instanceId",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "release"
+                            },
+                            "releaseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "sourceBuildId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "lockDigest": {
+                              "type": "string",
+                              "pattern": "^sha256:[a-f0-9]{64}$"
+                            },
+                            "releaseDigest": {
+                              "type": "string",
+                              "pattern": "^sha256:[a-f0-9]{64}$"
+                            },
+                            "assurance": {
+                              "type": "string",
+                              "enum": [
+                                "repeatable",
+                                "independently-reproduced",
+                                "not-verified"
+                              ]
+                            },
+                            "artifactCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "workspaceId",
+                            "systemId",
+                            "revisionId",
+                            "effects",
+                            "executionReadiness",
+                            "resources",
+                            "kind",
+                            "releaseId",
+                            "sourceBuildId",
+                            "lockDigest",
+                            "releaseDigest",
+                            "assurance",
+                            "artifactCount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "resources": {
+                      "maxItems": 64,
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "model-record"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "modelRecordId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "modelRevisionDigest": {
+                                "type": "string",
+                                "pattern": "^sha256:[a-f0-9]{64}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "modelRecordId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "asset-reference"
+                              },
+                              "instanceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "reference": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "asset-definition",
+                                      "asset-definition-version",
+                                      "asset-instance",
+                                      "asset-composition",
+                                      "asset-binding",
+                                      "asset-placement",
+                                      "asset-requirement",
+                                      "resource-backed-asset",
+                                      "asset-resource-backing",
+                                      "artifact",
+                                      "resource",
+                                      "external-repository-object"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "version": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "instanceId",
+                              "reference"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "properties": {
+                        "maximumRunSeconds": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumMemoryMiB": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumOutputBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "maximumConcurrentRuns": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "maximumRunSeconds",
+                        "maximumMemoryMiB",
+                        "maximumOutputBytes",
+                        "maximumConcurrentRuns"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "releaseId",
+                    "action",
+                    "expectedRevision",
+                    "idempotencyKey",
+                    "lifecycle",
+                    "lockDigest",
+                    "releaseDigest",
+                    "hostPolicyDigest",
+                    "operationPolicyDigest",
+                    "preparationDigest",
+                    "operationContextDigest",
+                    "selectedRunDigest",
+                    "relatedRelease",
+                    "resources",
+                    "limits"
+                  ],
+                  "additionalProperties": false
+                },
                 {
                   "type": "object",
                   "properties": {

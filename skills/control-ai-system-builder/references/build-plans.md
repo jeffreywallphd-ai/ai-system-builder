@@ -503,3 +503,33 @@ seeking separate approval. The model cannot approve. Public command execution
 requires its separate configured original owner; these selectors enable no
 command by themselves. Missing support stays unavailable. Install this guide,
 the complete skill and generated catalog from the same revision.
+
+## Run one separately approved System action
+
+Use this flow only with a configured plan-review host that supports System
+operations. Start with the exact `operationRequest` preparation above. Copy the
+returned original request into one `systems.invoke-lifecycle` step: keep its
+operation, flatten its input into the step, and keep host/workspace at the plan
+level. Keep every original lifecycle, release, resource, policy, limit and digest
+field. Do not invent an action, consent, address, deadline or new retry key.
+
+Call `aisb_preview_build_plan`. It compares the complete proposal with fresh
+original preparation. A stale proposal requires a fresh read and a new review;
+the preview starts no action. Submit its exact fingerprint through
+`aisb_request_build_plan_approval`. The user must choose whole-plan or each-change
+approval in the original popup or authenticated chat. The model cannot approve.
+Operation approval must stand alone; do not combine it with a build or release.
+
+After that separate decision, call `aisb_run_approved_build_step` with the exact
+fingerprint, approval revision and step. A known result reports completed or
+replayed, its succeeded or failed outcome, and the original bounded reference.
+A failed action differs from an unconfirmed action. After a lost or uncertain
+reply, preserve the original key and inspect the original status. Never create
+a new key or adopt an address to retry an uncertain effect. Replay needs original
+causal evidence and current rights; it does not repeat the action.
+
+Install includes Activate. Uninstall retains System data. Only the six original
+eligible actions are supported; rollback is unavailable. Every operation keeps
+windowAuthority: not-granted. Window display, external transfer, executable
+content and model/provider authority remain separate. Public transport support
+alone does not qualify a production Root, native runtime or installed host.
