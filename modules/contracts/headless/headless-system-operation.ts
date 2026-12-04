@@ -190,6 +190,28 @@ export function readHeadlessSystemOperationApprovalStep(raw: unknown, host: Head
     return parsed;
   } catch {return {ok: false, code: "headless.invalid-request"} as const;}
 }
+/** Historical result metadata only. This does not grant another action or
+ * claim that the recorded lifecycle is still the current live state. */
+export interface HeadlessSystemOperationReference {
+  readonly workspaceId: WorkspaceId;
+  readonly releaseId: HeadlessSystemOperationDraft["input"]["releaseId"];
+  readonly action: SystemPublishedLifecycleAction;
+  readonly operationContextDigest: string;
+  readonly observation: "at-operation-completion";
+  readonly lifecycle: HeadlessPublishedSystemLifecycle;
+  readonly windowAuthority: "not-granted";
+}
+export function readHeadlessSystemOperationReference(raw: unknown, request: HeadlessSystemOperationDraft): HeadlessSystemOperationReference {
+  const value = row(copyBoundedPassiveData(raw), ["workspaceId", "releaseId", "action", "operationContextDigest", "observation", "lifecycle", "windowAuthority"]);
+  const t = request.input;
+  if (value.workspaceId !== t.workspaceId || value.releaseId !== t.releaseId || value.action !== t.action ||
+      value.operationContextDigest !== t.operationContextDigest || value.observation !== "at-operation-completion" || value.windowAuthority !== "not-granted") fail();
+  const lifecycle = readHeadlessPublishedSystemLifecycle(value.lifecycle, statusRequest(headlessOriginalSystemOperationPreparation(request)));
+  if (lifecycle.systemId !== t.lifecycle.systemId || lifecycle.revisionId !== t.lifecycle.revisionId) fail();
+  const result: HeadlessSystemOperationReference = {workspaceId: t.workspaceId, releaseId: t.releaseId, action: t.action,
+    operationContextDigest: t.operationContextDigest, observation: "at-operation-completion", lifecycle, windowAuthority: "not-granted"};
+  budget(result); return result;
+}
 function budget(value: unknown) {
   if (new TextEncoder().encode(JSON.stringify(value)).byteLength > HEADLESS_SYSTEM_LIFECYCLE_REPLY_BYTES) fail();
 }

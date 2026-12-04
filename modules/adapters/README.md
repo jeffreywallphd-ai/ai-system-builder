@@ -155,3 +155,15 @@ ordering cannot change consent identity. Finite permission facts include runtime
 read/admin and Model reads from both affected releases. Generic step preparation,
 prior-step receipts and saved-source fallback explicitly deny this family. This
 ledger support does not implement an operational command or grant window control.
+
+`createStructuredHeadlessSystemOperationAttemptStore` is a private metadata
+journal with original-owned policy, exact preparation and immutable causal-result
+witness callbacks. Reserve, one-use issue, and verified acceptance are separate
+transactions. Only the same live unissued continuation can cancel; issued or
+restarted unknown work stays unconfirmed and retains its lease. One pending
+operation per host incarnation/workspace prevents competing issuances. Accepted replay checks
+current policy and original causal evidence without reinterpreting old source.
+Existing 2,048-receipt and 24-hour conventions are unchanged. No command/runtime/
+window port, automatic retry, adoption, deletion or native recovery is provided.
+A failed issue leaves its live handle cancel-only. Cancellation still requires
+the actual reserved row, exact lease and current authority; an issued row denies.

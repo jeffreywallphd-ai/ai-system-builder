@@ -6148,3 +6148,20 @@ step/receipt fallbacks deny operations. There is no lifecycle command, model/
 provider job or window effect in this consent component. Original execution,
 causal recovery, public Root/channel wiring and installed qualification remain
 pending and cannot be inferred from these focused software tests.
+
+Operation-attempt threat/control review: duplicate or racing requests, forged
+lookalike status and interrupted calls must not obtain another effect grant or a
+false completion. The private journal uses exact canonical input/owner binding,
+the original owning transaction, current policy and preparation, one-use issue,
+a host-incarnation/workspace lease and immutable causal-result verification. New writes and
+lease release roll back together when authority ends. Retained child metadata
+callbacks expire at transaction exit. An issued grant closes when recording
+begins or its caller retires. Historical snapshots are marked explicitly; replay
+needs current authorization and original evidence. Unknown attempts and failed
+verification remain retained without new continuations or cleanup. Existing
+receipt count/TTL limits remain. No command, native effect, provider/model/window
+port or public operation is enabled; actual original executor custody, physical
+effects, public channels and installed/final qualification remain pending.
+After a failed issue, only the same live handle can request cancellation. The
+transaction must prove the exact attempt is still reserved. A committed issue,
+including one whose response was lost, cannot be cancelled or issued again.

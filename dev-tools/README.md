@@ -2955,3 +2955,12 @@ context regressions and fixed controller/docs/agent/architecture checks. Only
 its complete known scope with regular original support and unchanged authority
 guards can omit unrelated generic batches; missing or broader input retains
 fallback. It performs no models, provider transfers, native jobs or full suite.
+
+The exact `headless-system-operation-attempts-*` cohort covers the private
+historical result codec and actual Core/SQLite operation journal: concurrent
+issue, original witness, replay, retirement, cancellation before issue, expiry,
+corrupted indexes, forged results and transaction rollback. Original operation
+consent/preparation/context/build-attempt/lifecycle cases and strict production
+consumers remain. Only complete known scope with unchanged original guards and
+regular support can narrow generic checks. No command, model, provider, native
+attempt or whole-system suite runs; this does not complete operational Task11.

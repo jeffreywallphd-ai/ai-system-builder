@@ -458,3 +458,9 @@ action, lifecycle revision, current/affected release resources, context/run/poli
 digests and limits. Both existing view codecs and the agent proposal decoder need
 that separate opt-in; release/build/test flags cannot enable it. Default/global
 parsing and operational result decoding remain closed. A preview grants nothing.
+
+The private System-operation result reference is an exact historical
+observation at operation completion. It binds workspace/release/action/original
+context and the published source identity, carries only the bounded lifecycle
+projection, and grants no window or new operational authority. Replay does not
+claim this snapshot is the current live state. No public result/tool is enabled.

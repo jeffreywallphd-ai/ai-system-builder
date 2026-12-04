@@ -2142,3 +2142,14 @@ their original target, currentness, view, revision and expiry protections. Fresh
 approval of changed intent denies. An approved record is intent only: original
 command execution, causal replay/recovery and final owner-aware public activation
 still need separate qualification. No new permission or runtime policy is added.
+
+The private operational journal reuses existing owned-attempt conventions.
+It separates reservation from one-use issuance and causal acceptance, binds the
+original exact approved target/input/revision, and serializes pending operations
+for a host-incarnation/workspace. A reservation can be cancelled only by its same live
+unissued continuation. Unknown issued/reserved history is retained without an
+adopted continuation or automatic retry. Acceptance and later replay require the
+original immutable causal witness in the actual owner and current authorization.
+Historical result metadata does not assert live state. This metadata seam adds
+no original command executor, public tool, runtime/model/window effect or parent
+qualification. Existing retention bounds and original operator policy remain.

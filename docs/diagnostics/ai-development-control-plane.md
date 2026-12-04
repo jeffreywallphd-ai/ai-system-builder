@@ -5125,3 +5125,16 @@ regular support and unchanged original authority guards; explicit generic,
 missing/nonregular support, unrelated source or guard drift keeps conservative
 checks. No accepted model accuracy, download, provider, native attempt or full
 suite is run. These receipts support Task11 without completing it or the parent.
+
+`headless-system-operation-attempts-*` qualifies a private metadata-only
+result/journal seam. The focused unit command runs two new modules and original
+operation, consent, exact-context, build-attempt and lifecycle compatibility
+cases. Core/SQLite tests prove one issue, no adopted restart, current policy and
+original causal-witness replay, pre-issue cancellation, competing-request denial,
+expiry, forged/corrupt data and rollback. Strict CommonJS/NodeNext and actual
+server/thin compiler profiles, controller/docs/agent/architecture remain. Exact
+scope, unchanged original authority/denial guards and regular support are required
+for specialization; missing/broader/mixed input and explicit generic requests
+retain fallback. No original command, runtime, provider, model, native job or
+whole-system suite is executed. A passing receipt supports Task11 only; the
+future executor must separately establish actual command/result custody.

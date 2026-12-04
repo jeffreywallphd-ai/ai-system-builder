@@ -502,3 +502,15 @@ stores retain canonical encoded intent. Current runtime scopes and fresh origina
 metadata are required for a new approval. Generic step execution stays denied
 until the original command owner and causal/publication paths are qualified.
 Public Root, MCP and installed-host operation qualification remain pending.
+
+The private operation-attempt journal accepts no runtime or lifecycle port.
+Actual owning transactions recheck policy and exact preparation before reserving
+and issuing one continuation. A host-incarnation/workspace lease fences competing operations.
+The same live caller can cancel before issue; unknown interrupted attempts cannot
+be adopted or cleared by this seam. Only an original immutable causal witness
+can settle the issue. Replay rechecks current authority and that witness, then
+returns an explicitly historical bounded observation. The original executor must
+still establish its own command/result custody, physical checks and final current
+publication; journal tests cannot substitute for that integration.
+The host-incarnation lease does not prove serialization across app restarts. The
+execution layer must separately check unfinished work from earlier app starts.
