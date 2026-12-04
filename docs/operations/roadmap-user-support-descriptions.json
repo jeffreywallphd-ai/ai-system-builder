@@ -6079,6 +6079,30 @@
           "Installed-app tests and final roadmap checks remain separate work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d4bbe448e641891e875c6e4d2d6d262edbdb2dde5b16a01d49704b8900f23319",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The private System data connections passed nine focused checks and independent review.",
+          "The app checks the current window, account and read permissions before returning saved data.",
+          "Saved source stays inside the app."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1ae67b2ea368b48394439d917c5cd66d84c603ea465572807fe1d4e97bd7a074",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This earlier contribution did not complete the saved-window task.",
+          "Native display integration and installed-app checks need their own evidence.",
+          "It grants no permission to edit, publish or run a System."
+        ]
+      }
     }
   ]
 }

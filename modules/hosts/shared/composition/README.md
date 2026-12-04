@@ -405,3 +405,9 @@ artifact-read authority. No feature initialization, public window action,
 private app endpoint or native renderer is activated by these composers.
 
 The readonly artifact projection also carries a private synchronous owner-currentness check. The application captures it and rechecks the raw read/authorization identities after all final source and policy awaits; a stable projection cannot hide a late owner replacement.
+
+The delivered adapter now accepts the original current System intents or the
+finite `show-system-evidence` selector from the actual delivered command. It
+correlates source, build, publication and fixed report data, then rechecks every
+observed Model/Artifact read right before private return. A missing resource
+authorizer denies those bodies. Complete contents never enter broker context.

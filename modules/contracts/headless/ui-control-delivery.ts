@@ -8,6 +8,7 @@ import {isWorkspaceId} from "../workspace";
 import {readHeadlessSavedContextReference, type HeadlessSavedContextReference} from "./headless-context-result-plan";
 import {isHeadlessModelRecordId, isHeadlessModelTimestamp} from "./headless-model-metadata";
 import {readHeadlessAssetWindowTarget, type HeadlessAssetWindowTarget} from "./headless-asset-window";
+import {readSystemWindowEvidenceTarget, type SystemWindowEvidenceTarget} from "./headless-system-window-evidence";
 import { isUiControlId, readUiControlLeaseTarget, type UiControlLeaseTarget } from "./ui-control-authority";
 
 export const UI_PRESENTATION_LIMITS = Object.freeze({
@@ -29,7 +30,14 @@ export type UiPresentationIntent = SystemPresentation
   | { readonly action: "show-context-task"; readonly taskId: string }
   | { readonly action: "show-context-query"; readonly taskId: string }
   | { readonly action: "show-model"; readonly modelRecordId: string; readonly modelUpdatedAt: string }
-  | { readonly action: "show-asset"; readonly assetTarget: HeadlessAssetWindowTarget };
+  | { readonly action: "show-asset"; readonly assetTarget: HeadlessAssetWindowTarget }
+  | { readonly action: "show-system-evidence"; readonly evidenceTarget: SystemWindowEvidenceTarget };
+
+export type UiSystemPresentationIntent = Extract<UiPresentationIntent,
+  {action: "open-system" | "select-component" | "show-validation" | "show-system-evidence"}>;
+export function isUiSystemPresentationIntent(intent: UiPresentationIntent): intent is UiSystemPresentationIntent {
+  return intent.action === "open-system" || intent.action === "select-component" || intent.action === "show-validation" || intent.action === "show-system-evidence";
+}
 
 /** Private host callback identity. This is not a wire grant or a registered client. */
 export type UiPresentationLeaseBinding = {
@@ -177,7 +185,7 @@ export function readUiPresentationPublication(raw: unknown) {
 }
 
 export type UiPresentationContext = {
-  readonly view: "system" | "component" | "run" | "artifact" | "validation" | "data-source" | "dataset-version" | "dataset-task" | "context-artifact" | "context-task" | "context-query" | "model" | "asset" | "other";
+  readonly view: "system" | "component" | "run" | "artifact" | "validation" | "data-source" | "dataset-version" | "dataset-task" | "context-artifact" | "context-task" | "context-query" | "model" | "asset" | "system-evidence" | "other";
   readonly ready: boolean;
   readonly dirtyNavigationBlocked: boolean;
   readonly selection?: UiPresentationIntent;
@@ -197,6 +205,7 @@ const contextSelection = {
   "show-context-query": "context-query",
   "show-model": "model",
   "show-asset": "asset",
+  "show-system-evidence": "system-evidence",
 } as const;
 
 export function viewForUiPresentationIntent(intent: UiPresentationIntent): UiPresentationContext["view"] {
@@ -210,7 +219,7 @@ export function readUiPresentationContext(raw: unknown): UiPresentationContext |
     if (typeof ready !== "boolean" || typeof dirtyNavigationBlocked !== "boolean") return;
     if (view !== "system" && view !== "component" && view !== "run" && view !== "artifact" &&
         view !== "validation" && view !== "data-source" && view !== "dataset-version" && view !== "dataset-task" &&
-        view !== "context-artifact" && view !== "context-task" && view !== "context-query" && view !== "model" && view !== "asset" && view !== "other") return;
+        view !== "context-artifact" && view !== "context-task" && view !== "context-query" && view !== "model" && view !== "asset" && view !== "system-evidence" && view !== "other") return;
     if (!("selection" in row)) return { view, ready, dirtyNavigationBlocked };
     const selection = readUiPresentationIntent(row.selection);
     if (!selection || !ready || contextSelection[selection.action] !== view) return;
@@ -240,10 +249,15 @@ export function sameUiControlLease(left: UiControlLeaseTarget, right: UiControlL
 export function readUiPresentationIntent(raw: unknown): UiPresentationIntent | undefined {
   try {
     const row = readStrictPassiveRecord(raw, ["action", "systemId", "revisionId", "instanceId", "runId", "artifactId",
-      "taskId", "fileId", "taskRevision", "datasetId", "versionId", "versionDigest", "reference", "modelRecordId", "modelUpdatedAt", "assetTarget"]);
+      "taskId", "fileId", "taskRevision", "datasetId", "versionId", "versionDigest", "reference", "modelRecordId", "modelUpdatedAt", "assetTarget", "evidenceTarget"]);
     const { action, systemId, revisionId, instanceId, runId, artifactId } = row;
     const keys = Object.keys(row).length;
     switch (action) {
+      case "show-system-evidence": {
+        const evidenceTarget = keys === 2 ? readSystemWindowEvidenceTarget(row.evidenceTarget) : undefined;
+        if (evidenceTarget) return {action, evidenceTarget};
+        break;
+      }
       case "show-asset":
         if (keys === 2) return {action, assetTarget: readHeadlessAssetWindowTarget(row.assetTarget)};
         break;

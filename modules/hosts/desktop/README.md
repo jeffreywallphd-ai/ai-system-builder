@@ -5,8 +5,9 @@ scoped Root callback. Only an actually delivered System/component/validation
 command can choose its contents. Original current interactive owner, frame,
 account, Workspace/Asset policy and applicable Model read rights surround the
 point reads and final return. No broker context, metadata summary or caller
-selector substitutes for that proof. Root activation remains explicitly off
-until the native app hook is integrated and checked; no Task12/parent pass follows.
+selector substitutes for that proof. Both production Roots enable the complete native saved view through the original
+app hooks. Reusable owners remain strict-true/default-off. Saved test views also
+require current ArtifactRead. Installed-host and parent checks remain separate.
 
 ## Headless System lifecycle metadata
 

@@ -1,4 +1,6 @@
 import {composeDeferredSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationRoot";
+import {readSystemWindowEvidenceTarget} from "../../../contracts/headless";
+import type {SystemWindowSavedContents} from "../../../application/ports/system-builder/system-window-evidence-contents-read.port";
 import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
 import {realpath} from "node:fs/promises";
@@ -2108,21 +2110,35 @@ export function composeServerHost(
               if (!await allowed()) return;
               const {composeSystemWindowContents} = await import("../../shared/composition/composeSystemWindowContents");
               if (!current()) return;
-              const value = await composeSystemWindowContents({documents: managedDocuments, organizationId, workspaceAccess: assetWorkspaceAccess,
+              const reads: Parameters<typeof composeSystemWindowContents>[0] = {documents: managedDocuments, organizationId, workspaceAccess: assetWorkspaceAccess,
                 resourceAccess: {async authorize(selectedWorkspace, resource) {
                   if (selectedWorkspace !== workspaceId || !current()) throw Error("Saved System contents are unavailable.");
                   await assetWorkspaceAccess.authorize(selectedWorkspace, "system-window.resource.read", "asset:read");
                   if (!current() || resource.kind === "model-record" &&
                       !await authorize(workspaceAuthorization, [...readScopes, "model:read"])(principal, workspaceId) || !current())
                     throw Error("Saved System contents are unavailable.");
-                }}}).execute(selection, {target, context: Object.freeze({...principal, workspaceId}), isCurrent: current, stillAllowed: allowed});
+                }}};
+              const scope = {target, context: Object.freeze({...principal, workspaceId}), isCurrent: current, stillAllowed: allowed};
+              const evidence = readSystemWindowEvidenceTarget(selection);
+              let value: SystemWindowSavedContents | undefined;
+              if (evidence) {
+                const {composeSystemWindowEvidenceContents} = await import("../../shared/composition/composeSystemWindowEvidenceContents");
+                if (!current()) return;
+                value = await composeSystemWindowEvidenceContents({...reads,
+                  ...(evidence.kind === "test" ? {artifacts: createSystemBuildArtifactAdapter(storage), artifactAccess: {async authorize(selectedWorkspace: typeof workspaceId) {
+                    if (selectedWorkspace !== workspaceId || !current() ||
+                        !await authorize(workspaceAuthorization, [...readScopes, "artifact:read"])(principal, workspaceId) || !current())
+                      throw Error("Saved System evidence is unavailable.");
+                  }}} : {})}).execute(evidence, scope);
+              } else value = await composeSystemWindowContents(reads).execute(selection, scope);
               return current() ? value : undefined;
             },
           };
           const browserConsent = composeManagedBrowserConsent({hostIncarnationId, planApprovals,
             nativeAssetPresentation: true, assetWindowContents,
-            // Private connections remain off until the native System hook qualifies.
-            nativeSystemPresentation: false, systemWindowContents,
+            // Both original native hooks require a complete private saved body.
+            nativeSystemPresentation: true, systemWindowContents,
+            authorizeSystemResources: (principal, workspaceId, scopes) => authorize(workspaceAuthorization, [...readScopes, ...scopes])(principal, workspaceId),
             authorize: authorize(workspaceAuthorization),
             authorizeObservation: authorize(observation),
             async resolvePresentation(principal, workspaceId, intent, {passive, target, isCurrent}) {

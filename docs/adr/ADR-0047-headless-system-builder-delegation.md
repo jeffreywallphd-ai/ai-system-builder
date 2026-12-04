@@ -2331,3 +2331,19 @@ and source correlation surround disclosure. Private data supplies no public
 window action, broker body, native readiness or execution/publication authority.
 
 A readonly artifact projection keeps the supplied raw read/authorization identities observable through a captured private synchronous currentness callback. Final currentness checks retain that proof after every awaited policy/source read; a projection cannot mask a late replacement.
+
+### Connect original saved System views to window presentation
+
+Reuse the existing finite window contract, separate interactive consent and
+shared delivered private lane for System composition/component/validation and
+saved build/test/publication views. Add `show-system-evidence` using the original
+exact selector; keep only identifiers and view status in `system-evidence`
+context. Both production Roots opt in with their original saved owners; reusable
+owners retain strict-true/default-off configuration. No new edit, build, test,
+publication, installation, execution or approval permission follows.
+
+Capture and correlate complete private bodies, retain source/history rules and
+recheck observed Model/Artifact rights at final disclosure. Reuse native staging
+and manual suspension, preserving stable editor identity through reveal and
+manual drafts/dialogs/focus through retirement. Failed preparation cannot fall
+back to a summary. Installed-host and final qualification remain separate.

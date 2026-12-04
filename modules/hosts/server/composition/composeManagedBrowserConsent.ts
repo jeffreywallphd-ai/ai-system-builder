@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import {types} from "node:util";
 
 import { createUiControlAuthority, type UiControlAgent } from "../../../application/services/ui-control/ui-control-authority.service";
 import {
@@ -19,8 +20,11 @@ import {createManagedBrowserPresentation} from "./createManagedBrowserPresentati
 import type { ManagedHeadlessAuthoringRegistration } from "./composeManagedHeadlessAuthoring";
 import type {ReadAssetWindowContentsUseCase} from "../../../application/use-cases/asset/read-asset-window-contents.use-case";
 import {composeHeadlessAssetWindowDeliveredContents} from "../../shared/composition/headlessAssetWindow";
-import type {ReadSystemWindowContentsUseCase} from "../../../application/use-cases/system-builder/read-system-window-contents.use-case";
-import {composeHeadlessSystemWindowDeliveredContents} from "../../shared/composition/headlessSystemWindow";
+import type {SystemWindowContentsReadAuthority} from "../../../application/ports/system-builder/system-window-contents-read.port";
+import type {SystemWindowSavedContentsReadPort, SystemWindowSavedTarget, SystemWindowReadScope} from "../../../application/ports/system-builder/system-window-evidence-contents-read.port";
+import {composeHeadlessSystemWindowDeliveredContents, captureSavedSystemWindowContents, savedSystemWindowReadScopes} from "../../shared/composition/headlessSystemWindow";
+import {capturePrivateAssetViewMethod} from "../../../application/services/asset/private-asset-view-data";
+import {isUiSystemPresentationIntent} from "../../../contracts/headless";
 
 type Principal = Pick<OrganizationRequestContext, "organizationId" | "principalId">;
 type AgentRegistration = ManagedHeadlessAuthoringRegistration & {readonly agentSessionId: string};
@@ -42,7 +46,8 @@ export function composeManagedBrowserConsent(options: {
   readonly nativeAssetPresentation?: boolean;
   readonly assetWindowContents?: Pick<ReadAssetWindowContentsUseCase, "execute">;
   readonly nativeSystemPresentation?: boolean;
-  readonly systemWindowContents?: Pick<ReadSystemWindowContentsUseCase, "execute">;
+  readonly systemWindowContents?: SystemWindowSavedContentsReadPort;
+  readonly authorizeSystemResources?: (principal: Principal, workspaceId: WorkspaceId, scopes: readonly SystemWindowReadScope[]) => Promise<boolean>;
   readonly resolvePresentation?: (principal: Principal, workspaceId: WorkspaceId, intent: UiPresentationIntent,
     mode: {readonly passive: boolean; readonly target: UiControlLeaseTarget; readonly isCurrent: () => boolean}) => Promise<unknown>;
   readonly now?: () => number;
@@ -53,12 +58,52 @@ export function composeManagedBrowserConsent(options: {
   const assetWindowContents = options.assetWindowContents;
   const nativeSystemPresentation = options.nativeSystemPresentation === true;
   const systemWindowContents = options.systemWindowContents;
+  const authorizeSystemResources = options.authorizeSystemResources;
   let open = true;
   const presentation = createManagedBrowserPresentation({now});
   const contextDeadlines = new WeakMap<object, number>();
   async function permitted(principal: Principal, workspaceId: WorkspaceId) {
     try { return open && await authorize(principal, workspaceId) === true && open; }
     catch { return false; }
+  }
+
+  function systemReader(principal: Principal, target: UiControlLeaseTarget, isCurrent: () => boolean) {
+    if (!nativeSystemPresentation || !systemWindowContents) return;
+    const method = capturePrivateAssetViewMethod(systemWindowContents, "execute");
+    const context = Object.freeze({organizationId: principal.organizationId, principalId: principal.principalId, workspaceId: target.workspaceId});
+    let live = true;
+    const binding = captureUiPresentationLeaseBinding(target, () => isCurrent() === true);
+    if (!binding || binding.target.hostIncarnationId !== hostIncarnationId) return;
+    const required = new Set<SystemWindowReadScope>();
+    const current = () => {
+      try {return live = live && open && binding.isCurrent() && method.same() && principal.organizationId === context.organizationId && principal.principalId === context.principalId;}
+      catch {return live = false;}
+    };
+    const allowed = async () => {
+      try {
+        if (!current() || !await permitted(context, context.workspaceId) || !current()) return live = false;
+        if (required.size && (!authorizeSystemResources || await authorizeSystemResources(context, context.workspaceId, Object.freeze([...required])) !== true || !current())) return live = false;
+        return current();
+      } catch {return live = false;}
+    };
+    return {
+      context, target: binding.target, current, allowed,
+      async resources(scopes: readonly SystemWindowReadScope[]) {for (const scope of scopes) required.add(scope); return allowed();},
+      async read(selection: SystemWindowSavedTarget, scope: SystemWindowContentsReadAuthority) {
+        const same = () => current() && scope.isCurrent() === true && sameUiControlLease(scope.target, binding.target) &&
+          scope.context.organizationId === context.organizationId && scope.context.principalId === context.principalId && scope.context.workspaceId === context.workspaceId;
+        const permittedRead = async () => same() && await scope.stillAllowed() === true && await allowed() && same();
+        if (!await permittedRead()) return;
+        const pending = method.call(selection, {target: binding.target, context, isCurrent: same, stillAllowed: permittedRead});
+        if (types.isProxy(pending) || !types.isPromise(pending)) return;
+        const value = await pending;
+        if (!same()) return;
+        const contents = captureSavedSystemWindowContents(value, selection, context.workspaceId);
+        if (!contents) return;
+        for (const right of savedSystemWindowReadScopes(contents)) required.add(right);
+        return await permittedRead() ? contents : undefined;
+      },
+    };
   }
   const authority = createUiControlAuthority({hostIncarnationId, now, issueId: randomUUID,
     authorize: (target, agent, browser) => samePrincipal(agent, browser) ? permitted(agent, target.workspaceId) : Promise.resolve(false)});
@@ -85,8 +130,15 @@ export function composeManagedBrowserConsent(options: {
     isCurrent: () => boolean, passive = false) {
     try {
       if (intent.action === "show-asset" && !nativeAssetPresentation) return;
+      if (intent.action === "show-system-evidence" && !nativeSystemPresentation) return;
       const binding = captureUiPresentationLeaseBinding(target, () => open && isCurrent());
       if (!binding || binding.target.hostIncarnationId !== hostIncarnationId) return;
+      if (isUiSystemPresentationIntent(intent) && nativeSystemPresentation) {
+        const reader = systemReader(principal, binding.target, binding.isCurrent); if (!reader) return;
+        const selection = intent.action === "show-system-evidence" ? intent.evidenceTarget : intent;
+        const contents = await reader.read(selection, {target: reader.target, context: reader.context, isCurrent: reader.current, stillAllowed: reader.allowed});
+        return contents && await reader.allowed() ? {title: "Saved System", summary: "Read-only saved view. Execution readiness has not been checked."} : undefined;
+      }
       const value = readUiPresentationDetail(await options.resolvePresentation?.(principal, binding.target.workspaceId, intent,
         {passive, target: binding.target, isCurrent: binding.isCurrent}));
       return binding.isCurrent() ? value : undefined;
@@ -221,13 +273,10 @@ export function composeManagedBrowserConsent(options: {
       if (!input) return;
       const live = await browserLease(document, input.target, requestIsCurrent, true);
       if (!live) return;
-      const {organizationId, principalId} = document.identity;
-      const context = Object.freeze({organizationId, principalId, workspaceId: input.target.workspaceId});
-      const current = () => live() && document.identity.organizationId === organizationId && document.identity.principalId === principalId;
-      return presentation.readSystemContents(input, current, delivery =>
-        composeHeadlessSystemWindowDeliveredContents(systemWindowContents, delivery)(input, {
-          target: input.target, context, isCurrent: current,
-          stillAllowed: () => permitted(context, input.target.workspaceId),
+      const reader = systemReader(document.identity, input.target, live); if (!reader) return;
+      return presentation.readSystemContents(input, reader.current, delivery =>
+        composeHeadlessSystemWindowDeliveredContents({execute: (selection, scope) => reader.read(selection as SystemWindowSavedTarget, scope)}, delivery, reader.resources)(input, {
+          target: reader.target, context: reader.context, isCurrent: reader.current, stillAllowed: reader.allowed,
         }));
     },
     async readContextChallenge(document: AuthenticatedDocument, raw: unknown, requestIsCurrent: () => boolean) {
@@ -243,7 +292,8 @@ export function composeManagedBrowserConsent(options: {
       if (!input) return;
       const live = await browserLease(document, input.target, requestIsCurrent, false);
       if (!live) return;
-      if (input.context.selection?.action === "show-asset" && !await detail(document.identity, input.target, input.context.selection, live)) return;
+      if (input.context.selection && (input.context.selection.action === "show-asset" || nativeSystemPresentation && isUiSystemPresentationIntent(input.context.selection)) &&
+          !await detail(document.identity, input.target, input.context.selection, live)) return;
       if (live()) return {result: presentation.publishContext(input, live), canPublish: live};
     },
     async execute(request: HeadlessWindowRequest, identity: AgentRegistration, requestIsCurrent: () => boolean): Promise<HeadlessWindowResult> {

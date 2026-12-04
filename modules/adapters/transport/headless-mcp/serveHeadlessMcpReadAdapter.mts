@@ -90,7 +90,17 @@ function addPresentationTools(server: McpServer) {
     z.strictObject({kind: z.literal("setup"), planId: assetRecordId, planUpdatedAt: z.string().length(24)}),
     z.strictObject({kind: z.literal("validation"), planId: assetRecordId, planUpdatedAt: z.string().length(24)}),
   ]).refine(value => {try {headless.readHeadlessAssetWindowTarget(value); return true;} catch {return false;}});
+  const systemEvidenceSource = {systemId, revisionId: exactResource};
+  const systemEvidenceBuild = {buildId: exactResource, expectedBuildRevision: assetRevision};
+  const evidenceTarget = z.discriminatedUnion("kind", [
+    z.strictObject({...systemEvidenceSource, ...systemEvidenceBuild, kind: z.literal("build")}),
+    z.strictObject({...systemEvidenceSource, kind: z.literal("release"), releaseId: exactResource, releaseDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/)}),
+    z.strictObject({...systemEvidenceSource, ...systemEvidenceBuild, kind: z.literal("test"), testTaskId: z.string().refine(headless.isHeadlessHostIncarnationId),
+      evidence: z.strictObject({artifactId: exactResource, kind: z.literal("evidence"), digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+        mediaType: z.literal(headless.HEADLESS_SYSTEM_TEST_EVIDENCE_MEDIA_TYPE), sizeBytes: z.number().int().positive().max(headless.HEADLESS_SYSTEM_TEST_PROFILE.limits.maxReportBytes)})}),
+  ]).refine(value => Boolean(headless.readSystemWindowEvidenceTarget(value)));
   const intent = z.discriminatedUnion("action", [
+    z.strictObject({action: z.literal("show-system-evidence"), evidenceTarget}),
     z.strictObject({action: z.literal("show-asset"), assetTarget}),
     z.strictObject({ action: z.literal("open-system"), systemId, revisionId: exactResource }),
     z.strictObject({ action: z.literal("select-component"), systemId, revisionId: exactResource, instanceId: exactResource }),

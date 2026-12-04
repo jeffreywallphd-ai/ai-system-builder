@@ -14,7 +14,7 @@ export function composeManagedBrowserPresentationResources(options: {
 }) {
   return async (workspaceId: WorkspaceId, intent: UiPresentationIntent): Promise<UiPresentationDetail | undefined> => {
     // Data uses the accepted-task/actor-aware reader in the calling host.
-    if (intent.action === "show-asset" || isUiDataPresentationIntent(intent) || isUiContextPresentationIntent(intent) || isUiModelPresentationIntent(intent)) return;
+    if (intent.action === "show-asset" || intent.action === "show-system-evidence" || isUiDataPresentationIntent(intent) || isUiContextPresentationIntent(intent) || isUiModelPresentationIntent(intent)) return;
     if (intent.action === "show-run") {
       const run = await options.runs.getExecutionRunById(workspaceId, normalizeExecutionRunId(intent.runId));
       if (run?.workspaceId === workspaceId && run.id === intent.runId && run.status !== "archived")

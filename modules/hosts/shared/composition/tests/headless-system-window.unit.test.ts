@@ -7,9 +7,41 @@ import {designFixture} from "../../../../application/use-cases/system-builder/te
 import type {SystemWindowContents, SystemWindowContentsReadAuthority, SystemWindowTarget} from "../../../../application/ports/system-builder/system-window-contents-read.port";
 import {readUiControlLeaseTarget} from "../../../../contracts/headless";
 import {createWorkspaceId} from "../../../../contracts/workspace";
-import {composeHeadlessSystemWindowDeliveredContents} from "../headlessSystemWindow";
+import {captureSavedSystemWindowContents, composeHeadlessSystemWindowDeliveredContents, savedSystemWindowReadScopes} from "../headlessSystemWindow";
+import type {SystemWindowSavedContents} from "../../../../application/ports/system-builder/system-window-evidence-contents-read.port";
+import {createSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID} from "../../../../contracts/system-builder";
+import {normalizeSystemBuildId} from "../../../../contracts/system-build";
 
 function held() {let resolve!: () => void; const promise = new Promise<void>(done => {resolve = done;}); return {promise, resolve};}
+
+test("System metadata capture preserves historical build source but keeps ordinary views current-only", async () => {
+  const f = await fixture(), saved = await f.reader.execute(f.selection, f.scope); assert.ok(saved);
+  const buildId = normalizeSystemBuildId("build.saved-capture"), target = {kind: "build" as const, systemId: saved.record.systemId,
+    revisionId: saved.revision.revisionId, buildId, expectedBuildRevision: 2};
+  const contents: SystemWindowSavedContents = {...saved, record: {...saved.record, currentRevisionId: "revision.newer" as typeof saved.revision.revisionId},
+    target, kind: "build", artifactIntegrity: "not-checked", build: {buildId, targetWorkspaceId: saved.workspaceId,
+      systemId: saved.record.systemId, systemRevisionId: saved.revision.revisionId, revision: 2, status: "failed", outputArtifacts: [], evidenceArtifacts: [],
+      diagnostics: [], assurance: "repeatable", cancellationRequested: false, createdAt: saved.record.createdAt, requestedBy: "principal.design"}};
+  assert.ok(captureSavedSystemWindowContents(contents, target, saved.workspaceId));
+  assert.equal(captureSavedSystemWindowContents({...saved, record: contents.record}, saved.target, saved.workspaceId), undefined);
+  for (const changed of [{...contents, artifactIntegrity: "selected-evidence-verified"}, {...contents, build: {...contents.build, revision: 1}},
+    {...contents, record: {...contents.record, status: "archived"}}])
+    assert.equal(captureSavedSystemWindowContents(changed, target, saved.workspaceId), undefined);
+});
+
+test("observed Model references need a separate final read right and cannot borrow window consent", async () => {
+  const f = await fixture(), original = await f.reader.execute(f.selection, f.scope); assert.ok(original);
+  const contents = {...original, revision: {...original.revision, instances: original.revision.instances.map((item, index) => index === 0 ? {...item,
+    selectedConfiguration: {...item.selectedConfiguration, [SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID]: createSystemBuilderModelBinding("model.saved")}} : item)}};
+  const owner = {async execute() {return contents;}};
+  assert.deepEqual(savedSystemWindowReadScopes(contents), ["model:read"]);
+  assert.equal(await composeHeadlessSystemWindowDeliveredContents(owner, f.queue)(f.request, f.scope), undefined);
+  let allowed = true, reads = 0;
+  const read = composeHeadlessSystemWindowDeliveredContents(owner, f.queue, async scopes => {reads++; assert.deepEqual(scopes, ["model:read"]); return allowed;});
+  assert.ok(await read(f.request, f.scope)); allowed = false;
+  assert.equal(await read(f.request, f.scope), undefined); assert.equal(reads, 2);
+  assert.equal(f.queue.readContext(f.target), undefined);
+});
 async function fixture(options: {delivered?: boolean; system?: boolean} = {}) {
   const f = await designFixture(), state = {now: 0, live: true, allowed: true, reads: 0, onRead: async () => {}};
   const target = readUiControlLeaseTarget({hostIncarnationId: f.host, workspaceId: f.workspaceId, windowId: randomUUID(),

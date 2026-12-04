@@ -29670,7 +29670,555 @@ SYSTEM_WINDOW_TRANSPORT_GUARDS['apps/desktop/src/preload/exposedApi.ts'] = ('b78
    'input);}\n',
    '')))
 
+
+
+# Exact saved-System native integration; original authority, storage and Root surroundings remain guarded.
+SYSTEM_WINDOW_INTEGRATION_CODE = ('modules/application/ports/system-builder/system-window-evidence-contents-read.port.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserPresentationResources.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/renderer/App.tsx',
+ 'apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/thin-client/src/App.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'modules/ui/shared/takeover/WindowTakeoverControls.tsx',
+ 'modules/ui/shared/takeover/PresentedWindowResource.tsx',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/ui/shared/takeover/SavedWindowPresentation.tsx')
+SYSTEM_WINDOW_INTEGRATION_OWNED_TESTS = ('modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx',
+ 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx')
+SYSTEM_WINDOW_INTEGRATION_NODE_OWNED_TESTS = ('modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx',
+ 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx')
+SYSTEM_WINDOW_INTEGRATION_RELATED_TESTS = ('modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts')
+SYSTEM_WINDOW_INTEGRATION_TESTS = ('modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx',
+ 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts')
+SYSTEM_WINDOW_INTEGRATION_UI_TESTS = ('apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx')
+SYSTEM_WINDOW_INTEGRATION_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_window_integration.py'
+SYSTEM_WINDOW_INTEGRATION_SCOPE = ('modules/application/ports/system-builder/system-window-evidence-contents-read.port.ts',
+ 'modules/application/README.md',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserPresentationResources.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/renderer/App.tsx',
+ 'apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx',
+ 'apps/thin-client/src/App.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'modules/ui/shared/takeover/WindowTakeoverControls.tsx',
+ 'modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx',
+ 'modules/ui/shared/takeover/PresentedWindowResource.tsx',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/README.md',
+ 'skills/control-ai-system-builder/SKILL.md',
+ 'skills/control-ai-system-builder/references/build-plans.md',
+ 'skills/control-ai-system-builder/references/mcp-tools.json',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'docs/context/prompt-routing.md',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-root.fixture.ts',
+ 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts',
+ 'modules/ui/shared/README.md',
+ 'modules/contracts/README.md',
+ 'modules/hosts/desktop/README.md',
+ 'modules/hosts/server/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'apps/desktop/README.md',
+ 'apps/thin-client/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_integration.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/ui/shared/takeover/SavedWindowPresentation.tsx',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx')
+SYSTEM_WINDOW_INTEGRATION_REQUIRED = ('modules/application/ports/system-builder/system-window-evidence-contents-read.port.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserPresentationResources.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/renderer/App.tsx',
+ 'apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/thin-client/src/App.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+ 'modules/ui/shared/takeover/WindowTakeoverControls.tsx',
+ 'modules/ui/shared/takeover/PresentedWindowResource.tsx',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/ui/shared/takeover/SavedWindowPresentation.tsx',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-ui-control.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts',
+ 'apps/desktop/src/main/tests/desktop-ui-control-ipc.unit.test.ts',
+ 'apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx',
+ 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts',
+ 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx',
+ 'modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx',
+ 'apps/desktop/src/preload/tests/asset-window-bridge.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-browser-consent-route.integration.test.ts',
+ 'modules/application/services/ui-control/ui-control-authority.service.ts',
+ 'modules/application/services/ui-control/ui-control-delivery.service.ts',
+ 'modules/application/services/asset/private-asset-view-data.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts',
+ 'modules/hosts/shared/composition/headlessAssetWindow.ts',
+ 'modules/ui/shared/takeover/assetWindowStaging.ts',
+ 'modules/ui/shared/takeover/SavedWindowSurfaceFrame.tsx',
+ 'dev-tools/helpers/run_vitest_checks.mjs',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-root.fixture.ts',
+ 'dev-tools/config/contributor-check-profiles.json',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_integration.py',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'apps/desktop/src/renderer/types/assets.d.ts',
+ 'apps/thin-client/src/vite-env.d.ts',
+ 'modules/ui/shared/artifact-preview/pdf-worker-url.d.ts')
+SYSTEM_WINDOW_INTEGRATION_AUTOMATIC_REQUIRED = ('modules/application/ports/system-builder/system-window-evidence-contents-read.port.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/desktop/composition/composeDesktopUiControl.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+ 'modules/hosts/server/composition/createManagedBrowserPresentation.ts',
+ 'modules/hosts/server/composition/composeManagedBrowserPresentationResources.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'apps/desktop/src/main/desktopUiControlIpc.ts',
+ 'apps/desktop/src/renderer/App.tsx',
+ 'apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts',
+ 'apps/thin-client/src/App.tsx',
+ 'modules/contracts/headless/tests/ui-control-delivery.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts')
+SYSTEM_WINDOW_INTEGRATION_GUARDS = {'modules/application/services/ui-control/ui-control-authority.service.ts': ('2889e36ca6dd58710e40af01fce3d5e2cbd140b797898cd57b1854f15546ba2b',
+                                                                             ()),
+ 'modules/application/services/ui-control/ui-control-delivery.service.ts': ('236cf2246e78c1966cb4c1d7195d6f8aaed8428d780252d41be4b4cec7cc979e',
+                                                                            ()),
+ 'modules/application/services/asset/private-asset-view-data.ts': ('79781b08ba43998fef74e6ca96ffe7df9c66797e65faa62926de333589f77d73',
+                                                                   ()),
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts': ('bc7cf214c6aadf12c1f6413c61d74689539f1e520958c8556dcaeaf12e01816c',
+                                                                                          ()),
+ 'modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case.ts': ('62a979727c42f42076818a36ac5e2260ae7d731b0645646bcf5564675a099fb5',
+                                                                                                   ()),
+ 'modules/hosts/shared/composition/headlessAssetWindow.ts': ('fe08b932fd6218bbbacbc93705863428fe680a3ed4f5afba62fd2a1acf93a014',
+                                                             ()),
+ 'modules/ui/shared/takeover/assetWindowStaging.ts': ('bf25c642b907737b0bdd5d3019c4de0d89c524ae1c8fe87df2f7a01d6d678d85',
+                                                      ()),
+ 'modules/ui/shared/takeover/SavedWindowSurfaceFrame.tsx': ('19cceb07a1a748f0477f827c61add9756b53e968db130964f367dab40f2a3213',
+                                                            ()),
+ 'dev-tools/helpers/run_vitest_checks.mjs': ('b8e77732e295cf6cb3b64bb32aebf94ab74f7e16455b40febf425561de541643',
+                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('a23129e94cb7b3e5c3864149396516c1ba8cfcedcc511d7ad0d3e11ff7a6d511',
+                                                             (('            if (platformDocuments) '
+                                                               'uiControlOwner = composeDesktopUiControl({\n'
+                                                               '              nativeAssetPresentation: '
+                                                               'true,\n'
+                                                               '              // Both original native hooks '
+                                                               'require a complete private saved body.\n'
+                                                               '              nativeSystemPresentation: '
+                                                               'true,\n'
+                                                               '              hostIncarnationId, identity, '
+                                                               'documents: platformDocuments, rootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '              audit: headlessAudit,\n',
+                                                               '            if (platformDocuments) '
+                                                               'uiControlOwner = composeDesktopUiControl({\n'
+                                                               '              nativeAssetPresentation: '
+                                                               'true,\n'
+                                                               '              // Enable only with the '
+                                                               'subsequent qualified native System hook.\n'
+                                                               '              nativeSystemPresentation: '
+                                                               'false,\n'
+                                                               '              hostIncarnationId, identity, '
+                                                               'documents: platformDocuments, rootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '              audit: headlessAudit,\n'),
+                                                              ('                  getArtifacts: async () => '
+                                                               'createAssetImplementationArtifactAdapter((await '
+                                                               'getArtifactFeatures()).storage)}).execute(selection, '
+                                                               'authority);\n'
+                                                               '              },\n'
+                                                               '              async '
+                                                               'readSystemContents(selection, authority, '
+                                                               'authorizeRecordedModelRead, '
+                                                               'authorizeArtifactRead) {\n'
+                                                               '                if (!organizationDocuments '
+                                                               '|| organizationDocuments.organizationId !== '
+                                                               'identity.organizationId) return;\n'
+                                                               '                const '
+                                                               '{composeSystemWindowContents} = await '
+                                                               'import("../../shared/composition/composeSystemWindowContents");\n'
+                                                               '                const reads: '
+                                                               'Parameters<typeof '
+                                                               'composeSystemWindowContents>[0] = '
+                                                               '{documents: platformDocuments!, '
+                                                               'organizationId: identity.organizationId,\n'
+                                                               '                  workspaceAccess: '
+                                                               'assetWorkspaceAccess, resourceAccess: {async '
+                                                               'authorize(workspaceId, resource) {\n'
+                                                               '                    await '
+                                                               'assetWorkspaceAccess.authorize(workspaceId, '
+                                                               '"system-window.resource.read", '
+                                                               '"asset:read");\n'
+                                                               '                    if (resource.kind === '
+                                                               '"model-record" && !await '
+                                                               'authorizeRecordedModelRead(workspaceId))\n'
+                                                               '                      throw Error("Saved '
+                                                               'System contents are unavailable.");\n'
+                                                               '                  }}};\n'
+                                                               '                if ("kind" in selection) {\n'
+                                                               '                  const '
+                                                               '{composeSystemWindowEvidenceContents} = '
+                                                               'await '
+                                                               'import("../../shared/composition/composeSystemWindowEvidenceContents");\n'
+                                                               '                  if (selection.kind !== '
+                                                               '"test") return '
+                                                               'composeSystemWindowEvidenceContents(reads).execute(selection, '
+                                                               'authority);\n'
+                                                               '                  if (!await '
+                                                               'authorizeArtifactRead(authority.target.workspaceId)) '
+                                                               'return;\n'
+                                                               '                  const artifacts = '
+                                                               'createSystemBuildArtifactAdapter((await '
+                                                               'getArtifactFeatures()).storage);\n'
+                                                               '                  return '
+                                                               'composeSystemWindowEvidenceContents({...reads, '
+                                                               'artifacts, artifactAccess: {async '
+                                                               'authorize(workspaceId) {\n'
+                                                               '                    if (!await '
+                                                               'authorizeArtifactRead(workspaceId)) throw '
+                                                               'Error("Saved System evidence is '
+                                                               'unavailable.");\n'
+                                                               '                  }}}).execute(selection, '
+                                                               'authority);\n'
+                                                               '                }\n'
+                                                               '                return '
+                                                               'composeSystemWindowContents(reads).execute(selection, '
+                                                               'authority);\n'
+                                                               '              },\n'
+                                                               '              async canPresent(workspaceId, '
+                                                               'intent, stillAllowed) {\n'
+                                                               '                // Native Asset delivery is '
+                                                               'enabled only with its dedicated\n'
+                                                               '                // saved-view owner; a '
+                                                               'system or summary fallback cannot qualify '
+                                                               'it.\n'
+                                                               '                if (intent.action === '
+                                                               '"show-asset" || intent.action === '
+                                                               '"show-system-evidence") return;\n'
+                                                               '                if '
+                                                               '(isUiModelPresentationIntent(intent)) {\n'
+                                                               '                  return '
+                                                               'composeHeadlessModelPresentation({documents: '
+                                                               'platformDocuments!,\n',
+                                                               '                  getArtifacts: async () => '
+                                                               'createAssetImplementationArtifactAdapter((await '
+                                                               'getArtifactFeatures()).storage)}).execute(selection, '
+                                                               'authority);\n'
+                                                               '              },\n'
+                                                               '              async '
+                                                               'readSystemContents(selection, authority, '
+                                                               'authorizeRecordedModelRead) {\n'
+                                                               '                if (!organizationDocuments '
+                                                               '|| organizationDocuments.organizationId !== '
+                                                               'identity.organizationId) return;\n'
+                                                               '                const '
+                                                               '{composeSystemWindowContents} = await '
+                                                               'import("../../shared/composition/composeSystemWindowContents");\n'
+                                                               '                return '
+                                                               'composeSystemWindowContents({documents: '
+                                                               'platformDocuments!, organizationId: '
+                                                               'identity.organizationId,\n'
+                                                               '                  workspaceAccess: '
+                                                               'assetWorkspaceAccess, resourceAccess: {async '
+                                                               'authorize(workspaceId, resource) {\n'
+                                                               '                    await '
+                                                               'assetWorkspaceAccess.authorize(workspaceId, '
+                                                               '"system-window.resource.read", '
+                                                               '"asset:read");\n'
+                                                               '                    if (resource.kind === '
+                                                               '"model-record" && !await '
+                                                               'authorizeRecordedModelRead(workspaceId))\n'
+                                                               '                      throw Error("Saved '
+                                                               'System contents are unavailable.");\n'
+                                                               '                  }}}).execute(selection, '
+                                                               'authority);\n'
+                                                               '              },\n'
+                                                               '              async canPresent(workspaceId, '
+                                                               'intent, stillAllowed) {\n'
+                                                               '                // Native Asset delivery is '
+                                                               'enabled only with its dedicated\n'
+                                                               '                // saved-view owner; a '
+                                                               'system or summary fallback cannot qualify '
+                                                               'it.\n'
+                                                               '                if (intent.action === '
+                                                               '"show-asset") return;\n'
+                                                               '                if '
+                                                               '(isUiModelPresentationIntent(intent)) {\n'
+                                                               '                  return '
+                                                               'composeHeadlessModelPresentation({documents: '
+                                                               'platformDocuments!,\n'))),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('76cefb3ba0060ced2bd7d6edd885c1c14e448f8b6ddbe8ac649f0ad8f30dde23',
+                                                           (('import '
+                                                             '{composeDeferredSystemOperationNativePorts} '
+                                                             'from '
+                                                             '"../../shared/composition/headlessSystemOperationRoot";\n'
+                                                             'import {readSystemWindowEvidenceTarget} from '
+                                                             '"../../../contracts/headless";\n'
+                                                             'import type {SystemWindowSavedContents} from '
+                                                             '"../../../application/ports/system-builder/system-window-evidence-contents-read.port";\n'
+                                                             'import type '
+                                                             '{HeadlessSystemOperationNativePorts} from '
+                                                             '"../../shared/composition/headlessSystemOperationHost";\n'
+                                                             'import '
+                                                             '{composeHeadlessSystemReleasePreparation, '
+                                                             'composeHeadlessSystemReleaseTestRead, type '
+                                                             'OwnedSystemReleaseTestReader} from '
+                                                             '"../../shared/composition/headlessSystemReleasePreparation";\n',
+                                                             'import '
+                                                             '{composeDeferredSystemOperationNativePorts} '
+                                                             'from '
+                                                             '"../../shared/composition/headlessSystemOperationRoot";\n'
+                                                             'import type '
+                                                             '{HeadlessSystemOperationNativePorts} from '
+                                                             '"../../shared/composition/headlessSystemOperationHost";\n'
+                                                             'import '
+                                                             '{composeHeadlessSystemReleasePreparation, '
+                                                             'composeHeadlessSystemReleaseTestRead, type '
+                                                             'OwnedSystemReleaseTestReader} from '
+                                                             '"../../shared/composition/headlessSystemReleasePreparation";\n'),
+                                                            ('              const '
+                                                             '{composeSystemWindowContents} = await '
+                                                             'import("../../shared/composition/composeSystemWindowContents");\n'
+                                                             '              if (!current()) return;\n'
+                                                             '              const reads: Parameters<typeof '
+                                                             'composeSystemWindowContents>[0] = {documents: '
+                                                             'managedDocuments, organizationId, '
+                                                             'workspaceAccess: assetWorkspaceAccess,\n'
+                                                             '                resourceAccess: {async '
+                                                             'authorize(selectedWorkspace, resource) {\n'
+                                                             '                  if (selectedWorkspace !== '
+                                                             'workspaceId || !current()) throw Error("Saved '
+                                                             'System contents are unavailable.");\n',
+                                                             '              const '
+                                                             '{composeSystemWindowContents} = await '
+                                                             'import("../../shared/composition/composeSystemWindowContents");\n'
+                                                             '              if (!current()) return;\n'
+                                                             '              const value = await '
+                                                             'composeSystemWindowContents({documents: '
+                                                             'managedDocuments, organizationId, '
+                                                             'workspaceAccess: assetWorkspaceAccess,\n'
+                                                             '                resourceAccess: {async '
+                                                             'authorize(selectedWorkspace, resource) {\n'
+                                                             '                  if (selectedWorkspace !== '
+                                                             'workspaceId || !current()) throw Error("Saved '
+                                                             'System contents are unavailable.");\n'),
+                                                            ('                      !await '
+                                                             'authorize(workspaceAuthorization, '
+                                                             '[...readScopes, "model:read"])(principal, '
+                                                             'workspaceId) || !current())\n'
+                                                             '                    throw Error("Saved System '
+                                                             'contents are unavailable.");\n'
+                                                             '                }}};\n'
+                                                             '              const scope = {target, context: '
+                                                             'Object.freeze({...principal, workspaceId}), '
+                                                             'isCurrent: current, stillAllowed: allowed};\n'
+                                                             '              const evidence = '
+                                                             'readSystemWindowEvidenceTarget(selection);\n'
+                                                             '              let value: '
+                                                             'SystemWindowSavedContents | undefined;\n'
+                                                             '              if (evidence) {\n'
+                                                             '                const '
+                                                             '{composeSystemWindowEvidenceContents} = await '
+                                                             'import("../../shared/composition/composeSystemWindowEvidenceContents");\n'
+                                                             '                if (!current()) return;\n'
+                                                             '                value = await '
+                                                             'composeSystemWindowEvidenceContents({...reads,\n'
+                                                             '                  ...(evidence.kind === "test" '
+                                                             '? {artifacts: '
+                                                             'createSystemBuildArtifactAdapter(storage), '
+                                                             'artifactAccess: {async '
+                                                             'authorize(selectedWorkspace: typeof '
+                                                             'workspaceId) {\n'
+                                                             '                    if (selectedWorkspace !== '
+                                                             'workspaceId || !current() ||\n'
+                                                             '                        !await '
+                                                             'authorize(workspaceAuthorization, '
+                                                             '[...readScopes, "artifact:read"])(principal, '
+                                                             'workspaceId) || !current())\n'
+                                                             '                      throw Error("Saved '
+                                                             'System evidence is unavailable.");\n'
+                                                             '                  }}} : '
+                                                             '{})}).execute(evidence, scope);\n'
+                                                             '              } else value = await '
+                                                             'composeSystemWindowContents(reads).execute(selection, '
+                                                             'scope);\n'
+                                                             '              return current() ? value : '
+                                                             'undefined;\n'
+                                                             '            },\n',
+                                                             '                      !await '
+                                                             'authorize(workspaceAuthorization, '
+                                                             '[...readScopes, "model:read"])(principal, '
+                                                             'workspaceId) || !current())\n'
+                                                             '                    throw Error("Saved System '
+                                                             'contents are unavailable.");\n'
+                                                             '                }}}).execute(selection, '
+                                                             '{target, context: Object.freeze({...principal, '
+                                                             'workspaceId}), isCurrent: current, '
+                                                             'stillAllowed: allowed});\n'
+                                                             '              return current() ? value : '
+                                                             'undefined;\n'
+                                                             '            },\n'),
+                                                            ('          const browserConsent = '
+                                                             'composeManagedBrowserConsent({hostIncarnationId, '
+                                                             'planApprovals,\n'
+                                                             '            nativeAssetPresentation: true, '
+                                                             'assetWindowContents,\n'
+                                                             '            // Both original native hooks '
+                                                             'require a complete private saved body.\n'
+                                                             '            nativeSystemPresentation: true, '
+                                                             'systemWindowContents,\n'
+                                                             '            authorizeSystemResources: '
+                                                             '(principal, workspaceId, scopes) => '
+                                                             'authorize(workspaceAuthorization, '
+                                                             '[...readScopes, ...scopes])(principal, '
+                                                             'workspaceId),\n'
+                                                             '            authorize: '
+                                                             'authorize(workspaceAuthorization),\n'
+                                                             '            authorizeObservation: '
+                                                             'authorize(observation),\n',
+                                                             '          const browserConsent = '
+                                                             'composeManagedBrowserConsent({hostIncarnationId, '
+                                                             'planApprovals,\n'
+                                                             '            nativeAssetPresentation: true, '
+                                                             'assetWindowContents,\n'
+                                                             '            // Private connections remain off '
+                                                             'until the native System hook qualifies.\n'
+                                                             '            nativeSystemPresentation: false, '
+                                                             'systemWindowContents,\n'
+                                                             '            authorize: '
+                                                             'authorize(workspaceAuthorization),\n'
+                                                             '            authorizeObservation: '
+                                                             'authorize(observation),\n')))}
+
 PUBLISHED_FORM_CHECKS = {
+    "system-window-integration-unit": {
+        "automatic_sources": SYSTEM_WINDOW_INTEGRATION_CODE + SYSTEM_WINDOW_INTEGRATION_OWNED_TESTS + (SYSTEM_WINDOW_INTEGRATION_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_WINDOW_INTEGRATION_CODE + SYSTEM_WINDOW_INTEGRATION_NODE_OWNED_TESTS,
+        "automatic_required_files": SYSTEM_WINDOW_INTEGRATION_AUTOMATIC_REQUIRED,
+        "sources": SYSTEM_WINDOW_INTEGRATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_WINDOW_INTEGRATION_TESTS, "timeout": 300,
+    },
+    "system-window-integration-ui": {
+        "companion_to": "system-window-integration-unit", "sources": SYSTEM_WINDOW_INTEGRATION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + SYSTEM_WINDOW_INTEGRATION_UI_TESTS, "timeout": 180,
+    },
+    "system-window-integration-types": {
+        "companion_to": "system-window-integration-unit", "sources": SYSTEM_WINDOW_INTEGRATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable")
+            + tuple(p for p in SYSTEM_WINDOW_INTEGRATION_CODE + SYSTEM_WINDOW_INTEGRATION_OWNED_TESTS if not p.endswith(".mts") and "headless-mcp-stdio" not in p)
+            + ("apps/desktop/src/renderer/types/assets.d.ts", "apps/thin-client/src/vite-env.d.ts", "modules/ui/shared/artifact-preview/pdf-worker-url.d.ts"), "timeout": 180,
+    },
+    "system-window-integration-server-build": {
+        "companion_to": "system-window-integration-unit", "sources": SYSTEM_WINDOW_INTEGRATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "system-window-integration-thin-build": {
+        "companion_to": "system-window-integration-unit", "sources": SYSTEM_WINDOW_INTEGRATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
+    "system-window-integration-nodenext": {
+        "companion_to": "system-window-integration-unit", "sources": SYSTEM_WINDOW_INTEGRATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--lib", "ES2024,DOM",
+            "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"), "timeout": 180,
+    },
     "system-window-transport-unit": {
         "automatic_sources": SYSTEM_WINDOW_TRANSPORT_CODE + SYSTEM_WINDOW_TRANSPORT_OWNED_TESTS + (SYSTEM_WINDOW_TRANSPORT_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_WINDOW_TRANSPORT_CODE + SYSTEM_WINDOW_TRANSPORT_NODE_OWNED_TESTS,
@@ -38276,6 +38824,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_transport", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
+    if (paths and set(paths) <= set(SYSTEM_WINDOW_INTEGRATION_SCOPE)
+            and SYSTEM_WINDOW_INTEGRATION_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-window-integration-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_WINDOW_INTEGRATION_GUARDS), SYSTEM_WINDOW_INTEGRATION_GUARDS)
+            and _DeferredSupport(root, SYSTEM_WINDOW_INTEGRATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-window-integration-unit", "system-window-integration-ui", "system-window-integration-types", "system-window-integration-nodenext",
+            "system-window-integration-server-build", "system-window-integration-thin-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_integration", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

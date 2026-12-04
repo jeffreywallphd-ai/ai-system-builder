@@ -44,6 +44,13 @@ export function WindowTakeoverControls({ workspaceLabel }: { workspaceLabel?: st
               <li>Composition plans, setup and validation at the selected saved version.</li>
             </ul>
             <p>Saved source stays in this app window. This permission shares only identifiers and view status with the chat client.</p>
+            <p>Read-only saved System views:</p>
+            <ul aria-label="Saved System views permitted">
+              <li>Saved composition, selected component and recorded validation.</li>
+              <li>Exact saved build and publication records, including their saved source revision.</li>
+              <li>Verified saved reports from the fixed built-system test profile.</li>
+            </ul>
+            <p>Showing these views does not edit, build, test, publish, install or run a System. Model and Artifact read permissions still apply.</p>
           </div>
           <div className="ui-actions">
             <button type="button" className="ui-button ui-button--outline" data-modal-initial-focus onClick={controller.revoke}>

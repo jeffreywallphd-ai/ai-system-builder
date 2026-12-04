@@ -3,10 +3,11 @@ import { flushSync } from "react-dom";
 import { createWindowTakeoverController } from "../../../../../../modules/ui/shared/takeover/windowTakeoverController";
 import { createPresentationQueue } from "../../../../../../modules/ui/shared/takeover/presentationQueue";
 import { createAssetWindowStaging } from "../../../../../../modules/ui/shared/takeover/assetWindowStaging";
+import type {SavedWindowContents} from "../../../../../../modules/ui/shared/takeover/savedWindowContents";
 import {createWindowDraftHandoffRegistry} from "../../../../../../modules/ui/shared/takeover/windowDraftHandoffRegistry";
 import type { HeadlessPlanApprovalClient } from "../../../../../../modules/ui/shared/headless/HeadlessPlanApprovalDialog";
 import type { GuidedHeadlessFileClient } from "../../../../../../modules/ui/shared/data-management/GuidedIngestionTaskPanel";
-import { UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, type UiPresentationContext, type UiPresentationDetail,
+import { UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, isUiSystemPresentationIntent, type UiPresentationContext, type UiPresentationDetail,
   type UiPresentationIntent, type UiPresentationReceipt } from "../../../../../../modules/contracts/headless";
 import { isWorkspaceId, type WorkspaceId } from "../../../../../../modules/contracts/workspace";
 import { isOrganizationId } from "../../../../../../modules/contracts/organization";
@@ -29,7 +30,7 @@ type PlanApprovals = ApprovalClients & {readonly workspaceId: WorkspaceId; reado
 /** Holds one volatile tab proof per visible, currently authenticated workspace. */
 export function useManagedBrowserTakeover(workspaceId: string | undefined, organizationId: string | undefined, isSystemsPage: boolean) {
   const currentTab = useRef<Scope | undefined>(undefined);
-  const assetStaging = useMemo(() => typeof document === "undefined" ? undefined : createAssetWindowStaging(document), []);
+  const assetStaging = useMemo(() => typeof document === "undefined" ? undefined : createAssetWindowStaging<SavedWindowContents>(document), []);
   const drafts = useMemo(createWindowDraftHandoffRegistry, []);
   const systems = useRef(isSystemsPage);
   const pageActive = useRef(true);
@@ -223,14 +224,22 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       const queue = createPresentationQueue({
         target, now: () => performance.now(), isCurrent: current,
         async prepare(intent, signal, command) {
-          if (intent.action === "show-asset") {
+          if (intent.action === "show-asset" || isUiSystemPresentationIntent(intent)) {
             if (!assetStaging || !current() || signal.aborted) return;
-            const raw = await scope.client.readAssetContents(scope.tab,
-              {target: command.target, sequence: command.sequence, commandId: command.commandId}, signal);
+            const position = {target: command.target, sequence: command.sequence, commandId: command.commandId};
+            const raw = intent.action === "show-asset" ? await scope.client.readAssetContents(scope.tab, position, signal) :
+              await scope.client.readSystemContents(scope.tab, position, signal);
             if (!current() || signal.aborted || raw === undefined) return;
-            const {readNativeAssetWindowContents} = await import("../../../../../../modules/ui/shared/takeover/NativeAssetWindow");
-            if (!current() || signal.aborted) return;
-            const contents = readNativeAssetWindowContents(raw, intent.assetTarget, target.workspaceId);
+            let contents: SavedWindowContents | undefined;
+            if (intent.action === "show-asset") {
+              const {readNativeAssetWindowContents} = await import("../../../../../../modules/ui/shared/takeover/NativeAssetWindow");
+              if (!current() || signal.aborted) return;
+              contents = readNativeAssetWindowContents(raw, intent.assetTarget, target.workspaceId);
+            } else {
+              const {readNativeSystemWindowContents} = await import("../../../../../../modules/ui/shared/takeover/savedWindowContents");
+              if (!current() || signal.aborted) return;
+              contents = readNativeSystemWindowContents(raw, intent.action === "show-system-evidence" ? intent.evidenceTarget : intent, target.workspaceId);
+            }
             if (!contents) return;
             const ready = await assetStaging.stage(contents, signal, current,
               () => current() && drafts.read(systems.current).status === "clean");

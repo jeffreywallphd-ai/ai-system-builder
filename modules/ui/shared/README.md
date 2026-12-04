@@ -11,8 +11,10 @@ may display its correlated older source. The original bounded composition
 preview runs no backend code. Pending views stay hidden and inert; readiness
 requires connected current contents. Reports distinguish saved test outcomes
 from unchecked execution readiness and unchecked build/release artifact bytes.
-This component work enables no public tool, transport or host activation and
-does not qualify installed-host journeys or the parent task.
+Both app hooks now reuse this surface for original saved Asset and System data.
+Native editor presentation identity stays stable through reveal and parent renders.
+The complete connected current view is required before acknowledgment; manual
+drafts, dialogs and focus survive revoke. Installed-host checks remain separate.
 
 Native Form action and routing controls use the pure application-level Form
 configuration rules. Their existing helper exports forward to that same leaf,

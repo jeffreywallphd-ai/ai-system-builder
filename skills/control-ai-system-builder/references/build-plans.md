@@ -533,3 +533,32 @@ eligible actions are supported; rollback is unavailable. Every operation keeps
 windowAuthority: not-granted. Window display, external transfer, executable
 content and model/provider authority remain separate. Public transport support
 alone does not qualify a production Root, native runtime or installed host.
+
+## Show an exact saved System view
+
+Use the existing window connection only after the user requests display and
+accepts the separate interactive window popup. Pass the current lease and one
+exact intent to `aisb_present_in_window`. Obtain saved IDs and revisions from
+original reads; do not invent a revision, report descriptor or task ID.
+
+<!-- saved-system-window-selectors-v1 -->
+```json
+[
+  {"action":"open-system","systemId":"system.example","revisionId":"revision.1"},
+  {"action":"select-component","systemId":"system.example","revisionId":"revision.1","instanceId":"instance.page"},
+  {"action":"show-validation","systemId":"system.example","revisionId":"revision.1"},
+  {"action":"show-system-evidence","evidenceTarget":{"kind":"build","systemId":"system.example","revisionId":"revision.1","buildId":"build.example","expectedBuildRevision":1}},
+  {"action":"show-system-evidence","evidenceTarget":{"kind":"release","systemId":"system.example","revisionId":"revision.1","releaseId":"release.example","releaseDigest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+  {"action":"show-system-evidence","evidenceTarget":{"kind":"test","systemId":"system.example","revisionId":"revision.1","buildId":"build.example","expectedBuildRevision":1,"testTaskId":"d2e1d7ee-11be-4744-9bed-b31cc020cab0","evidence":{"artifactId":"artifact.example","kind":"evidence","digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sizeBytes":1024,"mediaType":"application/vnd.ai-system-builder.reference-test-evidence+json"}}}
+]
+```
+
+These are selector examples, not saved records or permission grants. Current
+System/component/validation views require the current saved revision. Evidence
+may show its exact earlier source. Complete native source stays private in the
+app; only identifiers and `system-evidence` view status enter window context.
+Model and Artifact read permissions still apply. The fixed saved test report is
+verified within 64 KiB; build/publication bytes and execution readiness remain
+not-checked. Do not treat a summary as a connected native view or a saved report
+as a new test run. Revoke/expiry ends display, not accepted backend work.
+Install the skill, this guide and generated catalog from one revision.

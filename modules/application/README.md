@@ -307,3 +307,7 @@ reports need separate current artifact-read rights and the original bounded
 verified byte reader, followed by fixed-envelope/report/source validation.
 The complete detached immutable body remains app-only. No agent credentials,
 task control, build, publication, provider or runtime capability is supplied.
+
+The private `SystemWindowSavedContentsReadPort` unifies only existing current
+System and saved-evidence reader replies for host composition. It adds no caller
+authority, repository method or effect. Original owners retain read authorization.

@@ -28,7 +28,8 @@ const hostIncarnationId = (() => {
   return id;
 })();
 
-for (const lane of ["pull", "context", "assetContents", "systemContents"] as const) test(`Desktop saved-view ${lane} binds the authenticated document and denies retirement during resolution`, async () => {
+for (const lane of ["pull", "context", "assetContents", "systemContents", "systemEvidence"] as const) test(`Desktop saved-view ${lane} binds the authenticated document and denies retirement during resolution`, async () => {
+  const isSystem = lane === "systemContents" || lane === "systemEvidence";
   const handlers = new Map<string, (event: unknown, input: unknown) => Promise<unknown>>();
   const ipcMain: IpcMainHandlePort = {handle(channel, listener) {handlers.set(channel, (event, raw) => listener(event, raw as never));}};
   const identity = {organizationId: createOrganizationId("asset-ipc-org"), principalId: "asset-ipc-reader",
@@ -66,7 +67,7 @@ for (const lane of ["pull", "context", "assetContents", "systemContents"] as con
       return systemContents;
     },
     async authorizeIntent(workspace, intent, binding) {
-      assert.equal(workspace, workspaceId); assert.equal(intent.action, lane === "systemContents" ? "open-system" : "show-asset"); assert.ok(binding); assert.ok(binding.isCurrent());
+      assert.equal(workspace, workspaceId); assert.equal(intent.action, isSystem ? lane === "systemEvidence" ? "show-system-evidence" : "open-system" : "show-asset"); assert.ok(binding); assert.ok(binding.isCurrent());
       bindings.push(binding); if (wait) {entered(); await held;}
       return {title: "Studio", summary: "Saved revision 2"};
     },
@@ -85,7 +86,7 @@ for (const lane of ["pull", "context", "assetContents", "systemContents"] as con
     assert.ok(accepted?.target);
     const target = accepted.target;
     assert.ok(await handlers.get(DESKTOP_UI_CONTROL_CHANNELS.ready)!(event, target));
-    const intent = lane === "systemContents" ? systemContents.target : lane === "assetContents" ? {action: "show-asset" as const, assetTarget: {kind: "catalog" as const,
+    const intent = isSystem ? lane === "systemEvidence" ? {action: "show-system-evidence" as const, evidenceTarget: {kind: "build" as const, systemId: systemContents.record.systemId, revisionId: systemContents.revision.revisionId, buildId: "build.synthetic", expectedBuildRevision: 1}} : systemContents.target : lane === "assetContents" ? {action: "show-asset" as const, assetTarget: {kind: "catalog" as const,
       definitionRef: {kind: "asset-definition-version" as const, id: "asset.report", version: "1.0.0"}}} :
       {action: "show-asset" as const, assetTarget: {kind: "studio-draft" as const, draftId: "studio.report", expectedRevision: 2}};
     queue = createUiControlDelivery({target, now: () => 1, isCurrent: () => !!interactive && !!authority.readInteractiveLease(target, interactive, true)});
@@ -93,13 +94,13 @@ for (const lane of ["pull", "context", "assetContents", "systemContents"] as con
     const pull = handlers.get(DESKTOP_UI_CONTROL_CHANNELS.pull)!;
     const publish = handlers.get(DESKTOP_UI_CONTROL_CHANNELS.context)!;
     const pullInput = {target, sequence: 1}, contextInput = {target, challenge: id,
-      context: {view: lane === "systemContents" ? "system" : "asset", ready: true, dirtyNavigationBlocked: false, selection: intent}};
+      context: {view: isSystem ? lane === "systemEvidence" ? "system-evidence" : "system" : "asset", ready: true, dirtyNavigationBlocked: false, selection: intent}};
     const first = await pull(event, pullInput) as {status?: string}; assert.equal(first.status, "command");
     assert.equal(await publish(event, contextInput), true); assert.equal(published, 1);
     assert.equal(await pull({}, pullInput).then(value => (value as {status?: string}).status), "unavailable");
     assert.equal(await publish({}, contextInput), false);
-    const privateRead = handlers.get(lane === "systemContents" ? DESKTOP_UI_CONTROL_CHANNELS.systemContents : DESKTOP_UI_CONTROL_CHANNELS.assetContents)!, privateInput = {...pullInput, commandId};
-    if (lane === "assetContents" || lane === "systemContents") {
+    const privateRead = handlers.get(isSystem ? DESKTOP_UI_CONTROL_CHANNELS.systemContents : DESKTOP_UI_CONTROL_CHANNELS.assetContents)!, privateInput = {...pullInput, commandId};
+    if (lane === "assetContents" || isSystem) {
       const content = await privateRead(event, privateInput) as AssetWindowContents | SystemWindowContents;
       if ("revision" in content) {assert.deepEqual(content, systemContents); assert.ok(content.revision.instances.length >= 3);}
       else {assert.ok(content?.kind === "definition"); assert.equal(content.view.definition.description, "Private native contents");}

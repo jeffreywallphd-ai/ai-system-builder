@@ -73,8 +73,8 @@ async function privateContentsFixture(nativeAssetPresentation: boolean | "defaul
     input: {target, commandId, intent}}, grant, session); assert.equal(result.ok, system ? true : nativeAssetPresentation === true);
   // Preparation now uses the same original saved owner. Measure the separate
   // delivered private read below without borrowing preparation's reads.
-  assert.equal(state.reads, !system && nativeAssetPresentation === true ? 2 : 0); state.reads = 0;
-  if (!system) assert.equal(state.genericPresentations, 0);
+  assert.equal(state.reads, system ? system.flag === true ? 4 : 0 : nativeAssetPresentation === true ? 2 : 0); state.reads = 0;
+  if (!system || system.flag === true) assert.equal(state.genericPresentations, 0);
   return {control, owner, state, input: {target, sequence: 1, commandId}, repositories, membership};
 }
 
@@ -136,7 +136,7 @@ test(`Desktop private System read withholds the body after ${change} changes dur
 
 test("Desktop saved System Model references require separate current ModelRead, including after source reads", async t => {
   const original = AuthorizeWorkspaceOperationService.prototype.authorizeWorkspaceOperation;
-  let modelAllowed = false, withdraw = false, modelChecks = 0;
+  let modelAllowed = true, withdraw = false, modelChecks = 0;
   t.mock.method(AuthorizeWorkspaceOperationService.prototype, "authorizeWorkspaceOperation", async function(this: AuthorizeWorkspaceOperationService,
     input: Parameters<AuthorizeWorkspaceOperationService["authorizeWorkspaceOperation"]>[0]) {
     if (input.requiredScopes.includes("model:read")) {
@@ -147,6 +147,7 @@ test("Desktop saved System Model references require separate current ModelRead, 
   });
   const f = await privateSystemFixture(true, true);
   try {
+    modelAllowed = false; modelChecks = 0;
     f.control.readDelivery(f.input.target)!.next(f.input.target, 1);
     assert.equal(await f.control.readSystemWindowContents(f.input, f.owner, () => true), undefined); assert.ok(modelChecks > 0);
     modelAllowed = true;

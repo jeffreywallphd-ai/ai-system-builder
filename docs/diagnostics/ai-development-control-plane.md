@@ -5294,3 +5294,17 @@ unchanged original authority/read owners and unchanged Root, preload and central
 the reviewed callback additions. Unknown scope, missing support, unrelated Root
 edits or explicit broad checks keep conservative coverage. No native activation,
 new public selector, installed-host pass or parent qualification follows.
+
+The exact `system-window-integration-*` cohort checks saved-System native hooks,
+original Core/SQLite Roots, consent/delivery/private boundaries, MCP schemas and
+portable guidance, strict production/test types and affected server/thin builds.
+Use source-owned exact-file Vitest collection. Guard original grant, storage and
+manual staging primitives and unchanged Root surroundings. Missing prerequisites,
+unknown scope, changed original policy or explicit broader requests retain
+conservative routing. Installed-host and final qualification remain separate;
+this cohort runs no model scoring or whole-software suite.
+
+The integration type checks use the original browser declarations with Bundler
+module resolution and strict NodeNext for the production MCP adapter. The legacy
+large MCP stdio test is executed as a runtime/SDK regression; unrelated preexisting
+static fixture diagnostics are not reported as a strict-test type pass.

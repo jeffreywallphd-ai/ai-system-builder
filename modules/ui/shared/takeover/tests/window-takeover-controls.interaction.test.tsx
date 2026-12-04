@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { JSDOM } from "jsdom";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { readUiControlAttempt } from "../../../../contracts/headless";
@@ -9,6 +10,7 @@ import { WindowTakeoverControls, WindowTakeoverProvider } from "../WindowTakeove
 import { createWindowTakeoverController } from "../windowTakeoverController";
 import { PresentedWindowResource } from "../PresentedWindowResource";
 
+const {JSDOM} = createRequire(resolve("package.json"))("jsdom") as {JSDOM: new (html: string, options?: object) => {window: Window & typeof globalThis}};
 const dom = new JSDOM("<!doctype html><body><div id='app'></div></body>", { url: "http://localhost" });
 Object.assign(globalThis, { window: dom.window, document: dom.window.document, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
 after(() => dom.window.close());
@@ -89,6 +91,11 @@ test("stacks an out-of-flow consent dialog over an ordinary dialog and restores 
     assert.match(consent.textContent!, /Fixture workspace/);
     const assetPermissions = consent.querySelector('[aria-label="Saved Asset views permitted"]');
     assert.ok(assetPermissions); assert.equal(assetPermissions.querySelectorAll("li").length, 3);
+    const systemPermissions = consent.querySelector('[aria-label="Saved System views permitted"]');
+    assert.ok(systemPermissions); assert.equal(systemPermissions.querySelectorAll("li").length, 3);
+    for (const view of ["composition", "component", "validation", "build", "publication", "reports"])
+      assert.match(systemPermissions.textContent!, new RegExp(view, "i"));
+    assert.match(consent.textContent!, /Model and Artifact read permissions/);
     for (const view of ["Catalog", "User Library", "Studio", "customization", "Composition plans", "setup", "validation"])
       assert.match(assetPermissions.textContent!, new RegExp(view));
     assert.match(consent.textContent!, /Saved source stays in this app window/);

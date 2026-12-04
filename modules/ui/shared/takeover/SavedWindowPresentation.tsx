@@ -21,10 +21,14 @@ function StagedView({view, active, staging}: {
     if (element && native.current) staging.ready(view.key, native.current);
   }, [staging, view]);
   const contents = view.contents;
+  // Native editors capture their presentation identity. Revealing the same
+  // stage must not look like a replacement read or retire that presentation.
+  const systemView = useMemo(() => isSavedSystemWindowContents(contents) ? {...view, contents} : undefined, [view, contents]);
+  const assetView = useMemo(() => !isSavedSystemWindowContents(contents) ? {...view, contents} : undefined, [view, contents]);
   return <div ref={attach} hidden={!active} inert={!active || undefined} aria-label="Saved view shown by automation">
-    <NativeViewBoundary onUnavailable={unavailable}>{isSavedSystemWindowContents(contents)
-      ? <NativeSystemWindow view={{...view, contents}} onReady={ready} onUnavailable={unavailable}/>
-      : <NativeAssetWindow view={{...view, contents}} onReady={ready} onUnavailable={unavailable}/>}</NativeViewBoundary>
+    <NativeViewBoundary onUnavailable={unavailable}>{systemView
+      ? <NativeSystemWindow view={systemView} onReady={ready} onUnavailable={unavailable}/>
+      : assetView ? <NativeAssetWindow view={assetView} onReady={ready} onUnavailable={unavailable}/> : null}</NativeViewBoundary>
   </div>;
 }
 /** Reuse the original staging lifecycle for either saved Asset or System data. */

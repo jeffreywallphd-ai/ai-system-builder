@@ -638,3 +638,9 @@ checks. The SDK-generated catalog changes only the two plan input schemas;
 47 tool names, ten modes and the maximum34-per-mode bound stay unchanged.
 Install the entire portable skill, System guide and generated catalog from this
 revision. Production Root/native and installed-host qualification remain pending.
+
+The existing `aisb_present_in_window` schema also accepts finite
+`show-system-evidence` selectors for exact saved build, publication and fixed-test
+views. It carries no source/report body and grants no edit or backend action.
+Use separate interactive window consent and the current lease. Generated
+`mcp-tools.json`, the portable skill and build guide must come from one revision.

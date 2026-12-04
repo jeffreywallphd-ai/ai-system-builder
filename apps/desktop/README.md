@@ -6,8 +6,9 @@ The private System contents bridge accepts only the original lease, sequence
 and command ID. Main rechecks the exact live frame and delivered queue before
 and after original reads. It shares the Asset operation slots, withholds retired
 replies and never includes contents in broker context. The preload adds no
-caller-selected System, execution or publication permission. Native System
-production activation remains off until the renderer hook is integrated.
+caller-selected System, execution or publication permission. Both native hooks now stage exact saved System composition, component, validation
+and build/test/publication views. Only a connected current complete view permits
+acknowledgment. Manual drafts and dialogs stay mounted and return on revoke.
 
 ## Toolchain
 

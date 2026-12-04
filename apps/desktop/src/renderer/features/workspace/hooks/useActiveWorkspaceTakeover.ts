@@ -3,9 +3,10 @@ import { flushSync } from "react-dom";
 import { createWindowTakeoverController } from "../../../../../../../modules/ui/shared/takeover/windowTakeoverController";
 import { createPresentationQueue } from "../../../../../../../modules/ui/shared/takeover/presentationQueue";
 import {createAssetWindowStaging} from "../../../../../../../modules/ui/shared/takeover/assetWindowStaging";
+import type {SavedWindowContents} from "../../../../../../../modules/ui/shared/takeover/savedWindowContents";
 import {createWindowDraftHandoffRegistry} from "../../../../../../../modules/ui/shared/takeover/windowDraftHandoffRegistry";
 import {
-  UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, type UiPresentationIntent, type UiPresentationContext,
+  UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, isUiSystemPresentationIntent, type UiPresentationIntent, type UiPresentationContext,
   type UiPresentationDetail, type UiPresentationReceipt,
 } from "../../../../../../../modules/contracts/headless";
 import { getDesktopApi } from "../../../lib/desktopApi";
@@ -19,7 +20,7 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
   const [presented, setPresented] = useState<{ intent: UiPresentationIntent; detail: UiPresentationDetail; current: () => boolean }>();
   const presentedElement = useRef<HTMLElement | null>(null);
   const selected = useRef<UiPresentationIntent | undefined>(undefined);
-  const assetStaging = useMemo(() => typeof document === "undefined" ? undefined : createAssetWindowStaging(document), []);
+  const assetStaging = useMemo(() => typeof document === "undefined" ? undefined : createAssetWindowStaging<SavedWindowContents>(document), []);
   useLayoutEffect(() => { systems.current = isSystemsPage; }, [isSystemsPage]);
   const control = useMemo(() => {
     const controller = createWindowTakeoverController({
@@ -107,14 +108,22 @@ export function useDesktopWindowTakeover(workspaceId: string | undefined, isSyst
       const queue = createPresentationQueue({
         target, now: () => performance.now(), isCurrent: current,
         async prepare(intent, signal, command) {
-          if (intent.action === "show-asset") {
+          if (intent.action === "show-asset" || isUiSystemPresentationIntent(intent)) {
             if (!assetStaging || !current() || signal.aborted) return;
             const api = getDesktopApi();
-            const raw = await api.readWindowAssetContents?.({target: command.target, sequence: command.sequence, commandId: command.commandId});
+            const position = {target: command.target, sequence: command.sequence, commandId: command.commandId};
+            const raw = intent.action === "show-asset" ? await api.readWindowAssetContents?.(position) : await api.readWindowSystemContents?.(position);
             if (!current() || signal.aborted || raw === undefined) return;
-            const {readNativeAssetWindowContents} = await import("../../../../../../../modules/ui/shared/takeover/NativeAssetWindow");
-            if (!current() || signal.aborted) return;
-            const contents = readNativeAssetWindowContents(raw, intent.assetTarget, command.target.workspaceId);
+            let contents: SavedWindowContents | undefined;
+            if (intent.action === "show-asset") {
+              const {readNativeAssetWindowContents} = await import("../../../../../../../modules/ui/shared/takeover/NativeAssetWindow");
+              if (!current() || signal.aborted) return;
+              contents = readNativeAssetWindowContents(raw, intent.assetTarget, command.target.workspaceId);
+            } else {
+              const {readNativeSystemWindowContents} = await import("../../../../../../../modules/ui/shared/takeover/savedWindowContents");
+              if (!current() || signal.aborted) return;
+              contents = readNativeSystemWindowContents(raw, intent.action === "show-system-evidence" ? intent.evidenceTarget : intent, command.target.workspaceId);
+            }
             if (!contents) return;
             const ready = await assetStaging.stage(contents, signal, current, () => current() && drafts.read(systems.current).status === "clean");
             if (!ready) return;

@@ -103,12 +103,14 @@ export async function productionOperationRootFixture(t: TestContext, kind: "Desk
   const published = await new ApproveSystemReleaseUseCase(build.repository, artifacts, hasher).execute({workspaceId: base.scope.workspaceId,
     buildId: built.value.buildId, expectedLockDigest: built.value.lockDigest, actorId: base.scope.principalId}); assert.ok(published.ok, JSON.stringify(published));
   const f = {platform, documents, scope: base.scope, identity: identityProfile, repositories, contexts, workspaces, authorization,
-    release: published.value, placement: createTenantPlacementConfig({mode: "dedicated", organizationId: identityProfile.organizationId})};
+    release: published.value, artifacts, buildRecord: built.value, systemBuilder,
+    placement: createTenantPlacementConfig({mode: "dedicated", organizationId: identityProfile.organizationId})};
   const database = createLocalSqliteSystemRuntimeDatabaseAdapter({dataRootDirectory: folder}), runtimeDatabases = {...database,
     async provision(...args: Parameters<typeof database.provision>) {counters.databaseProvision++; return database.provision(...args);},
     async retain(...args: Parameters<typeof database.retain>) {counters.databaseRetain++; return database.retain(...args);},
     async closeAll() {await database.closeAll(); counters.databaseClosed = true;}};
   const state = {live: true}; let hostIncarnationId: HeadlessHostIncarnationId, registeredClientId: string;
+  let windowHost: {kind: "Desktop"; host: ReturnType<typeof composeDesktopHost>} | {kind: "Managed"; host: ReturnType<typeof composeServerHost>};
   let post: (route: string, body: unknown) => Promise<any>;
   let withdraw: () => Promise<void>;
   let decide: (fingerprint: string, revision: number, choice: HeadlessPlanReviewDecisionChoice, channel: "app-popup" | "authenticated-chat") => Promise<void>;
@@ -116,6 +118,7 @@ export async function productionOperationRootFixture(t: TestContext, kind: "Desk
     const host = composeDesktopHost({persistence: {documents: f.platform, organizationDocuments: f.documents}, localIdentity: f.identity,
       runtimeDataRootDirectory: folder, runtimeDatabases, artifactRepo: {huggingFaceTokenConfigFilePath: path.join(folder, "unused-token.json")},
       settings: {localSettingsFilePath: path.join(folder, "settings.json")}, logSink() {}});
+    windowHost = {kind: "Desktop", host};
     shutdown = async () => {state.live = false; await host.shutdownBackgroundTasks(); await host.systemRuntimeDatabases?.closeAll();};
     host.registerDesktopIpc({ipcMain: {handle() {}}, senderTrust: {isTrustedSender: () => true}, storageRootDirectory: folder,
       runtimeRootDirectory: path.join(folder, "runtime"), systemRuntimeWindows: {
@@ -156,6 +159,7 @@ export async function productionOperationRootFixture(t: TestContext, kind: "Desk
       pythonRuntimeEnvironmentPreparer: async () => assert.fail("Lifecycle action cannot prepare a model runtime."),
       artifactRepo: {providerCredentialRootDirectory: path.join(folder, "credentials"), huggingFaceTokenConfigFilePath: path.join(folder, "unused-token.json")},
       settings: {localSettingsFilePath: path.join(folder, "settings.json")}, logSink() {}});
+    windowHost = {kind: "Managed", host};
     shutdown = async () => {state.live = false; await host.shutdownBackgroundTasks(); await runtimeDatabases.closeAll();};
     const app = express(); app.use((req, _res, next) => {
       if (req.headers.authorization === "Bearer synthetic-operation-root") {
@@ -223,5 +227,5 @@ export async function productionOperationRootFixture(t: TestContext, kind: "Desk
     return {deployments: deployments.map(value => ({status: value.status, compatibility: value.compatibility.diagnostics.map(item => item.code),
       health: value.health.diagnostics.map(item => item.code)})), calls: results.map(row => (row.value as {calls?: unknown}).calls)};
   }
-  return {...f, folder, counters, read, review, withdraw, diagnostics, cleanup};
+  return {...f, folder, counters, windowHost, read, review, withdraw, diagnostics, cleanup};
 }

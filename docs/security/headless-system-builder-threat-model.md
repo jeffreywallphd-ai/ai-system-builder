@@ -6320,8 +6320,8 @@ all method/case/path variants remain denied. Original resource ownership and
 applicable ModelRead remain separate from window consent. Current actor,
 workspace, lease, delivery and policy changes withhold delayed replies. Full
 private JSON is bounded to 8 MiB, serialized once and fenced again before
-publication; it never enters broker context or errors. Production native System
-activation remains strict/default-off pending app-hook integration. Focused
+publication; it never enters broker context or errors. Both production native System hooks now use this original delivered proof.
+Reusable owners stay strict-true/default-off; no summary fallback can claim readiness. Focused
 tests cover exact selectors, wrong document/actor/queue, shared limits, malformed
 input, byte boundary/overflow, late policy/retirement and original Asset behavior.
 No test receipt here qualifies a visible host journey or the parent roadmap.
@@ -6403,3 +6403,24 @@ is enabled. Those later Task12/installed-host/final requirements remain pending.
   Model/runtime authority, new UI action, native readiness or installed-host pass.
 
 The artifact projection retains a private synchronous raw-owner fence checked by final application currentness. Core/SQLite regressions replace the raw method after successful I/O and after a later artifact permission callback; both must withhold the body without invoking the replacement. A stable readonly wrapper alone is not ownership proof.
+
+## Integrated saved-System window disclosure
+
+Security-relevant: malicious or stale commands could substitute source, evidence,
+actor or rights, or claim readiness using a summary. Only the original delivered
+position selects a body. Current source/evidence owners retain exact revision,
+workspace, build/publication/report correlation and original verified storage
+bounds. Model bindings require independent ModelRead; test report bytes require
+ArtifactRead. Original captured method, actor, document, lease, queue and every
+observed read right remain current through final private publication. Missing
+resource composition denies disclosure. Private source and reports never enter
+broker context or errors. No new approval, execution, publication or provider
+authority is granted. Original shared quotas and response limits remain intact.
+
+Both native hooks require complete connected current views before acknowledgment.
+Revocation discards held replies and restores manual drafts/dialogs; stable native
+editor identity prevents accidental retirement on reveal. Focused controlled
+Core/SQLite Roots, denial cases and native UI tests qualify this feature only.
+Installed-host official-MCP, Electron, PostgreSQL/RLS and final qualification
+remain their owning tasks. Synthetic saved reports test verification/display,
+not whether runtime cases executed.

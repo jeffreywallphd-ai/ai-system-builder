@@ -2464,8 +2464,8 @@ export function composeDesktopHost(
             headlessAudit = createStoredDesktopHeadlessAudit(organizationDocuments, identity);
             if (platformDocuments) uiControlOwner = composeDesktopUiControl({
               nativeAssetPresentation: true,
-              // Enable only with the subsequent qualified native System hook.
-              nativeSystemPresentation: false,
+              // Both original native hooks require a complete private saved body.
+              nativeSystemPresentation: true,
               hostIncarnationId, identity, documents: platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
               audit: headlessAudit,
               isOpen: () => !headlessReadAdmissionClosed,
@@ -2478,20 +2478,30 @@ export function composeDesktopHost(
                   workspaceAccess: assetWorkspaceAccess, authorizeRecordedModelRead,
                   getArtifacts: async () => createAssetImplementationArtifactAdapter((await getArtifactFeatures()).storage)}).execute(selection, authority);
               },
-              async readSystemContents(selection, authority, authorizeRecordedModelRead) {
+              async readSystemContents(selection, authority, authorizeRecordedModelRead, authorizeArtifactRead) {
                 if (!organizationDocuments || organizationDocuments.organizationId !== identity.organizationId) return;
                 const {composeSystemWindowContents} = await import("../../shared/composition/composeSystemWindowContents");
-                return composeSystemWindowContents({documents: platformDocuments!, organizationId: identity.organizationId,
+                const reads: Parameters<typeof composeSystemWindowContents>[0] = {documents: platformDocuments!, organizationId: identity.organizationId,
                   workspaceAccess: assetWorkspaceAccess, resourceAccess: {async authorize(workspaceId, resource) {
                     await assetWorkspaceAccess.authorize(workspaceId, "system-window.resource.read", "asset:read");
                     if (resource.kind === "model-record" && !await authorizeRecordedModelRead(workspaceId))
                       throw Error("Saved System contents are unavailable.");
+                  }}};
+                if ("kind" in selection) {
+                  const {composeSystemWindowEvidenceContents} = await import("../../shared/composition/composeSystemWindowEvidenceContents");
+                  if (selection.kind !== "test") return composeSystemWindowEvidenceContents(reads).execute(selection, authority);
+                  if (!await authorizeArtifactRead(authority.target.workspaceId)) return;
+                  const artifacts = createSystemBuildArtifactAdapter((await getArtifactFeatures()).storage);
+                  return composeSystemWindowEvidenceContents({...reads, artifacts, artifactAccess: {async authorize(workspaceId) {
+                    if (!await authorizeArtifactRead(workspaceId)) throw Error("Saved System evidence is unavailable.");
                   }}}).execute(selection, authority);
+                }
+                return composeSystemWindowContents(reads).execute(selection, authority);
               },
               async canPresent(workspaceId, intent, stillAllowed) {
                 // Native Asset delivery is enabled only with its dedicated
                 // saved-view owner; a system or summary fallback cannot qualify it.
-                if (intent.action === "show-asset") return;
+                if (intent.action === "show-asset" || intent.action === "show-system-evidence") return;
                 if (isUiModelPresentationIntent(intent)) {
                   return composeHeadlessModelPresentation({documents: platformDocuments!,
                     rootDirectory: registerOptions.storageRootDirectory, hostIncarnationId})(intent,

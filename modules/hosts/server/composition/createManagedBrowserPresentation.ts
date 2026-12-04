@@ -64,7 +64,7 @@ export function createManagedBrowserPresentation(options: {readonly now?: () => 
     const queue = existing(input.target), proof = queue?.captureDelivered(input.target, input.sequence, input.commandId);
     if (!queue || !proof) return;
     const action = proof.command.intent.action;
-    if (kind === "asset" ? action !== "show-asset" : action !== "open-system" && action !== "select-component" && action !== "show-validation") return;
+    if (kind === "asset" ? action !== "show-asset" : action !== "open-system" && action !== "select-component" && action !== "show-validation" && action !== "show-system-evidence") return;
     const key = `${input.target.leaseId}:${input.sequence}`;
     // Both private content types share the original in-flight and read limits.
     if (policyReads >= MAX_POLICY_READS || pendingPulls.has(key)) return;

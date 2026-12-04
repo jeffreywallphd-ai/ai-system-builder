@@ -120,7 +120,7 @@ async function savedSystemBrowser(nativeSystemPresentation?: boolean) {
   const intent = {action: "open-system", systemId: f.revision.systemId, revisionId: f.revision.revisionId} as const, target = accepted.target;
   const commandId = randomUUID(), input = {target, sequence: 1, commandId};
   const submitted = await service.execute({version: UI_CONTROL_VERSION, operation: "window.present", input: {target, commandId, intent}}, actor, active);
-  assert.ok(submitted.ok); assert.equal(state.reads, 0);
+  assert.ok(submitted.ok); assert.equal(state.reads, nativeSystemPresentation === true ? 4 : 0); state.reads = 0;
   return {f, state, service, document, actor, intent, target, input, submitted};
 }
 
@@ -133,7 +133,7 @@ test("Managed private System body uses the exact authenticated delivered command
     for (const invalid of [{...input, systemId: "system.caller"}, {...input, revisionId: "revision.caller"}, {...input, sequence: 2}, {...input, commandId: randomUUID()}])
       assert.equal(await service.readSystemContents(document, invalid, active), undefined);
     assert.equal(await service.readSystemContents({...document, proof: "b".repeat(43)}, input, active), undefined);
-    assert.equal(await service.readSystemContents(document, input, () => false), undefined); assert.equal(state.reads, 0);
+    assert.equal(await service.readSystemContents(document, input, () => false), undefined); assert.equal(state.reads, 4, "Pull preparation uses the original saved source too.");
     const read = await service.readSystemContents(document, input, active); assert.ok(read); assert.ok(read.canPublish());
     assert.deepEqual(read.result?.target, x.intent); assert.deepEqual(read.result?.revision, f.revision);
     assert.ok(read.result!.revision.instances.length >= 3); assert.equal(await service.readAssetContents(document, input, active), undefined);

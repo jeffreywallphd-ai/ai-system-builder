@@ -7,8 +7,11 @@ import { WindowTakeoverControls, WindowTakeoverProvider } from "../../../../../.
 import { PresentedWindowResource } from "../../../../../../../modules/ui/shared/takeover/PresentedWindowResource";
 import { pairedDeviceTokenStore } from "../../../../security/pairedDeviceTokenStore";
 import { useManagedBrowserTakeover } from "../useManagedBrowserTakeover";
-import {AssetWindowSurface} from "../../../../../../../modules/ui/shared/takeover/AssetWindowSurface";
+import {SavedWindowSurface} from "../../../../../../../modules/ui/shared/takeover/SavedWindowSurface";
 import {createAssetWindowContentsFixture} from "../../../../../../../modules/application/use-cases/asset/tests/asset-window-contents-fixture";
+import {designFixture} from "../../../../../../../modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture";
+import type {SavedSystemWindowContents} from "../../../../../../../modules/ui/shared/takeover/savedWindowContents";
+import {normalizeSystemBuildId} from "../../../../../../../modules/contracts/system-build";
 
 const id = (suffix: number) => `00000000-0000-4000-8000-${String(suffix).padStart(12, "0")}`;
 const target = {hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3), workspaceId: "workspace.fixture"};
@@ -17,13 +20,29 @@ const grant = {target: {...attempt, leaseId: id(7), generation: 1}, remainingMs:
 const pending = {target: attempt, status: "pending", agentSessionId: id(8), taskId: id(9), expiresAt: 50_000};
 const proof = "a".repeat(43);
 
-async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-target" | "dirty" | "busy" | "held") {
+async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-target" | "dirty" | "busy" | "held", systemView?: "open-system" | "select-component" | "show-validation" | "build") {
   hide(false); pairedDeviceTokenStore.setToken("fixture-browser-token");
   const f = await createAssetWindowContentsFixture(), assetTarget = f.targets[index]!;
-  const contents = (await f.owner.execute(assetTarget, f.authority))!;
+  let contents: unknown = (await f.owner.execute(assetTarget, f.authority))!;
+  let systemContents: SavedSystemWindowContents | undefined;
+  if (systemView) {
+    const source = await designFixture(), revision = {...source.revision, targetWorkspaceId: f.workspaceA};
+    const record = {...(await source.repository.readRecord(source.workspaceId, revision.systemId))!, targetWorkspaceId: f.workspaceA};
+    const selected = {systemId: record.systemId, revisionId: revision.revisionId};
+    const ordinary = {workspaceId: f.workspaceA, record, revision, effects: "none" as const, executionReadiness: "not-checked" as const};
+    systemContents = systemView === "build" ? {...ordinary, kind: "build", artifactIntegrity: "not-checked",
+      target: {...selected, kind: "build", buildId: normalizeSystemBuildId("build.ui-saved"), expectedBuildRevision: 1},
+      build: {buildId: normalizeSystemBuildId("build.ui-saved"), targetWorkspaceId: f.workspaceA, systemId: record.systemId, systemRevisionId: revision.revisionId,
+        revision: 1, status: "failed", outputArtifacts: [], evidenceArtifacts: [], diagnostics: [], assurance: "repeatable", cancellationRequested: false,
+        createdAt: record.createdAt, requestedBy: "principal.synthetic"}} : {...ordinary,
+      target: systemView === "select-component" ? {...selected, action: systemView, instanceId: String(revision.instances[0]!.instanceId)} : {...selected, action: systemView}};
+    contents = systemContents;
+  }
+  const intent = systemContents ? "kind" in systemContents.target ? {action: "show-system-evidence" as const, evidenceTarget: systemContents.target} : systemContents.target : {action: "show-asset" as const, assetTarget};
+  const nativeLabel = systemView ? "Saved view shown by automation" : "Saved view shown by automation";
   const documentTarget = {...target, workspaceId: f.workspaceA}, lease = {...grant.target, workspaceId: f.workspaceA};
   const pendingRequest = {...pending, target: {...attempt, workspaceId: f.workspaceA}};
-  const command = {target: lease, commandId: id(41), intent: {action: "show-asset", assetTarget}, sequence: 1, remainingMs: 5_000};
+  const command = {target: lease, commandId: id(41), intent, sequence: 1, remainingMs: 5_000};
   const entered = Promise.withResolvers<void>(), held = Promise.withResolvers<Response>();
   let current!: ReturnType<typeof useManagedBrowserTakeover>, accepted = false, served = false;
   const reads: unknown[] = [], acknowledgments: {status: string; nativeConnected: boolean; manualHidden: boolean}[] = [];
@@ -40,13 +59,15 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
         if (served) return reply({status: "empty"}); served = true;
         return reply({status: "command", command, detail: {title: "Saved asset"}});
       case "asset-contents":
+      case "system-contents":
+        expect(request.operation).toBe(systemView ? "system-contents" : "asset-contents");
         reads.push(request.input); entered.resolve();
         if (fault === "held") return held.promise;
         if (fault === "dirty") current.registerDraft(() => ({status: "dirty", save: async () => false}));
         if (fault === "busy") current.registerDraft(() => ({status: "busy"}));
-        return reply(fault === "missing" ? {} : fault === "wrong-target" ? {...contents, target: f.targets[(index + 1) % 7]} : contents);
+        return reply(fault === "missing" ? {} : fault === "wrong-target" ? {...(contents as object), target: f.targets[(index + 1) % 7]} : contents);
       case "acknowledge": acknowledgments.push({status: request.input.receipt.status,
-        nativeConnected: Boolean(mount.querySelector('[aria-label="Saved Asset view shown by automation"]:not([hidden])')),
+        nativeConnected: Boolean(mount.querySelector(`[aria-label="${nativeLabel}"]:not([hidden])`)),
         manualHidden: mount.querySelector<HTMLElement>('[aria-label="Manual workspace"]')?.style.visibility === "hidden"});
         return reply({ok: true});
       default: return reply({ok: true});
@@ -54,7 +75,7 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
   });
   function Fixture({workspace = f.workspaceA}: {workspace?: string}) {
     current = useManagedBrowserTakeover(workspace, "fixture-org", fault === "dirty" || fault === "busy");
-    return <AssetWindowSurface staging={current.assetStaging}><input aria-label="Preserved browser draft" defaultValue="Unfinished work"/></AssetWindowSurface>;
+    return <SavedWindowSurface staging={current.assetStaging}><input aria-label="Preserved browser draft" defaultValue="Unfinished work"/></SavedWindowSurface>;
   }
   await act(async () => root.render(<Fixture/>));
   if (fault === "dirty" || fault === "busy") current.registerDraft(() => ({status: "clean"}));
@@ -65,6 +86,37 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
   };
 }
 
+for (const kind of ["open-system", "select-component", "show-validation", "build"] as const) it(`Managed browser mounts complete saved System ${kind} before acknowledgment`, async () => {
+  const f = await nativeManagedFixture(2, undefined, kind);
+  try {
+    await act(async () => f.current.controller.accept());
+    await vi.waitFor(() => expect(f.acknowledgments).toEqual([{status: "applied", nativeConnected: true, manualHidden: true}]), {timeout: 4_500});
+    expect(f.reads).toEqual([{target: f.command.target, sequence: 1, commandId: f.command.commandId}]);
+    expect(f.mount.textContent).toContain("Execution readiness has not been checked");
+    expect(f.current.presented).toBeUndefined();
+    await act(async () => f.current.controller.revoke());
+    expect(f.mount.querySelector('[aria-label="Saved view shown by automation"]')).toBeNull();
+    expect(f.mount.querySelector('[aria-label="Preserved browser draft"]')).toBe(f.manual);
+    expect(f.manual.value).toBe("Keep this browser draft");
+  } finally {await f.cleanup();}
+});
+for (const fault of ["missing", "wrong-target", "dirty", "busy"] as const) it(`Managed browser refuses ${fault} System contents without a summary fallback`, async () => {
+  const f = await nativeManagedFixture(2, fault, "build");
+  try {
+    await act(async () => f.current.controller.accept());
+    await vi.waitFor(() => expect(f.acknowledgments).toEqual([{status: "rejected", nativeConnected: false, manualHidden: false}]), {timeout: 4_500});
+    expect(f.current.presented).toBeUndefined(); expect(f.manual.value).toBe("Keep this browser draft");
+  } finally {await f.cleanup();}
+});
+it("Managed browser discards System contents after revoke", async () => {
+  const f = await nativeManagedFixture(2, "held", "open-system");
+  try {
+    await act(async () => f.current.controller.accept()); await f.entered.promise;
+    await act(async () => f.current.controller.revoke()); await act(async () => f.held.resolve(reply(f.contents)));
+    expect(f.acknowledgments).toEqual([]); expect(f.manual.value).toBe("Keep this browser draft");
+  } finally {await f.cleanup();}
+});
+
 for (const index of [0, 1, 2, 3, 4, 5, 6]) it(`Managed browser mounts original saved Asset ${index} before acknowledgment and restores manual work`, async () => {
   const f = await nativeManagedFixture(index);
   try {
@@ -73,7 +125,7 @@ for (const index of [0, 1, 2, 3, 4, 5, 6]) it(`Managed browser mounts original s
     expect(f.reads).toEqual([{target: f.command.target, sequence: 1, commandId: f.command.commandId}]);
     expect(f.mount.querySelector("input")).toBe(f.manual); expect(f.manual.value).toBe("Keep this browser draft");
     await act(async () => {f.current.controller.revoke();});
-    expect(f.mount.querySelector('[aria-label="Saved Asset view shown by automation"]')).toBeNull();
+    expect(f.mount.querySelector('[aria-label="Saved view shown by automation"]')).toBeNull();
     expect(f.mount.querySelector<HTMLElement>('[aria-label="Manual workspace"]')?.style.visibility).not.toBe("hidden");
     expect(f.manual.value).toBe("Keep this browser draft");
   } finally {await f.cleanup();}
@@ -100,7 +152,7 @@ for (const retirement of ["revoke", "token", "pagehide", "workspace"] as const) 
     });
     await act(async () => {f.held.resolve(reply(f.contents));});
     expect(f.acknowledgments).toEqual([]);
-    expect(f.mount.querySelector('[aria-label="Saved Asset view shown by automation"]')).toBeNull();
+    expect(f.mount.querySelector('[aria-label="Saved view shown by automation"]')).toBeNull();
     expect(f.manual.value).toBe("Keep this browser draft");
   } finally {await f.cleanup();}
 });
@@ -313,7 +365,7 @@ it("shows the first saved command and withholds a held command and context after
   pairedDeviceTokenStore.setToken("fixture-browser-token");
   const lateCommand = Promise.withResolvers<Response>();
   const lateContext = Promise.withResolvers<Response>();
-  const intent = {action:"open-system", systemId:"fixture.system", revisionId:"revision-1"};
+  const intent = {action:"show-run", runId:"fixture.run"};
   const command = {target:grant.target, commandId:id(11), intent, sequence:1, remainingMs:1_000};
   const acknowledged: unknown[] = [];
   const published: unknown[] = [];
@@ -368,7 +420,7 @@ it("shows the first saved command and withholds a held command and context after
     expect(waitingToPull).toBe(true);
     expect(challengeCalls).toBe(2);
     expect(published).toEqual([{target:grant.target, challenge:id(12),
-      context:{view:"system", ready:true, dirtyNavigationBlocked:false, selection:intent}}]);
+      context:{view:"run", ready:true, dirtyNavigationBlocked:false, selection:intent}}]);
     await act(async () => {click("Revoke automation takeover");});
     expect(revokeCalls).toBe(1);
     expect(container.querySelector('[aria-label="Resource shown by automation"]')).toBeNull();

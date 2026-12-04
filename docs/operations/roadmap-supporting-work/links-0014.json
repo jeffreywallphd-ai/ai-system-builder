@@ -750,6 +750,36 @@
       "limitations": [
         "This is partial Task12 support. The components activate no private transport or public selector by themselves. App hooks, production activation, exact delivered host connections, installed Desktop/Managed journeys and final roadmap qualification remain separate. It grants no task/parent pass or edit/run/publication permission. Earlier report-order, type and nonempty-publication regression failures remain preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-system-window-transport-20261204-r3",
+      "work_criteria": [
+        "private-delivered-system-transport"
+      ],
+      "receipt_digest": "41d446ec4972caa61886f9c528d35c0c4536f468096c096137561ed9e13fcf02",
+      "review_digest": "6dd0b1b816c1fa3af24201ec291a0b4112e8a8f93fea570742b83227a0eb0962",
+      "scope": "Reviewed private Desktop IPC and authenticated Managed System contents passed nine focused checks and independent review. The original delivered position selects a bounded private body through original scoped point readers. Actor, frame/document, lease, queue and applicable Model rights surround reads and final publication. Original operation slots and response bounds are shared with saved Asset reads.",
+      "limitations": [
+        "This committed contribution was default-off partial Task12 support. Native hooks, public evidence selectors and production activation require subsequent current qualification; installed Desktop/Managed official-MCP journeys and parent qualification remain separate. It grants no task/parent pass or edit/run/publication permission. Earlier denied socket, test selection and typing failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-window-transport-20261204-r3",
+      "work_criteria": [
+        "private-delivered-system-transport"
+      ],
+      "receipt_digest": "41d446ec4972caa61886f9c528d35c0c4536f468096c096137561ed9e13fcf02",
+      "review_digest": "6dd0b1b816c1fa3af24201ec291a0b4112e8a8f93fea570742b83227a0eb0962",
+      "scope": "Reviewed private Desktop IPC and authenticated Managed System contents passed nine focused checks and independent review. The original delivered position selects a bounded private body through original scoped point readers. Actor, frame/document, lease, queue and applicable Model rights surround reads and final publication. Original operation slots and response bounds are shared with saved Asset reads.",
+      "limitations": [
+        "This committed contribution was default-off partial Task12 support. Native hooks, public evidence selectors and production activation require subsequent current qualification; installed Desktop/Managed official-MCP journeys and parent qualification remain separate. It grants no task/parent pass or edit/run/publication permission. Earlier denied socket, test selection and typing failures remain preserved."
+      ]
     }
   ]
 }

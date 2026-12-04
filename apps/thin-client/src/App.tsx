@@ -7,7 +7,7 @@ import {
 } from "../../../modules/ui/shared";
 import { WindowTakeoverControls, WindowTakeoverProvider } from "../../../modules/ui/shared/takeover/WindowTakeoverControls";
 import { PresentedWindowResource } from "../../../modules/ui/shared/takeover/PresentedWindowResource";
-import { AssetWindowSurface } from "../../../modules/ui/shared/takeover/AssetWindowSurface";
+import { SavedWindowSurface } from "../../../modules/ui/shared/takeover/SavedWindowSurface";
 
 import { AppShell } from "./components/layout/AppShell";
 import { AssetLibraryPage } from "./pages/AssetLibraryPage";
@@ -233,7 +233,7 @@ function WorkspaceAwareThinClientApp() {
             <PresentedWindowResource intent={takeover.presented.intent} detail={takeover.presented.detail}
               elementRef={takeover.presentedElement} />
           ) : null}
-          <AssetWindowSurface staging={takeover.assetStaging}>{content}</AssetWindowSurface>
+          <SavedWindowSurface staging={takeover.assetStaging}>{content}</SavedWindowSurface>
           <WindowTakeoverControls workspaceLabel={workspace.activeWorkspace?.displayName} />
         </AppShell>
       </WindowTakeoverProvider>

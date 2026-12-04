@@ -709,3 +709,22 @@ provider, Model or runtime owner is present. Public selectors/transports, native
 view presentation, installed-host journeys and final qualification remain separate.
 
 The readonly artifact projection retains a private synchronous currentness callback for its original read and authorization methods. The evidence reader captures that method and checks it through final publication currentness, including after the last policy await. This denial-only callback grants no read permission or wire capability.
+
+## Consented native saved-System presentation
+
+Both configured production Roots connect the existing current/evidence owners to
+the original private delivered-position lane. The shared MCP presentation tool
+adds only `show-system-evidence` with the original exact build, publication or
+test selector. Ordinary System/component/validation views remain current-only;
+historical evidence retains its exact source. Current ModelRead applies to saved
+model bindings, and verified report bytes require separate current ArtifactRead.
+Final private publication rechecks all observed rights and original method, actor,
+document, lease and queue proof. Build/publication bytes remain unchecked.
+
+Both app hooks stage complete captured data in the original shared native surface.
+A connected current native view must reveal before acknowledgment or minimal
+context publication. Summaries are not readiness. The same manual draft/dialog
+tree stays mounted and returns on revoke; backend jobs and approvals remain
+independent. Native Studio/customization presentation identity stays stable across
+reveal. Controlled Core/SQLite Root tests do not replace installed Electron,
+official-MCP, Managed PostgreSQL/RLS journeys or final roadmap qualification.

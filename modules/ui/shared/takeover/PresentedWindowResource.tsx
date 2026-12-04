@@ -1,14 +1,15 @@
 import type { Ref } from "react";
 import type { UiPresentationDetail, UiPresentationIntent } from "../../../contracts/headless";
+import {isUiSystemPresentationIntent} from "../../../contracts/headless";
 
 export function PresentedWindowResource({ intent, detail, elementRef }: {
   readonly intent: UiPresentationIntent;
   readonly detail: UiPresentationDetail;
   readonly elementRef: Ref<HTMLElement>;
 }) {
-  // Asset readiness requires real native contents, never this summary panel.
-  if (intent.action === "show-asset") return null;
-  const resourceId = "modelRecordId" in intent ? intent.modelRecordId : "reference" in intent ? intent.reference.contextId : "systemId" in intent ? intent.systemId : "runId" in intent ? intent.runId :
+  // Saved Asset/System readiness requires real native contents, never a summary.
+  if (intent.action === "show-asset" || isUiSystemPresentationIntent(intent)) return null;
+  const resourceId = "modelRecordId" in intent ? intent.modelRecordId : "reference" in intent ? intent.reference.contextId : "runId" in intent ? intent.runId :
     "artifactId" in intent ? intent.artifactId : "versionId" in intent ? intent.versionId : intent.taskId;
   return (
     <section ref={elementRef} className="ui-panel ui-panel--compact" aria-label="Resource shown by automation">

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { WindowTakeoverProvider } from "../../../../modules/ui/shared/takeover/WindowTakeoverControls";
 import { PresentedWindowResource } from "../../../../modules/ui/shared/takeover/PresentedWindowResource";
-import {AssetWindowSurface} from "../../../../modules/ui/shared/takeover/AssetWindowSurface";
+import {SavedWindowSurface} from "../../../../modules/ui/shared/takeover/SavedWindowSurface";
 import { useDesktopWindowTakeover } from "./features/workspace/hooks/useActiveWorkspaceTakeover";
 import {
   ContextTaskNotificationBridge,
@@ -297,9 +297,9 @@ export function WorkspaceAwareDesktopApp({
             <PresentedWindowResource intent={takeover.presented.intent} detail={takeover.presented.detail}
               elementRef={takeover.presentedElement} />
           ) : null}
-          <AssetWindowSurface staging={takeover.assetStaging}>
+          <SavedWindowSurface staging={takeover.assetStaging}>
             <Suspense fallback={lazyPageFallback}>{content}</Suspense>
-          </AssetWindowSurface>
+          </SavedWindowSurface>
         </AppShell>
       </WindowTakeoverProvider>
     </>

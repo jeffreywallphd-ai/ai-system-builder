@@ -53,6 +53,29 @@ test("Asset presentation has seven exact saved targets and no private contents o
   assert.equal(parsed.assetTarget.definitionRef.version, "1.0.0");
 });
 
+test("System evidence presentation carries only finite saved source identities and exact report descriptors", () => {
+  const source = {systemId: "system.saved", revisionId: "revision.saved"}, sha = `sha256:${"a".repeat(64)}`;
+  const targets = [
+    {...source, kind: "build", buildId: "build.saved", expectedBuildRevision: 1},
+    {...source, kind: "release", releaseId: "release.saved", releaseDigest: sha},
+    {...source, kind: "test", buildId: "build.saved", expectedBuildRevision: 1, testTaskId: "e38b2781-e605-4de3-83e1-000000000001",
+      evidence: {artifactId: "artifact.saved-report", kind: "evidence", digest: sha, mediaType: "application/vnd.ai-system-builder.reference-test-evidence+json", sizeBytes: 1024}},
+  ] as const;
+  for (const evidenceTarget of targets) {
+    const raw = {action: "show-system-evidence", evidenceTarget}, parsed = readUiPresentationIntent(raw);
+    assert.deepEqual(parsed, raw); assert.ok(parsed?.action === "show-system-evidence"); assert.notEqual(parsed.evidenceTarget, evidenceTarget);
+    const context = {view: "system-evidence", ready: true, dirtyNavigationBlocked: false, selection: raw};
+    assert.equal(viewForUiPresentationIntent(parsed), "system-evidence"); assert.deepEqual(readUiPresentationContext(context), context);
+    for (const invalid of [{...raw, source: "PRIVATE source"}, {...raw, evidenceTarget: {...evidenceTarget, report: {status: "completed"}}},
+      {...raw, evidenceTarget: {...evidenceTarget, systemId: "../foreign"}}, {...raw, evidenceTarget: {...evidenceTarget, runtime: true}}])
+      assert.equal(readUiPresentationIntent(invalid), undefined);
+    assert.equal(readUiPresentationContext({...context, view: "system"}), undefined);
+  }
+  const report = targets[2]!;
+  for (const sizeBytes of [0, 65_537]) assert.equal(readUiPresentationIntent({action: "show-system-evidence", evidenceTarget: {...report,
+    evidence: {...report.evidence!, sizeBytes}}}), undefined);
+});
+
 test("the private resolver binding captures all lease fields and fences mutation and revocation", () => {
   const id = (n: number) => `e38b2781-e605-4de3-83e1-${String(n).padStart(12, "0")}`;
   const raw = readUiControlLeaseTarget({hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3),

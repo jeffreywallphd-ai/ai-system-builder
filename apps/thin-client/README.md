@@ -3,9 +3,10 @@
 The private System contents client uses the original browser document proof,
 same-origin transport, bounded response reader and cancellation behavior. It
 accepts only a delivered queue position, keeps complete saved data inside the
-app and shares the original 8 MiB private-content limit. The corresponding
-Root feature remains default-off until native System hooks are integrated;
-this client alone qualifies no visible view or roadmap task.
+app and shares the original 8 MiB private-content limit. The production Root and native hook enable exact saved System and evidence views.
+A complete connected current view is required for acknowledgment; a summary is
+not a fallback. Revoke restores the same manual draft and dialogs. Installed-host
+qualification remains separate.
 
 The Managed Root connects the dedicated original saved Asset reader. The existing
 window-consent popup lists its seven readonly views; the shared MCP presentation

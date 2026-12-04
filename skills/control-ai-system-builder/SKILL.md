@@ -205,3 +205,8 @@ Follow `references/assets.md` for closed queries, revision/digest correlation an
 bounded inventories. Trust/evidence labels grant no build, admission, executable
 release, activation or execution authority. Keep raw source in Studio and use
 original action owners for every separately approved executable operation.
+
+Saved System window views reuse this same separate consent flow. See
+`references/build-plans.md` for exact current System and historical evidence
+selectors. Complete native views stay in the app; context contains identifiers
+only. Window permission grants no edit, build, test, publication or runtime action.

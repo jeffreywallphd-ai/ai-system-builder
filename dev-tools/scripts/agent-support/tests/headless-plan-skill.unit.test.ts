@@ -33,6 +33,23 @@ const hostIncarnationId = "130707f1-04a5-43ca-9bed-d750a674fe53" as HeadlessHost
 const workspaceId = createWorkspaceId("workspace.facilities");
 const scope = { hostIncarnationId, workspaceId };
 
+test("portable saved-System window examples reuse exact selectors and separate display consent", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8"), marker = "<!-- saved-system-window-selectors-v1 -->";
+  assert.equal(guide.split(marker).length, 2); const block = guide.slice(guide.indexOf(marker) + marker.length).match(/```json\s*([\s\S]*?)```/); assert.ok(block);
+  const examples = JSON.parse(block[1]); assert.equal(examples.length, 6);
+  for (const intent of examples) {
+    assert.deepEqual(readUiPresentationIntent(intent), intent);
+    assert.equal(readUiPresentationIntent({...intent, approve: true}), undefined);
+  }
+  for (const text of ["separate interactive window popup", "Complete native source stays private", "Model and Artifact read permissions", "not-checked", "not a new test run"])
+    assert.ok(guide.replace(/\s+/g, " ").includes(text === "not a new test run" ? "as a new test run" : text), text);
+  const data = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
+  const choice = data.tools.find((tool: {name: string}) => tool.name === "aisb_present_in_window").inputSchema.properties.intent.oneOf
+    .find((row: {properties: {action: {const: string}}}) => row.properties.action.const === "show-system-evidence");
+  assert.ok(choice); assert.equal(choice.additionalProperties, false); assert.deepEqual(Object.keys(choice.properties).sort(), ["action", "evidenceTarget"]);
+  assert.deepEqual(choice.properties.evidenceTarget.oneOf.map((row: {properties: {kind: {const: string}}}) => row.properties.kind.const).sort(), ["build", "release", "test"]);
+});
+
 test("portable release support keeps separate exact approval on existing tools and bounded metadata selectors", () => {
   const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8").replace(/\s+/g, " "),
     guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");

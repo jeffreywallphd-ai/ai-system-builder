@@ -192,7 +192,7 @@ export function registerDesktopUiControlIpc(dependencies: {
     if (!input || !owned || pulling.has(input.target.leaseId) || pulling.size >= 8) return;
     const admitted = owned.main.readDelivery(input.target)?.captureDelivered(input.target, input.sequence, input.commandId);
     const action = admitted?.command.intent.action;
-    if (!admitted?.isCurrent() || action !== "open-system" && action !== "select-component" && action !== "show-validation") return;
+    if (!admitted?.isCurrent() || action !== "open-system" && action !== "select-component" && action !== "show-validation" && action !== "show-system-evidence") return;
     pulling.add(input.target.leaseId);
     try {
       const contents = await owned.main.readSystemWindowContents(input, owned.token, () => activeLease(event, input.target) === owned);

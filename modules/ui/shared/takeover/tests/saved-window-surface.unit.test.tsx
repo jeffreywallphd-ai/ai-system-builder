@@ -103,6 +103,19 @@ test("combined surface switches Asset and System views under one suspension owne
   assert.equal(overlay.hidden, false); assert.equal(document.activeElement, input); assert.equal(closed, 0);
 });
 
+for (const kind of ["studio-draft", "derived-draft"] as const) test(`shared surface retains the same ${kind} presentation across connected reveal`, {timeout: 10_000}, async () => {
+  const f = await fixture(), asset = await createAssetWindowContentsFixture(), selected = asset.targets.find(value => value.kind === kind)!;
+  const contents = await asset.owner.execute(selected, asset.authority); assert.ok(contents);
+  const input = f.host.querySelector<HTMLInputElement>("input")!; input.value = "Preserve manual work";
+  const prepared = await f.prepare(contents); assert.ok(prepared.ready);
+  await act(async () => {flushSync(() => assert.equal(prepared.ready!.reveal(), true));});
+  assert.equal(prepared.ready.isVisible(), true); assert.ok(f.staging.getSnapshot().active);
+  assert.equal(f.host.querySelector('[aria-label="Manual workspace"]')!.getAttribute("aria-hidden"), "true");
+  await act(async () => f.root.render(<SavedWindowSurface staging={f.staging}><Manual/></SavedWindowSurface>));
+  assert.equal(prepared.ready.isVisible(), true, "An ordinary parent render cannot retire a saved editor.");
+  await act(async () => f.staging.clear()); assert.equal(input.value, "Preserve manual work");
+});
+
 test("retirement and unmount keep lease and OS focus ownership", {timeout: 10_000}, async () => {
   const f = await fixture(), input = f.host.querySelector<HTMLInputElement>("input")!; input.focus();
   const prepared = await f.prepare(); assert.ok(prepared.ready);

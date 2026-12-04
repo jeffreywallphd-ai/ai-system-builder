@@ -303,3 +303,9 @@ For public asset-plan saves, reuse the original plan review, popup/chat consent,
 metadata transaction and typed step result owners. Load their existing security
 model and original Asset commands. Keep static composition planning separate
 from custom asset publication, System builds and runtime execution.
+
+For consented saved System/build/test/publication window display, load the
+Headless, System Builder and Security packs, ADR0047 and the portable
+`control-ai-system-builder/references/build-plans.md` guide. Reuse original saved
+readers, exact delivery proof and native staging; window consent is not backend
+authority, and summaries are not connected-view readiness.

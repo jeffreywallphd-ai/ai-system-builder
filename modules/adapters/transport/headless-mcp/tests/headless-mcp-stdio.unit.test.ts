@@ -501,6 +501,16 @@ test("managed stdio binds one verified TLS origin and exact organization and wor
     const present = async (input: Parameters<Client["callTool"]>[0]["arguments"] = delivery) => resultText(await presentationClient.callTool({
       name: "aisb_present_in_window", arguments: input,
     }));
+    const savedEvidence = {action: "show-system-evidence", evidenceTarget: {kind: "build", systemId, revisionId: "revision-1",
+      buildId: "build.saved-window", expectedBuildRevision: 1}};
+    const evidenceResult = await present({...delivery, intent: savedEvidence});
+    assert.deepEqual(evidenceResult, {ok: true, value: {kind: "command", receipt: {sequence: 1, commandId: delivery.commandId, status: "accepted"}, duplicate: false}});
+    const evidenceCalls = requests.length;
+    for (const intent of [{...savedEvidence, report: {status: "completed"}}, {...savedEvidence, evidenceTarget: {...savedEvidence.evidenceTarget, expectedBuildRevision: 0}},
+      {...savedEvidence, evidenceTarget: {...savedEvidence.evidenceTarget, systemId: "../foreign"}}]) {
+      const denied = await presentationClient.callTool({name: "aisb_present_in_window", arguments: {...delivery, intent}});
+      assert.equal(denied.isError, true); assert.equal(requests.length, evidenceCalls);
+    }
     const callsBeforeDenied = requests.length;
     assert.deepEqual(await present({...delivery, target: {...delivery.target, workspaceId: createWorkspaceId("different-workspace")}}),
       {ok:false, code:"headless.forbidden"});
@@ -1617,7 +1627,7 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   assertExactObject("aisb_host_describe", []);
   assertExactObject("aisb_list_workspaces", host);
   for (const name of ["aisb_list_systems", "aisb_list_templates", "aisb_saved_system_snapshot"]) assertExactObject(name, workspace);
-  assertExactObject("aisb_read_system", savedSystem);
+  assertExactObject("aisb_read_system", workspace, ["systemId", "lifecycle", "designChange", "buildRequest", "systemTest", "releaseRequest", "releaseComparison", "publishedStatus", "operationRequest"]);
   assertExactObject("aisb_read_context", [...workspace, "contextId"]);
   assertExactObject("aisb_cancel_model_download", [...workspace, "selection"]);
   assertExactObject("aisb_cancel_model_training", [...workspace, "selection"]);
@@ -1634,7 +1644,7 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   assertExactObject("aisb_preview_build_plan", [...workspace, "steps"]);
   assertExactObject("aisb_request_build_plan_approval", [...workspace, "fingerprint", "steps"]);
   assertExactObject("aisb_build_plan_approval_status", [...workspace, "fingerprint"]);
-  const queryStepSchema = assertExactObject("aisb_run_approved_build_step", [...workspace, "fingerprint", "approvalRevision", "step"], ["contextQuery"]);
+  const queryStepSchema = assertExactObject("aisb_run_approved_build_step", [...workspace, "fingerprint", "approvalRevision", "step"], ["contextQuery", "cancelBuildId", "cancelTestTaskId"]);
   assert.deepEqual(queryStepSchema.properties?.contextQuery, {type: "string", minLength: 1, maxLength: 2000});
   assertExactObject(desktopDataPreviewTool, [...workspace, "taskId", "fileId", "taskRevision"]);
   assertExactObject(desktopProviderPreviewTool, [...workspace, "taskId", "fileId", "taskRevision"]);
@@ -1647,6 +1657,13 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   const presentationSchema = assertExactObject("aisb_present_in_window", ["target", "commandId", "intent"]);
   const choices = (presentationSchema.properties?.intent as {oneOf: {additionalProperties: boolean; properties: Record<string, any>}[]}).oneOf;
   assert.deepEqual(choices.map(value => value.properties.action.const).sort(), [...UI_PRESENTATION_ACTIONS].sort());
+  const evidenceWindow = choices.find(value => value.properties.action.const === "show-system-evidence"); assert.ok(evidenceWindow);
+  assert.equal(evidenceWindow.additionalProperties, false); assert.deepEqual(Object.keys(evidenceWindow.properties).sort(), ["action", "evidenceTarget"]);
+  const evidenceTargets = evidenceWindow.properties.evidenceTarget.oneOf;
+  assert.deepEqual(evidenceTargets.map((row: {properties: {kind: {const: string}}}) => row.properties.kind.const).sort(), ["build", "release", "test"]);
+  for (const row of evidenceTargets) assert.equal(row.additionalProperties, false);
+  const testTarget = evidenceTargets.find((row: {properties: {kind: {const: string}}}) => row.properties.kind.const === "test");
+  assert.equal(testTarget.properties.evidence.properties.sizeBytes.maximum, 64 * 1024);
   const assetWindow = choices.find(value => value.properties.action.const === "show-asset");
   assert.ok(assetWindow); assert.equal(assetWindow.additionalProperties, false);
   assert.deepEqual(Object.keys(assetWindow.properties).sort(), ["action", "assetTarget"]);

@@ -9,6 +9,7 @@ import {
   UI_CONTROL_VERSION, sameUiControlLease, readUiPresentationDetail, readUiPresentationIntent, readUiPresentationContext, captureUiPresentationLeaseBinding, isUiDataPresentationIntent, isUiContextPresentationIntent, isUiModelPresentationIntent,
   type HeadlessHostIncarnationId, type HeadlessWindowRequest, type HeadlessWindowResult, type HeadlessWindowValue,
   type UiControlAttempt, type UiControlLeaseTarget, type UiPresentationContext, type UiPresentationIntent, type UiPresentationDetail, type UiPresentationLeaseBinding,
+  isUiSystemPresentationIntent,
 } from "../../../contracts/headless";
 import type { LocalIdentityProfile } from "../../../contracts/organization";
 import type { SecurityScope } from "../../../contracts/security";
@@ -17,8 +18,9 @@ import { composeDesktopWorkspaceAuthorization } from "./composeDesktopWorkspaceA
 import type { DesktopHeadlessAudit } from "./desktopHeadlessAudit";
 import type {AssetWindowContents, AssetWindowContentsReadAuthority} from "../../../application/ports/asset/asset-window-contents-read.port";
 import {composeHeadlessAssetWindowDeliveredContents} from "../../shared/composition/headlessAssetWindow";
-import {composeHeadlessSystemWindowDeliveredContents} from "../../shared/composition/headlessSystemWindow";
-import type {SystemWindowTarget, SystemWindowContents, SystemWindowContentsReadAuthority} from "../../../application/ports/system-builder/system-window-contents-read.port";
+import {composeHeadlessSystemWindowDeliveredContents, captureSavedSystemWindowContents, savedSystemWindowReadScopes} from "../../shared/composition/headlessSystemWindow";
+import type {SystemWindowContentsReadAuthority} from "../../../application/ports/system-builder/system-window-contents-read.port";
+import type {SystemWindowSavedTarget, SystemWindowSavedContents, SystemWindowReadScope} from "../../../application/ports/system-builder/system-window-evidence-contents-read.port";
 import {copyHeadlessAssetPlanningData} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {readUiAssetWindowContentsRequest, readHeadlessAssetWindowTarget, type HeadlessAssetWindowTarget} from "../../../contracts/headless";
 
@@ -38,8 +40,8 @@ export function composeDesktopUiControl({
     binding?: UiPresentationLeaseBinding) => Promise<UiPresentationDetail | undefined>;
   readonly readAssetContents?: (target: HeadlessAssetWindowTarget, authority: AssetWindowContentsReadAuthority,
     authorizeRecordedModelRead: (workspaceId: WorkspaceId) => Promise<boolean>) => Promise<AssetWindowContents | undefined>;
-  readonly readSystemContents?: (target: SystemWindowTarget, authority: SystemWindowContentsReadAuthority,
-    authorizeRecordedModelRead: (workspaceId: WorkspaceId) => Promise<boolean>) => Promise<SystemWindowContents | undefined>;
+  readonly readSystemContents?: (target: SystemWindowSavedTarget, authority: SystemWindowContentsReadAuthority,
+    authorizeRecordedModelRead: (workspaceId: WorkspaceId) => Promise<boolean>, authorizeArtifactRead: (workspaceId: WorkspaceId) => Promise<boolean>) => Promise<SystemWindowSavedContents | undefined>;
   readonly now?: () => number;
   readonly audit?: DesktopHeadlessAudit;
 }) {
@@ -67,23 +69,38 @@ export function composeDesktopUiControl({
   }
   const canObserve = (workspaceId: WorkspaceId) => authorizeWorkspace(workspaceId, ["workspace:read", "asset:read"]);
   const authorizeIntent = async (workspaceId: WorkspaceId, rawIntent: UiPresentationIntent, binding?: UiPresentationLeaseBinding) => {
-    if (!canPresent && !readAssetContents) return;
+    if (!canPresent && !readAssetContents && !readSystemContents) return;
     const intent = readUiPresentationIntent(rawIntent);
     if (!intent) return;
     if (intent.action === "show-asset" && nativeAssetPresentation !== true) return;
+    const nativeSystem = isUiSystemPresentationIntent(intent) && nativeSystemPresentation === true;
+    if (intent.action === "show-system-evidence" && !nativeSystem || nativeSystem && !readSystemContents) return;
     const lease = binding && captureUiPresentationLeaseBinding(binding.target, binding.isCurrent);
-    if (binding && !lease || intent.action === "show-asset" && !lease ||
+    if (binding && !lease || (intent.action === "show-asset" || nativeSystem) && !lease ||
         lease && (lease.target.hostIncarnationId !== hostIncarnationId || lease.target.workspaceId !== workspaceId)) return;
     const {organizationId, principalId} = identity;
     const current = () => identity.organizationId === organizationId && identity.principalId === principalId && (!lease || lease.isCurrent());
     const extraScopes: readonly SecurityScope[] = isUiModelPresentationIntent(intent) ? ["model:read"] : intent.action === "show-context-query" ? ["artifact:read", "model:read"] : intent.action === "show-run" ? ["runtime:read"] :
       intent.action === "show-artifact" || isUiDataPresentationIntent(intent) || isUiContextPresentationIntent(intent) ? ["artifact:read"] : [];
-    const scopes: readonly SecurityScope[] = ["workspace:read", "asset:read", ...extraScopes];
-    const allowed = async () => current() && await authorizeWorkspace(workspaceId, scopes) && current();
+    const scopes = new Set<SecurityScope>(["workspace:read", "asset:read", ...extraScopes]);
+    const allowed = async () => current() && await authorizeWorkspace(workspaceId, [...scopes]) && current();
     if (!await allowed()) return;
     try {
       let detail: UiPresentationDetail | undefined;
-      if (intent.action === "show-asset" && readAssetContents && lease) {
+      if (isUiSystemPresentationIntent(intent) && nativeSystem && readSystemContents && lease) {
+        const selection = intent.action === "show-system-evidence" ? intent.evidenceTarget : intent;
+        const context = Object.freeze({organizationId, principalId, workspaceId});
+        const readRight = async (selectedWorkspace: WorkspaceId, scope: SystemWindowReadScope) => {
+          if (selectedWorkspace !== workspaceId || !current()) return false;
+          scopes.add(scope); return allowed();
+        };
+        const value = await readSystemContents(selection, {target: lease.target, context, isCurrent: current, stillAllowed: allowed},
+          selected => readRight(selected, "model:read"), selected => readRight(selected, "artifact:read"));
+        const contents = captureSavedSystemWindowContents(value, selection, workspaceId);
+        if (!contents) return;
+        for (const scope of savedSystemWindowReadScopes(contents)) scopes.add(scope);
+        detail = {title: "Saved System", summary: "Read-only saved view. Execution readiness has not been checked."};
+      } else if (intent.action === "show-asset" && readAssetContents && lease) {
         const context = Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId, workspaceId});
         const authorizeModels = async (selectedWorkspace: WorkspaceId) => selectedWorkspace === workspaceId && current() &&
           await authorizeWorkspace(workspaceId, ["workspace:read", "asset:read", "model:read"]) && current();
@@ -250,7 +267,10 @@ export function composeDesktopUiControl({
       const authorizeModels = async (workspaceId: WorkspaceId) => workspaceId === target.workspaceId && current() &&
         await authorizeWorkspace(workspaceId, ["workspace:read", "asset:read", "model:read"]) && current();
       const read = composeHeadlessSystemWindowDeliveredContents({execute: (selection, scope) =>
-        readSystemContents(selection as SystemWindowTarget, scope, authorizeModels)}, queue);
+        readSystemContents(selection as SystemWindowSavedTarget, scope, authorizeModels,
+          async selectedWorkspace => selectedWorkspace === target.workspaceId && current() &&
+            await authorizeWorkspace(selectedWorkspace, ["workspace:read", "asset:read", "artifact:read"]) && current())}, queue,
+        async scopes => current() && await authorizeWorkspace(target.workspaceId, ["workspace:read", "asset:read", ...scopes]) && current());
       return await read(input, {target, context, isCurrent: current, stillAllowed});
     } catch {return undefined;}
   }
