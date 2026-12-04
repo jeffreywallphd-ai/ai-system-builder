@@ -5111,3 +5111,17 @@ remain selected. Required regular support and pinned original sources/profiles
 select the local controller; unknown/broader/missing/changed and explicit generic
 requests retain fallback. Approval, execution, public/installed hosts and final
 roadmap qualification remain separate; these checks run no models or native jobs.
+
+The exact `headless-system-operation-approval-*` profile qualifies private
+standalone operational consent only. Five new focused test modules cover passive
+wire/view contracts, original-owner preparation validation, actual Core/SQLite
+ledger and private Desktop/Managed modes/channels, and the reused popup/chat UI.
+The fixture builds/publishes a form system, denies a changed limit after its view
+opens, accepts a fresh exact decision, and proves no operational execution path.
+Original release/status/context/preparation cases remain in the cohort. Strict
+CommonJS/NodeNext, actual server/thin compiler profiles and controller/docs/
+agent/architecture gates are retained. Specialization needs exact known scope,
+regular support and unchanged original authority guards; explicit generic,
+missing/nonregular support, unrelated source or guard drift keeps conservative
+checks. No accepted model accuracy, download, provider, native attempt or full
+suite is run. These receipts support Task11 without completing it or the parent.

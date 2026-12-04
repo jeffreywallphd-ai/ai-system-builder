@@ -6135,3 +6135,16 @@ port is accepted. Later original-owner approval/execution must reproduce all
 bindings and retain causal recovery and current final publication safeguards.
 
 Before disclosure, recorded installation release identity/digest must match its authorized original release-input source, for both current and affected earlier snapshots. A stable mismatch denies the automated proposal. This is metadata consistency only; physical artifact integrity remains unchecked and original operator recovery paths retain their own policy.
+
+Operational consent threat/control review: stale or substituted run/prior
+release/source/policy/quotas must not borrow an earlier approval. The separate
+private standalone v23 family derives its permission/effect presentation from
+the exact descriptor. Actual transaction-owner reproduction compares all
+prepared metadata before recording/fresh user approval; current runtime read/
+admin and selected-resource scopes remain mandatory. Inherited/active/incomplete
+configuration denies. Canonical JSON preserves intent across JSONB ordering.
+Opening a view or decoding a proposal is not a grant. Generic saved-source and
+step/receipt fallbacks deny operations. There is no lifecycle command, model/
+provider job or window effect in this consent component. Original execution,
+causal recovery, public Root/channel wiring and installed qualification remain
+pending and cannot be inferred from these focused software tests.

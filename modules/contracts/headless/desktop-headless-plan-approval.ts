@@ -12,6 +12,7 @@ import {CONTEXT_GENERATION_LIMITS} from "../context-management";
 import {HEADLESS_DATASET_MAX_SOURCE_BYTES, HEADLESS_DATASET_MAX_TOTAL_BYTES, HEADLESS_DATASET_MAX_ROWS_PER_SOURCE} from "./headless-dataset-preparation";
 import {HEADLESS_CONTEXT_MAX_SOURCE_BYTES, HEADLESS_CONTEXT_MAX_SOURCES} from "./headless-context-preview";
 import {HEADLESS_SYSTEM_TEST_PROFILE} from "./headless-system-test";
+import {readHeadlessSystemOperationApprovalStep} from "./headless-system-operation";
 import {readHeadlessSystemReleasePlanRequest} from "./headless-system-release-plan";
 
 export const DESKTOP_HEADLESS_PLAN_APPROVAL_CHANNELS = Object.freeze({
@@ -109,6 +110,12 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.invoke-lifecycle") {
+        const operation = readHeadlessSystemOperationApprovalStep(step, hostIncarnationId, selection.workspaceId);
+        if (!operation.ok) throw new Error("Invalid System operation approval.");
+        const {hostIncarnationId: _host, workspaceId: _workspace, ...input} = operation.request.input;
+        return {operation: operation.request.operation, ...input};
+      }
       if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.approve-release") {
         const release = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "requiredScopes", "artifactIntegrity", "executionReadiness"]);
         const input = readStrictPassiveRecord(release.input, ["idempotencyKey", "systemId", "revisionId", "buildId", "buildRevision", "lockDigest", "testTaskId",

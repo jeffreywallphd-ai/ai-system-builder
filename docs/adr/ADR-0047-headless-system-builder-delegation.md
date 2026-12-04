@@ -2132,3 +2132,13 @@ Affected release metadata/resources receive the original scoped checks. The
 accepted authority boundary remains unchanged: metadata cannot approve or invoke
 commands, and later original-owner validation/execution must reproduce this
 exact context and retain causal/current publication protection.
+
+Private v23 operational consent extends the original governed ledger without
+activating public execution. It is one standalone action, distinct from routine
+design plans and workspace release publication. A complete trusted factory must
+reproduce exact original source/context/run/policy/resource/limit metadata in the
+actual owning transaction. Both existing user channels and approval modes keep
+their original target, currentness, view, revision and expiry protections. Fresh
+approval of changed intent denies. An approved record is intent only: original
+command execution, causal replay/recovery and final owner-aware public activation
+still need separate qualification. No new permission or runtime policy is added.

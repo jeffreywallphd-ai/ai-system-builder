@@ -146,3 +146,12 @@ keeps staging retained and denies another invocation on that resolver. One
 in-flight invocation retains the slot until it settles. There is no reset or
 automatic recovery. Controlled tests explicitly close only their injected
 original handles before removing their fresh test roots.
+
+The original structured Headless ledger has a separate private operational
+review option, appended after existing arguments. New proposals need an actual
+owner-bound preparation validator; stored views require their own explicit flag.
+Operational proposals use the existing canonical JSON envelope so JSONB key
+ordering cannot change consent identity. Finite permission facts include runtime
+read/admin and Model reads from both affected releases. Generic step preparation,
+prior-step receipts and saved-source fallback explicitly deny this family. This
+ledger support does not implement an operational command or grant window control.

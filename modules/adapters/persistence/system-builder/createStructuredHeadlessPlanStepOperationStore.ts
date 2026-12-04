@@ -393,12 +393,12 @@ async function prepareStoredPlanStep(
     // cannot be reinterpreted as a System save, clone or Model operation.
     const originalRequests: readonly HeadlessBuildPlanRequest[] = approved.requests;
     // This metadata author has no immutable release publication owner.
-    if (originalRequests.some(candidate => candidate.operation === "systems.approve-release")) return;
+    if (originalRequests.some(candidate => candidate.operation === "systems.approve-release" || candidate.operation === "systems.invoke-lifecycle")) return;
     // Test metadata is not an installed execution capability in these authors.
     if (!readTestOutcome && originalRequests.some(candidate => candidate.operation === "systems.test-build")) return;
     if (!allowBuildPlanSteps && originalRequests.some(candidate => candidate.operation === "systems.request-build")) return;
     let request = originalRequests[step - 1];
-    if (request?.operation === "systems.request-build" || request?.operation === "systems.test-build" || request?.operation === "systems.approve-release") return;
+    if (request?.operation === "systems.request-build" || request?.operation === "systems.test-build" || request?.operation === "systems.approve-release" || request?.operation === "systems.invoke-lifecycle") return;
     if (request?.operation === "systems.apply-edits") {
       const captured = readHeadlessSystemDesignPlanRequest(copyHeadlessAssetPlanningData(request), target.hostIncarnationId);
       if (!captured.ok) return;
@@ -1289,7 +1289,7 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
               ? await readCommittedStructuredContextResult(partition, contextResultRootDirectory!, contextResultEffect(target, previous, index + 1, approvalRevision))
           : previous.operation === "systems.test-build"
             ? readSystemTestOutcome !== undefined && await readSystemTestOutcome(previous, index + 1) === true
-          : previous.operation === "systems.approve-release"
+          : previous.operation === "systems.approve-release" || previous.operation === "systems.invoke-lifecycle"
             ? false
           : await hasStructuredHeadlessOperationReceipt(partition, target.scope, previous.operation,
           stepKey(target, previous, index + 1), sum(serializeHeadlessMutationInput(previous)));

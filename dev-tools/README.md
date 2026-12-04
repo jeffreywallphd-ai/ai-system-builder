@@ -2946,3 +2946,12 @@ Exact source scope, regular support and pinned original owners/commands/profiles
 permit the narrow controller; changed, missing, broader or explicitly generic
 requests retain conservative checks. No model/native/full-software qualification
 or task/parent completion follows from this private metadata component.
+
+The exact `headless-system-operation-approval-*` cohort checks the private
+standalone consent codecs, actual Core/SQLite ledger, original owner validation,
+Desktop/Managed popup/chat modes, UI interaction, strict CommonJS/NodeNext and
+production compiler profiles. It preserves original release/status/preparation/
+context regressions and fixed controller/docs/agent/architecture checks. Only
+its complete known scope with regular original support and unchanged authority
+guards can omit unrelated generic batches; missing or broader input retains
+fallback. It performs no models, provider transfers, native jobs or full suite.

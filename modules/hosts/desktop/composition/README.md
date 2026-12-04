@@ -463,3 +463,12 @@ claim that files can be removed. Actual historical failure records stay intact.
 ## Approved fixed System tests
 
 The original lazy plan-review owner forwards fixed-profile System tests, scoped task reads and Stop. Native popup and authenticated chat share the original approval ledger. Test selection adds the operation fence before source resolution or intent; ordinary sibling steps keep their existing rules. Status uses current read authority; Stop keeps write authority without requiring renewed approval. Retain original grant epochs, current role and exact task facts through serialized publication. Shutdown closes and drains the same test owner before storage. No model or executable test profile is enabled.
+
+Private System-operation review requires explicit `allowSystemOperations`
+and a captured `getSystemOperationPreparation` factory. There is no default
+factory fallback. The existing review ledger and real popup/chat decisions keep
+both approval modes and exact client/actor/host/workspace/fingerprint/revision/
+expiry checks. Opening or approving an operation reproduces current original
+metadata through its actual owner and checks runtime read/admin plus original
+resource scopes. Changed intent denies. Parsing, approval and display do not
+install an execution owner; public Roots and generic step execution stay closed.

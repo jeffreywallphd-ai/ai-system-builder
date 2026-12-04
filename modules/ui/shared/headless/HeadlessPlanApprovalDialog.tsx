@@ -211,15 +211,22 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const systemBuilds = view.preview.steps.some(step => step.operation === "systems.request-build");
   const systemTests = view.preview.steps.some(step => step.operation === "systems.test-build");
   const systemReleases = view.preview.steps.some(step => step.operation === "systems.approve-release");
+  const systemOperations = view.preview.steps.some(step => step.operation === "systems.invoke-lifecycle");
   const systemModelRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("model:read"));
   const systemArtifactRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("artifact:read"));
-  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || systemBuilds || systemTests;
+  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || systemBuilds || systemTests || systemOperations;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
     : { kind: "approve", mode, step: state.approvedSteps + 1 } as const;
   return <>
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
       <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      {systemOperations ? <>
+        <li>Perform one listed action on the exact published system release. Installation also activates the release.</li>
+        <li>Check the saved release, selected run, affected previous release, resource limits and your permissions again before acting. A changed request needs a new approval.</li>
+        <li>This request grants no window control, software installation, model download or outside publication. The existing runtime policy still applies.</li>
+        <li>Approval does not confirm that build files are valid or that the runtime can start. Those checks remain required.</li>
+      </> : null}
       {systemReleases ? <>
         <li>Publish only the exact saved build listed below as a release in this workspace.</li>
         <li>Check the saved source, build files and your permissions again before publication. Approval does not mean the files have passed those checks.</li>
@@ -325,7 +332,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
         <li>Saving starts no model calls, downloads or training. Runtime support, license rights and model quality stay unchecked. Publication and window control need separate permission.</li>
       </> : null}
       <li>Limit of {state.stepCount} {contextQuerying || modelDownloading ? state.stepCount === 1 ? "work item" : "work items" : `${processing || assetDraftTransitions ? "" : "saved "}${state.stepCount === 1 ? "change" : "changes"}`} for this plan.</li>
-      {modelDownloading ? <li>Outside file transfers are required. This request makes no paid model calls.</li> : providerReads
+      {systemOperations ? <li>This request adds no permission to send data to an outside service. Runtime actions must keep the saved system policy.</li> : modelDownloading ? <li>Outside file transfers are required. This request makes no paid model calls.</li> : providerReads
         ? <li>Check the selected Hugging Face file and its license using your saved provider access.</li>
         : <li>No outside service calls or provider charges.</li>}
     </ul>
@@ -334,7 +341,29 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
     </time>.</p>
     <ol aria-label="Requested changes">
       {view.preview.steps.map((step, index) => <li key={step.input.idempotencyKey}>
-        {step.operation === "assets.transition-draft" ? <AssetDraftTransitionSummary change={step.input.change} />
+        {step.operation === "systems.invoke-lifecycle" ? <>
+          <strong>{({install: "Install and activate", activate: "Activate", deactivate: "Deactivate", start: "Start", stop: "Stop", uninstall: "Uninstall"} as const)[step.input.action]} published system</strong>
+          <div style={{overflowWrap: "anywhere"}}>Release: <code>{step.input.releaseId}</code>.</div>
+          <div>Saved system: {step.input.lifecycle.systemId}. Saved revision: {step.input.lifecycle.revisionId}.</div>
+          <div>Current state: {step.input.lifecycle.state}. Health: {step.input.lifecycle.health}.</div>
+          {step.input.relatedRelease ? <div style={{overflowWrap: "anywhere"}}>Also stop and deactivate the previous release: <code>{step.input.relatedRelease.releaseId}</code>. Recheck its selected resources before acting.</div> : null}
+          {step.input.selectedRunDigest ? <div>Stop only the selected current run. A different run requires a new request.</div> : null}
+          <div role="group" aria-label="System operation limits">
+            <strong>{step.input.action === "install" ? "New installation limits" : "Saved deployment limits"}</strong>
+            <div>Maximum runtime: {step.input.limits.maximumRunSeconds.toLocaleString()} seconds.</div>
+            <div>Maximum RAM: {step.input.limits.maximumMemoryMiB.toLocaleString()} MiB.</div>
+            <div>Maximum output: {step.input.limits.maximumOutputBytes.toLocaleString()} bytes.</div>
+            <div>Maximum concurrent runs: {step.input.limits.maximumConcurrentRuns.toLocaleString()}.</div>
+          </div>
+          <div>{step.input.action === "uninstall" ? "Keep runtime data after uninstalling." : "Do not delete runtime data."} No window control is granted.</div>
+          <ul aria-label="Required system operation permissions">{step.requiredScopes.map(scope => <li key={scope}>{
+            scope === "workspace:read" ? "Read this workspace." : scope === "asset:read" ? "Read the saved system and asset definitions." :
+            scope === "asset:write" ? "Change the selected system deployment." : scope === "artifact:read" ? "Read and check the saved build files." :
+            scope === "runtime:read" ? "Read the selected deployment and run status." : scope === "runtime:admin" ? "Perform the listed runtime action." :
+            "Read selected Model records for this release and any affected previous release."
+          }</li>)}</ul>
+          <div>Build-file integrity and runtime readiness have not been checked by this preview.</div>
+        </> : step.operation === "assets.transition-draft" ? <AssetDraftTransitionSummary change={step.input.change} />
         : step.operation === "assets.change-draft" ? <AssetDraftChangeSummary change={step.input.change} />
         : step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.save-training" ? <>
           <strong>Save reviewed trained model: {step.input.name}</strong>

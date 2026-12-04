@@ -8,6 +8,7 @@ import {HEADLESS_SYSTEM_LIFECYCLE_RESOURCE_LIMIT, HEADLESS_SYSTEM_LIFECYCLE_REPL
   readHeadlessSystemLifecycleIdentity, readHeadlessSystemResourceReference, readHeadlessSystemLifecycleInputs,
   type HeadlessSystemResourceReference, type HeadlessSystemLifecycleInputs} from "./headless-system-lifecycle-inputs";
 import {headlessSystemBuildResourceKey} from "./headless-system-build-preparation";
+import type {WorkspaceId} from "../workspace";
 
 /** Private intent only: neither this codec nor a displayed proposal grants permission. */
 export const HEADLESS_SYSTEM_OPERATION_ACTIONS = Object.freeze(["install", "activate", "deactivate", "start", "stop", "uninstall"] as const);
@@ -161,6 +162,33 @@ export function projectHeadlessSystemOperationPlanStep(request: HeadlessSystemOp
     requiredScopes: HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" ||
       [...input.resources, ...(input.relatedRelease?.resources ?? [])].some(resource => resource.kind === "model-record")),
     summary: headlessSystemOperationEffects(input.action, input.relatedRelease !== null), artifactIntegrity: "not-checked" as const, executionReadiness: "not-checked" as const};
+}
+export function headlessOriginalSystemOperationPreparation(request: HeadlessSystemOperationDraft): HeadlessSystemOperationPreparationRequest {
+  const {hostIncarnationId, workspaceId, releaseId, action, expectedRevision, idempotencyKey} = request.input;
+  return {version: request.version, operation: "systems.prepare-operation",
+    input: {hostIncarnationId, workspaceId, releaseId, action, expectedRevision, idempotencyKey}};
+}
+export function headlessPreparedSystemOperationForPlan(request: HeadlessSystemOperationDraft): HeadlessPreparedSystemOperation {
+  const step = projectHeadlessSystemOperationPlanStep(request);
+  return {workspaceId: request.input.workspaceId, effects: "none", approval: "required", artifactIntegrity: "not-checked",
+    executionReadiness: "not-checked", requiredScopes: step.requiredScopes, summary: step.summary,
+    proposal: {request, sourceFingerprint: `sha256:${request.input.preparationDigest}`}};
+}
+/** Both existing user surfaces use this same passive projected-step reader. */
+export function readHeadlessSystemOperationApprovalStep(raw: unknown, host: HeadlessHostIncarnationId, workspaceId: WorkspaceId) {
+  try {
+    const value = row(copyBoundedPassiveData(raw), ["operation", "input", "effect", "requiredScopes", "summary", "artifactIntegrity", "executionReadiness"]);
+    if (value.operation !== "systems.invoke-lifecycle" || value.effect !== "published-system-operation" ||
+        value.artifactIntegrity !== "not-checked" || value.executionReadiness !== "not-checked") fail();
+    const input = row(value.input, ["releaseId", "action", "expectedRevision", "idempotencyKey", "lifecycle", "lockDigest", "releaseDigest",
+      "hostPolicyDigest", "operationPolicyDigest", "preparationDigest", "operationContextDigest", "selectedRunDigest", "relatedRelease", "resources", "limits"]);
+    const parsed = readHeadlessSystemOperationPlanRequest({version: HEADLESS_CONTRACT_VERSION, operation: value.operation,
+      input: {...input, hostIncarnationId: host, workspaceId}}, host);
+    if (!parsed.ok) return parsed;
+    readHeadlessPreparedSystemOperation({...headlessPreparedSystemOperationForPlan(parsed.request),
+      requiredScopes: value.requiredScopes, summary: value.summary}, headlessOriginalSystemOperationPreparation(parsed.request));
+    return parsed;
+  } catch {return {ok: false, code: "headless.invalid-request"} as const;}
 }
 function budget(value: unknown) {
   if (new TextEncoder().encode(JSON.stringify(value)).byteLength > HEADLESS_SYSTEM_LIFECYCLE_REPLY_BYTES) fail();

@@ -511,3 +511,12 @@ model-quality qualification.
 ## Approved fixed System tests
 
 The Managed Root explicitly enables the fixed test profile with original build ports and stable-read publication. Original organization context, registered client, active workspace and current roles govern approval, start, task reads and Stop. Task read and Stop publication recheck exact facts and action policy inside the supplied owner view; a valid DTO alone grants no disclosure. Accepted work keeps independent custody through request loss. Original shutdown drains tests before database closure. Core/SQLite and HTTP feature tests do not qualify deployed PostgreSQL or installed-host behavior.
+
+Private System-operation consent uses a complete explicit preparation factory,
+the existing Managed stable-read owner and current organization context. The
+original document-bound popup/chat views retain both approval modes, real user
+decisions, current scopes and one-use view/revision rules. Fresh views/decisions
+reproduce original operation metadata in the actual owner and require runtime
+read/admin plus selected-resource permissions. Stale intent denies; withdrawal
+remains possible without validating old source. Public Roots and lifecycle
+execution are not enabled by this private consent component.

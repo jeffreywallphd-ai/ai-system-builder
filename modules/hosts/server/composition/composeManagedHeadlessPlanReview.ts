@@ -1,3 +1,5 @@
+import {captureHeadlessSystemOperationConfiguration, createOwnedSystemOperationReviewValidation, type ResolveSystemOperationPreparation} from "../../shared/composition/headlessSystemOperationPlans";
+import {HEADLESS_SYSTEM_OPERATION_SCOPES, type HeadlessSystemOperationScope} from "../../../contracts/headless";
 import {types} from "node:util";
 import {composeOwnedHeadlessSystemReleasePreparation} from "../../shared/composition/headlessSystemReleasePreparation";
 import {composeOwnedHeadlessSystemReleases, runPreparedHeadlessSystemRelease, type OwnedSystemReleaseArtifactReader} from "../../shared/composition/headlessSystemReleases";
@@ -138,6 +140,8 @@ export function composeManagedHeadlessPlanReview(options: {
   readonly getSystemTestBuild?: ResolveSystemTestBuild;
   /** Private standalone approval metadata only; never enables publication. */
   readonly allowSystemReleases?: boolean;
+  readonly allowSystemOperations?: boolean;
+  readonly getSystemOperationPreparation?: ResolveSystemOperationPreparation;
   readonly getSystemReleasePreparation?: ResolveSystemReleasePreparation;
   readonly systemReleaseArtifactsForOwner?: OwnedSystemReleaseArtifactReader;
   readonly assetDraftArtifacts?: AssetImplementationArtifactPort;
@@ -187,9 +191,11 @@ export function composeManagedHeadlessPlanReview(options: {
           testBusinessPolicy(owner, scope, "systems.prepare-release", scopes),
         (owner, request, scope, current) => testSteps ? testSteps.readTaskOwned(owner, request, scope, current) : Promise.resolve(undefined))}) : undefined);
   const allowSystemReleases = Boolean(systemReleaseConfiguration && platform.publishWithStableReads && readTrainingContext);
+  const systemOperationConfiguration = captureHeadlessSystemOperationConfiguration(options);
+  const allowSystemOperations = Boolean(systemOperationConfiguration && platform.publishWithStableReads && readTrainingContext);
   const buildSteps = allowSystemBuilds && getSystemBuild ? composeHeadlessSystemBuildSteps({documents: platform, rootDirectory,
     getBuild: getSystemBuild, publication: "stable-reads", systemTests: allowSystemTests ? ORIGINAL_SYSTEM_TEST_PLAN_STEPS : undefined}) : undefined;
-  const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases;
+  const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations;
   const contexts = strictPlans ? Object.freeze({getCurrentOrganizationContext: readTrainingContext!}) : configuredContexts;
   const placement = strictPlans ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const trainingPlacement = placement;
@@ -293,8 +299,8 @@ export function composeManagedHeadlessPlanReview(options: {
   }
 
   async function testBusinessPolicy(owner: StructuredDocumentStore, scope: HeadlessPlanReviewTarget["scope"],
-    operation: "plan.run-step" | "systems.test-build" | "systems.test-task" | "systems.cancel-test" | "systems.prepare-release",
-    releaseScopes?: readonly HeadlessSystemReleaseScope[]): Promise<boolean> {
+    operation: "plan.run-step" | "systems.test-build" | "systems.test-task" | "systems.cancel-test" | "systems.prepare-release" | "systems.prepare-operation",
+    releaseScopes?: readonly (HeadlessSystemReleaseScope | HeadlessSystemOperationScope)[]): Promise<boolean> {
     const current = () => {
       try {const active = contexts.getCurrentOrganizationContext();
         return active?.organizationId === scope.organizationId && active.principalId === scope.principalId;
@@ -309,7 +315,7 @@ export function composeManagedHeadlessPlanReview(options: {
       const authorizer = new AuthorizeWorkspaceOperationService({organizationContext: contexts, authorizer: {async execute(input) {
         const decision = await policy.authorize(input); if (!decision.allowed) throw Error("The workspace is unavailable.");
       }}});
-      const requiredScopes = operation === "systems.prepare-release" ? releaseScopes : operation === "plan.run-step" ? planScopes : operation === "systems.test-task" ?
+      const requiredScopes = (operation === "systems.prepare-release" || operation === "systems.prepare-operation") ? releaseScopes : operation === "plan.run-step" ? planScopes : operation === "systems.test-task" ?
         ["workspace:read", "asset:read", "artifact:read"] as const : HEADLESS_SYSTEM_TEST_PROFILE.requiredScopes;
       if (!requiredScopes) return false;
       await authorizer.authorizeWorkspaceOperation({workspace, operation: "headless." + operation, requiredScopes});
@@ -325,6 +331,12 @@ export function composeManagedHeadlessPlanReview(options: {
       isHeadlessReadCurrent(current) && await testBusinessPolicy(owner, scope, "systems.prepare-release", scopes) && isHeadlessReadCurrent(current),
       systemReleaseConfiguration.getPreparation, current) : undefined;
   }
+  function operationValidation(current: () => boolean) {
+    return systemOperationConfiguration ? createOwnedSystemOperationReviewValidation(async (owner, _request, scope, scopes) =>
+      isHeadlessReadCurrent(current) && await testBusinessPolicy(owner, scope, "systems.prepare-operation", scopes) && isHeadlessReadCurrent(current),
+      systemOperationConfiguration.getPreparation, current) : undefined;
+  }
+
 
   async function controlSystemTest(incoming: unknown, registration: ManagedPlanReviewRegistration, isOpen: () => boolean, action: "read" | "cancel"): Promise<{
     readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
@@ -519,7 +531,8 @@ export function composeManagedHeadlessPlanReview(options: {
           step.operation === "context.generate-pack" || step.operation === "context.generate-rag" || step.operation === "context.save-result");
       const usesModel = request.operation === "plan.submit" && request.proposal.requests.some(step => step.operation === "context.generate-rag" || step.operation === "context.query");
       if (request.operation === "plan.submit" && request.proposal.requests.some(step =>
-        step.operation === "systems.approve-release" ? !allowSystemReleases :
+        step.operation === "systems.invoke-lifecycle" ? !allowSystemOperations :
+          step.operation === "systems.approve-release" ? !allowSystemReleases :
           step.operation === "systems.test-build" ? !allowSystemTests :
         step.operation === "systems.request-build" ? !allowSystemBuilds :
           step.operation === "systems.apply-edits" ? !allowSystemDesignChanges :
@@ -557,11 +570,17 @@ export function composeManagedHeadlessPlanReview(options: {
       const current = () => access.current() && (!(preparesModel || preparesModelSave || readsModel) || registration.modelSourceRead === true) &&
         (!(preparesModel || readsModel || preparesModelSave) || (isModelHostCurrent === undefined && !preparesModelSave || isHeadlessReadCurrent(isModelHostCurrent))) && (!(preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave) || trainingCurrent()) &&
         (!(preparesTrainingSave || readsTrainingSave) || isHeadlessReadCurrent(trainingHostCurrent)) &&
-        (!(allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases) || trainingCurrent());
+        (!(allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations) || trainingCurrent());
       if (request.operation === "plan.submit" && request.proposal.requests.some(step => (step.operation === "systems.request-build" || step.operation === "systems.approve-release"))) {
         designReadAccess = admit(request.target, request.operation, registration, isOpen, [...planScopes, "artifact:read", "artifact:write",
           ...(request.proposal.requests.some(step => (step.operation === "systems.request-build" || step.operation === "systems.approve-release") && step.input.requiredScopes.includes("model:read"))
             ? ["model:read"] as const : [])]);
+        if (!designReadAccess) return forbidden;
+      }
+      if (request.operation === "plan.submit" && request.proposal.requests.some(step => step.operation === "systems.invoke-lifecycle")) {
+        const scopes = HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" || request.proposal.requests.some(step =>
+          step.operation === "systems.invoke-lifecycle" && [...step.input.resources, ...(step.input.relatedRelease?.resources ?? [])].some(resource => resource.kind === "model-record")));
+        designReadAccess = admit(request.target, request.operation, registration, isOpen, scopes);
         if (!designReadAccess) return forbidden;
       }
       const canUse = async () => current() && await access.authorizeCurrent() &&
@@ -617,7 +636,7 @@ export function composeManagedHeadlessPlanReview(options: {
             await authorizeOwned(owner))) return false;
           if (requested === "read") {
             const partition = owner.forOrganization(organizationId);
-            const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases);
+            const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations);
             const savePermissions = !modelPermissions && allowTrainingSave
               ? await readStructuredHeadlessTrainingSavePlanPermission(partition, target, async () => current()) : undefined;
             const trainingPermissions = !modelPermissions && (!savePermissions || savePermissions.requiresTrainingInputs) && getModelTrainingInputs
@@ -625,6 +644,7 @@ export function composeManagedHeadlessPlanReview(options: {
             const permissions = modelPermissions ?? savePermissions ?? trainingPermissions;
             if (!permissions || !current()) return false;
             const designScopes: SecurityScope[] = [
+              ...("requiresSystemOperation" in permissions && permissions.requiresSystemOperation === true ? HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" || permissions.requiresModelRead) : []),
               ...("requiresSystemDesignModelRead" in permissions && permissions.requiresSystemDesignModelRead === true ? ["model:read" as const] : []),
               ...("requiresArtifactRead" in permissions && permissions.requiresArtifactRead === true ? ["artifact:read" as const] : []),
               ...(("requiresSystemBuild" in permissions && permissions.requiresSystemBuild === true || "requiresSystemTest" in permissions && permissions.requiresSystemTest === true || "requiresSystemRelease" in permissions && permissions.requiresSystemRelease === true) ? ["artifact:write" as const,
@@ -652,7 +672,7 @@ export function composeManagedHeadlessPlanReview(options: {
           return current() && (!readsModel || await modelReviewAccess?.authorizeOwned(owner) === true) &&
             (!(readsTraining || readsTrainingSave) || await trainingReviewAccess?.authorizeOwned(owner) === true) && current();
         }, Date.now, async documents => request.operation === "plan.submit" &&
-          validateHeadlessPlanSavedSources(documents, scope.workspaceId, request.proposal.requests.filter(step => !(assets && step.operation === "assets.change-plan") && !(drafts && step.operation === "assets.change-draft") && !(transitions && step.operation === "assets.transition-draft") && !(designs && step.operation === "systems.apply-edits") && !(builds && (step.operation === "systems.request-build" || step.operation === "systems.approve-release")) && !(allowSystemTests && step.operation === "systems.test-build") && !(allowSystemReleases && step.operation === "systems.approve-release")), current, async step => {
+          validateHeadlessPlanSavedSources(documents, scope.workspaceId, request.proposal.requests.filter(step => !(assets && step.operation === "assets.change-plan") && !(drafts && step.operation === "assets.change-draft") && !(transitions && step.operation === "assets.transition-draft") && !(designs && step.operation === "systems.apply-edits") && !(builds && (step.operation === "systems.request-build" || step.operation === "systems.approve-release")) && !(allowSystemTests && step.operation === "systems.test-build") && !(allowSystemReleases && step.operation === "systems.approve-release") && !(allowSystemOperations && step.operation === "systems.invoke-lifecycle")), current, async step => {
             if (!finalize || !current()) return false;
             const { idempotencyKey: _key, ...selected } = step.input;
             const observed = await readStructuredHeadlessLocalFileSelection(documents, {
@@ -699,7 +719,8 @@ export function composeManagedHeadlessPlanReview(options: {
           designs ? {allowNew: true, allowStored: true, validate: createOwnedSystemDesignReviewValidation(designs.changes, current)} : undefined,
           builds ? {allowNew: true, allowStored: true, validate: createOwnedSystemBuildReviewValidation(builds.plans, current)} : undefined,
           allowSystemTests ? {allowNew: true, allowStored: true, validate: testValidation(current)} : undefined,
-          allowSystemReleases ? {allowNew: true, allowStored: true, validate: releaseValidation(current)} : undefined);
+          allowSystemReleases ? {allowNew: true, allowStored: true, validate: releaseValidation(current)} : undefined,
+          allowSystemOperations ? {allowNew: true, allowStored: true, validate: operationValidation(current)} : undefined);
         const outcome = request.operation === "plan.submit"
           ? await reviews.propose({ target, isCurrent: () => current() && (preparedSaves?.isCurrent() ?? true) && (preparedTrainedSaves?.isCurrent() ?? true), proposal: {
               ...request.proposal.scope,
@@ -994,6 +1015,7 @@ export function composeManagedHeadlessPlanReview(options: {
     allowContextPackGeneration: Boolean(getContextStart),
     allowContextResultSave: Boolean(peekContextResults),
     getSystemReleasePreparation: systemReleaseConfiguration?.getPreparation,
+    allowSystemOperations, getSystemOperationPreparation: systemOperationConfiguration?.getPreparation,
     allowContextQuery: Boolean(getContextQueryOwner),
     allowContextRagGeneration: Boolean(getContextStart),
     allowAssetPlanChanges,
@@ -1009,7 +1031,7 @@ export function composeManagedHeadlessPlanReview(options: {
     cancelSystemTest: testSteps ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) => controlSystemTest(request, registration, current, "cancel") : undefined,
     closeSystemBuildAdmission() {buildSteps?.closeAdmission(); testSteps?.closeAdmission();},
     async waitForSystemBuildIdle() {await Promise.all([buildSteps?.waitForIdle(), testSteps?.waitForIdle()]);},
-    runStep: (systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases) && platform.publishWithStableReads ? handlers.runStep : undefined,
+    runStep: (systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations) && platform.publishWithStableReads ? handlers.runStep : undefined,
     cancelModelDownload,
     readTrainingTask: trainingTasks ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>
       controlTraining(request, registration, current, "read") : undefined,

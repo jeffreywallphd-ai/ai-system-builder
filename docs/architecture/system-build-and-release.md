@@ -493,3 +493,12 @@ enforced. Physical IO/runtime qualification and actual owner-held approval,
 execution/replay and public/installed integration remain separate work.
 
 Before disclosure, recorded installation release identity/digest must match its authorized original release-input source, for both current and affected earlier snapshots. A stable mismatch denies the automated proposal. This is metadata consistency only; physical artifact integrity remains unchecked and original operator recovery paths retain their own policy.
+
+The private operational consent layer accepts one v23 standalone lifecycle
+intent through the original plan ledger. It reuses existing popup/chat decisions
+and permission owners, requires exact preparation reproduction in the actual
+transaction owner, and binds both current and affected-release resources. JSONB
+stores retain canonical encoded intent. Current runtime scopes and fresh original
+metadata are required for a new approval. Generic step execution stays denied
+until the original command owner and causal/publication paths are qualified.
+Public Root, MCP and installed-host operation qualification remain pending.

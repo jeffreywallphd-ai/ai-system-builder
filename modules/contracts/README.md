@@ -451,3 +451,10 @@ The summary identifies actual earlier-release deactivation rather than a generic
 possibility. No raw deployment/run identifiers or private runtime bodies are
 returned. These remain private no-grant descriptors; public/global plan parsing
 and execution are still disabled.
+
+Private operational consent uses one standalone v23 preview with explicit
+`allowSystemOperations`. Its shared passive approval-step reader binds exact
+action, lifecycle revision, current/affected release resources, context/run/policy
+digests and limits. Both existing view codecs and the agent proposal decoder need
+that separate opt-in; release/build/test flags cannot enable it. Default/global
+parsing and operational result decoding remain closed. A preview grants nothing.

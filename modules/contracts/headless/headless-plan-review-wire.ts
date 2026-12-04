@@ -70,6 +70,7 @@ export function readHeadlessPlanReviewAgentRequest(value: unknown, expectedHost:
         allowAssetPlanChanges: options?.allowAssetPlanChanges === true, allowAssetDraftChanges: options?.allowAssetDraftChanges === true, allowAssetDraftTransitions: options?.allowAssetDraftTransitions === true,
         allowSystemDesignChanges: options?.allowSystemDesignChanges === true,
         allowSystemBuilds: options?.allowSystemBuilds === true, allowSystemTests: options?.allowSystemTests === true,
+        allowSystemOperations: options?.allowSystemOperations === true,
         allowSystemReleases: options?.allowSystemReleases === true });
     return proposal.ok ? { ok: true, request: { operation, target, proposal } } : invalid;
   } catch { return invalid; }

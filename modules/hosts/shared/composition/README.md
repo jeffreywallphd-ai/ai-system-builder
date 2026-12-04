@@ -321,3 +321,12 @@ and final owner/channel publication still require their separately qualified
 original owner. This reader performs no mutation, runtime bootstrap or window IO.
 
 Before disclosure, recorded installation release identity/digest must match its authorized original release-input source, for both current and affected earlier snapshots. A stable mismatch denies the automated proposal. This is metadata consistency only; physical artifact integrity remains unchecked and original operator recovery paths retain their own policy.
+
+`headlessSystemOperationPlans.ts` captures a complete own-data private opt-in
+and preparation factory. Its validator reproduces one exact no-effects operation
+in the ledger's actual transaction owner, under the original actor/client,
+workspace, host and current authorization. Different context, selected run,
+affected source, policy, resources or limits makes consent stale. Retained child
+authority closes when validation returns. Shared generic saved-source validation
+explicitly denies operations. Original command execution and public activation
+remain separate work; this component performs neither.

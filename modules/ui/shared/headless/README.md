@@ -41,3 +41,11 @@ Both existing approval surfaces show an explicit saved Model selection and the e
 ## Exact release permission presentation
 
 The existing approval dialog renders the single release build/version, internal workspace destination, file/resource counts, optional reference-data test, plain permission list and exact digests. It states that file integrity/readiness are unchecked and consent does not deploy, run, control a window or call a model/provider. Popup and chat retain both approval modes and send only the original decision/correlation. Presentation itself grants no authority.
+
+Operational approval reuses `HeadlessPlanApprovalDialog` and its existing
+modal/chat controls. Show the exact action, release, affected earlier release,
+selected-run restriction, saved/new limits and plain permission list. Installation
+also activates; uninstall keeps runtime data. Describe unchecked integrity/runtime
+readiness and no window/download/publication authority. Opening the view makes
+no decision. Both whole-plan and each-change choices submit only the original
+view, fingerprint, revision and decision; changed metadata needs a new request.
