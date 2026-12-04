@@ -2107,3 +2107,16 @@ published revisions, strips private launch/diagnostic data and claims no physica
 readiness or command authority. It registers no public operation. Concrete
 owner-bound channel publication and separately approved lifecycle actions remain
 subsequent integration; this component changes no deployment or storage policy.
+
+### Original published-system operational intent
+
+Private no-effects preparation binds one original eligible lifecycle action,
+release/source metadata, current lifecycle revision, original host-policy digest
+and existing quota values before separate approval. It preserves the original
+six-action facade; Install also activates and Uninstall retains runtime data.
+The descriptor grants neither ledger approval nor execution/window authority.
+Original current scope/resource and owner/publication checks remain mandatory.
+This extends the accepted delegation boundary without changing runtime policy,
+storage, suppliers or the existing public/default capability set.
+
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.

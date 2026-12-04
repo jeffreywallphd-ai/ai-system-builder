@@ -2922,3 +2922,15 @@ Public release qualification also retains the exact original public-build, plan-
 ## Private published-system status checks
 
 The closed `headless-published-system-lifecycle-read-*` cohort checks the private status codec, current workspace/resource authorization and original lifecycle/source readers. It retains existing lifecycle, source-selection and public read-protocol regressions, strict CommonJS/NodeNext consumers and the actual server/thin production profiles. Its routing controller requires the exact scope and regular support files, and pins unchanged original authority and command contracts. An unrelated edit, missing prerequisite or explicit generic request keeps conservative fallback. Passing this cohort grants no public operation, approval, runtime effect or parent qualification.
+
+## Private System operation preparation checks
+
+The closed `headless-system-operation-preparation-*` cohort tests exact passive
+operational proposals, original status/source compatibility, current authority,
+resource checks, stale/ineligible and active-data denials. It retains the original
+lifecycle/source, existing release-plan and default read-protocol tests, strict
+CommonJS/NodeNext consumers and actual production project profiles. Exact scope,
+regular support and pinned original owners/command/plan contracts are required
+for the local controller. Broader changes, changed support or explicit generic
+requests retain conservative routing. No model/native or full-system suite runs;
+private intent qualification grants no operational or parent pass.

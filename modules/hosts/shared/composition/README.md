@@ -282,3 +282,21 @@ catalog, storage or runtime state. Concrete Root integration must bind these
 factories to its actual supplied owner and keep its separate current channel and
 publication fence. This private component enables no public route, runtime
 command, window, worker or physical-readiness claim.
+
+## Private operational consent preparation
+
+`composeHeadlessSystemOperationPreparation` reuses the current private status
+adapter and original release-input owner. It captures current actor/methods,
+authorizes the existing operational scopes, and checks exact eligibility and
+lifecycle revision. Original source, status and trusted host metadata must agree
+before and after preparation. Existing quota values are copied, never changed.
+Bounded original resources remain authorized through final disclosure. The
+fingerprint binds the detached intent and complete bounded host policy; private
+policy/reference details are not returned. Factories must be readonly and bound
+to the same actual owner. This component has no approval ledger or invoke port,
+and grants no command, runtime, worker or window authority. Public integration
+must retain its owner/channel publication fence and separately qualify execution.
+
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+
+Original revision zero and the original passive host-target/deployment-profile fallback remain valid. Later operational approval/execution must also bind exact affected prior deployments and active run identity inside the original owner; an opaque lifecycle revision alone is not that authority. This private preparation component grants none.

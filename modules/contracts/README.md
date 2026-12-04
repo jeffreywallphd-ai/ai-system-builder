@@ -429,3 +429,15 @@ state, opaque revision, health and finite eligible action names. It carries no
 launch descriptor, diagnostic text or operational authority. The generic public
 read parser still rejects this operation. Concrete host/channel integration and
 separate command approval remain later work.
+
+## Private published-system operation proposals
+
+`headless-system-operation` defines a no-effects preparation request and an exact
+standalone operational descriptor. It binds original release/status/resource
+metadata, trusted host-policy digest and existing quotas to one of the six
+published lifecycle actions. Install explicitly includes activation; Uninstall
+retains runtime data. Window authority, approval and physical readiness remain
+ungranted. The existing global read and plan parsers still reject these private
+operations; integration must reproduce the proposal through its actual owner.
+
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.

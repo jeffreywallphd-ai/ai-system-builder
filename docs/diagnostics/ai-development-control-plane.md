@@ -5087,3 +5087,15 @@ Public release qualification also retains the exact original public-build, plan-
 ## Private published-system status check plan
 
 The `headless-published-system-lifecycle-read-*` programs qualify bounded private status metadata, current original authority, resource checks and response filtering. They also run the existing original lifecycle/source and public read-protocol tests, strict affected CommonJS/NodeNext consumers and unchanged production project profiles. The controller permits focused routing only for the declared scope with regular support and unchanged original readers, authority and command contracts. Broader changes, missing support and explicit generic requests retain conservative checks. Commands, public routes, installed hosts and parent qualification remain separate work.
+
+## Private System operation preparation check plan
+
+The `headless-system-operation-preparation-*` programs cover no-effects exact
+operational intent and private descriptors while retaining original current
+lifecycle/source, release approval and public read-protocol compatibility.
+Strict affected consumers and actual server/thin project profiles are included.
+The controller requires exact scope, regular support and unchanged original
+readers, command contracts and global approval parsing. Broader/unmatched edits,
+missing prerequisites and explicit generic requests keep conservative fallback.
+No public route, ledger grant, runtime/model call, native attempt or whole-system
+qualification is implied by these focused checks.

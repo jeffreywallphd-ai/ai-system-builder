@@ -6087,3 +6087,28 @@ Residual integration work is explicit: concrete Roots must use their actual
 readonly owner, prepare lazy services outside owned views and retain the current
 channel/publication fence. Status is metadata and grants no command consent,
 worker/window authority, physical readiness or installed-host qualification.
+
+## Private operational proposal boundary
+
+An untrusted caller can choose only an exact release, one original action,
+expected lifecycle revision and bounded idempotency key. Actor, deployment/run
+identities and host policy cannot be supplied. Preparation requires existing
+workspace, Asset, Artifact and runtime scopes, including runtime:admin; Model
+read is derived only from original resources. Captured passive methods and a
+sticky current actor/channel fence protect all awaits. Bounded observations must
+settle and pass original resource authorization. Foreign source/status, inactive
+System, ineligible action, revision drift or changed original host metadata deny.
+
+The canonical intent fingerprint binds original release/resource metadata,
+status, existing quota values and the complete bounded host-policy digest.
+Replies omit private launch data, diagnostics, policy bodies and secret-reference
+identifiers. Exact effects disclose Install activation and retained Uninstall
+data. Existing limit values remain unchanged. Default public readers and global
+plan parsing still deny the new private operations. No approval ledger, command,
+worker, runtime, model/provider call or window port is accepted. Later concrete
+integration must reproduce intent inside its original owner and retain final
+current publication fencing; these metadata checks grant no execution authority.
+
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
+
+Original revision zero and the original passive host-target/deployment-profile fallback remain valid. Later operational approval/execution must also bind exact affected prior deployments and active run identity inside the original owner; an opaque lifecycle revision alone is not that authority. This private preparation component grants none.

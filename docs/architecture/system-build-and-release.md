@@ -459,3 +459,18 @@ Command preparation, consent, execution/replay and concrete owner/channel
 publication require their own integration and evidence. Only original eligible
 actions are candidates: the published facade currently has no rollback action,
 even though a separate lower-level rollback use case exists.
+
+## Private operational consent proposals
+
+Headless operation preparation uses the original release-input reader and the
+current original published-lifecycle projection. Exact expected revision and
+eligibility, release digests/resources, trusted host-policy fingerprint and
+existing quotas form the detached proposal. Both source/status and original host
+metadata are reread under current authority; drift denies. The six-action
+published facade is preserved, including Install activation and retained data on
+Uninstall. Lower-level rollback is not added. Preparation verifies no artifact
+bytes and performs no command, provider/model call, runtime bootstrap or window
+operation. Original owner-bound approval/execution/replay and public/installed
+integration are separate; a displayed descriptor is never a grant.
+
+Existing operations use the original current deployment policy and quotas; only a not-yet-installed release uses current installation defaults. The opaque operation-policy digest binds the exact scoped deployment identity, revision and saved policy without disclosing private identifiers. Install and Activate can stop and deactivate an earlier deployment; the finite summary discloses this possibility. Exact related-target authorization still belongs to later original-owner approval/execution integration.
