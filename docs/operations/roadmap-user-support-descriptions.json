@@ -5792,6 +5792,76 @@
           "Public access, installed-app journeys and final qualification remain pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4835e0cf13bffd5109f697fa4b85e11e4e70c5ef4a42ea822a687e1e031c864e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent tested the six original System actions with the original permission and policy checks.",
+          "The tests cover known results, uncertain results, repeat requests and shutdown."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4db0b9f6d4be6d6c6b368c41ba0fb5f8ff6270332cf1b4bf9037dcc039d2c06c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests used controlled software services.",
+          "The agent still needs to enable public execution and test the installed apps.",
+          "This support does not complete the task or roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b843562d81cfc1095611ffe89ba98f71469fe31a6e19ae0952dc94dccf2de6b2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent connected saved user approvals to the original System actions.",
+          "The tests check current access and safe result reporting for both approval choices."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9af3aaf3567e524363cf463a113aa14f937f9c62fc9a831f716613561f5b06b6",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Public execution still needs to be connected.",
+          "Installed-app tests and final roadmap testing remain for the agent.",
+          "No window-control permission is granted by this work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "501165f470d3590312ff5a6e9ebd687e50938e47c70e85365a79f7f0f14989b8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent added System status and action previews for Desktop and server connections.",
+          "Tests use the real server request path and the supported tool client.",
+          "Reading a preview does not run an action."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "36c556bfad50165a5a9d5c16d1452718d867ff250876737d100f6de0333128dc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to connect public action execution and test the installed apps.",
+          "The earlier routing failure is preserved with its tested correction.",
+          "This support does not complete the task or roadmap."
+        ]
+      }
     }
   ]
 }

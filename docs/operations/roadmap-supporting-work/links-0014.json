@@ -390,6 +390,96 @@
       "limitations": [
         "The caller must supply current original authority. One event observation does not prove the full operation completed. The agent must connect original executor result custody; public integration, installed-app journeys and final qualification remain pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-execution-20261204-r1",
+      "work_criteria": [
+        "original-issued-system-operation-custody"
+      ],
+      "receipt_digest": "f3fdf413407b003072b3a476f111b8ba5652c9e10a369e119cd2c80da4a28678",
+      "review_digest": "a62d94875cd42c13b33ce905cc26f3c95c832056a61627d64a3496be482b41f3",
+      "scope": "Reviewed private execution invokes the original six System lifecycle actions. Core and SQLite checks cover current resource permissions, source and policy checks, known success or failure, retained uncertain work, replay and shutdown. Nine focused checks and independent review passed.",
+      "limitations": [
+        "Controlled software runtime and database ports were used. This does not qualify installed Desktop or PostgreSQL hosts. The agent must finish public command activation, saved-window reveal, installed-host journeys and final roadmap qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-execution-20261204-r1",
+      "work_criteria": [
+        "original-issued-system-operation-custody"
+      ],
+      "receipt_digest": "f3fdf413407b003072b3a476f111b8ba5652c9e10a369e119cd2c80da4a28678",
+      "review_digest": "a62d94875cd42c13b33ce905cc26f3c95c832056a61627d64a3496be482b41f3",
+      "scope": "Reviewed private execution invokes the original six System lifecycle actions. Core and SQLite checks cover current resource permissions, source and policy checks, known success or failure, retained uncertain work, replay and shutdown. Nine focused checks and independent review passed.",
+      "limitations": [
+        "Controlled software runtime and database ports were used. This does not qualify installed Desktop or PostgreSQL hosts. The agent must finish public command activation, saved-window reveal, installed-host journeys and final roadmap qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-approved-system-operation-owner-20261204-r1",
+      "work_criteria": [
+        "approved-original-system-operation-owner"
+      ],
+      "receipt_digest": "372f836171dbf34704c767f9b7c6fa81cd2d9402c10ccf564cbe2222b0707824",
+      "review_digest": "eba86d8dca2e55f442d4ac4cd888e4a7b26d5cb0131137772b31bbd9f395e8ab",
+      "scope": "Reviewed private dispatch selects the original stored user-approved action and invokes the original executor. Core and SQLite checks cover both approval modes and channels, current access, exact accepted results, controlled response delivery, retries and shutdown. Nine focused checks and independent review passed.",
+      "limitations": [
+        "This is private integration support. It grants no public command or window permission and does not qualify installed Desktop, PostgreSQL or native effects. Public activation, installed-host journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-approved-system-operation-owner-20261204-r1",
+      "work_criteria": [
+        "approved-original-system-operation-owner"
+      ],
+      "receipt_digest": "372f836171dbf34704c767f9b7c6fa81cd2d9402c10ccf564cbe2222b0707824",
+      "review_digest": "eba86d8dca2e55f442d4ac4cd888e4a7b26d5cb0131137772b31bbd9f395e8ab",
+      "scope": "Reviewed private dispatch selects the original stored user-approved action and invokes the original executor. Core and SQLite checks cover both approval modes and channels, current access, exact accepted results, controlled response delivery, retries and shutdown. Nine focused checks and independent review passed.",
+      "limitations": [
+        "This is private integration support. It grants no public command or window permission and does not qualify installed Desktop, PostgreSQL or native effects. Public activation, installed-host journeys and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-public-read-20261204-r4",
+      "work_criteria": [
+        "safe-original-system-operation-public-reads"
+      ],
+      "receipt_digest": "2b6b6f2e38d3f5d84ee31fbe452a10c7b924bffb955db15d3f6670f247680826",
+      "review_digest": "d1c389a485c6983f0688df2a6ff003d6d4916f379b0fb89b2dd9dfa407cf73e4",
+      "scope": "Reviewed Desktop and Managed planning reads expose original System lifecycle status and exact action proposals. Real Express and official MCP tests cover request admission, discovery, exact target and reply matching, and withdrawn access without writes or runtime effects. All twenty focused checks and independent review passed.",
+      "limitations": [
+        "These reads perform no action and grant no approval, runtime, window or physical-readiness permission. Public execution, installed Desktop and PostgreSQL journeys, and final roadmap qualification remain pending. The earlier Managed route finding and failed test evidence remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-public-read-20261204-r4",
+      "work_criteria": [
+        "safe-original-system-operation-public-reads"
+      ],
+      "receipt_digest": "2b6b6f2e38d3f5d84ee31fbe452a10c7b924bffb955db15d3f6670f247680826",
+      "review_digest": "d1c389a485c6983f0688df2a6ff003d6d4916f379b0fb89b2dd9dfa407cf73e4",
+      "scope": "Reviewed Desktop and Managed planning reads expose original System lifecycle status and exact action proposals. Real Express and official MCP tests cover request admission, discovery, exact target and reply matching, and withdrawn access without writes or runtime effects. All twenty focused checks and independent review passed.",
+      "limitations": [
+        "These reads perform no action and grant no approval, runtime, window or physical-readiness permission. Public execution, installed Desktop and PostgreSQL journeys, and final roadmap qualification remain pending. The earlier Managed route finding and failed test evidence remain preserved."
+      ]
     }
   ]
 }
