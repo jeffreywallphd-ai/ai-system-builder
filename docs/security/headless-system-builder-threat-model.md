@@ -6324,3 +6324,18 @@ final roadmap qualification retain their separate owning tasks.
   compiler, provider or runtime capability. Exact delivered-command binding,
   private transport, native rendering and saved build/test/release views remain
   separate Task12 work; installed-host and final qualification remain pending.
+
+## Delivered-command binding for private System contents
+
+The existing private request shape contains only lease, sequence and command ID.
+Only the original queue's current delivered entry supplies the System selector.
+Metadata peeks, queued/foreign/terminal commands and additional selector fields
+deny before point reads. The adapter captures original queue/read methods and
+keeps actor, document, lease, command expiry and current policy stable around
+awaits. Complete replies must match workspace, System, revision and component;
+passive detached bodies remain private, immutable and bounded. No context or
+acknowledgement is written. Original organization-partitioned System repositories
+perform point reads through readonly adapters; foreign partitions and changed
+placement deny instead of falling back. Core/SQLite cases preserve saved data.
+No public transport, new action, native mount, model/provider/runtime or writer
+is enabled. Those later Task12/installed-host/final requirements remain pending.

@@ -3082,3 +3082,9 @@ reader, existing saved metadata/Asset-view regressions and strict types. Control
 checks validate focused scope, regular prerequisites and unchanged original
 authority/data guards. Broader, missing or changed support retains conservative
 coverage. It performs no model, native, installed-host or full-roadmap qualification.
+
+The exact `system-window-delivery` cohort covers original queue-bound private
+System reads and tenant-scoped Core/SQLite composition. It retains original
+System-reader, Asset-window and queue regressions, strict types, support-registry
+and routing controls. Unknown scope, missing regular support or changed original
+authority/data owners keeps conservative checks. No model or full suite runs.

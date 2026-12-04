@@ -647,3 +647,14 @@ This reader is only application support: exact delivered-command binding, privat
 transport, native rendering and saved build/test/release views have separate owners.
 Broker context remains identifiers only, and a saved view grants no edit,
 approval, publication, execution or parent qualification authority.
+
+The private delivered-System adapter uses the existing exact three-field saved
+contents request envelope internally. It captures only an original delivered
+queue entry, derives the System intent there, and retains command expiry,
+terminal position, actor/document/lease and original method identity around
+awaits. A separate original repository composer selects the explicit matching
+organization partition; no ambient fallback or initialization is available.
+Core and SQLite tests read nested saved compositions through readonly point
+owners and preserve all stored records. No broker context or acknowledgement
+is produced. This does not activate private app transport, native rendering,
+new presentation actions, saved build/test/release views or installed-host tests.

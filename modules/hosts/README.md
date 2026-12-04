@@ -643,3 +643,10 @@ SQLite runtime databases. Raw reserved-definition conflicts remain denied.
 Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
 qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
 final roadmap qualification retain their separate owning tasks.
+
+Private saved System contents now have original tenant-scoped point-read and
+delivered-command composers. Only the actual current delivered command can
+select the System view. Current interactive actor, window lease and original
+workspace/resource authority remain required. The composers neither initialize
+features nor acknowledge, publish, edit or reveal a view. Private app transport,
+native mounting and installed-host journeys have separate owning tasks.

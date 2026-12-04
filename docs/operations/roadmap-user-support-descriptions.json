@@ -5983,6 +5983,30 @@
           "The tests grant no new permission to run or publish a system."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2aee84df9a7635feb5b43a434fbc06c9e32ce31b9482164b4a569bc6293bd247",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The private saved-System reader passed six focused checks and independent review.",
+          "Tests cover the exact saved revision, selected component and validation.",
+          "Current permission, source changes and original saved-view behavior are covered."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bb28a4fb4aeb52de574033950c6e618c8eeede031d580e3f0950f142cf98eb65",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This is part of the saved-window task, which remains pending.",
+          "Command delivery, app connections, saved views and installed-app tests remain separate.",
+          "The reader grants no permission to edit, publish or run a System."
+        ]
+      }
     }
   ]
 }

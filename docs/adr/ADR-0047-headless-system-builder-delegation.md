@@ -2290,3 +2290,11 @@ body. Original snapshots, labels, validation and component identity remain intac
 changed owners, source or authority deny. No broker body, writer, initializer,
 provider, runtime or new consent follows. Transport/delivery, native mounting,
 saved build/test/release views and installed-host/final qualification remain separate.
+
+Private System read composition now also retains the original delivered-command
+proof. A metadata peek or supplied selector cannot enter a saved reader. The
+original queue chooses the intent under its current exact lease/position; actor,
+document, expiry, terminal state, selected reader and queue identity remain
+authoritative. Original organization-partitioned repositories provide only point
+reads, with no catalog/runtime initialization or persistence fallback. Public
+app transport, native presentation and final qualification remain separate.

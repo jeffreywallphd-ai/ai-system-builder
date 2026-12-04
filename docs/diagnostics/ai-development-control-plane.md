@@ -5257,3 +5257,12 @@ unchanged original authority/data capture. Missing support, unrelated edits,
 changed originals or explicit broad checks retain conservative coverage. Its
 feature receipt is partial Task12 support; no transport, native window,
 installed-host or parent pass follows.
+
+The `system-window-delivery` cohort covers exact original delivered-command
+binding and tenant-scoped saved System point reads, including Core/SQLite
+records. Its focused tests retain original reader/Asset/queue regressions, strict
+types and support-registry checks. The substitution requires the complete known
+source/controller scope, regular support and unchanged original authority/data
+guards; explicit broad checks and unknown or changed sources keep conservative
+coverage. Its receipt is partial Task12 support, not a private transport, native
+window, installed-host or parent qualification pass.

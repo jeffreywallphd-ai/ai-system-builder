@@ -381,3 +381,16 @@ SQLite runtime databases. Raw reserved-definition conflicts remain denied.
 Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
 qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
 final roadmap qualification retain their separate owning tasks.
+
+## Delivered saved System contents
+
+The private System contents adapter derives selection from the original queue's
+current delivered command. Its input contains only the exact lease, sequence and
+command ID; peeks, future/terminal commands and caller-supplied selectors deny.
+Captured original readers and queue methods, actor, document and separate window
+lease remain current around awaits. Replies are detached, bounded and correlated
+with the complete saved target before disclosure. The original tenant-partitioned
+System repository composer supplies point readers only and performs no storage,
+catalog or runtime initialization. It accepts a root or matching organization
+partition and refuses foreign placement. Public transport and native mounting
+remain separate; this support neither acknowledges nor reveals a view.

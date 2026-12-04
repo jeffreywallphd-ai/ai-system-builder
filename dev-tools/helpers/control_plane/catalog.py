@@ -29031,7 +29031,97 @@ SYSTEM_WINDOW_CONTENTS_GUARDS = {'modules/application/services/asset/private-ass
  'modules/application/use-cases/system-builder/headless-system-lifecycle-inputs.use-case.ts': ('225f8a184a81c1130afb1ddfcd4749ef842a0d244ef359e281669bccae91083a',
                                                                                                ())}
 
+
+# Original delivered-command binding and tenant-scoped System contents only.
+SYSTEM_WINDOW_DELIVERY_CODE = ('modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/shared/composition/composeSystemWindowContents.ts')
+SYSTEM_WINDOW_DELIVERY_OWNED_TESTS = ('modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts')
+SYSTEM_WINDOW_DELIVERY_RELATED_TESTS = ('modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/application/services/ui-control/tests/ui-control-delivery.unit.test.ts')
+SYSTEM_WINDOW_DELIVERY_TESTS = ('modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/application/services/ui-control/tests/ui-control-delivery.unit.test.ts')
+SYSTEM_WINDOW_DELIVERY_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_system_window_delivery.py'
+SYSTEM_WINDOW_DELIVERY_SCOPE = ('modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/shared/composition/composeSystemWindowContents.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_delivery.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json')
+SYSTEM_WINDOW_DELIVERY_REQUIRED = ('modules/hosts/shared/composition/headlessSystemWindow.ts',
+ 'modules/hosts/shared/composition/composeSystemWindowContents.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-window.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_window_delivery.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/operations/roadmap-supporting-work.json',
+ 'docs/operations/roadmap-supporting-work/links-0014.json',
+ 'docs/operations/roadmap-user-support-descriptions.json',
+ 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-asset-window.unit.test.ts',
+ 'modules/application/services/ui-control/tests/ui-control-delivery.unit.test.ts',
+ 'modules/application/services/asset/private-asset-view-data.ts',
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts',
+ 'modules/contracts/headless/ui-control-authority.ts',
+ 'modules/contracts/headless/ui-control-delivery.ts',
+ 'modules/application/services/ui-control/ui-control-delivery.service.ts',
+ 'modules/application/ports/system-builder/system-window-contents-read.port.ts',
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts',
+ 'modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture.ts',
+ 'modules/adapters/persistence/system-builder/tests/headless-system-design-plan.fixture.ts')
+SYSTEM_WINDOW_DELIVERY_GUARDS = {'modules/application/services/asset/private-asset-view-data.ts': ('79781b08ba43998fef74e6ca96ffe7df9c66797e65faa62926de333589f77d73',
+                                                                   ()),
+ 'modules/application/use-cases/asset/headless-asset-planning-data.ts': ('b7f727847f5f6f3742c2530095e94beee8d27c7f54f23415872a8504fe12c11b',
+                                                                         ()),
+ 'modules/contracts/headless/ui-control-authority.ts': ('2310c68e2de240a429318650df67d0ce66c148f4c43ada4ef9cef335f088587e',
+                                                        ()),
+ 'modules/contracts/headless/ui-control-delivery.ts': ('141ea5d4a2afb6d93fa6611399b36a995aaa922c4c3a6cbcd428ca9bd00d57f7',
+                                                       ()),
+ 'modules/application/services/ui-control/ui-control-delivery.service.ts': ('236cf2246e78c1966cb4c1d7195d6f8aaed8428d780252d41be4b4cec7cc979e',
+                                                                            ()),
+ 'modules/application/ports/system-builder/system-window-contents-read.port.ts': ('3bbe9b946ebce70049cdbcb7f2a5133177ca88bee07820054caea332b6dd3a7a',
+                                                                                  ()),
+ 'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts': ('5c4e6ca37dc8c53f041261b47c26e14d8f40156f75a5e310672f8e8c78824a49',
+                                                                                          ())}
+
 PUBLISHED_FORM_CHECKS = {
+    "system-window-delivery-unit": {
+        "automatic_sources": SYSTEM_WINDOW_DELIVERY_CODE + SYSTEM_WINDOW_DELIVERY_OWNED_TESTS + (SYSTEM_WINDOW_DELIVERY_CONTROLLER,),
+        "automatic_coverage_sources": SYSTEM_WINDOW_DELIVERY_CODE + SYSTEM_WINDOW_DELIVERY_OWNED_TESTS,
+        "automatic_required_files": SYSTEM_WINDOW_DELIVERY_CODE + SYSTEM_WINDOW_DELIVERY_TESTS,
+        "sources": SYSTEM_WINDOW_DELIVERY_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + SYSTEM_WINDOW_DELIVERY_TESTS, "timeout": 180,
+    },
+    "system-window-delivery-types": {
+        "companion_to": "system-window-delivery-unit", "sources": SYSTEM_WINDOW_DELIVERY_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM")
+            + SYSTEM_WINDOW_DELIVERY_CODE + SYSTEM_WINDOW_DELIVERY_OWNED_TESTS, "timeout": 120,
+    },
+
     "system-window-contents-unit": {
         "automatic_sources": SYSTEM_WINDOW_CONTENTS_CODE + SYSTEM_WINDOW_CONTENTS_OWNED_TESTS + (SYSTEM_WINDOW_CONTENTS_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_WINDOW_CONTENTS_CODE + SYSTEM_WINDOW_CONTENTS_OWNED_TESTS,
@@ -37509,6 +37599,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_contents"]
+    if (paths and set(paths) <= set(SYSTEM_WINDOW_DELIVERY_SCOPE)
+            and SYSTEM_WINDOW_DELIVERY_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "system-window-delivery-unit" in selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_WINDOW_DELIVERY_GUARDS), SYSTEM_WINDOW_DELIVERY_GUARDS)
+            and _DeferredSupport(root, SYSTEM_WINDOW_DELIVERY_REQUIRED)):
+        reference_checks = set(explicit_required) | {"system-window-delivery-unit", "system-window-delivery-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_delivery", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

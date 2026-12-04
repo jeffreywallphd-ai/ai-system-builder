@@ -630,6 +630,36 @@
       "limitations": [
         "This feature evidence completes only approved-system-operations. Saved-window display, actual installed Electron/PostgreSQL/RLS journeys and final roadmap qualification remain separate. Managed stable publication uses a controlled test shim. No parent pass or new execution authority follows. Unsupported published rollback remains unavailable."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-system-window-contents-20261204-r1",
+      "work_criteria": [
+        "original-saved-system-window-contents"
+      ],
+      "receipt_digest": "c3ff7674d42487eba2820774f2ae87ec897b264ae2699b4b7ea94c9306f7f3e2",
+      "review_digest": "c2d6ce382e69bfb5e5a43b8f35827986f250e4d8a424244b47359d49cb7312ed",
+      "scope": "Reviewed private saved-System contents read original exact record/revision data under current interactive lease, actor, workspace and independent resource rights. Six focused checks and independent review passed, including nine new cases and 29 original saved-view regressions. Passive capture, original receivers, repeated source/resource checks and immutable bounded output are covered.",
+      "limitations": [
+        "This is partial Task12 application support. Delivered-command binding, private transport, native rendering and exact saved build/test/release views remain separate. Installed Desktop/PostgreSQL and final roadmap qualification are pending. No task or parent pass, broker body, edit, publication or execution authority follows. Earlier fixture and documentation failures are preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-window-contents-20261204-r1",
+      "work_criteria": [
+        "original-saved-system-window-contents"
+      ],
+      "receipt_digest": "c3ff7674d42487eba2820774f2ae87ec897b264ae2699b4b7ea94c9306f7f3e2",
+      "review_digest": "c2d6ce382e69bfb5e5a43b8f35827986f250e4d8a424244b47359d49cb7312ed",
+      "scope": "Reviewed private saved-System contents read original exact record/revision data under current interactive lease, actor, workspace and independent resource rights. Six focused checks and independent review passed, including nine new cases and 29 original saved-view regressions. Passive capture, original receivers, repeated source/resource checks and immutable bounded output are covered.",
+      "limitations": [
+        "This is partial Task12 application support. Delivered-command binding, private transport, native rendering and exact saved build/test/release views remain separate. Installed Desktop/PostgreSQL and final roadmap qualification are pending. No task or parent pass, broker body, edit, publication or execution authority follows. Earlier fixture and documentation failures are preserved."
+      ]
     }
   ]
 }
