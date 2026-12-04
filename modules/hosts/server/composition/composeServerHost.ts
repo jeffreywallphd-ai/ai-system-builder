@@ -1,3 +1,5 @@
+import {composeDeferredSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationRoot";
+import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
 import {realpath} from "node:fs/promises";
 import {composeHeadlessTrainingResources} from "../../shared/composition/composeHeadlessTrainingResources";
@@ -799,6 +801,7 @@ export function composeServerHost(
   let managedBrowserConsent: ReturnType<ServerHostComposition["getManagedBrowserConsent"]>;
   let managedHeadlessAgent: ReturnType<ServerHostComposition["getManagedHeadlessAgent"]>;
   let headlessSystemBuildOptions: ComposeSystemBuildOptions | undefined;
+  let headlessSystemOperationNativePorts: HeadlessSystemOperationNativePorts | undefined;
   let managedConversations: ReturnType<typeof composeManagedHeadlessConversation> | undefined;
   const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
   let systemRuntimeDatabases = options.runtimeDatabases;
@@ -806,6 +809,7 @@ export function composeServerHost(
   const headlessBuildOwners = new Set<Pick<ReturnType<typeof composeManagedHeadlessPlanReview>, "closeSystemBuildAdmission" | "waitForSystemBuildIdle">>();
   let shutdownBackgroundTasks: (() => Promise<void>) | undefined;
   let hostRetired = false;
+  const headlessSystemOperationPorts = composeDeferredSystemOperationNativePorts(() => headlessSystemOperationNativePorts, () => !hostRetired);
   let retireBackgroundAdmission: (() => void) | undefined;
   function retireHost() {
     for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
@@ -1847,6 +1851,7 @@ export function composeServerHost(
               return !hostRetired && current() === true && effect.target.scope.organizationId === headlessSystemBuildOptions?.documents.organizationId
                 ? headlessSystemBuildOptions : undefined;
             },
+            allowSystemOperations: Boolean(systemRuntimeDatabases), systemOperationNativePorts: headlessSystemOperationPorts,
             allowSystemReleases: true,
             systemReleaseArtifactsForOwner: composeManagedHeadlessSystemReleaseArtifacts({rootDirectory: registerOptions.storageRootDirectory,
               logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
@@ -2035,6 +2040,7 @@ export function composeServerHost(
           const planApprovals = planReviewClientId ? composeManagedHeadlessPlanApprovals({hostIncarnationId,
             planClientId:planReviewClientId, platform:managedDocuments, rootDirectory:registerOptions.storageRootDirectory,
             allowSystemReleases: originalPlanReview?.allowSystemReleases === true, getSystemReleasePreparation: originalPlanReview?.getSystemReleasePreparation,
+            allowSystemOperations: originalPlanReview?.allowSystemOperations === true, getSystemOperationPreparation: originalPlanReview?.getSystemOperationPreparation,
             contexts, placement:options.managedHeadlessAgent.placement, localIngestion: ingestionTasks,
             allowLocalFileSave: Boolean(localFileSave && managedDocuments.publishWithStableReads),
             allowProviderFileSave: Boolean(providerFileSave && managedDocuments.publishWithStableReads),
@@ -2185,6 +2191,18 @@ export function composeServerHost(
               hasher: createSha256SystemBuildHasher(),
             })
           : undefined;
+      const systemDeploymentRevocations: HeadlessSystemOperationNativePorts["revocations"] = {
+        async listRevokedImplementationReleaseIds(
+          _workspaceId,
+          releaseIds,
+        ) {
+          return (
+            await assetImplementation!.repository.listRevocations(
+              releaseIds,
+            )
+          ).map((item) => item.releaseId);
+        },
+      };
       const systemDeployment =
         organizationDocuments && systemBuild && systemRuntimeDatabases
           ? composeSystemDeployment({
@@ -2209,18 +2227,7 @@ export function composeServerHost(
                   systemDeploymentReleaseBindings!.resolve(deployment),
               }),
               runtimeDatabases: systemRuntimeDatabases,
-              revocations: {
-                async listRevokedImplementationReleaseIds(
-                  _workspaceId,
-                  releaseIds,
-                ) {
-                  return (
-                    await assetImplementation!.repository.listRevocations(
-                      releaseIds,
-                    )
-                  ).map((item) => item.releaseId);
-                },
-              },
+              revocations: systemDeploymentRevocations,
               platformPolicy: createDefaultSystemDeploymentPolicy(),
               generateAuditId: () => `system-deployment-audit.${randomUUID()}`,
               generateRuntimeInstanceId: () =>
@@ -2242,6 +2249,14 @@ export function composeServerHost(
               now: options.now,
             })
           : undefined;
+      headlessSystemOperationNativePorts =
+        systemDeployment?.publishedLifecycle && systemRuntimeDatabases && systemDeploymentReleaseBindings ? {
+          runtime: systemDeployment.runtime, databases: systemRuntimeDatabases, artifacts: systemBuildArtifacts,
+          revocations: systemDeploymentRevocations,
+          resolveReleaseBindings: deployment => systemDeploymentReleaseBindings.resolve(deployment),
+          getHostPolicy: () => ({hostTargetId: systemDeploymentProfile, deploymentProfile: systemDeploymentProfile, hostApiVersion: "1.0.0",
+            hostCapabilities: [], sandboxQualified: false, installationPolicy: createDefaultSystemDeploymentPolicy()}),
+        } : undefined;
       const generateAssetInstanceId = () => `asset-instance.${randomUUID()}`;
       const assetMutationWorkspaceGuard =
         new AssetMutationWorkspaceGuardService({

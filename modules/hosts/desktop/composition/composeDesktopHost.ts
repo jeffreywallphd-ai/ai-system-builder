@@ -1,3 +1,4 @@
+import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
 import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustomizationDraftViewQuery} from "../../../contracts/asset-authoring";
 import {realpath} from "node:fs/promises";
@@ -1281,6 +1282,22 @@ export function composeDesktopHost(
               hasher: createSha256SystemBuildHasher(),
             })
           : undefined;
+      const systemDeploymentRevocations: HeadlessSystemOperationNativePorts["revocations"] = {
+        async listRevokedImplementationReleaseIds(
+          _workspaceId,
+          releaseIds,
+        ) {
+          const implementation = (await getAssetFeatures())
+            .assetImplementation;
+          if (!implementation)
+            throw new Error(
+              "Asset implementation revocation storage is unavailable.",
+            );
+          return (
+            await implementation.repository.listRevocations(releaseIds)
+          ).map((item) => item.releaseId);
+        },
+      };
       const systemDeployment =
         organizationDocuments && systemBuild && systemRuntimeDatabases
           ? composeSystemDeployment({
@@ -1305,22 +1322,7 @@ export function composeDesktopHost(
                   systemDeploymentReleaseBindings!.resolve(deployment),
               }),
               runtimeDatabases: systemRuntimeDatabases,
-              revocations: {
-                async listRevokedImplementationReleaseIds(
-                  _workspaceId,
-                  releaseIds,
-                ) {
-                  const implementation = (await getAssetFeatures())
-                    .assetImplementation;
-                  if (!implementation)
-                    throw new Error(
-                      "Asset implementation revocation storage is unavailable.",
-                    );
-                  return (
-                    await implementation.repository.listRevocations(releaseIds)
-                  ).map((item) => item.releaseId);
-                },
-              },
+              revocations: systemDeploymentRevocations,
               platformPolicy: createDefaultSystemDeploymentPolicy(),
               generateAuditId: () => `system-deployment-audit.${randomUUID()}`,
               generateRuntimeInstanceId: () =>
@@ -1342,6 +1344,14 @@ export function composeDesktopHost(
               now: options.now,
             })
           : undefined;
+      const headlessSystemOperationNativePorts: HeadlessSystemOperationNativePorts | undefined =
+        systemDeployment?.publishedLifecycle && systemRuntimeDatabases && systemDeploymentReleaseBindings ? {
+          runtime: systemDeployment.runtime, databases: systemRuntimeDatabases, artifacts: systemBuildArtifacts,
+          revocations: systemDeploymentRevocations,
+          resolveReleaseBindings: deployment => systemDeploymentReleaseBindings.resolve(deployment),
+          getHostPolicy: () => ({hostTargetId: "local-desktop", deploymentProfile: "local-desktop", hostApiVersion: "1.0.0",
+            hostCapabilities: [], sandboxQualified: false, installationPolicy: createDefaultSystemDeploymentPolicy()}),
+        } : undefined;
       let systemReviewPromise:
         Promise<ReturnType<typeof composeSystemReview>> | undefined;
       const getSystemReview =
@@ -2608,6 +2618,7 @@ export function composeDesktopHost(
                   return !headlessReadAdmissionClosed && current() === true &&
                     effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;
                 },
+                allowSystemOperations: Boolean(headlessSystemOperationNativePorts), systemOperationNativePorts: headlessSystemOperationNativePorts,
                 allowSystemReleases: Boolean(systemBuildOptions),
                 systemReleaseArtifactsForOwner: composeDesktopHeadlessSystemReleaseArtifacts({rootDirectory: registerOptions.storageRootDirectory,
                   logging: loggingPort, now: options.now}),
@@ -2654,7 +2665,7 @@ export function composeDesktopHost(
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
               allowModelTraining: true, allowModelTrainingSave: true,
               allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true,
-              allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions), allowSystemReleases: Boolean(systemBuildOptions),
+              allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions), allowSystemReleases: Boolean(systemBuildOptions), allowSystemOperations: Boolean(headlessSystemOperationNativePorts),
               allowLocalFileSave: true as const, allowProviderFileSave: true as const,
               allowLocalDatasetPreparation: true as const, allowDatasetResultSave: true as const,
               allowContextPackGeneration: true as const, allowContextRagGeneration: true as const,
@@ -2719,6 +2730,7 @@ export function composeDesktopHost(
                   allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",
                   allowSystemBuilds: original.allowSystemBuilds === true, allowSystemTests: original.allowSystemTests === true,
                   allowSystemReleases: original.allowSystemReleases === true, getSystemReleasePreparation: original.getSystemReleasePreparation,
+                  allowSystemOperations: original.allowSystemOperations === true, getSystemOperationPreparation: original.getSystemOperationPreparation,
                   async getSystemTestBuild(effect, current) {
                     return !headlessReadAdmissionClosed && current() === true &&
                       effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;

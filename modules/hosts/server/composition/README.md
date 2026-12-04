@@ -534,3 +534,23 @@ storage shutdown, including late idle replies and concurrent callback attempts.
 No idle response owner is retained globally. Missing/active/inherited/partial
 configuration denies execution. Actual production Root/transport activation,
 installed-host journeys, windows and final qualification remain separate.
+
+## Production System lifecycle composition
+
+Desktop and Managed Roots connect separately approved original lifecycle steps
+to their existing deployment runtime, artifact reader, database lifecycle,
+revocation repository, release-binding resolver and default host policy. The
+headed deployment owner and headless owner share these original components;
+headless execution does not borrow the headed wrapper that may open a window.
+Original popup/chat readers supply exact action preparation, and the server app
+passes the operation capability through its existing route handlers.
+Managed composition uses a passive readiness peek: no lookup/effect occurs at
+capture, an unavailable owner denies, and retirement permanently closes access.
+No initializer runs during action preparation. Unknown ownership or results do
+not create retry authority; original data retention, audit, source/resource and
+current-channel checks remain intact. Production Root tests use canonically
+installed Foundation definitions, original builders and real file artifacts and
+SQLite runtime databases. Raw reserved-definition conflicts remain denied.
+Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
+qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
+final roadmap qualification retain their separate owning tasks.

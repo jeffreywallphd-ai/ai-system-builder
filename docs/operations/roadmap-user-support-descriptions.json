@@ -5935,6 +5935,30 @@
           "This part does not complete the task or roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b988051388febccdf5a591401357008eed7faf2151a4c2c1cc504a1390d22c2b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent connected the existing public interfaces to separately approved System actions.",
+          "Tests cover pairing, approval, execution, repeated requests and withdrawn access.",
+          "The matching MCP schemas keep the same tools and discovery modes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "5db129305a94e2438a47c6fed1196320650e7e29bb1eda84b3e0c9b39d8aa802",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This evidence covers the public interfaces and controlled test hosts.",
+          "Production setup, installed-app tests, saved-window display and final roadmap testing have separate evidence.",
+          "This part does not complete the task or roadmap."
+        ]
+      }
     }
   ]
 }

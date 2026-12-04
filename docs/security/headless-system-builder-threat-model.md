@@ -6285,3 +6285,23 @@ Controlled SQLite/TLS/SDK evidence preserves missing-consent, disabled capabilit
 stale/forged preview, malformed private reply and revoked/lost-current denials.
 Production Root/native activation, installed Desktop/PostgreSQL journeys, saved
 window reveal and final qualification remain distinct pending agent work.
+
+## Production System lifecycle composition
+
+Desktop and Managed Roots connect separately approved original lifecycle steps
+to their existing deployment runtime, artifact reader, database lifecycle,
+revocation repository, release-binding resolver and default host policy. The
+headed deployment owner and headless owner share these original components;
+headless execution does not borrow the headed wrapper that may open a window.
+Original popup/chat readers supply exact action preparation, and the server app
+passes the operation capability through its existing route handlers.
+Managed composition uses a passive readiness peek: no lookup/effect occurs at
+capture, an unavailable owner denies, and retirement permanently closes access.
+No initializer runs during action preparation. Unknown ownership or results do
+not create retry authority; original data retention, audit, source/resource and
+current-channel checks remain intact. Production Root tests use canonically
+installed Foundation definitions, original builders and real file artifacts and
+SQLite runtime databases. Raw reserved-definition conflicts remain denied.
+Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
+qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
+final roadmap qualification retain their separate owning tasks.

@@ -570,6 +570,36 @@
       "limitations": [
         "Controlled runtime and database ports do not qualify installed Desktop or PostgreSQL. Production Root and public transport activation, saved-window reveal and final qualification remain separate agent work. This support does not complete Task11 or any parent criterion."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-system-operation-public-transport-20261204-r2",
+      "work_criteria": [
+        "original-system-operation-transports"
+      ],
+      "receipt_digest": "c2ff54900c93df3d202421d22965901bb34ed1471e2ebeb5f2eca76b6d64c794",
+      "review_digest": "4b7d061410c899c8dc40217b79bb1b927d7d2bd7c00819bcf5a646e12b0dae51",
+      "scope": "Reviewed public operation support connects pinned Desktop HTTPS, Managed HTTP and popup/chat routes, plus official MCP tools, to original separately approved lifecycle actions. Nine focused checks and independent review passed. The finite schema, fresh preview comparison, original one-use publisher and legacy release regressions are covered.",
+      "limitations": [
+        "This historical evidence covers controlled SQLite protocol and owner tests. Production Root/native wiring, installed Desktop/PostgreSQL, saved-window display and final roadmap tests have separate owning evidence. It grants no Task11 or parent criterion pass. The first SDK schema failure and unverified predecessor remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-operation-public-transport-20261204-r2",
+      "work_criteria": [
+        "original-system-operation-transports"
+      ],
+      "receipt_digest": "c2ff54900c93df3d202421d22965901bb34ed1471e2ebeb5f2eca76b6d64c794",
+      "review_digest": "4b7d061410c899c8dc40217b79bb1b927d7d2bd7c00819bcf5a646e12b0dae51",
+      "scope": "Reviewed public operation support connects pinned Desktop HTTPS, Managed HTTP and popup/chat routes, plus official MCP tools, to original separately approved lifecycle actions. Nine focused checks and independent review passed. The finite schema, fresh preview comparison, original one-use publisher and legacy release regressions are covered.",
+      "limitations": [
+        "This historical evidence covers controlled SQLite protocol and owner tests. Production Root/native wiring, installed Desktop/PostgreSQL, saved-window display and final roadmap tests have separate owning evidence. It grants no Task11 or parent criterion pass. The first SDK schema failure and unverified predecessor remain preserved."
+      ]
     }
   ]
 }

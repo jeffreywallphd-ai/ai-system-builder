@@ -5233,3 +5233,19 @@ source guards are required for narrow routing; unknown/broader/missing scopes or
 explicit generic requests retain fallback. The 15-file automatic subset remains
 within its existing bound. The 480-second software allowance changes no product,
 model or native limit. No accuracy, model, provider, download or full suite runs.
+
+The exact `system-operation-production-roots-*` cohort qualifies feature-level
+production Root composition, original readiness forwarding and six-action
+lifecycle journeys across Core/SQLite metadata. The fixture uses the production
+Foundation installer, original builder/publication and real filesystem artifacts
+and SQLite runtime databases. It does not erase protected-definition conflicts
+from the earlier raw-fixture failures. Actual HTTP/MCP protocol, current-consent,
+reply/connection and supporting-work regressions remain included, with strict
+actual CommonJS/NodeNext consumers and both production build checks. Narrow
+routing requires the 22-path scope, 58 regular prerequisites and 30 original source
+guards, including the unchanged Foundation conflict and native database owners.
+The 14-file automatic prerequisite subset remains bounded. Unknown/missing/broader
+scopes and explicit generic requests retain fallback. The 480-second software unit
+allowance changes no product/model/native limit. Installed Electron/PostgreSQL,
+window reveal and final qualification remain separate. No model, accuracy,
+provider, download, guarded Tiny qualification or full suite is selected.
