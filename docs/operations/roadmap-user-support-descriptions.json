@@ -6146,9 +6146,58 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "The small test Model had no weights. It did not test a real model.",
-          "The real-model System, Context workflow and server journey still need evidence.",
-          "Task13 and final roadmap checks remain open. No action is needed from you."
+          "This earlier check used a test Model without weights.",
+          "It did not test a real model or the Context workflow.",
+          "The newer Desktop task supplies that evidence. The server task and final roadmap checks remain open. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "322cf9ed999bfc586974fd79b8f9b69dfec857bc8273cf1cbbdedb3b4d335bfb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop app completed all three System tests.",
+          "It ran the local model and restored the saved conversation after restart.",
+          "Form behavior, saved releases, Context queries and failure recovery passed.",
+          "Test processes stopped. Temporary Model and Form profiles were removed. Saved Context data was retained."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "97991fd98f7956976c0146b0010c6842bace5ad8567da77d366ab7d1a9603b2f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This closes the Desktop task only. The server task and final roadmap checks remain open.",
+          "The tests checked software behavior. They did not score model answers.",
+          "The Context test retains its saved profile data. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b3922d3bac2a16e9686c2bb45dd6d9c69eb82c72ef30813b56b8c50ad4823a95",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test fixture now uses a shorter folder path that Python can read on Windows.",
+          "The original loading, shutdown and cleanup controls stay in place.",
+          "Eleven focused source checks and independent review passed. Failure reports exclude private content."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d75a6629b1baa9d8daa2666aebe2ad15e5d103db849a229d26c5b3fd233804e9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These source checks cover the test fixture and its error reports.",
+          "The separate Desktop task provides evidence from the running app.",
+          "The earlier broad controller check stays incomplete until final qualification."
         ]
       }
     }
