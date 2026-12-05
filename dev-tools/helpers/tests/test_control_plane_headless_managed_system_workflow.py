@@ -32,6 +32,8 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
                       checks["headless-desktop-system-workflow-nodenext"]["argv"])
         self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow", checks["control-plane"]["argv"])
         self.assertLessEqual(len(catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED), 16)
+        self.assertIn("modules/adapters/transport/headless-mcp/tests/headless-system-build-preparation.unit.test.ts",
+                      checks["headless-managed-system-workflow-types"]["argv"])
 
     def test_shared_driver_keeps_related_desktop_checks_without_native_execution(self):
         shared = "dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts"

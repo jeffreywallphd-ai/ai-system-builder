@@ -5483,3 +5483,13 @@ or raw errors. Denied authority stops the comparison. Foreign or contradictory
 normal replies deny, and any failed prerequisite stops the build. The trusted
 optional fixture callback receives a frozen source reference; Desktop without
 the callback keeps its original flow. These facts locate a failure, not a pass.
+
+Managed `systems.prepare-build` also uses the existing 13-second connector
+allowance around the unchanged 12-second API deadline. The exact qualification
+`aisb_read_system` call with `buildRequest` uses the existing 14-second envelope.
+An official SDK/verified TLS regression delays one valid reply by 5.5 seconds:
+the old five-second connector fails it; the corrected connector preserves exact
+scope, returned proposal and denial/cancellation behavior. Ordinary and Desktop
+reads remain at five seconds. No readiness, body/capacity, TLS, permission or
+late-publication guard changes. An audit-event span alone is not total call
+duration; preserve actual failures and obtain original-host evidence separately.

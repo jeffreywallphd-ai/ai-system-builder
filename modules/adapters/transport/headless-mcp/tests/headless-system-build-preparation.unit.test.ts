@@ -90,10 +90,17 @@ test("official SDK preserves build correlation through Managed TLS and original 
   const directory = await mkdtemp(path.join(tmpdir(), "mcp-design-ca-"));
   const certificate = await selfsigned.generate([{name: "commonName", value: "127.0.0.1"}], {keySize: 2048, extensions: [{name: "subjectAltName", altNames: [{type: 7, ip: "127.0.0.1"}]}]});
   const ca = path.join(directory, "synthetic-ca.pem"); await writeFile(ca, certificate.cert, {flag: "wx"});
+  let delayedPreparations = 0;
   const server = createServer({key: certificate.private, cert: certificate.cert}, (request, response) => {
     let body = ""; request.on("data", chunk => {body += String(chunk);}); request.on("end", () => {void (async () => {
       assert.equal(request.url, "/api/headless/agent/read"); assert.equal(request.headers["x-organization-id"], organizationId); assert.equal(request.headers.authorization, "Bearer synthetic-design");
       const parsed = parseHeadlessReadRequest(JSON.parse(body), hostIncarnationId); assert.ok(parsed.ok);
+      if (parsed.request.operation === "systems.prepare-build" && delayedPreparations === 0) {
+        delayedPreparations++;
+        // Fits the original server12s budget; exceeds the former connector5s.
+        await new Promise(resolve => setTimeout(resolve, 5_500));
+        if (response.destroyed) return;
+      }
       const result = await read(parsed.request, f.identity, () => f.state.live), payload = JSON.stringify(result);
       response.writeHead(result.ok ? 200 : result.code === "headless.forbidden" ? 403 : 503, {"Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(payload)}).end(payload);
     })().catch(error => response.destroy(error));});
@@ -105,6 +112,7 @@ test("official SDK preserves build correlation through Managed TLS and original 
       env: {AISB_HEADLESS_MODE: "managed", AISB_HEADLESS_MANAGED_ORIGIN: `https://127.0.0.1:${address.port}`, AISB_HEADLESS_MANAGED_CREDENTIAL: "synthetic-design",
         AISB_HEADLESS_MANAGED_ORGANIZATION_ID: organizationId, AISB_HEADLESS_MANAGED_WORKSPACE_ID: workspaceId, AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1", NODE_EXTRA_CA_CERTS: ca, TSX_DISABLE_CACHE: "1"}}));
     await assertInputs(client, f);
+    assert.equal(delayedPreparations, 1);
   } finally {
     await client.close(); if (server.listening) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     assert.equal(path.dirname(directory), path.resolve(tmpdir())); assert.ok(path.basename(directory).startsWith("mcp-design-ca-")); await rm(directory, {recursive: true, force: true});

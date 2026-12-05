@@ -599,11 +599,11 @@ function createForwarder(options: {
     if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
     active++;
     try {
-      // Managed semantic preparation also rechecks every saved definition.
+      // Managed semantic/design/build preparation rechecks saved dependencies.
       // Let the server's existing 12-second policy decide; ordinary and
       // Desktop reads keep their original five-second transport deadline.
       const deadlineMs = options.managedSemanticApply &&
-        (input.operation === "systems.apply-edits" || input.operation === "systems.prepare-design-change")
+        (input.operation === "systems.apply-edits" || input.operation === "systems.prepare-design-change" || input.operation === "systems.prepare-build")
         ? MANAGED_SEMANTIC_APPLY_DEADLINE_MS : DEADLINE_MS;
       const { status, raw } = await sendRead(converse ? conversationAddress : author ? authoringAddress : address,
         agent, authorization, input, signal, headers, deadlineMs);

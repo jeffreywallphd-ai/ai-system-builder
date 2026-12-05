@@ -112,7 +112,7 @@ export async function qualifyManagedSystemWorkflow() {
             AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1"})},
         stderr: "ignore", maxBufferSize: 256 * 1024}));
       return {client, call: (name: string, input: Record<string, unknown> = {}) => callAssetFeatureTool(client, name, input,
-        name === "aisb_read_system" && Object.hasOwn(input, "designChange") ? 14_000 : 8_000)};
+        name === "aisb_read_system" && (Object.hasOwn(input, "designChange") || Object.hasOwn(input, "buildRequest")) ? 14_000 : 8_000)};
     };
     const {client: planClient, call} = await connect(agent.planReview, "plan-review");
     const {call: present} = await connect(agent.access, "presentation");

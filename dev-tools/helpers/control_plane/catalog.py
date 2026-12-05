@@ -30644,6 +30644,17 @@ MANAGED_SYSTEM_DELIVERY_SUPPORT = ('apps/thin-client/src/features/workspace/hook
     'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx', 'apps/thin-client/README.md')
 MANAGED_SYSTEM_WORKFLOW_SCOPE += MANAGED_SYSTEM_DELIVERY_SUPPORT
 MANAGED_SYSTEM_WORKFLOW_REQUIRED += MANAGED_SYSTEM_DELIVERY_SUPPORT
+_managed_build_transport_test = 'modules/adapters/transport/headless-mcp/tests/headless-system-build-preparation.unit.test.ts'
+MANAGED_SYSTEM_WORKFLOW_TESTS += (_managed_build_transport_test,)
+MANAGED_SYSTEM_WORKFLOW_SCOPE += (_managed_build_transport_test, 'modules/adapters/transport/headless-mcp/README.md')
+MANAGED_SYSTEM_WORKFLOW_REQUIRED += (_managed_build_transport_test, 'modules/adapters/transport/headless-mcp/README.md')
+_managed_build_transport = 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts'
+_original, _prior = MANAGED_SYSTEM_TRANSPORT_GUARDS[_managed_build_transport]
+MANAGED_SYSTEM_TRANSPORT_GUARDS[_managed_build_transport] = (_original, ((
+    '      // Managed semantic/design/build preparation rechecks saved dependencies.\n',
+    '      // Managed semantic preparation also rechecks every saved definition.\n'), (
+    '        (input.operation === "systems.apply-edits" || input.operation === "systems.prepare-design-change" || input.operation === "systems.prepare-build")\n',
+    '        (input.operation === "systems.apply-edits" || input.operation === "systems.prepare-design-change")\n')) + _prior)
 # Remove only this reviewed diagnostic extension before the retained original
 # helper reversals. Unknown helper changes still fail the original baseline pin.
 _diagnostic_helper = 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts'
@@ -33264,7 +33275,7 @@ PUBLISHED_FORM_CHECKS = {
             "--lib", "ES2022,DOM", "--jsx", "react-jsx") + ASSET_WORKFLOW_REQUIRED[:3],
     },
     "headless-managed-system-workflow-unit": {
-        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_CODE[-1], MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_TESTS[1], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
+        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_CODE[-1], MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_TESTS[1], MANAGED_SYSTEM_WORKFLOW_TESTS[-1], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
         "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
     },
@@ -33273,7 +33284,7 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
             "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable")
             # Node ESM forwarders use their separate strict NodeNext check.
-            + tuple(p for p in MANAGED_SYSTEM_WORKFLOW_CODE if not p.endswith(".mts")) + MANAGED_SYSTEM_WORKFLOW_TESTS[:2], "timeout": 180,
+            + tuple(p for p in MANAGED_SYSTEM_WORKFLOW_CODE if not p.endswith(".mts")) + MANAGED_SYSTEM_WORKFLOW_TESTS[:2] + (_managed_build_transport_test,), "timeout": 180,
     },
     "headless-managed-system-workflow-journey": {
         "automatic_sources": (), "automatic_coverage_sources": (), "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_REQUIRED,

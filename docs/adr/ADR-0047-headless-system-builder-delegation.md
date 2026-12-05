@@ -2416,3 +2416,11 @@ and text, stops on denied authority and requires every prerequisite before build
 This is test orchestration only; it adds no public port, alternate executor,
 readiness override or Desktop callback requirement. Native qualification remains
 separate from diagnostic/source checks.
+
+Managed `systems.prepare-build` shares the existing 13-second connector envelope
+used by semantic/design preparation; the independent API deadline remains
+12 seconds. Its exact qualification caller allows 14 seconds. Verified TLS and
+official SDK evidence delays one valid reply by 5.5 seconds to reproduce the old
+cutoff. Desktop/ordinary reads, byte/concurrency limits, permissions, cancellation
+and final disclosure fences remain unchanged. No readiness or profile change is
+needed for this transport correction; installed-host evidence remains separate.

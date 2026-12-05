@@ -6594,3 +6594,13 @@ Only fixed lane/ok/code/ready and five finite check IDs/statuses enter its bound
 ready/status consistency; reject active or unknown fields and retain no private
 labels, messages, identifiers or errors. All prerequisites must pass before a
 build is requested. No original app, permission, timeout or readiness rule changes.
+
+The Managed build-preparation connector now reuses its existing fixed 13-second
+semantic/design transport envelope around the original API's unchanged 12-second
+deadline. Restrict it to exact Managed `systems.prepare-build`; the fixture's
+14-second choice likewise requires `aisb_read_system` with its own `buildRequest`.
+Keep Desktop/ordinary reads at five seconds, four active requests, existing byte
+limits, verified TLS, abort settlement and currentness/publication fences. A real
+TLS/official SDK reply delayed 5.5 seconds reproduces the earlier cutoff without
+changing business policy. Source checks cannot qualify native execution or turn
+readiness/permission failures into success.

@@ -310,9 +310,10 @@ token to list its plan tools instead of direct authoring and window tools.
 The user can review the exact plan in browser Settings. Follow the same
 status, ordered execution and exact retry procedure as on Desktop.
 Allow at least 14 seconds in the MCP client's call timeout for
-`aisb_apply_edits` in managed mode. The adapter allows 13 seconds for that
-reply, including the server's existing 12-second request deadline. Other
-agent and desktop operations retain the five-second adapter deadline. If a
+`aisb_apply_edits` and `aisb_read_system` with `designChange` or `buildRequest`
+in managed mode. The adapter allows 13 seconds for these replies, including
+the server's existing 12-second request deadline. Other metadata reads,
+including Desktop preparation, retain the five-second adapter deadline. If a
 write reply is uncertain, read the saved state and reuse the same key for an
 exact retry.
 Set `AISB_HEADLESS_ENABLE_MANAGED_CONSENT=1` to add the managed browser tab
