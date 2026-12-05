@@ -30528,6 +30528,95 @@ DESKTOP_PRETRAINED_SYSTEM_REQUIRED = DESKTOP_PRETRAINED_SYSTEM_CODE + DESKTOP_SY
 DESKTOP_SYSTEM_WORKFLOW_SCOPE += ("dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",)
 DESKTOP_SYSTEM_WORKFLOW_REQUIRED += ("dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",)
 
+# Exact semantic transport/view corrections; preserve all unrelated shared bytes.
+MANAGED_SYSTEM_TRANSPORT_CODE = ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts', 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts')
+MANAGED_SYSTEM_WORKFLOW_CODE += ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts', 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts', 'dev-tools/scripts/qualification/visual-composer/managed-headless-asset-workflow.ts')
+MANAGED_SYSTEM_WORKFLOW_TESTS += ('modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts', 'dev-tools/scripts/qualification/tests/headless-asset-workflow-journey.unit.test.ts')
+MANAGED_SYSTEM_WORKFLOW_SCOPE += ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts', 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts', 'dev-tools/scripts/qualification/visual-composer/managed-headless-asset-workflow.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts', 'dev-tools/scripts/qualification/tests/headless-asset-workflow-journey.unit.test.ts', 'docs/adr/ADR-0047-headless-system-builder-delegation.md')
+MANAGED_SYSTEM_WORKFLOW_REQUIRED += ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts', 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts', 'dev-tools/scripts/qualification/visual-composer/managed-headless-asset-workflow.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts', 'dev-tools/scripts/qualification/tests/headless-asset-workflow-journey.unit.test.ts')
+MANAGED_SYSTEM_TRANSPORT_GUARDS = {'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts': ('cc42245578426fbc4d53cfbcd57e2aa2755440ed8fa625ca65e5d71890755a7e',
+                                                                                (('      // Managed semantic '
+                                                                                  'preparation also rechecks '
+                                                                                  'every saved definition.\n'
+                                                                                  "      // Let the server's "
+                                                                                  'existing 12-second policy '
+                                                                                  'decide; ordinary and\n'
+                                                                                  '      // Desktop reads '
+                                                                                  'keep their original '
+                                                                                  'five-second transport '
+                                                                                  'deadline.\n'
+                                                                                  '      const deadlineMs = '
+                                                                                  'options.managedSemanticApply '
+                                                                                  '&&\n'
+                                                                                  '        (input.operation '
+                                                                                  '=== "systems.apply-edits" '
+                                                                                  '|| input.operation === '
+                                                                                  '"systems.prepare-design-change")\n',
+                                                                                  '      // Managed apply '
+                                                                                  'validates twice before '
+                                                                                  'its owned transaction. '
+                                                                                  'Let the\n'
+                                                                                  "      // server's "
+                                                                                  'existing 12-second '
+                                                                                  'deadline decide admission '
+                                                                                  'and response.\n'
+                                                                                  '      const deadlineMs = '
+                                                                                  'options.managedSemanticApply '
+                                                                                  '&& input.operation === '
+                                                                                  '"systems.apply-edits"\n'),)),
+ 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts': ('1cbd156730926e5639220b541eb3c1ac2ab8f418c175ad0f353397e49393b68d',
+                                                                                        (('export async '
+                                                                                          'function '
+                                                                                          'callAssetFeatureTool(client: '
+                                                                                          'Pick<Client, '
+                                                                                          '"callTool">, '
+                                                                                          'name: string, '
+                                                                                          'input: '
+                                                                                          'Record<string, '
+                                                                                          'unknown> = {}, '
+                                                                                          'timeoutMs: 8_000 '
+                                                                                          '| 14_000 = 8_000) '
+                                                                                          '{\n'
+                                                                                          '  '
+                                                                                          'assert.ok(timeoutMs '
+                                                                                          '=== 8_000 || '
+                                                                                          'timeoutMs === '
+                                                                                          '14_000, "Use one '
+                                                                                          'fixed '
+                                                                                          'feature-test '
+                                                                                          'request '
+                                                                                          'envelope.");\n',
+                                                                                          'export async '
+                                                                                          'function '
+                                                                                          'callAssetFeatureTool(client: '
+                                                                                          'Pick<Client, '
+                                                                                          '"callTool">, '
+                                                                                          'name: string, '
+                                                                                          'input: '
+                                                                                          'Record<string, '
+                                                                                          'unknown> = {}) '
+                                                                                          '{\n'),
+                                                                                         ('  try {result = '
+                                                                                          'await '
+                                                                                          'client.callTool({name, '
+                                                                                          'arguments: '
+                                                                                          'input}, {timeout: '
+                                                                                          'timeoutMs});}\n',
+                                                                                          '  try {result = '
+                                                                                          'await '
+                                                                                          'client.callTool({name, '
+                                                                                          'arguments: '
+                                                                                          'input}, {timeout: '
+                                                                                          '8_000});}\n')))}
+MANAGED_SYSTEM_WORKFLOW_REQUIRED = tuple(dict.fromkeys(MANAGED_SYSTEM_WORKFLOW_REQUIRED))
+MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED = tuple(dict.fromkeys(
+    MANAGED_SYSTEM_WORKFLOW_CODE + MANAGED_SYSTEM_WORKFLOW_TESTS + (MANAGED_SYSTEM_WORKFLOW_CONTROLLER,)))
+MANAGED_SYSTEM_WORKFLOW_GUARDS.update(MANAGED_SYSTEM_TRANSPORT_GUARDS)
+for _name, (_baseline, _changes) in MANAGED_SYSTEM_TRANSPORT_GUARDS.items():
+    if _name in DESKTOP_SYSTEM_WORKFLOW_GUARDS:
+        _original, _prior_changes = DESKTOP_SYSTEM_WORKFLOW_GUARDS[_name]
+        DESKTOP_SYSTEM_WORKFLOW_GUARDS[_name] = (_original, _changes + _prior_changes)
+
 PUBLISHED_FORM_CHECKS = {
     "headless-desktop-system-worker-unit": {
         "automatic_sources": DESKTOP_SYSTEM_WORKER_FIXTURE,
@@ -33130,15 +33219,16 @@ PUBLISHED_FORM_CHECKS = {
             "--lib", "ES2022,DOM", "--jsx", "react-jsx") + ASSET_WORKFLOW_REQUIRED[:3],
     },
     "headless-managed-system-workflow-unit": {
-        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + (MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
-        "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
+        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
+        "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
     },
     "headless-managed-system-workflow-types": {
         "companion_to": "headless-managed-system-workflow-unit", "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
             "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable")
-            + MANAGED_SYSTEM_WORKFLOW_CODE + MANAGED_SYSTEM_WORKFLOW_TESTS[:2], "timeout": 180,
+            # Node ESM forwarders use their separate strict NodeNext check.
+            + tuple(p for p in MANAGED_SYSTEM_WORKFLOW_CODE if not p.endswith(".mts")) + MANAGED_SYSTEM_WORKFLOW_TESTS[:2], "timeout": 180,
     },
     "headless-managed-system-workflow-journey": {
         "automatic_sources": (), "automatic_coverage_sources": (), "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_REQUIRED,
@@ -39270,6 +39360,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and _asset_bridge_only(root, list(MANAGED_SYSTEM_WORKFLOW_GUARDS), MANAGED_SYSTEM_WORKFLOW_GUARDS)
             and _DeferredSupport(root, MANAGED_SYSTEM_WORKFLOW_REQUIRED)):
         reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types", "headless-asset-workflow-runner-types",
+            HEADLESS_MCP_CHECK, "headless-desktop-system-workflow-nodenext",
             "managed-headless-browser-live-fixture", "documentation", "agent-support", "architecture", "control-plane"}
         selected = [check for check in selected if check["id"] in reference_checks]
         for name in paths:

@@ -599,9 +599,11 @@ function createForwarder(options: {
     if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
     active++;
     try {
-      // Managed apply validates twice before its owned transaction. Let the
-      // server's existing 12-second deadline decide admission and response.
-      const deadlineMs = options.managedSemanticApply && input.operation === "systems.apply-edits"
+      // Managed semantic preparation also rechecks every saved definition.
+      // Let the server's existing 12-second policy decide; ordinary and
+      // Desktop reads keep their original five-second transport deadline.
+      const deadlineMs = options.managedSemanticApply &&
+        (input.operation === "systems.apply-edits" || input.operation === "systems.prepare-design-change")
         ? MANAGED_SEMANTIC_APPLY_DEADLINE_MS : DEADLINE_MS;
       const { status, raw } = await sendRead(converse ? conversationAddress : author ? authoringAddress : address,
         agent, authorization, input, signal, headers, deadlineMs);

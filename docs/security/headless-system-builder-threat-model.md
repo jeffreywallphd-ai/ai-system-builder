@@ -6523,3 +6523,17 @@ withdrawal remains in the separate original Managed Asset journey. That case
 starts no Model worker and can use its original bounded server-restart proof.
 The System case never relaxes that restart guard, removes worker markers or
 claims a registered-client-withdrawal result.
+
+Managed `systems.prepare-design-change` uses the same fixed 13-second MCP
+transport allowance as Managed semantic apply, around the original 12-second API
+policy. This corrects full-definition preparation being cut off by the connector
+while the original server was still performing current-authority checks. A real
+TLS/official SDK regression delays only that preparation by 5.5 seconds and retains
+its original preview, separate approval, Save, replay and withdrawal checks.
+Desktop and unrelated reads remain at five seconds. Body/response bounds, four
+active requests, TLS, cancellation and late-publication fences remain unchanged.
+The Managed qualification caller alone chooses a fixed 14-second test envelope for
+this read; other fixture calls retain eight seconds. Unknown envelopes deny before
+SDK dispatch. The original Asset browser test selects the current shared saved-view
+wrapper and retains its exact readonly values, consent, context and replay checks.
+Source regressions cannot substitute for the actual Managed feature journeys.

@@ -18,12 +18,18 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
 
     def test_exact_scope_uses_shared_journey_original_adapter_and_focused_framework_checks(self):
         checks = self.select()
-        self.assertEqual(set(checks), self.features | {"architecture",
-            "documentation", "agent-support", "control-plane"})
+        self.assertEqual(set(checks), self.features | {"architecture", "documentation", "agent-support", "control-plane",
+            "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types", "headless-asset-workflow-runner-types",
+            "headless-desktop-system-workflow-nodenext", catalog.HEADLESS_MCP_CHECK})
         for name in catalog.MANAGED_SYSTEM_WORKFLOW_TESTS:
             self.assertIn(name, checks["headless-managed-system-workflow-unit"]["argv"])
         self.assertIn("--strict", checks["headless-managed-system-workflow-types"]["argv"])
+        self.assertNotIn(catalog.MANAGED_SYSTEM_TRANSPORT_CODE[0], checks["headless-managed-system-workflow-types"]["argv"])
+        self.assertIn("NodeNext", checks["headless-desktop-system-workflow-nodenext"]["argv"])
+        self.assertIn("modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts",
+                      checks["headless-desktop-system-workflow-nodenext"]["argv"])
         self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow", checks["control-plane"]["argv"])
+        self.assertLessEqual(len(catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED), 16)
 
     def test_feature_sources_never_launch_a_browser_database_model_or_whole_suite_automatically(self):
         for name in catalog.MANAGED_SYSTEM_WORKFLOW_CODE[:2]:
@@ -56,5 +62,10 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
             original = guarded.read_bytes(); guarded.write_bytes(original + b"\n// Unreviewed shared-host edit\n")
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
             guarded.write_bytes(original)
+            extra = next(name for name in catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED
+                         if name not in catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED)
+            retained = (root / extra).read_bytes(); (root / extra).unlink()
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
+            (root / extra).write_bytes(retained)
             (root / catalog.MANAGED_SYSTEM_WORKFLOW_TESTS[0]).unlink()
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])

@@ -27,6 +27,7 @@ test(`official SDK prepares, submits, approves outside the model, saves and repl
   const f = await publicSystemDesignFixture(t, kind), client = new Client({name: "design-approval", version: "1.0.0"});
   let close: (() => Promise<void>) | undefined, env: Record<string, string>;
   let desktopApproval: ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
+  let delayedPreparations = 0;
   if (kind === "Desktop") {
     const registrations = createDesktopHeadlessClientAuthority({documents: f.documents, identity: f.identity,
       canReadWorkspace: async () => f.current(), canReviewPlans: async () => f.current()});
@@ -56,6 +57,13 @@ test(`official SDK prepares, submits, approves outside the model, saves and repl
         let result: unknown;
         if (request.url?.endsWith("/read")) {
           const parsed = parseHeadlessReadRequest(raw, f.host); assert.ok(parsed.ok);
+          if (variant === "basic" && parsed.request.operation === "systems.prepare-design-change" && delayedPreparations === 0) {
+            delayedPreparations++;
+            // Within the original Managed API's 12-second budget, but beyond
+            // the connector's former ordinary 5-second read deadline.
+            await new Promise(resolve => setTimeout(resolve, 5_500));
+            if (response.destroyed) return;
+          }
           result = await read(parsed.request, f.registration, f.current);
         } else {
           const parsed = step ? readHeadlessPlanStepRequest(raw, f.host) : readHeadlessPlanReviewAgentRequest(raw, f.host, systemDesignCapabilities); assert.ok(parsed.ok);
@@ -88,6 +96,7 @@ test(`official SDK prepares, submits, approves outside the model, saves and repl
     const {hostIncarnationId: _host, workspaceId: _workspace, previewDigest: _digest, ...designChange} = p.prepared.proposal.request.input;
     const prepared = text(await client.callTool({name: "aisb_read_system", arguments: {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId, designChange}}));
     assert.ok(prepared.ok, JSON.stringify(prepared)); assert.deepEqual(prepared.value, p.prepared);
+    assert.equal(delayedPreparations, kind === "Managed" && variant === "basic" ? 1 : 0);
     const preview = () => client.callTool({name: "aisb_preview_build_plan", arguments: p.proposal});
     assert.deepEqual(text(await preview()), {ok: true, value: {...p.parsed.preview, fingerprint: p.selection.fingerprint}});
     assert.equal((await f.repository.listRevisions(f.scope.workspaceId, f.record.systemId)).length, 1,

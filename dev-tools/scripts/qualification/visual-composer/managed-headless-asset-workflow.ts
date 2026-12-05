@@ -170,7 +170,7 @@ async function main() {
       const command = {target: lease, commandId: randomUUID(), intent};
       const queued = assetValue(await present("aisb_present_in_window", command));
       assert.equal(assetValue({ok: true, value: queued.receipt}).commandId, command.commandId);
-      const view = index === 0 ? page.locator('[aria-label="Saved Asset view shown by automation"]:not([hidden])')
+      const view = index === 0 ? page.locator('[aria-label="Saved view shown by automation"]:not([hidden])')
         : page.getByRole("region", {name: "Resource shown by automation", exact: true});
       await view.waitFor();
       if (index === 0) {

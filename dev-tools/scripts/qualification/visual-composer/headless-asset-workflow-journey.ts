@@ -103,9 +103,10 @@ export function assetValue(result: Record<string, unknown>) {
   return assetObject(result.value);
 }
 /** One bounded SDK call. Never print a provider reply, semantic body or token. */
-export async function callAssetFeatureTool(client: Pick<Client, "callTool">, name: string, input: Record<string, unknown> = {}) {
+export async function callAssetFeatureTool(client: Pick<Client, "callTool">, name: string, input: Record<string, unknown> = {}, timeoutMs: 8_000 | 14_000 = 8_000) {
+  assert.ok(timeoutMs === 8_000 || timeoutMs === 14_000, "Use one fixed feature-test request envelope.");
   let result: Awaited<ReturnType<Client["callTool"]>>;
-  try {result = await client.callTool({name, arguments: input}, {timeout: 8_000});}
+  try {result = await client.callTool({name, arguments: input}, {timeout: timeoutMs});}
   catch (error) {
     const code = error && typeof error === "object" && !types.isProxy(error) ? Object.getOwnPropertyDescriptor(error,"code")?.value : undefined;
     if (typeof code === "number" && Number.isInteger(code) && Math.abs(code) <= 32768)
