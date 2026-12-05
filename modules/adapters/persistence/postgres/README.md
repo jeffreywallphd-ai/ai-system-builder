@@ -21,6 +21,10 @@ PostgreSQL can also hold the exact permission and approval rows used to send
 an already committed plan result. The publication transaction uses point reads
 with shared row locks, refuses a conflicting row immediately, and never repeats
 the send. The publication view cannot write or list records.
+Known point-read contention before sending is reported as temporary publication
+unavailability only after confirmed rollback. Swallowed read errors still abort
+publication. Callback errors, unknown failures, and post-send commit or cleanup
+uncertainty do not acquire that classification. No stable transaction is retried.
 
 Schema version 3 adds a partial index over active System Builder records by
 organization and workspace key range. The managed snapshot query projects only

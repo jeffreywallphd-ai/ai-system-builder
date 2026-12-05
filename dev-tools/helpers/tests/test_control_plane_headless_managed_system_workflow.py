@@ -150,3 +150,51 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
             guarded.write_text(current.replace("input.systemWorkflow === true ? 1200 : 600", "input.systemWorkflow === true ? 1201 : 600", 1))
             self.assertFalse(catalog._asset_bridge_only(root, list(catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS), catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS))
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
+
+    def test_task_availability_cohort_keeps_original_feature_and_database_checks(self):
+        scope = list(catalog.SYSTEM_TASK_READ_AVAILABILITY_SCOPE)
+        required = ("architecture",)
+        checks = self.select(scope, required)
+        expected = self.features | {"headless-system-test-publication-unit", "headless-system-test-publication-types",
+            "headless-system-test-api-unit", "headless-system-test-api-types", "headless-desktop-system-workflow-unit",
+            "headless-desktop-system-workflow-types", "headless-desktop-system-workflow-nodenext",
+            "managed-saved-state-postgres-migration", "documentation", "agent-support", "architecture", "control-plane"}
+        self.assertEqual(set(checks), expected)
+        self.assertIn("modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts",
+                      checks["managed-saved-state-postgres-migration"]["argv"])
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow", checks["control-plane"]["argv"])
+        self.assertNotIn("headless-managed-system-workflow-journey", checks)
+        self.assertNotIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"])
+        broad = self.select(scope, (*required, "control-plane"))
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py", broad["control-plane"]["argv"])
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
+                      self.select(scope + ["modules/hosts/server/composition/unknown.ts"], required)["control-plane"]["argv"])
+
+    def test_task_availability_cohort_rejects_unknown_guarded_bytes_and_missing_support(self):
+        required = ("architecture", "managed-saved-state-postgres-migration")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            support = tuple(dict.fromkeys(catalog.SYSTEM_TASK_READ_AVAILABILITY_SCOPE +
+                catalog.HEADLESS_SYSTEM_TEST_PUBLICATION_REQUIRED + catalog.HEADLESS_SYSTEM_TEST_API_REQUIRED +
+                catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED + catalog.DESKTOP_SYSTEM_WORKFLOW_REQUIRED))
+            for name in support:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((self.root / name).read_bytes())
+            self.assertTrue(catalog._asset_bridge_only(root, list(catalog.SYSTEM_TASK_READ_AVAILABILITY_GUARDS),
+                                                      catalog.SYSTEM_TASK_READ_AVAILABILITY_GUARDS))
+            for name in catalog.SYSTEM_TASK_READ_AVAILABILITY_GUARDS:
+                target = root / name; original = target.read_bytes()
+                target.write_bytes(original + b"\n// Unknown production change\n")
+                self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
+                    self.select(list(catalog.SYSTEM_TASK_READ_AVAILABILITY_SCOPE), required, root)["control-plane"]["argv"])
+                target.write_bytes(original)
+            missing = root / "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts"
+            missing.unlink()
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
+                self.select(list(catalog.SYSTEM_TASK_READ_AVAILABILITY_SCOPE), required, root)["control-plane"]["argv"])
+            missing.write_bytes((self.root / missing.relative_to(root)).read_bytes())
+            beyond_cap = next(name for name in catalog.HEADLESS_SYSTEM_TEST_API_REQUIRED[16:]
+                              if name not in catalog.SYSTEM_TASK_READ_AVAILABILITY_SCOPE)
+            (root / beyond_cap).unlink()
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
+                self.select(list(catalog.SYSTEM_TASK_READ_AVAILABILITY_SCOPE), required, root)["control-plane"]["argv"])

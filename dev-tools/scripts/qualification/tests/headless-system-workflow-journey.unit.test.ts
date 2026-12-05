@@ -3,12 +3,12 @@ import {randomUUID} from "node:crypto";
 import test from "node:test";
 import {productionOperationRootFixture} from "../../../../modules/hosts/shared/composition/tests/headless-system-operation-root.fixture";
 import {publicSystemTestFixture} from "../../../../modules/hosts/shared/composition/tests/headless-system-test-public.fixture";
-import {isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal} from "../../../../modules/contracts/headless";
+import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal} from "../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
   SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney,
   runModelSystemLifecycleJourney, managedFormOperatorPolicyEdits, runSystemBuildingJourney,
-  runApprovedSystemStep, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
+  runApprovedSystemStep, readSystemTaskObservation, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
 
 for (const [kind, storage, fault] of [["Desktop", "Core", "none"], ["Managed", "SQLite", "none"],
   ["Managed", "SQLite", "denied-status"], ["Managed", "SQLite", "stale-revision"], ["Managed", "SQLite", "allowed-replay"]] as const)
@@ -151,6 +151,34 @@ test("active preparation objects execute no accessors or Proxy traps", () => {
   assert.throws(() => preparedSystemPlanStep({get proposal() {traps++; throw Error("Synthetic accessor");}}, scope));
   assert.equal(traps, 0);
 });
+test("only exact explicit task unavailability allows another bounded read", async t => {
+  const f = await publicSystemTestFixture(t, "Managed", "SQLite");
+  try {
+    const submitted = await f.submit(); assert.ok(submitted.ok);
+    assert.ok((await f.decide({kind: "approve", mode: "whole-plan"}, "app-popup")).ok);
+    const approved = await f.status(); assert.ok(approved.ok);
+    const started = await f.runAt(approved.value.revision); assert.ok(started?.result.ok);
+    if (!started?.result.ok || !("operation" in started.result.value) || started.result.value.operation !== "systems.test-build") assert.fail("Original task required.");
+    await f.waitForIdle();
+    const request = {version: HEADLESS_CONTRACT_VERSION, operation: "systems.test-task" as const,
+      input: {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId,
+        selection: {kind: "task" as const, taskId: started.result.value.reference.taskId}}} as const;
+    const observed = await f.managed.readSystemTestTask!(request, f.registration, f.current); assert.ok(observed.result.ok);
+    let reads = 0, waits = 0;
+    const final = await observeSystemState(async () => readSystemTaskObservation(++reads < 3 ?
+      {ok: false, code: "headless.unavailable"} : observed.result, request), async () => {waits++;});
+    assert.equal(final.state, "succeeded"); assert.equal(reads, 3); assert.equal(waits, 2);
+    for (const payload of [{ok: false, code: "headless.forbidden"}, {ok: false, code: "headless.host-changed"},
+      {ok: false, code: "headless.operation-unconfirmed"}, {ok: false, code: "headless.unavailable", extra: true},
+      {ok: false}, {ok: true}, {ok: false, code: "headless.unsupported-operation"}]) {
+      let attempts = 0;
+      await assert.rejects(observeSystemState(async () => {attempts++; return readSystemTaskObservation(payload, request);},
+        async () => assert.fail("Do not observe another denied or malformed status.")));
+      assert.equal(attempts, 1);
+    }
+  } finally {await f.cleanup();}
+});
+
 test("bounded System status observation waits for original reads and never swallows a denial", async () => {
   let reads = 0; const waits: number[] = [];
   assert.equal(await observeSystemState(async () => ++reads === 3 ? "ready" : undefined, async ms => {waits.push(ms);}), "ready");

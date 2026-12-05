@@ -5,7 +5,7 @@ import {HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessP
   readHeadlessPlanStepResult, readHeadlessSystemLifecycleInputs, readHeadlessSystemLifecycleInputsRequest,
   HEADLESS_SYSTEM_TEST_PROFILE, readHeadlessSystemTestTaskRequest, readHeadlessSystemTestTaskResult,
   isHeadlessHostIncarnationId,
-  type HeadlessSystemLifecycleSelection} from "../../../../modules/contracts/headless";
+  type HeadlessSystemLifecycleSelection, type HeadlessSystemTestTaskRequest} from "../../../../modules/contracts/headless";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
 import {readSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID} from "../../../../modules/contracts/system-builder";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
@@ -41,6 +41,19 @@ export async function observeSystemState<T>(read: () => Promise<T | undefined>, 
     if (attempt + 1 < SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS) await wait(250);
   }
   throw new SystemWorkflowObservationError();
+}
+
+/** Only an exact explicit unavailable reply permits a fresh status observation.
+ * Decoder failures, denials and uncertain operations stop the journey. */
+export function readSystemTaskObservation(value: unknown, request: HeadlessSystemTestTaskRequest) {
+  const captured = copyHeadlessAssetPlanningData(value);
+  try {
+    const failure = readStrictPassiveRecord(captured, ["ok", "code"]);
+    if (Object.keys(failure).length === 2 && failure.ok === false && failure.code === "headless.unavailable") return undefined;
+  } catch { /* A success or malformed reply must pass the original task codec. */ }
+  const result = readHeadlessSystemTestTaskResult(captured, request);
+  if (!result.ok) throw new AssetWorkflowDiagnosticError(result.code);
+  return result.value.state === "queued" || result.value.state === "running" ? undefined : result.value;
 }
 
 /** Copy only the original preparation's descriptive fields into its original
@@ -327,9 +340,7 @@ export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
   const taskRequest = readHeadlessSystemTestTaskRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.test-task", input: {...scope, selection}}, scope.hostIncarnationId);
   assert.ok(taskRequest.ok);
   const report = await observeSystemState(async () => {
-    const result = readHeadlessSystemTestTaskResult(await call("aisb_read_system", {...scope, systemTest: selection}), taskRequest.request);
-    if (!result.ok) throw new AssetWorkflowDiagnosticError(result.code);
-    return result.value.state === "queued" || result.value.state === "running" ? undefined : result.value;
+    return readSystemTaskObservation(await call("aisb_read_system", {...scope, systemTest: selection}), taskRequest.request);
   });
   assert.equal(report.state, "succeeded"); assert.equal(report.cleanup, "confirmed");
   assert.equal(report.report?.counts.passed, 8); assert.equal(report.report.counts.failed, 0); assert.ok(report.evidence);

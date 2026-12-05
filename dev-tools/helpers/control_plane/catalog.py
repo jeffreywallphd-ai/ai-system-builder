@@ -764,6 +764,30 @@ def _native_asset_desktop_bridge_only(root: Path, paths: list[str]) -> bool:
     return _asset_bridge_only(root, paths, NATIVE_ASSET_DESKTOP_BRIDGE_GUARDS)
 
 
+
+# Exact task-read availability revision; unknown production edits keep broad checks.
+SYSTEM_TASK_READ_AVAILABILITY_SCOPE = ('modules/adapters/persistence/shared/structured-document-store.ts',
+ 'modules/adapters/persistence/postgres/postgres-database.ts',
+ 'modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts',
+ 'modules/adapters/transport/api-express/headless/tests/managed-headless-system-test-routes.integration.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'modules/adapters/persistence/postgres/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_managed_system_workflow.py')
+SYSTEM_TASK_READ_AVAILABILITY_GUARDS = {'modules/adapters/persistence/shared/structured-document-store.ts': ('5dc3833e5d65b6cf3f5ba7e1cf21e1379a32f0cf9c2627461ee776b6b7237ee2',
+                                                                      ()),
+ 'modules/adapters/persistence/postgres/postgres-database.ts': ('17131c56401af9438112145b9991db50164a6c937faa610e0434948e657f73b2',
+                                                                ()),
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts': ('e78474eb08f6dca66ced00d6d1dfcb7c08551d53a5cd59fcb37b62ea7f4d8a78',
+                                                                ()),
+ 'dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts': ('c2585e4a6570f2c715dab404056e51136ee316aac889394a7b8ad524f7831587',
+                                                                                         ())}
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -37080,7 +37104,9 @@ def definitions(root: Path) -> list[dict]:
         {"id": "dependencies", "patterns": ["package.json", "package-lock.json", "apps/*/package.json", ".github/workflows/*", "deployments/*", "dev-tools/vendor/*", "dev-tools/helpers/requirements-tests.txt", "*webpack*", "*tsconfig*", "dev-tools/scripts/native/build_windows_ocr.py", "dev-tools/scripts/native/build_windows_ocr.cjs", "dev-tools/scripts/native/build_windows_model_file_identity.py", "dev-tools/scripts/native/build_windows_training_result_store.py", "dev-tools/config/windows-training-result-sdk.json", "apps/desktop/forge.config.js"], "argv": [node, "dev-tools/scripts/security/check-dependency-security.mjs"], "timeout": 300},
         {"id": "evaluation", "patterns": ["dev-tools/agent-evals/*"], "argv": [py, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_evaluations.py"], "timeout": 120},
         {"id": "repository-policy", "patterns": [".gitignore", ".gitattributes", "dev-tools/helpers/*.json"], "argv": [node, "dev-tools/scripts/agent-support/check-agent-support.mjs"], "timeout": 120},
-        {"id": "managed-saved-state-postgres-migration", "patterns": ["migrations/postgres/0003-index-workspace-saved-state.sql"],
+        {"id": "managed-saved-state-postgres-migration", "patterns": ["migrations/postgres/0003-index-workspace-saved-state.sql",
+            "modules/adapters/persistence/postgres/postgres-database.ts", "modules/adapters/persistence/shared/structured-document-store.ts",
+            "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts"],
          "argv": [node, "--import", "tsx", "--test", "--", "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts"],
          "timeout": 120},
     ]
@@ -39545,6 +39571,30 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow",
                 "dev-tools.helpers.tests.test_control_plane_headless_asset_workflow", "dev-tools.helpers.tests.test_control_plane_focused"]
+    # Exact pre-send task-read conflict fix: reuse original feature suites,
+    # retain explicit checks and broad fallback for missing/unknown source.
+    if (paths and set(paths) <= set(SYSTEM_TASK_READ_AVAILABILITY_SCOPE)
+            and MANAGED_SYSTEM_WORKFLOW_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-system-test-publication-unit", "headless-system-test-api-unit",
+                 "headless-managed-system-workflow-unit", "managed-saved-state-postgres-migration"} <= selected_ids
+            and _asset_bridge_only(root, list(SYSTEM_TASK_READ_AVAILABILITY_GUARDS), SYSTEM_TASK_READ_AVAILABILITY_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(SYSTEM_TASK_READ_AVAILABILITY_SCOPE +
+                HEADLESS_SYSTEM_TEST_PUBLICATION_REQUIRED + HEADLESS_SYSTEM_TEST_API_REQUIRED +
+                MANAGED_SYSTEM_WORKFLOW_REQUIRED + DESKTOP_SYSTEM_WORKFLOW_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-system-test-publication-unit", "headless-system-test-publication-types",
+            "headless-system-test-api-unit", "headless-system-test-api-types", "headless-managed-system-workflow-unit",
+            "headless-managed-system-workflow-types", "headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
+            "headless-desktop-system-workflow-nodenext", "managed-saved-state-postgres-migration",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

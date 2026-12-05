@@ -1,5 +1,6 @@
 import {isDeepStrictEqual, types} from "node:util";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
+import {StructuredDocumentPublicationUnavailableError} from "../../../adapters/persistence/shared";
 import {captureStructuredHeadlessSystemBuildStepQuery} from "../../../adapters/persistence/system-builder/createStructuredHeadlessSystemBuildAttemptStore";
 import {captureSystemTestTaskScope} from "../../../adapters/persistence/system-builder/createStructuredHeadlessSystemTestTaskStore";
 import {captureHeadlessAssetPlanningMethod as capture, copyHeadlessAssetPlanningData as copy,
@@ -61,7 +62,7 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
         } catch {return live = false;}
       }};
   }
-  function publisher(life: ReturnType<typeof lifetime>, allowed: (owner: StructuredDocumentStore) => Promise<boolean>): Publish {
+  function publisher(life: ReturnType<typeof lifetime>, allowed: (owner: StructuredDocumentStore) => Promise<boolean>, taskRead = false): Publish {
     return async publish => {
       try {
         if (typeof publish !== "function" || types.isProxy(publish) || !await life.allowed()) return false;
@@ -69,7 +70,10 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
         const checked = async (owner: StructuredDocumentStore) => await allowed(owner) && await life.allowed(owner) && life.current();
         return publication === "stable-reads" ? await stable!(checked, send) :
           await transaction!(async owner => await checked(owner) && send(), () => {});
-      } catch {return false;}
+      } catch (error) {
+        if (taskRead && publication === "stable-reads" && !types.isProxy(error) && error instanceof StructuredDocumentPublicationUnavailableError) throw error;
+        return false;
+      }
     };
   }
   async function task(rawRequest: unknown, incomingScope: unknown, check: () => boolean, canUse: SystemTestDisclosurePermission, action: "read" | "cancel"): Promise<SystemTestTaskReply> {
@@ -98,7 +102,7 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
           const current = actual && readHeadlessSystemTestTaskValue(copy(actual), query);
           if (!current) return false;
           selected = {ok: true, value: current}; freeze(selected); return true;
-        })(() => Boolean(selected && isHeadlessReadCurrent(() => publish(selected!))));
+        }, true)(() => Boolean(selected && isHeadlessReadCurrent(() => publish(selected!))));
       }} : {}), publishIfCurrent: publisher(life, async owner => {
         const actual = await execution.readTaskOwned(owner, query, scope, life.current, action);
         return Boolean(actual && isDeepStrictEqual(actual, value) && life.current());

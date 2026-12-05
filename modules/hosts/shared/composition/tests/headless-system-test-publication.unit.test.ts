@@ -7,6 +7,7 @@ import {composeHeadlessSystemTestSteps} from "../headlessSystemTestStep";
 import {HEADLESS_CONTRACT_VERSION as version, type HeadlessPlanStepRequest, type HeadlessSystemTestTaskRequest} from "../../../../contracts/headless";
 import {HeadlessBuildPlanReviewUseCase} from "../../../../application/use-cases/system-builder/headless-build-plan-review.use-case";
 import type {StructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {StructuredDocumentPublicationUnavailableError} from "../../../../adapters/persistence/shared";
 
 type Fixture = Awaited<ReturnType<typeof systemTestExecutionFixture>>;
 function configuration(f: Fixture, publication: "serialized-owner" | "stable-reads" = "serialized-owner") {
@@ -165,6 +166,41 @@ test(`${kind}/${storage} publishes fresh progress under the original owner while
     channel = true; assert.equal(await observed.publishCurrentTask?.(() => {sent++; return true;}), false);
     assert.equal(sent, 1, "Current publication cannot revive a withdrawn response.");
   } finally {held.resolve(); service.closeAdmission(); await service.waitForIdle(); await f.cleanup();}
+});
+
+test("fresh task-read conflicts surface availability without retry or permission revival", async t => {
+  const f = await systemTestExecutionFixture(t, "Managed", "SQLite"), settings = configuration(f, "stable-reads");
+  const originalDocuments = settings.documents, stable = originalDocuments.publishWithStableReads!.bind(originalDocuments);
+  let failure: unknown, calls = 0, channel = true;
+  settings.documents = {...originalDocuments, async publishWithStableReads(check, publish) {
+    calls++; if (failure) throw failure; return stable(check, publish);
+  }};
+  const service = composeHeadlessSystemTestSteps(settings);
+  try {
+    const query = await f.approve(), admitted = await service.run(step(f, query), query, f.current, async () => channel);
+    assert.ok("result" in admitted && admitted.result.ok);
+    if (!("result" in admitted) || !admitted.result.ok || !("operation" in admitted.result.value) || admitted.result.value.operation !== "systems.test-build") assert.fail("Original task required.");
+    await service.waitForIdle();
+    const request = task(f, admitted.result.value.reference.taskId), observed = await service.readTask(request, f.testTarget.scope, f.current, async () => channel);
+    assert.ok(observed.result.ok); let sends = 0;
+    failure = new StructuredDocumentPublicationUnavailableError();
+    const before = calls;
+    await assert.rejects(observed.publishCurrentTask!(() => {sends++; return true;}), StructuredDocumentPublicationUnavailableError);
+    assert.equal(calls, before + 1); assert.equal(sends, 0);
+    assert.equal(await observed.publishIfCurrent!(() => {sends++; return true;}), false, "Fixed/cancellation publication does not gain read availability semantics.");
+    failure = Error("Synthetic unknown publication failure");
+    assert.equal(await observed.publishCurrentTask!(() => {sends++; return true;}), false);
+    let traps = 0;
+    failure = new Proxy(Error("Synthetic active failure"), {getPrototypeOf() {traps++; throw Error("Do not inspect active exceptions.");}});
+    assert.equal(await observed.publishCurrentTask!(() => {sends++; return true;}), false); assert.equal(traps, 0);
+    failure = undefined;
+    const fresh = await service.readTask(request, f.testTarget.scope, f.current, async () => channel);
+    assert.equal(await fresh.publishCurrentTask!(current => {assert.equal(current.value.state, "succeeded"); sends++; return true;}), true);
+    assert.equal(sends, 1);
+    channel = false; assert.equal(await fresh.publishCurrentTask!(() => {sends++; return true;}), false);
+    channel = true; assert.equal(await fresh.publishCurrentTask!(() => {sends++; return true;}), false);
+    assert.equal(sends, 1);
+  } finally {service.closeAdmission(); await service.waitForIdle(); await f.cleanup();}
 });
 
 test("invalid or unapproved requests cannot create a task, expose a reference or claim execution", async t => {

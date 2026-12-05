@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {once} from "node:events";
 import test from "node:test";
 import express from "express";
+import {StructuredDocumentPublicationUnavailableError} from "../../../../persistence/shared";
 import {publicSystemTestFixture} from "../../../../../hosts/shared/composition/tests/headless-system-test-public.fixture";
 import {HEADLESS_CONTRACT_VERSION as version} from "../../../../../contracts/headless";
 import {setExpressAuthContext} from "../../security/expressAuthContext";
@@ -74,6 +75,15 @@ for (const stop of [false, true]) test(`authenticated Managed HTTP starts a real
     assert.equal((await post("plan-step", {...read, input: {...read.input, filePath: "PRIVATE"}})).status, 400);
     const original = handlers.readSystemTestTask!; let getters = 0;
     const mutate = handlers as {-readonly [K in keyof typeof handlers]: typeof handlers[K]};
+    let publications = 0;
+    mutate.readSystemTestTask = async (...args) => {
+      const observed = await original(...args);
+      return {...observed, async publishCurrentTask() {publications++; throw new StructuredDocumentPublicationUnavailableError();}};
+    };
+    response = await post("plan-step", read); assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {ok: false, code: "headless.unavailable"}); assert.equal(publications, 1);
+    mutate.readSystemTestTask = original;
+    response = await post("plan-step", read); assert.equal(response.status, 200, "A new original status request remains independently authorized.");
     mutate.readSystemTestTask = async () => new Proxy({} as never, {getPrototypeOf() {getters++; throw Error("PRIVATE");}});
     response = await post("plan-step", read); assert.equal(response.status, 503); assert.equal(getters, 0);
     mutate.readSystemTestTask = async (...args) => ({result: (await original(...args)).result});

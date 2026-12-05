@@ -6,6 +6,7 @@ import { isWorkspaceId, type WorkspaceId } from "../../../contracts/workspace";
 import { SYSTEM_BUILDER_RECORD_NAMESPACE } from "../system-builder/createStructuredSystemBuilderRepository";
 import {
   StructuredDocumentConflictError,
+  StructuredDocumentPublicationUnavailableError,
   cloneStructuredJson,
   type StructuredDocument,
   type StructuredDocumentStore,
@@ -282,6 +283,7 @@ interface PostgresTransactionOwner {
   readonly stableReads: boolean;
   active: boolean;
   pointReadFailed: boolean;
+  pointReadError?: unknown;
   pending: number;
   tail: Promise<void>;
 }
@@ -336,7 +338,10 @@ function createStore(
       }).catch((error: unknown) => {
         // A rejected statement can release the row locks by aborting the
         // transaction. Preserve that failure even if the policy catches it.
-        if (owner.stableReads) owner.pointReadFailed = true;
+        if (owner.stableReads && !owner.pointReadFailed) {
+          owner.pointReadFailed = true;
+          owner.pointReadError = error;
+        }
         throw error;
       }).finally(() => { owner.pending -= 1; });
       owner.tail = result.then(() => undefined, () => undefined);
@@ -513,8 +518,9 @@ function createStore(
     const attempts = stableReads ? 1 : 4;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       const client = await pool.connect();
-      const transaction = { client, guarded: beforeCommit !== undefined, stableReads,
+      const transaction: PostgresTransactionOwner = { client, guarded: beforeCommit !== undefined, stableReads,
         active: true, pointReadFailed: false, pending: 0, tail: Promise.resolve() };
+      const publicationReadFailed = new Error("A PostgreSQL publication read failed.");
       let began = false;
       const transactionStatus: { phase: PostgresTransactionPhase } = { phase: "work" };
       let discardClient = false;
@@ -527,7 +533,7 @@ function createStore(
           const result = await work(createStore(pool, now, transaction, organizationId));
           transaction.active = false;
           if (transaction.pending) throw new Error("Unfinished PostgreSQL transaction operations.");
-          if (transaction.pointReadFailed) throw new Error("A PostgreSQL publication read failed.");
+          if (transaction.pointReadFailed) throw publicationReadFailed;
           transactionStatus.phase = "admission";
           const admission: unknown = beforeCommit?.();
           if (admission !== undefined) {
@@ -559,6 +565,11 @@ function createStore(
           }
         }
         if (failed === "commit" && !retryable) throw new Error("The PostgreSQL transaction commit could not be confirmed.");
+        // Classify only the original point-read failure before admission/send,
+        // after acknowledged rollback. Never repeat stable checks or sends.
+        if (stableReads && failed === "work" && !transaction.pending && transaction.pointReadFailed &&
+            (error === transaction.pointReadError || error === publicationReadFailed) && isPostgresPointReadContention(transaction.pointReadError))
+          throw new StructuredDocumentPublicationUnavailableError();
         if (!retryable || attempt === attempts) throw error;
       } finally {
         transaction.active = false;
@@ -589,6 +600,12 @@ export function isRetryablePostgresTransactionError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const code = (error as { code?: unknown }).code;
   return code === "40001" || code === "40P01";
+}
+
+function isPostgresPointReadContention(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as {code?: unknown}).code;
+  return code === "40001" || code === "55P03";
 }
 
 function mapDocument<T>(row: Record<string, unknown>): StructuredDocument<T> {

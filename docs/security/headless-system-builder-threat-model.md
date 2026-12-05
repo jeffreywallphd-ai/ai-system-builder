@@ -1,5 +1,30 @@
 # Headless System Builder threat model
 
+## Contended System task status
+
+Disposition: `security-relevant`. Concurrent task progress can conflict with a
+Serializable `FOR SHARE NOWAIT` status read. Preserve the first failed-read latch,
+all tenant and permission locks, currentness, and one check/send attempt. Only
+known point-read contention before admission, after acknowledged rollback, gets
+a sanitized internal publication-unavailable error. Unknown errors, callback
+failures, unfinished reads, and post-send commit/cleanup uncertainty keep their
+existing failure behavior. Raw SQL, driver detail and task data stay private.
+
+Only fresh task-read publication propagates this classification to existing
+Managed `503/headless.unavailable`. Cancellation and operation publication do not.
+The fixed journey can issue a new independently authorized exact-task status
+request within its existing observation limit after an exact explicit unavailable
+reply. It never repeats a stable check/send, denial, malformed response or mutation.
+Focused tests exercise swallowed conflicts, confirmed/uncertain rollback, one-shot
+publication, HTTP classification and denial without restoring withdrawn authority.
+Native task and parent roadmap qualification remain separate.
+The control-plane cohort reuses the original database, task publication, HTTP and
+both-host journey checks. Exact production digests, required support files and
+scope limits select it; unknown edits, missing support or an explicit broad-check
+request retain broad checks. The full support lists for all reused suites remain
+required, including consumers beyond automatic selection limits. Existing source
+guards remain unchanged.
+
 ## Trusted guided-profile stability
 
 Disposition: `security-relevant`. The private no-effects lifecycle composition

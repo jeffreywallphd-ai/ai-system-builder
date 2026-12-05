@@ -10,6 +10,11 @@ the initial observation without causing a stale-snapshot permission denial.
 The separate fixed-snapshot publisher still requires exact equality. Stop keeps
 its original cancellation policy. Neither path weakens current permissions,
 PostgreSQL point-read locks, task lineage, shutdown or disclosure fences.
+Only the fresh task-read publisher surfaces the persistence adapter's confirmed
+pre-send conflict as unavailability. Managed HTTP uses its existing 503 response;
+withdrawal remains a denial. The qualifier can make a new exact-task observation
+within its existing finite budget after an explicit unavailable reply. It never
+retries a failed publication, malformed reply, denial, cancellation or mutation.
 
 ## Stable build preparation configuration
 

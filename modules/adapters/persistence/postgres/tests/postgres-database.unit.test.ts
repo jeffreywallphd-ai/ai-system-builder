@@ -6,6 +6,7 @@ import type { QueryResult } from "pg";
 
 import { createOrganizationId } from "../../../../contracts/organization";
 import type { StructuredDocumentStore } from "../../shared";
+import { StructuredDocumentPublicationUnavailableError } from "../../shared";
 import {
   resolvePostgresPoolConfig,
   type PostgresPoolLike,
@@ -394,11 +395,11 @@ test("a disallowed, blocked or unfinished PostgreSQL publication emits no respon
   await assert.rejects(closed.store.publishWithStableReads!(async reader => {
     await reader.readDocument("plans", "busy");
     return true;
-  }, send), /row busy/);
+  }, send), StructuredDocumentPublicationUnavailableError);
   await assert.rejects(closed.store.publishWithStableReads!(async reader => {
     await assert.rejects(reader.readDocument("plans", "busy"), /row busy/);
     return true;
-  }, send), /publication read failed/);
+  }, send), StructuredDocumentPublicationUnavailableError);
   const unfinished = trackedTransactions();
   let abandoned: Promise<unknown> | undefined;
   await assert.rejects(unfinished.store.publishWithStableReads!(async reader => {
@@ -407,6 +408,46 @@ test("a disallowed, blocked or unfinished PostgreSQL publication emits no respon
   }, send), /Unfinished PostgreSQL transaction operations/);
   await abandoned;
   assert.deepEqual(closed.statements.slice(-2).map(sql => sql.split(" ").at(-1)), ["NOWAIT", "ROLLBACK"]);
+});
+
+for (const code of ["40001", "55P03", "XX000"])
+for (const swallowed of [false, true])
+test(`stable point-read ${code} has one attempt and confirmed pre-send classification (swallowed=${swallowed})`, async () => {
+  const original = Object.assign(new Error("Synthetic private driver detail"), {code});
+  const f = trackedTransactions(sql => {if (sql.endsWith("FOR SHARE NOWAIT")) throw original;});
+  let checks = 0, sends = 0;
+  await assert.rejects(f.store.publishWithStableReads!(async reader => {
+    checks++;
+    if (swallowed) await reader.readDocument("task", "exact").catch(() => undefined);
+    else await reader.readDocument("task", "exact");
+    return true;
+  }, () => {sends++; return true;}), error => {
+    if (code === "XX000") return swallowed ? error instanceof Error && error.message === "A PostgreSQL publication read failed." : error === original;
+    assert.ok(error instanceof StructuredDocumentPublicationUnavailableError);
+    assert.equal(error.message, "Structured document publication is temporarily unavailable.");
+    assert.equal("cause" in error, false); return true;
+  });
+  assert.equal(checks, 1); assert.equal(sends, 0);
+  assert.equal(f.statements.filter(sql => sql.startsWith("BEGIN")).length, 1);
+  assert.equal(f.statements.at(-1), "ROLLBACK"); assert.deepEqual(f.releases, [false]);
+});
+
+test("publication availability never covers callback errors or unconfirmed rollback", async () => {
+  const original = Object.assign(new Error("Synthetic callback failure"), {code: "40001"});
+  const callback = trackedTransactions();
+  await assert.rejects(callback.store.publishWithStableReads!(async () => {throw original;}, () => assert.fail("No send")), error => error === original);
+  for (const outcome of ["throws", "unacknowledged"] as const) {
+    const f = trackedTransactions(sql => {
+      if (sql.endsWith("FOR SHARE NOWAIT")) throw original;
+      if (sql === "ROLLBACK") {if (outcome === "throws") throw Error("Synthetic rollback failure"); return "TEST";}
+    });
+    await assert.rejects(f.store.publishWithStableReads!(async reader => {
+      await reader.readDocument("task", "exact").catch(() => undefined); return true;
+    }, () => assert.fail("No send")), error => error instanceof Error &&
+      !(error instanceof StructuredDocumentPublicationUnavailableError) && /rollback could not be confirmed/.test(error.message));
+    assert.equal(f.statements.filter(sql => sql.startsWith("BEGIN")).length, 1);
+    assert.deepEqual(f.releases, [true]);
+  }
 });
 
 function trackedTransactions(onQuery?: (sql: string, values?: readonly unknown[]) => string | void) {

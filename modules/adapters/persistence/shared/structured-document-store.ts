@@ -66,6 +66,15 @@ export function isStructuredDocumentConflict(error: unknown): error is Structure
   return error instanceof StructuredDocumentConflictError;
 }
 
+/** A stable point read conflicted before publication and rollback was confirmed.
+ * This is not permission to retry the check/send or an uncertain mutation. */
+export class StructuredDocumentPublicationUnavailableError extends Error {
+  public constructor() {
+    super("Structured document publication is temporarily unavailable.");
+    this.name = "StructuredDocumentPublicationUnavailableError";
+  }
+}
+
 export function cloneStructuredJson<T>(value: T): T {
   if (value === undefined) {
     throw new TypeError("Structured document values must be JSON-compatible and cannot be undefined.");
