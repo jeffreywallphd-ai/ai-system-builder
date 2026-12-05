@@ -39399,7 +39399,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "dev-tools.helpers.tests.test_control_plane_headless_asset_workflow", "dev-tools.helpers.tests.test_control_plane_focused"]
     # Preserve complete original shared-host bytes outside these finite additions.
     if (paths and set(paths) <= set(MANAGED_SYSTEM_WORKFLOW_SCOPE)
-            and MANAGED_SYSTEM_WORKFLOW_CONTROLLER in paths
+            and (MANAGED_SYSTEM_WORKFLOW_CONTROLLER in paths or "dev-tools/helpers/control_plane/catalog.py" not in paths)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and "headless-managed-system-workflow-unit" in selected_ids
             and _asset_bridge_only(root, list(MANAGED_SYSTEM_WORKFLOW_GUARDS), MANAGED_SYSTEM_WORKFLOW_GUARDS)

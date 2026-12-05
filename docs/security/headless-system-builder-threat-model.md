@@ -6573,3 +6573,14 @@ reveal content or acknowledge success. Existing lost-ack retry still sends only
 the same receipt. No timer, capacity, authority or server guard changes. Test
 diagnostics add only four already-canonical read-denial codes; unknown codes,
 extra fields and raw private text remain excluded. Native proof remains separate.
+
+Managed qualification initializes its trusted built-in library only through the
+original authenticated normal feature owner for the exact fresh workspace. The
+existing releases route enforces app authorization and original trusted package
+initialization. Assert genuine published, unrevoked system-trusted built-ins;
+never seed package records or override readiness. MCP preparation remains pure
+and the cold source-not-ready evidence stays intact. This setup grants no new
+endpoint, global initializer, executable supplier, transfer or parent pass.
+Known source-only check narrowing retains complete support and original shared
+source guards; changed catalog policy still requires the related controller.
+Unknown broader edits and explicit generic checks preserve conservative fallback.

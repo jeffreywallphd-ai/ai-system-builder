@@ -2401,3 +2401,10 @@ observation, expiry, abort, dirty-state and revoke fences continue; failed
 acknowledgments retry the same receipt. Held-source regressions cover ordering
 and cancellation. Qualification diagnostics preserve existing finite read-denial
 codes without admitting arbitrary error text or changing public contracts.
+
+Actual Managed System qualification uses the normal authenticated trusted-library
+feature once to establish the same app prerequisites as Desktop asset-feature
+initialization. It then relies on unchanged read-only MCP preparation and original
+build owners. The prior cold source-not-ready result remains evidence; no metadata
+initializer, raw seed, throwaway build or readiness bypass is introduced. This
+does not assert a new automatic cold-headless bootstrap capability.

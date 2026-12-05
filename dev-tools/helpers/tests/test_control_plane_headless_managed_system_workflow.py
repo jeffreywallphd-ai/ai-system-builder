@@ -53,6 +53,14 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
         self.assertIn("headless-desktop-system-workflow-thin-build", checks)
         self.assertNotIn("headless-managed-system-workflow-journey", checks)
 
+    def test_known_source_only_work_needs_no_gratuitous_controller_edit_but_policy_edits_do(self):
+        source = catalog.MANAGED_SYSTEM_WORKFLOW_CODE[0]
+        checks = self.select([source, "docs/diagnostics/ai-development-control-plane.md"])
+        self.assertTrue(self.features <= checks.keys())
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow", checks["control-plane"]["argv"])
+        policy = self.select([source, "dev-tools/helpers/control_plane/catalog.py"])
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py", policy["control-plane"]["argv"])
+
     def test_feature_sources_never_launch_a_browser_database_model_or_whole_suite_automatically(self):
         for name in catalog.MANAGED_SYSTEM_WORKFLOW_CODE[:2]:
             checks = self.select([name])

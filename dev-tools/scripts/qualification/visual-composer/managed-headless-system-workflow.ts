@@ -93,6 +93,16 @@ export async function qualifyManagedSystemWorkflow() {
     const {call: present} = await connect(agent.access, "presentation");
     const scope = {hostIncarnationId: assetValue(await call("aisb_host_describe")).hostIncarnationId, workspaceId} as AssetScope;
     const ui = assetApprovalUi(page, value => report(`approval.${value}`));
+    // Match normal app setup, using the original authenticated feature owner.
+    // Pure MCP preparation must never initialize implementations as a read effect.
+    report("trusted-built-in-feature-setup");
+    const library = await fixture.request(`/api/asset-implementations/releases?${new URLSearchParams({workspaceId})}`, auth);
+    assert.equal(library.status, 200); assert.equal(library.body.ok, true);
+    assert.ok(Array.isArray(library.body.value) && library.body.value.some((release: {
+      status: string; trustLevel: string; revoked: boolean; definitionRef: {id: string};
+    }) => release.status === "published" && release.trustLevel === "system-trusted" && release.revoked === false &&
+      typeof release.definitionRef?.id === "string" && release.definitionRef.id.startsWith("builtin.")));
+    evidence.trusted_builtins_initialized_through_original_authenticated_feature = true;
     const readRevision = async (reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision> => {
       const result = await fixture!.request(`/api/systems/revision?${new URLSearchParams({workspaceId, ...reference})}`, auth);
       assert.equal(result.status, 200); assert.equal(result.body.ok, true);

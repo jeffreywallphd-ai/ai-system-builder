@@ -5461,3 +5461,16 @@ or grant is relaxed. Fixture diagnostics also recognize the four existing read
 denials for unsupported version/operation, oversized result and unready source;
 strict denial shape and private-code rejection remain. Source checks do not
 substitute for current original-host qualification.
+
+The fresh Managed System fixture explicitly initializes normal trusted-library
+prerequisites through the existing authenticated exact-workspace
+`/api/asset-implementations/releases` feature. It checks genuine published,
+unrevoked system-trusted built-in releases before unchanged MCP preparation.
+Desktop's normal asset feature initializes these prerequisites already. Pure MCP
+reads do not initialize them, and the earlier cold `source-not-ready` failure is
+retained. This is normal test setup, not a claim of automatic cold MCP bootstrap.
+If preparation remains unready, investigate original readiness and resolver
+placement rather than bypassing it. Known Managed source-only edits may reuse
+the focused controller without a gratuitous test-file edit. Catalog-policy edits
+still require the owned controller; exact scope, source guards, complete support
+and generic-request fallback remain enforced.
