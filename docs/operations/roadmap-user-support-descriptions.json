@@ -6200,6 +6200,71 @@
           "The earlier broad controller check stays incomplete until final qualification."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "45bd6f35af72499bab5cac2e86d637dd35c70f1c12661a251c860bbda89f393c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based Context and RAG tests passed with the existing local model.",
+          "The app saved and queried data, rebuilt it and recovered from an actual failed build.",
+          "Permission, replay, saved-view and revocation checks passed. All owned test processes and the database container stopped."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "71d04f0fe9db00170068390580a7878a2d004eeacd4319d71d11874323dc65dc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This closes the Context task only. Three other server tasks and final roadmap checks remain.",
+          "The test keeps its saved profile and model copy. It did not score model answers. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c8bb75e5fcdaa4432cd89835a20505eac9e1640f93b810bb7e6a2dff0fe6ec22",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test now waits until the app has saved a withdrawal before checking that permission is denied.",
+          "Twelve focused checks and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9e73b2375820172cf1d658be63600b823bad87c9efc04ffe68c177337435dcea",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This improves the test witness only. It does not close the remaining System task or final checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bd940e21632dc1ef9ed5efea662a12be672bb4e8f868d3bc3005ac626ddefc63",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test records recent response times to help diagnose failures.",
+          "It keeps at most64 timings and allows the remaining test steps to continue. Six focused checks and independent review passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "10df139ccc440eeac2638fa36807631e67fb013b3bdb7c2aa50fcd6b582e97f0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Timing does not prove that an operation completed. The System task and final checks remain open."
+        ]
+      }
     }
   ]
 }

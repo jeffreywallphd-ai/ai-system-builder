@@ -951,6 +951,96 @@
       "limitations": [
         "This source contribution proves fixture, denial and diagnostic behavior only. Native Desktop qualification is supplied separately by the completed Task13 outcome. It grants no Managed, increment, model-quality or final-roadmap pass. Preserve the earlier incomplete broad-controller evidence for final qualification."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-context-task-outcome-20261205-r35",
+      "work_criteria": [
+        "managed-context-feature-journey"
+      ],
+      "receipt_digest": "352d148a577bb2022a299973a69ed16b9fac569a3e6256ae8b2f967c95bb68ba",
+      "review_digest": "690f8b85fa6a6b70398199a07dd646e172a69b4ffcd4ea3d5dc7df729fafd1b8",
+      "scope": "The original authenticated Managed server, official MCP and background Chrome passed the existing separate Context/RAG workflow. Actual pinned MiniLM and original packaged worker supplied saved pack/RAG, two grounded cited queries, rebuild and physical failed-build/replay with saved data preserved. Nine replay checks,23 denials, five presentations and revocation passed. Original host/worker/browser/SDK shutdown and exact canonical PostgreSQL container stop are confirmed.",
+      "limitations": [
+        "This closes only managed-context-workflow. Original Managed System uninstall, real Model input and in-flight window/backend continuity remain pending, as do parent and final qualification. The fixture retains its saved profile data and copied MiniLM input. No download, training, model answer-quality score, external publication, permission change or main advancement is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-context-task-outcome-20261205-r35",
+      "work_criteria": [
+        "managed-context-feature-journey"
+      ],
+      "receipt_digest": "352d148a577bb2022a299973a69ed16b9fac569a3e6256ae8b2f967c95bb68ba",
+      "review_digest": "690f8b85fa6a6b70398199a07dd646e172a69b4ffcd4ea3d5dc7df729fafd1b8",
+      "scope": "The original authenticated Managed server, official MCP and background Chrome passed the existing separate Context/RAG workflow. Actual pinned MiniLM and original packaged worker supplied saved pack/RAG, two grounded cited queries, rebuild and physical failed-build/replay with saved data preserved. Nine replay checks,23 denials, five presentations and revocation passed. Original host/worker/browser/SDK shutdown and exact canonical PostgreSQL container stop are confirmed.",
+      "limitations": [
+        "This closes only managed-context-workflow. Original Managed System uninstall, real Model input and in-flight window/backend continuity remain pending, as do parent and final qualification. The fixture retains its saved profile data and copied MiniLM input. No download, training, model answer-quality score, external publication, permission change or main advancement is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-context-task-outcome-20261205-r35",
+      "work_criteria": [
+        "managed-context-feature-journey"
+      ],
+      "receipt_digest": "352d148a577bb2022a299973a69ed16b9fac569a3e6256ae8b2f967c95bb68ba",
+      "review_digest": "690f8b85fa6a6b70398199a07dd646e172a69b4ffcd4ea3d5dc7df729fafd1b8",
+      "scope": "The original authenticated Managed server, official MCP and background Chrome passed the existing separate Context/RAG workflow. Actual pinned MiniLM and original packaged worker supplied saved pack/RAG, two grounded cited queries, rebuild and physical failed-build/replay with saved data preserved. Nine replay checks,23 denials, five presentations and revocation passed. Original host/worker/browser/SDK shutdown and exact canonical PostgreSQL container stop are confirmed.",
+      "limitations": [
+        "This closes only managed-context-workflow. Original Managed System uninstall, real Model input and in-flight window/backend continuity remain pending, as do parent and final qualification. The fixture retains its saved profile data and copied MiniLM input. No download, training, model answer-quality score, external publication, permission change or main advancement is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-system-withdrawal-witness-20261205-r32",
+      "work_criteria": [
+        "saved-withdrawal-witness"
+      ],
+      "receipt_digest": "3271ef4c20e117e248ec0ab2054c93fb71115419f90dd657fdcdcdedfba26e61",
+      "review_digest": "ec893fe4e391e7edba0c268af60f1117535ec00c22ad13451a497c3ccf357e5b",
+      "scope": "The shared System qualification helper now waits for actual saved revocation and a later decision revision before its one replay-denial probe. Original Desktop and Managed Root regressions, refusal cases and all12 focused checks passed with independent review.",
+      "limitations": [
+        "This source contribution qualifies observation of the saved decision only. It changes no application authority and cannot close a native System task, another task or parent qualification. Preserve the later original uninstall failures."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-system-withdrawal-witness-20261205-r32",
+      "work_criteria": [
+        "saved-withdrawal-witness"
+      ],
+      "receipt_digest": "3271ef4c20e117e248ec0ab2054c93fb71115419f90dd657fdcdcdedfba26e61",
+      "review_digest": "ec893fe4e391e7edba0c268af60f1117535ec00c22ad13451a497c3ccf357e5b",
+      "scope": "The shared System qualification helper now waits for actual saved revocation and a later decision revision before its one replay-denial probe. Original Desktop and Managed Root regressions, refusal cases and all12 focused checks passed with independent review.",
+      "limitations": [
+        "This source contribution qualifies observation of the saved decision only. It changes no application authority and cannot close a native System task, another task or parent qualification. Preserve the later original uninstall failures."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-step-timing-20261205-r36",
+      "work_criteria": [
+        "managed-step-timing-evidence"
+      ],
+      "receipt_digest": "aca34220bbb4932662705b9591863762460b1a2724d688178be4bc75a801c3da",
+      "review_digest": "9ad22508648de42595fdb01e65a43d49d5415ca982f30a30f25d2095387c0083",
+      "scope": "The Managed System qualification helper records only its latest64 numeric original step-response timings. A full diagnostic tail never prevents another dispatch and valid-clock reply/error identity is preserved. All six focused checks passed; separate review closed the artificial capacity-admission finding.",
+      "limitations": [
+        "This source contribution supplies bounded timing observations only. It changes no timeout, permission, custody, mutation or retry rule and grants no native/task/parent pass. Actual System uninstall remains pending."
+      ]
     }
   ]
 }
