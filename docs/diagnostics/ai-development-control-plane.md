@@ -5474,3 +5474,12 @@ placement rather than bypassing it. Known Managed source-only edits may reuse
 the focused controller without a gratuitous test-file edit. Catalog-policy edits
 still require the owned controller; exact scope, source guards, complete support
 and generic-request fallback remain enforced.
+
+Before a Managed qualification build, compare the exact original lifecycle
+System read, lifecycle build-readiness read and authenticated user preparation
+API. Retain at most16 observations: fixed lane, success/code, readiness and the
+five fixed check IDs/statuses. Do not retain source IDs, names, labels, messages
+or raw errors. Denied authority stops the comparison. Foreign or contradictory
+normal replies deny, and any failed prerequisite stops the build. The trusted
+optional fixture callback receives a frozen source reference; Desktop without
+the callback keeps its original flow. These facts locate a failure, not a pass.

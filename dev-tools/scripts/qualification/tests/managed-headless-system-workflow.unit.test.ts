@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 import {readManagedSystemQualificationConfiguration, takeManagedSystemQualificationConfiguration} from "../visual-composer/managed-system-runtime-configuration";
+import {normalSystemReadiness} from "../visual-composer/managed-headless-system-workflow";
 
 const identity = "a".repeat(32), secret = "b".repeat(64);
 function valid(): NodeJS.ProcessEnv {return {
@@ -71,4 +72,37 @@ test("Root capture removes the private provisioner before host/preparer/worker e
     assert.equal(copy.UNRELATED_SYNTHETIC_SETTING, "preserved");
   }
   assert.equal(takeManagedSystemQualificationConfiguration(env), undefined, "Captured authority is not inherited or silently recaptured.");
+});
+
+function normalReadinessFixture() {return {
+  systemId: "system.synthetic", systemRevisionId: "revision.synthetic", systemName: "Synthetic private name",
+  revisionNumber: 2, targetLabel: "Synthetic private host", status: "ready",
+  checks: ["saved", "active", "current", "valid", "implementations"].map(id =>
+    ({id, status: "passed", label: "Synthetic private label", message: "Synthetic private diagnostic"})),
+};}
+const readinessTarget = {systemId: "system.synthetic", revisionId: "revision.synthetic"};
+test("normal readiness diagnostic retains only five finite checks, never private source or text", () => {
+  const raw = normalReadinessFixture(), facts = normalSystemReadiness(raw, readinessTarget);
+  assert.deepEqual(facts, {ready: true, checks: raw.checks.map(({id, status}) => ({id, status}))});
+  const serialized = JSON.stringify(facts);
+  for (const excluded of [raw.systemId, raw.systemRevisionId, raw.systemName, raw.targetLabel,
+    raw.checks[0]!.label, raw.checks[0]!.message]) assert.equal(serialized.includes(excluded), false);
+  raw.status = "blocked"; raw.checks[4]!.status = "blocked";
+  assert.equal(normalSystemReadiness(raw, readinessTarget).ready, false);
+});
+test("foreign, contradictory, unknown and active readiness values never become diagnostic success", () => {
+  for (const alter of [
+    (v: ReturnType<typeof normalReadinessFixture>) => {v.systemId = "system.foreign";},
+    (v: ReturnType<typeof normalReadinessFixture>) => {v.systemRevisionId = "revision.foreign";},
+    (v: ReturnType<typeof normalReadinessFixture>) => {v.checks[0]!.id = "private-unknown";},
+    (v: ReturnType<typeof normalReadinessFixture>) => {v.checks[0]!.id = "active";},
+    (v: ReturnType<typeof normalReadinessFixture>) => {v.checks[0]!.status = "blocked";},
+    (v: ReturnType<typeof normalReadinessFixture>) => {v.status = "blocked";},
+    (v: ReturnType<typeof normalReadinessFixture>) => {v.checks.pop();},
+    (v: ReturnType<typeof normalReadinessFixture>) => {Object.assign(v, {privateExtra: "Synthetic private value"});},
+  ]) {const value = normalReadinessFixture(); alter(value); assert.throws(() => normalSystemReadiness(value, readinessTarget));}
+  let traps = 0;
+  assert.throws(() => normalSystemReadiness(new Proxy({}, {ownKeys() {traps++; return [];}}), readinessTarget));
+  assert.throws(() => normalSystemReadiness({get systemId() {traps++; return "system.synthetic";}}, readinessTarget));
+  assert.equal(traps, 0);
 });

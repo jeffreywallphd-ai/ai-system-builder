@@ -9,6 +9,8 @@ import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 import {chromium, expect, type Browser} from "@playwright/test";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
+import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
+import {copyHeadlessAssetPlanningData} from "../../../../modules/application/use-cases/asset/headless-asset-planning-data";
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
@@ -17,6 +19,26 @@ import {runSystemBuildingJourney, runModelSystemLifecycleJourney, readSystemLife
   SYSTEM_WORKFLOW_REQUESTS, type SystemPreparationObservation} from "./headless-system-workflow-journey";
 
 let currentStage = "not-started";
+
+const readinessIds = ["saved", "active", "current", "valid", "implementations"] as const;
+/** Original user readiness, reduced to fixed public facts. Labels/messages and
+ * source identifiers never enter the diagnostic projection. */
+export function normalSystemReadiness(raw: unknown, expected: {systemId: string; revisionId: string}) {
+  const value = readStrictPassiveRecord(copyHeadlessAssetPlanningData(raw),
+    ["systemId", "systemRevisionId", "systemName", "revisionNumber", "targetLabel", "status", "checks"]);
+  assert.equal(value.systemId, expected.systemId); assert.equal(value.systemRevisionId, expected.revisionId);
+  assert.ok(value.status === "ready" || value.status === "blocked");
+  assert.ok(Array.isArray(value.checks) && value.checks.length === 5);
+  const checks = value.checks.map(rawCheck => {
+    const check = readStrictPassiveRecord(rawCheck, ["id", "label", "status", "message"]);
+    assert.ok(readinessIds.includes(check.id as typeof readinessIds[number]));
+    assert.ok(check.status === "passed" || check.status === "blocked");
+    return {id: check.id as typeof readinessIds[number], status: check.status as "passed" | "blocked"};
+  });
+  assert.equal(new Set(checks.map(check => check.id)).size, 5);
+  assert.equal(value.status === "ready", checks.every(check => check.status === "passed"));
+  return {ready: value.status === "ready", checks};
+}
 
 /** Original server/PostgreSQL/MCP/browser software qualification. Model metadata
  * comes from the controlled no-weight worker: no inference or quality claim. */
@@ -33,6 +55,9 @@ export async function qualifyManagedSystemWorkflow() {
   let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
   const clients: Client[] = [], evidence: Record<string, boolean> = {};
   const preparations: SystemPreparationObservation[] = [];
+  const readiness: {lane: "system-metadata" | "build-metadata" | "normal-api"; ok: boolean; code?: string;
+    ready?: boolean; checks?: ReturnType<typeof normalSystemReadiness>["checks"]}[] = [];
+  const observeReadiness = (value: typeof readiness[number]) => {readiness.push(value); if (readiness.length > 16) readiness.shift();};
   const observePreparation = (value: SystemPreparationObservation) => {
     preparations.push(value); if (preparations.length > 32) preparations.shift();
   };
@@ -130,8 +155,36 @@ export async function qualifyManagedSystemWorkflow() {
       assert.equal(result.body.value.recordId, recordId); assert.equal(result.body.value.releaseId, releaseId);
       assert.equal(result.body.value.targetWorkspaceId, workspaceId); assert.deepEqual(result.body.value.values, values);
     };
+    const inspectBuildReadiness = async (reference: {systemId: string; revisionId: string; recordRevision: number}) => {
+      let ready = true;
+      for (const kind of ["system", "build-preparation"] as const) {
+        const lane = kind === "system" ? "system-metadata" : "build-metadata";
+        try {
+          const value = await readSystemLifecycle(call, scope, {kind, systemId: reference.systemId as never, revisionId: reference.revisionId as never});
+          if (value.kind === "system") {
+            assert.equal(value.recordRevision, reference.recordRevision); assert.equal(value.isCurrentRevision, true);
+            observeReadiness({lane, ok: true});
+          } else {
+            assert.ok(value.kind === "build-preparation");
+            observeReadiness({lane, ok: true, ready: value.ready, checks: [...value.checks]}); ready &&= value.ready;
+          }
+        } catch (error) {
+          const code = error instanceof AssetWorkflowDiagnosticError ? error.code : "qualification.decode-failed";
+          observeReadiness({lane, ok: false, code}); ready = false;
+          if (code === "headless.forbidden" || code === "headless.host-changed") throw error;
+        }
+      }
+      try {
+        const result = await fixture!.request(`/api/systems/builds/preparation?${new URLSearchParams({workspaceId,
+          systemId: reference.systemId, systemRevisionId: reference.revisionId})}`, auth);
+        assert.equal(result.status, 200); assert.equal(result.body.ok, true);
+        const facts = normalSystemReadiness(result.body.value, reference);
+        observeReadiness({lane: "normal-api", ok: true, ...facts}); ready &&= facts.ready;
+      } catch {observeReadiness({lane: "normal-api", ok: false, code: "qualification.normal-api-unavailable"}); ready = false;}
+      assert.ok(ready, "Original exact-source readiness must pass before a build is requested.");
+    };
     const workflow = {call, scope, ui, readRevision, exerciseRetainedData,
-      modelRecordId, stage: report, evidence, observePreparation};
+      modelRecordId, stage: report, evidence, observePreparation, inspectBuildReadiness};
     const result = await runSystemBuildingJourney(workflow);
     await runModelSystemLifecycleJourney(workflow, result);
     report("workspace-isolation");
@@ -222,7 +275,7 @@ export async function qualifyManagedSystemWorkflow() {
       schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
-      preparations,
+      preparations, readiness,
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",
     }, null, 2) + "\n", {flag: "wx"});

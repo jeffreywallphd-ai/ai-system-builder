@@ -6584,3 +6584,13 @@ endpoint, global initializer, executable supplier, transfer or parent pass.
 Known source-only check narrowing retains complete support and original shared
 source guards; changed catalog policy still requires the related controller.
 Unknown broader edits and explicit generic checks preserve conservative fallback.
+
+The optional trusted Managed qualification callback receives a frozen copy of
+the exact saved System identity. It compares original pure metadata/readiness
+with the authenticated normal preparation API, never using broader user rights
+as execution fallback. Forbidden or changed-host authority stops immediately.
+Only fixed lane/ok/code/ready and five finite check IDs/statuses enter its bounded
+16-row diagnostic history. Validate source association, check uniqueness and
+ready/status consistency; reject active or unknown fields and retain no private
+labels, messages, identifiers or errors. All prerequisites must pass before a
+build is requested. No original app, permission, timeout or readiness rule changes.

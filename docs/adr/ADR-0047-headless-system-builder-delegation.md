@@ -2408,3 +2408,11 @@ initialization. It then relies on unchanged read-only MCP preparation and origin
 build owners. The prior cold source-not-ready result remains evidence; no metadata
 initializer, raw seed, throwaway build or readiness bypass is introduced. This
 does not assert a new automatic cold-headless bootstrap capability.
+
+To locate Managed readiness failures, the fixture compares original pure System
+and build-readiness reads with the original authenticated user preparation API
+for the same frozen source. It emits fixed bounded facts, excludes private source
+and text, stops on denied authority and requires every prerequisite before build.
+This is test orchestration only; it adds no public port, alternate executor,
+readiness override or Desktop callback requirement. Native qualification remains
+separate from diagnostic/source checks.

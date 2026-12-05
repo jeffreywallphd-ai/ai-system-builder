@@ -139,6 +139,7 @@ export type SystemWorkflowInput = {call: AssetToolCall; scope: AssetScope; ui: A
   readRevision(reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision>;
   exerciseRetainedData(phase: "create" | "verify", releaseId: string): Promise<void>;
   observePreparation?(value: SystemPreparationObservation): void;
+  inspectBuildReadiness?(reference: Readonly<ReturnType<typeof savedSystemReference>>): Promise<void>;
   stage(value: string): void; evidence: Record<string, boolean>};
 async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exerciseRetainedData">) {
   const {call, scope, ui, stage} = input;
@@ -165,6 +166,9 @@ async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exercis
     return reference;
   };
   const build = async (base: ReturnType<typeof savedSystemReference>, prefix: string) => {
+    if (input.inspectBuildReadiness) {
+      stage(`${prefix}-readiness`); await input.inspectBuildReadiness(Object.freeze({...base}));
+    }
     stage(`${prefix}-prepare`);
     const prepared = await prepare("buildRequest", {systemId: base.systemId, baseRecordRevision: base.recordRevision,
       baseRevisionId: base.revisionId, idempotencyKey: randomUUID()});
