@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-05T10:43:29Z`
+- Updated: `2026-12-05T19:55:20Z`
 
 ## Objective
 
@@ -657,12 +657,15 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Build and test an immutable candidate**: 2 of 2 tasks complete
   - Run and observe an approved deterministic build (`approved-system-build`): complete
   - Run bounded functional tests and read evidence (`bounded-system-test`): complete
-- **Prepare and approve publication**: 4 of 5 tasks complete
+- **Prepare and approve publication**: 4 of 8 tasks complete
   - Prepare and separately approve an immutable release (`approved-system-release`): complete
   - Control published systems with separate permission (`approved-system-operations`): complete
   - Show exact saved System and release work (`system-window-reveal`): complete
   - Qualify meaningful Desktop System workflows (`desktop-system-lifecycle`): complete
-  - Qualify the same workflows on the Managed host (`managed-system-lifecycle`): planned
+  - Qualify Managed System lifecycle and saved views (`managed-system-lifecycle`): planned
+  - Verify a real local Model in the Managed System workflow (`managed-real-model-lifecycle`): planned
+  - Qualify the separate Managed Context and RAG workflow (`managed-context-workflow`): planned
+  - Keep admitted Managed work running when window control ends (`managed-window-backend-continuity`): planned
 
 ### Deliverables
 

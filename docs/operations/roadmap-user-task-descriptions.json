@@ -2021,14 +2021,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "compose-build-test-publish",
       "record_id": "managed-system-lifecycle",
-      "source_definition_digest": "d38891eaf05a5f13718905832c30701322f150f41e4a18cf84f3a16e71008b7a",
+      "source_definition_digest": "b9ad36a3a42798dfc735501242304fa255ed3f295d010696d07f359f991d64dc",
       "user_description": {
-        "title": "Test the same workflow in the server-based app",
-        "purpose": "The agent will test the authenticated server and browser with the same useful systems.",
+        "title": "Test saved Systems in the server-based app",
+        "purpose": "The agent will test Form behavior, building, saved releases and approved operations in the real server and browser.",
         "scope": [
-          "Check exact saved versions, approvals and progress.",
-          "Verify account and workspace separation, recovery and withdrawn permission.",
-          "Clean up owned test resources. Keep full-software testing for the final roadmap check."
+          "Check exact saved versions, approvals, progress and retained records.",
+          "Verify workspace separation, failure recovery and withdrawn permission.",
+          "The small controlled Model in this test does not run inference. Real model inputs have a separate task."
         ]
       }
     },
@@ -2090,6 +2090,54 @@
           "Include the exact conversation and history connection in the approval preview.",
           "Use the existing app rules and current Model read permission.",
           "Save the approved connection without starting a model."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "managed-real-model-lifecycle",
+      "source_definition_digest": "3fe81a8766e15db88dfae08c97c08b796eab1a8be34a1fa3dd1a6e5b46ddf55c",
+      "user_description": {
+        "title": "Verify real model files in a server-built System",
+        "purpose": "The agent will connect the existing local Qwen model files to a saved System and test its server workflow.",
+        "scope": [
+          "Check file identity, saved Model references, builds, tests, releases and approved operations.",
+          "Check account separation, recovery and cleanup.",
+          "This tests software integration. It does not download a model, run Managed inference or score answers."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "managed-context-workflow",
+      "source_definition_digest": "72a82738a88beb4771d26fe53c2ba853aeb789eb187b56fa26da6ccadeec9d82",
+      "user_description": {
+        "title": "Test Context and RAG in the server-based app",
+        "purpose": "The agent will create and query a real RAG database through the existing Context workflow.",
+        "scope": [
+          "Use the existing local MiniLM model. Check saved data, rebuilding and failure recovery.",
+          "Check permissions, progress, replay and process cleanup. Identify any saved profile data kept by the test.",
+          "Retrieval within built Systems is future work. No model answer scoring is included."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "record_id": "managed-window-backend-continuity",
+      "source_definition_digest": "f123ceb78408ee57a632fd5b4131c1c32071305ce64b8b35976a3220325cf9e9",
+      "user_description": {
+        "title": "Keep approved work running when window control ends",
+        "purpose": "The agent will check that work already accepted by the server continues after automation loses control of a window.",
+        "scope": [
+          "Save one exact change and verify that replay cannot save it twice.",
+          "Check workspace separation and prevent restoration of withdrawn window control.",
+          "Stop and clean up only owned test processes and containers."
         ]
       }
     }
