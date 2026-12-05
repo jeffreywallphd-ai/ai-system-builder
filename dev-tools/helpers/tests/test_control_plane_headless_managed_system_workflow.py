@@ -1,5 +1,6 @@
 """Managed source preparation never implies installed-host qualification."""
 from pathlib import Path
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -113,6 +114,7 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
             for shared in catalog.MANAGED_SYSTEM_TRANSPORT_GUARDS:
                 target = root / shared; retained_shared = target.read_bytes()
                 target.write_bytes(retained_shared + b"\n// Unknown shared transport/helper change\n")
+                self.assertFalse(catalog._asset_bridge_only(root, list(catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS), catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS))
                 self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
                 target.write_bytes(retained_shared)
             extra = next(name for name in catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED
@@ -121,4 +123,30 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
             (root / extra).write_bytes(retained)
             (root / catalog.MANAGED_SYSTEM_WORKFLOW_TESTS[0]).unlink()
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
+
+    def test_credential_fixture_delta_preserves_old_guards_and_rejects_other_lifetimes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in (*catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED, "dev-tools/config/contributor-check-profiles.json"):
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((self.root / name).read_bytes())
+            name = catalog.MANAGED_SYSTEM_WORKFLOW_CODE[2]
+            guarded = root / name; current = guarded.read_text()
+            original_guard = catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS[name]
+            reversals = catalog.MANAGED_SYSTEM_CREDENTIAL_FIXTURE_REVERSALS
+            self.assertEqual(len(reversals), 2)
+            raw_original = current
+            for exact, prior in original_guard[1]:
+                self.assertEqual(raw_original.count(exact), 1); raw_original = raw_original.replace(exact, prior, 1)
+            self.assertNotEqual(hashlib.sha256(raw_original.encode()).hexdigest(), original_guard[0])
+            self.assertTrue(catalog._asset_bridge_only(root, list(catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS), catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS))
+            previous = current
+            for exact, prior in reversals:
+                self.assertEqual(previous.count(exact), 1); previous = previous.replace(exact, prior, 1)
+            guarded.write_text(previous)
+            self.assertTrue(catalog._asset_bridge_only(root, list(catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS), catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS))
+            self.assertIn("input.systemWorkflow === true ? 1200 : 600", current)
+            guarded.write_text(current.replace("input.systemWorkflow === true ? 1200 : 600", "input.systemWorkflow === true ? 1201 : 600", 1))
+            self.assertFalse(catalog._asset_bridge_only(root, list(catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS), catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS))
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])

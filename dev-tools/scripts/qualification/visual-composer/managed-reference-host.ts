@@ -101,6 +101,25 @@ async function interruptOwnedDeliveryProcess(child: ChildProcess, allowExited = 
   });
 }
 
+/** Fresh local fixture credential only. The fixed System journey is bounded at
+ * 900 seconds; ordinary fixture credentials retain their original600 seconds.
+ * No existing credential, production policy or response deadline is extended. */
+export async function issueManagedReferenceAccessToken(input: {
+  readonly clientId: string; readonly keyId: string; readonly issuer: string; readonly subject: string;
+  readonly privateKey: Parameters<SignJWT["sign"]>[0]; readonly systemWorkflow?: boolean; readonly now?: () => number;
+}) {
+  assert.ok(input.systemWorkflow === undefined || input.systemWorkflow === false || input.systemWorkflow === true);
+  const milliseconds = (input.now ?? Date.now)();
+  assert.ok(Number.isSafeInteger(milliseconds) && milliseconds >= 1000);
+  const issuedAt = Math.floor(milliseconds / 1000), lifetime = input.systemWorkflow === true ? 1200 : 600,
+    expiresAt = issuedAt + lifetime;
+  assert.ok(Number.isSafeInteger(expiresAt));
+  const token = await new SignJWT({client_id: input.clientId}).setProtectedHeader({alg: "RS256", kid: input.keyId, typ: "at+jwt"})
+    .setIssuer(input.issuer).setSubject(input.subject).setAudience("aisb-controlled-qualification")
+    .setIssuedAt(issuedAt).setExpirationTime(expiresAt).sign(input.privateKey);
+  return {token, timing: Object.freeze({issued_at_unix_seconds: issuedAt, expires_at_unix_seconds: expiresAt, lifetime_seconds: lifetime})};
+}
+
 export async function startManagedReferenceHost(databaseReference: string,
   options: { readonly headlessDelivery?: boolean; readonly headlessAgent?: boolean; readonly headlessBrowser?: boolean;
     readonly headlessPlanReview?: boolean;
@@ -265,9 +284,11 @@ export async function startManagedReferenceHost(databaseReference: string,
     const agentClient = "controlled-headless-agent";
     const browserClient = "controlled-headless-browser";
     const planClient = "controlled-headless-plan";
-    function accessToken(clientId: string) {
-      return new SignJWT({client_id: clientId}).setProtectedHeader({alg: "RS256", kid: id, typ: "at+jwt"})
-        .setIssuer(issuerOrigin).setSubject(subject).setAudience("aisb-controlled-qualification").setIssuedAt().setExpirationTime("10m").sign(privateKey);
+    async function accessToken(clientId: string) {
+      const credential = await issueManagedReferenceAccessToken({clientId, keyId: id, issuer: issuerOrigin, subject,
+        privateKey, systemWorkflow: options.headlessSystemWorkflow});
+      if (clientId === planClient) checks.plan_review_credential = credential.timing;
+      return credential.token;
     }
     function ordinaryClientToken(claims: {client_id: string} | {azp: string}) {
       return new SignJWT(claims).setProtectedHeader({alg: "RS256", kid: id, typ: "JWT"})

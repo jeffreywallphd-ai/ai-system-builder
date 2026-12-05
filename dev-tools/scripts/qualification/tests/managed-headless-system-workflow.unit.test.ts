@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
+import {generateKeyPair, jwtVerify} from "jose";
+import {issueManagedReferenceAccessToken} from "../visual-composer/managed-reference-host";
+import {createOidcBearerTokenVerifierAdapter} from "../../../../modules/adapters/security/oidc/createOidcBearerTokenVerifierAdapter";
+import {createOidcBearerConfig} from "../../../../modules/contracts/security";
+import {resolveManagedHeadlessClientPolicy} from "../../../../modules/hosts/server/security/resolveManagedHeadlessClientPolicy";
 import {readManagedSystemQualificationConfiguration, takeManagedSystemQualificationConfiguration} from "../visual-composer/managed-system-runtime-configuration";
 import {normalSystemReadiness, normalSystemDataStatus, measureManagedSystemStep} from "../visual-composer/managed-headless-system-workflow";
 import {managedFormOperatorPolicyEdits} from "../visual-composer/headless-system-workflow-journey";
@@ -18,6 +23,52 @@ import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {normalizeSystemReleaseId} from "../../../../modules/contracts/system-build";
 
 const identity = "a".repeat(32), secret = "b".repeat(64);
+
+test("actual signed fixture credentials cover only the fixed System job and still retire at exact expiry", async () => {
+  const {privateKey, publicKey} = await generateKeyPair("RS256"), issuer = "https://issuer.example.invalid",
+    clientId = "controlled-plan", subject = "synthetic-subject", milliseconds = 1_800_000_000_123;
+  for (const systemWorkflow of [undefined, false, true]) {
+    const credential = await issueManagedReferenceAccessToken({clientId, keyId: "synthetic-key", issuer, subject,
+      privateKey, systemWorkflow, now: () => milliseconds});
+    const {payload, protectedHeader} = await jwtVerify(credential.token, publicKey, {issuer,
+      audience: "aisb-controlled-qualification", currentDate: new Date(milliseconds)});
+    const expected = systemWorkflow === true ? 1200 : 600;
+    assert.equal(protectedHeader.typ, "at+jwt"); assert.equal(payload.client_id, clientId);
+    assert.equal(payload.exp! - payload.iat!, expected);
+    assert.deepEqual(credential.timing, {issued_at_unix_seconds: payload.iat, expires_at_unix_seconds: payload.exp, lifetime_seconds: expected});
+    assert.equal("token" in credential.timing, false);
+    if (systemWorkflow === true) assert.ok(expected > 900);
+    const config = createOidcBearerConfig({issuer, jwksUri: issuer + "/keys", audience: "aisb-controlled-qualification", algorithms: ["RS256"]});
+    const verifier = createOidcBearerTokenVerifierAdapter({config, jwtVerifier: {async verify() {
+      return {iss: issuer, sub: subject, exp: payload.exp!, accessTokenClientId: payload.client_id as string, signedClientIds: [clientId]};
+    }}});
+    const auth = await verifier.verifyToken({token: credential.token, now: new Date(milliseconds)});
+    let clock = milliseconds;
+    const policy = resolveManagedHeadlessClientPolicy({oidcIssuer: issuer, now: () => clock, env: {
+      AI_SYSTEM_BUILDER_MANAGED_HEADLESS_AGENT_CLIENT_ID: "controlled-agent",
+      AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_CLIENT_ID: "controlled-browser",
+      AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID: clientId,
+    }})!;
+    const organizationId = createOrganizationId("organization.synthetic-expiry"), request = {purpose: "plan-review" as const,
+      auth, organization: {organizationId, principalId: auth.principal.principalId}, organizationHeader: organizationId};
+    const registered = policy.identify(request); assert.ok(registered); assert.equal(registered.isCurrent(), true);
+    clock = payload.exp! * 1000 - 1; assert.equal(registered.isCurrent(), true);
+    clock++; assert.equal(registered.isCurrent(), false); assert.equal(policy.identify(request), undefined);
+    clock -= 1000; assert.equal(registered.isCurrent(), false, "A clock rollback cannot restore retired authority.");
+    await assert.rejects(jwtVerify(credential.token, publicKey, {issuer, audience: "aisb-controlled-qualification",
+      currentDate: new Date(payload.exp! * 1000)}));
+  }
+});
+
+test("fixture credential clocks and the System opt-in cannot accept coerced values", async () => {
+  const {privateKey} = await generateKeyPair("RS256");
+  const input = {clientId: "controlled-plan", keyId: "synthetic-key", issuer: "https://issuer.example.invalid", subject: "synthetic", privateKey};
+  let traps = 0; const active = new Proxy({}, {get() {traps++; throw Error("PRIVATE");}});
+  for (const systemWorkflow of ["1", 1, active]) await assert.rejects(issueManagedReferenceAccessToken({...input, systemWorkflow: systemWorkflow as never}));
+  for (const value of [0, -1, NaN, Infinity, 1000.5, Number.MAX_SAFE_INTEGER + 1])
+    await assert.rejects(issueManagedReferenceAccessToken({...input, now: () => value}));
+  assert.equal(traps, 0);
+});
 
 test("step timing retains a slow domain reply and records only numeric elapsed time", async () => {
   const times: number[] = []; let reads = 0;

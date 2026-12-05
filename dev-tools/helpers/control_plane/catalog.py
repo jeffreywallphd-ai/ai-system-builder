@@ -783,12 +783,24 @@ def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
                 return False
             source = raw.decode("utf-8").replace("\r\n", "\n")
             expected, replacements = guards[name]
-            for new, old in replacements:
-                if source.count(new) != 1:
+            def matches(candidate):
+                for new, old in replacements:
+                    if candidate.count(new) != 1:
+                        return False
+                    candidate = candidate.replace(new, old, 1)
+                return hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected
+            if not matches(source):
+                if name != "dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts":
                     return False
-                source = source.replace(new, old, 1)
-            if hashlib.sha256(source.encode("utf-8")).hexdigest() != expected:
-                return False
+                # One fixed shared-fixture revision, followed by the very same
+                # complete original guard. Never copy a partially built map or
+                # skip validation of another guarded file after this alternative.
+                for new, old in MANAGED_SYSTEM_CREDENTIAL_FIXTURE_REVERSALS:
+                    if source.count(new) != 1:
+                        return False
+                    source = source.replace(new, old, 1)
+                if not matches(source):
+                    return False
         return True
     except (OSError, UnicodeError, ControlError):
         return False
@@ -30327,6 +30339,68 @@ MANAGED_SYSTEM_WORKFLOW_GUARDS = {'dev-tools/scripts/qualification/visual-compos
                                                                                          '1,\n'
                                                                                          '        })} : {}),\n',
                                                                                          '')))}
+
+# Exact isolated credential-fixture delta; original source guards remain intact.
+MANAGED_SYSTEM_CREDENTIAL_FIXTURE_REVERSALS = (('    child.once("error", onError);\n'
+  '    if (!child.kill("SIGKILL")) onError();\n'
+  '  });\n'
+  '}\n'
+  '\n'
+  '/** Fresh local fixture credential only. The fixed System journey is bounded at\n'
+  ' * 900 seconds; ordinary fixture credentials retain their original600 seconds.\n'
+  ' * No existing credential, production policy or response deadline is extended. */\n'
+  'export async function issueManagedReferenceAccessToken(input: {\n'
+  '  readonly clientId: string; readonly keyId: string; readonly issuer: string; readonly subject: string;\n'
+  '  readonly privateKey: Parameters<SignJWT["sign"]>[0]; readonly systemWorkflow?: boolean; readonly now?: '
+  '() => number;\n'
+  '}) {\n'
+  '  assert.ok(input.systemWorkflow === undefined || input.systemWorkflow === false || input.systemWorkflow '
+  '=== true);\n'
+  '  const milliseconds = (input.now ?? Date.now)();\n'
+  '  assert.ok(Number.isSafeInteger(milliseconds) && milliseconds >= 1000);\n'
+  '  const issuedAt = Math.floor(milliseconds / 1000), lifetime = input.systemWorkflow === true ? 1200 : '
+  '600,\n'
+  '    expiresAt = issuedAt + lifetime;\n'
+  '  assert.ok(Number.isSafeInteger(expiresAt));\n'
+  '  const token = await new SignJWT({client_id: input.clientId}).setProtectedHeader({alg: "RS256", kid: '
+  'input.keyId, typ: "at+jwt"})\n'
+  '    .setIssuer(input.issuer).setSubject(input.subject).setAudience("aisb-controlled-qualification")\n'
+  '    .setIssuedAt(issuedAt).setExpirationTime(expiresAt).sign(input.privateKey);\n'
+  '  return {token, timing: Object.freeze({issued_at_unix_seconds: issuedAt, expires_at_unix_seconds: '
+  'expiresAt, lifetime_seconds: lifetime})};\n'
+  '}\n'
+  '\n'
+  'export async function startManagedReferenceHost(databaseReference: string,\n',
+  '    child.once("error", onError);\n'
+  '    if (!child.kill("SIGKILL")) onError();\n'
+  '  });\n'
+  '}\n'
+  '\n'
+  'export async function startManagedReferenceHost(databaseReference: string,\n'),
+ ('    const agentClient = "controlled-headless-agent";\n'
+  '    const browserClient = "controlled-headless-browser";\n'
+  '    const planClient = "controlled-headless-plan";\n'
+  '    async function accessToken(clientId: string) {\n'
+  '      const credential = await issueManagedReferenceAccessToken({clientId, keyId: id, issuer: '
+  'issuerOrigin, subject,\n'
+  '        privateKey, systemWorkflow: options.headlessSystemWorkflow});\n'
+  '      if (clientId === planClient) checks.plan_review_credential = credential.timing;\n'
+  '      return credential.token;\n'
+  '    }\n'
+  '    function ordinaryClientToken(claims: {client_id: string} | {azp: string}) {\n'
+  '      return new SignJWT(claims).setProtectedHeader({alg: "RS256", kid: id, typ: "JWT"})\n',
+  '    const agentClient = "controlled-headless-agent";\n'
+  '    const browserClient = "controlled-headless-browser";\n'
+  '    const planClient = "controlled-headless-plan";\n'
+  '    function accessToken(clientId: string) {\n'
+  '      return new SignJWT({client_id: clientId}).setProtectedHeader({alg: "RS256", kid: id, typ: '
+  '"at+jwt"})\n'
+  '        '
+  '.setIssuer(issuerOrigin).setSubject(subject).setAudience("aisb-controlled-qualification").setIssuedAt().setExpirationTime("10m").sign(privateKey);\n'
+  '    }\n'
+  '    function ordinaryClientToken(claims: {client_id: string} | {azp: string}) {\n'
+  '      return new SignJWT(claims).setProtectedHeader({alg: "RS256", kid: id, typ: "JWT"})\n'))
+
 # Compose new finite fixture additions before the original Asset guard restores
 # its older baseline. Do not repin or admit unrelated shared-host changes.
 for _name, (_baseline, _changes) in MANAGED_SYSTEM_WORKFLOW_GUARDS.items():

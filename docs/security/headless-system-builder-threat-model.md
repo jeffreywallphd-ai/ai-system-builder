@@ -6645,3 +6645,16 @@ fail the test and grant no completion evidence. This can distinguish a short res
 one near the existing75/80/90-second response envelopes, but cannot establish why
 an operation is unconfirmed. It cannot retry uncertain mutations, adopt retained
 state, raise a deadline, weaken custody or qualify a native task by itself.
+
+The isolated, explicitly selected Managed System fixture uses a fresh fixed
+1200-second access credential for its already bounded900-second journey.
+Ordinary fixture credentials remain600 seconds. The original local issuer,
+client/purpose/subject/audience, signature, scopes and expiry retirement remain
+authoritative. A newly minted test credential is not refresh or extension of an
+existing one; no production lifetime or operation timeout changes. Only numeric
+plan-credential issuance/expiry/lifetime enter local evidence. Actual signed-claim
+and original registration tests reject exact expiry and clock rollback, and
+malformed opt-in/clock inputs deny before signing. The source selector admits
+only the exact reviewed fixture delta in addition to its unchanged original
+guards; other edits and missing support retain conservative checks. Native System
+completion and remaining parent qualification still require separate evidence.

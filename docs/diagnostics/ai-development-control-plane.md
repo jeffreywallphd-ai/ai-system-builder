@@ -5525,3 +5525,14 @@ attributing an unconfirmed operation to a deadline. A short response still needs
 original-owner investigation; timing neither proves completion nor permits retry.
 Preserve the original failure and require original owned cleanup before another
 test. This does not change runtime limits, permissions or qualification status.
+
+The explicitly opted-in Managed System fixture mints fresh access credentials
+for1200 seconds, covering its existing900-second journey and bounded setup.
+Ordinary fixtures retain600 seconds. Its local host evidence records only the
+plan credential's numeric issuance, expiry and lifetime; never the credential.
+Original signature/client verification and continuous registration expiry remain
+unchanged, as do the75/80/90-second step envelopes and900-second journey limit.
+Two earlier incomplete journeys approached the old600-second fixture lifetime;
+their exact issuance times were not retained, so preserve those failures rather
+than claiming historical expiry proof. Source tests exercise actual signed claims
+and original denial at exact expiry. Obtain fresh native evidence separately.
