@@ -6445,3 +6445,19 @@ Malformed nonces/endpoints deny, and native workflow cleanup checks original app
 and worker exit before removing its own fresh profile. Earlier failed evidence
 and unconfirmed storage remain untouched. A controlled Model binding qualifies
 software orchestration only, not inference, accuracy or physical-model readiness.
+
+The separate pretrained-System case borrows only the already approved fixed Qwen
+input. Original streaming pins, source identity and the exact current run's hashed,
+physical profile precede
+input-only registry writes. It seeds no task, generated result, permission or
+approval. The actual packaged Python worker and exact original Model binding must
+supply generation; no provider/runtime reply is substituted. Native popup decisions
+remain separate for publication and each lifecycle action. Saved private messages
+are compared in memory, never scored or copied into evidence. Borrowed model bytes
+are reverified and never removed. Original app/worker exit must precede new-profile
+cleanup. The reused worker wrapper admits the Model-profile cache only with an
+additional exact System opt-in and every original offline/path guard. These are
+developer fixture boundaries, not a hostile same-account filesystem fence. Source
+preparation cannot qualify physical execution, Context, Managed or parent duties.
+The real-worker environment replaces the metadata-only fixture's shorter timeout
+with the original 60-second cold-start budget; it does not relax runtime admission.

@@ -31,7 +31,10 @@ def admit(root, cwd, cache, environment, platform):
             or not cache.is_absolute() or cache.resolve() != cache or not cache.is_relative_to(base)):
         raise ValueError("The current packaged worker and isolated cache are required.")
     relative = cache.relative_to(base).as_posix()
-    if not re.fullmatch(r"(?:managed-[a-f0-9]{32}/runtime/controlled-model-cache|[a-f0-9]{16}/desktop/headless-plan-review/unused-model-cache)", relative):
+    original_cache = re.fullmatch(r"(?:managed-[a-f0-9]{32}/runtime/controlled-model-cache|[a-f0-9]{16}/desktop/headless-plan-review/unused-model-cache)", relative)
+    system_cache = (environment.get("AISB_HEADLESS_SYSTEM_QUALIFICATION") == "1"
+                    and re.fullmatch(r"[a-f0-9]{16}/desktop/headless-model-reveal/unused-model-cache", relative))
+    if not (original_cache or system_cache):
         raise ValueError("The fixed Headless qualification cache is required.")
     for target in (worker, cache):
         for item in (root, *[root.joinpath(*target.relative_to(root).parts[:i])

@@ -5311,6 +5311,22 @@ static fixture diagnostics are not reported as a strict-test type pass.
 
 ## Desktop System feature evidence
 
+The separately selected `headless-desktop-pretrained-system-workflow-journey`
+requires an existing verified Qwen0.5B acquisition through
+`VISUAL_COMPOSER_PRETRAINED_SYSTEM_MODEL_ACQUISITION`. It reuses the original
+read-only pin inspector and registers input metadata only in a fresh owned app
+profile. The original packaged worker must execute the exact published System;
+saved conversation history must survive Stop/Start. Borrowed input bytes are
+reverified and never owned by cleanup. This is execution/persistence evidence,
+not model-quality scoring or a new fine-tuning result. The original no-weight
+case, existing real Context journey, Managed task and parent qualification remain
+distinct. The native entry remains explicit-only; missing input or focus settings
+deny before packaging or launch. Unit/type checks cannot substitute for its run.
+
+`headless-desktop-system-worker-unit` runs only the original worker-wrapper unit
+file. The additional Model-profile cache requires its own exact opt-in together
+with all original offline/path guards; generic test collection starts no model.
+
 Use `headless-desktop-system-workflow-unit`, `headless-desktop-system-workflow-types`
 and `headless-desktop-system-workflow-nodenext` for focused iteration. The explicit
 `headless-desktop-system-workflow-journey` starts one original packaged Desktop

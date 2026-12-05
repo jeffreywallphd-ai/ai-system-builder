@@ -23,7 +23,7 @@ test("the production dataset observation wrapper admits only fixed offline paths
   const result=spawnSync(process.env.PYTHON||"python",["-I","-B","dev-tools/scripts/qualification/tests/test_headless_dataset_runtime_worker.py"],
     {cwd:process.cwd(),env:{...env,PYTHONUTF8:"1"},windowsHide:true,encoding:"utf8",timeout:30000,maxBuffer:65536});
   assert.equal(result.status,0,`Fixed worker-wrapper guard tests failed: ${result.error?.name??"nonzero-exit"}`);
-  assert.match(result.stderr,/Ran 4 tests/);
+  assert.match(result.stderr,/Ran 5 tests/);
 });
 
 test("dataset worker observation admits only the owned host or the exact verified Python launcher",()=>{

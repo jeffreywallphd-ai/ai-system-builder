@@ -12,7 +12,8 @@ from control_plane import catalog
 class DesktopSystemWorkflowRoutingTests(unittest.TestCase):
     root = Path(__file__).resolve().parents[3]
     features = {"headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
-                "headless-desktop-system-workflow-nodenext", "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build"}
+                "headless-desktop-system-workflow-nodenext", "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build",
+                "headless-desktop-system-worker-unit"}
 
     def select(self, paths=None, required=("architecture",), root=None):
         return {item["id"]: item for item in catalog.plan(root or self.root,
@@ -29,7 +30,7 @@ class DesktopSystemWorkflowRoutingTests(unittest.TestCase):
 
     def test_exact_scope_uses_original_driver_sdk_and_proof_regressions(self):
         checks = self.select()
-        self.assertEqual(set(checks), self.features | {"architecture", "documentation", "agent-support", "control-plane"})
+        self.assertEqual(set(checks), self.features | {"architecture", "documentation", "agent-support", "control-plane", "managed-headless-browser-live-fixture"})
         for name in catalog.DESKTOP_SYSTEM_WORKFLOW_TESTS:
             self.assertIn(name, checks["headless-desktop-system-workflow-unit"]["argv"])
         self.assertIn("--strict", checks["headless-desktop-system-workflow-types"]["argv"])
@@ -51,6 +52,11 @@ class DesktopSystemWorkflowRoutingTests(unittest.TestCase):
         self.assertEqual(checks["headless-desktop-system-workflow-journey"]["argv"][1:],
             ["--import", "tsx", "dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts"])
         self.assertIn("headless-desktop-asset-workflow-journey", self.select(required=("headless-desktop-asset-workflow-journey",)))
+        real = self.select(required=("headless-desktop-pretrained-system-workflow-journey",))
+        self.assertEqual(real["headless-desktop-pretrained-system-workflow-journey"]["argv"][1:],
+            ["--import", "tsx", "dev-tools/scripts/qualification/visual-composer/desktop-headless-pretrained-system-workflow.ts"])
+        self.assertEqual(real["headless-desktop-system-worker-unit"]["argv"][1:], ["-B", "-m", "unittest", "discover", "-s",
+            "dev-tools/scripts/qualification/tests", "-p", "test_headless_dataset_runtime_worker.py"])
         for command in checks.values():
             for unwanted in ("test:all", "test:ai", "headless-real-tiny-training"):
                 self.assertNotIn(unwanted, " ".join(command["argv"]))
@@ -84,9 +90,24 @@ class DesktopSystemWorkflowRoutingTests(unittest.TestCase):
 
     def test_prerequisites_and_coverage_stay_bounded(self):
         profile = catalog.PUBLISHED_FORM_CHECKS["headless-desktop-system-workflow-unit"]
+        worker = catalog.PUBLISHED_FORM_CHECKS["headless-desktop-system-worker-unit"]
         self.assertLessEqual(len(catalog.DESKTOP_SYSTEM_WORKFLOW_REQUIRED), 64)
         self.assertLessEqual(len(profile["automatic_required_files"]), 16)
+        self.assertLessEqual(len(worker["automatic_required_files"]), 16)
+        self.assertEqual(set(worker["automatic_required_files"]),
+                         set(catalog.DESKTOP_PRETRAINED_SYSTEM_CODE + catalog.DESKTOP_SYSTEM_WORKER_FIXTURE))
         self.assertTrue(set(profile["automatic_coverage_sources"]) <= set(profile["sources"]))
+
+    def test_every_new_prerequisite_still_withholds_focused_framework_narrowing_when_missing(self):
+        with tempfile.TemporaryDirectory(prefix="pretrained-system-routing-") as directory:
+            root = Path(directory)
+            self.copy_support(root)
+            for name in catalog.DESKTOP_PRETRAINED_SYSTEM_REQUIRED:
+                target = root / name
+                original = target.read_bytes()
+                target.unlink()
+                self.assert_generic(self.select(root=root))
+                target.write_bytes(original)
 
     def test_unavailable_automatic_prerequisites_keep_generic_framework_checks(self):
         with mock.patch.object(catalog, "_automatic_files_available", return_value=False):

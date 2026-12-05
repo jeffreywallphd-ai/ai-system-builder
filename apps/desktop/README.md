@@ -2,6 +2,15 @@
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The separate pretrained System qualification entry uses the existing pinned
+Qwen0.5B files with the original packaged Python worker. Its actual-app case must
+bind that saved Model, build/publish/start the exact System, send one message in
+the published System window, preserve saved history across Stop/Start, and confirm
+original worker/app shutdown before removing only its new profile. It scores no
+answer and repeats no training. The no-weight software case remains separate.
+Input/fixture/type checks alone supply no actual-model or parent qualification.
+See the developer tools guide for explicit input and focus settings.
+
 The private System contents bridge accepts only the original lease, sequence
 and command ID. Main rechecks the exact live frame and delivered queue before
 and after original reads. It shares the Asset operation slots, withholds retired

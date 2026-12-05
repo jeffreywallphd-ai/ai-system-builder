@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
+import {spawnSync} from "node:child_process";
 import {lstatSync, mkdirSync, realpathSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {expect, test, type Page} from "@playwright/test";
@@ -7,10 +8,11 @@ import {_electron as electron, type ElectronApplication} from "playwright";
 import type {SystemBuilderRevision} from "../../../../../modules/contracts/system-builder";
 import {readPythonRuntimeStartupDiagnosticsProperty} from "../../../../../modules/contracts/runtime";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
-  type AssetScope} from "../headless-asset-workflow-journey";
+  type AssetScope, type AssetToolCall, type AssetApprovalUi} from "../headless-asset-workflow-journey";
 import {observeSystemState, runSystemBuildingJourney, SYSTEM_WORKFLOW_REQUESTS, SYSTEM_MUTATION_BUTTON_NAME,
-  SystemWorkflowObservationError} from "../headless-system-workflow-journey";
-import {DESKTOP_SYSTEM_WORKFLOW_TITLE, desktopSystemToolCaller, requireDesktopSystemFocusConsent} from "../desktop-system-workflow-profile";
+  SystemWorkflowObservationError, preparedSystemPlanStep, readSystemLifecycle, runApprovedSystemStep} from "../headless-system-workflow-journey";
+import {DESKTOP_SYSTEM_WORKFLOW_TITLE, PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_TITLE, desktopSystemToolCaller, requireDesktopSystemFocusConsent} from "../desktop-system-workflow-profile";
+import {inspectPretrainedSystemInput, PRETRAINED_SYSTEM_MODEL_RECORD, pretrainedSystemRuntimeEnvironment, pretrainedSystemSeedEnvironment} from "../headless-pretrained-system-fixture";
 import {connectMcp, exchangePairing, installPairingDialogDriver, prepareHeadlessDesktopProfile, takePairingCode} from "./headless-desktop-fixture";
 import {createFormWorkspace} from "./form-composer-authoring-journey";
 import {switchFunctionalWorkspace} from "./functional-host-common";
@@ -34,7 +36,87 @@ async function connectorSettings(app: ElectronApplication, page: Page) {
   await expect(region).toBeVisible(); return region;
 }
 
-test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
+async function exercisePretrainedSystem(input: {app: ElectronApplication; page: Page; call: AssetToolCall; scope: AssetScope;
+  ui: AssetApprovalUi; result: Awaited<ReturnType<typeof runSystemBuildingJourney>>;
+  report(stage: string): void; evidence: Record<string, boolean>}) {
+  const {app, page, call, scope, ui, result, report, evidence} = input;
+  const build = result.modelBuild;
+  report("pretrained-publication");
+  const prepared = assetValue(await call("aisb_read_system", {...scope, releaseRequest: {systemId: build.systemId,
+    revisionId: build.revisionId, buildId: build.buildId, buildRevision: build.buildRevision,
+    lockDigest: build.lockDigest!, idempotencyKey: randomUUID()}}));
+  const published = await runApprovedSystemStep({call, scope, ui, stage: report, prefix: "pretrained-release",
+    step: preparedSystemPlanStep(prepared, scope)});
+  assert.ok("reference" in published.value);
+  const releaseId = assetObject(published.value.reference).releaseId;
+  assert.equal(typeof releaseId, "string");
+  const release = await readSystemLifecycle(call, scope, {kind: "release", releaseId: releaseId as never});
+  assert.ok(release.kind === "release"); assert.equal(release.sourceBuildId, build.buildId);
+  assert.equal(release.revisionId, result.conversation.revisionId);
+
+  const operate = async (action: "install" | "start" | "stop" | "uninstall") => {
+    const state = assetValue(await call("aisb_read_system", {...scope, publishedStatus: {releaseId}}));
+    assert.ok(Array.isArray(state.eligibleActions) && state.eligibleActions.includes(action));
+    const change = assetValue(await call("aisb_read_system", {...scope, operationRequest: {
+      releaseId, action, expectedRevision: state.revision, idempotencyKey: randomUUID()}}));
+    const performed = await runApprovedSystemStep({call, scope, ui, stage: report, prefix: `pretrained-${action}`,
+      step: preparedSystemPlanStep(change, scope)});
+    assert.ok("reference" in performed.value); const actual = assetObject(performed.value.reference);
+    assert.equal(actual.action, action); assert.equal(actual.releaseId, releaseId);
+    assert.equal(actual.observation, "at-operation-completion");
+  };
+  const open = async () => {
+    // The only window-producing action is this separately approved exact Start.
+    const opened = app.waitForEvent("window", {timeout: 60_000}).catch(() => undefined);
+    await operate("start"); const runtime = await opened;
+    assert.ok(runtime && runtime !== page); runtime.setDefaultTimeout(10_000);
+    await expect(runtime.getByRole("heading", {name: SYSTEM_WORKFLOW_REQUESTS.conversation.name, exact: true})).toBeVisible({timeout: 60_000});
+    await focusOriginalWindow(app, runtime); return runtime;
+  };
+  const messages = async (runtime: Page) => {
+    const response = await runtime.evaluate(async () => {
+      const api = (window as unknown as {systemRuntime?: {read(): Promise<unknown>}}).systemRuntime;
+      return api?.read();
+    });
+    const value = assetObject(response); assert.equal(value.ok, true);
+    const view = assetObject(value.value); assert.equal(view.title, SYSTEM_WORKFLOW_REQUESTS.conversation.name);
+    assert.ok(Array.isArray(view.messages) && view.messages.length <= 200);
+    return view.messages.map(raw => {
+      const message = assetObject(raw); assert.ok(message.role === "user" || message.role === "assistant");
+      assert.equal(typeof message.id, "string"); assert.equal(typeof message.text, "string");
+      return {id: message.id, role: message.role, text: message.text};
+    });
+  };
+
+  await operate("install");
+  let runtime = await open();
+  report("pretrained-send-message");
+  assert.equal((await messages(runtime)).length, 0);
+  await runtime.getByRole("textbox", {name: "Message", exact: true}).fill("Say hello in one short sentence.");
+  await runtime.getByRole("button", {name: "Send", exact: true}).click();
+  report("pretrained-wait-response");
+  await expect.poll(async () => {
+    if (await runtime.getByRole("alert").isVisible())
+      throw new AssetWorkflowDiagnosticError("qualification.pretrained-turn-failed");
+    return (await messages(runtime)).filter(message => message.role === "assistant").length;
+  }, {timeout: 120_000}).toBe(1);
+  const saved = await messages(runtime);
+  assert.equal(saved.length, 2); assert.equal(saved[0]!.role, "user");
+  assert.equal(saved[1]!.role, "assistant"); assert.ok(String(saved[1]!.text).trim().length > 0);
+  // Validate the software's saved result, never its answer quality or wording.
+  await expect(runtime.getByRole("log", {name: "Conversation history", exact: true})
+    .locator(".system-runtime-message--assistant")).toHaveCount(1);
+  evidence.real_pretrained_system_executed_without_answer_scoring = true;
+  report("pretrained-stop-and-reopen");
+  await operate("stop"); await expect.poll(() => runtime.isClosed()).toBe(true);
+  runtime = await open(); assert.deepEqual(await messages(runtime), saved);
+  evidence.real_pretrained_system_history_survives_restart = true;
+  await operate("stop"); await expect.poll(() => runtime.isClosed()).toBe(true);
+  await operate("uninstall");
+  evidence.real_pretrained_system_stopped_and_uninstalled = true;
+}
+
+async function qualifyDesktopSystemWorkflow(realModel: boolean) {
   test.setTimeout(600_000);
   let stage = "focus-preflight", passed = false, cleanupFailed = false, runtimeStarted = false;
   let failureCode: string | undefined, toolCode: number | string | null | undefined;
@@ -51,20 +133,22 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
     requireDesktopSystemFocusConsent(process.env);
     report("profile"); const profile = prepareHeadlessDesktopProfile("model-reveal"); assert.ok(profile.modelProfile);
     mkdirSync(profile.env.HF_HUB_CACHE); // Exclusive child of this fresh, owned profile.
+    const environment = realModel ? {...profile.env, ...pretrainedSystemRuntimeEnvironment(process.cwd(), process.env)} :
+      {...profile.env, PYTHON_RUNTIME_QUALIFICATION_SCENARIO: "headless-conversation"};
     report("launch");
     app = await electron.launch({executablePath: profile.executablePath,
-      env: {...profile.env, PYTHON_RUNTIME_QUALIFICATION_SCENARIO: "headless-conversation"},
+      env: environment,
       args: [`--user-data-dir=${profile.dataRoot}`, "--disable-gpu"], timeout: 60_000});
     const originalApp = app;
     // Keep both existing proofs: exact native app/profile ownership and original
-    // controlled worker shutdown. The fixture contains no model weights.
+    // worker shutdown. The ordinary software case contains no model weights.
     closeProfile = await profile.modelProfile.bindOriginalApp({
       process: () => originalApp.process(), evaluate: originalApp.evaluate.bind(originalApp),
       close: async () => {
         if (!runtimeStarted) return originalApp.close();
         const cleanup = await closeDesktopAndQualifyOwnedWorkers(originalApp, profile.env.HF_HUB_CACHE, test.info());
         assert.ok(cleanup.physicalWorkersObserved > 0);
-        evidence.owned_controlled_worker_shutdown_confirmed = true;
+        evidence[realModel ? "owned_original_worker_shutdown_confirmed" : "owned_controlled_worker_shutdown_confirmed"] = true;
       },
     });
     const page = await app.firstWindow({timeout: 60_000}); page.setDefaultTimeout(10_000);
@@ -74,7 +158,16 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
     await page.getByRole("button", {name: "Home", exact: true}).click();
     const otherWorkspaceId = await createFormWorkspace(page, "Separate Desktop System workspace");
     await switchFunctionalWorkspace(page, workspaceId);
-    report("controlled-runtime-start"); runtimeStarted = true;
+    if (realModel) {
+      report("pretrained-model-input"); inspectPretrainedSystemInput(process.env);
+      const seeded = spawnSync(process.execPath, ["--preserve-symlinks", "--preserve-symlinks-main", "--import", "tsx",
+        "dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-model-seed.ts"],
+      {cwd: process.cwd(), env: pretrainedSystemSeedEnvironment(environment, process.env.VISUAL_COMPOSER_QUALIFICATION_RUN_ID, workspaceId),
+        windowsHide: true, timeout: 60_000, maxBuffer: 8192});
+      assert.ok(!seeded.error && seeded.status === 0, "Original pretrained input registration did not succeed.");
+      evidence.pretrained_input_registered_without_training_or_download = true;
+    }
+    report(realModel ? "original-runtime-start" : "controlled-runtime-start"); runtimeStarted = true;
     const startup = await page.evaluate(async () => {
       const api = (window as unknown as {desktopApi?: {
         controlPythonRuntime(input: object): Promise<{ok: boolean}>;
@@ -89,9 +182,11 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
       control_ok: startup.controlOk, read_ok: startup.readOk, healthy: startup.healthy,
       status: ["stopped", "starting", "ready", "failed"].includes(startup.status ?? "") ? startup.status : "unknown",
       diagnostics: readPythonRuntimeStartupDiagnosticsProperty(startup) ?? null}) + "\n");
-    assert.equal(startup.controlOk, true); evidence.original_controlled_runtime_started = true;
+    assert.equal(startup.controlOk, true); evidence[realModel ? "original_python_runtime_started" : "original_controlled_runtime_started"] = true;
+    let modelRecordId: string | undefined = realModel ? PRETRAINED_SYSTEM_MODEL_RECORD : undefined;
+    if (!realModel) {
     report("controlled-model-save");
-    const modelRecordId = await page.evaluate(async workspaceId => {
+    modelRecordId = await page.evaluate(async workspaceId => {
       const api = (window as unknown as {desktopApi?: {
         saveModelReference(input: object): Promise<{ok: boolean; value?: {model?: {modelRecordId?: string}}}>;
       }}).desktopApi;
@@ -110,6 +205,7 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
     }, {workspaceId, modelRecordId});
     assert.equal(available, true);
     evidence.controlled_model_metadata_only_no_weights_or_inference = true;
+    }
     const pair = async (mode: "plan-review" | "presentation", label: string) => {
       const region = await connectorSettings(app!, page); await installPairingDialogDriver(app!, true, mode);
       await region.getByRole("button", {name: label, exact: true}).click();
@@ -126,7 +222,9 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
     const described = assetValue(await call("aisb_host_describe"));
     const scope = {hostIncarnationId: described.hostIncarnationId, workspaceId} as AssetScope;
     const approval = assetApprovalUi(page);
-    const ui = {...approval, async approve(fingerprint: string) {await focusOriginalWindow(app!, page); await approval.approve(fingerprint);}};
+    const ui = {...approval, async approve(fingerprint: string) {await focusOriginalWindow(app!, page); await approval.approve(fingerprint);},
+      async withdraw() {await focusOriginalWindow(app!, page); await approval.withdraw();},
+      async close() {await focusOriginalWindow(app!, page); await approval.close();}};
     const readRevision = async (reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision> => {
       const result = await page.evaluate(async input => {
         const api = (window as unknown as {desktopApi?: {readSystemBuilderRevision(input: object): Promise<{ok: boolean; value?: SystemBuilderRevision}>}}).desktopApi;
@@ -271,6 +369,11 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
     assertAssetDenied(await present("aisb_window_context", {target: lease}), ["headless.forbidden"]);
     assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: intents[0]!.intent}), ["headless.forbidden"]);
     await expect(draft).toBeVisible(); evidence.revocation_restores_manual_system_editor = true;
+    if (realModel) {
+      delete evidence.model_system_software_build_only;
+      await exercisePretrainedSystem({app, page, call, scope, ui, result, report, evidence});
+      inspectPretrainedSystemInput(process.env); evidence.borrowed_model_input_remains_verified = true;
+    }
     report("revoke-client");
     const settings = await connectorSettings(app, page);
     const clientRow = settings.getByRole("listitem").filter({hasText: "Read and request plan approval"});
@@ -304,8 +407,9 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
     const source = process.env.VISUAL_COMPOSER_QUALIFICATION_SOURCE_REVISION;
     assert.match(source ?? "", /^source\.[a-f0-9]{64}$/);
     passed = passed && ["original_app_closed", "original_native_exit_confirmed", "native_observer_closed", "fresh_profile_removed",
-      "owned_controlled_worker_shutdown_confirmed"].every(key => evidence[key] === true) && Object.values(evidence).every(value => value === true);
-    const outcome = JSON.stringify({schema_version: "desktop-system-workflow-v1",
+      realModel ? "owned_original_worker_shutdown_confirmed" : "owned_controlled_worker_shutdown_confirmed"].every(key => evidence[key] === true) && Object.values(evidence).every(value => value === true);
+    const outcome = JSON.stringify({schema_version: realModel ? "desktop-system-workflow-v2" : "desktop-system-workflow-v1",
+      ...(realModel ? {model_fixture: "pinned-pretrained-qwen05", model_quality_tested: false} : {}),
       source_revision: source, status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_code: failureCode ?? null,
       tool_code: toolCode ?? null, cleanup_failed: cleanupFailed, native_diagnostic: nativeDiagnostic ?? null, evidence}) + "\n";
     assert.ok(Buffer.byteLength(outcome) <= 8192);
@@ -320,7 +424,11 @@ test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
     }
     // Playwright clears its per-test output on the next run. Keep one exclusive
     // bounded outcome beside each original source-bound qualification report.
-    writeFileSync(path.join(directory, "desktop-system-workflow-evidence.json"), outcome, {flag: "wx"});
+    writeFileSync(path.join(directory, realModel ? "desktop-pretrained-system-workflow-evidence.json" : "desktop-system-workflow-evidence.json"), outcome, {flag: "wx"});
   }
   assert.ok(passed && !cleanupFailed, "The original Desktop System workflow did not qualify.");
-});
+}
+
+test(DESKTOP_SYSTEM_WORKFLOW_TITLE, () => qualifyDesktopSystemWorkflow(false));
+if (process.env.VISUAL_COMPOSER_PRETRAINED_SYSTEM_MODEL_ACQUISITION)
+  test(PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_TITLE, () => qualifyDesktopSystemWorkflow(true));

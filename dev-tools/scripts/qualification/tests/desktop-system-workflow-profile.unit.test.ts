@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS, DESKTOP_SYSTEM_WORKFLOW_TITLE, requireDesktopSystemFocusConsent,
+  PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS, PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_TITLE,
   desktopSystemToolCaller} from "../visual-composer/desktop-system-workflow-profile";
 import type {Client} from "@modelcontextprotocol/client";
 
@@ -10,6 +11,14 @@ test("System feature selects one fixed original Desktop case without retries or 
   assert.ok(DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS.includes("--retries=0"));
   assert.equal(DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS.at(-1), "packaged-desktop-headless-systems.e2e.spec.ts");
 });
+test("real pretrained workflow selects only its distinct fixed case with the same limits and no retries", () => {
+  assert.ok(Object.isFrozen(PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS));
+  assert.ok(PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS.includes(`--grep=${PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_TITLE}$`));
+  assert.ok(!PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS.includes(`--grep=${DESKTOP_SYSTEM_WORKFLOW_TITLE}$`));
+  assert.deepEqual(PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS.filter(value => !value.startsWith("--grep=")),
+    DESKTOP_SYSTEM_WORKFLOW_ARGUMENTS.filter(value => !value.startsWith("--grep=")));
+});
+
 test("System qualification preserves the original strict explicit focus preference before launch", () => {
   for (const raw of [undefined, {}, {AISB_QUALIFICATION_ALLOW_ASSET_FOCUS: true}, {AISB_QUALIFICATION_ALLOW_ASSET_FOCUS: "true"},
     Object.create({AISB_QUALIFICATION_ALLOW_ASSET_FOCUS: "1"})]) assert.throws(() => requireDesktopSystemFocusConsent(raw));

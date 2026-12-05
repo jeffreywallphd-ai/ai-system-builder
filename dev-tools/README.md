@@ -1,5 +1,25 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Existing pretrained Model System qualification
+
+The explicit `headless-desktop-pretrained-system-workflow-journey` check uses the
+already approved, pinned Qwen0.5B input. Set
+`VISUAL_COMPOSER_PRETRAINED_SYSTEM_MODEL_ACQUISITION` to its existing repository-relative
+acquisition record and retain the separate Desktop focus preference. The entry
+verifies original input hashes before packaging. It registers only input metadata
+in the exact current run's new workspace; it never seeds a result or approval. Borrowed weights remain
+outside test cleanup. The original offline Python worker, MCP approvals, published
+System window and saved history supply the actual execution boundary. The merged
+environment restores the original real worker's 60-second cold-start budget.
+No download,
+new training or answer scoring is included. Source preparation and unit checks do
+not qualify this physical journey, the separate Context case or the parent task.
+
+The worker's additional Model-profile path needs its own exact System opt-in and
+all original offline/path guards. `headless-desktop-system-worker-unit` checks
+that admission without starting a worker. Both native System entries remain
+explicit-only; ordinary collection does not load a real model.
+
 ## Trusted build profile checks
 
 The closed `headless-build-profile-*` cohort runs passive capture/mutation tests,

@@ -30316,8 +30316,41 @@ DESKTOP_SYSTEM_WORKFLOW_REQUIRED += ('apps/desktop/src/main/desktopHeadlessPlanA
 DESKTOP_SYSTEM_WORKFLOW_TESTS += ('apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',)
 DESKTOP_SYSTEM_WORKFLOW_SCOPE += (ASSET_WORKFLOW_CONTROLLER,)
 DESKTOP_SYSTEM_WORKFLOW_REQUIRED += ("apps/thin-client/tsconfig.json", "apps/thin-client/vite.config.ts")
+DESKTOP_PRETRAINED_SYSTEM_CODE = (
+    "dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts",
+    "dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-model-seed.ts",
+    "dev-tools/scripts/qualification/visual-composer/desktop-headless-pretrained-system-workflow.ts",
+    "dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts",
+)
+DESKTOP_SYSTEM_WORKER_FIXTURE = (
+    "dev-tools/scripts/qualification/visual-composer/headless-dataset-runtime-worker.py",
+    "dev-tools/scripts/qualification/tests/test_headless_dataset_runtime_worker.py",
+)
+DESKTOP_SYSTEM_WORKFLOW_SCOPE += DESKTOP_PRETRAINED_SYSTEM_CODE + DESKTOP_SYSTEM_WORKER_FIXTURE
+DESKTOP_SYSTEM_WORKFLOW_CODE += DESKTOP_PRETRAINED_SYSTEM_CODE
+DESKTOP_SYSTEM_WORKFLOW_TESTS += ("dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts",)
+DESKTOP_SYSTEM_WORKFLOW_REQUIRED += DESKTOP_PRETRAINED_SYSTEM_CODE + DESKTOP_SYSTEM_WORKER_FIXTURE
+# Keep the original thirteen-file automatic declaration intact. The companion
+# checks the six new prerequisites in a second closed batch. Full cohort
+# narrowing still rechecks every original/new required file through DeferredSupport.
+DESKTOP_PRETRAINED_SYSTEM_REQUIRED = DESKTOP_PRETRAINED_SYSTEM_CODE + DESKTOP_SYSTEM_WORKER_FIXTURE
+DESKTOP_SYSTEM_WORKFLOW_SCOPE += ("dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",)
+DESKTOP_SYSTEM_WORKFLOW_REQUIRED += ("dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",)
 
 PUBLISHED_FORM_CHECKS = {
+    "headless-desktop-system-worker-unit": {
+        "automatic_sources": DESKTOP_SYSTEM_WORKER_FIXTURE,
+        "automatic_coverage_sources": DESKTOP_SYSTEM_WORKER_FIXTURE,
+        "automatic_required_files": DESKTOP_PRETRAINED_SYSTEM_REQUIRED,
+        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "interpreter": "python", "command": ("-m", "unittest", "discover", "-s",
+            "dev-tools/scripts/qualification/tests", "-p", "test_headless_dataset_runtime_worker.py"), "timeout": 120,
+    },
+    "headless-desktop-pretrained-system-workflow-journey": {
+        "automatic_sources": (), "automatic_coverage_sources": (), "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("--import", "tsx", "dev-tools/scripts/qualification/visual-composer/desktop-headless-pretrained-system-workflow.ts"),
+        "timeout": 900,
+    },
     "headless-desktop-system-workflow-unit": {
         "automatic_sources": DESKTOP_SYSTEM_WORKFLOW_CODE + (DESKTOP_SYSTEM_WORKFLOW_CONTROLLER,),
         "automatic_coverage_sources": DESKTOP_SYSTEM_WORKFLOW_CODE,
@@ -39012,6 +39045,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and _DeferredSupport(root, DESKTOP_SYSTEM_WORKFLOW_REQUIRED)):
         reference_checks = set(explicit_required) | {"headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
             "headless-desktop-system-workflow-nodenext", "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build",
+            "headless-desktop-system-worker-unit",
+            "managed-headless-browser-live-fixture",
             "documentation", "agent-support", "architecture", "control-plane"}
         selected = [check for check in selected if check["id"] in reference_checks]
         for name in paths:
