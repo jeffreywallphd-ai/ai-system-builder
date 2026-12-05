@@ -121,6 +121,13 @@ export async function runApprovedSystemStep(input: {call: AssetToolCall; scope: 
   assert.equal(replay.value.kind, "replayed");
   const {kind: _first, ...accepted} = result.value, {kind: _again, ...repeated} = replay.value; assert.deepEqual(repeated, accepted);
   stage(`${prefix}-withdraw`); await ui.withdraw();
+  const withdrawn = await observeSystemState(async () => {
+    const state = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", target), target.fingerprint, 1);
+    if (!state.ok) throw new AssetWorkflowDiagnosticError(state.code);
+    return state.value.status === "approved" || state.value.status === "pending" ? undefined : state;
+  });
+  assert.ok(withdrawn.ok && withdrawn.value.status === "revoked" && withdrawn.value.revision > exact.approvalRevision);
+  stage(`${prefix}-withdrawn-denial`);
   assertAssetDenied(await run(exact.approvalRevision), ["headless.forbidden", "headless.operation-unconfirmed"]);
   await ui.close();
   return {value: result.value, exact};

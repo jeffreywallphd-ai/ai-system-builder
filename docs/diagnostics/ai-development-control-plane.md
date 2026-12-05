@@ -2,6 +2,13 @@
 
 ### Managed Form qualification
 
+System feature journeys wait for the exact saved approval to become revoked at a
+later revision after clicking Withdraw. Only then do they probe replay denial
+once. This reuses the Asset journey's authoritative-status pattern. A click or
+fixed delay is not a completed withdrawal. Denied status reads propagate; stale
+revocation metadata and an allowed post-revocation reply still fail the journey.
+The observation is bounded and never retries a mutation or supplies a parent pass.
+
 Managed System qualification uses the original stored operator membership. Its
 synthetic Form therefore requests explicit create/read policy edits through the
 original exact-source design approval before building and publishing. The default

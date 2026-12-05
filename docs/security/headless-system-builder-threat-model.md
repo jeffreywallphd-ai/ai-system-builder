@@ -6000,6 +6000,14 @@ ambient lookup or downgrade Stop authorization to read access.
 
 ## Original System-test API authority
 
+Qualification must distinguish a queued UI withdrawal from a saved revocation.
+The shared System journey reads the exact approval after the click, requires
+revoked state at a later revision, then makes one denial probe. Original Root
+regressions reproduce delayed decisions on both hosts. Denied status, stale
+revocation metadata or a successful post-revocation replay remains a failure.
+This changes only the test witness; original authority, replay rules, execution
+custody and mutation policy remain unchanged. No elapsed delay grants authority.
+
 The Managed lifecycle fixture must not infer released data access from an outer
 API audit or token role. Its actual stored operator is denied by the unchanged
 reference Form policy. Test-specific create/read grants must be original

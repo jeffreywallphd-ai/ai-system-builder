@@ -2,12 +2,80 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import test from "node:test";
 import {productionOperationRootFixture} from "../../../../modules/hosts/shared/composition/tests/headless-system-operation-root.fixture";
+import {publicSystemTestFixture} from "../../../../modules/hosts/shared/composition/tests/headless-system-test-public.fixture";
 import {isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal} from "../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
   SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney,
   runModelSystemLifecycleJourney, managedFormOperatorPolicyEdits, runSystemBuildingJourney,
-  type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
+  runApprovedSystemStep, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
+
+for (const [kind, storage, fault] of [["Desktop", "Core", "none"], ["Managed", "SQLite", "none"],
+  ["Managed", "SQLite", "denied-status"], ["Managed", "SQLite", "stale-revision"], ["Managed", "SQLite", "allowed-replay"]] as const)
+test(`${kind} System journey observes saved withdrawal before probing denial (${fault})`, {timeout: 90_000}, async t => {
+  const f = await publicSystemTestFixture(t, kind, storage);
+  try {
+    const scope = {workspaceId: f.scope.workspaceId, hostIncarnationId: f.host}, step = {...f.proposal.steps[0]};
+    const review = {fingerprint: f.fingerprint, submit: f.submit, status: f.status,
+      async decide(...args: Parameters<typeof f.decide>) {assert.ok((await f.decide(...args)).ok);},
+      async run(revision: number) {
+        const outcome = await f.runAt(revision); assert.ok(outcome);
+        if (outcome.result.ok) assert.equal(await outcome.publishIfCurrent?.(() => true), true);
+        return outcome.result;
+      }};
+    let queued = false, statusReads = 0, witnessed = false, afterClickAccepted = 0, closes = 0, denialProbes = 0, approvedRevision = 0;
+    let lastReplay: Record<string, unknown> | undefined;
+    const executing = runApprovedSystemStep({scope, step, prefix: "withdrawal-regression", stage: () => {},
+      call: async (name, input = {}) => {
+        if (name === "aisb_preview_build_plan") {
+          const parsed = parseHeadlessBuildPlanProposal(input, scope.hostIncarnationId, SYSTEM_WORKFLOW_CAPABILITIES); assert.ok(parsed.ok);
+          return {ok: true, value: {...parsed.preview, fingerprint: review.fingerprint}};
+        }
+        if (name === "aisb_request_build_plan_approval") {assert.equal(input.fingerprint, review.fingerprint); return review.submit();}
+        if (name === "aisb_build_plan_approval_status") {
+          assert.equal(input.fingerprint, review.fingerprint);
+          // A click queues a decision; only the original owner commits it. No
+          // task/review row is seeded, patched or given synthetic authority.
+          if (queued) {
+            statusReads++;
+            if (fault === "denied-status") return {ok: false, code: "headless.forbidden"};
+            if (statusReads === 3) await review.decide({kind: "revoke"}, "app-popup");
+          }
+          const observed = await review.status();
+          if (queued && observed.ok && observed.value.status === "revoked") witnessed = true;
+          if (queued && fault === "stale-revision" && observed.ok) return {...observed, value: {...observed.value, revision: approvedRevision}};
+          return observed;
+        }
+        if (name === "aisb_run_approved_build_step") {
+          let observed: Record<string, unknown> = await review.run(input.approvalRevision as number);
+          if (!queued && observed.ok) {approvedRevision = input.approvalRevision as number; lastReplay = observed;}
+          if (queued) {
+            denialProbes++;
+            assert.equal(witnessed, true, "No mutation/replay probe may precede the saved withdrawal witness.");
+            if (fault === "allowed-replay") {assert.equal(observed.ok, false); assert.ok(lastReplay); observed = lastReplay;}
+          }
+          if (queued && observed.ok) afterClickAccepted++;
+          return observed;
+        }
+        return assert.fail("Unexpected test tool.");
+      }, ui: {
+        async approve(fingerprint) {assert.equal(fingerprint, review.fingerprint); await review.decide({kind: "approve", mode: "whole-plan"}, "app-popup");},
+        async withdraw() {queued = true;}, async close() {closes++;},
+      }});
+    if (fault === "none") {
+      const result = await executing; assert.ok("operation" in result.value && result.value.operation === "systems.test-build");
+      assert.equal(statusReads, 3); assert.equal(witnessed, true); assert.equal(afterClickAccepted, 0); assert.equal(closes, 1);
+      assert.equal(denialProbes, 1);
+    } else {
+      await assert.rejects(executing, error => fault === "stale-revision" ? error instanceof assert.AssertionError :
+        error instanceof Error && "code" in error && error.code === (fault === "denied-status" ? "headless.forbidden" : "unexpected-reply"));
+      assert.equal(statusReads, fault === "denied-status" ? 1 : 3); assert.equal(closes, 0);
+      assert.equal(denialProbes, fault === "allowed-replay" ? 1 : 0);
+    }
+    await f.waitForIdle();
+    assert.equal(f.publicState.factories, 1, "The observed withdrawal does not repeat the original accepted test.");
+  } finally {await f.cleanup();}
+});
 
 test("Managed Form intent grants only exact unambiguous create/read policy edits and rejects active data", async () => {
   const policy = (action: string) => ({instanceId: `policy.${action}`, definitionRef: {id: "builtin.security.authorization-policy"},
