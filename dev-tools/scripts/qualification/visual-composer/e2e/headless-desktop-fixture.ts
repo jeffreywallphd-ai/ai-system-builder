@@ -10,11 +10,11 @@ import type { ElectronApplication } from "playwright";
 import { createDesktopPinnedLoopbackAgent } from "../../../../../modules/adapters/transport/headless-loopback";
 import { readHeadlessAuthoringWireResult } from "../../../../../modules/contracts/headless";
 import { pickFormDesktopSystemEnvironment } from "./form-composer-desktop-profile";
-import {allocateModelWindowProfile, modelWindowRuntimeEnvironment} from "../headless-model-window-profile";
+import {allocateModelWindowProfile, allocatePretrainedSystemProfile, modelWindowRuntimeEnvironment} from "../headless-model-window-profile";
 
 type HeadlessFixturePairing = "author" | "conversation" | "presentation" | "plan-review";
 
-export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "window-isolation" | "model-reveal" = "author") {
+export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "window-isolation" | "model-reveal" | "pretrained-system" = "author") {
   const root = process.cwd();
   const runId = process.env.VISUAL_COMPOSER_QUALIFICATION_RUN_ID;
   assert.ok(runId && /^[a-z0-9-]{20,80}$/.test(runId), "The Headless Desktop test requires the owned run identity.");
@@ -22,7 +22,8 @@ export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "wi
   const base = path.join(root, "artifacts", "qualification", "visual-composer", "d", runKey, "desktop");
   assert.ok(process.env.VISUAL_COMPOSER_DESKTOP_DATA_ROOT === base && realpathSync(base) === base,
     "The Headless Desktop profile must be within the physical run root.");
-  const modelProfile = mode === "model-reveal" ? allocateModelWindowProfile(base) : undefined;
+  const modelProfile = mode === "pretrained-system" ? allocatePretrainedSystemProfile(base) :
+    mode === "model-reveal" ? allocateModelWindowProfile(base) : undefined;
   const dataRoot = modelProfile?.dataRoot ?? path.join(base, mode === "conversation" ? "headless-conversation" :
     mode === "presentation" ? "headless-presentation" :
     mode === "plan-review" ? "headless-plan-review" :

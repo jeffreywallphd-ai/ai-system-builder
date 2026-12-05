@@ -20,6 +20,10 @@ import {closeDesktopAndQualifyOwnedWorkers} from "./desktop-task-cleanup";
 
 test.use({trace: "off", screenshot: "off", video: "off"});
 type Client = Awaited<ReturnType<typeof connectMcp>>;
+type RuntimeDiagnostic = ReturnType<typeof readPretrainedRuntimeDiagnostics> & {
+  ui_failure: "turn-failed" | "system-changed" | "session-unavailable" | "transport-unavailable" | "invalid-request" | "submit-exception" | "unknown";
+  persisted_message_count: number | null;
+};
 async function focusOriginalWindow(app: ElectronApplication, page: Page) {
   const owner = await app.browserWindow(page);
   try {
@@ -39,7 +43,7 @@ async function connectorSettings(app: ElectronApplication, page: Page) {
 async function exercisePretrainedSystem(input: {app: ElectronApplication; page: Page; call: AssetToolCall; scope: AssetScope;
   ui: AssetApprovalUi; result: Awaited<ReturnType<typeof runModelSystemBuildingJourney>>;
   report(stage: string): void; evidence: Record<string, boolean>;
-  runtimeDiagnostic(value: ReturnType<typeof readPretrainedRuntimeDiagnostics>): void}) {
+  runtimeDiagnostic(value: RuntimeDiagnostic): void}) {
   const {app, page, call, scope, ui, result, report, evidence} = input;
   const build = result.modelBuild;
   report("pretrained-publication");
@@ -138,7 +142,21 @@ async function exercisePretrainedSystem(input: {app: ElectronApplication; page: 
       const api = (window as unknown as {desktopApi?: {readPythonRuntimeStatus(): Promise<unknown>}}).desktopApi;
       return api?.readPythonRuntimeStatus();
     }).catch(() => undefined);
-    input.runtimeDiagnostic(readPretrainedRuntimeDiagnostics(status));
+    const uiFailure = await runtime.evaluate(() => {
+      const message = document.querySelector('[role="alert"]')?.textContent;
+      switch (message) {
+        case "The assistant could not complete this message. Try again.": return "turn-failed" as const;
+        case "The published system changed and must be restarted.": return "system-changed" as const;
+        case "The published system is no longer available.": return "session-unavailable" as const;
+        case "The published system connection is unavailable.": return "transport-unavailable" as const;
+        case "Enter a valid message before sending.": return "invalid-request" as const;
+        case "Unable to send the message. Select Retry connection to check the conversation before sending again.": return "submit-exception" as const;
+        default: return "unknown" as const;
+      }
+    }).catch(() => "unknown" as const);
+    let persisted: number | null = null;
+    try {persisted = (await messages(runtime)).length;} catch {/* Keep unknown, never raw history/errors. */}
+    input.runtimeDiagnostic({...readPretrainedRuntimeDiagnostics(status), ui_failure: uiFailure, persisted_message_count: persisted});
     throw error;
   }
   const saved = await messages(runtime);
@@ -161,7 +179,7 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean) {
   test.setTimeout(600_000);
   let stage = "focus-preflight", passed = false, cleanupFailed = false, runtimeStarted = false;
   let approvalPhase = "not-started";
-  let runtimeDiagnostic: ReturnType<typeof readPretrainedRuntimeDiagnostics> | undefined;
+  let runtimeDiagnostic: RuntimeDiagnostic | undefined;
   let failureCode: string | undefined, toolCode: number | string | null | undefined;
   const evidence: Record<string, boolean> = {}, clients: Client[] = [];
   const report = (value: string) => {
@@ -174,7 +192,7 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean) {
     nativeObserverClosed: boolean; freshProfileRemoved: boolean}>) | undefined;
   try {
     requireDesktopSystemFocusConsent(process.env);
-    report("profile"); const profile = prepareHeadlessDesktopProfile("model-reveal"); assert.ok(profile.modelProfile);
+    report("profile"); const profile = prepareHeadlessDesktopProfile(realModel ? "pretrained-system" : "model-reveal"); assert.ok(profile.modelProfile);
     mkdirSync(profile.env.HF_HUB_CACHE); // Exclusive child of this fresh, owned profile.
     report("pretrained-cache");
     const cache = realModel ? await installPretrainedSystemCache(process.cwd(), profile.dataRoot, process.env) : undefined;

@@ -4,7 +4,7 @@ import {existsSync, ftruncateSync, linkSync, mkdirSync, openSync, closeSync, rea
 import path from "node:path";
 import test from "node:test";
 import {EventEmitter} from "node:events";
-import {allocateModelWindowProfile, modelWindowRuntimeEnvironment, MODEL_WINDOW_JOURNEY_ARGUMENTS, MODEL_WINDOW_JOURNEY_TITLE} from "../visual-composer/headless-model-window-profile";
+import {allocateModelWindowProfile, allocatePretrainedSystemProfile, modelWindowRuntimeEnvironment, MODEL_WINDOW_JOURNEY_ARGUMENTS, MODEL_WINDOW_JOURNEY_TITLE} from "../visual-composer/headless-model-window-profile";
 
 test("the fixed UI command selects one Desktop case with no retries or unrelated projects", () => {
   assert.deepEqual(MODEL_WINDOW_JOURNEY_ARGUMENTS, ["node_modules/@playwright/test/cli.js", "test",
@@ -30,13 +30,13 @@ test("metadata-only Model fixture keeps the existing explicit Node worker prereq
   assert.throws(() => modelWindowRuntimeEnvironment(root, path.join(root, "out", "ai-system-builder.exe")));
 });
 
-function fixture() {
+function fixture(allocate = allocateModelWindowProfile) {
   const prefix = path.join(realpathSync(process.cwd()), "artifacts", "qualification", "visual-composer", "d");
   mkdirSync(prefix, {recursive: true});
   const folder = path.join(prefix, randomBytes(8).toString("hex")); mkdirSync(folder);
   const base = path.join(folder, "desktop"); mkdirSync(base);
   const observation = {admissions: 0, closed: 0, failAdmission: false, failClose: false, exitCode: 0};
-  const profile = allocateModelWindowProfile(base, async (pid, options) => {
+  const profile = allocate(base, async (pid, options) => {
     observation.admissions++;
     if (observation.failAdmission) throw new Error("Synthetic observer admission failure.");
     return {admission: {pid, rootPid: options?.rootPid, parentPid: 10001, chain: [pid, 10001]},
@@ -71,6 +71,37 @@ test("fresh Model fixture cleanup binds original app methods, confirms shutdown 
     assert.ok(existsSync(f.base)); assert.equal(existsSync(f.profile.dataRoot), false);
     await assert.rejects(cleanup());
   } finally {f.teardown();}
+});
+
+test("the fixed short profile keeps original ownership and cleanup while preserving the legacy sibling", async () => {
+  const f = fixture(allocatePretrainedSystemProfile);
+  try {
+    assert.equal(path.basename(f.profile.dataRoot), "p");
+    const legacy = allocateModelWindowProfile(f.base);
+    assert.equal(path.basename(legacy.dataRoot), "headless-model-reveal");
+    writeFileSync(path.join(legacy.dataRoot, "keep.json"), "{}");
+    assert.throws(() => allocatePretrainedSystemProfile(f.base));
+    assert.throws(() => allocatePretrainedSystemProfile(f.folder));
+    const result = await (await f.profile.bindOriginalApp(f.app))();
+    assert.equal(result.originalNativeExitConfirmed, true); assert.equal(result.freshProfileRemoved, true);
+    assert.equal(existsSync(path.join(legacy.dataRoot, "keep.json")), true);
+  } finally {f.teardown();}
+});
+
+test("the short profile refuses foreign identity and retains files when original native exit fails", async () => {
+  for (const failure of ["identity", "native-exit"] as const) {
+    const f = fixture(allocatePretrainedSystemProfile);
+    try {
+      if (failure === "identity") {
+        f.identity.dataRoot = path.join(f.base, "headless-model-reveal");
+        await assert.rejects(f.profile.bindOriginalApp(f.app));
+      } else {
+        f.observation.exitCode = 1;
+        await assert.rejects((await f.profile.bindOriginalApp(f.app))());
+      }
+      assert.equal(existsSync(f.profile.dataRoot), true);
+    } finally {f.teardown();}
+  }
 });
 
 test("existing profile, wrong base and unrelated process cannot acquire cleanup ownership", async () => {

@@ -23,21 +23,35 @@ export function readPretrainedRuntimeDiagnostics(reply: unknown) {
     "GenerationRuntimeDependencyError", "GenerationModelDownloadInvalidError", "MemoryError", "RuntimeError", "OSError",
     "ValueError", "ImportError", "ModuleNotFoundError", "HFValidationError", "LocalEntryNotFoundError", "OfflineModeIsEnabled", "TypeError"];
   const codes = ["task_failed", "generation_insufficient_resources", "model_download_interrupted", "model_download_invalid_snapshot", "model_download_revision_mismatch"];
-  const events: {error_code: string; error_class: string; stage: string}[] = [];
+  const events: {error_code: string; error_class: string; stage: string; task_type: "conversation-text-generation" | "unknown"}[] = [];
   let observedLogs = 0;
   const length = own(logs, "length");
   if (Array.isArray(logs) && !types.isProxy(logs) && typeof length === "number" && length <= 200) {
     for (let index = 0; index < length; index++) {
       const message = own(own(logs, String(index)), "message");
-      if (typeof message !== "string" || message.length > 8192 || !message.startsWith("Python runtime stdout: ")) continue;
+      if (typeof message !== "string" || message.length > 8192) continue;
+      const prefix = ["Python runtime stdout: ", "Python runtime stderr: "].find(value => message.startsWith(value));
+      if (!prefix) continue;
       observedLogs++;
-      for (const line of message.slice("Python runtime stdout: ".length).split(/\r?\n/).slice(0, 8)) {
-        let event: unknown; try {event = JSON.parse(line);} catch {continue;}
-        if (own(event, "event") !== "runtime.task.failed" || own(event, "taskType") !== "conversation-text-generation") continue;
-        const code = own(event, "errorCode"), kind = own(event, "diagnosticClass"), stage = own(event, "stage");
+      for (const line of message.slice(prefix.length).split(/\r?\n/).slice(0, 8)) {
+        // Original supervisor redaction drops taskType. Never invent task
+        // attribution from a summary, even in this fresh single-turn fixture.
+        const summary = /^(stdout|stderr):runtime\.task\.failed(?::([A-Za-z][A-Za-z0-9_.-]{0,63}))?(?::stage=(normalization|chunking|generation|split))?(?::code=([a-z][a-z0-9_]{0,95}))?$/.exec(line);
+        let code: unknown, kind: unknown, stage: unknown;
+        let taskType: "conversation-text-generation" | "unknown" = "unknown";
+        if (summary) {
+          if (prefix !== `Python runtime ${summary[1]}: `) continue;
+          [, , kind, stage, code] = summary;
+        } else {
+          let event: unknown; try {event = JSON.parse(line);} catch {continue;}
+          if (own(event, "event") !== "runtime.task.failed" || own(event, "taskType") !== "conversation-text-generation") continue;
+          code = own(event, "errorCode"); kind = own(event, "diagnosticClass"); stage = own(event, "stage");
+          taskType = "conversation-text-generation";
+        }
         const safe = {error_code: typeof code === "string" && codes.includes(code) ? code : "other",
           error_class: typeof kind === "string" && classes.includes(kind) ? kind : "other",
-          stage: typeof stage === "string" && ["normalization", "chunking", "generation", "split"].includes(stage) ? stage : "unknown"};
+          stage: typeof stage === "string" && ["normalization", "chunking", "generation", "split"].includes(stage) ? stage : "unknown",
+          task_type: taskType};
         if (events.length < 8 && !events.some(old => JSON.stringify(old) === JSON.stringify(safe))) events.push(safe);
       }
     }
@@ -66,6 +80,13 @@ for (const entry of Object.values(PRETRAINED_SYSTEM_FILES)) Object.freeze(entry)
 
 export function pretrainedSystemSnapshot(profile: string) {
   return path.join(profile, "unused-model-cache/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots", PRETRAINED_SYSTEM_REVISION);
+}
+
+/** Ordinary Python file IO must not depend on machine-wide long-path settings. */
+export function requirePretrainedSystemPythonPaths(profile: string) {
+  const snapshot = pretrainedSystemSnapshot(profile);
+  assert.ok(snapshot.length <= 247 && Object.keys(PRETRAINED_SYSTEM_FILES).every(name => path.join(snapshot, name).length <= 259),
+    "The fixed pretrained System fixture needs a shorter checkout path.");
 }
 
 const sameIdentity = (a: Stats, b: Stats) =>
@@ -168,6 +189,7 @@ export async function stageVerifiedPretrainedCache(root: string, profile: string
 }
 
 export async function installPretrainedSystemCache(root: string, profile: string, environment: NodeJS.ProcessEnv) {
+  requirePretrainedSystemPythonPaths(profile);
   const input = inspectPretrainedSystemInput(environment);
   return stageVerifiedPretrainedCache(root, profile, environment.VISUAL_COMPOSER_QUALIFICATION_RUN_ID,
     path.join(root, input.modelRelativeDirectory), PRETRAINED_SYSTEM_FILES, () => {inspectPretrainedSystemInput(environment);});
@@ -213,7 +235,7 @@ export function requirePretrainedSystemProfile(root: string, profile: string, ru
   assert.ok(typeof runId === "string" && /^[a-z0-9-]{20,80}$/.test(runId));
   const prefix = path.join(root, "artifacts/qualification/visual-composer/d");
   const key = createHash("sha256").update(runId).digest("hex").slice(0, 16);
-  assert.equal(profile, path.join(prefix, key, "desktop/headless-model-reveal"));
+  assert.equal(profile, path.join(prefix, key, "desktop/p"));
   let current = root;
   for (const segment of path.relative(root, profile).split(path.sep)) {
     current = path.join(current, segment); const value = lstatSync(current);

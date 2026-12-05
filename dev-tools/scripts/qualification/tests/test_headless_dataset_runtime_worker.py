@@ -52,17 +52,18 @@ class WrapperTests(unittest.TestCase):
             self.admit()
 
     def test_system_cache_needs_its_own_exact_opt_in_and_original_offline_guards(self):
-        system = self.root / ("artifacts/qualification/visual-composer/d/" + "c" * 16 + "/desktop/headless-model-reveal/unused-model-cache")
-        system.mkdir(parents=True)
-        for setting in (None, "true", True, "0"):
-            with self.subTest(setting=setting), self.assertRaises(ValueError):
-                self.admit(cache=system, environment={**self.environment, "AISB_HEADLESS_SYSTEM_QUALIFICATION": setting})
-        admitted = {**self.environment, "AISB_HEADLESS_SYSTEM_QUALIFICATION": "1"}
-        self.assertEqual(self.admit(cache=system, environment=admitted), self.entry)
-        with self.assertRaises(ValueError):
-            self.admit(cache=system, environment={**admitted, "HF_HUB_OFFLINE": "0"})
-        with self.assertRaises(ValueError):
-            self.admit(cache=system.parent, environment=admitted)
+        for profile_name in ("headless-model-reveal", "p"):
+            system = self.root / ("artifacts/qualification/visual-composer/d/" + "c" * 16 + f"/desktop/{profile_name}/unused-model-cache")
+            system.mkdir(parents=True)
+            for setting in (None, "true", True, "0"):
+                with self.subTest(setting=setting), self.assertRaises(ValueError):
+                    self.admit(cache=system, environment={**self.environment, "AISB_HEADLESS_SYSTEM_QUALIFICATION": setting})
+            admitted = {**self.environment, "AISB_HEADLESS_SYSTEM_QUALIFICATION": "1"}
+            self.assertEqual(self.admit(cache=system, environment=admitted), self.entry)
+            with self.assertRaises(ValueError):
+                self.admit(cache=system, environment={**admitted, "HF_HUB_OFFLINE": "0"})
+            with self.assertRaises(ValueError):
+                self.admit(cache=system.parent, environment=admitted)
 
     def test_identity_is_exclusive_finite_and_cannot_be_overwritten(self):
         fixture.write_identity(self.cache)

@@ -6478,8 +6478,23 @@ shutdown report before rechecking every copied file and removing only that tree.
 Changed identities, bytes, unknown content or uncertain shutdown retain storage.
 The old metadata/profile guard still runs unchanged after input retirement. Unit
 injection seams prove file operations only, never a supplier/model/native pass.
+The real System case uses one additional fixed short `desktop/p` profile to keep
+ordinary Python file reads within Windows path limits. It retains exclusive
+allocation, exact run identity, the original native observer and unchanged cleanup
+body and limits. The legacy entry/path stays intact. Worker admission requires
+the same explicit System opt-in and offline/path checks for the new fixed shape.
+No path alias, arbitrary directory input, machine setting or weaker loader follows.
+Known snapshots that still exceed the fixed ordinary-path limits fail before
+staging. Reversible guards and focused denial tests preserve unrelated source.
 Failure observation reads only the existing app status. Its bounded passive-data
 reader retains allowlisted worker class/code/stage facts, health and safe numeric
 memory observations. Accessors/Proxies, excess logs and unknown fields cannot
 execute or enter diagnostic artifacts. No raw log or private prompt/response/path
 is copied, and diagnostic text grants no execution or completion authority.
+The original supervisor replaces worker JSON with a redacted colon summary.
+Accept only that exact anchored grammar and matching stream, then apply the same
+finite class/code/stage mappings. Its omitted task type stays unknown. A raw
+conversation event can retain its verified fixed task type. Keep at most eight
+unique observations; malformed suffixes, channel mismatches and private values
+cannot add fields. Fixed UI error categories and a saved-message count distinguish
+submission from response recording without persisting conversation content.

@@ -33,11 +33,20 @@ export function modelWindowRuntimeEnvironment(root: string, nodeExecutable: stri
 
 /** Ordinary fresh test storage only; no protected/legacy tree or native race-proof claim. */
 export function allocateModelWindowProfile(base: string, observeExit = observeOwnedNativeProcessExit) {
+  return allocateOwnedModelWindowProfile(base, "headless-model-reveal", observeExit);
+}
+
+/** Fixed shorter real-model fixture; identical original ownership and cleanup. */
+export function allocatePretrainedSystemProfile(base: string, observeExit = observeOwnedNativeProcessExit) {
+  return allocateOwnedModelWindowProfile(base, "p", observeExit);
+}
+
+function allocateOwnedModelWindowProfile(base: string, directory: "headless-model-reveal" | "p", observeExit: typeof observeOwnedNativeProcessExit) {
   const prefix = path.join(realpathSync(process.cwd()), "artifacts", "qualification", "visual-composer", "d");
   assert.ok(path.isAbsolute(base) && realpathSync(base) === base);
   const relative = path.relative(prefix, base).split(path.sep);
   assert.ok(relative.length === 2 && /^[a-f0-9]{16}$/.test(relative[0]) && relative[1] === "desktop");
-  const dataRoot = path.join(base, "headless-model-reveal");
+  const dataRoot = path.join(base, directory);
   mkdirSync(dataRoot); // Exclusive allocation: never adopt a retained test tree.
   const original = lstatSync(dataRoot, {bigint: true});
   assert.ok(original.isDirectory() && !original.isSymbolicLink() && realpathSync(dataRoot) === dataRoot);

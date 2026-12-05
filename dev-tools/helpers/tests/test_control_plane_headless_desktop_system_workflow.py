@@ -100,6 +100,28 @@ class DesktopSystemWorkflowRoutingTests(unittest.TestCase):
             self.assertNotIn(native, checks)
         self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_desktop_system_workflow", checks["control-plane"]["argv"])
 
+    def test_short_model_profile_keeps_exact_old_source_conservation_and_focused_feature_coverage(self):
+        paths = ["dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts",
+                 "dev-tools/scripts/qualification/tests/headless-model-window-profile.unit.test.ts",
+                 "dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts",
+                 "dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts",
+                 "dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts",
+                 "dev-tools/scripts/qualification/visual-composer/headless-dataset-runtime-worker.py",
+                 "dev-tools/scripts/qualification/tests/test_headless_dataset_runtime_worker.py",
+                 "dev-tools/helpers/control_plane/catalog.py", catalog.DESKTOP_SYSTEM_WORKFLOW_CONTROLLER,
+                 "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md"]
+        checks = self.select(paths)
+        self.assertTrue(self.features <= checks.keys())
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_desktop_system_workflow", checks["control-plane"]["argv"])
+        self.assertNotIn("headless-desktop-pretrained-system-workflow-journey", checks)
+        for path in (paths[0], paths[2]):
+            expected, replacements = catalog.DESKTOP_SYSTEM_WORKFLOW_GUARDS[path]
+            self.assertTrue(replacements)
+            self.assertTrue(catalog._asset_bridge_only(self.root, [path], {path: (expected, replacements)}))
+            self.assertFalse(catalog._asset_bridge_only(self.root, [path], {path: ("0" * 64, replacements)}))
+        self.assert_generic(self.select([*paths, "modules/domain/unknown.ts"]))
+        self.assert_generic(self.select(paths, required=("control-plane",)))
+
     def test_missing_or_nonregular_support_and_changed_original_policy_keep_fallback(self):
         with tempfile.TemporaryDirectory(prefix="desktop-system-routing-") as directory:
             root = Path(directory).resolve()

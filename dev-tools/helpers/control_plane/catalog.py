@@ -30309,7 +30309,91 @@ DESKTOP_SYSTEM_WORKFLOW_GUARDS = {'dev-tools/scripts/qualification/visual-compos
  'modules/hosts/shared/composition/tests/headless-system-design-public-save.fixture.ts': ('4fc394c65067e6f2a14906f4dc6806cdce963d11f999e49c0d0cffb3fa132d21',
                                                                                           ())}
 
+# Reverse only the fixed short-profile entry/wiring; all original ownership
+# and cleanup bytes must still match their reviewed baseline.
+DESKTOP_SYSTEM_WORKFLOW_GUARDS.update({'dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts': ('b63b443648af40b683947c65c65718489069cf2ab05b4b9dd6f7b4d271a4102a',
+                                                                                      (('export function '
+                                                                                        'allocateModelWindowProfile(base: '
+                                                                                        'string, observeExit = '
+                                                                                        'observeOwnedNativeProcessExit) '
+                                                                                        '{\n'
+                                                                                        '  return '
+                                                                                        'allocateOwnedModelWindowProfile(base, '
+                                                                                        '"headless-model-reveal", '
+                                                                                        'observeExit);\n'
+                                                                                        '}\n'
+                                                                                        '\n'
+                                                                                        '/** Fixed shorter real-model '
+                                                                                        'fixture; identical original '
+                                                                                        'ownership and cleanup. */\n'
+                                                                                        'export function '
+                                                                                        'allocatePretrainedSystemProfile(base: '
+                                                                                        'string, observeExit = '
+                                                                                        'observeOwnedNativeProcessExit) '
+                                                                                        '{\n'
+                                                                                        '  return '
+                                                                                        'allocateOwnedModelWindowProfile(base, '
+                                                                                        '"p", observeExit);\n'
+                                                                                        '}\n'
+                                                                                        '\n'
+                                                                                        'function '
+                                                                                        'allocateOwnedModelWindowProfile(base: '
+                                                                                        'string, directory: '
+                                                                                        '"headless-model-reveal" | '
+                                                                                        '"p", observeExit: typeof '
+                                                                                        'observeOwnedNativeProcessExit) '
+                                                                                        '{\n',
+                                                                                        'export function '
+                                                                                        'allocateModelWindowProfile(base: '
+                                                                                        'string, observeExit = '
+                                                                                        'observeOwnedNativeProcessExit) '
+                                                                                        '{\n'),
+                                                                                       ('  const dataRoot = '
+                                                                                        'path.join(base, directory);',
+                                                                                        '  const dataRoot = '
+                                                                                        'path.join(base, '
+                                                                                        '"headless-model-reveal");'))),
+ 'dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts': ('5a3d6f8840eefe1d4a612915d18d06e156ae63cbb73c2f03393156f30a4742c6',
+                                                                                     (('import '
+                                                                                       '{allocateModelWindowProfile, '
+                                                                                       'allocatePretrainedSystemProfile, '
+                                                                                       'modelWindowRuntimeEnvironment} '
+                                                                                       'from '
+                                                                                       '"../headless-model-window-profile";',
+                                                                                       'import '
+                                                                                       '{allocateModelWindowProfile, '
+                                                                                       'modelWindowRuntimeEnvironment} '
+                                                                                       'from '
+                                                                                       '"../headless-model-window-profile";'),
+                                                                                      ('export function '
+                                                                                       'prepareHeadlessDesktopProfile(mode: '
+                                                                                       'HeadlessFixturePairing | '
+                                                                                       '"window-isolation" | '
+                                                                                       '"model-reveal" | '
+                                                                                       '"pretrained-system" = '
+                                                                                       '"author") {',
+                                                                                       'export function '
+                                                                                       'prepareHeadlessDesktopProfile(mode: '
+                                                                                       'HeadlessFixturePairing | '
+                                                                                       '"window-isolation" | '
+                                                                                       '"model-reveal" = "author") {'),
+                                                                                      ('  const modelProfile = mode '
+                                                                                       '=== "pretrained-system" ? '
+                                                                                       'allocatePretrainedSystemProfile(base) '
+                                                                                       ':\n'
+                                                                                       '    mode === "model-reveal" ? '
+                                                                                       'allocateModelWindowProfile(base) '
+                                                                                       ': undefined;',
+                                                                                       '  const modelProfile = mode '
+                                                                                       '=== "model-reveal" ? '
+                                                                                       'allocateModelWindowProfile(base) '
+                                                                                       ': undefined;')))})
+
 # Original native/browser consent codecs are part of this same System feature.
+DESKTOP_SYSTEM_SHORT_PROFILE_CODE = "dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts"
+DESKTOP_SYSTEM_SHORT_PROFILE_TEST = "dev-tools/scripts/qualification/tests/headless-model-window-profile.unit.test.ts"
+DESKTOP_SYSTEM_WORKFLOW_SCOPE += (DESKTOP_SYSTEM_SHORT_PROFILE_CODE, DESKTOP_SYSTEM_SHORT_PROFILE_TEST)
+DESKTOP_SYSTEM_WORKFLOW_CODE += (DESKTOP_SYSTEM_SHORT_PROFILE_CODE,)
 DESKTOP_SYSTEM_WORKFLOW_SCOPE += ('apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/preload/exposedApi.ts', 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts', 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts')
 DESKTOP_SYSTEM_WORKFLOW_CODE += ('apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/preload/exposedApi.ts', 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts', 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts')
 DESKTOP_SYSTEM_WORKFLOW_REQUIRED += ('apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/preload/exposedApi.ts', 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts', 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts')
@@ -30352,8 +30436,8 @@ PUBLISHED_FORM_CHECKS = {
         "timeout": 900,
     },
     "headless-desktop-system-workflow-unit": {
-        "automatic_sources": DESKTOP_SYSTEM_WORKFLOW_CODE + (DESKTOP_SYSTEM_WORKFLOW_CONTROLLER,),
-        "automatic_coverage_sources": DESKTOP_SYSTEM_WORKFLOW_CODE,
+        "automatic_sources": DESKTOP_SYSTEM_WORKFLOW_CODE + (DESKTOP_SYSTEM_WORKFLOW_CONTROLLER, DESKTOP_SYSTEM_SHORT_PROFILE_TEST),
+        "automatic_coverage_sources": DESKTOP_SYSTEM_WORKFLOW_CODE + (DESKTOP_SYSTEM_SHORT_PROFILE_TEST,),
         "automatic_required_files": DESKTOP_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED,
         "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + DESKTOP_SYSTEM_WORKFLOW_TESTS, "timeout": 240,

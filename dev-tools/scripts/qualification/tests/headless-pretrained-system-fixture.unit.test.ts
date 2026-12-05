@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {existsSync, linkSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
+import {EventEmitter} from "node:events";
+import {PassThrough} from "node:stream";
+import {existsSync, linkSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import {createPythonRuntimeSupervisor} from "../../../../modules/adapters/runtime/python/supervisor/createPythonRuntimeSupervisor";
 import {modelWindowRuntimeEnvironment} from "../visual-composer/headless-model-window-profile";
 import {inspectPretrainedSystemInput, pretrainedSystemAcquisition, pretrainedSystemRuntimeEnvironment, pretrainedSystemSeedEnvironment,
   PRETRAINED_SYSTEM_ACQUISITION_KEY as key, PRETRAINED_SYSTEM_MODEL_ID, PRETRAINED_SYSTEM_FILES, PRETRAINED_SYSTEM_REVISION,
-  pretrainedSystemSnapshot, requirePretrainedSystemProfile, stageVerifiedPretrainedCache, readPretrainedRuntimeDiagnostics} from "../visual-composer/headless-pretrained-system-fixture";
+  pretrainedSystemSnapshot, requirePretrainedSystemProfile, stageVerifiedPretrainedCache, readPretrainedRuntimeDiagnostics, requirePretrainedSystemPythonPaths} from "../visual-composer/headless-pretrained-system-fixture";
 
 const acquisition = ".local-codex/model-qualification/qwen-11111111-2222-3333-4444-555555555555/acquisition.json";
 const verified = {modelRelativeDirectory: path.posix.dirname(acquisition), modelId: PRETRAINED_SYSTEM_MODEL_ID,
@@ -65,15 +68,21 @@ test("only a physical current-run Model profile can receive the input reference"
   const run = "synthetic-pretrained-system-unit-qualification";
   const runKey = createHash("sha256").update(run).digest("hex").slice(0, 16);
   try {
-    const profile = path.join(root, "artifacts/qualification/visual-composer/d", runKey, "desktop/headless-model-reveal");
+    const profile = path.join(root, "artifacts/qualification/visual-composer/d", runKey, "desktop/p");
     mkdirSync(profile, {recursive: true}); assert.equal(requirePretrainedSystemProfile(root, profile, run), profile);
     for (const other of [root, path.dirname(profile), profile.replace(runKey, "not-a-run"),
-      profile.replace("headless-model-reveal", "headless-plan-review")]) assert.throws(() => requirePretrainedSystemProfile(root, other, run));
+      profile.replace(path.join("desktop", "p"), path.join("desktop", "headless-model-reveal"))]) assert.throws(() => requirePretrainedSystemProfile(root, other, run));
     for (const wrongRun of [undefined, "", "short", "a-different-current-run-qualification"])
       assert.throws(() => requirePretrainedSystemProfile(root, profile, wrongRun));
     assert.throws(() => requirePretrainedSystemProfile(root, profile + path.sep + ".", run));
     const link = path.join(root, "alias"); symlinkSync(path.dirname(profile), link, "junction");
-    assert.throws(() => requirePretrainedSystemProfile(root, path.join(link, "headless-model-reveal"), run));
+    assert.throws(() => requirePretrainedSystemProfile(root, path.join(link, "p"), run));
+    // Keep the exact expected run/path spelling but redirect its desktop parent.
+    // All moved bytes and both junction targets belong to this fresh unit root.
+    const desktop = path.dirname(profile), retained = path.join(path.dirname(desktop), "retained-desktop");
+    assert.ok(desktop.startsWith(root + path.sep) && retained.startsWith(root + path.sep));
+    renameSync(desktop, retained); symlinkSync(retained, desktop, "junction");
+    assert.throws(() => requirePretrainedSystemProfile(root, profile, run));
   } finally {
     assert.equal(path.dirname(root), parent); assert.ok(path.basename(root).startsWith("pretrained-system-unit-"));
     assert.equal(realpathSync(root), root); rmSync(root, {recursive: true});
@@ -110,7 +119,7 @@ function cacheFixture() {
   const parent = realpathSync(os.tmpdir()), root = realpathSync(mkdtempSync(path.join(parent, "pretrained-cache-unit-")));
   const run = "synthetic-pretrained-cache-unit-qualification";
   const key = createHash("sha256").update(run).digest("hex").slice(0, 16);
-  const profile = path.join(root, "artifacts/qualification/visual-composer/d", key, "desktop/headless-model-reveal");
+  const profile = path.join(root, "artifacts/qualification/visual-composer/d", key, "desktop/p");
   const source = path.join(root, "borrowed"), cache = path.join(profile, "unused-model-cache");
   mkdirSync(cache, {recursive: true}); mkdirSync(source);
   const files: Record<string, readonly [number, string]> = {};
@@ -142,6 +151,15 @@ test("the real cache pins are bounded and immutable; synthetic files qualify onl
   assert.ok(Object.values(PRETRAINED_SYSTEM_FILES).reduce((sum, [bytes]) => sum + bytes, 0) <= 1024 ** 3);
   for (const value of Object.values(PRETRAINED_SYSTEM_FILES)) assert.ok(Object.isFrozen(value));
   assert.equal(PRETRAINED_SYSTEM_REVISION.length, 40);
+});
+
+test("ordinary Python path admission accepts its boundary and rejects longer checkout paths before IO", () => {
+  const profile = path.join(path.parse(process.cwd()).root, "p");
+  requirePretrainedSystemPythonPaths(profile);
+  const longest = Math.max(...Object.keys(PRETRAINED_SYSTEM_FILES).map(name => path.join(pretrainedSystemSnapshot(profile), name).length));
+  const boundary = profile + "x".repeat(259 - longest);
+  requirePretrainedSystemPythonPaths(boundary);
+  assert.throws(() => requirePretrainedSystemPythonPaths(boundary + "x"), /shorter checkout path/);
 });
 
 test("cache staging uses the original HF layout and retires only its copies after exact native shutdown proof", async () => {
@@ -205,10 +223,53 @@ test("runtime failure diagnostics retain original fixed codes and numbers withou
   const input = {ok: true, value: {healthy: true, supervisorStatus: "ready", generationCapacity: {availableSystemMemoryBytes: 123456},
     logs: [{message: "Python runtime stdout: " + JSON.stringify(event)}, {message: secret}]}};
   const before = JSON.stringify(input), value = readPretrainedRuntimeDiagnostics(input);
-  assert.deepEqual(value.failures, [{error_code: "task_failed", error_class: "GenerationInsufficientResourcesError", stage: "generation"}]);
+  assert.deepEqual(value.failures, [{error_code: "task_failed", error_class: "GenerationInsufficientResourcesError", stage: "generation", task_type: "conversation-text-generation"}]);
   assert.equal(value.available_memory_bytes, 123456); assert.equal(value.observed_log_entries, 1);
   assert.equal(JSON.stringify(value).includes(secret), false); assert.ok(Buffer.byteLength(JSON.stringify(value)) < 4096);
   assert.equal(JSON.stringify(input), before);
+});
+
+test("diagnostics consume the actual original supervisor redaction without claiming its omitted task type", async () => {
+  const child = Object.assign(new EventEmitter(), {stdout: new PassThrough(), stderr: new PassThrough(),
+    kill() {queueMicrotask(() => {child.emit("exit", 0, "SIGTERM"); child.emit("close", 0, "SIGTERM");}); return true;}});
+  let spawned = false;
+  const logs: {message: string}[] = [];
+  const supervisor = createPythonRuntimeSupervisor({command: "synthetic-python", args: ["main.py"],
+    nativePlatform: () => ({platform: "linux", arch: "x64"}),
+    spawnImplementation: (() => {spawned = true; return child;}) as never,
+    runtimeClient: {async getHealthStatus() {
+      if (!spawned) throw Error("not-started");
+      return {healthy: true, status: {runtimeId: "python-sidecar", status: "ready"}};
+    }}, startupTimeoutMs: 1000, healthCheckIntervalMs: 1,
+    onEvent(event) {if (event.type === "stdio") logs.push({message: `Python runtime ${event.data?.source}: ${event.detail}`});},
+  });
+  try {
+    await supervisor.start();
+    child.stdout.write(JSON.stringify({event: "runtime.task.failed", taskType: "conversation-text-generation",
+      diagnosticClass: "GenerationInsufficientResourcesError", stage: "generation", errorCode: "task_failed",
+      privateDetails: "synthetic-private-path-and-input"}) + "\n");
+    assert.deepEqual(logs, [{message: "Python runtime stdout: stdout:runtime.task.failed:GenerationInsufficientResourcesError:stage=generation:code=task_failed"}]);
+    assert.deepEqual(readPretrainedRuntimeDiagnostics({ok: true, value: {logs}}).failures, [{error_code: "task_failed",
+      error_class: "GenerationInsufficientResourcesError", stage: "generation", task_type: "unknown"}]);
+  } finally {await supervisor.stop(); child.stdout.destroy(); child.stderr.destroy();}
+});
+
+test("summary parsing is anchored, bounded, channel matched and maps unknown fields without disclosure", () => {
+  const read = (...messages: string[]) => readPretrainedRuntimeDiagnostics({ok: true, value: {logs: messages.map(message => ({message}))}});
+  const summary = "stdout:runtime.task.failed:ValueError:stage=generation:code=task_failed";
+  assert.equal(read("Python runtime stdout: " + summary).failures[0]?.task_type, "unknown");
+  assert.equal(read("Python runtime stderr: " + summary.replace("stdout:", "stderr:")).failures.length, 1);
+  for (const invalid of ["prefix:" + summary, summary + ":private=value", summary.replace("task.failed", "task.succeeded"),
+    summary.replace("stage=generation", "stage=private"), "stderr:" + summary.slice(7), summary + "\rprivate"])
+    assert.deepEqual(read("Python runtime stdout: " + invalid).failures, []);
+  const unknown = read("Python runtime stdout: stdout:runtime.task.failed:PrivateSyntheticClass:code=private_synthetic_code");
+  assert.deepEqual(unknown.failures, [{error_code: "other", error_class: "other", stage: "unknown", task_type: "unknown"}]);
+  assert.equal(JSON.stringify(unknown).includes("private_synthetic"), false);
+  const events = Array.from({length: 20}, (_, index) => "Python runtime stdout: " + summary.replace("ValueError",
+    ["ValueError", "RuntimeError", "OSError", "ImportError"][index % 4]!).replace("task_failed",
+    ["task_failed", "generation_insufficient_resources", "model_download_interrupted"][index % 3]!));
+  assert.equal(read(...events).failures.length, 8);
+  assert.ok(Buffer.byteLength(JSON.stringify(read(...events))) < 4096);
 });
 
 test("diagnostics reject active, malformed, excessive and unknown log fields without leaking them", () => {
@@ -223,7 +284,7 @@ test("diagnostics reject active, malformed, excessive and unknown log fields wit
     generationCapacity: {availableSystemMemoryBytes: Infinity}, logs: [{message: "Python runtime stdout: " + JSON.stringify({
       event: "runtime.task.failed", taskType: "conversation-text-generation", errorCode: privateValue,
       diagnosticClass: privateValue, stage: privateValue})}]}});
-  assert.deepEqual(result.failures, [{error_code: "other", error_class: "other", stage: "unknown"}]);
+  assert.deepEqual(result.failures, [{error_code: "other", error_class: "other", stage: "unknown", task_type: "conversation-text-generation"}]);
   assert.equal(result.available_memory_bytes, null); assert.equal(result.supervisor_status, "unknown");
   assert.equal(JSON.stringify(result).includes(privateValue), false);
 });

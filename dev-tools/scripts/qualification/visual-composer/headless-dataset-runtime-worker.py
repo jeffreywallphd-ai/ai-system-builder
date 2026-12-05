@@ -33,7 +33,7 @@ def admit(root, cwd, cache, environment, platform):
     relative = cache.relative_to(base).as_posix()
     original_cache = re.fullmatch(r"(?:managed-[a-f0-9]{32}/runtime/controlled-model-cache|[a-f0-9]{16}/desktop/headless-plan-review/unused-model-cache)", relative)
     system_cache = (environment.get("AISB_HEADLESS_SYSTEM_QUALIFICATION") == "1"
-                    and re.fullmatch(r"[a-f0-9]{16}/desktop/headless-model-reveal/unused-model-cache", relative))
+                    and re.fullmatch(r"[a-f0-9]{16}/desktop/(?:headless-model-reveal|p)/unused-model-cache", relative))
     if not (original_cache or system_cache):
         raise ValueError("The fixed Headless qualification cache is required.")
     for target in (worker, cache):

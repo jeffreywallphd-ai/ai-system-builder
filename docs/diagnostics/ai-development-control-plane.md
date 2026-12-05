@@ -5339,9 +5339,21 @@ shutdown; unknown entries or changed bytes retain it. Borrowed inputs and failed
 profiles remain untouched. The unchanged metadata-profile cleanup runs afterward.
 The actual Model case shares original create/bind/build helpers and leaves the
 complete Form/lifecycle/six-view work in its separately required companion case.
+Its fixed `desktop/p` profile uses the original allocator, native identity and
+cleanup closure. The old Model fixture keeps its original directory. Shortening
+the new profile avoids ordinary Python file reads beyond Windows path limits;
+before staging, refuse snapshot directories over 247 characters or known files
+over 259. No machine setting, alias, resource guard or cleanup limit changes.
+The worker admits this one additional shape only with the original exact System
+opt-in and offline/path checks. Reversible source checks preserve all other
+allocator/fixture bytes; unknown edits retain conservative framework coverage.
 On a failed Model turn, read the existing app status once before shutdown. Retain
 only health, bounded numeric available memory and allowlisted class/code/stage
-facts from original `runtime.task.failed` conversation events. Raw logs, private
+facts from original `runtime.task.failed` events. Read both raw conversation JSON
+and the original supervisor's anchored redacted summaries. Those summaries omit
+task type; retain unknown attribution rather than claiming conversation identity.
+The producer/consumer regression runs the actual supervisor with an inert child.
+Also retain the fixed UI failure category and saved-message count. Raw logs, private
 messages, paths and request IDs stay out of artifacts. Missing or unknown facts
 remain unknown; this diagnostic record cannot qualify a turn or permit a retry.
 
