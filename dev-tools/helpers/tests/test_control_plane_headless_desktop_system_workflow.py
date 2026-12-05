@@ -87,6 +87,19 @@ class DesktopSystemWorkflowRoutingTests(unittest.TestCase):
             (None, ("control-plane",)), (None, ("focused-tests",))):
             self.assert_generic(self.select(paths, required))
 
+    def test_diagnostic_source_scope_keeps_file_and_privacy_tests_without_model_execution(self):
+        paths = ["dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts",
+                 "dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts",
+                 "dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts",
+                 catalog.DESKTOP_SYSTEM_WORKFLOW_CONTROLLER, "docs/diagnostics/ai-development-control-plane.md",
+                 "docs/security/headless-system-builder-threat-model.md"]
+        checks = self.select(paths)
+        self.assertTrue(self.features <= checks.keys())
+        for native in ("headless-desktop-pretrained-system-workflow-journey", "headless-desktop-system-workflow-journey",
+                       "headless-context-desktop-journey"):
+            self.assertNotIn(native, checks)
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_desktop_system_workflow", checks["control-plane"]["argv"])
+
     def test_missing_or_nonregular_support_and_changed_original_policy_keep_fallback(self):
         with tempfile.TemporaryDirectory(prefix="desktop-system-routing-") as directory:
             root = Path(directory).resolve()

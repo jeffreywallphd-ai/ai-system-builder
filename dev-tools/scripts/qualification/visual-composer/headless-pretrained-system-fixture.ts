@@ -11,6 +11,44 @@ import {TRAINING_PYTHON_RELATIVE} from "./training-host-launch-plan.mjs";
 export const PRETRAINED_SYSTEM_MODEL_RECORD = "model_qualification_pretrained_system";
 export const PRETRAINED_SYSTEM_MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct";
 export const PRETRAINED_SYSTEM_ACQUISITION_KEY = "VISUAL_COMPOSER_PRETRAINED_SYSTEM_MODEL_ACQUISITION";
+/** Diagnostics only: original bounded stdout events, never raw logs or a pass. */
+export function readPretrainedRuntimeDiagnostics(reply: unknown) {
+  const own = (value: unknown, key: string): unknown => {
+    if (!value || typeof value !== "object" || types.isProxy(value)) return undefined;
+    const field = Object.getOwnPropertyDescriptor(value, key);
+    return field && "value" in field ? field.value : undefined;
+  };
+  const value = own(reply, "value"), logs = own(value, "logs"), supervisor = own(value, "supervisorStatus");
+  const classes = ["GenerationInsufficientResourcesError", "GenerationModelDownloadIncompleteError", "GenerationModelLoadError",
+    "GenerationRuntimeDependencyError", "GenerationModelDownloadInvalidError", "MemoryError", "RuntimeError", "OSError",
+    "ValueError", "ImportError", "ModuleNotFoundError", "HFValidationError", "LocalEntryNotFoundError", "OfflineModeIsEnabled", "TypeError"];
+  const codes = ["task_failed", "generation_insufficient_resources", "model_download_interrupted", "model_download_invalid_snapshot", "model_download_revision_mismatch"];
+  const events: {error_code: string; error_class: string; stage: string}[] = [];
+  let observedLogs = 0;
+  const length = own(logs, "length");
+  if (Array.isArray(logs) && !types.isProxy(logs) && typeof length === "number" && length <= 200) {
+    for (let index = 0; index < length; index++) {
+      const message = own(own(logs, String(index)), "message");
+      if (typeof message !== "string" || message.length > 8192 || !message.startsWith("Python runtime stdout: ")) continue;
+      observedLogs++;
+      for (const line of message.slice("Python runtime stdout: ".length).split(/\r?\n/).slice(0, 8)) {
+        let event: unknown; try {event = JSON.parse(line);} catch {continue;}
+        if (own(event, "event") !== "runtime.task.failed" || own(event, "taskType") !== "conversation-text-generation") continue;
+        const code = own(event, "errorCode"), kind = own(event, "diagnosticClass"), stage = own(event, "stage");
+        const safe = {error_code: typeof code === "string" && codes.includes(code) ? code : "other",
+          error_class: typeof kind === "string" && classes.includes(kind) ? kind : "other",
+          stage: typeof stage === "string" && ["normalization", "chunking", "generation", "split"].includes(stage) ? stage : "unknown"};
+        if (events.length < 8 && !events.some(old => JSON.stringify(old) === JSON.stringify(safe))) events.push(safe);
+      }
+    }
+  }
+  const available = own(own(value, "generationCapacity"), "availableSystemMemoryBytes");
+  return {schema_version: "desktop-model-runtime-diagnostic-v1", status_read_ok: own(reply, "ok") === true,
+    healthy: own(value, "healthy") === true,
+    supervisor_status: typeof supervisor === "string" && ["stopped", "starting", "ready", "failed"].includes(supervisor) ? supervisor : "unknown",
+    observed_log_entries: observedLogs, failures: events,
+    available_memory_bytes: typeof available === "number" && Number.isSafeInteger(available) && available >= 0 && available <= 1024 ** 5 ? available : null};
+}
 export const PRETRAINED_SYSTEM_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775";
 // Same already-approved files as the original input inspector. No fetch or
 // caller-selected supplier/pins enter the installed-host entry.

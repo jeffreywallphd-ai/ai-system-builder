@@ -5339,6 +5339,11 @@ shutdown; unknown entries or changed bytes retain it. Borrowed inputs and failed
 profiles remain untouched. The unchanged metadata-profile cleanup runs afterward.
 The actual Model case shares original create/bind/build helpers and leaves the
 complete Form/lifecycle/six-view work in its separately required companion case.
+On a failed Model turn, read the existing app status once before shutdown. Retain
+only health, bounded numeric available memory and allowlisted class/code/stage
+facts from original `runtime.task.failed` conversation events. Raw logs, private
+messages, paths and request IDs stay out of artifacts. Missing or unknown facts
+remain unknown; this diagnostic record cannot qualify a turn or permit a retry.
 
 `headless-desktop-system-worker-unit` runs only the original worker-wrapper unit
 file. The additional Model-profile cache requires its own exact opt-in together

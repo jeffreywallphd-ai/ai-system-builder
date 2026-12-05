@@ -6478,3 +6478,8 @@ shutdown report before rechecking every copied file and removing only that tree.
 Changed identities, bytes, unknown content or uncertain shutdown retain storage.
 The old metadata/profile guard still runs unchanged after input retirement. Unit
 injection seams prove file operations only, never a supplier/model/native pass.
+Failure observation reads only the existing app status. Its bounded passive-data
+reader retains allowlisted worker class/code/stage facts, health and safe numeric
+memory observations. Accessors/Proxies, excess logs and unknown fields cannot
+execute or enter diagnostic artifacts. No raw log or private prompt/response/path
+is copied, and diagnostic text grants no execution or completion authority.

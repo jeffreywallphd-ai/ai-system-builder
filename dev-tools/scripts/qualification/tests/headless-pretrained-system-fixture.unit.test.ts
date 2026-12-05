@@ -7,7 +7,7 @@ import test from "node:test";
 import {modelWindowRuntimeEnvironment} from "../visual-composer/headless-model-window-profile";
 import {inspectPretrainedSystemInput, pretrainedSystemAcquisition, pretrainedSystemRuntimeEnvironment, pretrainedSystemSeedEnvironment,
   PRETRAINED_SYSTEM_ACQUISITION_KEY as key, PRETRAINED_SYSTEM_MODEL_ID, PRETRAINED_SYSTEM_FILES, PRETRAINED_SYSTEM_REVISION,
-  pretrainedSystemSnapshot, requirePretrainedSystemProfile, stageVerifiedPretrainedCache} from "../visual-composer/headless-pretrained-system-fixture";
+  pretrainedSystemSnapshot, requirePretrainedSystemProfile, stageVerifiedPretrainedCache, readPretrainedRuntimeDiagnostics} from "../visual-composer/headless-pretrained-system-fixture";
 
 const acquisition = ".local-codex/model-qualification/qwen-11111111-2222-3333-4444-555555555555/acquisition.json";
 const verified = {modelRelativeDirectory: path.posix.dirname(acquisition), modelId: PRETRAINED_SYSTEM_MODEL_ID,
@@ -196,4 +196,34 @@ test("a foreign run, unknown source file set, oversized input and existing repos
       {...f.files, "model.safetensors": [1024 ** 3, "a".repeat(64)]}, f.verifySource));
     const staged = await f.stage(); await assert.rejects(f.stage()); await staged.verify(); f.verifySource();
   } finally {f.teardown();}
+});
+
+test("runtime failure diagnostics retain original fixed codes and numbers without private log content", () => {
+  const secret = "synthetic-private-value-and-path";
+  const event = {event: "runtime.task.failed", taskType: "conversation-text-generation", diagnosticClass: "GenerationInsufficientResourcesError",
+    errorCode: "task_failed", stage: "generation", privateDetails: secret};
+  const input = {ok: true, value: {healthy: true, supervisorStatus: "ready", generationCapacity: {availableSystemMemoryBytes: 123456},
+    logs: [{message: "Python runtime stdout: " + JSON.stringify(event)}, {message: secret}]}};
+  const before = JSON.stringify(input), value = readPretrainedRuntimeDiagnostics(input);
+  assert.deepEqual(value.failures, [{error_code: "task_failed", error_class: "GenerationInsufficientResourcesError", stage: "generation"}]);
+  assert.equal(value.available_memory_bytes, 123456); assert.equal(value.observed_log_entries, 1);
+  assert.equal(JSON.stringify(value).includes(secret), false); assert.ok(Buffer.byteLength(JSON.stringify(value)) < 4096);
+  assert.equal(JSON.stringify(input), before);
+});
+
+test("diagnostics reject active, malformed, excessive and unknown log fields without leaking them", () => {
+  let traps = 0;
+  const active = Object.defineProperty({}, "value", {get() {traps++; throw Error();}});
+  const proxy = new Proxy({}, {getOwnPropertyDescriptor() {traps++; throw Error();}});
+  for (const raw of [active, proxy, undefined, {ok: true, value: {logs: Array(201).fill({message: "ignored"})}},
+    {ok: true, value: {logs: [{message: "x".repeat(8193)}]}}]) assert.deepEqual(readPretrainedRuntimeDiagnostics(raw).failures, []);
+  assert.equal(traps, 0);
+  const privateValue = "untrusted-private-code";
+  const result = readPretrainedRuntimeDiagnostics({ok: true, value: {supervisorStatus: privateValue,
+    generationCapacity: {availableSystemMemoryBytes: Infinity}, logs: [{message: "Python runtime stdout: " + JSON.stringify({
+      event: "runtime.task.failed", taskType: "conversation-text-generation", errorCode: privateValue,
+      diagnosticClass: privateValue, stage: privateValue})}]}});
+  assert.deepEqual(result.failures, [{error_code: "other", error_class: "other", stage: "unknown"}]);
+  assert.equal(result.available_memory_bytes, null); assert.equal(result.supervisor_status, "unknown");
+  assert.equal(JSON.stringify(result).includes(privateValue), false);
 });

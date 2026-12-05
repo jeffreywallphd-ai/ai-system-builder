@@ -12,7 +12,7 @@ import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, 
 import {observeSystemState, runSystemBuildingJourney, runModelSystemBuildingJourney, SYSTEM_WORKFLOW_REQUESTS, SYSTEM_MUTATION_BUTTON_NAME,
   SystemWorkflowObservationError, preparedSystemPlanStep, readSystemLifecycle, runApprovedSystemStep} from "../headless-system-workflow-journey";
 import {DESKTOP_SYSTEM_WORKFLOW_TITLE, PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_TITLE, desktopSystemToolCaller, requireDesktopSystemFocusConsent} from "../desktop-system-workflow-profile";
-import {inspectPretrainedSystemInput, installPretrainedSystemCache, PRETRAINED_SYSTEM_MODEL_RECORD, pretrainedSystemRuntimeEnvironment, pretrainedSystemSeedEnvironment} from "../headless-pretrained-system-fixture";
+import {inspectPretrainedSystemInput, installPretrainedSystemCache, PRETRAINED_SYSTEM_MODEL_RECORD, pretrainedSystemRuntimeEnvironment, pretrainedSystemSeedEnvironment, readPretrainedRuntimeDiagnostics} from "../headless-pretrained-system-fixture";
 import {connectMcp, exchangePairing, installPairingDialogDriver, prepareHeadlessDesktopProfile, takePairingCode} from "./headless-desktop-fixture";
 import {createFormWorkspace} from "./form-composer-authoring-journey";
 import {switchFunctionalWorkspace} from "./functional-host-common";
@@ -38,7 +38,8 @@ async function connectorSettings(app: ElectronApplication, page: Page) {
 
 async function exercisePretrainedSystem(input: {app: ElectronApplication; page: Page; call: AssetToolCall; scope: AssetScope;
   ui: AssetApprovalUi; result: Awaited<ReturnType<typeof runModelSystemBuildingJourney>>;
-  report(stage: string): void; evidence: Record<string, boolean>}) {
+  report(stage: string): void; evidence: Record<string, boolean>;
+  runtimeDiagnostic(value: ReturnType<typeof readPretrainedRuntimeDiagnostics>): void}) {
   const {app, page, call, scope, ui, result, report, evidence} = input;
   const build = result.modelBuild;
   report("pretrained-publication");
@@ -127,10 +128,19 @@ async function exercisePretrainedSystem(input: {app: ElectronApplication; page: 
   report("pretrained-wait-response");
   const history = runtime.getByRole("log", {name: "Conversation history", exact: true});
   // Observe the actual UI result without repeatedly invoking private readers.
-  await expect.poll(async () => {
-    if (await runtime.getByRole("alert").isVisible()) throw new AssetWorkflowDiagnosticError("qualification.pretrained-turn-failed");
-    return history.locator(".system-runtime-message--assistant").count();
-  }, {timeout: 120_000}).toBe(1);
+  try {
+    await expect.poll(async () => {
+      if (await runtime.getByRole("alert").isVisible()) throw new AssetWorkflowDiagnosticError("qualification.pretrained-turn-failed");
+      return history.locator(".system-runtime-message--assistant").count();
+    }, {timeout: 120_000}).toBe(1);
+  } catch (error) {
+    const status = await page.evaluate(async () => {
+      const api = (window as unknown as {desktopApi?: {readPythonRuntimeStatus(): Promise<unknown>}}).desktopApi;
+      return api?.readPythonRuntimeStatus();
+    }).catch(() => undefined);
+    input.runtimeDiagnostic(readPretrainedRuntimeDiagnostics(status));
+    throw error;
+  }
   const saved = await messages(runtime);
   assert.equal(saved.length, 2); assert.equal(saved[0]!.role, "user");
   assert.equal(saved[1]!.role, "assistant"); assert.ok(String(saved[1]!.text).trim().length > 0);
@@ -151,6 +161,7 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean) {
   test.setTimeout(600_000);
   let stage = "focus-preflight", passed = false, cleanupFailed = false, runtimeStarted = false;
   let approvalPhase = "not-started";
+  let runtimeDiagnostic: ReturnType<typeof readPretrainedRuntimeDiagnostics> | undefined;
   let failureCode: string | undefined, toolCode: number | string | null | undefined;
   const evidence: Record<string, boolean> = {}, clients: Client[] = [];
   const report = (value: string) => {
@@ -290,7 +301,8 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean) {
     let preservedSystem: {systemId: string; revisionId: string};
     if (realModel) {
       const result = await runModelSystemBuildingJourney({call, scope, ui, modelRecordId: modelRecordId!, readRevision, stage: report, evidence});
-      await exercisePretrainedSystem({app, page, call, scope, ui, result, report, evidence});
+      await exercisePretrainedSystem({app, page, call, scope, ui, result, report, evidence,
+        runtimeDiagnostic: value => {runtimeDiagnostic = value;}});
       delete evidence.model_system_software_build_only;
       await cache!.verify();
       inspectPretrainedSystemInput(process.env); evidence.borrowed_model_input_remains_verified = true;
@@ -451,7 +463,8 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean) {
     passed = passed && ["original_app_closed", "original_native_exit_confirmed", "native_observer_closed", "fresh_profile_removed",
       realModel ? "owned_original_worker_shutdown_confirmed" : "owned_controlled_worker_shutdown_confirmed"].every(key => evidence[key] === true) && Object.values(evidence).every(value => value === true);
     const outcome = JSON.stringify({schema_version: realModel ? "desktop-system-workflow-v2" : "desktop-system-workflow-v1",
-      ...(realModel ? {model_fixture: "pinned-pretrained-qwen05", model_quality_tested: false, approval_phase: approvalPhase} : {}),
+      ...(realModel ? {model_fixture: "pinned-pretrained-qwen05", model_quality_tested: false, approval_phase: approvalPhase,
+        runtime_diagnostic: runtimeDiagnostic ?? null} : {}),
       source_revision: source, status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_code: failureCode ?? null,
       tool_code: toolCode ?? null, cleanup_failed: cleanupFailed, native_diagnostic: nativeDiagnostic ?? null, evidence}) + "\n";
     assert.ok(Buffer.byteLength(outcome) <= 8192);
