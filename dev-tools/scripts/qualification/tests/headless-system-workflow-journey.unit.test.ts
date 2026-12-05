@@ -5,7 +5,8 @@ import {productionOperationRootFixture} from "../../../../modules/hosts/shared/c
 import {isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal} from "../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
-  SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney} from "../visual-composer/headless-system-workflow-journey";
+  SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney,
+  runModelSystemLifecycleJourney, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
 
 test("System workflow consumes real original Root build/release/operation proposals without executing them", {timeout: 60_000}, async t => {
   const f = await productionOperationRootFixture(t, "Desktop", "Core");
@@ -21,7 +22,10 @@ test("System workflow consumes real original Root build/release/operation propos
     buildId: f.buildRecord.buildId, buildRevision: f.buildRecord.revision, lockDigest: f.buildRecord.lockDigest!, idempotencyKey: randomUUID()});
   assert.ok(release.ok, JSON.stringify(release));
   for (const raw of [operation.value, build.value, release.value]) {
-    const before = JSON.stringify(raw), step = preparedSystemPlanStep(raw, scope);
+    const observations: SystemPreparationObservation[] = [];
+    const before = JSON.stringify(raw), step = preparedSystemPlanStep(raw, scope, value => observations.push(value));
+    assert.deepEqual(observations, [{operation: step.operation,
+      plan_bytes: Buffer.byteLength(JSON.stringify({...scope, steps: [step]}), "utf8"), codec_accepted: true}]);
     assert.ok(parseHeadlessBuildPlanProposal({...scope, steps: [step]}, hostIncarnationId, SYSTEM_WORKFLOW_CAPABILITIES).ok);
     assert.equal("hostIncarnationId" in step, false); assert.equal("workspaceId" in step, false);
     assert.equal(JSON.stringify(raw), before, "Preparation does not mutate the original returned DTO.");
@@ -34,6 +38,22 @@ test("System workflow consumes real original Root build/release/operation propos
   assert.ok(actual.kind === "build" && actual.buildStatus === "succeeded" && actual.manifestDigest);
   assert.equal(f.counters.databaseProvision, 0); assert.equal(f.counters.windows, 0);
   await f.cleanup(); assert.equal(f.counters.databaseClosed, true);
+});
+
+test("Model publication refuses mismatched System, revision or resource before any effect", async () => {
+  const input = {
+    scope: {hostIncarnationId: randomUUID() as never, workspaceId: createWorkspaceId("workspace.synthetic")},
+    modelRecordId: "model.expected", evidence: {}, stage: () => assert.fail("No dispatch stage"),
+    call: async () => assert.fail("No tool dispatch"), readRevision: async () => assert.fail("No read"),
+    ui: {approve: async () => assert.fail("No approval"), withdraw: async () => assert.fail("No withdrawal"), close: async () => assert.fail("No popup")},
+  };
+  for (const change of [{systemId: "system.foreign"}, {revisionId: "revision.foreign"},
+    {resources: [{kind: "model-record", modelRecordId: "model.foreign"}]}]) {
+    const model = {conversation: {systemId: "system.expected", revisionId: "revision.expected"},
+      modelBuild: {systemId: "system.expected", revisionId: "revision.expected",
+        resources: [{kind: "model-record", modelRecordId: "model.expected"}], ...change}};
+    await assert.rejects(runModelSystemLifecycleJourney(input, model as never));
+  }
 });
 
 test("active preparation objects execute no accessors or Proxy traps", () => {

@@ -45,7 +45,9 @@ export async function observeSystemState<T>(read: () => Promise<T | undefined>, 
 
 /** Copy only the original preparation's descriptive fields into its original
  * plan descriptor. The original finite codec reproduces scope and effects. */
-export function preparedSystemPlanStep(raw: unknown, scope: AssetScope): Record<string, unknown> {
+export type SystemPreparationObservation = {operation: typeof systemOperations[number]; plan_bytes: number; codec_accepted: boolean};
+export function preparedSystemPlanStep(raw: unknown, scope: AssetScope,
+  observe?: (value: SystemPreparationObservation) => void): Record<string, unknown> {
   const prepared = assetObject(copyHeadlessAssetPlanningData(raw));
   assert.equal(prepared.workspaceId, scope.workspaceId); assert.equal(prepared.effects, "none");
   assert.equal(prepared.approval, "required"); assert.equal(prepared.executionReadiness, "not-checked");
@@ -66,8 +68,10 @@ export function preparedSystemPlanStep(raw: unknown, scope: AssetScope): Record<
   const {hostIncarnationId: _host, workspaceId: _workspace, ...fields} = input;
   const step = {operation: request.operation, ...fields};
   const parsed = parseHeadlessBuildPlanProposal({...scope, steps: [step]}, scope.hostIncarnationId, SYSTEM_WORKFLOW_CAPABILITIES);
+  const bytes = Buffer.byteLength(JSON.stringify({...scope, steps: [step]}), "utf8");
+  observe?.({operation: request.operation as typeof systemOperations[number], plan_bytes: Math.min(bytes, 65_537), codec_accepted: parsed.ok});
   assert.ok(parsed.ok, "Original preparation must satisfy the original approved-plan codec.");
-  assert.ok(Buffer.byteLength(JSON.stringify({...scope, steps: [step]}), "utf8") <= 8 * 1024);
+  assert.ok(bytes <= 8 * 1024, "Prepared plan exceeds the qualification helper's existing 8 KiB assertion.");
   return step;
 }
 
@@ -134,6 +138,7 @@ export function savedSystemReference(raw: unknown) {
 export type SystemWorkflowInput = {call: AssetToolCall; scope: AssetScope; ui: AssetApprovalUi; modelRecordId: string;
   readRevision(reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision>;
   exerciseRetainedData(phase: "create" | "verify", releaseId: string): Promise<void>;
+  observePreparation?(value: SystemPreparationObservation): void;
   stage(value: string): void; evidence: Record<string, boolean>};
 async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exerciseRetainedData">) {
   const {call, scope, ui, stage} = input;
@@ -147,9 +152,11 @@ async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exercis
   };
   const execute = async (step: Record<string, unknown>, prefix: string) => runApprovedSystemStep({call, scope, ui, step, stage, prefix});
   const prepare = async (selector: string, target: object) => assetValue(await call("aisb_read_system", {...scope, [selector]: target}));
+  const preparedStep = (value: unknown) => preparedSystemPlanStep(value, scope, input.observePreparation);
   const design = async (base: ReturnType<typeof savedSystemReference>, edits: object[], prefix: string) => {
     const request = {systemId: base.systemId, baseRecordRevision: base.recordRevision, baseRevisionId: base.revisionId, edits, idempotencyKey: randomUUID()};
-    const prepared = await prepare("designChange", request), step = preparedSystemPlanStep(prepared, scope);
+    stage(`${prefix}-prepare`); const prepared = await prepare("designChange", request);
+    stage(`${prefix}-decode-step`); const step = preparedStep(prepared);
     const saved = await execute(step, prefix); assert.ok("reference" in saved.value);
     const reference = savedSystemReference(saved.value.reference);
     assert.equal(reference.systemId, base.systemId); assert.ok(reference.recordRevision > base.recordRevision); assert.notEqual(reference.revisionId, base.revisionId);
@@ -158,9 +165,11 @@ async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exercis
     return reference;
   };
   const build = async (base: ReturnType<typeof savedSystemReference>, prefix: string) => {
+    stage(`${prefix}-prepare`);
     const prepared = await prepare("buildRequest", {systemId: base.systemId, baseRecordRevision: base.recordRevision,
       baseRevisionId: base.revisionId, idempotencyKey: randomUUID()});
-    const started = await execute(preparedSystemPlanStep(prepared, scope), prefix); assert.ok("reference" in started.value);
+    stage(`${prefix}-decode-step`);
+    const started = await execute(preparedStep(prepared), prefix); assert.ok("reference" in started.value);
     const accepted = assetObject(started.value.reference); assert.equal(typeof accepted.buildId, "string");
     const result = await observeSystemState(async () => {
       const value = await readSystemLifecycle(call, scope, {kind: "build", buildId: accepted.buildId as never});
@@ -173,14 +182,36 @@ async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exercis
   const publish = async (built: Awaited<ReturnType<typeof build>>, testTaskId: string | undefined, prefix: string) => {
     const target = {systemId: built.systemId, revisionId: built.revisionId, buildId: built.buildId, buildRevision: built.buildRevision,
       lockDigest: built.lockDigest!, idempotencyKey: randomUUID(), ...(testTaskId ? {testTaskId} : {})};
-    const prepared = await prepare("releaseRequest", target);
-    const result = await execute(preparedSystemPlanStep(prepared, scope), prefix); assert.ok("reference" in result.value);
+    stage(`${prefix}-prepare`); const prepared = await prepare("releaseRequest", target);
+    stage(`${prefix}-decode-step`);
+    const result = await execute(preparedStep(prepared), prefix); assert.ok("reference" in result.value);
     const reference = assetObject(result.value.reference); assert.equal(typeof reference.releaseId, "string");
     const release = await readSystemLifecycle(call, scope, {kind: "release", releaseId: reference.releaseId as never}); assert.ok(release.kind === "release");
     assert.equal(release.sourceBuildId, built.buildId); assert.equal(release.revisionId, built.revisionId); return release;
   };
 
-  return {create, execute, prepare, design, build, publish};
+  const lifecycle = async (releaseId: string, prefix: "operation" | "model-operation", evidencePrefix: "original" | "model",
+    afterOperation?: (index: number) => Promise<void>) => {
+    for (const [index, action] of (["install", "start", "stop", "deactivate", "activate", "uninstall", "install", "uninstall"] as const).entries()) {
+      stage(`${prefix}-${action}-status`);
+      const state = assetValue(await call("aisb_read_system", {...scope, publishedStatus: {releaseId}}));
+      assert.ok(Array.isArray(state.eligibleActions) && state.eligibleActions.includes(action));
+      stage(`${prefix}-${action}-prepare`);
+      const prepared = await prepare("operationRequest", {releaseId, action, expectedRevision: state.revision, idempotencyKey: randomUUID()});
+      stage(`${prefix}-${action}-decode-step`);
+      const performed = await execute(preparedStep(prepared), `${prefix}-${action}`);
+      assert.ok("reference" in performed.value); const reference = assetObject(performed.value.reference);
+      assert.equal(reference.action, action); assert.equal(reference.releaseId, releaseId);
+      assert.equal(reference.observation, "at-operation-completion");
+      const observed = assetObject(reference.lifecycle);
+      assert.equal(observed.state, {install: "active-stopped", start: "running", stop: "active-stopped",
+        deactivate: "inactive-stopped", activate: "active-stopped", uninstall: "not-installed"}[action]);
+      assert.equal(observed.operationalAuthority, "not-granted");
+      input.evidence[`${evidencePrefix}_${action}_completed`] = true;
+      await afterOperation?.(index);
+    }
+  };
+  return {create, execute, prepare, design, build, publish, lifecycle};
 }
 
 async function buildModelJourney(input: Omit<SystemWorkflowInput, "exerciseRetainedData">,
@@ -208,9 +239,23 @@ export async function runModelSystemBuildingJourney(input: Omit<SystemWorkflowIn
   return buildModelJourney(input, await systemJourneyOperations(input));
 }
 
+/** Publish the already-built exact Model System through original owners. This
+ * exercises supported backend lifecycle, never an inference/session transport. */
+export async function runModelSystemLifecycleJourney(input: Omit<SystemWorkflowInput, "exerciseRetainedData">,
+  model: Awaited<ReturnType<typeof runModelSystemBuildingJourney>>) {
+  assert.equal(model.modelBuild.systemId, model.conversation.systemId);
+  assert.equal(model.modelBuild.revisionId, model.conversation.revisionId);
+  assert.ok(model.modelBuild.resources.some(value => value.kind === "model-record" && value.modelRecordId === input.modelRecordId));
+  const operations = await systemJourneyOperations(input);
+  const release = await operations.publish(model.modelBuild, undefined, "model-release");
+  await operations.lifecycle(release.releaseId, "model-operation", "model");
+  input.evidence.model_published_and_backend_lifecycle_qualified_without_inference = true;
+  return release;
+}
+
 export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
   const {call, scope, stage, evidence} = input;
-  const operations = await systemJourneyOperations(input), {create, execute, prepare, design, build, publish} = operations;
+  const operations = await systemJourneyOperations(input), {create, execute, design, build, publish, lifecycle} = operations;
   stage("form-request");
   let form = await create(SYSTEM_WORKFLOW_REQUESTS.form.templateId, SYSTEM_WORKFLOW_REQUESTS.form.name, "form-create");
   const original = await input.readRevision(form); assert.ok(original.instances.length >= 6 && original.bindings.length >= 3);
@@ -257,19 +302,7 @@ export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
   assert.equal(assetObject(comparison.left).releaseId, firstRelease.releaseId); assert.equal(assetObject(comparison.right).releaseId, secondRelease.releaseId);
   evidence.original_and_revised_release_sources_preserved = true;
 
-  for (const [index, action] of (["install", "start", "stop", "deactivate", "activate", "uninstall", "install", "uninstall"] as const).entries()) {
-    const state = assetValue(await call("aisb_read_system", {...scope, publishedStatus: {releaseId: firstRelease.releaseId}}));
-    assert.ok(Array.isArray(state.eligibleActions) && state.eligibleActions.includes(action));
-    const prepared = await prepare("operationRequest", {releaseId: firstRelease.releaseId, action, expectedRevision: state.revision, idempotencyKey: randomUUID()});
-    const performed = await execute(preparedSystemPlanStep(prepared, scope), `operation-${action}`);
-    assert.ok("reference" in performed.value); const reference = assetObject(performed.value.reference);
-    assert.equal(reference.action, action); assert.equal(reference.releaseId, firstRelease.releaseId);
-    assert.equal(reference.observation, "at-operation-completion");
-    const lifecycle = assetObject(reference.lifecycle);
-    assert.equal(lifecycle.state, {install: "active-stopped", start: "running", stop: "active-stopped",
-      deactivate: "inactive-stopped", activate: "active-stopped", uninstall: "not-installed"}[action]);
-    assert.equal(lifecycle.operationalAuthority, "not-granted");
-    evidence[`original_${action}_completed`] = true;
+  await lifecycle(firstRelease.releaseId, "operation", "original", async index => {
     // The host's original user API seeds/checks its own synthetic record. This
     // does not grant the MCP client a new generic runtime-data write operation.
     if (index === 0) await input.exerciseRetainedData("create", firstRelease.releaseId);
@@ -277,7 +310,7 @@ export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
       await input.exerciseRetainedData("verify", firstRelease.releaseId);
       evidence.original_data_retained_through_uninstall_and_reinstall = true;
     }
-  }
+  });
 
   const model = await buildModelJourney(input, operations);
   return {form, original, repaired, firstBuild, report, firstRelease, secondRelease, ...model, fieldId: String(field.instanceId)};

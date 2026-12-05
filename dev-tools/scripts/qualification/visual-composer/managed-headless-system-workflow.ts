@@ -13,8 +13,8 @@ import {startManagedReferenceHost} from "./managed-reference-host";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
   callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
-import {runSystemBuildingJourney, readSystemLifecycle, observeSystemState, SYSTEM_MUTATION_BUTTON_NAME,
-  SYSTEM_WORKFLOW_REQUESTS} from "./headless-system-workflow-journey";
+import {runSystemBuildingJourney, runModelSystemLifecycleJourney, readSystemLifecycle, observeSystemState, SYSTEM_MUTATION_BUTTON_NAME,
+  SYSTEM_WORKFLOW_REQUESTS, type SystemPreparationObservation} from "./headless-system-workflow-journey";
 
 let currentStage = "not-started";
 
@@ -32,6 +32,10 @@ export async function qualifyManagedSystemWorkflow() {
   let database: {database_reference: string} | undefined;
   let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
   const clients: Client[] = [], evidence: Record<string, boolean> = {};
+  const preparations: SystemPreparationObservation[] = [];
+  const observePreparation = (value: SystemPreparationObservation) => {
+    preparations.push(value); if (preparations.length > 32) preparations.shift();
+  };
   const report = (value: string) => {stage = value; currentStage = value;};
   try {
     const npm = [process.env.npm_execpath, path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
@@ -116,8 +120,10 @@ export async function qualifyManagedSystemWorkflow() {
       assert.equal(result.body.value.recordId, recordId); assert.equal(result.body.value.releaseId, releaseId);
       assert.equal(result.body.value.targetWorkspaceId, workspaceId); assert.deepEqual(result.body.value.values, values);
     };
-    const result = await runSystemBuildingJourney({call, scope, ui, readRevision, exerciseRetainedData,
-      modelRecordId, stage: report, evidence});
+    const workflow = {call, scope, ui, readRevision, exerciseRetainedData,
+      modelRecordId, stage: report, evidence, observePreparation};
+    const result = await runSystemBuildingJourney(workflow);
+    await runModelSystemLifecycleJourney(workflow, result);
     report("workspace-isolation");
     assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
       ["headless.not-found", "headless.forbidden"]);
@@ -206,6 +212,7 @@ export async function qualifyManagedSystemWorkflow() {
       schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
+      preparations,
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",
     }, null, 2) + "\n", {flag: "wx"});

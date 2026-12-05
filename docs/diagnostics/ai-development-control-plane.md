@@ -5433,3 +5433,19 @@ The Asset journey's System validation case uses the original shared saved view,
 correlates exact System/revision and component/connection counts, and compares the
 ordered saved validation rows with the original revision (first100 or exact empty
 message). It preserves readonly controls, original view context and replay checks.
+
+Managed qualification records fixed preparation/decode stages and at most 32
+operation/plan-byte/codec observations. The original 8 KiB helper assertion stays
+in place until actual evidence identifies a size mismatch. Saved Asset views
+renew the same original lease before each view; they do not request new consent
+or change the 15-second lease. At most 24 private-route HTTP observations retain
+only route categories, status numbers and validated pull-result kinds. Private
+contents bodies, identifiers and raw errors are excluded. Only known small pull
+envelopes are inspected, with at most four pending observations.
+
+The same original publication/lifecycle driver also exercises the already-built
+controlled Model System. Exact source/release associations and separate approval,
+replay and withdrawal checks remain. This case proves backend orchestration only;
+it makes no inference or Model-quality claim. Form retained-data checks remain
+bound to the original Form release. Related Desktop checks remain selected for
+shared-driver edits. Actual host and parent qualification remain separate.

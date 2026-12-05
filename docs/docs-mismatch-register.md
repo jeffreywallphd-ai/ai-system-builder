@@ -40,6 +40,21 @@ Do not use this register for:
 - Notes: Optional implementation-neutral details for reviewers.
 ```
 
+### DM-20261205-001
+
+- Status: open
+- Severity: medium
+- Drift type: canonical-vs-code
+- Primary doc: `docs/controlled-chatbot-interactive-runtime-implementation-roadmap.md`
+- Compared with: `modules/hosts/server/composition/composeServerHost.ts`, `modules/hosts/desktop/composition/composeDesktopHost.ts`
+- Summary: The accepted runtime direction describes shared published-conversation behavior across both hosts, but only Desktop composes the published conversation session.
+- Evidence:
+  - The accepted typed-composition/runtime direction describes shared controller and application behavior across both hosts.
+  - Desktop composes `composeSystemPublishedConversationRuntime`; the server Root does not compose that session or expose its runtime-app transport.
+- Expected decision: Confirm the intended Managed published-conversation scope before treating backend lifecycle qualification as interactive-model qualification or adding a new browser runtime boundary.
+- Notes: Original Managed design, build, publication and lifecycle remain testable. Controlled Model metadata is not inference evidence. Existing Desktop inference qualification remains separate.
+
+
 ## Examples
 
 ### DM-EXAMPLE-001

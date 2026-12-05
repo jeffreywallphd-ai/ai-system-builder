@@ -11,6 +11,8 @@ import {chromium, expect, type Browser, type Page} from "@playwright/test";
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
+import {MANAGED_BROWSER_DELIVERY_PATH, MANAGED_BROWSER_ASSET_CONTENTS_PATH, MANAGED_BROWSER_SYSTEM_CONTENTS_PATH,
+  readUiPresentationPullResult} from "../../../../modules/contracts/headless";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetValue, assertAssetDenied, assertUnsupportedAssetExecutionRejected, callAssetFeatureTool, observeAssetState,
   runAssetAuthoringJourney} from "./headless-asset-workflow-journey";
 import {SYSTEM_MUTATION_BUTTON_NAME} from "./headless-system-workflow-journey";
@@ -55,6 +57,10 @@ async function main() {
   let browser: Browser | undefined;
   let currentPage: Page | undefined;
   const approvalHttp: {operation: "list" | "open" | "decide" | "other"; status: number}[] = [];
+  const privateHttp: {lane: "pull" | "asset-contents" | "system-contents"; status: number;
+    result_kind?: "command" | "terminal" | "empty" | "unavailable"}[] = [];
+  const pendingObservations = new Set<Promise<void>>();
+  const leaseObservations: {view: number; lease_present: boolean}[] = [];
   const clients: Client[] = [];
   try {
     stage = "database-operator"; databaseOperator = await import("./managed-reference-database.mjs");
@@ -103,6 +109,27 @@ async function main() {
     }, {origin, token: agent.browser});
     const page = await context.newPage(); currentPage = page; page.setDefaultTimeout(10_000);
     page.on("response", response => {
+      const pathname = new URL(response.url()).pathname;
+      const lane = pathname === MANAGED_BROWSER_DELIVERY_PATH ? "pull"
+        : pathname === MANAGED_BROWSER_ASSET_CONTENTS_PATH ? "asset-contents"
+        : pathname === MANAGED_BROWSER_SYSTEM_CONTENTS_PATH ? "system-contents" : undefined;
+      if (lane) {
+        const observation: typeof privateHttp[number] = {lane, status: response.status()};
+        privateHttp.push(observation); if (privateHttp.length > 24) privateHttp.shift();
+        // Observe only a small original pull envelope. Private contents bodies
+        // are never read, and no URL, identifier or returned text is retained.
+        const length = response.headers()["content-length"];
+        if (lane === "pull" && length && /^\d{1,5}$/.test(length) && Number(length) <= 65_536 && pendingObservations.size < 4) {
+          const pending = (async () => {
+            try {
+              const bytes = await response.body();
+              if (bytes.length === Number(length)) observation.result_kind = readUiPresentationPullResult(JSON.parse(bytes.toString("utf8"))).status;
+            } catch { /* A diagnostic failure cannot replace the original result. */ }
+          })();
+          pendingObservations.add(pending);
+          void pending.finally(() => pendingObservations.delete(pending));
+        }
+      }
       if (!response.url().endsWith("/api/headless/browser/plan-approvals")) return;
       let operation: "list" | "open" | "decide" | "other" = "other";
       try {
@@ -167,21 +194,32 @@ async function main() {
       ...draftIntent, assetTarget: {...draftIntent.assetTarget, expectedRevision: draftReference.revision + 100}}}), ["headless.forbidden"]);
     evidence.stale_draft_refused = true;
     for (const [index, intent] of [draftIntent, planIntent].entries()) {
-      stage = index === 0 ? "exact-draft-display" : "exact-validation-display";
+      const prefix = index === 0 ? "exact-draft" : "exact-validation";
+      stage = `${prefix}-lease`;
+      const currentLease = assetValue(await present("aisb_window_status", {target}));
+      leaseObservations.push({view: index + 1, lease_present: !!currentLease.lease});
+      assert.ok(currentLease.lease);
+      assert.equal((await present("aisb_renew_window", {target: lease})).ok, true);
+      stage = `${prefix}-queue`;
       const command = {target: lease, commandId: randomUUID(), intent};
       const queued = assetValue(await present("aisb_present_in_window", command));
       assert.equal(assetValue({ok: true, value: queued.receipt}).commandId, command.commandId);
       const view = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
+      stage = `${prefix}-wrapper`;
       await view.waitFor();
       if (index === 0) {
+        stage = `${prefix}-values`;
         const displayName = view.getByLabel("Display name", {exact: true});
         assert.equal(await displayName.inputValue(), "Synthetic review notice");
         assert.equal(await displayName.isDisabled(), true);
       } else {
+        stage = `${prefix}-source-read`;
         const original = await readRevision(authoring.systemReference);
+        stage = `${prefix}-heading`;
         const validation = view.getByRole("region", {name: "Saved System validation", exact: true});
         await expect(validation.getByRole("heading", {name: "Saved System validation: Synthetic source and review notice", exact: true})).toBeVisible();
         const details = validation.locator("dl").first();
+        stage = `${prefix}-identity`;
         for (const [label, value] of [["System", original.systemId], ["Saved revision", original.revisionId],
           ["Components", original.instances.length], ["Connections", original.bindings.length]] as const) {
           const term = details.locator("dt").filter({hasText: new RegExp(`^${label}$`)});
@@ -189,6 +227,7 @@ async function main() {
           await expect(term.locator("xpath=following-sibling::dd[1]")).toHaveText(String(value));
         }
         await expect(validation).toContainText("Execution readiness has not been checked.");
+        stage = `${prefix}-rows`;
         const results = validation.getByRole("region", {name: "Saved validation results", exact: true});
         await expect(results.getByRole("listitem")).toHaveText(original.validationIssues.slice(0, 100)
           .map(issue => `${issue.severity} · ${issue.category} · ${issue.message}`));
@@ -197,12 +236,15 @@ async function main() {
         if (original.validationIssues.length > 100) await expect(results).toContainText(
           `Showing the first 100 of ${original.validationIssues.length} saved results.`);
       }
+      stage = `${prefix}-readonly`;
       assert.equal(await view.getByRole("button", {name: index === 0 ? /^(Save|Publish|Install|Run)( |$)/ : SYSTEM_MUTATION_BUTTON_NAME}).count(), 0);
+      stage = `${prefix}-context`;
       await observeAssetState(async () => {
         const observed = await present("aisb_window_context", {target: lease});
         return isDeepStrictEqual(observed, {ok: true, value: {kind: "context", context: {view: index === 0 ? "asset" : "validation", ready: true,
           dirtyNavigationBlocked: false, selection: intent}}}) ? true : undefined;
       });
+      stage = `${prefix}-replay`;
       assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
       evidence[index === 0 ? "exact_saved_draft_displayed" : "exact_saved_validation_displayed"] = true;
     }
@@ -251,6 +293,7 @@ async function main() {
     throw error;
   } finally {
     try {await browser?.close(); evidence.browser_closed = !!browser;} catch {cleanupFailed = true;}
+    await Promise.allSettled([...pendingObservations]);
     for (const client of clients.reverse()) {try {await client.close();} catch {cleanupFailed = true;}}
     evidence.sdk_clients_closed = clients.length > 0 && !cleanupFailed;
     try {await fixture?.stop(); evidence.original_host_closed = !!fixture;} catch {cleanupFailed = true;}
@@ -258,7 +301,7 @@ async function main() {
     catch {cleanupFailed = true;}
     if (fixture) await writeFile(path.join(fixture.runRoot, "managed-asset-workflow-evidence.json"), JSON.stringify({
       schema_version: "managed-asset-workflow-v1", source_revision: fixture.sourceRevision,
-      status: passed && !cleanupFailed ? "passed" : "failed", stage, evidence,
+      status: passed && !cleanupFailed ? "passed" : "failed", stage, evidence, private_http: privateHttp, leases: leaseObservations,
     }, null, 2) + "\n", {flag: "wx"});
     assert.ok(lstatSync(diagnosticRoot).isDirectory() && realpathSync(diagnosticRoot) === diagnosticRoot);
     await writeFile(path.join(diagnosticRoot, "summary.json"), JSON.stringify({
@@ -266,7 +309,7 @@ async function main() {
       host_run_id: fixture ? path.basename(fixture.runRoot) : null,
       source_revision: fixture?.sourceRevision ?? null, status: passed && !cleanupFailed ? "passed" : "failed",
       stage, failure_kind: failureKind ?? null, failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null,
-      cleanup_failed: cleanupFailed, approval_http: approvalHttp, evidence,
+      cleanup_failed: cleanupFailed, approval_http: approvalHttp, private_http: privateHttp, leases: leaseObservations, evidence,
     }, null, 2) + "\n", {flag: "wx"});
   }
   assert.ok(passed && !cleanupFailed);

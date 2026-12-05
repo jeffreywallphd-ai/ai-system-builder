@@ -2382,3 +2382,13 @@ The Asset journey's System validation case uses the original shared saved view,
 correlates exact System/revision and component/connection counts, and compares the
 ordered saved validation rows with the original revision (first100 or exact empty
 message). It preserves readonly controls, original view context and replay checks.
+
+Qualification uses fixed preparation/decode stages and bounded plan-byte/codec
+observations while preserving existing limits. Saved views renew the same lease;
+passive private-route diagnostics retain only finite status/result categories,
+never source bodies or identifiers. The controlled Model backend case publishes
+the already-built exact Model System and reuses original lifecycle operations,
+approval, replay and withdrawal. It introduces no inference transport or quality
+claim. Form data callbacks and related Desktop checks remain intact. These source
+checks do not qualify installed-host execution or resolve the separate Managed
+published-conversation support mismatch.

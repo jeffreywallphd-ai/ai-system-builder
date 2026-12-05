@@ -20,7 +20,8 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
         checks = self.select()
         self.assertEqual(set(checks), self.features | {"architecture", "documentation", "agent-support", "control-plane",
             "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types", "headless-asset-workflow-runner-types",
-            "headless-desktop-system-workflow-nodenext", catalog.HEADLESS_MCP_CHECK})
+            "headless-desktop-system-workflow-nodenext", "headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
+            "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build", "headless-desktop-system-worker-unit", catalog.HEADLESS_MCP_CHECK})
         for name in catalog.MANAGED_SYSTEM_WORKFLOW_TESTS:
             self.assertIn(name, checks["headless-managed-system-workflow-unit"]["argv"])
         self.assertIn("--strict", checks["headless-managed-system-workflow-types"]["argv"])
@@ -30,6 +31,17 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
                       checks["headless-desktop-system-workflow-nodenext"]["argv"])
         self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow", checks["control-plane"]["argv"])
         self.assertLessEqual(len(catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED), 16)
+
+    def test_shared_driver_keeps_related_desktop_checks_without_native_execution(self):
+        shared = "dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts"
+        checks = self.select([shared, catalog.MANAGED_SYSTEM_WORKFLOW_CONTROLLER])
+        self.assertTrue(self.features <= checks.keys())
+        for check in ("headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
+                      "headless-desktop-system-workflow-nodenext", "headless-desktop-system-workflow-thin-types",
+                      "headless-desktop-system-workflow-thin-build", "headless-desktop-system-worker-unit"):
+            self.assertIn(check, checks)
+        self.assertNotIn("headless-managed-system-workflow-journey", checks)
+        self.assertNotIn("headless-desktop-system-workflow-journey", checks)
 
     def test_feature_sources_never_launch_a_browser_database_model_or_whole_suite_automatically(self):
         for name in catalog.MANAGED_SYSTEM_WORKFLOW_CODE[:2]:

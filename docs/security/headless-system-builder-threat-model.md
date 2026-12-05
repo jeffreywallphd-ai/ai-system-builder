@@ -6549,3 +6549,16 @@ The Asset journey's System validation case uses the original shared saved view,
 correlates exact System/revision and component/connection counts, and compares the
 ordered saved validation rows with the original revision (first100 or exact empty
 message). It preserves readonly controls, original view context and replay checks.
+
+Managed test diagnostics preserve the original preparation codec and 8 KiB helper
+assertion. Fixed stages plus bounded operation/byte/codec observations distinguish
+read, decode and size failures without retaining payloads. Passive browser
+observations retain at most 24 finite route/status/pull-kind entries, inspect only
+known pull envelopes no larger than 64 KiB and allow at most four pending reads.
+Private Asset/System contents bodies, identifiers and raw errors stay excluded.
+Diagnostics cannot alter requests, authorize work or supply a passing receipt.
+Each saved view renews its original lease through the original owner; no regrant,
+TTL extension or sender-timeout change follows. Controlled Model publication and
+lifecycle reuse exact already-built source checks and the same separately
+approved original operations. No weights, inference or quality result follows;
+Form retention remains separately release-bound. Native execution remains pending.

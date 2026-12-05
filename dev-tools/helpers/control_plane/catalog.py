@@ -30637,6 +30637,9 @@ MANAGED_SYSTEM_TRANSPORT_GUARDS = {'modules/adapters/transport/headless-mcp/crea
                                                                                           'arguments: '
                                                                                           'input}, {timeout: '
                                                                                           '8_000});}\n')))}
+MANAGED_SYSTEM_WORKFLOW_CODE += ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',)
+MANAGED_SYSTEM_WORKFLOW_SCOPE += ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+    'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts', 'docs/docs-mismatch-register.md')
 MANAGED_SYSTEM_WORKFLOW_REQUIRED = tuple(dict.fromkeys(MANAGED_SYSTEM_WORKFLOW_REQUIRED))
 MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED = tuple(dict.fromkeys(
     MANAGED_SYSTEM_WORKFLOW_CODE + MANAGED_SYSTEM_WORKFLOW_TESTS + (MANAGED_SYSTEM_WORKFLOW_CONTROLLER,)))
@@ -33248,7 +33251,7 @@ PUBLISHED_FORM_CHECKS = {
             "--lib", "ES2022,DOM", "--jsx", "react-jsx") + ASSET_WORKFLOW_REQUIRED[:3],
     },
     "headless-managed-system-workflow-unit": {
-        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
+        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_CODE[-1], MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_TESTS[1], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
         "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
     },
@@ -39391,6 +39394,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
             "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types", "headless-asset-workflow-runner-types",
             HEADLESS_MCP_CHECK, "headless-desktop-system-workflow-nodenext",
+            "headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
+            "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build", "headless-desktop-system-worker-unit",
             "managed-headless-browser-live-fixture", "documentation", "agent-support", "architecture", "control-plane"}
         selected = [check for check in selected if check["id"] in reference_checks]
         for name in paths:
