@@ -30640,6 +30640,17 @@ MANAGED_SYSTEM_TRANSPORT_GUARDS = {'modules/adapters/transport/headless-mcp/crea
 MANAGED_SYSTEM_WORKFLOW_CODE += ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',)
 MANAGED_SYSTEM_WORKFLOW_SCOPE += ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
     'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts', 'docs/docs-mismatch-register.md')
+MANAGED_SYSTEM_DELIVERY_SUPPORT = ('apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts',
+    'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx', 'apps/thin-client/README.md')
+MANAGED_SYSTEM_WORKFLOW_SCOPE += MANAGED_SYSTEM_DELIVERY_SUPPORT
+MANAGED_SYSTEM_WORKFLOW_REQUIRED += MANAGED_SYSTEM_DELIVERY_SUPPORT
+# Remove only this reviewed diagnostic extension before the retained original
+# helper reversals. Unknown helper changes still fail the original baseline pin.
+_diagnostic_helper = 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts'
+_original, _prior = MANAGED_SYSTEM_TRANSPORT_GUARDS[_diagnostic_helper]
+MANAGED_SYSTEM_TRANSPORT_GUARDS[_diagnostic_helper] = (_original, ((
+    '  "headless.plan-expired", "headless.operation-capacity", "headless.unsupported-version", "headless.unsupported-operation",\n  "headless.result-too-large", "headless.source-not-ready"] as const;\n',
+    '  "headless.plan-expired", "headless.operation-capacity"] as const;\n'),) + _prior)
 MANAGED_SYSTEM_WORKFLOW_REQUIRED = tuple(dict.fromkeys(MANAGED_SYSTEM_WORKFLOW_REQUIRED))
 MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED = tuple(dict.fromkeys(
     MANAGED_SYSTEM_WORKFLOW_CODE + MANAGED_SYSTEM_WORKFLOW_TESTS + (MANAGED_SYSTEM_WORKFLOW_CONTROLLER,)))
@@ -30689,11 +30700,13 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("--import", "tsx", "dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts"),
     },
     "headless-desktop-system-workflow-thin-types": {
-        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "automatic_sources": MANAGED_SYSTEM_DELIVERY_SUPPORT[:2], "automatic_required_files": MANAGED_SYSTEM_DELIVERY_SUPPORT,
+        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE + MANAGED_SYSTEM_DELIVERY_SUPPORT,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
     },
     "headless-desktop-system-workflow-thin-build": {
-        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "automatic_sources": MANAGED_SYSTEM_DELIVERY_SUPPORT[:2], "automatic_required_files": MANAGED_SYSTEM_DELIVERY_SUPPORT,
+        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE + MANAGED_SYSTEM_DELIVERY_SUPPORT,
         "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
     },
 
@@ -39396,6 +39409,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             HEADLESS_MCP_CHECK, "headless-desktop-system-workflow-nodenext",
             "headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
             "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build", "headless-desktop-system-worker-unit",
+            "managed-headless-browser-consent-ui",
             "managed-headless-browser-live-fixture", "documentation", "agent-support", "architecture", "control-plane"}
         selected = [check for check in selected if check["id"] in reference_checks]
         for name in paths:

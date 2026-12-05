@@ -73,7 +73,8 @@ const capabilities = {allowLocalFileSave: false, allowAssetPlanChanges: true,
 const diagnosticCodes = ["headless.invalid-request", "headless.forbidden", "headless.unavailable", "headless.not-found",
   "headless.stale", "headless.stale-revision", "headless.host-changed", "headless.operation-unconfirmed",
   "headless.idempotency-conflict", "headless.idempotency-expired", "headless.invalid-edit-batch",
-  "headless.plan-expired", "headless.operation-capacity"] as const;
+  "headless.plan-expired", "headless.operation-capacity", "headless.unsupported-version", "headless.unsupported-operation",
+  "headless.result-too-large", "headless.source-not-ready"] as const;
 const sdkDiagnosticCodes = ["NOT_CONNECTED","ALREADY_CONNECTED","NOT_INITIALIZED","CAPABILITY_NOT_SUPPORTED",
   "REQUEST_TIMEOUT","CONNECTION_CLOSED","SEND_FAILED","INVALID_RESULT","UNSUPPORTED_RESULT_TYPE"] as const;
 export class AssetWorkflowDiagnosticError extends Error {

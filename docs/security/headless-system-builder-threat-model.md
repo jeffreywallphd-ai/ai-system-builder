@@ -6562,3 +6562,14 @@ TTL extension or sender-timeout change follows. Controlled Model publication and
 lifecycle reuse exact already-built source checks and the same separately
 approved original operations. No weights, inference or quality result follows;
 Form retention remains separately release-bound. Native execution remains pending.
+
+A Managed browser must not overlap a new pull with private contents preparation
+for its accepted lease/sequence. Preserve the original server exclusion: the
+renderer pauses command pulls until the queue produces its original receipt and
+the exact acknowledgment succeeds. Independent lease observation, deadline,
+abort, stale/dirty checks and revocation remain enforced. A held private read
+cannot force repeated same-position pulls, and late results after revoke cannot
+reveal content or acknowledge success. Existing lost-ack retry still sends only
+the same receipt. No timer, capacity, authority or server guard changes. Test
+diagnostics add only four already-canonical read-denial codes; unknown codes,
+extra fields and raw private text remain excluded. Native proof remains separate.

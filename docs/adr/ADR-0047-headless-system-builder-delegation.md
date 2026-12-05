@@ -2392,3 +2392,12 @@ approval, replay and withdrawal. It introduces no inference transport or quality
 claim. Form data callbacks and related Desktop checks remain intact. These source
 checks do not qualify installed-host execution or resolve the separate Managed
 published-conversation support mismatch.
+
+The Managed renderer serializes private contents preparation and command pulls
+at one lease/sequence. It waits for the original queue receipt and successful
+exact acknowledgment before polling the next position. This preserves the
+server's mutual exclusion instead of relaxing it when reads are slow. Independent
+observation, expiry, abort, dirty-state and revoke fences continue; failed
+acknowledgments retry the same receipt. Held-source regressions cover ordering
+and cancellation. Qualification diagnostics preserve existing finite read-denial
+codes without admitting arbitrary error text or changing public contracts.

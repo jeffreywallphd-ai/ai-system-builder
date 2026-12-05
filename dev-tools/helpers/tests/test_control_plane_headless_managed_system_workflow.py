@@ -21,7 +21,8 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
         self.assertEqual(set(checks), self.features | {"architecture", "documentation", "agent-support", "control-plane",
             "headless-asset-workflow-journey-unit", "headless-asset-workflow-journey-types", "headless-asset-workflow-runner-types",
             "headless-desktop-system-workflow-nodenext", "headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
-            "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build", "headless-desktop-system-worker-unit", catalog.HEADLESS_MCP_CHECK})
+            "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build", "headless-desktop-system-worker-unit",
+            "managed-headless-browser-consent-ui", catalog.HEADLESS_MCP_CHECK})
         for name in catalog.MANAGED_SYSTEM_WORKFLOW_TESTS:
             self.assertIn(name, checks["headless-managed-system-workflow-unit"]["argv"])
         self.assertIn("--strict", checks["headless-managed-system-workflow-types"]["argv"])
@@ -42,6 +43,15 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
             self.assertIn(check, checks)
         self.assertNotIn("headless-managed-system-workflow-journey", checks)
         self.assertNotIn("headless-desktop-system-workflow-journey", checks)
+
+    def test_private_delivery_ui_and_explicit_original_server_lock_checks_survive(self):
+        checks = self.select(list(catalog.MANAGED_SYSTEM_DELIVERY_SUPPORT) + [catalog.MANAGED_SYSTEM_WORKFLOW_CONTROLLER],
+                             required=("managed-headless-browser-presentation-host",))
+        self.assertIn("managed-headless-browser-consent-ui", checks)
+        self.assertIn("managed-headless-browser-presentation-host", checks)
+        self.assertIn("headless-desktop-system-workflow-thin-types", checks)
+        self.assertIn("headless-desktop-system-workflow-thin-build", checks)
+        self.assertNotIn("headless-managed-system-workflow-journey", checks)
 
     def test_feature_sources_never_launch_a_browser_database_model_or_whole_suite_automatically(self):
         for name in catalog.MANAGED_SYSTEM_WORKFLOW_CODE[:2]:

@@ -5449,3 +5449,15 @@ replay and withdrawal checks remain. This case proves backend orchestration only
 it makes no inference or Model-quality claim. Form retained-data checks remain
 bound to the original Form release. Related Desktop checks remain selected for
 shared-driver edits. Actual host and parent qualification remain separate.
+
+Managed private-view delivery pauses command polling while the original renderer
+queue prepares an accepted position and until its exact acknowledgment succeeds.
+The original server uses the same lease/sequence exclusion for pulls and private
+contents; a duplicate pull during a slow contents read would otherwise deny and
+revoke that view. Observation, command deadlines, abort and exact acknowledgment
+retry remain active. Held Asset/System regressions cover single-read delivery,
+ordered acknowledgment/next-position polling and revoke abort. No lock, timeout
+or grant is relaxed. Fixture diagnostics also recognize the four existing read
+denials for unsupported version/operation, oversized result and unready source;
+strict denial shape and private-code rejection remain. Source checks do not
+substitute for current original-host qualification.

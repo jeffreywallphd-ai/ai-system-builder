@@ -348,4 +348,10 @@ The browser approval client accepts the original fixed-profile v21 test preview 
 
 ## Original System release approval
 
+During automation takeover, the browser finishes loading the current saved view
+and records its acknowledgment before asking for the next command. This prevents
+a second read from colliding with the server's private-content lock. Window
+observation, cancellation and expiry continue while the view loads. A failed
+acknowledgment retries the same receipt; it does not repeat an app change.
+
 The existing browser consent client decodes exact v22 standalone release previews in popup and chat modes. It preserves same-origin credentials, document proof, request correlation and closed fields. The server must publish each preview and decision through its original stable-read permission fence. User approval is distinct from build, test, deployment and runtime Start.

@@ -124,6 +124,13 @@ test("an official MCP domain denial keeps its error flag and finite result", asy
     content: [{type: "text", text: '{"ok":false,"code":"headless.forbidden"}'}]}));
   assert.deepEqual(await callAssetFeatureTool(client, "fixture"), {ok: false, code: "headless.forbidden"});
 });
+for (const code of ["headless.unsupported-version", "headless.unsupported-operation", "headless.result-too-large", "headless.source-not-ready"])
+  test(`original read denial ${code} keeps its finite diagnostic`, async t => {
+    const client = await pair(t, async () => ({isError: true, content: [{type: "text", text: JSON.stringify({ok: false, code})}]}));
+    const result = await callAssetFeatureTool(client, "fixture");
+    assert.deepEqual(result, {ok: false, code});
+    assert.throws(() => assetValue(result), error => error instanceof AssetWorkflowDiagnosticError && error.code === code);
+  });
 for (const [name, reply] of [
   ["multiple contents", {content: [{type: "text", text: "{}"}, {type: "text", text: "{}"}]}],
   ["oversized contents", {content: [{type: "text", text: " ".repeat(64 * 1024 + 1)}]}],
@@ -132,6 +139,7 @@ for (const [name, reply] of [
   ["tool failure", {content: [{type: "text", text: "{}"}], isError: true}],
   ["contradictory error flag", {content: [{type: "text", text: '{"ok":true,"value":{}}'}], isError: true}],
   ["extra private error fields", {content: [{type: "text", text: '{"ok":false,"code":"headless.forbidden","private":"private-body"}'}], isError: true}],
+  ["unknown private error code", {content: [{type: "text", text: '{"ok":false,"code":"headless.private-body"}'}], isError: true}],
 ] as const) test(`Asset evidence rejects ${name}`, async t => {
   const client = await pair(t, async () => ({content: reply.content.map(part => ({...part})),
     ...("isError" in reply ? {isError: reply.isError} : {})}));

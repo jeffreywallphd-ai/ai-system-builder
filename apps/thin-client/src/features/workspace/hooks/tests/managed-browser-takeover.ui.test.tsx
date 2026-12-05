@@ -46,6 +46,7 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
   const entered = Promise.withResolvers<void>(), held = Promise.withResolvers<Response>();
   let current!: ReturnType<typeof useManagedBrowserTakeover>, accepted = false, served = false;
   const reads: unknown[] = [], acknowledgments: {status: string; nativeConnected: boolean; manualHidden: boolean}[] = [];
+  const pulls: number[] = [], deliveryEvents: string[] = [], readSignals: AbortSignal[] = [];
   const mount = document.createElement("div"); document.body.append(mount); const root = createRoot(mount);
   vi.stubGlobal("fetch", async (_input: string, options: RequestInit) => {
     const request = JSON.parse(String(options.body));
@@ -56,17 +57,20 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
       case "accept": return reply({target: lease, remainingMs: 10_000});
       case "ready": accepted = true; return reply({target: lease, remainingMs: 10_000});
       case "pull":
+        pulls.push(request.input.sequence); deliveryEvents.push(`pull-${request.input.sequence}`);
         if (served) return reply({status: "empty"}); served = true;
         return reply({status: "command", command, detail: {title: "Saved asset"}});
       case "asset-contents":
       case "system-contents":
         expect(request.operation).toBe(systemView ? "system-contents" : "asset-contents");
+        if (options.signal) readSignals.push(options.signal);
+        deliveryEvents.push("contents-start");
         reads.push(request.input); entered.resolve();
         if (fault === "held") return held.promise;
         if (fault === "dirty") current.registerDraft(() => ({status: "dirty", save: async () => false}));
         if (fault === "busy") current.registerDraft(() => ({status: "busy"}));
         return reply(fault === "missing" ? {} : fault === "wrong-target" ? {...(contents as object), target: f.targets[(index + 1) % 7]} : contents);
-      case "acknowledge": acknowledgments.push({status: request.input.receipt.status,
+      case "acknowledge": deliveryEvents.push(`ack-${request.input.receipt.sequence}`); acknowledgments.push({status: request.input.receipt.status,
         nativeConnected: Boolean(mount.querySelector(`[aria-label="${nativeLabel}"]:not([hidden])`)),
         manualHidden: mount.querySelector<HTMLElement>('[aria-label="Manual workspace"]')?.style.visibility === "hidden"});
         return reply({ok: true});
@@ -80,11 +84,28 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
   await act(async () => root.render(<Fixture/>));
   if (fault === "dirty" || fault === "busy") current.registerDraft(() => ({status: "clean"}));
   const manual = mount.querySelector<HTMLInputElement>("input")!; manual.value = "Keep this browser draft";
-  return {mount, manual, reads, acknowledgments, entered, held, contents, command, get current() {return current;},
+  return {mount, manual, reads, acknowledgments, pulls, deliveryEvents, readSignals, entered, held, contents, command, get current() {return current;},
     async navigate() {await act(async () => root.render(<Fixture workspace="workspace.other"/>));},
     async cleanup() {held.resolve(reply({})); await act(async () => root.unmount()); mount.remove();},
   };
 }
+
+for (const systemView of [undefined, "show-validation"] as const) it(`Managed browser waits for held ${systemView ?? "Asset"} contents before pulling the next command`, async () => {
+  const f = await nativeManagedFixture(2, "held", systemView);
+  try {
+    await act(async () => f.current.controller.accept()); await f.entered.promise;
+    // Cross several normal150ms delivery ticks while the real queue awaits its
+    // private source. A duplicate pull would collide with the server position lock.
+    await act(async () => new Promise(resolve => setTimeout(resolve, 600)));
+    expect(f.pulls).toEqual([1]); expect(f.reads).toHaveLength(1);
+    expect(f.current.controller.getSnapshot().status).toBe("active");
+    await act(async () => f.held.resolve(reply(f.contents)));
+    await vi.waitFor(() => expect(f.acknowledgments).toEqual([{status: "applied", nativeConnected: true, manualHidden: true}]), {timeout: 4_500});
+    await vi.waitFor(() => expect(f.pulls).toContain(2));
+    expect(f.deliveryEvents.indexOf("ack-1")).toBeLessThan(f.deliveryEvents.indexOf("pull-2"));
+    expect(f.reads).toHaveLength(1);
+  } finally {await f.cleanup();}
+});
 
 for (const kind of ["open-system", "select-component", "show-validation", "build"] as const) it(`Managed browser mounts complete saved System ${kind} before acknowledgment`, async () => {
   const f = await nativeManagedFixture(2, undefined, kind);
@@ -112,7 +133,9 @@ it("Managed browser discards System contents after revoke", async () => {
   const f = await nativeManagedFixture(2, "held", "open-system");
   try {
     await act(async () => f.current.controller.accept()); await f.entered.promise;
-    await act(async () => f.current.controller.revoke()); await act(async () => f.held.resolve(reply(f.contents)));
+    await act(async () => f.current.controller.revoke());
+    expect(f.readSignals).toHaveLength(1); expect(f.readSignals[0]!.aborted).toBe(true);
+    await act(async () => f.held.resolve(reply(f.contents)));
     expect(f.acknowledgments).toEqual([]); expect(f.manual.value).toBe("Keep this browser draft");
   } finally {await f.cleanup();}
 });

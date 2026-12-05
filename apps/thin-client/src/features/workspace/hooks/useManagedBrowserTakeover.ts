@@ -218,6 +218,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       const current = () => !abort.signal.aborted && scope.isCurrent() && currentTab.current === scope &&
         scope.delivery && controller.permits(target, fence);
       let sequence = 1;
+      let preparingCommand = false;
       let pendingAcknowledgment: UiPresentationReceipt | undefined;
       let prepared: UiPresentationDetail | undefined;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -281,14 +282,20 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
             if (!current() || acknowledged === "retry") return;
             if (acknowledged !== "acknowledged" || receipt !== pendingAcknowledgment) {controller.revoke(); return;}
             pendingAcknowledgment = undefined;
+            preparingCommand = false;
             sequence++;
           }
+          // A private contents read owns this exact server position. Polling
+          // it again while the queue prepares would collide with that owner.
+          // Observation, queue expiry and revocation still run independently.
+          if (preparingCommand) return;
           if (sequence > UI_PRESENTATION_LIMITS.receipts) return;
           const beganAt = performance.now();
           const response = await scope.client.pull(scope.tab, target, sequence, abort.signal);
           if (!current()) return;
           if (response.status === "command") {
             prepared = response.detail;
+            preparingCommand = true;
             if (queue.receive(response.command, beganAt) === "denied") controller.revoke();
           } else if (response.status === "terminal") {
             const terminal = response.receipt;
