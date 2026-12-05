@@ -40,6 +40,12 @@ export function normalSystemReadiness(raw: unknown, expected: {systemId: string;
   return {ready: value.status === "ready", checks};
 }
 
+/** Finite response facts only; no body, source, values, identifiers or message. */
+export function normalSystemDataStatus(status: unknown, ok: unknown) {
+  assert.ok(Number.isSafeInteger(status) && Number(status) >= 100 && Number(status) <= 599);
+  assert.equal(typeof ok, "boolean"); return {status: status as number, ok: ok as boolean};
+}
+
 /** Original server/PostgreSQL/MCP/browser software qualification. Model metadata
  * comes from the controlled no-weight worker: no inference or quality claim. */
 export async function qualifyManagedSystemWorkflow() {
@@ -55,6 +61,7 @@ export async function qualifyManagedSystemWorkflow() {
   let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
   const clients: Client[] = [], evidence: Record<string, boolean> = {};
   const preparations: SystemPreparationObservation[] = [];
+  const dataReads: ({operation: "create" | "verify"} & ReturnType<typeof normalSystemDataStatus>)[] = [];
   const readiness: {lane: "system-metadata" | "build-metadata" | "normal-api"; ok: boolean; code?: string;
     ready?: boolean; checks?: ReturnType<typeof normalSystemReadiness>["checks"]}[] = [];
   const observeReadiness = (value: typeof readiness[number]) => {readiness.push(value); if (readiness.length > 16) readiness.shift();};
@@ -151,6 +158,7 @@ export async function qualifyManagedSystemWorkflow() {
       report(`retained-record-${phase}`); const input = {workspaceId, releaseId, entityType: "service-request", recordId};
       const result = phase === "create" ? await fixture!.request("/api/systems/data/records/create", {
         ...auth, method: "POST", body: {...input, values}}) : await fixture!.request(`/api/systems/data/record?${new URLSearchParams(input)}`, auth);
+      assert.ok(dataReads.length < 4); dataReads.push({operation: phase, ...normalSystemDataStatus(result.status, result.body.ok)});
       assert.equal(result.status, 200); assert.equal(result.body.ok, true);
       assert.equal(result.body.value.recordId, recordId); assert.equal(result.body.value.releaseId, releaseId);
       assert.equal(result.body.value.targetWorkspaceId, workspaceId); assert.deepEqual(result.body.value.values, values);
@@ -183,7 +191,7 @@ export async function qualifyManagedSystemWorkflow() {
       } catch {observeReadiness({lane: "normal-api", ok: false, code: "qualification.normal-api-unavailable"}); ready = false;}
       assert.ok(ready, "Original exact-source readiness must pass before a build is requested.");
     };
-    const workflow = {call, scope, ui, readRevision, exerciseRetainedData,
+    const workflow = {call, scope, ui, readRevision, exerciseRetainedData, formDataRole: "operator" as const,
       modelRecordId, stage: report, evidence, observePreparation, inspectBuildReadiness};
     const result = await runSystemBuildingJourney(workflow);
     await runModelSystemLifecycleJourney(workflow, result);
@@ -275,7 +283,7 @@ export async function qualifyManagedSystemWorkflow() {
       schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
-      preparations, readiness,
+      preparations, readiness, data_reads: dataReads,
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",
     }, null, 2) + "\n", {flag: "wx"});

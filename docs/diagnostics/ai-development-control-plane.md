@@ -1,5 +1,17 @@
 ## Complete controller qualification
 
+### Managed Form qualification
+
+Managed System qualification uses the original stored operator membership. Its
+synthetic Form therefore requests explicit create/read policy edits through the
+original exact-source design approval before building and publishing. The default
+template still denies that role; update/list policies and field masking are
+preserved. Desktop qualification keeps its existing owner case. Focused tests use
+the real template, policy parser, stored-role resolver and data HTTP adapter to
+prove default denial, owner access and the deliberately revised synthetic policy.
+These component checks do not replace the actual-host lifecycle run. Its data
+diagnostics retain only create/verify, numeric HTTP status and a boolean result.
+
 ### Read-only System lifecycle input checks
 
 The `headless-system-lifecycle-inputs-unit` profile combines passive request/result,

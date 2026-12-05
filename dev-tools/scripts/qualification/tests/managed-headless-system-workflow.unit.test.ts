@@ -2,9 +2,86 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 import {readManagedSystemQualificationConfiguration, takeManagedSystemQualificationConfiguration} from "../visual-composer/managed-system-runtime-configuration";
-import {normalSystemReadiness} from "../visual-composer/managed-headless-system-workflow";
+import {normalSystemReadiness, normalSystemDataStatus} from "../visual-composer/managed-headless-system-workflow";
+import {managedFormOperatorPolicyEdits} from "../visual-composer/headless-system-workflow-journey";
+import {SystemBuilderReferenceTemplateRegistry} from "../../../../modules/application/services/system-builder";
+import {parseSystemDataManifest} from "../../../../modules/application/services/system-data/system-data-manifest-parser.service";
+import {ReleaseBoundSystemDataUseCases} from "../../../../modules/application/use-cases/system-data";
+import {createStructuredSystemDataRepository} from "../../../../modules/adapters/persistence/system-data";
+import {createInMemoryStructuredDocumentStore} from "../../../../modules/adapters/persistence/shared";
+import {createStructuredOrganizationRepositories} from "../../../../modules/adapters/persistence/organization";
+import {createManagedSystemDataPrincipal} from "../../../../modules/hosts/shared/composition/composeSystemData";
+import {registerSystemDataApiRoutes, type SystemDataExpressPort} from "../../../../modules/adapters/transport/api-express/system-data/registerSystemDataApiRoutes";
+import {setExpressAuthContext} from "../../../../modules/adapters/transport/api-express/security/expressAuthContext";
+import {createOrganizationId} from "../../../../modules/contracts/organization";
+import {createWorkspaceId} from "../../../../modules/contracts/workspace";
+import {normalizeSystemReleaseId} from "../../../../modules/contracts/system-build";
 
 const identity = "a".repeat(32), secret = "b".repeat(64);
+
+test("actual Form template denies the stored operator until exact synthetic create/read policies change", async () => {
+  const organizationId = createOrganizationId("organization.synthetic-policy"), principalId = "principal.synthetic-policy",
+    workspaceId = createWorkspaceId("workspace.synthetic-policy"), releaseId = normalizeSystemReleaseId("release.synthetic-policy"),
+    timestamp = "2026-12-05T00:00:00.000Z", documents = createInMemoryStructuredDocumentStore(),
+    memberships = createStructuredOrganizationRepositories(documents).memberships;
+  const storeRole = (role: "operator" | "owner") => memberships.saveMembership({organizationId, principalId, role,
+    status: "active", createdAt: timestamp, updatedAt: timestamp});
+  await storeRole("operator");
+  const template = new SystemBuilderReferenceTemplateRegistry().materialize("reference.secured-data-entry@1.0.0", {
+    systemId: "system.synthetic-policy", name: "Synthetic service request", actorId: principalId, timestamp}); assert.ok(template);
+  const before = JSON.stringify(template); let manifest = template, creates = 0, audits = 0;
+  const repository = createStructuredSystemDataRepository(documents.forOrganization(organizationId));
+  const runtime = new ReleaseBoundSystemDataUseCases({repository: {...repository, async createRecordWithAudit(...args) {
+    creates++; return repository.createRecordWithAudit(...args);
+  }}, definitions: {async resolve(workspace: typeof workspaceId, release: typeof releaseId, entity: string) {
+    return workspace === workspaceId && release === releaseId && entity === "service-request" ?
+      parseSystemDataManifest(workspaceId, releaseId, entity, JSON.stringify(manifest)) : undefined;
+  }}, generateAuditId: () => `audit-${++audits}`, now: () => timestamp});
+  const routes = new Map<string, Parameters<SystemDataExpressPort["get"]>[1]>();
+  registerSystemDataApiRoutes({app: {get: (name, handler) => {routes.set(name, handler);}, post: (name, handler) => {routes.set(name, handler);}},
+    runtime, readManagedPrincipal: createManagedSystemDataPrincipal({getCurrentOrganizationContext: () => ({organizationId, principalId})}, memberships)});
+  const target = {workspaceId, releaseId, entityType: "service-request", recordId: "record.owner"},
+    values = {title: "Synthetic request", amount: 125, status: "submitted", dueDate: "2026-12-05", confidentialNotes: "Synthetic protected note"};
+  async function request(path: string, recordId = target.recordId) {
+    const input = {body: {...target, recordId, values, expectedRevision: 1}, query: {...target, recordId}};
+    setExpressAuthContext(input as never, {authenticated: true, authMethod: "oidc-bearer",
+      principal: {principalId, kind: "user", roles: ["owner"], scopes: ["asset:read", "asset:write"]}});
+    let status = 0, body: unknown;
+    type Response = {status(value: number): Response; json(value: unknown): void};
+    const response: Response = {status(value) {status = value; return response;}, json(value) {body = value;}};
+    const handler = routes.get(path); assert.ok(handler); await handler(input, response);
+    return {status, body: body as {ok: boolean; value: {values: Record<string, unknown>}}};
+  }
+  assert.equal((await request("/api/systems/data/records/create")).status, 403); assert.equal(creates, 0,
+    "Token owner claims cannot bypass the default released policy and stored operator membership.");
+  await storeRole("owner"); const owner = await request("/api/systems/data/records/create");
+  assert.equal(owner.status, 200); assert.equal(owner.body.value.values.confidentialNotes, values.confidentialNotes);
+  await storeRole("operator"); assert.equal((await request("/api/systems/data/record")).status, 403);
+  const edits = managedFormOperatorPolicyEdits(template.instances);
+  manifest = {...template, instances: template.instances.map(instance => {
+    const edit = edits.find(value => value.instanceId === instance.instanceId);
+    return edit ? {...instance, selectedConfiguration: {...instance.selectedConfiguration, ...edit.values}} : instance;
+  })};
+  assert.equal(JSON.stringify(template), before, "The production template is unchanged.");
+  const original = parseSystemDataManifest(workspaceId, releaseId, "service-request", before),
+    revised = parseSystemDataManifest(workspaceId, releaseId, "service-request", JSON.stringify(manifest)); assert.ok(original && revised);
+  for (const action of ["create", "read"] as const) assert.deepEqual(revised.rolesByAction[action], [...original.rolesByAction[action], "operator"]);
+  for (const action of ["update", "list"] as const) assert.deepEqual(revised.rolesByAction[action], original.rolesByAction[action]);
+  assert.deepEqual(revised.unmaskRoles, original.unmaskRoles); assert.deepEqual(revised.descriptor.fields, original.descriptor.fields);
+  assert.equal((await request("/api/systems/data/records/create", "record.operator")).status, 200);
+  const operator = await request("/api/systems/data/record"); assert.equal(operator.status, 200);
+  assert.equal(operator.body.value.values.confidentialNotes, undefined);
+  assert.equal((await request("/api/systems/data/records/update")).status, 403);
+  assert.equal((await request("/api/systems/data/records")).status, 403); assert.equal(creates, 2);
+});
+
+test("normal data diagnostics contain only bounded numeric status and a boolean", () => {
+  assert.deepEqual(normalSystemDataStatus(403, false), {status: 403, ok: false});
+  assert.deepEqual(normalSystemDataStatus(200, true), {status: 200, ok: true});
+  let traps = 0; const active = new Proxy({}, {getPrototypeOf() {traps++; throw Error("PRIVATE");}});
+  for (const value of [active, "PRIVATE", 99, 600, 200.5, NaN]) assert.throws(() => normalSystemDataStatus(value, false));
+  assert.throws(() => normalSystemDataStatus(200, "PRIVATE")); assert.equal(traps, 0);
+});
 function valid(): NodeJS.ProcessEnv {return {
   NODE_ENV: "test", MANAGED_REFERENCE_SYSTEM_WORKFLOW: "1", POSTGRES_SSL_MODE: "disable",
   MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL: `postgresql://postgres:${secret}@127.0.0.1:15432/qualification_admin`,

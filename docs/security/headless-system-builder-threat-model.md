@@ -6000,6 +6000,17 @@ ambient lookup or downgrade Stop authorization to read access.
 
 ## Original System-test API authority
 
+The Managed lifecycle fixture must not infer released data access from an outer
+API audit or token role. Its actual stored operator is denied by the unchanged
+reference Form policy. Test-specific create/read grants must be original
+exact-source design edits, separately approved, built and released only for the
+fresh synthetic System. Preserve existing roles, update/list restrictions,
+protected fields, masking and earlier revisions; never change membership or a
+global template to force the case through. Focused tests retain default operator
+denial despite forged token owner claims, owner success, revised create/read
+access and unchanged masking/other denials. Normal data observations contain only
+finite operation/status/ok facts and grant no native or parent qualification.
+
 Legitimate progress can advance between initial observation and publication.
 Live-read transports therefore require an explicit current-task publisher: read,
 validate and freeze the exact current task inside the original owner, retain all

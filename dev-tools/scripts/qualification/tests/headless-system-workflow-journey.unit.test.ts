@@ -6,7 +6,26 @@ import {isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal} from "../..
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
   SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney,
-  runModelSystemLifecycleJourney, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
+  runModelSystemLifecycleJourney, managedFormOperatorPolicyEdits, runSystemBuildingJourney,
+  type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
+
+test("Managed Form intent grants only exact unambiguous create/read policy edits and rejects active data", async () => {
+  const policy = (action: string) => ({instanceId: `policy.${action}`, definitionRef: {id: "builtin.security.authorization-policy"},
+    selectedConfiguration: {action, allowedRoles: ["owner", "editor"]}});
+  const instances = [policy("create"), policy("read"), policy("update"), policy("list")], before = JSON.stringify(instances);
+  assert.deepEqual(managedFormOperatorPolicyEdits(instances as never), ["create", "read"].map(action =>
+    ({kind: "configure", instanceId: `policy.${action}`, values: {allowedRoles: ["owner", "editor", "operator"]}})));
+  assert.equal(JSON.stringify(instances), before);
+  for (const invalid of [instances.slice(1), [...instances, policy("read")],
+    [{...policy("create"), selectedConfiguration: {action: "create", allowedRoles: ["owner", "owner"]}}, policy("read")],
+    [{...policy("create"), selectedConfiguration: {action: "create", allowedRoles: ["operator"]}}, policy("read")]])
+    assert.throws(() => managedFormOperatorPolicyEdits(invalid as never));
+  let traps = 0; const active = () => {traps++; throw Error("PRIVATE");};
+  assert.throws(() => managedFormOperatorPolicyEdits(new Proxy(instances, {getPrototypeOf: active, ownKeys: active}) as never));
+  assert.throws(() => managedFormOperatorPolicyEdits([Object.defineProperty(policy("create"), "selectedConfiguration", {get: active}), policy("read")] as never));
+  assert.equal(traps, 0);
+  await assert.rejects(runSystemBuildingJourney({formDataRole: "owner", call: () => assert.fail("No tool authority for unknown test intent.")} as never));
+});
 
 test("System workflow consumes real original Root build/release/operation proposals without executing them", {timeout: 60_000}, async t => {
   const f = await productionOperationRootFixture(t, "Desktop", "Core");

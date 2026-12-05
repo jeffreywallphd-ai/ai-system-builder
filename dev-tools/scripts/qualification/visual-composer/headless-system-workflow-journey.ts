@@ -136,11 +136,32 @@ export function savedSystemReference(raw: unknown) {
 /** Real clients and native decisions are supplied by each original host case.
  * This driver invokes original owners only; fixtures never manufacture consent. */
 export type SystemWorkflowInput = {call: AssetToolCall; scope: AssetScope; ui: AssetApprovalUi; modelRecordId: string;
+  readonly formDataRole?: "operator";
   readRevision(reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision>;
   exerciseRetainedData(phase: "create" | "verify", releaseId: string): Promise<void>;
   observePreparation?(value: SystemPreparationObservation): void;
   inspectBuildReadiness?(reference: Readonly<ReturnType<typeof savedSystemReference>>): Promise<void>;
   stage(value: string): void; evidence: Record<string, boolean>};
+
+/** Test intent only. These edits still require the original saved-source design
+ * approval, rebuild and release. Production templates and role mapping stay put. */
+export function managedFormOperatorPolicyEdits(instances: SystemBuilderRevision["instances"]) {
+  const captured = copyHeadlessAssetPlanningData(instances); assert.ok(Array.isArray(captured));
+  return (["create", "read"] as const).map(action => {
+    const matches = captured.filter(raw => {
+      const value = assetObject(raw);
+      return assetObject(value.definitionRef).id === "builtin.security.authorization-policy" &&
+        assetObject(value.selectedConfiguration).action === action;
+    });
+    assert.equal(matches.length, 1, "The exact synthetic policy must be unambiguous.");
+    const policy = assetObject(matches[0]), roles = assetObject(policy.selectedConfiguration).allowedRoles;
+    assert.equal(typeof policy.instanceId, "string");
+    assert.ok(Array.isArray(roles) && roles.length > 0 && roles.length < 16 &&
+      roles.every(role => typeof role === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(role)) && new Set(roles).size === roles.length);
+    assert.ok(!roles.includes("operator"), "The fixture must explicitly approve its new role grant.");
+    return {kind: "configure" as const, instanceId: policy.instanceId as string, values: {allowedRoles: [...roles, "operator"]}};
+  });
+}
 async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exerciseRetainedData">) {
   const {call, scope, ui, stage} = input;
   const templates = await call("aisb_list_templates", scope); assert.ok(templates.ok && Array.isArray(templates.value));
@@ -258,11 +279,20 @@ export async function runModelSystemLifecycleJourney(input: Omit<SystemWorkflowI
 }
 
 export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
+  assert.ok(input.formDataRole === undefined || input.formDataRole === "operator");
   const {call, scope, stage, evidence} = input;
   const operations = await systemJourneyOperations(input), {create, execute, design, build, publish, lifecycle} = operations;
   stage("form-request");
   let form = await create(SYSTEM_WORKFLOW_REQUESTS.form.templateId, SYSTEM_WORKFLOW_REQUESTS.form.name, "form-create");
-  const original = await input.readRevision(form); assert.ok(original.instances.length >= 6 && original.bindings.length >= 3);
+  let original = await input.readRevision(form);
+  if (input.formDataRole === "operator") {
+    const template = original, previous = {...form}, edits = managedFormOperatorPolicyEdits(original.instances);
+    form = await design(form, edits, "form-operator-policy"); original = await input.readRevision(form);
+    for (const edit of edits) assert.deepEqual(original.instances.find(value => value.instanceId === edit.instanceId)?.selectedConfiguration?.allowedRoles, edit.values.allowedRoles);
+    assert.deepEqual(await input.readRevision(previous), template);
+    evidence.exact_synthetic_operator_create_read_policy_approved = true;
+  }
+  assert.ok(original.instances.length >= 6 && original.bindings.length >= 3);
   assert.ok(new Set(original.instances.map(value => value.definitionRef.id)).size >= 5);
   for (const prefix of ["builtin.form.", "builtin.data.", "builtin.security.", "builtin.workflow."])
     assert.ok(original.instances.some(value => value.definitionRef.id.startsWith(prefix)), `Missing requested component family: ${prefix}`);

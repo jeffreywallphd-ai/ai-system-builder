@@ -46,6 +46,22 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
         self.assertNotIn("headless-managed-system-workflow-journey", checks)
         self.assertNotIn("headless-desktop-system-workflow-journey", checks)
 
+    def test_synthetic_form_policy_and_finite_data_diagnostics_keep_both_host_consumers(self):
+        paths = [catalog.MANAGED_SYSTEM_WORKFLOW_CODE[0],
+                 "dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts",
+                 "dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts",
+                 "dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts",
+                 catalog.MANAGED_SYSTEM_WORKFLOW_CONTROLLER]
+        checks = self.select(paths)
+        for name in paths[2:4]:
+            self.assertIn(name, checks["headless-managed-system-workflow-unit"]["argv"])
+            self.assertIn(name, checks["headless-managed-system-workflow-types"]["argv"])
+        for identity in ("headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
+                         "headless-desktop-system-workflow-nodenext"):
+            self.assertIn(identity, checks)
+        self.assertNotIn("headless-managed-system-workflow-journey", checks)
+        self.assertNotIn("headless-desktop-system-workflow-journey", checks)
+
     def test_private_delivery_ui_and_explicit_original_server_lock_checks_survive(self):
         checks = self.select(list(catalog.MANAGED_SYSTEM_DELIVERY_SUPPORT) + [catalog.MANAGED_SYSTEM_WORKFLOW_CONTROLLER],
                              required=("managed-headless-browser-presentation-host",))
