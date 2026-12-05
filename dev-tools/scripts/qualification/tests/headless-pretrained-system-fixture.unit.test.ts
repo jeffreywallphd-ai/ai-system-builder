@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync} from "node:fs";
+import {existsSync, linkSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {modelWindowRuntimeEnvironment} from "../visual-composer/headless-model-window-profile";
 import {inspectPretrainedSystemInput, pretrainedSystemAcquisition, pretrainedSystemRuntimeEnvironment, pretrainedSystemSeedEnvironment,
-  PRETRAINED_SYSTEM_ACQUISITION_KEY as key, PRETRAINED_SYSTEM_MODEL_ID, requirePretrainedSystemProfile} from "../visual-composer/headless-pretrained-system-fixture";
+  PRETRAINED_SYSTEM_ACQUISITION_KEY as key, PRETRAINED_SYSTEM_MODEL_ID, PRETRAINED_SYSTEM_FILES, PRETRAINED_SYSTEM_REVISION,
+  pretrainedSystemSnapshot, requirePretrainedSystemProfile, stageVerifiedPretrainedCache} from "../visual-composer/headless-pretrained-system-fixture";
 
 const acquisition = ".local-codex/model-qualification/qwen-11111111-2222-3333-4444-555555555555/acquisition.json";
 const verified = {modelRelativeDirectory: path.posix.dirname(acquisition), modelId: PRETRAINED_SYSTEM_MODEL_ID,
@@ -103,4 +104,96 @@ test("the actual input-seed merge forwards the exact current run while preservin
   assert.equal((runtime as NodeJS.ProcessEnv).VISUAL_COMPOSER_QUALIFICATION_RUN_ID, undefined);
   for (const bad of [undefined, "", "short", "../wrong-current-run-qualification"])
     assert.throws(() => pretrainedSystemSeedEnvironment(runtime, bad, workspace));
+});
+
+function cacheFixture() {
+  const parent = realpathSync(os.tmpdir()), root = realpathSync(mkdtempSync(path.join(parent, "pretrained-cache-unit-")));
+  const run = "synthetic-pretrained-cache-unit-qualification";
+  const key = createHash("sha256").update(run).digest("hex").slice(0, 16);
+  const profile = path.join(root, "artifacts/qualification/visual-composer/d", key, "desktop/headless-model-reveal");
+  const source = path.join(root, "borrowed"), cache = path.join(profile, "unused-model-cache");
+  mkdirSync(cache, {recursive: true}); mkdirSync(source);
+  const files: Record<string, readonly [number, string]> = {};
+  for (const name of Object.keys(PRETRAINED_SYSTEM_FILES)) {
+    const bytes = Buffer.from(`synthetic-${name}`); writeFileSync(path.join(source, name), bytes);
+    files[name] = [bytes.length, createHash("sha256").update(bytes).digest("hex")];
+  }
+  let sourceChecks = 0;
+  const verifySource = () => {
+    sourceChecks++;
+    for (const [name, [bytes, sha]] of Object.entries(files)) {
+      const body = readFileSync(path.join(source, name)); assert.equal(body.length, bytes);
+      assert.equal(createHash("sha256").update(body).digest("hex"), sha);
+    }
+  };
+  const app = {process: () => ({pid: 10001}), async evaluate<R>(): Promise<R> {
+    return {pid: 10002, parentPid: 10001, profile} as R;
+  }};
+  const proof = {status: "passed", mainPid: 10002, launchedPid: 10001, mainExitCode: 0, willQuitAcknowledged: true,
+    physicalWorkersObserved: 1, physicalWorkersNativeObserved: 1, physicalWorkersPidAbsenceObserved: 0, physicalWorkersAlive: 0, failures: 0};
+  return {root, profile, source, cache, run, files, verifySource, app, proof, checks: () => sourceChecks,
+    async stage() {return stageVerifiedPretrainedCache(root, profile, run, source, files, verifySource);},
+    teardown() {assert.equal(path.dirname(root), parent); assert.ok(path.basename(root).startsWith("pretrained-cache-unit-"));
+      assert.equal(realpathSync(root), root); rmSync(root, {recursive: true});}};
+}
+
+test("the real cache pins are bounded and immutable; synthetic files qualify only file operations", () => {
+  assert.equal(Object.keys(PRETRAINED_SYSTEM_FILES).length, 8);
+  assert.ok(Object.values(PRETRAINED_SYSTEM_FILES).reduce((sum, [bytes]) => sum + bytes, 0) <= 1024 ** 3);
+  for (const value of Object.values(PRETRAINED_SYSTEM_FILES)) assert.ok(Object.isFrozen(value));
+  assert.equal(PRETRAINED_SYSTEM_REVISION.length, 40);
+});
+
+test("cache staging uses the original HF layout and retires only its copies after exact native shutdown proof", async () => {
+  const f = cacheFixture();
+  try {
+    writeFileSync(path.join(f.cache, "keep-marker.json"), "{}");
+    const staged = await f.stage(); assert.equal(staged.snapshot, pretrainedSystemSnapshot(f.profile));
+    const repository = path.dirname(path.dirname(staged.snapshot));
+    assert.equal(readFileSync(path.join(repository, "refs/main"), "utf8"), PRETRAINED_SYSTEM_REVISION);
+    await staged.verify(); const retire = await staged.bindOriginalApp(f.app);
+    await assert.rejects(staged.bindOriginalApp(f.app));
+    await retire(f.proof); assert.equal(existsSync(repository), false);
+    assert.equal(existsSync(path.join(f.cache, "keep-marker.json")), true);
+    f.verifySource(); assert.ok(f.checks() >= 4); await assert.rejects(retire(f.proof));
+  } finally {f.teardown();}
+});
+
+test("wrong or incomplete shutdown cannot remove the staged input or acquire another cleanup attempt", async () => {
+  for (const change of [{status: "failed"}, {mainPid: 90000}, {launchedPid: 90001}, {mainExitCode: 1},
+    {willQuitAcknowledged: false}, {physicalWorkersNativeObserved: 0}, {physicalWorkersPidAbsenceObserved: 1},
+    {physicalWorkersAlive: 1}, {failures: 1}]) {
+    const f = cacheFixture();
+    try {
+      const staged = await f.stage(), retire = await staged.bindOriginalApp(f.app);
+      await assert.rejects(retire({...f.proof, ...change})); assert.ok(existsSync(staged.snapshot));
+      await assert.rejects(retire(f.proof)); f.verifySource();
+    } finally {f.teardown();}
+  }
+});
+
+test("changed staged bytes, links, unknown files and source drift retain all staged storage", async () => {
+  for (const change of ["bytes", "link", "unknown", "source"] as const) {
+    const f = cacheFixture();
+    try {
+      const staged = await f.stage(), retire = await staged.bindOriginalApp(f.app);
+      const file = path.join(staged.snapshot, "config.json");
+      if (change === "bytes") writeFileSync(file, "changed");
+      if (change === "link") linkSync(file, path.join(f.cache, "extra-link"));
+      if (change === "unknown") writeFileSync(path.join(staged.snapshot, "unknown.py"), "synthetic");
+      if (change === "source") writeFileSync(path.join(f.source, "config.json"), "changed");
+      await assert.rejects(staged.verify()); await assert.rejects(retire(f.proof)); assert.ok(existsSync(staged.snapshot));
+    } finally {f.teardown();}
+  }
+});
+
+test("a foreign run, unknown source file set, oversized input and existing repository refuse staging", async () => {
+  const f = cacheFixture();
+  try {
+    await assert.rejects(stageVerifiedPretrainedCache(f.root, f.profile, "another-current-pretrained-qualification", f.source, f.files, f.verifySource));
+    await assert.rejects(stageVerifiedPretrainedCache(f.root, f.profile, f.run, f.source, {...f.files, "unknown.py": [1, "a".repeat(64)]}, f.verifySource));
+    await assert.rejects(stageVerifiedPretrainedCache(f.root, f.profile, f.run, f.source,
+      {...f.files, "model.safetensors": [1024 ** 3, "a".repeat(64)]}, f.verifySource));
+    const staged = await f.stage(); await assert.rejects(f.stage()); await staged.verify(); f.verifySource();
+  } finally {f.teardown();}
 });

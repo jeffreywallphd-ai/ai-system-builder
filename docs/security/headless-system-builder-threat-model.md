@@ -6461,3 +6461,20 @@ developer fixture boundaries, not a hostile same-account filesystem fence. Sourc
 preparation cannot qualify physical execution, Context, Managed or parent duties.
 The real-worker environment replaces the metadata-only fixture's shorter timeout
 with the original 60-second cold-start budget; it does not relax runtime admission.
+
+Keep the original headed/headless lifecycle split during qualification. MCP
+Start/Stop proves backend actions and cannot manufacture a native window or its
+closure. The ordinary exact-release Publish controls separately open/stop that
+window for an unscored turn and history verification under existing app authority.
+DOM result observation avoids repeated private message reads. Failed audit files
+remain preserved; no retention rule or cleanup size/identity guard is relaxed.
+Input metadata alone does not install an offline Model. Stage only the original
+eight approved files into an exclusively created HF snapshot repository, with
+the fixed commit reference and streaming hash/size checks before and after use.
+Bound these known input copies to one GiB and retain disk headroom; no symlinks,
+hardlinks, downloads or production path-selector changes follow. Cleanup binds
+the original app identity and requires its actual successful native main/worker
+shutdown report before rechecking every copied file and removing only that tree.
+Changed identities, bytes, unknown content or uncertain shutdown retain storage.
+The old metadata/profile guard still runs unchanged after input retirement. Unit
+injection seams prove file operations only, never a supplier/model/native pass.

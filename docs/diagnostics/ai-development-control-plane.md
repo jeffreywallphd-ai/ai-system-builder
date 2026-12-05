@@ -5323,6 +5323,23 @@ case, existing real Context journey, Managed task and parent qualification remai
 distinct. The native entry remains explicit-only; missing input or focus settings
 deny before packaging or launch. Unit/type checks cannot substitute for its run.
 
+The case first proves approved MCP Install/Start/Stop without opening a window.
+It then selects the exact release/build in Publish and uses original headed
+Start/Stop for one unscored turn and a saved-history restart. Those paths retain
+their existing separate owners; MCP Stop is not a native-window close command.
+Observe the rendered assistant result before a bounded private history read.
+Fixed approval substages distinguish navigation from later runtime checks.
+Preserve failed profiles and the original 32 MiB per-file/128 MiB total cleanup
+limits; a large audit log is not permission to trim history or bypass cleanup.
+The fixed Model input uses exclusive regular copies in the original HF
+repository/snapshot layout with exact `refs/main` bytes. Source and copy hashes,
+identities and containment are rechecked. Only that bounded eight-file input
+tree can retire after the original report confirms matching native main/worker
+shutdown; unknown entries or changed bytes retain it. Borrowed inputs and failed
+profiles remain untouched. The unchanged metadata-profile cleanup runs afterward.
+The actual Model case shares original create/bind/build helpers and leaves the
+complete Form/lifecycle/six-view work in its separately required companion case.
+
 `headless-desktop-system-worker-unit` runs only the original worker-wrapper unit
 file. The additional Model-profile cache requires its own exact opt-in together
 with all original offline/path guards; generic test collection starts no model.

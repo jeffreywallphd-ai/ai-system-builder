@@ -379,3 +379,15 @@ after its loopback listener binds. Production startup checks remain unchanged.
 Native app exit, worker exit and owned-profile cleanup are required evidence.
 This case does not replace real Context/model qualification or the final combined
 roadmap test boundary.
+
+The separate pretrained-System journey borrows verified existing Qwen weights.
+It proves approved MCP Install/Start/Stop, then uses the original exact-release
+Publish controls to open and stop the conversation window. Headless Start does
+not open that window, and headless Stop does not replace its headed close path.
+One unscored turn and saved-history reopening test software behavior, not model
+accuracy. Original native/profile cleanup limits and failed evidence remain.
+The Model input is staged as eight verified regular files in the original offline
+Hugging Face snapshot layout. Only these owned copies are removed after confirmed
+native app/worker shutdown. Borrowed weights and failed audit files are retained.
+The separate Form case owns its full lifecycle and six saved-view checks; the
+Model case reuses the same design/build owners without repeating that work.

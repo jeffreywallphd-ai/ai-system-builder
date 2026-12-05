@@ -61,6 +61,26 @@ class DesktopSystemWorkflowRoutingTests(unittest.TestCase):
             for unwanted in ("test:all", "test:ai", "headless-real-tiny-training"):
                 self.assertNotIn(unwanted, " ".join(command["argv"]))
 
+    def test_explicit_task_outcome_journeys_survive_the_known_correction_scope(self):
+        paths = ["dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts",
+                 catalog.DESKTOP_SYSTEM_WORKFLOW_CONTROLLER, "apps/desktop/README.md", "dev-tools/README.md",
+                 "docs/diagnostics/ai-development-control-plane.md", "docs/security/headless-system-builder-threat-model.md",
+                 "dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts",
+                 "dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-model-seed.ts",
+                 "dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts",
+                 "dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts",
+                 "dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts"]
+        native = {"headless-desktop-pretrained-system-workflow-journey", "headless-desktop-system-workflow-journey",
+                  "headless-context-desktop-journey"}
+        checks = self.select(paths, required=tuple(sorted(native | {"documentation", "agent-support", "architecture"})))
+        self.assertTrue(native <= checks.keys())
+        self.assertTrue(self.features <= checks.keys())
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_desktop_system_workflow", checks["control-plane"]["argv"])
+        self.assertFalse(any(identity.startswith("completion-") for identity in checks))
+        source_only = self.select(paths)
+        self.assertTrue(self.features <= source_only.keys())
+        self.assertFalse(native.intersection(source_only))
+
     def test_unknown_missing_controller_and_explicit_framework_requests_keep_fallback(self):
         for paths, required in (([*catalog.DESKTOP_SYSTEM_WORKFLOW_SCOPE, "modules/domain/unrelated.ts"], ("architecture",)),
             ([p for p in catalog.DESKTOP_SYSTEM_WORKFLOW_SCOPE if p != catalog.DESKTOP_SYSTEM_WORKFLOW_CONTROLLER], ("architecture",)),

@@ -5,7 +5,7 @@ import {productionOperationRootFixture} from "../../../../modules/hosts/shared/c
 import {isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal} from "../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
-  SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS} from "../visual-composer/headless-system-workflow-journey";
+  SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney} from "../visual-composer/headless-system-workflow-journey";
 
 test("System workflow consumes real original Root build/release/operation proposals without executing them", {timeout: 60_000}, async t => {
   const f = await productionOperationRootFixture(t, "Desktop", "Core");
@@ -56,4 +56,22 @@ test("observation exhaustion has a fixed finite ceiling and a bounded diagnostic
   await assert.rejects(observeSystemState(async () => {reads++; return undefined;}, async () => {waits++;}),
     error => error instanceof Error && "code" in error && error.code === "qualification.state-not-ready");
   assert.equal(reads, SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS); assert.equal(waits, SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS - 1);
+});
+
+test("the separate Model journey denies a mismatched Model before creation and never runs the Form companion", async () => {
+  const calls: string[] = [], stages: string[] = [];
+  await assert.rejects(runModelSystemBuildingJourney({
+    scope: {hostIncarnationId: randomUUID() as never, workspaceId: createWorkspaceId("workspace.synthetic")},
+    modelRecordId: "model.expected", evidence: {}, stage: value => {stages.push(value);},
+    readRevision: async () => assert.fail("No saved revision may be read after the mismatched Model."),
+    ui: {approve: async () => assert.fail("No approval"), withdraw: async () => assert.fail("No withdrawal"), close: async () => assert.fail("No popup")},
+    call: async name => {
+      calls.push(name);
+      if (name === "aisb_list_templates") return {ok: true, value: Object.values(SYSTEM_WORKFLOW_REQUESTS).map(value => ({templateId: value.templateId}))};
+      if (name === "aisb_model_metadata") return {ok: true, value: {model: {modelRecordId: "model.foreign"}}};
+      return assert.fail("No effect may follow a mismatched Model.");
+    },
+  }));
+  assert.deepEqual(calls, ["aisb_list_templates", "aisb_model_metadata"]);
+  assert.deepEqual(stages, ["model-request"]);
 });

@@ -6,7 +6,7 @@ import {readLocalIdentityProfile} from "../../../../modules/adapters/security/lo
 import {createLocalWorkspaceRepository} from "../../../../modules/adapters/persistence/workspace";
 import {createLocalModelRegistryAdapter} from "../../../../modules/adapters/persistence/model/createLocalModelRegistryAdapter";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
-import {inspectPretrainedSystemInput, PRETRAINED_SYSTEM_MODEL_RECORD, requirePretrainedSystemProfile} from "./headless-pretrained-system-fixture";
+import {inspectPretrainedSystemInput, PRETRAINED_SYSTEM_MODEL_RECORD, requirePretrainedSystemProfile, pretrainedSystemSnapshot} from "./headless-pretrained-system-fixture";
 
 async function seed() {
   assert.equal(process.argv.length, 2); assert.equal(process.env.ELECTRON_RUN_AS_NODE, "1");
@@ -26,7 +26,7 @@ async function seed() {
     assert.ok(!(await registry.getModelRecord(workspaceId, PRETRAINED_SYSTEM_MODEL_RECORD)));
     const registered = await registry.registerDownloadedModel({workspaceId, modelRecordId: PRETRAINED_SYSTEM_MODEL_RECORD,
       modelId: input.modelId, displayName: "Pinned pretrained Qwen 0.5B test input", provider: input.provider,
-      source: "local", localPath: path.join(root, input.modelRelativeDirectory), artifactForm: "full-model",
+      source: "local", localPath: pretrainedSystemSnapshot(profile), artifactForm: "full-model",
       inferenceMode: "chat", serializationFormat: "safetensors", taskTags: ["text-generation"]});
     assert.equal(registered.model.modelRecordId, PRETRAINED_SYSTEM_MODEL_RECORD);
     // Recheck the borrowed source after registration. Cleanup never owns these bytes.

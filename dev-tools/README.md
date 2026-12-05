@@ -3164,3 +3164,16 @@ This controlled case is partial Task13 support. It does not satisfy the original
 trained-Model System or separate real Context journey. Keep those requirements
 pending until their own original current evidence passes; do not substitute the
 synthetic marker, historical receipts or this software checkpoint for them.
+
+The explicit pretrained case preserves ADR0047's owner split: MCP lifecycle
+actions use the original backend, while the exact published build's normal UI
+Start/Stop owns its native conversation window. Verify both against the same
+release and Model; do not expect a window from MCP Start or close it with MCP
+Stop. Observe the assistant result in the rendered history, then compare saved
+messages without scoring them. Retain original cleanup caps and failed profiles.
+An input-only registry entry is insufficient: full-model invocation uses the
+original offline Hugging Face cache. Stage the fixed eight verified files and
+exact `refs/main` commit there. The original native shutdown report must confirm
+the captured app and every worker before revalidating/removing only these new
+copies. Metadata/profile limits remain unchanged. The three required cases share
+coverage: complete Form/native views, actual Model execution and real Context.

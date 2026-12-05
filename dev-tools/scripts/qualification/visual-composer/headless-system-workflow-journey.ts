@@ -131,11 +131,12 @@ export function savedSystemReference(raw: unknown) {
 
 /** Real clients and native decisions are supplied by each original host case.
  * This driver invokes original owners only; fixtures never manufacture consent. */
-export async function runSystemBuildingJourney(input: {call: AssetToolCall; scope: AssetScope; ui: AssetApprovalUi; modelRecordId: string;
+export type SystemWorkflowInput = {call: AssetToolCall; scope: AssetScope; ui: AssetApprovalUi; modelRecordId: string;
   readRevision(reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision>;
   exerciseRetainedData(phase: "create" | "verify", releaseId: string): Promise<void>;
-  stage(value: string): void; evidence: Record<string, boolean>}) {
-  const {call, scope, ui, stage, evidence} = input;
+  stage(value: string): void; evidence: Record<string, boolean>};
+async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exerciseRetainedData">) {
+  const {call, scope, ui, stage} = input;
   const templates = await call("aisb_list_templates", scope); assert.ok(templates.ok && Array.isArray(templates.value));
   for (const id of ["reference.secured-data-entry@1.0.0", "reference.controlled-chatbot@1.0.0"])
     assert.ok(templates.value.some(value => assetObject(value).templateId === id));
@@ -179,6 +180,37 @@ export async function runSystemBuildingJourney(input: {call: AssetToolCall; scop
     assert.equal(release.sourceBuildId, built.buildId); assert.equal(release.revisionId, built.revisionId); return release;
   };
 
+  return {create, execute, prepare, design, build, publish};
+}
+
+async function buildModelJourney(input: Omit<SystemWorkflowInput, "exerciseRetainedData">,
+  operations: Awaited<ReturnType<typeof systemJourneyOperations>>) {
+  const {call, scope, stage, evidence} = input, {create, design, build} = operations;
+  stage("model-request");
+  assert.ok(input.modelRecordId.length > 0);
+  const observed = assetValue(await call("aisb_model_metadata", {...scope, selection: {kind: "record", modelRecordId: input.modelRecordId}}));
+  assert.equal(assetObject(observed.model).modelRecordId, input.modelRecordId);
+  let conversation = await create(SYSTEM_WORKFLOW_REQUESTS.conversation.templateId, SYSTEM_WORKFLOW_REQUESTS.conversation.name, "model-create");
+  const conversationRevision = await input.readRevision(conversation);
+  const composer = conversationRevision.instances.find(value => value.definitionRef.id.endsWith("message-composer")); assert.ok(composer);
+  conversation = await design(conversation, [{kind: "select-model", instanceId: composer.instanceId, modelRecordId: input.modelRecordId}], "model-bind");
+  const bound = await input.readRevision(conversation);
+  assert.equal(readSystemBuilderModelBinding(bound.instances.find(value => value.instanceId === composer.instanceId)?.selectedConfiguration?.[SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID])?.modelRecordId, input.modelRecordId);
+  const modelBuild = await build(conversation, "model-build");
+  assert.ok(modelBuild.resources.some(value => value.kind === "model-record" && value.modelRecordId === input.modelRecordId));
+  evidence.exact_saved_model_binding_without_fallback = true; evidence.model_system_software_build_only = true;
+  return {conversation, modelBuild};
+}
+
+/** The real Model case reuses the original design/build owners without repeating
+ * the companion Form/native-view case in its model-bearing profile. */
+export async function runModelSystemBuildingJourney(input: Omit<SystemWorkflowInput, "exerciseRetainedData">) {
+  return buildModelJourney(input, await systemJourneyOperations(input));
+}
+
+export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
+  const {call, scope, stage, evidence} = input;
+  const operations = await systemJourneyOperations(input), {create, execute, prepare, design, build, publish} = operations;
   stage("form-request");
   let form = await create(SYSTEM_WORKFLOW_REQUESTS.form.templateId, SYSTEM_WORKFLOW_REQUESTS.form.name, "form-create");
   const original = await input.readRevision(form); assert.ok(original.instances.length >= 6 && original.bindings.length >= 3);
@@ -247,18 +279,6 @@ export async function runSystemBuildingJourney(input: {call: AssetToolCall; scop
     }
   }
 
-  stage("model-request");
-  assert.ok(input.modelRecordId.length > 0);
-  const observed = assetValue(await call("aisb_model_metadata", {...scope, selection: {kind: "record", modelRecordId: input.modelRecordId}}));
-  assert.equal(assetObject(observed.model).modelRecordId, input.modelRecordId);
-  let conversation = await create(SYSTEM_WORKFLOW_REQUESTS.conversation.templateId, SYSTEM_WORKFLOW_REQUESTS.conversation.name, "model-create");
-  const conversationRevision = await input.readRevision(conversation);
-  const composer = conversationRevision.instances.find(value => value.definitionRef.id.endsWith("message-composer")); assert.ok(composer);
-  conversation = await design(conversation, [{kind: "select-model", instanceId: composer.instanceId, modelRecordId: input.modelRecordId}], "model-bind");
-  const bound = await input.readRevision(conversation);
-  assert.equal(readSystemBuilderModelBinding(bound.instances.find(value => value.instanceId === composer.instanceId)?.selectedConfiguration?.[SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID])?.modelRecordId, input.modelRecordId);
-  const modelBuild = await build(conversation, "model-build");
-  assert.ok(modelBuild.resources.some(value => value.kind === "model-record" && value.modelRecordId === input.modelRecordId));
-  evidence.exact_saved_model_binding_without_fallback = true; evidence.model_system_software_build_only = true;
-  return {form, original, repaired, firstBuild, report, firstRelease, secondRelease, conversation, modelBuild, fieldId: String(field.instanceId)};
+  const model = await buildModelJourney(input, operations);
+  return {form, original, repaired, firstBuild, report, firstRelease, secondRelease, ...model, fieldId: String(field.instanceId)};
 }
