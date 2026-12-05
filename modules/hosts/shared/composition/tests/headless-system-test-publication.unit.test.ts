@@ -133,6 +133,40 @@ test(`${kind}/${storage} channel-only withdrawal during publication reads preven
   } finally {release?.(); service.closeAdmission(); await service.waitForIdle(); await f.cleanup();}
 });
 
+for (const [kind, storage, publication] of [["Desktop", "Core", "serialized-owner"], ["Managed", "SQLite", "stable-reads"]] as const)
+test(`${kind}/${storage} publishes fresh progress under the original owner while fixed snapshots remain exact`, async t => {
+  const f = await systemTestExecutionFixture(t, kind, storage), held = Promise.withResolvers<void>(), reached = Promise.withResolvers<void>();
+  let channel = true;
+  const service = composeHeadlessSystemTestSteps({...configuration(f, publication), async getBuild() {
+    return {...f.build, artifacts: {...f.build.artifacts, async readVerified<V>(...args: Parameters<typeof f.artifacts.readVerified<V>>) {
+      if (args[1].kind === "manifest") {reached.resolve(); await held.promise;}
+      return f.artifacts.readVerified<V>(...args);
+    }}};
+  }});
+  try {
+    const query = await f.approve(), admitted = await service.run(step(f, query), query, f.current, async () => channel);
+    assert.ok("result" in admitted && admitted.result.ok);
+    if (!("result" in admitted) || !admitted.result.ok || !("operation" in admitted.result.value) || admitted.result.value.operation !== "systems.test-build") assert.fail("Original task required.");
+    const taskId = admitted.result.value.reference.taskId;
+    await reached.promise;
+    const observed = await service.readTask(task(f, taskId), f.testTarget.scope, f.current, async () => channel);
+    assert.ok(observed.result.ok); assert.equal(observed.result.value.state, "running");
+    held.resolve(); await service.waitForIdle();
+    let stale = 0, sent = 0;
+    assert.equal(await observed.publishIfCurrent?.(() => {stale++; return true;}), false); assert.equal(stale, 0);
+    assert.equal(await observed.publishCurrentTask?.(current => {
+      assert.ok(Object.isFrozen(current)); assert.ok(Object.isFrozen(current.value));
+      assert.equal(current.value.taskId, taskId);
+      assert.equal(current.value.state, "succeeded"); assert.equal(current.value.cleanup, "confirmed");
+      assert.equal(current.value.report?.counts.passed, 8); sent++; return true;
+    }), true);
+    assert.equal(sent, 1); assert.equal(observed.result.value.state, "running", "The earlier frozen observation stays unchanged.");
+    channel = false; assert.equal(await observed.publishCurrentTask?.(() => {sent++; return true;}), false);
+    channel = true; assert.equal(await observed.publishCurrentTask?.(() => {sent++; return true;}), false);
+    assert.equal(sent, 1, "Current publication cannot revive a withdrawn response.");
+  } finally {held.resolve(); service.closeAdmission(); await service.waitForIdle(); await f.cleanup();}
+});
+
 test("invalid or unapproved requests cannot create a task, expose a reference or claim execution", async t => {
   const f = await systemTestExecutionFixture(t), service = composeHeadlessSystemTestSteps(configuration(f));
   try {

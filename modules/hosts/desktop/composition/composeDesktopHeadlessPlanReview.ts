@@ -852,6 +852,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   async function controlSystemTest(incoming: unknown, initial: DesktopHeadlessAuthoringWireGrant,
     currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>, action: "read" | "cancel"): Promise<{
       readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+      readonly publishCurrentTask?: (publish: (result: HeadlessSystemTestTaskResult) => boolean) => Promise<boolean>;
     }> {
     try {
       if (!testSteps) return {result: forbidden};

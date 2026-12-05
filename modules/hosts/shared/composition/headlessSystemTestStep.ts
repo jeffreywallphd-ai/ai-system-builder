@@ -19,7 +19,8 @@ type Publish = (publish: () => boolean) => Promise<boolean>;
 // publication, rather than starting an ambient or nested transaction.
 export type SystemTestDisclosurePermission = (owner?: StructuredDocumentStore) => Promise<boolean>;
 export type SystemTestTaskReply = {readonly result: {readonly ok: true; readonly value: Task} | typeof forbidden | typeof unconfirmed | typeof unavailable;
-  readonly publishIfCurrent?: Publish};
+  readonly publishIfCurrent?: Publish;
+  readonly publishCurrentTask?: (publish: (result: {readonly ok: true; readonly value: Task}) => boolean) => Promise<boolean>};
 export type SystemTestStepReply = {readonly kind: "other"} | {readonly result: HeadlessPlanStepResult; readonly publishIfCurrent?: Publish};
 type ExecutionOptions = Parameters<typeof composeHeadlessSystemTestExecution>[0];
 
@@ -86,7 +87,19 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
       const value = readHeadlessSystemTestTaskValue(copy(observed), query);
       if (!value) return {result: mutationAttempted ? unconfirmed : unavailable};
       freeze(value); const result = {ok: true as const, value}; freeze(result);
-      return {result, publishIfCurrent: publisher(life, async owner => {
+      return {result, ...(action === "read" ? {async publishCurrentTask(publish: (result: {readonly ok: true; readonly value: Task}) => boolean) {
+        if (typeof publish !== "function" || types.isProxy(publish)) return false;
+        let selected: {readonly ok: true; readonly value: Task} | undefined;
+        // Progress can legitimately advance after the initial observation. The
+        // transport must consume this explicit value, captured under the same
+        // original owner that protects its synchronous send.
+        return publisher(life, async owner => {
+          const actual = await execution.readTaskOwned(owner, query, scope, life.current);
+          const current = actual && readHeadlessSystemTestTaskValue(copy(actual), query);
+          if (!current) return false;
+          selected = {ok: true, value: current}; freeze(selected); return true;
+        })(() => Boolean(selected && isHeadlessReadCurrent(() => publish(selected!))));
+      }} : {}), publishIfCurrent: publisher(life, async owner => {
         const actual = await execution.readTaskOwned(owner, query, scope, life.current, action);
         return Boolean(actual && isDeepStrictEqual(actual, value) && life.current());
       })};

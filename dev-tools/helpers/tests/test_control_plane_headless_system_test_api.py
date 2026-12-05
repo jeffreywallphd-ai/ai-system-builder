@@ -14,7 +14,7 @@ class SystemTestApiRoutingTests(unittest.TestCase):
     identities = {"headless-system-test-api-unit", "headless-system-test-api-types"}
 
     def select(self, paths=None, required=("architecture",), root=None):
-        plan = catalog.plan(root or self.root, list(catalog.HEADLESS_SYSTEM_TEST_API_SCOPE if paths is None else paths), list(required), "a" * 64)
+        plan = catalog.plan(root or self.root, list(catalog.HEADLESS_SYSTEM_TEST_CURRENT_STATUS_SCOPE if paths is None else paths), list(required), "a" * 64)
         return {check["id"]: check for check in plan["selected"]}
 
     def copy_support(self, root):
@@ -44,6 +44,26 @@ class SystemTestApiRoutingTests(unittest.TestCase):
         for name in (*catalog.HEADLESS_SYSTEM_TEST_API_CODE, *catalog.HEADLESS_SYSTEM_TEST_API_OWNED_TESTS, catalog.HEADLESS_SYSTEM_TEST_API_CONTROLLER):
             with self.subTest(name=name):
                 self.assertTrue(self.identities <= self.select([name]).keys())
+
+    def test_current_task_publication_keeps_original_owner_and_both_real_http_sinks(self):
+        paths = ["modules/hosts/shared/composition/headlessSystemTestStep.ts",
+                 "modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts",
+                 "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts",
+                 "modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts",
+                 "modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts",
+                 "modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts",
+                 "modules/adapters/transport/headless-loopback/tests/desktop-headless-system-test.unit.test.ts",
+                 "modules/adapters/transport/api-express/headless/tests/managed-headless-system-test-routes.integration.test.ts",
+                 catalog.HEADLESS_SYSTEM_TEST_API_CONTROLLER]
+        checks = self.select(paths)
+        self.assertEqual(checks["control-plane"]["argv"][1:], ["-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_system_test_api"])
+        for name in paths[5:8]:
+            self.assertIn(name, checks["headless-system-test-api-unit"]["argv"])
+            self.assertIn(name, checks["headless-system-test-api-types"]["argv"])
+        self.assertTrue(catalog._asset_bridge_only(self.root, list(catalog.HEADLESS_SYSTEM_TEST_CURRENT_STATUS_GUARDS), catalog.HEADLESS_SYSTEM_TEST_CURRENT_STATUS_GUARDS))
+        original = "modules/hosts/shared/composition/headlessSystemTestStep.ts"
+        self.assertEqual(catalog.HEADLESS_SYSTEM_TEST_API_GUARDS[original][0], "c94e3cb8f70c1f59b27a416280a2aa3bc8883068542cd8f379637acf2ae33fe4")
+        self.assertNotEqual(catalog.HEADLESS_SYSTEM_TEST_CURRENT_STATUS_GUARDS[original][0], catalog.HEADLESS_SYSTEM_TEST_API_GUARDS[original][0])
 
     def test_broader_missing_controller_and_explicit_generic_requests_keep_fallback(self):
         for paths, required in [(None, ("control-plane",)), (None, ("focused-tests",)), ([*catalog.HEADLESS_SYSTEM_TEST_API_SCOPE, "modules/domain/unrelated.ts"], ("architecture",)), ([n for n in catalog.HEADLESS_SYSTEM_TEST_API_SCOPE if n != catalog.HEADLESS_SYSTEM_TEST_API_CONTROLLER], ("architecture",))]:

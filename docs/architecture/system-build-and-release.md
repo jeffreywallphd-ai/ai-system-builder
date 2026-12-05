@@ -391,6 +391,15 @@ Root/transport/tool activation and installed-host qualification remain separate.
 
 ## Original System-test API integration
 
+Live test status uses a fresh task snapshot captured under the original
+serialized/stable publication owner. The internal `publishCurrentTask` callback
+passes that frozen, closed DTO to the transport, which decodes and correlates it
+again before the synchronous protected send. The initial observation is not
+mutated or reused after progress advances. Fixed snapshots and Stop retain their
+exact equality publisher; neither a DTO alone nor that older publisher can
+substitute for live-read publication. Current task/action authority, lineage,
+PostgreSQL locks and fail-closed publication remain unchanged.
+
 Concrete Desktop and Managed Roots connect the fixed profile to original business authorization, approval ledgers, exact saved-build ports and the retained execution/publication bridge. Existing plan-step endpoints carry scoped task reads and Stop; they do not convert reference results into release authority. Metadata preparation calls no execution factory. Old generic wrappers strip test hooks; test-aware wrappers only use original terminal metadata for ordering and never dispatch selected tests or builds. Test status can be read and stopped under current task policy after approval revocation. Recheck original channel fences after awaited facts and synchronously publish inside the actual owner/stable-read view. Fresh credential reads occur outside that view. Drain original admissions and accepted jobs before closing storage. Current evidence covers original Roots, Core/SQLite, HTTP and Desktop approval codecs; browser client decoding, MCP, installed hosts, PostgreSQL and Task9 qualification remain separate.
 
 ## Expose fixed tests through existing chat tools

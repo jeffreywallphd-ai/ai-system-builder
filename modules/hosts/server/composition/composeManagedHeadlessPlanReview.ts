@@ -352,6 +352,7 @@ export function composeManagedHeadlessPlanReview(options: {
 
   async function controlSystemTest(incoming: unknown, registration: ManagedPlanReviewRegistration, isOpen: () => boolean, action: "read" | "cancel"): Promise<{
     readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+    readonly publishCurrentTask?: (publish: (result: HeadlessSystemTestTaskResult) => boolean) => Promise<boolean>;
   }> {
     try {
       if (!testSteps) return {result: forbidden};

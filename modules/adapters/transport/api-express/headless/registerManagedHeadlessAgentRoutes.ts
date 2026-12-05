@@ -169,6 +169,7 @@ export type ManagedAgentRouteHandlers<Agent> = {
   }>;
   readonly readSystemTestTask?: (input: HeadlessSystemTestTaskRequest, agent: Agent, current: () => boolean) => Promise<{
     readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+    readonly publishCurrentTask?: (publish: (result: HeadlessSystemTestTaskResult) => boolean) => Promise<boolean>;
   }>;
   readonly cancelSystemTest?: (input: HeadlessSystemTestCancellationRequest, agent: Agent, current: () => boolean) => Promise<{
     readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
@@ -346,12 +347,20 @@ async function respond<Agent>(
     const outcome = parsed.request.operation === "systems.test-task" ? await handlers.readSystemTestTask!(parsed.request, agent, current) :
       await handlers.cancelSystemTest!(parsed.request, agent, current);
     if (types.isProxy(outcome)) return failure(response, 503, "headless.unavailable");
-    const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent"]),
+    const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent", "publishCurrentTask"]),
       result = readHeadlessSystemTestTaskResult(row.result, parsed.request),
-      publish = captureHeadlessAssetPlanningMethod<(send: () => boolean) => Promise<boolean>>(outcome, "publishIfCurrent");
+      publish = captureHeadlessAssetPlanningMethod<(send: () => boolean) => Promise<boolean>>(outcome, "publishIfCurrent"),
+      publishTask = captureHeadlessAssetPlanningMethod<(send: (value: unknown) => boolean) => Promise<boolean>>(outcome, "publishCurrentTask");
     if (!current()) return failure(response, 403, "headless.forbidden");
     if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
-    const sent = await publish?.(() => {
+    const sendCurrent = (value: unknown) => {
+      try {
+        const selected = readHeadlessSystemTestTaskResult(copyHeadlessAssetPlanningData(value), parsed.request);
+        if (!selected.ok || !current() || response.headersSent || response.destroyed) return false;
+        send(response, selected); return response.statusCode === 200 && response.headersSent;
+      } catch {return false;}
+    };
+    const sent = reading ? await publishTask?.(sendCurrent) : await publish?.(() => {
       if (!current() || response.headersSent || response.destroyed) return false;
       send(response, result); return response.statusCode === 200 && response.headersSent;
     });

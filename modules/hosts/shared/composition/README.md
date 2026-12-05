@@ -1,5 +1,16 @@
 # Shared host composition
 
+## Current System-test progress
+
+Live task reads have an explicit `publishCurrentTask` callback. It captures and
+validates the current exact scoped task inside the original serialized or stable
+owner, then passes that frozen result to a synchronous transport send. Each real
+transport decodes and correlates that callback value. Progress may advance after
+the initial observation without causing a stale-snapshot permission denial.
+The separate fixed-snapshot publisher still requires exact equality. Stop keeps
+its original cancellation policy. Neither path weakens current permissions,
+PostgreSQL point-read locks, task lineage, shutdown or disclosure fences.
+
 ## Stable build preparation configuration
 
 The no-effects lifecycle owner captures a trusted guided build profile before

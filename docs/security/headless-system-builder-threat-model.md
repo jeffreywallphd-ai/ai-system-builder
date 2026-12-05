@@ -6000,6 +6000,17 @@ ambient lookup or downgrade Stop authorization to read access.
 
 ## Original System-test API authority
 
+Legitimate progress can advance between initial observation and publication.
+Live-read transports therefore require an explicit current-task publisher: read,
+validate and freeze the exact current task inside the original owner, retain all
+current task and channel checks, then synchronously send only that callback value.
+Each transport revalidates its passive shape and exact selection. Missing fresh
+publication, malformed/foreign values, revoked policy and failed PostgreSQL locks
+disclose no task. Keep the old fixed-snapshot equality publisher unchanged for
+existing callers and Stop. Never mutate frozen results, retry a forbidden read,
+adopt a worker or relax locking to mask progress races. Controlled Core/SQLite
+and original HTTP regressions are not current installed-host/PostgreSQL proof.
+
 Threats include approval bypass, stale or foreign task access, permission withdrawal during disclosure, misleading Stop/cleanup replies, intent adoption and accidental dispatch through older generic wrappers. Controls use passive captured configuration, exact original ledger selection, current full test action scopes, original client/organization/workspace/host, retained channel generations and supplied-owner role checks. Capture the publication callback before later waits; decode only closed correlated task DTOs and require original serialized/stable publication proof for success. Stop retains write policy and original task lineage independently of renewed approval. Accepted backend custody outlives caller loss; shutdown drains it before storage closes. Older wrappers remove test hooks, and terminal predecessor facts prove ordering only. Focused original Core/SQLite Root, TLS/HTTP and Desktop approval tests cover these boundaries. Browser client decoding, MCP, real installed hosts/PostgreSQL and parent qualification remain pending. No model, arbitrary executable facet or provider call is enabled.
 
 ## Chat-side fixed-test requests and recorded manifest metadata

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
 import {once} from "node:events";
 import test from "node:test";
 import express from "express";
@@ -10,7 +11,7 @@ import {MANAGED_HEADLESS_AGENT_PATHS} from "../../security/apiRouteSecurityPolic
 import {registerManagedHeadlessAgentRoutes, type ManagedAgentRouteHandlers} from "../registerManagedHeadlessAgentRoutes";
 
 for (const stop of [false, true]) test(`authenticated Managed HTTP starts a real approved System test and ${stop ? "stops it" : "reads its saved evidence"}`, {timeout: 90_000}, async t => {
-  const f = await publicSystemTestFixture(t, "Managed", "SQLite"), app = express(), state = {enabled: true, live: true}; f.publicState.holdManifest = stop;
+  const f = await publicSystemTestFixture(t, "Managed", "SQLite"), app = express(), state = {enabled: true, live: true}; f.publicState.holdManifest = true;
   app.use((req, _res, next) => {
     if (req.headers.authorization === "Bearer synthetic-test") {
       setExpressAuthContext(req, {authenticated: true, authMethod: "bearer-token", principal: {principalId: f.identity.principalId,
@@ -51,6 +52,19 @@ for (const stop of [false, true]) test(`authenticated Managed HTTP starts a real
       assert.notEqual((await post("plan-step", {...cancel, input: {...cancel.input, approvalRevision: observed.value.revision + 1}})).status, 200);
       response = await post("plan-step", cancel); assert.equal(response.status, 200); const ack = await response.json() as any;
       assert.equal(ack.value.cancellationRequested, true); assert.equal(ack.value.cleanup, "pending"); f.releaseManifest();
+    } else {
+      await f.atManifest;
+      const original = handlers.readSystemTestTask!, mutate = handlers as {-readonly [K in keyof typeof handlers]: typeof handlers[K]};
+      mutate.readSystemTestTask = async (...args) => {
+        const observed = await original(...args); assert.ok(observed.result.ok);
+        assert.equal(observed.result.value.state, "running");
+        f.releaseManifest(); await f.waitForIdle();
+        return observed;
+      };
+      response = await post("plan-step", read); assert.equal(response.status, 200, "Normal progress must publish the current authorized task, not become a permission denial.");
+      const advanced = await response.json() as any; assert.equal(advanced.value.state, "succeeded");
+      assert.equal(advanced.value.cleanup, "confirmed"); assert.equal(advanced.value.report.counts.passed, 8);
+      mutate.readSystemTestTask = original;
     }
     await f.waitForIdle(); response = await post("plan-step", read); assert.equal(response.status, 200); const result = await response.json() as any;
     assert.equal(result.value.state, stop ? "cancelled" : "succeeded"); assert.equal(result.value.cleanup, "confirmed");
@@ -64,6 +78,34 @@ for (const stop of [false, true]) test(`authenticated Managed HTTP starts a real
     response = await post("plan-step", read); assert.equal(response.status, 503); assert.equal(getters, 0);
     mutate.readSystemTestTask = async (...args) => ({result: (await original(...args)).result});
     assert.equal((await post("plan-step", read)).status, 403);
+    mutate.readSystemTestTask = async (...args) => {
+      const value = await original(...args); return {result: value.result, publishIfCurrent: value.publishIfCurrent};
+    };
+    assert.equal((await post("plan-step", read)).status, 403, "An old snapshot publisher cannot substitute for current-task publication.");
+    for (const malformed of [{taskId: randomUUID()}, {privatePath: "PRIVATE"}]) {
+      mutate.readSystemTestTask = async (...args) => {
+        const value = await original(...args); assert.ok(value.result.ok);
+        const selected = value.result.value;
+        return {...value, publishCurrentTask: async send => send({ok: true, value: {...selected, ...malformed}})};
+      };
+      response = await post("plan-step", read); assert.equal(response.status, 403);
+      assert.equal(JSON.stringify(await response.json()).includes("PRIVATE"), false);
+    }
+    for (const kind of ["outer-proxy", "inner-proxy", "outer-getter", "inner-getter"]) {
+      let traps = 0;
+      const active = () => {traps++; throw Error("PRIVATE");};
+      mutate.readSystemTestTask = async (...args) => {
+        const outcome = await original(...args); assert.ok(outcome.result.ok);
+        const selected = outcome.result.value;
+        const bad: unknown = kind === "outer-proxy" ? new Proxy(outcome.result, {getPrototypeOf: active, ownKeys: active}) :
+          kind === "inner-proxy" ? {ok: true, value: new Proxy(selected, {getPrototypeOf: active, ownKeys: active})} :
+          kind === "outer-getter" ? Object.defineProperty({ok: true}, "value", {enumerable: true, get: active}) :
+          {ok: true, value: Object.defineProperty({...selected}, "progress", {enumerable: true, get: active})};
+        return {...outcome, publishCurrentTask: async send => send(bad as never)};
+      };
+      response = await post("plan-step", read); assert.equal(response.status, 403);
+      assert.equal(traps, 0); assert.equal(JSON.stringify(await response.json()).includes("PRIVATE"), false);
+    }
     mutate.readSystemTestTask = original; state.live = false;
     assert.equal((await post("plan-step", read)).status, 403); assert.equal(f.publicState.factories, 1);
   } finally {f.releaseManifest(); retire(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await f.cleanup();}

@@ -8,7 +8,7 @@ import {createDesktopHeadlessClientAuthority} from "../../../security/headless";
 import {createDesktopPinnedLoopbackAgent, startDesktopHeadlessLoopback} from "../index";
 
 for (const stop of [false, true]) test(`pinned Desktop HTTP runs an approved real System test and ${stop ? "stops its original task" : "returns verified evidence"}`, {timeout: 90_000}, async t => {
-  const f = await publicSystemTestFixture(t, "Desktop", "Core"); f.publicState.holdManifest = stop;
+  const f = await publicSystemTestFixture(t, "Desktop", "Core"); f.publicState.holdManifest = true;
   const allowed = async (id: typeof f.scope.workspaceId) => id === f.scope.workspaceId && f.current();
   const registry = createDesktopHeadlessClientAuthority({documents: f.documents, identity: f.identity,
     canReadWorkspace: allowed, canReviewPlans: allowed});
@@ -52,6 +52,18 @@ for (const stop of [false, true]) test(`pinned Desktop HTTP runs an approved rea
       assert.notEqual((await post(HEADLESS_PLAN_STEP_PATH, {...cancel, input: {...cancel.input, taskId: randomUUID()}})).status, 200);
       response = await post(HEADLESS_PLAN_STEP_PATH, cancel); assert.equal(response.status, 200, JSON.stringify(response));
       assert.equal(response.body.value.cancellationRequested, true); assert.equal(response.body.value.cleanup, "pending"); f.releaseManifest();
+    } else {
+      await f.atManifest;
+      const original = planReview.readSystemTestTask!;
+      planReview.readSystemTestTask = async (...args) => {
+        const observed = await original(...args); assert.ok(observed.result.ok);
+        assert.equal(observed.result.value.state, "running");
+        f.releaseManifest(); await f.waitForIdle(); return observed;
+      };
+      response = await post(HEADLESS_PLAN_STEP_PATH, read); assert.equal(response.status, 200,
+        "Normal progress must publish the current authorized task, not become a permission denial.");
+      assert.equal(response.body.value.state, "succeeded"); assert.equal(response.body.value.cleanup, "confirmed");
+      assert.equal(response.body.value.report.counts.passed, 8); planReview.readSystemTestTask = original;
     }
     await f.waitForIdle(); response = await post(HEADLESS_PLAN_STEP_PATH, read); assert.equal(response.status, 200, JSON.stringify(response));
     assert.equal(response.body.value.state, stop ? "cancelled" : "succeeded"); assert.equal(response.body.value.cleanup, "confirmed");
@@ -65,6 +77,34 @@ for (const stop of [false, true]) test(`pinned Desktop HTTP runs an approved rea
     response = await post(HEADLESS_PLAN_STEP_PATH, read); assert.equal(response.status, 503); assert.equal(getters, 0);
     planReview.readSystemTestTask = async (...args) => ({result: (await original(...args)).result});
     assert.equal((await post(HEADLESS_PLAN_STEP_PATH, read)).status, 403, "A valid DTO alone cannot authorize disclosure.");
+    planReview.readSystemTestTask = async (...args) => {
+      const value = await original(...args); return {result: value.result, publishIfCurrent: value.publishIfCurrent};
+    };
+    assert.equal((await post(HEADLESS_PLAN_STEP_PATH, read)).status, 403, "An old snapshot publisher cannot substitute for current-task publication.");
+    for (const malformed of [{taskId: randomUUID()}, {privatePath: "PRIVATE"}]) {
+      planReview.readSystemTestTask = async (...args) => {
+        const value = await original(...args); assert.ok(value.result.ok);
+        const selected = value.result.value;
+        return {...value, publishCurrentTask: async send => send({ok: true, value: {...selected, ...malformed}})};
+      };
+      response = await post(HEADLESS_PLAN_STEP_PATH, read); assert.equal(response.status, 403);
+      assert.equal(JSON.stringify(response.body).includes("PRIVATE"), false);
+    }
+    for (const kind of ["outer-proxy", "inner-proxy", "outer-getter", "inner-getter"]) {
+      let traps = 0;
+      const active = () => {traps++; throw Error("PRIVATE");};
+      planReview.readSystemTestTask = async (...args) => {
+        const outcome = await original(...args); assert.ok(outcome.result.ok);
+        const selected = outcome.result.value;
+        const bad: unknown = kind === "outer-proxy" ? new Proxy(outcome.result, {getPrototypeOf: active, ownKeys: active}) :
+          kind === "inner-proxy" ? {ok: true, value: new Proxy(selected, {getPrototypeOf: active, ownKeys: active})} :
+          kind === "outer-getter" ? Object.defineProperty({ok: true}, "value", {enumerable: true, get: active}) :
+          {ok: true, value: Object.defineProperty({...selected}, "progress", {enumerable: true, get: active})};
+        return {...outcome, publishCurrentTask: async send => send(bad as never)};
+      };
+      response = await post(HEADLESS_PLAN_STEP_PATH, read); assert.equal(response.status, 403);
+      assert.equal(traps, 0); assert.equal(JSON.stringify(response.body).includes("PRIVATE"), false);
+    }
     planReview.readSystemTestTask = original;
     assert.equal(await registry.revokeClient(paired.registeredClientId), true);
     assert.equal((await post(HEADLESS_PLAN_STEP_PATH, read)).status, 403); assert.equal(f.publicState.factories, 1);

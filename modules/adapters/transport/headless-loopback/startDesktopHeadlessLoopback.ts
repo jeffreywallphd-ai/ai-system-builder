@@ -11,7 +11,7 @@ import { createServer } from "node:https";
 import type { Duplex } from "node:stream";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {captureHeadlessAssetPlanningMethod} from "../../../application/use-cases/asset/headless-asset-planning-data";
+import {copyHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {readHeadlessTrainingTaskReadRequest, readHeadlessTrainingTaskReadResult, readHeadlessTrainingCompletionRequest, readHeadlessTrainingCompletionResult,
   type HeadlessTrainingTaskReadRequest} from "../../../contracts/headless";
 import {HEADLESS_MODEL_TASK_CONTROL_PATH, readHeadlessModelTaskCancellationRequest, readHeadlessModelTaskCancellationResult,
@@ -124,6 +124,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly readSystemTestTask?: (request: HeadlessSystemTestTaskRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
         readonly result: HeadlessSystemTestTaskResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+        readonly publishCurrentTask?: (publish: (result: HeadlessSystemTestTaskResult) => boolean) => Promise<boolean>;
       }>;
     readonly cancelSystemTest?: (request: HeadlessSystemTestCancellationRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
@@ -529,15 +530,23 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           await dependencies.planReview.readSystemTestTask!(parsed.request, scoped(grant), fresh) :
           await dependencies.planReview.cancelSystemTest!(parsed.request, scoped(grant), fresh);
         if (types.isProxy(outcome)) {fail(response, 503, "headless.unavailable"); return;}
-        const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent"]),
+        const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent", "publishCurrentTask"]),
           result = readHeadlessSystemTestTaskResult(row.result, parsed.request),
-          publish = captureHeadlessAssetPlanningMethod<(send: () => boolean) => Promise<boolean>>(outcome, "publishIfCurrent");
+          publish = captureHeadlessAssetPlanningMethod<(send: () => boolean) => Promise<boolean>>(outcome, "publishIfCurrent"),
+          publishTask = captureHeadlessAssetPlanningMethod<(send: (value: unknown) => boolean) => Promise<boolean>>(outcome, "publishCurrentTask");
         const final = await currentGrant();
         if (final?.planReview !== true || !grantIsCurrent(final, true) || !final.workspaceIds.includes(parsed.request.input.workspaceId) || !taskCurrent()) {
           fail(response, 403, "headless.forbidden"); return;
         }
         if (!result.ok) {send(response, errorStatus(result.code), result); return;}
-        const sent = await publish?.(() => {
+        const sendCurrent = (value: unknown) => {
+          try {
+            const selected = readHeadlessSystemTestTaskResult(copyHeadlessAssetPlanningData(value), parsed.request);
+            if (!selected.ok || !taskCurrent() || !grantIsCurrent(final, true) || response.headersSent || response.destroyed) return false;
+            send(response, 200, selected); return true;
+          } catch {return false;}
+        };
+        const sent = reading ? await publishTask?.(sendCurrent) : await publish?.(() => {
           if (!taskCurrent() || !grantIsCurrent(final, true) || response.headersSent) return false;
           send(response, 200, result); return true;
         });
