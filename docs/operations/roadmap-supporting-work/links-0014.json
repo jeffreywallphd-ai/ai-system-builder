@@ -812,6 +812,70 @@
       "limitations": [
         "This completes the Task12 saved-window outcome only. Controlled Root, native-hook and official SDK/schema checks do not replace installed Desktop/Electron and Managed PostgreSQL journeys in Tasks13/14 or I13 overall qualification. Synthetic saved reports qualify verification/display only. No backend action or permission is granted. The legacy MCP fixture retains65 static diagnostics with zero new diagnostics; no strict-test pass is claimed for it."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-desktop-system-software-support-20261204-r8",
+      "work_criteria": [
+        "desktop-system-software-support",
+        "desktop-system-native-support"
+      ],
+      "receipt_digest": "53c241b0a8a218b565242b450f945b36649d62e4ca57776d646acdeb9e98e03d",
+      "review_digest": "9e48af821d1665cad97402dedef993f4c51404869c1ffa1f0d079f972956bbb4",
+      "scope": "Desktop System and Asset journeys at checkpoint0e4fe58c9 passed eleven focused checks and independent review. Original MCP design preview and consent fixes preserve exact approval. Actual app checks cover design repair/history, builds, eight data cases, publication, six lifecycle actions, record retention, rollback denial, six saved views, revocation and owned cleanup. This is software/native support only.",
+      "limitations": [
+        "This is partial Task13 support. The controlled Model contains no weights and supplies no trained-Model or inference evidence. The real trained-Model System, existing real Context workflow, Managed Task14 and final roadmap qualification remain pending. No task, criterion or parent pass, outside publication, runtime authority or main advancement follows. Earlier failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-desktop-system-software-support-20261204-r8",
+      "work_criteria": [
+        "desktop-system-software-support",
+        "desktop-system-native-support"
+      ],
+      "receipt_digest": "53c241b0a8a218b565242b450f945b36649d62e4ca57776d646acdeb9e98e03d",
+      "review_digest": "9e48af821d1665cad97402dedef993f4c51404869c1ffa1f0d079f972956bbb4",
+      "scope": "Desktop System and Asset journeys at checkpoint0e4fe58c9 passed eleven focused checks and independent review. Original MCP design preview and consent fixes preserve exact approval. Actual app checks cover design repair/history, builds, eight data cases, publication, six lifecycle actions, record retention, rollback denial, six saved views, revocation and owned cleanup. This is software/native support only.",
+      "limitations": [
+        "This is partial Task13 support. The controlled Model contains no weights and supplies no trained-Model or inference evidence. The real trained-Model System, existing real Context workflow, Managed Task14 and final roadmap qualification remain pending. No task, criterion or parent pass, outside publication, runtime authority or main advancement follows. Earlier failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-desktop-system-software-support-20261204-r8",
+      "work_criteria": [
+        "desktop-system-software-support",
+        "desktop-system-native-support"
+      ],
+      "receipt_digest": "53c241b0a8a218b565242b450f945b36649d62e4ca57776d646acdeb9e98e03d",
+      "review_digest": "9e48af821d1665cad97402dedef993f4c51404869c1ffa1f0d079f972956bbb4",
+      "scope": "Desktop System and Asset journeys at checkpoint0e4fe58c9 passed eleven focused checks and independent review. Original MCP design preview and consent fixes preserve exact approval. Actual app checks cover design repair/history, builds, eight data cases, publication, six lifecycle actions, record retention, rollback denial, six saved views, revocation and owned cleanup. This is software/native support only.",
+      "limitations": [
+        "This is partial Task13 support. The controlled Model contains no weights and supplies no trained-Model or inference evidence. The real trained-Model System, existing real Context workflow, Managed Task14 and final roadmap qualification remain pending. No task, criterion or parent pass, outside publication, runtime authority or main advancement follows. Earlier failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-desktop-system-software-support-20261204-r8",
+      "work_criteria": [
+        "desktop-system-software-support",
+        "desktop-system-native-support"
+      ],
+      "receipt_digest": "53c241b0a8a218b565242b450f945b36649d62e4ca57776d646acdeb9e98e03d",
+      "review_digest": "9e48af821d1665cad97402dedef993f4c51404869c1ffa1f0d079f972956bbb4",
+      "scope": "Desktop System and Asset journeys at checkpoint0e4fe58c9 passed eleven focused checks and independent review. Original MCP design preview and consent fixes preserve exact approval. Actual app checks cover design repair/history, builds, eight data cases, publication, six lifecycle actions, record retention, rollback denial, six saved views, revocation and owned cleanup. This is software/native support only.",
+      "limitations": [
+        "This is partial Task13 support. The controlled Model contains no weights and supplies no trained-Model or inference evidence. The real trained-Model System, existing real Context workflow, Managed Task14 and final roadmap qualification remain pending. No task, criterion or parent pass, outside publication, runtime authority or main advancement follows. Earlier failures remain preserved."
+      ]
     }
   ]
 }

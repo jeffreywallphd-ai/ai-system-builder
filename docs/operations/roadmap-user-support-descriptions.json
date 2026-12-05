@@ -6127,6 +6127,30 @@
           "Window display grants no permission to edit, publish or run a System."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1d8af3f60358ff1e36e8007c52cb52da68b349b557b60409fc0a40415397f71f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop System and Asset journeys passed eleven focused checks and independent review.",
+          "The app saved changes, built Systems, checked data, published releases and showed saved views.",
+          "A saved record survived uninstall and reinstall. Test processes stopped and their new files were removed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a31681e2411c208be8d71744c015bb8fdc94d40a72a04f71f5d18c3a8f9a6a61",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The small test Model had no weights. It did not test a real model.",
+          "The real-model System, Context workflow and server journey still need evidence.",
+          "Task13 and final roadmap checks remain open. No action is needed from you."
+        ]
+      }
     }
   ]
 }
