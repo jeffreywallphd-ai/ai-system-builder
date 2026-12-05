@@ -26,6 +26,7 @@ export async function qualifyManagedSystemWorkflow() {
   currentStage = stage;
   let failureKind: "assertion" | "execution-error" | undefined;
   let failureCode: string | undefined;
+  let failureMetadata: {received_ok: boolean | null; denial_shape_valid: boolean | null; tool_code: number | string | null} | undefined;
   let browser: Browser | undefined;
   let fixture: Awaited<ReturnType<typeof startManagedReferenceHost>> | undefined;
   let database: {database_reference: string} | undefined;
@@ -191,6 +192,8 @@ export async function qualifyManagedSystemWorkflow() {
   } catch (error) {
     failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
     failureCode = error instanceof AssetWorkflowDiagnosticError ? error.code : undefined;
+    if (error instanceof AssetWorkflowDiagnosticError) failureMetadata = {
+      received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid, tool_code: error.toolCode};
     throw error;
   } finally {
     try {await browser?.close(); evidence.browser_closed = !!browser;} catch {cleanupFailed = true;}
@@ -202,7 +205,7 @@ export async function qualifyManagedSystemWorkflow() {
     if (fixture) await writeFile(path.join(fixture.runRoot, "managed-system-workflow-evidence.json"), JSON.stringify({
       schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
-      failure_code: failureCode ?? null, cleanup_failed: cleanupFailed, evidence,
+      failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",
     }, null, 2) + "\n", {flag: "wx"});

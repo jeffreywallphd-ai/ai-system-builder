@@ -62,6 +62,11 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
             original = guarded.read_bytes(); guarded.write_bytes(original + b"\n// Unreviewed shared-host edit\n")
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
             guarded.write_bytes(original)
+            for shared in catalog.MANAGED_SYSTEM_TRANSPORT_GUARDS:
+                target = root / shared; retained_shared = target.read_bytes()
+                target.write_bytes(retained_shared + b"\n// Unknown shared transport/helper change\n")
+                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
+                target.write_bytes(retained_shared)
             extra = next(name for name in catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED
                          if name not in catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED)
             retained = (root / extra).read_bytes(); (root / extra).unlink()

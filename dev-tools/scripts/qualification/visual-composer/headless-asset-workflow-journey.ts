@@ -4,7 +4,7 @@ import {types} from "node:util";
 import {setTimeout as pause} from "node:timers/promises";
 import type {Client} from "@modelcontextprotocol/client";
 import type {Page} from "@playwright/test";
-import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, readHeadlessAssetInventory,
+import {HEADLESS_CONTRACT_VERSION, HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS, isHeadlessHostIncarnationId, readHeadlessAssetInventory,
   readHeadlessAssetRecord, readHeadlessPreparedAssetDraftChange,
   readHeadlessPreparedAssetDraftTransition, readHeadlessAssetCompositionPreview, readHeadlessAssetCompositionPreviewRequest,
   readHeadlessPlanReviewAgentResult, readHeadlessPlanStepResult, readHeadlessAuthoringWireResult, readUiPresentationIntent,
@@ -105,8 +105,9 @@ export function assetValue(result: Record<string, unknown>) {
 /** One bounded SDK call. Never print a provider reply, semantic body or token. */
 export async function callAssetFeatureTool(client: Pick<Client, "callTool">, name: string, input: Record<string, unknown> = {}, timeoutMs: 8_000 | 14_000 = 8_000) {
   assert.ok(timeoutMs === 8_000 || timeoutMs === 14_000, "Use one fixed feature-test request envelope.");
+  const effectiveTimeout = name === "aisb_run_approved_build_step" ? HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS : timeoutMs;
   let result: Awaited<ReturnType<Client["callTool"]>>;
-  try {result = await client.callTool({name, arguments: input}, {timeout: timeoutMs});}
+  try {result = await client.callTool({name, arguments: input}, {timeout: effectiveTimeout});}
   catch (error) {
     const code = error && typeof error === "object" && !types.isProxy(error) ? Object.getOwnPropertyDescriptor(error,"code")?.value : undefined;
     if (typeof code === "number" && Number.isInteger(code) && Math.abs(code) <= 32768)

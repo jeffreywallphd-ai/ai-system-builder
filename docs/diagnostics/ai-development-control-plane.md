@@ -5417,7 +5417,19 @@ its original preview, separate approval, Save, replay and withdrawal checks.
 Desktop and unrelated reads remain at five seconds. Body/response bounds, four
 active requests, TLS, cancellation and late-publication fences remain unchanged.
 The Managed qualification caller alone chooses a fixed 14-second test envelope for
-this read; other fixture calls retain eight seconds. Unknown envelopes deny before
+this read. Ordinary metadata fixture calls retain eight seconds. The exact approved
+step uses its existing shared client timeout; unknown caller envelopes deny before
 SDK dispatch. The original Asset browser test selects the current shared saved-view
 wrapper and retains its exact readonly values, consent, context and replay checks.
 Source regressions cannot substitute for the actual Managed feature journeys.
+
+The qualification helper derives `HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS` only for
+`aisb_run_approved_build_step`. This is the existing 90-second client contract
+around the unchanged 75-second response policy, not a new application limit.
+Callers still select only fixed eight/14-second metadata envelopes. No retry or
+additional grant follows. Failed System evidence retains only the existing bounded
+SDK code and denial booleans; raw errors, messages and credentials stay private.
+The Asset journey's System validation case uses the original shared saved view,
+correlates exact System/revision and component/connection counts, and compares the
+ordered saved validation rows with the original revision (first100 or exact empty
+message). It preserves readonly controls, original view context and replay checks.

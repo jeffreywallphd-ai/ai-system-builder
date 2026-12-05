@@ -30565,7 +30565,36 @@ MANAGED_SYSTEM_TRANSPORT_GUARDS = {'modules/adapters/transport/headless-mcp/crea
                                                                                   '&& input.operation === '
                                                                                   '"systems.apply-edits"\n'),)),
  'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts': ('1cbd156730926e5639220b541eb3c1ac2ab8f418c175ad0f353397e49393b68d',
-                                                                                        (('export async '
+                                                                                        (('import '
+                                                                                          '{HEADLESS_CONTRACT_VERSION, '
+                                                                                          'HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS, '
+                                                                                          'isHeadlessHostIncarnationId, '
+                                                                                          'readHeadlessAssetInventory,\n',
+                                                                                          'import '
+                                                                                          '{HEADLESS_CONTRACT_VERSION, '
+                                                                                          'isHeadlessHostIncarnationId, '
+                                                                                          'readHeadlessAssetInventory,\n'),
+                                                                                         ('  const '
+                                                                                          'effectiveTimeout '
+                                                                                          '= name === '
+                                                                                          '"aisb_run_approved_build_step" '
+                                                                                          '? '
+                                                                                          'HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS '
+                                                                                          ': timeoutMs;\n',
+                                                                                          ''),
+                                                                                         ('  try {result = '
+                                                                                          'await '
+                                                                                          'client.callTool({name, '
+                                                                                          'arguments: '
+                                                                                          'input}, {timeout: '
+                                                                                          'effectiveTimeout});}\n',
+                                                                                          '  try {result = '
+                                                                                          'await '
+                                                                                          'client.callTool({name, '
+                                                                                          'arguments: '
+                                                                                          'input}, {timeout: '
+                                                                                          'timeoutMs});}\n'),
+                                                                                         ('export async '
                                                                                           'function '
                                                                                           'callAssetFeatureTool(client: '
                                                                                           'Pick<Client, '

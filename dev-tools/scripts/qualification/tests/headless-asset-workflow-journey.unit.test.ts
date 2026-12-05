@@ -4,7 +4,7 @@ import {Client} from "@modelcontextprotocol/client";
 import {InMemoryTransport, McpServer} from "@modelcontextprotocol/server";
 import {z} from "zod/v4";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
-import {isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
+import {HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS, isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {randomUUID} from "node:crypto";
 import {SystemBuilderReferenceTemplateRegistry} from "../../../../modules/application/services/system-builder/system-builder-reference-template-registry.service";
 import {materializeReferenceSystemTemplateStructure} from "../../../../modules/application/services/system-builder/materialize-reference-system-template-structure.service";
@@ -106,7 +106,7 @@ test("the Asset helper uses the official SDK and preserves a bounded response", 
   assert.deepEqual(assetValue(await callAssetFeatureTool(client, "fixture")), {effects: "none"});
 });
 
-test("feature callers select only the fixed default or Managed preparation test envelope", async () => {
+test("feature callers keep fixed metadata envelopes and derive the approved-step wait from its existing contract", async () => {
   const observed: unknown[] = [];
   const client: Pick<Client, "callTool"> = {async callTool(_input, options) {
     observed.push(options?.timeout);
@@ -114,9 +114,10 @@ test("feature callers select only the fixed default or Managed preparation test 
   }};
   assert.deepEqual(assetValue(await callAssetFeatureTool(client, "fixture")), {effects: "none"});
   assert.deepEqual(assetValue(await callAssetFeatureTool(client, "fixture", {}, 14_000)), {effects: "none"});
-  assert.deepEqual(observed, [8_000, 14_000]);
+  assert.deepEqual(assetValue(await callAssetFeatureTool(client, "aisb_run_approved_build_step")), {effects: "none"});
+  assert.deepEqual(observed, [8_000, 14_000, HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS]);
   await assert.rejects(callAssetFeatureTool(client, "fixture", {}, 90_000 as never));
-  assert.equal(observed.length, 2, "An arbitrary deadline must fail before SDK dispatch.");
+  assert.equal(observed.length, 3, "An arbitrary deadline must fail before SDK dispatch.");
 });
 test("an official MCP domain denial keeps its error flag and finite result", async t => {
   const client = await pair(t, async () => ({isError: true,

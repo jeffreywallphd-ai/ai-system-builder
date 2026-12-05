@@ -7,12 +7,13 @@ import {spawnSync} from "node:child_process";
 import {isDeepStrictEqual} from "node:util";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
-import {chromium, type Browser, type Page} from "@playwright/test";
+import {chromium, expect, type Browser, type Page} from "@playwright/test";
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetValue, assertAssetDenied, assertUnsupportedAssetExecutionRejected, callAssetFeatureTool, observeAssetState,
   runAssetAuthoringJourney} from "./headless-asset-workflow-journey";
+import {SYSTEM_MUTATION_BUTTON_NAME} from "./headless-system-workflow-journey";
 
 let stage = "not-started";
 let diagnosticRunId: string | undefined;
@@ -170,19 +171,33 @@ async function main() {
       const command = {target: lease, commandId: randomUUID(), intent};
       const queued = assetValue(await present("aisb_present_in_window", command));
       assert.equal(assetValue({ok: true, value: queued.receipt}).commandId, command.commandId);
-      const view = index === 0 ? page.locator('[aria-label="Saved view shown by automation"]:not([hidden])')
-        : page.getByRole("region", {name: "Resource shown by automation", exact: true});
+      const view = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
       await view.waitFor();
       if (index === 0) {
         const displayName = view.getByLabel("Display name", {exact: true});
         assert.equal(await displayName.inputValue(), "Synthetic review notice");
         assert.equal(await displayName.isDisabled(), true);
       } else {
-        await view.getByRole("heading", {name: "Synthetic source and review notice", exact: true}).waitFor();
-        assert.match(await view.innerText(), /Validation: \d+ blocking, \d+ for review/);
-        assert.equal(await view.locator("code").innerText(), authoring.systemReference.systemId);
+        const original = await readRevision(authoring.systemReference);
+        const validation = view.getByRole("region", {name: "Saved System validation", exact: true});
+        await expect(validation.getByRole("heading", {name: "Saved System validation: Synthetic source and review notice", exact: true})).toBeVisible();
+        const details = validation.locator("dl").first();
+        for (const [label, value] of [["System", original.systemId], ["Saved revision", original.revisionId],
+          ["Components", original.instances.length], ["Connections", original.bindings.length]] as const) {
+          const term = details.locator("dt").filter({hasText: new RegExp(`^${label}$`)});
+          await expect(term).toHaveCount(1);
+          await expect(term.locator("xpath=following-sibling::dd[1]")).toHaveText(String(value));
+        }
+        await expect(validation).toContainText("Execution readiness has not been checked.");
+        const results = validation.getByRole("region", {name: "Saved validation results", exact: true});
+        await expect(results.getByRole("listitem")).toHaveText(original.validationIssues.slice(0, 100)
+          .map(issue => `${issue.severity} · ${issue.category} · ${issue.message}`));
+        if (original.validationIssues.length === 0) await expect(results).toContainText(
+          "No validation issues were recorded in this revision. Execution readiness remains unchecked.");
+        if (original.validationIssues.length > 100) await expect(results).toContainText(
+          `Showing the first 100 of ${original.validationIssues.length} saved results.`);
       }
-      assert.equal(await view.getByRole("button", {name: /^(Save|Publish|Install|Run)( |$)/}).count(), 0);
+      assert.equal(await view.getByRole("button", {name: index === 0 ? /^(Save|Publish|Install|Run)( |$)/ : SYSTEM_MUTATION_BUTTON_NAME}).count(), 0);
       await observeAssetState(async () => {
         const observed = await present("aisb_window_context", {target: lease});
         return isDeepStrictEqual(observed, {ok: true, value: {kind: "context", context: {view: index === 0 ? "asset" : "validation", ready: true,
