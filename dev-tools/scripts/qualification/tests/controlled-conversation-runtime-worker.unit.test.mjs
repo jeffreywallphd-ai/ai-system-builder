@@ -3,8 +3,35 @@ import test from "node:test";
 import { mkdtemp, readFile, readdir, rm, symlink, mkdir, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {fileURLToPath} from "node:url";
 
-import { createControlledConversationRuntimeWorker } from "../visual-composer/controlled-conversation-runtime-worker.mjs";
+import { createControlledConversationRuntimeWorker, controlledRuntimeReadyLine } from "../visual-composer/controlled-conversation-runtime-worker.mjs";
+
+test("malformed inherited launch proof exits without leaving a listening fixture process", async () => {
+  await assert.rejects(promisify(execFile)(process.execPath,
+    [fileURLToPath(new URL("../visual-composer/controlled-conversation-runtime-worker.mjs", import.meta.url))],
+    {windowsHide: true, timeout: 5000, maxBuffer: 4096, env: {
+      ...(process.env.SystemRoot ? {SystemRoot: process.env.SystemRoot} : {}),
+      PYTHON_RUNTIME_HOST: "127.0.0.1", PYTHON_RUNTIME_PORT: "0",
+      PYTHON_RUNTIME_AUTH_TOKEN: "qualification-token-0123456789abcdef", PYTHON_RUNTIME_STARTUP_PROOF: "invalid",
+    }}), error => error.code === 1 && error.killed === false && error.signal === null &&
+      error.stdout === "" && error.stderr === "Controlled runtime qualification failed to start.\n");
+});
+
+test("the controlled worker emits only the original exact owned-launch proof after binding", async () => {
+  const nonce = "a".repeat(64), worker = createControlledConversationRuntimeWorker({port: 0, token: "qualification-token-0123456789abcdef"});
+  const endpoint = await worker.start();
+  try {
+    assert.equal(controlledRuntimeReadyLine(nonce, endpoint), `AISB_OWNED_RUNTIME_READY_V1 ${nonce} 127.0.0.1:${endpoint.port}\n`);
+    assert.equal(controlledRuntimeReadyLine(undefined, endpoint), undefined);
+    for (const invalid of ["", "a".repeat(63), "A".repeat(64), nonce + "\n", {}, null])
+      assert.throws(() => controlledRuntimeReadyLine(invalid, endpoint));
+    for (const invalid of [{...endpoint, host: "0.0.0.0"}, {...endpoint, port: 0}, {...endpoint, port: 65536}, {...endpoint, port: "43172"}])
+      assert.throws(() => controlledRuntimeReadyLine(nonce, invalid));
+  } finally {await worker.stop();}
+});
 
 test("structured output fixture declares controls readiness without performing dataset generation", async () => {
   const token = "qualification-token-0123456789abcdef";

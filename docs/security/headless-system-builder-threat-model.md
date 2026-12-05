@@ -6424,3 +6424,24 @@ Core/SQLite Roots, denial cases and native UI tests qualify this feature only.
 Installed-host official-MCP, Electron, PostgreSQL/RLS and final qualification
 remain their owning tasks. Synthetic saved reports test verification/display,
 not whether runtime cases executed.
+
+## System design preview consistency
+
+A supported design operation must not bypass original preparation in the plan
+preview. The adapter reconstructs the original request and checks its exact
+prepared digest, scopes and effect summary. Tampered or stale descriptions deny.
+Preview remains read-only; original approval, current authority and execution
+checks are unchanged. Official-SDK regressions check no saved revision is created
+and reject stale sources, changed summaries/digests and withdrawn access.
+
+Main, preload and browser consent readers accept the existing operation preview
+without adding decision or execution authority. Integrated popup/chat tests use
+an original Root-prepared operation and reject malformed previews and retired
+windows. Merely reading that preview must not provision a deployment database.
+
+The local no-weight test worker follows the existing private stdout ownership
+proof after binding its listener. HTTP health never substitutes for this proof.
+Malformed nonces/endpoints deny, and native workflow cleanup checks original app
+and worker exit before removing its own fresh profile. Earlier failed evidence
+and unconfirmed storage remain untouched. A controlled Model binding qualifies
+software orchestration only, not inference, accuracy or physical-model readiness.

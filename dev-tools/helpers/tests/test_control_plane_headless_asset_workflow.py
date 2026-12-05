@@ -1,11 +1,40 @@
 """Real-host Asset infrastructure cannot silently stand in for a host run."""
 from pathlib import Path
+from contextlib import ExitStack
+from functools import wraps
+import hashlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
+
+
+def known_asset_guard_fixture(method):
+    """Test historical routing against explicit fixture bytes, not moving HEAD.
+
+    Real production pins deliberately stay historical and fail conservatively
+    when later work changes their original owners. These scoped test-only pins
+    let the existing positive and mutation/missing-file cases exercise both
+    branches. Nothing updates the production dictionaries or source files.
+    """
+    @wraps(method)
+    def run(self):
+        with ExitStack() as stack:
+            for name in ("ASSET_APPROVAL_PUBLICATION_GUARDS", "ASSET_OWNED_ARTIFACT_GUARDS"):
+                fixture = {path: (hashlib.sha256((self.root / path).read_text(encoding="utf-8").encode()).hexdigest(), ())
+                           for path in getattr(catalog, name)}
+                stack.enter_context(mock.patch.object(catalog, name, fixture))
+            store = catalog.ASSET_REVIEW_ORDER_REQUIRED[0]
+            store_fixture = {store: (hashlib.sha256((self.root / store).read_text(encoding="utf-8").encode()).hexdigest(), ())}
+            # A complete fixed store is sufficient for these routing cases;
+            # unrelated-byte mutations must still fail the real file guard.
+            stack.enter_context(mock.patch.object(catalog, "_asset_review_order_only",
+                lambda root, paths: catalog._asset_bridge_only(root, paths, store_fixture)))
+            return method(self)
+    return run
 
 
 class AssetWorkflowRoutingTests(unittest.TestCase):
@@ -28,6 +57,7 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
             for broad in ("completion-all", "headless-model-window-desktop-journey", "headless-bounded-text-feature"):
                 self.assertNotIn(broad, checks)
 
+    @known_asset_guard_fixture
     def test_owned_artifact_scope_retains_original_suites_and_guards_broad_host_edits(self):
         checks=self.select(catalog.ASSET_OWNED_ARTIFACT_SCOPE)
         self.assertEqual(checks["headless-owned-asset-artifacts-unit"]["argv"][1:],
@@ -165,6 +195,7 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
             with target.open("a") as stream: stream.write("\n// another fixture change\n")
             self.assertNotIn("-k", self.select(catalog.ASSET_WORKFLOW_SCOPE, root=root)["control-plane"]["argv"])
 
+    @known_asset_guard_fixture
     def test_asset_storage_fix_runs_related_original_suites_and_strict_types(self):
         checks = self.select(catalog.ASSET_REVIEW_ORDER_SCOPE)
         unit = checks["headless-asset-review-order-unit"]
@@ -181,6 +212,7 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
         for required in (("control-plane",), ("focused-tests",)):
             self.assertNotIn("-k", self.select(catalog.ASSET_REVIEW_ORDER_SCOPE, required)["control-plane"]["argv"])
 
+    @known_asset_guard_fixture
     def test_missing_storage_support_or_unrelated_gate_edits_restore_conservative_coverage(self):
         with tempfile.TemporaryDirectory(prefix="asset-review-order-routing-") as temporary:
             root = Path(temporary)
@@ -210,6 +242,30 @@ class AssetWorkflowRoutingTests(unittest.TestCase):
                     self.assertNotIn("-k", checks["control-plane"]["argv"])
                     if directory: target.rmdir()
                 target.write_bytes(original)
+
+    def test_fixture_guard_baselines_restore_real_production_pins_even_after_failure(self):
+        names = ("ASSET_APPROVAL_PUBLICATION_GUARDS", "ASSET_OWNED_ARTIFACT_GUARDS")
+        original = {name: getattr(catalog, name) for name in names}
+        outcomes = {name: catalog._asset_bridge_only(self.root, list(guard), guard) for name, guard in original.items()}
+        original_store_guard = catalog._asset_review_order_only
+        store_outcome = original_store_guard(self.root, list(catalog.ASSET_REVIEW_ORDER_SCOPE))
+
+        @known_asset_guard_fixture
+        def exercise(owner):
+            for name in names:
+                guard = getattr(catalog, name)
+                owner.assertIsNot(guard, original[name])
+                owner.assertTrue(catalog._asset_bridge_only(owner.root, list(guard), guard))
+            owner.assertTrue(catalog._asset_review_order_only(owner.root, list(catalog.ASSET_REVIEW_ORDER_SCOPE)))
+            raise RuntimeError("Synthetic fixture failure")
+
+        with self.assertRaisesRegex(RuntimeError, "^Synthetic fixture failure$"):
+            exercise(self)
+        for name in names:
+            self.assertIs(getattr(catalog, name), original[name])
+            self.assertEqual(catalog._asset_bridge_only(self.root, list(original[name]), original[name]), outcomes[name])
+        self.assertIs(catalog._asset_review_order_only, original_store_guard)
+        self.assertEqual(original_store_guard(self.root, list(catalog.ASSET_REVIEW_ORDER_SCOPE)), store_outcome)
 
 
 if __name__ == "__main__":

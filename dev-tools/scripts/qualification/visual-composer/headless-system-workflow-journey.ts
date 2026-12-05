@@ -1,0 +1,264 @@
+import assert from "node:assert/strict";
+import {createHash, randomUUID} from "node:crypto";
+import {setTimeout as pause} from "node:timers/promises";
+import {HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentResult,
+  readHeadlessPlanStepResult, readHeadlessSystemLifecycleInputs, readHeadlessSystemLifecycleInputsRequest,
+  HEADLESS_SYSTEM_TEST_PROFILE, readHeadlessSystemTestTaskRequest, readHeadlessSystemTestTaskResult,
+  isHeadlessHostIncarnationId,
+  type HeadlessSystemLifecycleSelection} from "../../../../modules/contracts/headless";
+import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
+import {readSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID} from "../../../../modules/contracts/system-builder";
+import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
+import {copyHeadlessAssetPlanningData} from "../../../../modules/application/use-cases/asset/headless-asset-planning-data";
+import {assetObject, assetValue, assertAssetDenied, AssetWorkflowDiagnosticError, saveApprovedAssetStep,
+  type AssetToolCall, type AssetScope, type AssetApprovalUi} from "./headless-asset-workflow-journey";
+
+export const SYSTEM_WORKFLOW_CAPABILITIES = Object.freeze({allowLocalFileSave: false, allowSystemDesignChanges: true,
+  allowSystemBuilds: true, allowSystemTests: true, allowSystemReleases: true, allowSystemOperations: true});
+const systemOperations = ["systems.apply-edits", "systems.request-build", "systems.test-build", "systems.approve-release", "systems.invoke-lifecycle"] as const;
+export const SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS = 180;
+// The composition preview contains its existing local demo form's “Save” button.
+// Assert the real System editor/deployment controls, not unrelated preview text.
+export const SYSTEM_MUTATION_BUTTON_NAME = /^(?:Save and validate revision|Build & test|Approve release|Publish release|Install(?: and activate)?|Activate|Deactivate|Start|Stop|Uninstall|Run tests)$/;
+// Fixed request/oracle pairs qualify software orchestration. They are not an
+// evaluation of a frontier model's planning accuracy.
+export const SYSTEM_WORKFLOW_REQUESTS = Object.freeze({
+  form: Object.freeze({templateId: "reference.secured-data-entry@1.0.0", name: "Synthetic service-request System",
+    description: "Build a secured service-request form with typed fields, record views, role rules, protected notes and an audit trail."}),
+  conversation: Object.freeze({templateId: "reference.controlled-chatbot@1.0.0", name: "Synthetic Model-bound assistant System",
+    description: "Build a private text assistant using this exact saved Model, a message composer, protected instructions and persisted conversation history."}),
+});
+export class SystemWorkflowObservationError extends Error {
+  readonly code = "qualification.state-not-ready";
+  constructor() {super("The original System state did not become ready within the fixed observation budget."); this.name = "SystemWorkflowObservationError";}
+}
+
+/** A bounded read loop, never an automatic retry of an uncertain mutation.
+ * 45 seconds covers the original 30-second fixed test profile plus overhead. */
+export async function observeSystemState<T>(read: () => Promise<T | undefined>, wait: (ms: number) => Promise<unknown> = pause): Promise<T> {
+  for (let attempt = 0; attempt < SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS; attempt++) {
+    const value = await read(); if (value !== undefined) return value;
+    if (attempt + 1 < SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS) await wait(250);
+  }
+  throw new SystemWorkflowObservationError();
+}
+
+/** Copy only the original preparation's descriptive fields into its original
+ * plan descriptor. The original finite codec reproduces scope and effects. */
+export function preparedSystemPlanStep(raw: unknown, scope: AssetScope): Record<string, unknown> {
+  const prepared = assetObject(copyHeadlessAssetPlanningData(raw));
+  assert.equal(prepared.workspaceId, scope.workspaceId); assert.equal(prepared.effects, "none");
+  assert.equal(prepared.approval, "required"); assert.equal(prepared.executionReadiness, "not-checked");
+  const proposal = readStrictPassiveRecord(prepared.proposal, ["request", "sourceFingerprint"]);
+  const request = readStrictPassiveRecord(proposal.request, ["version", "operation", "input"]);
+  assert.equal(request.version, HEADLESS_CONTRACT_VERSION);
+  assert.ok(systemOperations.includes(request.operation as typeof systemOperations[number]));
+  const source = assetObject(request.input);
+  assert.equal(source.hostIncarnationId, scope.hostIncarnationId); assert.equal(source.workspaceId, scope.workspaceId);
+  let input = {...source};
+  if (request.operation === "systems.apply-edits") input = {...input, requiredScopes: prepared.requiredScopes, summary: prepared.summary};
+  if (request.operation === "systems.request-build") input = {...input, profile: prepared.profile, requiredScopes: prepared.requiredScopes, summary: prepared.summary};
+  if (request.operation === "systems.approve-release") {
+    assert.equal(prepared.artifactIntegrity, "not-checked");
+    input = {...input, destination: prepared.destination, compatibility: prepared.compatibility,
+      requiredScopes: prepared.requiredScopes, summary: prepared.summary, recordedTest: prepared.recordedTest};
+  }
+  const {hostIncarnationId: _host, workspaceId: _workspace, ...fields} = input;
+  const step = {operation: request.operation, ...fields};
+  const parsed = parseHeadlessBuildPlanProposal({...scope, steps: [step]}, scope.hostIncarnationId, SYSTEM_WORKFLOW_CAPABILITIES);
+  assert.ok(parsed.ok, "Original preparation must satisfy the original approved-plan codec.");
+  assert.ok(Buffer.byteLength(JSON.stringify({...scope, steps: [step]}), "utf8") <= 8 * 1024);
+  return step;
+}
+
+export async function readSystemLifecycle(call: AssetToolCall, scope: AssetScope, selection: HeadlessSystemLifecycleSelection) {
+  const request = readHeadlessSystemLifecycleInputsRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.lifecycle-inputs",
+    input: {...scope, selection}}, scope.hostIncarnationId); assert.ok(request.ok);
+  const result = await call("aisb_read_system", {...scope, lifecycle: selection});
+  assert.equal(result.operation, "systems.lifecycle-inputs");
+  return readHeadlessSystemLifecycleInputs(assetValue(result), request.request);
+}
+
+/** One original standalone plan, interactive decision and exact effect. Only
+ * a confirmed first result permits the deliberate idempotency probe. */
+export async function runApprovedSystemStep(input: {call: AssetToolCall; scope: AssetScope; step: Record<string, unknown>;
+  ui: AssetApprovalUi; stage: (value: string) => void; prefix: string}) {
+  const {call, scope, step, ui, stage, prefix} = input;
+  assert.match(prefix, /^[a-z0-9-]{1,40}$/);
+  const proposal = {...scope, steps: [step]}, parsed = parseHeadlessBuildPlanProposal(proposal, scope.hostIncarnationId, SYSTEM_WORKFLOW_CAPABILITIES);
+  assert.ok(parsed.ok); assert.ok(systemOperations.includes(step.operation as typeof systemOperations[number]));
+  stage(`${prefix}-preview`);
+  const preview = assetValue(await call("aisb_preview_build_plan", proposal));
+  const {fingerprint, ...shown} = preview;
+  assert.deepEqual(shown, parsed.preview); assert.equal(typeof fingerprint, "string");
+  assert.equal(fingerprint, createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex"));
+  const target = {...scope, fingerprint: fingerprint as string};
+  stage(`${prefix}-submit`);
+  const submitted = readHeadlessPlanReviewAgentResult(await call("aisb_request_build_plan_approval", {...proposal, fingerprint}), target.fingerprint, 1);
+  assert.ok(submitted.ok && submitted.value.status === "pending");
+  const run = (approvalRevision: number) => call("aisb_run_approved_build_step", {...target, approvalRevision, step: 1});
+  stage(`${prefix}-preapproval`);
+  assertAssetDenied(await run(submitted.value.revision), ["headless.forbidden", "headless.operation-unconfirmed"]);
+  stage(`${prefix}-approve`); await ui.approve(target.fingerprint);
+  const decision = await observeSystemState(async () => {
+    const result = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", target), target.fingerprint, 1);
+    if (!result.ok) throw new AssetWorkflowDiagnosticError(result.code);
+    return result.value.status === "pending" ? undefined : result;
+  });
+  assert.ok(decision.ok && decision.value.status === "approved" && decision.value.approvedSteps === 1);
+  const exact = {...target, approvalRevision: decision.value.revision, step: 1};
+  stage(`${prefix}-run`);
+  const result = readHeadlessPlanStepResult(await run(exact.approvalRevision), exact, SYSTEM_WORKFLOW_CAPABILITIES);
+  if (!result.ok) throw new AssetWorkflowDiagnosticError(result.code);
+  assert.ok(["committed", "started", "completed"].includes(result.value.kind));
+  stage(`${prefix}-replay`);
+  const replay = readHeadlessPlanStepResult(await run(exact.approvalRevision), exact, SYSTEM_WORKFLOW_CAPABILITIES);
+  if (!replay.ok) throw new AssetWorkflowDiagnosticError(replay.code);
+  assert.equal(replay.value.kind, "replayed");
+  const {kind: _first, ...accepted} = result.value, {kind: _again, ...repeated} = replay.value; assert.deepEqual(repeated, accepted);
+  stage(`${prefix}-withdraw`); await ui.withdraw();
+  assertAssetDenied(await run(exact.approvalRevision), ["headless.forbidden", "headless.operation-unconfirmed"]);
+  await ui.close();
+  return {value: result.value, exact};
+}
+
+export function savedSystemReference(raw: unknown) {
+  const value = assetObject(raw);
+  assert.equal(typeof value.systemId, "string"); assert.equal(typeof value.revisionId, "string");
+  assert.ok(Number.isSafeInteger(value.recordRevision) && Number(value.recordRevision) > 0);
+  return {systemId: value.systemId as string, revisionId: value.revisionId as string, recordRevision: value.recordRevision as number};
+}
+
+/** Real clients and native decisions are supplied by each original host case.
+ * This driver invokes original owners only; fixtures never manufacture consent. */
+export async function runSystemBuildingJourney(input: {call: AssetToolCall; scope: AssetScope; ui: AssetApprovalUi; modelRecordId: string;
+  readRevision(reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision>;
+  exerciseRetainedData(phase: "create" | "verify", releaseId: string): Promise<void>;
+  stage(value: string): void; evidence: Record<string, boolean>}) {
+  const {call, scope, ui, stage, evidence} = input;
+  const templates = await call("aisb_list_templates", scope); assert.ok(templates.ok && Array.isArray(templates.value));
+  for (const id of ["reference.secured-data-entry@1.0.0", "reference.controlled-chatbot@1.0.0"])
+    assert.ok(templates.value.some(value => assetObject(value).templateId === id));
+  const create = async (templateId: string, name: string, prefix: string) => {
+    const value = await saveApprovedAssetStep(call, scope, {operation: "systems.create", templateId, name, idempotencyKey: randomUUID()}, ui,
+      phase => stage(`${prefix}-${phase}`));
+    assert.ok("reference" in value); return savedSystemReference(value.reference);
+  };
+  const execute = async (step: Record<string, unknown>, prefix: string) => runApprovedSystemStep({call, scope, ui, step, stage, prefix});
+  const prepare = async (selector: string, target: object) => assetValue(await call("aisb_read_system", {...scope, [selector]: target}));
+  const design = async (base: ReturnType<typeof savedSystemReference>, edits: object[], prefix: string) => {
+    const request = {systemId: base.systemId, baseRecordRevision: base.recordRevision, baseRevisionId: base.revisionId, edits, idempotencyKey: randomUUID()};
+    const prepared = await prepare("designChange", request), step = preparedSystemPlanStep(prepared, scope);
+    const saved = await execute(step, prefix); assert.ok("reference" in saved.value);
+    const reference = savedSystemReference(saved.value.reference);
+    assert.equal(reference.systemId, base.systemId); assert.ok(reference.recordRevision > base.recordRevision); assert.notEqual(reference.revisionId, base.revisionId);
+    assertAssetDenied(await call("aisb_read_system", {...scope, designChange: {...request, idempotencyKey: randomUUID()}}),
+      ["headless.stale-revision", "headless.stale", "headless.unavailable", "headless.invalid-edit-batch"]);
+    return reference;
+  };
+  const build = async (base: ReturnType<typeof savedSystemReference>, prefix: string) => {
+    const prepared = await prepare("buildRequest", {systemId: base.systemId, baseRecordRevision: base.recordRevision,
+      baseRevisionId: base.revisionId, idempotencyKey: randomUUID()});
+    const started = await execute(preparedSystemPlanStep(prepared, scope), prefix); assert.ok("reference" in started.value);
+    const accepted = assetObject(started.value.reference); assert.equal(typeof accepted.buildId, "string");
+    const result = await observeSystemState(async () => {
+      const value = await readSystemLifecycle(call, scope, {kind: "build", buildId: accepted.buildId as never});
+      assert.ok(value.kind === "build"); return value.buildStatus === "queued" || value.buildStatus === "running" ? undefined : value;
+    });
+    assert.equal(result.buildStatus, "succeeded"); assert.equal(result.systemId, base.systemId); assert.equal(result.revisionId, base.revisionId);
+    assert.ok(result.manifestDigest && result.lockDigest && result.outputCount > 0);
+    return result;
+  };
+  const publish = async (built: Awaited<ReturnType<typeof build>>, testTaskId: string | undefined, prefix: string) => {
+    const target = {systemId: built.systemId, revisionId: built.revisionId, buildId: built.buildId, buildRevision: built.buildRevision,
+      lockDigest: built.lockDigest!, idempotencyKey: randomUUID(), ...(testTaskId ? {testTaskId} : {})};
+    const prepared = await prepare("releaseRequest", target);
+    const result = await execute(preparedSystemPlanStep(prepared, scope), prefix); assert.ok("reference" in result.value);
+    const reference = assetObject(result.value.reference); assert.equal(typeof reference.releaseId, "string");
+    const release = await readSystemLifecycle(call, scope, {kind: "release", releaseId: reference.releaseId as never}); assert.ok(release.kind === "release");
+    assert.equal(release.sourceBuildId, built.buildId); assert.equal(release.revisionId, built.revisionId); return release;
+  };
+
+  stage("form-request");
+  let form = await create(SYSTEM_WORKFLOW_REQUESTS.form.templateId, SYSTEM_WORKFLOW_REQUESTS.form.name, "form-create");
+  const original = await input.readRevision(form); assert.ok(original.instances.length >= 6 && original.bindings.length >= 3);
+  assert.ok(new Set(original.instances.map(value => value.definitionRef.id)).size >= 5);
+  for (const prefix of ["builtin.form.", "builtin.data.", "builtin.security.", "builtin.workflow."])
+    assert.ok(original.instances.some(value => value.definitionRef.id.startsWith(prefix)), `Missing requested component family: ${prefix}`);
+  const field = original.instances.find(value => value.definitionRef.id === "builtin.form.text-field"); assert.ok(field);
+  stage("invalid-form-change");
+  const invalid = await call("aisb_read_system", {...scope, designChange: {systemId: form.systemId, baseRecordRevision: form.recordRevision,
+    baseRevisionId: form.revisionId, idempotencyKey: randomUUID(), edits: [{kind: "configure", instanceId: field.instanceId,
+      values: {undeclaredQualificationField: "Synthetic invalid input"}}]}});
+  assertAssetDenied(invalid, ["headless.invalid-edit-batch", "headless.unavailable", "headless.invalid-request"]);
+  assert.deepEqual(await input.readRevision(form), original);
+  form = await design(form, [{kind: "configure", instanceId: field.instanceId, values: {label: "Request summary"}}], "form-repair");
+  const repaired = await input.readRevision(form);
+  assert.equal(repaired.instances.find(value => value.instanceId === field.instanceId)?.selectedConfiguration?.label, "Request summary");
+  assert.deepEqual(await input.readRevision({systemId: original.systemId, revisionId: original.revisionId}), original);
+  evidence.form_multiple_component_types_and_behavior = true; evidence.invalid_change_repaired_without_lost_history = true;
+
+  const firstBuild = await build(form, "form-build"), source = {workspaceId: scope.workspaceId, systemId: firstBuild.systemId,
+    revisionId: firstBuild.revisionId, buildId: firstBuild.buildId, lockDigest: firstBuild.lockDigest!, manifestDigest: firstBuild.manifestDigest!, entityType: "service-request"};
+  const {workspaceId: _sourceWorkspace, ...testSource} = source;
+  const tested = await execute({operation: "systems.test-build", ...testSource,
+    idempotencyKey: randomUUID(), profileId: HEADLESS_SYSTEM_TEST_PROFILE.id}, "form-test");
+  assert.ok("reference" in tested.value); const testReference = assetObject(tested.value.reference);
+  assert.ok(isHeadlessHostIncarnationId(testReference.taskId));
+  const selection = {kind: "task" as const, taskId: testReference.taskId};
+  const taskRequest = readHeadlessSystemTestTaskRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.test-task", input: {...scope, selection}}, scope.hostIncarnationId);
+  assert.ok(taskRequest.ok);
+  const report = await observeSystemState(async () => {
+    const result = readHeadlessSystemTestTaskResult(await call("aisb_read_system", {...scope, systemTest: selection}), taskRequest.request);
+    if (!result.ok) throw new AssetWorkflowDiagnosticError(result.code);
+    return result.value.state === "queued" || result.value.state === "running" ? undefined : result.value;
+  });
+  assert.equal(report.state, "succeeded"); assert.equal(report.cleanup, "confirmed");
+  assert.equal(report.report?.counts.passed, 8); assert.equal(report.report.counts.failed, 0); assert.ok(report.evidence);
+  const firstRelease = await publish(firstBuild, report.taskId, "form-release");
+  evidence.fixed_data_tests_and_report_cleanup = true;
+
+  form = await design(form, [{kind: "configure", instanceId: field.instanceId, values: {label: "Updated request summary"}}], "form-revise");
+  const secondBuild = await build(form, "revised-build"), secondRelease = await publish(secondBuild, undefined, "revised-release");
+  assert.notEqual(firstRelease.releaseId, secondRelease.releaseId);
+  const comparison = assetValue(await call("aisb_read_system", {...scope, releaseComparison: {leftReleaseId: firstRelease.releaseId, rightReleaseId: secondRelease.releaseId}}));
+  assert.equal(assetObject(comparison.left).releaseId, firstRelease.releaseId); assert.equal(assetObject(comparison.right).releaseId, secondRelease.releaseId);
+  evidence.original_and_revised_release_sources_preserved = true;
+
+  for (const [index, action] of (["install", "start", "stop", "deactivate", "activate", "uninstall", "install", "uninstall"] as const).entries()) {
+    const state = assetValue(await call("aisb_read_system", {...scope, publishedStatus: {releaseId: firstRelease.releaseId}}));
+    assert.ok(Array.isArray(state.eligibleActions) && state.eligibleActions.includes(action));
+    const prepared = await prepare("operationRequest", {releaseId: firstRelease.releaseId, action, expectedRevision: state.revision, idempotencyKey: randomUUID()});
+    const performed = await execute(preparedSystemPlanStep(prepared, scope), `operation-${action}`);
+    assert.ok("reference" in performed.value); const reference = assetObject(performed.value.reference);
+    assert.equal(reference.action, action); assert.equal(reference.releaseId, firstRelease.releaseId);
+    assert.equal(reference.observation, "at-operation-completion");
+    const lifecycle = assetObject(reference.lifecycle);
+    assert.equal(lifecycle.state, {install: "active-stopped", start: "running", stop: "active-stopped",
+      deactivate: "inactive-stopped", activate: "active-stopped", uninstall: "not-installed"}[action]);
+    assert.equal(lifecycle.operationalAuthority, "not-granted");
+    evidence[`original_${action}_completed`] = true;
+    // The host's original user API seeds/checks its own synthetic record. This
+    // does not grant the MCP client a new generic runtime-data write operation.
+    if (index === 0) await input.exerciseRetainedData("create", firstRelease.releaseId);
+    if (index === 6) {
+      await input.exerciseRetainedData("verify", firstRelease.releaseId);
+      evidence.original_data_retained_through_uninstall_and_reinstall = true;
+    }
+  }
+
+  stage("model-request");
+  assert.ok(input.modelRecordId.length > 0);
+  const observed = assetValue(await call("aisb_model_metadata", {...scope, selection: {kind: "record", modelRecordId: input.modelRecordId}}));
+  assert.equal(assetObject(observed.model).modelRecordId, input.modelRecordId);
+  let conversation = await create(SYSTEM_WORKFLOW_REQUESTS.conversation.templateId, SYSTEM_WORKFLOW_REQUESTS.conversation.name, "model-create");
+  const conversationRevision = await input.readRevision(conversation);
+  const composer = conversationRevision.instances.find(value => value.definitionRef.id.endsWith("message-composer")); assert.ok(composer);
+  conversation = await design(conversation, [{kind: "select-model", instanceId: composer.instanceId, modelRecordId: input.modelRecordId}], "model-bind");
+  const bound = await input.readRevision(conversation);
+  assert.equal(readSystemBuilderModelBinding(bound.instances.find(value => value.instanceId === composer.instanceId)?.selectedConfiguration?.[SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID])?.modelRecordId, input.modelRecordId);
+  const modelBuild = await build(conversation, "model-build");
+  assert.ok(modelBuild.resources.some(value => value.kind === "model-record" && value.modelRecordId === input.modelRecordId));
+  evidence.exact_saved_model_binding_without_fallback = true; evidence.model_system_software_build_only = true;
+  return {form, original, repaired, firstBuild, report, firstRelease, secondRelease, conversation, modelBuild, fieldId: String(field.instanceId)};
+}

@@ -14,6 +14,17 @@ const CONTROLLED_MODEL_HANDLE = "models--qualification--controlled-chat/snapshot
 const CONTROLLED_MODEL_MARKER = "Synthetic transport fixture; contains no model weights and does not qualify inference.\n";
 const FAULT_TRIGGER = "trigger-owned-qualification-fault-v1\n";
 
+// Match the original supervisor's private stdout protocol. HTTP readiness alone
+// cannot prove that this exact controlled worker belongs to the current launch.
+// This is fixture compatibility, not a new production authentication mechanism.
+export function controlledRuntimeReadyLine(nonce, endpoint) {
+  if (nonce === undefined) return undefined;
+  if (typeof nonce !== "string" || !/^[a-f0-9]{64}$/.test(nonce) || endpoint?.host !== LOOPBACK_HOST ||
+      !Number.isInteger(endpoint.port) || endpoint.port < 1024 || endpoint.port > 65535)
+    throw new Error("Controlled runtime ownership proof is unavailable.");
+  return `AISB_OWNED_RUNTIME_READY_V1 ${nonce} ${endpoint.host}:${endpoint.port}\n`;
+}
+
 export function createControlledConversationRuntimeWorker(options) {
   const host = options.host ?? LOOPBACK_HOST;
   const port = Number(options.port);
@@ -421,6 +432,10 @@ function sendJson(response, status, payload) {
 }
 
 async function runFromEnvironment() {
+  const startupNonce = process.env.PYTHON_RUNTIME_STARTUP_PROOF;
+  // Refuse malformed inherited proof before opening a listener or creating files.
+  if (startupNonce !== undefined && !/^[a-f0-9]{64}$/.test(startupNonce))
+    throw new Error("Controlled runtime ownership proof is unavailable.");
   const modelCacheRoot = process.env.HF_HUB_CACHE?.trim();
   if (modelCacheRoot && (!path.isAbsolute(modelCacheRoot) || !path.resolve(modelCacheRoot).replaceAll("\\", "/").includes("/artifacts/qualification/visual-composer/d/"))) throw new Error("controlled model cache must be isolated");
   const gate=process.env.PYTHON_RUNTIME_QUALIFICATION_FAULT_GATE;
@@ -448,7 +463,11 @@ async function runFromEnvironment() {
     await createUnlinkedDirectoryTree(modelCacheRoot);
     await writeFile(path.join(modelCacheRoot,`qualification-worker-identity-${process.pid}.json`),JSON.stringify({pid:process.pid,parentPid:process.ppid,startedAt:new Date().toISOString(),scenario:process.env.PYTHON_RUNTIME_QUALIFICATION_SCENARIO}),{flag:"wx",mode:0o600});
   }
-  await worker.start();
+  const endpoint = await worker.start();
+  try {
+    const ready = controlledRuntimeReadyLine(startupNonce, endpoint);
+    if (ready) process.stdout.write(ready);
+  } catch (error) {await worker.stop(); throw error;}
   const stop = async () => {
     await worker.stop();
     process.exit(0);

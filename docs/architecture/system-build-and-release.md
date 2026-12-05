@@ -728,3 +728,17 @@ tree stays mounted and returns on revoke; backend jobs and approvals remain
 independent. Native Studio/customization presentation identity stays stable across
 reveal. Controlled Core/SQLite Root tests do not replace installed Electron,
 official-MCP, Managed PostgreSQL/RLS journeys or final roadmap qualification.
+
+## Original System design preview through MCP
+
+The build-plan preview tool handles `systems.apply-edits` by reconstructing the
+original read-only design preparation. Before returning a preview, it reproduces
+the exact desired request, required scopes and summary. A stale source or changed
+digest/summary denies; preview grants no approval and saves no revision. The
+original scoped approval and execution owners still independently revalidate.
+The finite public preview stays flat, with its fingerprint alongside its fields.
+
+The existing main/preload and browser review readers accept the original v23
+published-System operation preview. These are passive display codecs; the trusted
+current window, original decision service, exact fingerprint and operation owner
+still control approval and execution. Popup and chat use the same readers.

@@ -7,6 +7,7 @@ import type {SystemBuilderRevision} from "../../../../../modules/contracts/syste
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetValue, assertAssetDenied, assertUnsupportedAssetExecutionRejected,
   observeAssetState, runAssetAuthoringJourney} from "../headless-asset-workflow-journey";
 import {DESKTOP_ASSET_WORKFLOW_TITLE, desktopAssetToolCaller, requireDesktopAssetFocusConsent} from "../desktop-asset-workflow-profile";
+import {SYSTEM_MUTATION_BUTTON_NAME} from "../headless-system-workflow-journey";
 import {connectMcp, exchangePairing, installPairingDialogDriver, prepareHeadlessDesktopProfile, takePairingCode} from "./headless-desktop-fixture";
 import {createFormWorkspace} from "./form-composer-authoring-journey";
 import {switchFunctionalWorkspace} from "./functional-host-common";
@@ -112,16 +113,18 @@ test(DESKTOP_ASSET_WORKFLOW_TITLE,async()=>{
       report(index===0?"exact-draft-display":"exact-validation-display");
       const command={target:lease,commandId:randomUUID(),intent};const queued=assetValue(await present("aisb_present_in_window",command));
       assert.equal(assetValue({ok:true,value:queued.receipt}).commandId,command.commandId);
-      const view=index===0?page.locator('[aria-label="Saved Asset view shown by automation"]:not([hidden])')
-        :page.getByRole("region",{name:"Resource shown by automation",exact:true});await view.waitFor();
+      const surface=page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
+      const view=index===0?surface:surface.getByRole("region",{name:"Saved System validation",exact:true});await view.waitFor();
       if(index===0) {
         const name=view.getByLabel("Display name",{exact:true});assert.equal(await name.inputValue(),"Synthetic review notice");assert.equal(await name.isDisabled(),true);
       } else {
-        await view.getByRole("heading",{name:"Synthetic source and review notice",exact:true}).waitFor();
-        assert.match(await view.innerText(),/Validation: \d+ blocking, \d+ for review/);
-        assert.equal(await view.locator("code").innerText(),authoring.systemReference.systemId);
+        await view.getByRole("heading",{name:"Saved System validation: Synthetic source and review notice",exact:true}).waitFor();
+        await expect(view).toContainText("Execution readiness has not been checked.");
+        await expect(view).toContainText(authoring.systemReference.systemId);
+        await expect(view).toContainText(authoring.systemReference.revisionId);
+        await expect(view.getByRole("region",{name:"Saved validation results",exact:true})).toBeVisible();
       }
-      assert.equal(await view.getByRole("button",{name:/^(Save|Publish|Install|Run)( |$)/}).count(),0);
+      assert.equal(await view.getByRole("button",{name:index===0?/^(Save|Publish|Install|Run)( |$)/:SYSTEM_MUTATION_BUTTON_NAME}).count(),0);
       await expect.poll(()=>present("aisb_window_context",{target:lease})).toEqual({ok:true,value:{kind:"context",context:{
         view:index===0?"asset":"validation",ready:true,dirtyNavigationBlocked:false,selection:intent}}});
       assert.equal(assetValue(await present("aisb_present_in_window",command)).duplicate,true);

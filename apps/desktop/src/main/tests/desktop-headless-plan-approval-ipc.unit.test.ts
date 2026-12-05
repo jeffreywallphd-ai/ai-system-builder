@@ -7,6 +7,7 @@ import {createManagedBrowserConsentClient} from "../../../../thin-client/src/fea
 import {createWorkspaceId} from "../../../../../modules/contracts/workspace";
 import {readModelDownloadSource} from "../../../../../modules/contracts/model";
 import {HEADLESS_SYSTEM_TEST_PROFILE, parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId} from "../../../../../modules/contracts/headless";
+import {productionOperationRootFixture} from "../../../../../modules/hosts/shared/composition/tests/headless-system-operation-root.fixture";
 
 for (const chat of [false, true]) test(`fixed System-test consent crosses actual main/preload ${chat ? "chat" : "popup"} codecs`, async () => {
   const step = {operation: "systems.test-build", idempotencyKey: randomUUID(), systemId: "system.synthetic-test",
@@ -35,6 +36,43 @@ for (const chat of [false, true]) test(`fixed System-test consent crosses actual
 });
 
 const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, workspaceId = createWorkspaceId("workspace.model-plan-view");
+
+for (const chat of [false, true]) test(`original System operation preview crosses actual main/preload and browser ${chat ? "chat" : "popup"} codecs`,
+  {timeout: 60_000}, async t => {
+    const f = await productionOperationRootFixture(t, "Desktop", "Core");
+    const current = await f.read("systems.read-lifecycle", {releaseId: f.release.releaseId}); assert.ok(current.ok);
+    const prepared = await f.read("systems.prepare-operation", {releaseId: f.release.releaseId, action: "install",
+      expectedRevision: current.value.revision, idempotencyKey: randomUUID()}); assert.ok(prepared.ok);
+    const original = prepared.value.proposal.request;
+    const {hostIncarnationId, workspaceId, ...input} = original.input;
+    const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId, workspaceId,
+      steps: [{operation: original.operation, ...input}]}, hostIncarnationId,
+      {allowLocalFileSave: false, allowSystemOperations: true}); assert.ok(parsed.ok);
+    const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
+    const selection = {workspaceId, registeredClientId: randomUUID(), fingerprint};
+    const state = {fingerprint, revision: 1, stepCount: 1, expiresAt: Date.now() + 60_000, status: "pending" as const, approvedSteps: 0};
+    let live = true, preview = parsed.preview;
+    const channels: string[] = [], handlers = new Map<string, (event: unknown, payload: any) => any>();
+    const service = {async open(actual: unknown, caller: any) {
+      assert.deepEqual(actual, selection); assert.equal(caller.isCurrent(), true); channels.push(caller.channel);
+      return {ok: true, snapshot: {preview, state}, publishIfCurrent: async (publish: () => boolean) => live && publish()};
+    }};
+    registerDesktopHeadlessPlanApprovalIpc({ipcMain: {handle(channel, listener) {handlers.set(channel, listener as any);}},
+      getApprovals: () => service as never, resolveWindow: () => live ? {key: service, isUsable: () => live} : undefined});
+    const api = createDesktopPreloadApi({ipcRenderer: {async invoke(channel, payload) {
+      const handler = handlers.get(channel); assert.ok(handler); return handler({}, payload);
+    }}}), open = () => chat ? api.openHeadlessPlanChat(selection) : api.openHeadlessPlanApproval(selection);
+    const view = await open(); assert.ok(view); assert.deepEqual(view.preview, parsed.preview);
+    assert.equal(view.preview.version, "aisb-build-plan-preview-v23");
+    assert.deepEqual(channels, [chat ? "authenticated-chat" : "app-popup"]);
+    const tab = {target: {hostIncarnationId, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()}, proof: "a".repeat(43)};
+    const browser = createManagedBrowserConsentClient("org.synthetic", async () => Response.json(view));
+    assert.deepEqual(await browser.openPlanApproval(tab, selection, new AbortController().signal, chat), view);
+    assert.equal(f.counters.databaseProvision, 0, "Reading a preview must not deploy a System.");
+    preview = {...preview, steps: []}; assert.equal(await open(), undefined);
+    live = false; assert.equal(await open(), undefined);
+    await f.cleanup(); assert.equal(f.counters.databaseClosed, true);
+  });
 const source = readModelDownloadSource({provider: "huggingface", modelId: "fixture/model", revision: "a".repeat(40),
   format: "transformers-safetensors", license: {kind: "unknown"},
   files: ["config.json", "model.safetensors", "tokenizer.json"].map(name => ({path: name, sizeBytes: 10,

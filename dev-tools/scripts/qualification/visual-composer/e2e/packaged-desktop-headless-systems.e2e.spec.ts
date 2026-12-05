@@ -1,0 +1,326 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {lstatSync, mkdirSync, realpathSync, writeFileSync} from "node:fs";
+import path from "node:path";
+import {expect, test, type Page} from "@playwright/test";
+import {_electron as electron, type ElectronApplication} from "playwright";
+import type {SystemBuilderRevision} from "../../../../../modules/contracts/system-builder";
+import {readPythonRuntimeStartupDiagnosticsProperty} from "../../../../../modules/contracts/runtime";
+import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
+  type AssetScope} from "../headless-asset-workflow-journey";
+import {observeSystemState, runSystemBuildingJourney, SYSTEM_WORKFLOW_REQUESTS, SYSTEM_MUTATION_BUTTON_NAME,
+  SystemWorkflowObservationError} from "../headless-system-workflow-journey";
+import {DESKTOP_SYSTEM_WORKFLOW_TITLE, desktopSystemToolCaller, requireDesktopSystemFocusConsent} from "../desktop-system-workflow-profile";
+import {connectMcp, exchangePairing, installPairingDialogDriver, prepareHeadlessDesktopProfile, takePairingCode} from "./headless-desktop-fixture";
+import {createFormWorkspace} from "./form-composer-authoring-journey";
+import {switchFunctionalWorkspace} from "./functional-host-common";
+import {closeDesktopAndQualifyOwnedWorkers} from "./desktop-task-cleanup";
+
+test.use({trace: "off", screenshot: "off", video: "off"});
+type Client = Awaited<ReturnType<typeof connectMcp>>;
+async function focusOriginalWindow(app: ElectronApplication, page: Page) {
+  const owner = await app.browserWindow(page);
+  try {
+    await owner.evaluate(window => {if (!window.isVisible()) throw Error("Original window is not shown."); window.focus();});
+    await expect.poll(() => owner.evaluate(window => window.isFocused()), {timeout: 5000}).toBe(true);
+  } finally {await owner.dispose();}
+}
+async function connectorSettings(app: ElectronApplication, page: Page) {
+  await focusOriginalWindow(app, page);
+  await page.locator('button.ui-shell__settings-button[aria-label="Settings"]').click();
+  const button = page.getByRole("button", {name: "Local chat clients", exact: true});
+  if (await button.getAttribute("aria-expanded") !== "true") await button.click();
+  const region = page.getByRole("region", {name: "Local chat clients", exact: true});
+  await expect(region).toBeVisible(); return region;
+}
+
+test(DESKTOP_SYSTEM_WORKFLOW_TITLE, async () => {
+  test.setTimeout(600_000);
+  let stage = "focus-preflight", passed = false, cleanupFailed = false, runtimeStarted = false;
+  let failureCode: string | undefined, toolCode: number | string | null | undefined;
+  const evidence: Record<string, boolean> = {}, clients: Client[] = [];
+  const report = (value: string) => {
+    assert.match(value, /^[a-z0-9.-]{1,80}$/); stage = value;
+    writeFileSync(test.info().outputPath("desktop-system-checkpoint.json"), JSON.stringify({schema_version: "desktop-system-checkpoint-v1", stage}) + "\n");
+  };
+  let app: ElectronApplication | undefined;
+  let inspectNative: (() => Promise<unknown>) | undefined, nativeDiagnostic: unknown;
+  let closeProfile: (() => Promise<{originalAppClosed: boolean; originalNativeExitConfirmed: boolean;
+    nativeObserverClosed: boolean; freshProfileRemoved: boolean}>) | undefined;
+  try {
+    requireDesktopSystemFocusConsent(process.env);
+    report("profile"); const profile = prepareHeadlessDesktopProfile("model-reveal"); assert.ok(profile.modelProfile);
+    mkdirSync(profile.env.HF_HUB_CACHE); // Exclusive child of this fresh, owned profile.
+    report("launch");
+    app = await electron.launch({executablePath: profile.executablePath,
+      env: {...profile.env, PYTHON_RUNTIME_QUALIFICATION_SCENARIO: "headless-conversation"},
+      args: [`--user-data-dir=${profile.dataRoot}`, "--disable-gpu"], timeout: 60_000});
+    const originalApp = app;
+    // Keep both existing proofs: exact native app/profile ownership and original
+    // controlled worker shutdown. The fixture contains no model weights.
+    closeProfile = await profile.modelProfile.bindOriginalApp({
+      process: () => originalApp.process(), evaluate: originalApp.evaluate.bind(originalApp),
+      close: async () => {
+        if (!runtimeStarted) return originalApp.close();
+        const cleanup = await closeDesktopAndQualifyOwnedWorkers(originalApp, profile.env.HF_HUB_CACHE, test.info());
+        assert.ok(cleanup.physicalWorkersObserved > 0);
+        evidence.owned_controlled_worker_shutdown_confirmed = true;
+      },
+    });
+    const page = await app.firstWindow({timeout: 60_000}); page.setDefaultTimeout(10_000);
+    await expect(page.getByRole("heading", {name: "Create a Workspace", exact: true})).toBeVisible({timeout: 60_000});
+    report("workspaces");
+    const workspaceId = await createFormWorkspace(page, "Synthetic Desktop System workflow");
+    await page.getByRole("button", {name: "Home", exact: true}).click();
+    const otherWorkspaceId = await createFormWorkspace(page, "Separate Desktop System workspace");
+    await switchFunctionalWorkspace(page, workspaceId);
+    report("controlled-runtime-start"); runtimeStarted = true;
+    const startup = await page.evaluate(async () => {
+      const api = (window as unknown as {desktopApi?: {
+        controlPythonRuntime(input: object): Promise<{ok: boolean}>;
+        readPythonRuntimeStatus(): Promise<{ok: boolean; value?: {supervisorStatus?: string; healthy?: boolean; startupDiagnostics?: unknown}}>;
+      }}).desktopApi;
+      const control = await api?.controlPythonRuntime({action: "start"}), status = await api?.readPythonRuntimeStatus();
+      return {controlOk: control?.ok === true, readOk: status?.ok === true,
+        healthy: status?.value?.healthy === true, status: status?.value?.supervisorStatus,
+        startupDiagnostics: status?.value?.startupDiagnostics};
+    });
+    writeFileSync(test.info().outputPath("desktop-system-startup.json"), JSON.stringify({schema_version: "desktop-system-startup-v1",
+      control_ok: startup.controlOk, read_ok: startup.readOk, healthy: startup.healthy,
+      status: ["stopped", "starting", "ready", "failed"].includes(startup.status ?? "") ? startup.status : "unknown",
+      diagnostics: readPythonRuntimeStartupDiagnosticsProperty(startup) ?? null}) + "\n");
+    assert.equal(startup.controlOk, true); evidence.original_controlled_runtime_started = true;
+    report("controlled-model-save");
+    const modelRecordId = await page.evaluate(async workspaceId => {
+      const api = (window as unknown as {desktopApi?: {
+        saveModelReference(input: object): Promise<{ok: boolean; value?: {model?: {modelRecordId?: string}}}>;
+      }}).desktopApi;
+      if (!api) return;
+      const target = {workspaceId, provider: "huggingface", modelId: "qualification/controlled-chat", displayName: "Synthetic transport Model; no weights",
+        inferenceMode: "chat", taskTags: ["text-generation"], artifactForm: "full-model"};
+      const saved = await api.saveModelReference(target), id = saved.value?.model?.modelRecordId;
+      return saved.ok ? id : undefined;
+    }, workspaceId);
+    assert.equal(typeof modelRecordId, "string");
+    report("controlled-model-readiness");
+    const available = await page.evaluate(async input => {
+      const api = (window as unknown as {desktopApi?: {downloadModel(input: object): Promise<{ok: boolean}>}}).desktopApi;
+      return (await api?.downloadModel({...input, provider: "huggingface", modelId: "qualification/controlled-chat",
+        displayName: "Synthetic transport Model; no weights", inferenceMode: "chat", taskTags: ["text-generation"], artifactForm: "full-model"}))?.ok === true;
+    }, {workspaceId, modelRecordId});
+    assert.equal(available, true);
+    evidence.controlled_model_metadata_only_no_weights_or_inference = true;
+    const pair = async (mode: "plan-review" | "presentation", label: string) => {
+      const region = await connectorSettings(app!, page); await installPairingDialogDriver(app!, true, mode);
+      await region.getByRole("button", {name: label, exact: true}).click();
+      await expect(region.getByText("The local connector is on.", {exact: true})).toBeVisible();
+      const address = await region.getByText("Local address:", {exact: false}).locator("code").innerText();
+      const pin = await region.getByText("Certificate fingerprint:", {exact: false}).locator("code").innerText();
+      const credential = await exchangePairing(address, pin, await takePairingCode(app!));
+      const client = await connectMcp(address, pin, credential, undefined, mode); clients.push(client); return client;
+    };
+    report("pairing");
+    const planClient = await pair("plan-review", "Pair a client that requests plan approval");
+    const presentationClient = await pair("presentation", "Pair a client that can request window control");
+    const call = desktopSystemToolCaller(planClient), present = desktopSystemToolCaller(presentationClient);
+    const described = assetValue(await call("aisb_host_describe"));
+    const scope = {hostIncarnationId: described.hostIncarnationId, workspaceId} as AssetScope;
+    const approval = assetApprovalUi(page);
+    const ui = {...approval, async approve(fingerprint: string) {await focusOriginalWindow(app!, page); await approval.approve(fingerprint);}};
+    const readRevision = async (reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision> => {
+      const result = await page.evaluate(async input => {
+        const api = (window as unknown as {desktopApi?: {readSystemBuilderRevision(input: object): Promise<{ok: boolean; value?: SystemBuilderRevision}>}}).desktopApi;
+        return api?.readSystemBuilderRevision(input);
+      }, {workspaceId, ...reference});
+      assert.ok(result?.ok && result.value); const revision = result.value;
+      assert.equal(revision.systemId, reference.systemId); assert.equal(revision.revisionId, reference.revisionId);
+      assert.equal(revision.targetWorkspaceId, workspaceId); return revision;
+    };
+    const recordId = `retention-${randomUUID()}`;
+    const recordValues = {title: "Synthetic retained service request", amount: 125, status: "submitted", dueDate: "2026-12-04"};
+    const exerciseRetainedData = async (phase: "create" | "verify", releaseId: string) => {
+      report(`retained-record-${phase}`);
+      const observed = await page.evaluate(async ({phase, releaseId, workspaceId, recordId, recordValues}) => {
+        const api = (window as unknown as {desktopApi?: {
+          createSystemDataRecord(input: object): Promise<{ok?: boolean; value?: unknown}>;
+          readSystemDataRecord(input: object): Promise<{ok?: boolean; value?: unknown}>;
+        }}).desktopApi;
+        if (!api) return;
+        const target = {workspaceId, releaseId, entityType: "service-request", recordId};
+        return phase === "create" ? api.createSystemDataRecord({...target, values: recordValues}) : api.readSystemDataRecord(target);
+      }, {phase, releaseId, workspaceId, recordId, recordValues});
+      assert.ok(observed?.ok); const saved = assetObject(observed.value);
+      assert.equal(saved.recordId, recordId); assert.equal(saved.releaseId, releaseId);
+      assert.equal(saved.targetWorkspaceId, workspaceId); assert.deepEqual(saved.values, recordValues);
+    };
+    const result = await runSystemBuildingJourney({call, scope, ui, modelRecordId: modelRecordId!, readRevision, exerciseRetainedData, stage: report, evidence});
+    report("workspace-isolation");
+    assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
+      ["headless.not-found", "headless.forbidden"]); evidence.other_workspace_system_not_exposed = true;
+
+    report("unsupported-rollback");
+    const rollback = await planClient.callTool({name: "aisb_read_system", arguments: {...scope, operationRequest: {
+      releaseId: result.firstRelease.releaseId, action: "rollback", expectedRevision: "not-installed", idempotencyKey: randomUUID(),
+    }}}, {timeout: 8000});
+    assert.equal(rollback.isError, true);
+    assert.ok(rollback.content?.length === 1 && rollback.content[0].type === "text");
+    assert.ok(Buffer.byteLength(rollback.content[0].text) <= 64 * 1024);
+    assert.match(rollback.content[0].text, /^(?:MCP error -32602: )?Input validation error: Invalid arguments for tool aisb_read_system: /);
+    evidence.unsupported_rollback_denied_before_original_operation = true;
+
+    report("manual-reopen");
+    await page.getByRole("button", {name: "Systems", exact: true}).click();
+    await page.getByRole("tab", {name: "Manage", exact: true}).click();
+    const row = page.getByRole("row").filter({has: page.getByText(SYSTEM_WORKFLOW_REQUESTS.form.name, {exact: true})});
+    await expect(row).toHaveCount(1); await row.getByRole("button", {name: "Open in Compose", exact: true}).click();
+    const draft = page.getByRole("group", {name: "System draft editor", exact: true});
+    await expect(draft).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByRole("group", {name: "1. Edit an existing system", exact: true})
+      .getByRole("combobox", {name: "System", exact: true})).toHaveValue(result.form.systemId);
+    evidence.manual_saved_system_reopened = true;
+
+    report("window-consent");
+    assert.equal(assetValue(await present("aisb_host_describe")).hostIncarnationId, scope.hostIncarnationId);
+    const windows = await observeSystemState(async () => {
+      const value = assetValue(await present("aisb_list_windows", scope));
+      return Array.isArray(value.windows) && value.windows.length === 1 ? value.windows : undefined;
+    });
+    const request = assetValue(await present("aisb_request_window", {target: windows[0], requestKey: randomUUID(), taskId: randomUUID()}));
+    const target = assetObject(request.request).target;
+    await focusOriginalWindow(app, page);
+    await page.getByRole("dialog", {name: "Automation takeover request", exact: true})
+      .getByRole("button", {name: "Accept automation takeover", exact: true}).click();
+    const lease = await observeSystemState(async () => assetValue(await present("aisb_window_status", {target})).lease);
+    const source = {systemId: result.form.systemId, revisionId: result.form.revisionId};
+    const historical = {systemId: result.firstBuild.systemId, revisionId: result.firstBuild.revisionId};
+    const intents = [
+      {intent: {...source, action: "open-system"}, title: "Saved System composition", view: "system"},
+      {intent: {...source, action: "select-component", instanceId: result.fieldId}, title: "Saved System component", view: "component"},
+      {intent: {...source, action: "show-validation"}, title: "Saved System validation", view: "validation"},
+      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "build", buildId: result.firstBuild.buildId,
+        expectedBuildRevision: result.firstBuild.buildRevision}}, title: "Saved System build", view: "system-evidence"},
+      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "test", buildId: result.firstBuild.buildId,
+        expectedBuildRevision: result.firstBuild.buildRevision, testTaskId: result.report.taskId, evidence: result.report.evidence}},
+        title: "Saved System test results", view: "system-evidence"},
+      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "release", releaseId: result.firstRelease.releaseId,
+        releaseDigest: result.firstRelease.releaseDigest}}, title: "Saved System publication", view: "system-evidence"},
+    ];
+    report("stale-window-target");
+    assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: {...source,
+      action: "select-component", instanceId: "instance.does-not-exist"}}), ["headless.forbidden"]);
+    for (const [index, item] of intents.entries()) {
+      const prefix = `native-saved-view-${index + 1}`;
+      report(`${prefix}-renew`);
+      assert.equal((await present("aisb_renew_window", {target: lease})).ok, true);
+      const command = {target: lease, commandId: randomUUID(), intent: item.intent};
+      inspectNative = async () => {
+        const context = await present("aisb_window_context", {target: lease});
+        const receipt = await present("aisb_present_in_window", command);
+        const value = context.ok === true ? assetObject(assetValue(context).context) : undefined;
+        const state = receipt.ok === true ? assetObject(assetValue(receipt).receipt).status : undefined;
+        return {context_ok: context.ok === true, ready: value?.ready === true,
+          view: ["system", "component", "validation", "system-evidence", "shell"].includes(String(value?.view)) ? value?.view : "other",
+          receipt_status: ["queued", "applied", "failed", "rejected", "expired"].includes(String(state)) ? state : "other",
+          dom: await page.evaluate(expected => {
+            const views = [...document.querySelectorAll<HTMLElement>('[aria-label="Saved view shown by automation"]')];
+            const titles = ["Saved System composition", "Saved System component", "Saved System validation", "Saved System build", "Saved System test results", "Saved System publication"];
+            const headings = views.flatMap(view => [...view.querySelectorAll<HTMLElement>("h2")]);
+            const heading = headings.find(node => node.textContent?.startsWith(expected.title + ": "));
+            const ancestors = []; let current: HTMLElement | null = heading ?? null;
+            while (current && ancestors.length < 12) {
+              const style = getComputedStyle(current), rect = current.getBoundingClientRect();
+              ancestors.push({hidden: current.hidden, inert: current.hasAttribute("inert"), aria_hidden: current.getAttribute("aria-hidden") === "true",
+                display_none: style.display === "none", visibility_hidden: style.visibility !== "visible", nonempty_box: rect.width > 0 && rect.height > 0});
+              current = current.parentElement;
+            }
+            return {saved_views: views.length, active_views: views.filter(node => !node.hidden).length,
+              native_titles: titles.map(title => [...document.querySelectorAll("h2")].some(node => node.textContent?.startsWith(title + ": "))),
+              exact_heading_count: headings.filter(node => node.textContent === expected.title + ": " + expected.name).length,
+              heading_visible: heading?.checkVisibility() === true, ancestors,
+              manual_hidden: document.querySelector('[aria-label="Manual workspace"]')?.getAttribute("aria-hidden") === "true",
+              takeover_controls: document.querySelector(".ui-window-takeover-controls") !== null};
+          }, {title: item.title, name: SYSTEM_WORKFLOW_REQUESTS.form.name})};
+      };
+      report(`${prefix}-queue`);
+      assert.equal(assetObject(assetValue(await present("aisb_present_in_window", command)).receipt).commandId, command.commandId);
+      const surface = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
+      report(`${prefix}-reveal`);
+      await expect(surface.getByRole("heading", {name: `${item.title}: ${SYSTEM_WORKFLOW_REQUESTS.form.name}`, exact: true})).toBeVisible();
+      report(`${prefix}-readiness`);
+      await expect(surface).toContainText("Execution readiness has not been checked.");
+      report(`${prefix}-source`);
+      await expect(surface).toContainText(index < 3 ? source.revisionId : historical.revisionId);
+      report(`${prefix}-evidence`);
+      if (index >= 3) await expect(surface).toContainText("This evidence refers to an earlier saved revision.");
+      if (index === 4) {
+        await expect(surface.getByRole("list", {name: "Saved test cases", exact: true}).getByRole("listitem")).toHaveCount(8);
+        await expect(surface).toContainText("The saved report was verified.");
+      }
+      report(`${prefix}-no-mutation-controls`);
+      await expect(surface.getByRole("button", {name: SYSTEM_MUTATION_BUTTON_NAME})).toHaveCount(0);
+      report(`${prefix}-context`);
+      await expect.poll(() => present("aisb_window_context", {target: lease})).toEqual({ok: true, value: {kind: "context", context: {
+        view: item.view, ready: true, dirtyNavigationBlocked: false, selection: item.intent}}});
+      report(`${prefix}-replay`);
+      assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
+      evidence[`exact_native_saved_view_${index + 1}`] = true;
+    }
+    report("revoke-window");
+    await page.getByRole("button", {name: "Revoke automation takeover", exact: true}).click();
+    await observeSystemState(async () => assetValue(await present("aisb_window_status", {target})).kind === "ended" ? true : undefined);
+    assertAssetDenied(await present("aisb_window_context", {target: lease}), ["headless.forbidden"]);
+    assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: intents[0]!.intent}), ["headless.forbidden"]);
+    await expect(draft).toBeVisible(); evidence.revocation_restores_manual_system_editor = true;
+    report("revoke-client");
+    const settings = await connectorSettings(app, page);
+    const clientRow = settings.getByRole("listitem").filter({hasText: "Read and request plan approval"});
+    await expect(clientRow).toHaveCount(1);
+    await clientRow.getByRole("button", {name: /^Remove access for client /}).click();
+    await expect(clientRow).toHaveCount(0);
+    assertAssetDenied(await call("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
+    const successor = assetValue(await present("aisb_host_describe"));
+    const saved = assetValue(await present("aisb_read_system", {...scope, hostIncarnationId: successor.hostIncarnationId, systemId: result.form.systemId}));
+    assert.equal(saved.currentRevisionId, result.form.revisionId);
+    evidence.withdrawn_client_denied_and_other_client_saved_data_preserved = true; passed = true;
+  } catch (error) {
+    passed = false;
+    failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof SystemWorkflowObservationError ? error.code :
+      error instanceof assert.AssertionError ? "qualification.assertion" : "qualification.execution-error";
+    if (error instanceof AssetWorkflowDiagnosticError) toolCode = error.toolCode;
+    if (stage.startsWith("native-saved-view-") && inspectNative) {
+      try {nativeDiagnostic = await inspectNative();} catch {nativeDiagnostic = {available: false};}
+    }
+  } finally {
+    let closed = true;
+    for (const client of clients.reverse()) try {await client.close();} catch {closed = false; cleanupFailed = true;}
+    evidence.sdk_clients_closed = closed;
+    if (closeProfile && closed) {
+      try {
+        const result = await closeProfile();
+        evidence.original_app_closed = result.originalAppClosed; evidence.original_native_exit_confirmed = result.originalNativeExitConfirmed;
+        evidence.native_observer_closed = result.nativeObserverClosed; evidence.fresh_profile_removed = result.freshProfileRemoved;
+      } catch {cleanupFailed = true;}
+    } else if (app) {try {await app.close();} catch {/* Unknown cleanup stays unqualified. */} cleanupFailed = true;}
+    const source = process.env.VISUAL_COMPOSER_QUALIFICATION_SOURCE_REVISION;
+    assert.match(source ?? "", /^source\.[a-f0-9]{64}$/);
+    passed = passed && ["original_app_closed", "original_native_exit_confirmed", "native_observer_closed", "fresh_profile_removed",
+      "owned_controlled_worker_shutdown_confirmed"].every(key => evidence[key] === true) && Object.values(evidence).every(value => value === true);
+    const outcome = JSON.stringify({schema_version: "desktop-system-workflow-v1",
+      source_revision: source, status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_code: failureCode ?? null,
+      tool_code: toolCode ?? null, cleanup_failed: cleanupFailed, native_diagnostic: nativeDiagnostic ?? null, evidence}) + "\n";
+    assert.ok(Buffer.byteLength(outcome) <= 8192);
+    writeFileSync(test.info().outputPath("desktop-system-workflow-evidence.json"), outcome);
+    const run = process.env.VISUAL_COMPOSER_QUALIFICATION_RUN_ID;
+    assert.match(run ?? "", /^[a-z0-9-]{20,80}$/);
+    let directory = realpathSync(process.cwd());
+    for (const segment of ["artifacts", "qualification", "visual-composer", "runs", run!]) {
+      directory = path.join(directory, segment); mkdirSync(directory, {recursive: true});
+      const entry = lstatSync(directory);
+      assert.ok(entry.isDirectory() && !entry.isSymbolicLink() && realpathSync(directory) === directory);
+    }
+    // Playwright clears its per-test output on the next run. Keep one exclusive
+    // bounded outcome beside each original source-bound qualification report.
+    writeFileSync(path.join(directory, "desktop-system-workflow-evidence.json"), outcome, {flag: "wx"});
+  }
+  assert.ok(passed && !cleanupFailed, "The original Desktop System workflow did not qualify.");
+});

@@ -749,6 +749,22 @@ function addSystemBuilderTools(server: McpServer) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "systems.apply-edits") {
+        const original = headless.headlessOriginalSystemDesignRequest(request);
+        const {previewDigest: _digest, ...target} = original.input;
+        const selected = {version, operation: "systems.prepare-design-change", input: target} as const;
+        const response = await forward?.(selected, signal);
+        if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)
+          return toolResult(signal.aborted || response?.ok ? unavailable : response ?? unavailable);
+        try {
+          const current = headless.readHeadlessPreparedSystemDesignChange(response.value, selected);
+          if (!isDeepStrictEqual(current.proposal.request, original) ||
+              !isDeepStrictEqual(current.requiredScopes, request.input.requiredScopes) ||
+              !isDeepStrictEqual(current.summary, request.input.summary))
+            return toolResult({ok: false, code: "headless.stale"});
+        } catch {return toolResult({ok: false, code: "headless.stale"});}
+        continue;
+      }
       if (request.operation === "systems.invoke-lifecycle") {
         const selected = headless.headlessOriginalSystemOperationPreparation(request), response = await forward?.(selected, signal);
         if (signal.aborted || !response?.ok || !("operation" in response) || response.operation !== selected.operation)

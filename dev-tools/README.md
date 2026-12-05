@@ -3122,3 +3122,25 @@ The integration type checks use the original browser declarations with Bundler
 module resolution and strict NodeNext for the production MCP adapter. The legacy
 large MCP stdio test is executed as a runtime/SDK regression; unrelated preexisting
 static fixture diagnostics are not reported as a strict-test type pass.
+
+### Desktop System workflow checks
+
+The `headless-desktop-system-workflow-*` cohort covers the shared System journey,
+original SDK design preview/approval, worker ownership proof and original native
+profile guards. Source, support-file and unchanged-policy guards keep framework
+checks focused only for the exact known scope. Missing prerequisites, broader
+changes and explicit framework requests retain conservative routing.
+
+The installed case is an explicit opt-in:
+`node --import tsx dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts`.
+It requires the original `AISB_QUALIFICATION_ALLOW_ASSET_FOCUS=1` operator choice,
+uses the current-source package, one worker and no retries, and retains the app's
+pairing, plan approval and separate window consent. Run the existing Desktop
+Asset journey separately for related compatibility coverage. The controlled
+Model fixture writes a synthetic marker, never model weights. This is software
+orchestration coverage; accepted model quality tests are not repeated.
+
+This controlled case is partial Task13 support. It does not satisfy the original
+trained-Model System or separate real Context journey. Keep those requirements
+pending until their own original current evidence passes; do not substitute the
+synthetic marker, historical receipts or this software checkpoint for them.

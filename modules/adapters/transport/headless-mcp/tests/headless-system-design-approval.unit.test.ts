@@ -88,6 +88,17 @@ test(`official SDK prepares, submits, approves outside the model, saves and repl
     const {hostIncarnationId: _host, workspaceId: _workspace, previewDigest: _digest, ...designChange} = p.prepared.proposal.request.input;
     const prepared = text(await client.callTool({name: "aisb_read_system", arguments: {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId, designChange}}));
     assert.ok(prepared.ok, JSON.stringify(prepared)); assert.deepEqual(prepared.value, p.prepared);
+    const preview = () => client.callTool({name: "aisb_preview_build_plan", arguments: p.proposal});
+    assert.deepEqual(text(await preview()), {ok: true, value: {...p.parsed.preview, fingerprint: p.selection.fingerprint}});
+    assert.equal((await f.repository.listRevisions(f.scope.workspaceId, f.record.systemId)).length, 1,
+      "Preview must reproduce original preparation without saving or granting approval.");
+    const step = p.proposal.steps[0]!;
+    const stalePreview = text(await client.callTool({name: "aisb_preview_build_plan", arguments: {...p.proposal,
+      steps: [{...step, previewDigest: "0".repeat(64)}]}}));
+    assert.deepEqual(stalePreview, {ok: false, code: "headless.stale"});
+    const changedSummary = text(await client.callTool({name: "aisb_preview_build_plan", arguments: {...p.proposal,
+      steps: [{...step, summary: {...step.summary, removedBindingCount: step.summary.removedBindingCount + 1}}]}}));
+    assert.deepEqual(changedSummary, {ok: false, code: "headless.stale"});
     const submitted = text(await client.callTool({name: "aisb_request_build_plan_approval", arguments: {...p.proposal, fingerprint: p.selection.fingerprint}})); assert.ok(submitted.ok, JSON.stringify(submitted));
     const args = {hostIncarnationId: f.host, workspaceId: f.scope.workspaceId, fingerprint: p.selection.fingerprint, step: 1};
     assert.equal(text(await client.callTool({name: "aisb_run_approved_build_step", arguments: {...args, approvalRevision: submitted.value.revision}})).ok, false);
@@ -102,7 +113,9 @@ test(`official SDK prepares, submits, approves outside the model, saves and repl
     const saved = text(await run()); assert.ok(saved.ok, JSON.stringify(saved)); assert.equal(saved.value.kind, "committed");
     const replay = text(await run()); assert.ok(replay.ok); assert.equal(replay.value.kind, "replayed"); assert.deepEqual(replay.value.reference, saved.value.reference);
     assert.equal((await f.repository.listRevisions(f.scope.workspaceId, f.record.systemId)).length, 2);
+    assert.deepEqual(text(await preview()), {ok: false, code: "headless.stale"});
     f.state.grant = false; assert.equal(text(await run()).ok, false);
+    assert.equal(text(await preview()).ok, false);
   } finally {await client.close(); await close?.();}
 });
 

@@ -354,3 +354,19 @@ The Desktop plan-review Root forwards the fixed reference-data test profile and 
 ## Original System release approval
 
 Main and preload decode the original standalone v22 release preview for both the existing popup and authenticated chat. The preview states the saved build, internal workspace destination, permissions and recorded test or its absence; integrity and runtime readiness remain unchecked at preview. Only the trusted current window and original scoped approval service may decide. Native transport grants no extra release, deployment or runtime authority.
+
+## Headless System workflow qualification
+
+The focused installed Desktop System case builds a secured multi-component form
+System and a Model-bound assistant through the official MCP client and existing
+approval popup. It checks invalid-change repair, saved history, original fixed
+data tests, release comparison and lifecycle actions, manual reopening and all
+six complete saved-System views. The existing Asset journey remains separate
+compatibility coverage.
+
+The Model fixture is an explicitly synthetic local transport with no weights or
+inference claim. Its worker sends the original launch-bound stdout proof only
+after its loopback listener binds. Production startup checks remain unchanged.
+Native app exit, worker exit and owned-profile cleanup are required evidence.
+This case does not replace real Context/model qualification or the final combined
+roadmap test boundary.

@@ -5308,3 +5308,19 @@ The integration type checks use the original browser declarations with Bundler
 module resolution and strict NodeNext for the production MCP adapter. The legacy
 large MCP stdio test is executed as a runtime/SDK regression; unrelated preexisting
 static fixture diagnostics are not reported as a strict-test type pass.
+
+## Desktop System feature evidence
+
+Use `headless-desktop-system-workflow-unit`, `headless-desktop-system-workflow-types`
+and `headless-desktop-system-workflow-nodenext` for focused iteration. The explicit
+`headless-desktop-system-workflow-journey` starts one original packaged Desktop
+case. It requires the existing native-focus preference and verifies separate
+pairing, popup approval, exact saved sources, replay, withdrawal, native views
+and shutdown. It does not run model accuracy or the whole software suite.
+
+The installed case saves bounded stage, startup and outcome records. Startup
+diagnostics contain finite status and reason codes, not runtime logs, credentials
+or private replies. A failed or unknown shutdown is not a pass. Preserve its
+evidence and files; cleanup applies only to the fresh profile whose original app
+and worker exit were confirmed. Fixtures and unit tests cannot close the installed
+Desktop, Managed PostgreSQL/RLS or final roadmap qualification on their own.

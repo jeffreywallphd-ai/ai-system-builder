@@ -30186,7 +30186,172 @@ SYSTEM_WINDOW_INTEGRATION_GUARDS = {'modules/application/services/ui-control/ui-
                                                              '            authorizeObservation: '
                                                              'authorize(observation),\n')))}
 
+
+# Exact Desktop System feature qualification; actual native cases remain explicit opt-ins.
+DESKTOP_SYSTEM_WORKFLOW_SCOPE = ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-system-workflow-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-system-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_desktop_system_workflow.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'apps/desktop/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/visual-composer/controlled-conversation-runtime-worker.mjs',
+ 'dev-tools/scripts/qualification/tests/controlled-conversation-runtime-worker.unit.test.mjs',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts')
+DESKTOP_SYSTEM_WORKFLOW_CODE = ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-system-workflow-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-system-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/visual-composer/controlled-conversation-runtime-worker.mjs',
+ 'dev-tools/scripts/qualification/tests/controlled-conversation-runtime-worker.unit.test.mjs',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts')
+DESKTOP_SYSTEM_WORKFLOW_TESTS = ('dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-system-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/controlled-conversation-runtime-worker.unit.test.mjs',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-asset-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/headless-model-window-profile.unit.test.ts',
+ 'modules/adapters/runtime/python/tests/ownedPythonRuntimeProof.unit.test.ts')
+DESKTOP_SYSTEM_WORKFLOW_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_desktop_system_workflow.py'
+DESKTOP_SYSTEM_WORKFLOW_REQUIRED = ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-system-workflow-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-system-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_desktop_system_workflow.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'apps/desktop/README.md',
+ 'docs/architecture/system-build-and-release.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/visual-composer/controlled-conversation-runtime-worker.mjs',
+ 'dev-tools/scripts/qualification/tests/controlled-conversation-runtime-worker.unit.test.mjs',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-asset-workflow-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/visual-composer-global-setup.mjs',
+ 'dev-tools/scripts/qualification/visual-composer/owned-native-process-exit.mjs',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/desktop-task-cleanup.ts',
+ 'modules/adapters/runtime/python/createPythonRuntimePort.ts',
+ 'modules/adapters/runtime/python/supervisor/ownedPythonRuntimeProof.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-root.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-design-public-save.fixture.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-asset-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/headless-model-window-profile.unit.test.ts',
+ 'modules/adapters/runtime/python/tests/ownedPythonRuntimeProof.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_asset_workflow.py',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/form-composer-authoring-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/functional-host-common.ts',
+ 'dev-tools/scripts/qualification/asset-system-source-identity.mjs',
+ 'dev-tools/config/playwright.visual-composer.config.ts')
+DESKTOP_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED = ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-system-workflow-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-system-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/visual-composer/controlled-conversation-runtime-worker.mjs',
+ 'dev-tools/scripts/qualification/tests/controlled-conversation-runtime-worker.unit.test.mjs',
+ 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_desktop_system_workflow.py')
+DESKTOP_SYSTEM_WORKFLOW_GUARDS = {'dev-tools/scripts/qualification/visual-composer/desktop-asset-workflow-profile.ts': ('e8fda89029bba40c84bbeabb9b8f98a3adfbf6b9f32174a9b62c715c7596e06e',
+                                                                                       ()),
+ 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts': ('1cbd156730926e5639220b541eb3c1ac2ab8f418c175ad0f353397e49393b68d',
+                                                                                        ()),
+ 'dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts': ('5a3d6f8840eefe1d4a612915d18d06e156ae63cbb73c2f03393156f30a4742c6',
+                                                                                     ()),
+ 'dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts': ('b63b443648af40b683947c65c65718489069cf2ab05b4b9dd6f7b4d271a4102a',
+                                                                                      ()),
+ 'dev-tools/scripts/qualification/visual-composer/visual-composer-global-setup.mjs': ('82cf48f38dae66f78a510993b94a13a2575b29a55b351838176100a99e416322',
+                                                                                      ()),
+ 'dev-tools/scripts/qualification/visual-composer/owned-native-process-exit.mjs': ('cb914748e02dde82aacff3eb10e67ef9b47c94092260a1e865dd28257cf47d55',
+                                                                                   ()),
+ 'dev-tools/scripts/qualification/visual-composer/e2e/desktop-task-cleanup.ts': ('d06d652b87b7264e5a40a9f8776eba620e3766f4f461fd8d2df61875695693d5',
+                                                                                 ()),
+ 'modules/adapters/runtime/python/createPythonRuntimePort.ts': ('19931e00c1c7555cd6c89a0895832ef2a248c64ef3f67435bc6209e94e33d12f',
+                                                                ()),
+ 'modules/adapters/runtime/python/supervisor/ownedPythonRuntimeProof.ts': ('2a2ea528a832672c27d6283ad93770d254aedfd08191010488ccf9a7e476a29f',
+                                                                           ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('6543b0f5dff8fd915fab89d12dfd2a6f2ddadc7a8701bcbd809786a075f93ec9',
+                                                                           ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('9b9119efcbdfe9d21ee91384aa78cade526f63ab6028cfb1726eaa40b874e3b4',
+                                                             ()),
+ 'modules/hosts/shared/composition/tests/headless-system-operation-root.fixture.ts': ('7c7fd492d470843b7b5ea05b5cf79ce0c73de17799ea57c2c4dc2e294db141d1',
+                                                                                      ()),
+ 'modules/hosts/shared/composition/tests/headless-system-design-public-save.fixture.ts': ('4fc394c65067e6f2a14906f4dc6806cdce963d11f999e49c0d0cffb3fa132d21',
+                                                                                          ())}
+
+# Original native/browser consent codecs are part of this same System feature.
+DESKTOP_SYSTEM_WORKFLOW_SCOPE += ('apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/preload/exposedApi.ts', 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts', 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts')
+DESKTOP_SYSTEM_WORKFLOW_CODE += ('apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/preload/exposedApi.ts', 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts', 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts')
+DESKTOP_SYSTEM_WORKFLOW_REQUIRED += ('apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/preload/exposedApi.ts', 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts', 'apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts')
+DESKTOP_SYSTEM_WORKFLOW_TESTS += ('apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts',)
+DESKTOP_SYSTEM_WORKFLOW_SCOPE += (ASSET_WORKFLOW_CONTROLLER,)
+DESKTOP_SYSTEM_WORKFLOW_REQUIRED += ("apps/thin-client/tsconfig.json", "apps/thin-client/vite.config.ts")
+
 PUBLISHED_FORM_CHECKS = {
+    "headless-desktop-system-workflow-unit": {
+        "automatic_sources": DESKTOP_SYSTEM_WORKFLOW_CODE + (DESKTOP_SYSTEM_WORKFLOW_CONTROLLER,),
+        "automatic_coverage_sources": DESKTOP_SYSTEM_WORKFLOW_CODE,
+        "automatic_required_files": DESKTOP_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED,
+        "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + DESKTOP_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
+    },
+    "headless-desktop-system-workflow-types": {
+        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2021",
+            "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable")
+            + tuple(p for p in DESKTOP_SYSTEM_WORKFLOW_CODE if not p.endswith(".mts")), "timeout": 180,
+    },
+    "headless-desktop-system-workflow-nodenext": {
+        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--lib", "ES2024,DOM",
+            "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"), "timeout": 180,
+    },
+    "headless-desktop-system-workflow-journey": {
+        "automatic_sources": (), "automatic_coverage_sources": (),
+        "automatic_required_files": DESKTOP_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED,
+        "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE, "timeout": 900,
+        "command": ("--import", "tsx", "dev-tools/scripts/qualification/visual-composer/desktop-headless-system-workflow.ts"),
+    },
+    "headless-desktop-system-workflow-thin-types": {
+        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/thin-client/tsconfig.json"), "timeout": 180,
+    },
+    "headless-desktop-system-workflow-thin-build": {
+        "companion_to": "headless-desktop-system-workflow-unit", "sources": DESKTOP_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
+    },
+
     "system-window-integration-unit": {
         "automatic_sources": SYSTEM_WINDOW_INTEGRATION_CODE + SYSTEM_WINDOW_INTEGRATION_OWNED_TESTS + (SYSTEM_WINDOW_INTEGRATION_CONTROLLER,),
         "automatic_coverage_sources": SYSTEM_WINDOW_INTEGRATION_CODE + SYSTEM_WINDOW_INTEGRATION_NODE_OWNED_TESTS,
@@ -38838,6 +39003,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_system_window_integration", "dev-tools.helpers.tests.test_control_plane_supporting_work"]
+    # An exact feature scope may narrow framework checks; actual host runs need explicit selection.
+    if (paths and set(paths) <= set(DESKTOP_SYSTEM_WORKFLOW_SCOPE)
+            and DESKTOP_SYSTEM_WORKFLOW_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-desktop-system-workflow-unit" in selected_ids
+            and _asset_bridge_only(root, list(DESKTOP_SYSTEM_WORKFLOW_GUARDS), DESKTOP_SYSTEM_WORKFLOW_GUARDS)
+            and _DeferredSupport(root, DESKTOP_SYSTEM_WORKFLOW_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-desktop-system-workflow-unit", "headless-desktop-system-workflow-types",
+            "headless-desktop-system-workflow-nodenext", "headless-desktop-system-workflow-thin-types", "headless-desktop-system-workflow-thin-build",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_desktop_system_workflow",
+                "dev-tools.helpers.tests.test_control_plane_headless_asset_workflow", "dev-tools.helpers.tests.test_control_plane_focused"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

@@ -2347,3 +2347,12 @@ recheck observed Model/Artifact rights at final disclosure. Reuse native staging
 and manual suspension, preserving stable editor identity through reveal and
 manual drafts/dialogs/focus through retirement. Failed preparation cannot fall
 back to a summary. Installed-host and final qualification remain separate.
+
+## System design preview integration
+
+The existing `aisb_preview_build_plan` path must include approved System design
+operations. It reconstructs original read-only preparation and compares the exact
+request, scopes and summary before returning the existing fingerprinted preview.
+This closes a missing adapter branch; it adds no new operation, permission,
+approval channel or execution authority. Official-SDK tests cover both original
+Desktop and Managed transports, stale/tampered inputs and withdrawn rights.
