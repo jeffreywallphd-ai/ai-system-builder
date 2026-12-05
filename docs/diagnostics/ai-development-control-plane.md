@@ -5374,3 +5374,36 @@ or private replies. A failed or unknown shutdown is not a pass. Preserve its
 evidence and files; cleanup applies only to the fresh profile whose original app
 and worker exit were confirmed. Fixtures and unit tests cannot close the installed
 Desktop, Managed PostgreSQL/RLS or final roadmap qualification on their own.
+
+## Managed System workflow feature checks
+
+`headless-managed-system-workflow-unit` and its strict-type companion prepare the
+original server journey. The explicit `headless-managed-system-workflow-journey`
+uses the existing isolated PostgreSQL container, authenticated original server,
+official MCP clients and background Chrome. It reuses the Desktop System driver
+for exact saved designs, builds, data tests, separate publication approvals,
+lifecycle operations and retained Form records. Browser takeover and its
+revocation remain separate from backend authority.
+
+The fixed test-only composition supplies the original PostgreSQL runtime adapter
+through the existing server injection seam. Only that adapter receives the
+isolated container provisioner credential. The Root removes its two private
+fixture keys before original host/preparer composition or worker inheritance.
+The platform login remains
+NOCREATEDB/NOCREATEROLE/NOBYPASSRLS, and each System retains its original separate
+database and least-privilege runtime login. Form records use the original
+release-bound platform store, separately from lifecycle runtime databases.
+Missing, production, mismatched or
+non-loopback provisioning inputs deny. Ordinary fixtures receive no override.
+Owned server shutdown precedes stopping the disposable container; failure records
+are retained. The no-weight Model fixture proves design/build orchestration, not
+Model execution or accuracy. Source tests do not close Task14 or parent criteria.
+No model download, training or whole-software test is part of this entry.
+
+The System case qualifies window and membership revocation/restoration, then
+reads the same saved revision through its restored client and an independent
+authorized client without changing the host incarnation. Registered-client
+withdrawal remains in the separate original Managed Asset journey. That case
+starts no Model worker and can use its original bounded server-restart proof.
+The System case never relaxes that restart guard, removes worker markers or
+claims a registered-client-withdrawal result.

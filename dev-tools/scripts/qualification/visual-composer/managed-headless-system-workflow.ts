@@ -1,0 +1,215 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {lstatSync, realpathSync} from "node:fs";
+import {writeFile} from "node:fs/promises";
+import path from "node:path";
+import {spawnSync} from "node:child_process";
+import {isDeepStrictEqual} from "node:util";
+import {Client} from "@modelcontextprotocol/client";
+import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {chromium, expect, type Browser} from "@playwright/test";
+import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
+import {startManagedReferenceHost} from "./managed-reference-host";
+import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
+import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
+  callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
+import {runSystemBuildingJourney, readSystemLifecycle, observeSystemState, SYSTEM_MUTATION_BUTTON_NAME,
+  SYSTEM_WORKFLOW_REQUESTS} from "./headless-system-workflow-journey";
+
+let currentStage = "not-started";
+
+/** Original server/PostgreSQL/MCP/browser software qualification. Model metadata
+ * comes from the controlled no-weight worker: no inference or quality claim. */
+export async function qualifyManagedSystemWorkflow() {
+  assert.equal(process.platform, "win32"); assert.equal(process.argv.length, 2);
+  let stage = "build", passed = false, cleanupFailed = false;
+  currentStage = stage;
+  let failureKind: "assertion" | "execution-error" | undefined;
+  let failureCode: string | undefined;
+  let browser: Browser | undefined;
+  let fixture: Awaited<ReturnType<typeof startManagedReferenceHost>> | undefined;
+  let database: {database_reference: string} | undefined;
+  let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
+  const clients: Client[] = [], evidence: Record<string, boolean> = {};
+  const report = (value: string) => {stage = value; currentStage = value;};
+  try {
+    const npm = [process.env.npm_execpath, path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
+      process.env.ProgramFiles && path.join(process.env.ProgramFiles, "nodejs/node_modules/npm/bin/npm-cli.js")]
+      .find(value => {try {return !!value && path.isAbsolute(value) && path.basename(value) === "npm-cli.js" &&
+        lstatSync(value).isFile() && realpathSync(value) === path.resolve(value);} catch {return false;}});
+    assert.ok(npm);
+    const built = spawnSync(process.execPath, [npm, "run", "build:thin-client"], {
+      cwd: process.cwd(), env: process.env, windowsHide: true, stdio: "ignore", timeout: 180_000});
+    assert.ok(!built.error && built.status === 0, "The current thin-client build must pass.");
+    for (const key of ["DOCKER_CONTEXT", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"]) delete process.env[key];
+    process.env.DOCKER_HOST = "npipe:////./pipe/dockerDesktopLinuxEngine";
+    report("database"); databaseOperator = await import("./managed-reference-database.mjs");
+    database = await databaseOperator.acquireDatabase(process.cwd());
+    report("host"); fixture = await startManagedReferenceHost(database.database_reference, {
+      headlessAgent: true, headlessBrowser: true, headlessPlanReview: true, headlessBrowserPresentation: true,
+      headlessMembershipLoss: true, headlessAssetWorkflow: true, headlessSystemWorkflow: true});
+    const {agent, organizationId, serverOrigin} = fixture;
+    assert.ok(agent?.planReview && "browserPin" in fixture && fixture.frontendOrigin === serverOrigin);
+    const origin = new URL(serverOrigin).origin, auth = {token: agent.browser, organizationId};
+    report("workspace");
+    const workspace = await fixture.request("/api/workspaces", {...auth, method: "POST", body: {
+      command: {displayName: "Synthetic Managed System workflow"}, selectAfterCreate: true}});
+    assert.equal(workspace.status, 201); const workspaceId = workspace.body.value.workspace.workspaceId;
+    const other = await fixture.request("/api/workspaces", {...auth, method: "POST", body: {
+      command: {displayName: "Separate System workspace"}, selectAfterCreate: false}});
+    assert.equal(other.status, 201); const otherWorkspaceId = other.body.value.workspace.workspaceId;
+    report("browser");
+    browser = await chromium.launch({channel: "chrome", headless: true,
+      args: [`--ignore-certificate-errors-spki-list=${fixture.browserPin}`]});
+    const context = await browser.newContext({viewport: {width: 1280, height: 900}, acceptDownloads: false, serviceWorkers: "block"});
+    await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.addInitScript(({origin, token}) => {
+      if (location.origin === origin) localStorage.setItem("ai-system-builder.paired-device-token", token);
+    }, {origin, token: agent.browser});
+    const page = await context.newPage(); page.setDefaultTimeout(10_000);
+    await page.goto(`${origin}/systems`, {waitUntil: "domcontentloaded", timeout: 20_000});
+    await page.getByRole("heading", {name: "Systems", exact: true}).waitFor({timeout: 20_000});
+    await switchFunctionalWorkspace(page, workspaceId);
+    const connect = async (credential: string, purpose: "plan-review" | "presentation", selectedOrganization: string = organizationId) => {
+      const client = new Client({name: "managed-system-workflow-qualification", version: "1.0.0"}); clients.push(client);
+      await client.connect(new StdioClientTransport({command: process.execPath,
+        args: ["--import", "tsx", path.resolve("modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts")],
+        env: {AISB_HEADLESS_MODE: "managed", AISB_HEADLESS_MANAGED_ORIGIN: origin,
+          AISB_HEADLESS_MANAGED_CREDENTIAL: credential, AISB_HEADLESS_MANAGED_ORGANIZATION_ID: selectedOrganization,
+          AISB_HEADLESS_MANAGED_WORKSPACE_ID: workspaceId, NODE_EXTRA_CA_CERTS: agent.caFile,
+          NODE_OPTIONS: "--preserve-symlinks --preserve-symlinks-main", TSX_DISABLE_CACHE: "1",
+          ...(purpose === "plan-review" ? {AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1"} : {
+            AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1"})},
+        stderr: "ignore", maxBufferSize: 256 * 1024}));
+      return {client, call: (name: string, input: Record<string, unknown> = {}) => callAssetFeatureTool(client, name, input)};
+    };
+    const {client: planClient, call} = await connect(agent.planReview, "plan-review");
+    const {call: present} = await connect(agent.access, "presentation");
+    const scope = {hostIncarnationId: assetValue(await call("aisb_host_describe")).hostIncarnationId, workspaceId} as AssetScope;
+    const ui = assetApprovalUi(page, value => report(`approval.${value}`));
+    const readRevision = async (reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision> => {
+      const result = await fixture!.request(`/api/systems/revision?${new URLSearchParams({workspaceId, ...reference})}`, auth);
+      assert.equal(result.status, 200); assert.equal(result.body.ok, true);
+      const value: SystemBuilderRevision = result.body.value;
+      assert.equal(value.systemId, reference.systemId); assert.equal(value.revisionId, reference.revisionId);
+      assert.equal(value.targetWorkspaceId, workspaceId); return value;
+    };
+    report("controlled-model-save");
+    const target = {workspaceId, provider: "huggingface", modelId: "qualification/controlled-chat",
+      displayName: "Synthetic transport Model; no weights", inferenceMode: "chat", taskTags: ["text-generation"], artifactForm: "full-model"};
+    const saved = await fixture.request("/api/model/reference/save", {...auth, method: "POST", body: target});
+    assert.equal(saved.status, 200); assert.equal(saved.body.ok, true);
+    const modelRecordId = saved.body.value.model.modelRecordId; assert.equal(typeof modelRecordId, "string");
+    report("controlled-model-readiness");
+    const downloaded = await fixture.request("/api/model/download", {...auth, method: "POST", body: {...target, modelRecordId}});
+    assert.equal(downloaded.status, 200); assert.equal(downloaded.body.ok, true);
+    evidence.controlled_model_metadata_only_no_weights_or_inference = true;
+    const recordId = `retention-${randomUUID()}`, values = {title: "Synthetic retained service request", amount: 125,
+      status: "submitted", dueDate: "2026-12-05"};
+    const exerciseRetainedData = async (phase: "create" | "verify", releaseId: string) => {
+      report(`retained-record-${phase}`); const input = {workspaceId, releaseId, entityType: "service-request", recordId};
+      const result = phase === "create" ? await fixture!.request("/api/systems/data/records/create", {
+        ...auth, method: "POST", body: {...input, values}}) : await fixture!.request(`/api/systems/data/record?${new URLSearchParams(input)}`, auth);
+      assert.equal(result.status, 200); assert.equal(result.body.ok, true);
+      assert.equal(result.body.value.recordId, recordId); assert.equal(result.body.value.releaseId, releaseId);
+      assert.equal(result.body.value.targetWorkspaceId, workspaceId); assert.deepEqual(result.body.value.values, values);
+    };
+    const result = await runSystemBuildingJourney({call, scope, ui, readRevision, exerciseRetainedData,
+      modelRecordId, stage: report, evidence});
+    report("workspace-isolation");
+    assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
+      ["headless.not-found", "headless.forbidden"]);
+    const {call: foreign} = await connect(agent.planReview, "plan-review", "qualification.foreign");
+    assertAssetDenied(await foreign("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
+    evidence.other_workspace_and_organization_refused = true;
+    const rollback = await planClient.callTool({name: "aisb_read_system", arguments: {...scope, operationRequest: {
+      releaseId: result.firstRelease.releaseId, action: "rollback", expectedRevision: "not-installed", idempotencyKey: randomUUID()}}}, {timeout: 8000});
+    assert.equal(rollback.isError, true); evidence.unsupported_rollback_refused = true;
+    report("window-consent");
+    const windows = await observeSystemState(async () => {
+      const value = assetValue(await present("aisb_list_windows", scope));
+      return Array.isArray(value.windows) && value.windows.length === 1 ? value.windows : undefined;
+    });
+    const requested = assetValue(await present("aisb_request_window", {target: windows[0], requestKey: randomUUID(), taskId: randomUUID()}));
+    const windowTarget = assetObject(requested.request).target;
+    await page.getByRole("dialog", {name: "Automation takeover request", exact: true})
+      .getByRole("button", {name: "Accept automation takeover", exact: true}).click();
+    const lease = await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).lease);
+    const source = {systemId: result.form.systemId, revisionId: result.form.revisionId};
+    const historical = {systemId: result.firstBuild.systemId, revisionId: result.firstBuild.revisionId};
+    const intents = [
+      {intent: {...source, action: "open-system"}, title: "Saved System composition", view: "system"},
+      {intent: {...source, action: "select-component", instanceId: result.fieldId}, title: "Saved System component", view: "component"},
+      {intent: {...source, action: "show-validation"}, title: "Saved System validation", view: "validation"},
+      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "build", buildId: result.firstBuild.buildId,
+        expectedBuildRevision: result.firstBuild.buildRevision}}, title: "Saved System build", view: "system-evidence"},
+      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "test", buildId: result.firstBuild.buildId,
+        expectedBuildRevision: result.firstBuild.buildRevision, testTaskId: result.report.taskId, evidence: result.report.evidence}},
+        title: "Saved System test results", view: "system-evidence"},
+      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "release", releaseId: result.firstRelease.releaseId,
+        releaseDigest: result.firstRelease.releaseDigest}}, title: "Saved System publication", view: "system-evidence"},
+    ];
+    for (const [index, item] of intents.entries()) {
+      report(`saved-browser-view-${index + 1}`);
+      assert.equal((await present("aisb_renew_window", {target: lease})).ok, true);
+      const command = {target: lease, commandId: randomUUID(), intent: item.intent};
+      assert.equal(assetObject(assetValue(await present("aisb_present_in_window", command)).receipt).commandId, command.commandId);
+      const surface = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
+      await expect(surface.getByRole("heading", {name: `${item.title}: ${SYSTEM_WORKFLOW_REQUESTS.form.name}`, exact: true})).toBeVisible();
+      await expect(surface).toContainText(index < 3 ? source.revisionId : historical.revisionId);
+      await expect(surface.getByRole("button", {name: SYSTEM_MUTATION_BUTTON_NAME})).toHaveCount(0);
+      if (index === 4) await expect(surface.getByRole("list", {name: "Saved test cases", exact: true}).getByRole("listitem")).toHaveCount(8);
+      await observeSystemState(async () => isDeepStrictEqual(await present("aisb_window_context", {target: lease}),
+        {ok: true, value: {kind: "context", context: {view: item.view, ready: true, dirtyNavigationBlocked: false, selection: item.intent}}}) ? true : undefined);
+      assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
+      evidence[`exact_saved_browser_view_${index + 1}`] = true;
+    }
+    report("window-revocation");
+    await page.getByRole("button", {name: "Revoke automation takeover", exact: true}).click();
+    await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).kind === "ended" ? true : undefined);
+    assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: intents[0]!.intent}), ["headless.forbidden"]);
+    assert.equal((await readSystemLifecycle(call, scope, {kind: "build", buildId: result.firstBuild.buildId})).kind, "build");
+    assert.equal((await readRevision(result.form)).revisionId, result.form.revisionId);
+    evidence.window_revocation_preserved_independent_backend_work = true;
+    report("membership-loss"); assert.ok(agent.setSyntheticMembershipSuspended);
+    await agent.setSyntheticMembershipSuspended(true);
+    try {assertAssetDenied(await call("aisb_read_system", {...scope, systemId: result.form.systemId}), ["headless.forbidden", "headless.unavailable"]);}
+    finally {await agent.setSyntheticMembershipSuspended(false);}
+    evidence.current_membership_withdrawal_refused = true;
+    report("membership-restoration");
+    assert.equal((await readRevision(result.form)).revisionId, result.form.revisionId);
+    const restored = assetValue(await call("aisb_read_system", {...scope, systemId: result.form.systemId}));
+    assert.equal(restored.currentRevisionId, result.form.revisionId);
+    const {call: independent} = await connect(agent.access, "presentation");
+    const successor = assetValue(await independent("aisb_host_describe"));
+    assert.equal(successor.hostIncarnationId, scope.hostIncarnationId);
+    const original = assetValue(await independent("aisb_read_system", {...scope, systemId: result.form.systemId}));
+    assert.equal(original.currentRevisionId, result.form.revisionId);
+    evidence.membership_restored_and_independent_saved_system_read = true;
+    passed = true;
+  } catch (error) {
+    failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
+    failureCode = error instanceof AssetWorkflowDiagnosticError ? error.code : undefined;
+    throw error;
+  } finally {
+    try {await browser?.close(); evidence.browser_closed = !!browser;} catch {cleanupFailed = true;}
+    for (const client of clients.reverse()) {try {await client.close();} catch {cleanupFailed = true;}}
+    evidence.sdk_clients_closed = clients.length > 0 && !cleanupFailed;
+    try {await fixture?.stop(); evidence.original_host_closed = !!fixture;} catch {cleanupFailed = true;}
+    try {if (database) {assert.ok(databaseOperator); databaseOperator.stopDatabase(process.cwd(), database.database_reference);
+      evidence.fresh_database_stopped = true;}} catch {cleanupFailed = true;}
+    if (fixture) await writeFile(path.join(fixture.runRoot, "managed-system-workflow-evidence.json"), JSON.stringify({
+      schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
+      status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
+      failure_code: failureCode ?? null, cleanup_failed: cleanupFailed, evidence,
+      model_execution: "not-qualified", parent_qualification: "not-asserted",
+      registered_client_withdrawal: "separate-original-managed-asset-journey",
+    }, null, 2) + "\n", {flag: "wx"});
+  }
+  assert.ok(passed && !cleanupFailed);
+}
+if (require.main === module) void qualifyManagedSystemWorkflow().then(() => {
+  process.stdout.write('{"status":"passed","feature":"managed-system-workflow"}\n');
+}).catch(() => {
+  process.stderr.write(JSON.stringify({status: "failed", code: "managed-system-workflow.unqualified", stage: currentStage}) + "\n"); process.exitCode = 1;
+});

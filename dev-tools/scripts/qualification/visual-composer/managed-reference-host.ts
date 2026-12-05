@@ -105,6 +105,7 @@ export async function startManagedReferenceHost(databaseReference: string,
   options: { readonly headlessDelivery?: boolean; readonly headlessAgent?: boolean; readonly headlessBrowser?: boolean;
     readonly headlessPlanReview?: boolean;
     readonly headlessAssetWorkflow?: boolean;
+    readonly headlessSystemWorkflow?: boolean;
     readonly headlessProvidedDatasets?: boolean;
     readonly headlessContext?: boolean;
     readonly headlessBrowserPresentation?: boolean; readonly headlessMembershipLoss?: boolean; readonly headlessRollback?: boolean } = {}) {
@@ -115,6 +116,7 @@ export async function startManagedReferenceHost(databaseReference: string,
   assert.ok(!options.headlessBrowserPresentation || options.headlessBrowser);
   assert.ok(!options.headlessMembershipLoss || options.headlessBrowserPresentation);
   assert.ok(!options.headlessAssetWorkflow || options.headlessPlanReview && options.headlessBrowserPresentation && !options.headlessRollback && !options.headlessProvidedDatasets);
+  assert.ok(!options.headlessSystemWorkflow || options.headlessAssetWorkflow && !options.headlessProvidedDatasets && !options.headlessContext);
   assert.ok(!options.headlessRollback || options.headlessBrowserPresentation &&
     process.env.MANAGED_HEADLESS_BROWSER_ROLLBACK === "1");
   const root = path.resolve(process.cwd());
@@ -276,10 +278,14 @@ export async function startManagedReferenceHost(databaseReference: string,
     const runtimeRoot = path.join(runRoot, "runtime");
     const base: NodeJS.ProcessEnv = {...process.env, NODE_EXTRA_CA_CERTS: ca};
     for (const key of ["HF_TOKEN", "HUGGING_FACE_TOKEN", "HUGGINGFACE_HUB_TOKEN", "NODE_TLS_REJECT_UNAUTHORIZED",
-      "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION", "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID"]) delete base[key];
+      "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION", "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID",
+      "MANAGED_REFERENCE_SYSTEM_WORKFLOW", "MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL"]) delete base[key];
     const environment = {...base, NODE_ENV: "test", DEPLOYMENT_SHAPE: "campus-server", DATABASE_URL: runtimeUrl, POSTGRES_SSL_MODE: "disable", PORT: String(serverPort), SERVER_STORAGE_ROOT: path.join(runRoot, "storage"), SERVER_RUNTIME_ROOT: runtimeRoot,
       AI_SYSTEM_BUILDER_SECURITY_MODE: "oidc-bearer", AI_SYSTEM_BUILDER_HTTPS_ENABLED: "true", AI_SYSTEM_BUILDER_TLS_CERT_MODE: "manual", AI_SYSTEM_BUILDER_TLS_CERT_PATH: material.certificatePath!, AI_SYSTEM_BUILDER_TLS_KEY_PATH: material.keyPath!, AI_SYSTEM_BUILDER_OIDC_ISSUER: issuerOrigin, AI_SYSTEM_BUILDER_OIDC_AUDIENCE: "aisb-controlled-qualification", AI_SYSTEM_BUILDER_OIDC_JWKS_URI: `${issuerOrigin}/jwks`, AI_SYSTEM_BUILDER_OIDC_ALGORITHMS: "RS256", AI_SYSTEM_BUILDER_TENANT_PLACEMENT_MODE: "dedicated", AI_SYSTEM_BUILDER_DEDICATED_ORGANIZATION_ID: organizationId,
       PYTHON_RUNTIME_HOST: "127.0.0.1", PYTHON_RUNTIME_PORT: String(workerPort), PYTHON_RUNTIME_BASE_URL: `http://127.0.0.1:${workerPort}`, PYTHON_RUNTIME_COMMAND: process.execPath, PYTHON_RUNTIME_ARGS: "dev-tools/scripts/qualification/visual-composer/controlled-conversation-runtime-worker.mjs", PYTHON_RUNTIME_WORKER_DIR: root, PYTHON_RUNTIME_STARTUP_TIMEOUT_MS: "15000", HF_HUB_CACHE: path.join(runtimeRoot, "controlled-model-cache")};
+    if (options.headlessSystemWorkflow) Object.assign(environment, {
+      MANAGED_REFERENCE_SYSTEM_WORKFLOW: "1", MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL: adminUrl,
+    });
     if (options.headlessProvidedDatasets) {
       await assertCurrentProvidedDatasetWorker(root);
       checks.provided_dataset_entry_and_mapper_match_current_source = true;

@@ -7,10 +7,13 @@ import { createControlledRuntimeEnvironmentPreparer } from "./controlled-runtime
 import { openManagedReferenceListener, observeHeadlessDatasetQualification } from "./managed-reference-lifecycle.mjs";
 import {RuntimeCapabilityGuardService} from "../../../../modules/application/services/runtime/runtime-capability-guard.service";
 import {PrepareTrainingDatasetFromArtifactsUseCase} from "../../../../modules/application/use-cases/prepare-training-dataset-from-artifacts.use-case";
+import {createManagedPostgresSystemRuntimeDatabaseAdapter, createFilesystemSystemRuntimePostgresCredentialStore} from "../../../../modules/adapters/persistence/system-runtime";
+import {takeManagedSystemQualificationConfiguration} from "./managed-system-runtime-configuration";
 
 // Separate measured composition: real PostgreSQL, RLS, OIDC and verified TLS.
 // No in-memory persistence or identity-verifier substitutions are admitted.
 async function main() {
+  const systemConfiguration = takeManagedSystemQualificationConfiguration(process.env);
   const provided = process.env.MANAGED_REFERENCE_PROVIDED_DATASETS === "1";
   if (provided) {
     const worker = path.resolve("out/ai-system-builder-win32-x64/resources/worker");
@@ -43,6 +46,11 @@ async function main() {
           throw new Error("The managed browser test requires its exact built thin client and local test origin.");
       }
       const host = await createServer({env:process.env,postgresDatabase:database,
+        ...(systemConfiguration ? {runtimeDatabases: createManagedPostgresSystemRuntimeDatabaseAdapter({
+          provisioningConfig: resolvePostgresPoolConfig({DATABASE_URL: systemConfiguration.provisioningUrl, POSTGRES_SSL_MODE: "disable"}),
+          credentials: createFilesystemSystemRuntimePostgresCredentialStore(systemConfiguration.credentialRoot),
+          maximumOpenDatabases: 2, runtimePoolMaximum: 1,
+        })} : {}),
         ...(preparer ? {pythonRuntimeEnvironmentPreparer:preparer} : {})});
       if (serveBrowser) {
         host.app.use("/assets", express.static(path.join(directory, "assets"), {dotfiles:"deny", index:false, redirect:false}));

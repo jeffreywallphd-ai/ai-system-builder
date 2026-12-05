@@ -1,0 +1,60 @@
+"""Managed source preparation never implies installed-host qualification."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from control_plane import catalog
+
+
+class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
+    root = Path(__file__).resolve().parents[3]
+    features = {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types"}
+
+    def select(self, paths=None, required=("architecture",), root=None):
+        return {item["id"]: item for item in catalog.plan(root or self.root,
+            list(catalog.MANAGED_SYSTEM_WORKFLOW_SCOPE if paths is None else paths), list(required), "a" * 64)["selected"]}
+
+    def test_exact_scope_uses_shared_journey_original_adapter_and_focused_framework_checks(self):
+        checks = self.select()
+        self.assertEqual(set(checks), self.features | {"architecture",
+            "documentation", "agent-support", "control-plane"})
+        for name in catalog.MANAGED_SYSTEM_WORKFLOW_TESTS:
+            self.assertIn(name, checks["headless-managed-system-workflow-unit"]["argv"])
+        self.assertIn("--strict", checks["headless-managed-system-workflow-types"]["argv"])
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow", checks["control-plane"]["argv"])
+
+    def test_feature_sources_never_launch_a_browser_database_model_or_whole_suite_automatically(self):
+        for name in catalog.MANAGED_SYSTEM_WORKFLOW_CODE[:2]:
+            checks = self.select([name])
+            self.assertTrue(self.features <= checks.keys())
+            self.assertNotIn("headless-managed-system-workflow-journey", checks)
+            self.assertFalse(any(identity.startswith("completion-") for identity in checks))
+            for check in checks.values():
+                for unwanted in ("test:all", "test:ai", "headless-real-tiny-training"):
+                    self.assertNotIn(unwanted, " ".join(check["argv"]))
+
+    def test_real_host_is_separate_explicit_fixed_command(self):
+        checks = self.select(required=("headless-managed-system-workflow-journey",))
+        self.assertEqual(checks["headless-managed-system-workflow-journey"]["argv"][1:],
+            ["--import", "tsx", catalog.MANAGED_SYSTEM_WORKFLOW_CODE[0]])
+        self.assertEqual(checks["headless-managed-system-workflow-journey"]["timeout"], 900)
+
+    def test_explicit_generic_or_broader_work_cannot_borrow_the_feature_shortcut(self):
+        for checks in (self.select(required=("control-plane",)), self.select(list(catalog.MANAGED_SYSTEM_WORKFLOW_SCOPE) + ["AGENTS.md"])):
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"])
+
+    def test_shared_original_host_changes_or_missing_support_restore_conservative_checks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in (*catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED, "dev-tools/config/contributor-check-profiles.json"):
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((self.root / name).read_bytes())
+            self.assertTrue(catalog._asset_bridge_only(root, list(catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS), catalog.MANAGED_SYSTEM_WORKFLOW_GUARDS))
+            guarded = root / catalog.MANAGED_SYSTEM_WORKFLOW_CODE[2]
+            original = guarded.read_bytes(); guarded.write_bytes(original + b"\n// Unreviewed shared-host edit\n")
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])
+            guarded.write_bytes(original)
+            (root / catalog.MANAGED_SYSTEM_WORKFLOW_TESTS[0]).unlink()
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(root=root)["control-plane"]["argv"])

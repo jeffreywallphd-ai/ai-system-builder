@@ -30187,6 +30187,113 @@ SYSTEM_WINDOW_INTEGRATION_GUARDS = {'modules/application/services/ui-control/ui-
                                                              'authorize(observation),\n')))}
 
 
+
+# Original Managed System journey. Native execution is an explicit opt-in.
+MANAGED_SYSTEM_WORKFLOW_CODE = ('dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-system-runtime-configuration.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts')
+MANAGED_SYSTEM_WORKFLOW_TESTS = ('dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs',
+ 'modules/adapters/persistence/system-runtime/tests/managed-postgres-system-runtime-database.adapter.unit.test.ts')
+MANAGED_SYSTEM_WORKFLOW_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_headless_managed_system_workflow.py'
+MANAGED_SYSTEM_WORKFLOW_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-system-runtime-configuration.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts',
+ 'dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_managed_system_workflow.py',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/security/headless-system-builder-threat-model.md')
+MANAGED_SYSTEM_WORKFLOW_REQUIRED = ('dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-system-runtime-configuration.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts',
+ 'dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs',
+ 'modules/adapters/persistence/system-runtime/tests/managed-postgres-system-runtime-database.adapter.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_managed_system_workflow.py',
+ 'dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/headless-asset-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs')
+MANAGED_SYSTEM_WORKFLOW_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('fb1f3a9166a83999e4289327d247c9296645286c5a98256b5c1f1c22e2b49b04',
+                                                                               (('    readonly '
+                                                                                 'headlessSystemWorkflow?: '
+                                                                                 'boolean;\n',
+                                                                                 ''),
+                                                                                ('  '
+                                                                                 'assert.ok(!options.headlessSystemWorkflow '
+                                                                                 '|| '
+                                                                                 'options.headlessAssetWorkflow '
+                                                                                 '&& '
+                                                                                 '!options.headlessProvidedDatasets '
+                                                                                 '&& !options.headlessContext);\n',
+                                                                                 ''),
+                                                                                ('      '
+                                                                                 '"AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION", '
+                                                                                 '"AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID",\n'
+                                                                                 '      '
+                                                                                 '"MANAGED_REFERENCE_SYSTEM_WORKFLOW", '
+                                                                                 '"MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL"]) '
+                                                                                 'delete base[key];\n',
+                                                                                 '      '
+                                                                                 '"AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION", '
+                                                                                 '"AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID"]) '
+                                                                                 'delete base[key];\n'),
+                                                                                ('    if '
+                                                                                 '(options.headlessSystemWorkflow) '
+                                                                                 'Object.assign(environment, {\n'
+                                                                                 '      '
+                                                                                 'MANAGED_REFERENCE_SYSTEM_WORKFLOW: '
+                                                                                 '"1", '
+                                                                                 'MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL: '
+                                                                                 'adminUrl,\n'
+                                                                                 '    });\n',
+                                                                                 ''))),
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts': ('ec27dab2d80c67018400f23fe52d4ab156589d7fa8c3ffdbd155a645e2d14d28',
+                                                                                       (('import '
+                                                                                         '{createManagedPostgresSystemRuntimeDatabaseAdapter, '
+                                                                                         'createFilesystemSystemRuntimePostgresCredentialStore} '
+                                                                                         'from '
+                                                                                         '"../../../../modules/adapters/persistence/system-runtime";\n'
+                                                                                         'import '
+                                                                                         '{takeManagedSystemQualificationConfiguration} '
+                                                                                         'from '
+                                                                                         '"./managed-system-runtime-configuration";\n',
+                                                                                         ''),
+                                                                                        ('  const '
+                                                                                         'systemConfiguration = '
+                                                                                         'takeManagedSystemQualificationConfiguration(process.env);\n',
+                                                                                         ''),
+                                                                                        ('        '
+                                                                                         '...(systemConfiguration '
+                                                                                         '? {runtimeDatabases: '
+                                                                                         'createManagedPostgresSystemRuntimeDatabaseAdapter({\n'
+                                                                                         '          '
+                                                                                         'provisioningConfig: '
+                                                                                         'resolvePostgresPoolConfig({DATABASE_URL: '
+                                                                                         'systemConfiguration.provisioningUrl, '
+                                                                                         'POSTGRES_SSL_MODE: '
+                                                                                         '"disable"}),\n'
+                                                                                         '          credentials: '
+                                                                                         'createFilesystemSystemRuntimePostgresCredentialStore(systemConfiguration.credentialRoot),\n'
+                                                                                         '          '
+                                                                                         'maximumOpenDatabases: '
+                                                                                         '2, runtimePoolMaximum: '
+                                                                                         '1,\n'
+                                                                                         '        })} : {}),\n',
+                                                                                         '')))}
+# Compose new finite fixture additions before the original Asset guard restores
+# its older baseline. Do not repin or admit unrelated shared-host changes.
+for _name, (_baseline, _changes) in MANAGED_SYSTEM_WORKFLOW_GUARDS.items():
+    if _name in ASSET_WORKFLOW_FIXTURE_GUARDS:
+        _original, _prior_changes = ASSET_WORKFLOW_FIXTURE_GUARDS[_name]
+        ASSET_WORKFLOW_FIXTURE_GUARDS[_name] = (_original, _changes + _prior_changes)
+
 # Exact Desktop System feature qualification; actual native cases remain explicit opt-ins.
 DESKTOP_SYSTEM_WORKFLOW_SCOPE = ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
  'dev-tools/scripts/qualification/visual-composer/desktop-system-workflow-profile.ts',
@@ -33021,6 +33128,22 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
             "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop",
             "--lib", "ES2022,DOM", "--jsx", "react-jsx") + ASSET_WORKFLOW_REQUIRED[:3],
+    },
+    "headless-managed-system-workflow-unit": {
+        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + (MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
+        "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
+    },
+    "headless-managed-system-workflow-types": {
+        "companion_to": "headless-managed-system-workflow-unit", "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
+            "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable")
+            + MANAGED_SYSTEM_WORKFLOW_CODE + MANAGED_SYSTEM_WORKFLOW_TESTS[:2], "timeout": 180,
+    },
+    "headless-managed-system-workflow-journey": {
+        "automatic_sources": (), "automatic_coverage_sources": (), "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_REQUIRED,
+        "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE, "timeout": 900,
+        "command": ("--import", "tsx", MANAGED_SYSTEM_WORKFLOW_CODE[0]),
     },
     "headless-managed-asset-workflow-journey": {
         "automatic_sources": (), "automatic_coverage_sources": (),
@@ -39138,6 +39261,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_desktop_system_workflow",
+                "dev-tools.helpers.tests.test_control_plane_headless_asset_workflow", "dev-tools.helpers.tests.test_control_plane_focused"]
+    # Preserve complete original shared-host bytes outside these finite additions.
+    if (paths and set(paths) <= set(MANAGED_SYSTEM_WORKFLOW_SCOPE)
+            and MANAGED_SYSTEM_WORKFLOW_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-managed-system-workflow-unit" in selected_ids
+            and _asset_bridge_only(root, list(MANAGED_SYSTEM_WORKFLOW_GUARDS), MANAGED_SYSTEM_WORKFLOW_GUARDS)
+            and _DeferredSupport(root, MANAGED_SYSTEM_WORKFLOW_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "managed-headless-browser-live-fixture", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow",
                 "dev-tools.helpers.tests.test_control_plane_headless_asset_workflow", "dev-tools.helpers.tests.test_control_plane_focused"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",

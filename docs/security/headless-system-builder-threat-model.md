@@ -6498,3 +6498,28 @@ conversation event can retain its verified fixed task type. Keep at most eight
 unique observations; malformed suffixes, channel mismatches and private values
 cannot add fields. Fixed UI error categories and a saved-message count distinguish
 submission from response recording without persisting conversation content.
+
+The Managed System workflow fixture reuses the original shared journey and
+server approval/MCP boundaries. Its explicit test-only Root supplies the original
+PostgreSQL runtime adapter through the existing nonproduction seam. A fixed
+loopback container provisioning identity must match the fresh host id, platform
+role/database and runtime root. Other modes, malformed inputs and production deny
+with fixed diagnostics. The server Root captures and removes the fixture provisioning keys before
+original host/preparer composition can inherit them into a worker. Credentials
+stay in the private adapter closure, never worker/browser/MCP payloads or evidence. The application role retains forced RLS
+and cannot create roles/databases; original per-System roles/databases remain
+separate. Original Form records remain release-bound in the platform document
+store; this test does not claim they use the lifecycle runtime database.
+Shutdown closes original handles before the isolated container stops.
+Unknown shutdown or failed assertions retain failed evidence. No inference,
+accuracy, external publication or parent qualification follows from the controlled
+no-weight Model path. Focused routing conserves original shared-host bytes through
+reversible additions; unrelated changes restore conservative framework checks.
+
+The System case qualifies window and membership revocation/restoration, then
+reads the same saved revision through its restored client and an independent
+authorized client without changing the host incarnation. Registered-client
+withdrawal remains in the separate original Managed Asset journey. That case
+starts no Model worker and can use its original bounded server-restart proof.
+The System case never relaxes that restart guard, removes worker markers or
+claims a registered-client-withdrawal result.
