@@ -5512,3 +5512,16 @@ scope, returned proposal and denial/cancellation behavior. Ordinary and Desktop
 reads remain at five seconds. No readiness, body/capacity, TLS, permission or
 late-publication guard changes. An audit-event span alone is not total call
 duration; preserve actual failures and obtain original-host evidence separately.
+
+The Managed System journey records `step_response_times_ms`: a tail of at most64
+numeric elapsed times for original `aisb_run_approved_build_step` calls, in call order.
+New observations replace the oldest timing without preventing another step.
+The final entry corresponds to a failing run-step when that is the reported
+failure stage. Times use the monotonic local clock and are bounded by the existing
+900-second journey limit. Replies, arguments and exception contents are not read
+or copied into these diagnostics. Compare the actual response duration with the
+unchanged75-second server,80-second connector and90-second SDK envelopes before
+attributing an unconfirmed operation to a deadline. A short response still needs
+original-owner investigation; timing neither proves completion nor permits retry.
+Preserve the original failure and require original owned cleanup before another
+test. This does not change runtime limits, permissions or qualification status.

@@ -6634,3 +6634,14 @@ limits, verified TLS, abort settlement and currentness/publication fences. A rea
 TLS/official SDK reply delayed 5.5 seconds reproduces the earlier cutoff without
 changing business policy. Source checks cannot qualify native execution or turn
 readiness/permission failures into success.
+
+Managed System step timing is an internal qualification diagnostic. It records
+the most recent64 integer elapsed milliseconds, each between zero and900000, using a
+monotonic local clock. The observer does not inspect or serialize request, reply
+or exception content; original result/error identity is preserved when the clock
+is valid. A full timing tail discards its oldest entry without preventing further
+dispatch or replacing the original response/error. Invalid clock observations
+fail the test and grant no completion evidence. This can distinguish a short response from
+one near the existing75/80/90-second response envelopes, but cannot establish why
+an operation is unconfirmed. It cannot retry uncertain mutations, adopt retained
+state, raise a deadline, weaken custody or qualify a native task by itself.

@@ -46,6 +46,24 @@ export function normalSystemDataStatus(status: unknown, ok: unknown) {
   assert.equal(typeof ok, "boolean"); return {status: status as number, ok: ok as boolean};
 }
 
+/** Numeric diagnostics only. Never inspect a request, reply or thrown value. */
+export async function measureManagedSystemStep<T>(run: () => Promise<T>, times: number[],
+  now: () => number = () => performance.now()): Promise<T> {
+  const clock = () => {
+    const value = now(); assert.ok(Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER);
+    return value;
+  };
+  const start = clock();
+  try {return await run();}
+  finally {
+    const elapsed = clock() - start; assert.ok(elapsed >= 0 && elapsed <= 900_000);
+    // A diagnostic limit cannot prevent the original operation from running.
+    // Retain the final response even after approval/replay probes fill the tail.
+    if (times.length >= 64) times.splice(0, times.length - 63);
+    times.push(Math.round(elapsed));
+  }
+}
+
 /** Original server/PostgreSQL/MCP/browser software qualification. Model metadata
  * comes from the controlled no-weight worker: no inference or quality claim. */
 export async function qualifyManagedSystemWorkflow() {
@@ -60,6 +78,7 @@ export async function qualifyManagedSystemWorkflow() {
   let database: {database_reference: string} | undefined;
   let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
   const clients: Client[] = [], evidence: Record<string, boolean> = {};
+  const stepResponseTimes: number[] = [];
   const preparations: SystemPreparationObservation[] = [];
   const dataReads: ({operation: "create" | "verify"} & ReturnType<typeof normalSystemDataStatus>)[] = [];
   const readiness: {lane: "system-metadata" | "build-metadata" | "normal-api"; ok: boolean; code?: string;
@@ -118,8 +137,11 @@ export async function qualifyManagedSystemWorkflow() {
           ...(purpose === "plan-review" ? {AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1"} : {
             AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1"})},
         stderr: "ignore", maxBufferSize: 256 * 1024}));
-      return {client, call: (name: string, input: Record<string, unknown> = {}) => callAssetFeatureTool(client, name, input,
-        name === "aisb_read_system" && (Object.hasOwn(input, "designChange") || Object.hasOwn(input, "buildRequest")) ? 14_000 : 8_000)};
+      return {client, call: (name: string, input: Record<string, unknown> = {}) => {
+        const run = () => callAssetFeatureTool(client, name, input,
+          name === "aisb_read_system" && (Object.hasOwn(input, "designChange") || Object.hasOwn(input, "buildRequest")) ? 14_000 : 8_000);
+        return name === "aisb_run_approved_build_step" ? measureManagedSystemStep(run, stepResponseTimes) : run();
+      }};
     };
     const {client: planClient, call} = await connect(agent.planReview, "plan-review");
     const {call: present} = await connect(agent.access, "presentation");
@@ -283,7 +305,7 @@ export async function qualifyManagedSystemWorkflow() {
       schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
-      preparations, readiness, data_reads: dataReads,
+      preparations, readiness, data_reads: dataReads, step_response_times_ms: stepResponseTimes,
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",
     }, null, 2) + "\n", {flag: "wx"});

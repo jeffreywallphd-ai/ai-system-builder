@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 import {readManagedSystemQualificationConfiguration, takeManagedSystemQualificationConfiguration} from "../visual-composer/managed-system-runtime-configuration";
-import {normalSystemReadiness, normalSystemDataStatus} from "../visual-composer/managed-headless-system-workflow";
+import {normalSystemReadiness, normalSystemDataStatus, measureManagedSystemStep} from "../visual-composer/managed-headless-system-workflow";
 import {managedFormOperatorPolicyEdits} from "../visual-composer/headless-system-workflow-journey";
 import {SystemBuilderReferenceTemplateRegistry} from "../../../../modules/application/services/system-builder";
 import {parseSystemDataManifest} from "../../../../modules/application/services/system-data/system-data-manifest-parser.service";
@@ -18,6 +18,45 @@ import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {normalizeSystemReleaseId} from "../../../../modules/contracts/system-build";
 
 const identity = "a".repeat(32), secret = "b".repeat(64);
+
+test("step timing retains a slow domain reply and records only numeric elapsed time", async () => {
+  const times: number[] = []; let reads = 0;
+  const reply = {ok: false, code: "headless.operation-unconfirmed", get privatePayload() {reads++; throw Error("PRIVATE");}};
+  const clocks = [10, 75_035.4];
+  assert.equal(await measureManagedSystemStep(async () => reply, times, () => clocks.shift()!), reply);
+  assert.deepEqual(times, [75_025]); assert.equal(reads, 0);
+  assert.equal(JSON.stringify(times), "[75025]");
+});
+test("step timing preserves a thrown failure and captures its short response time", async () => {
+  const times: number[] = [], failure = new Error("PRIVATE"); const clocks = [100, 112.6];
+  await assert.rejects(measureManagedSystemStep(async () => {throw failure;}, times, () => clocks.shift()!), error => error === failure);
+  assert.deepEqual(times, [13]); assert.doesNotMatch(JSON.stringify(times), /PRIVATE/);
+  assert.equal(await measureManagedSystemStep(async () => true, times, () => 200), true);
+  assert.deepEqual(times, [13, 0]);
+});
+test("a full timing tail preserves later dispatch, response and error while retaining at most64 numbers", async () => {
+  const times = Array.from({length: 64}, (_, index) => index); let calls = 0;
+  const reply = {ok: false, code: "headless.operation-unconfirmed"}, clocks = [100, 75_100];
+  assert.equal(await measureManagedSystemStep(async () => {calls++; return reply;}, times, () => clocks.shift()!), reply);
+  assert.deepEqual(times, [...Array.from({length: 63}, (_, index) => index + 1), 75_000]);
+  const failure = new Error("PRIVATE"), failedClock = [100, 113];
+  await assert.rejects(measureManagedSystemStep(async () => {calls++; throw failure;}, times, () => failedClock.shift()!), error => error === failure);
+  assert.equal(calls, 2); assert.equal(times.length, 64); assert.equal(times[0], 2); assert.deepEqual(times.slice(-2), [75_000, 13]);
+});
+test("invalid clocks cannot dispatch a new step or publish false elapsed evidence", async () => {
+  let calls = 0; const run = async () => {calls++; return true;};
+  for (const value of [NaN, Infinity, -1, Number.MAX_SAFE_INTEGER + 1]) {
+    const times: number[] = []; await assert.rejects(measureManagedSystemStep(run, times, () => value));
+    assert.deepEqual(times, []);
+  }
+  assert.equal(calls, 0);
+  for (const end of [99, 900_101, NaN]) {
+    const clocks = [100, end], times: number[] = [];
+    await assert.rejects(measureManagedSystemStep(run, times, () => clocks.shift()!)); assert.deepEqual(times, []);
+  }
+  const times: number[] = [], clocks = [100, 900_100];
+  assert.equal(await measureManagedSystemStep(run, times, () => clocks.shift()!), true); assert.deepEqual(times, [900_000]);
+});
 
 test("actual Form template denies the stored operator until exact synthetic create/read policies change", async () => {
   const organizationId = createOrganizationId("organization.synthetic-policy"), principalId = "principal.synthetic-policy",
