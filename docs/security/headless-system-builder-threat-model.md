@@ -7038,3 +7038,24 @@ must pass separately; preserve failures, prior task history and any declared
 retained data. Reuse older positive evidence only after checking its actual
 unchanged dependencies. A passed subset never converts a failed aggregate to a
 pass or grants parent completion.
+
+## Shared catalog and direct in-process caller
+
+The catalog import has no credential/environment/stdio/connection effects. Both
+adapters use the same finite schemas, operation parsers and mappings. Model-supplied
+names, arguments and output are untrusted; mode flags, public guide text, forwarder
+and authority checks come only from trusted application/host composition. A guide
+selection is neither an action grant nor approval to send data to a provider.
+
+The direct adapter accepts bounded JSON rather than executable objects, validates
+before dispatch and checks captured authority/cancellation after asynchronous
+validation and forward completion. Private per-invocation state prevents one
+concurrent callback from changing another's dispatch status. Exceptions, unavailable
+transport replies, late cancellation/currentness loss and invalid/oversized replies
+after dispatch remain unconfirmed; no retry or background ownership release follows.
+The factory does not start an additional privileged path. Future host composition
+must supply the original validating authority boundary, including operation-specific
+request limits, reply correlation, current actor/workspace and approved plan owners.
+Existing source-bound approval, local provider fences and cleanup responsibilities
+remain. Focused controlled fixtures prove the component, not actual provider, host,
+automation-slot, task-settlement or full-roadmap qualification.

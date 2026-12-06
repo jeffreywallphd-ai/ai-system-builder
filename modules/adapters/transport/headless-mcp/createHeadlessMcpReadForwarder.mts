@@ -14,12 +14,13 @@ import workspace from "../../../contracts/workspace/index.js";
 import organization from "../../../contracts/organization/index.js";
 import loopback from "../headless-loopback/index.js";
 import managedWindow from "../../../contracts/headless/managed-headless-window.js";
+import {HEADLESS_TOOL_RESULT_BYTES} from "./headlessToolCatalogLimits.js";
 
 const { HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, isDesktopHeadlessEndpoint, isDesktopHeadlessFingerprint, isHeadlessHostIncarnationId } = headless;
 const { SYSTEM_BUILDER_TEMPLATE_IDS, isSystemBuilderSystemId, isSystemBuilderStatus, normalizeSystemBuilderRevisionId } = systemBuilder;
 const { isWorkspaceId } = workspace;
 
-const MAX_RESULT_BYTES = 128 * 1024;
+const MAX_RESULT_BYTES = HEADLESS_TOOL_RESULT_BYTES;
 const MAX_ACTIVE = 4;
 const DEADLINE_MS = 5_000;
 const MANAGED_SEMANTIC_APPLY_DEADLINE_MS = 13_000;

@@ -11,7 +11,7 @@
 ## Use When
 - Changing System Builder records, system composition semantics, or the Systems page.
 - Preparing system creation, editing, validation, persistence, or plan materialization.
-- Preparing deterministic builds, immutable releases, composed policy, finite workflows, or system-level Run & Test.
+- Preparing deterministic builds, immutable releases, composed policy, finite workflows, or system-level Run & Test. Shared MCP/direct tools retain the original schemas, parsers, modes, action owners and byte budgets behind a framework-neutral application port. Selected public guides grant no disclosure permission; uncertain dispatch grants no retry or custody release. Direct host/provider/global admission remains separate; see ADR0047 and the Headless threat model.
 - Moving or labeling software status and runtime diagnostics near the Systems/Settings boundary.
 
 ## Do Not Use When

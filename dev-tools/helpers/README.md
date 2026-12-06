@@ -416,3 +416,17 @@ filesystem error text or payload is logged. An unexpectedly permitted operation
 is a failure, distinct from an unsupported error code. Success requires the full
 exact assertion/cleanup sequence, while the parent separately proves process,
 job and source outcomes. No mutation is reversed and no test retries itself.
+
+## Focused shared headless catalog checks
+
+The exact shared-catalog source cohort runs all original MCP fixtures, the new
+direct broker/discovery tests and strict NodeNext types for changed entries.
+Two fixed sequential groups retain all 24 test files and the existing 300-second
+per-command ceiling; the earlier single-group timeout remains in evidence.
+Actual SDK discovery verifies all ten published modes against unchanged portable
+schemas and direct metadata. Original loopback fixtures retain their permission,
+correlation, plan and cancellation checks. No provider, model or app host runs.
+Exact extraction guards and complete required support select related controller
+tests. Unknown/mixed changes, changed guarded transport sources, absent/nonregular
+support or explicit broad requests retain conservative coverage. These component
+checks grant only their exact Work outcome, not parent/host qualification.

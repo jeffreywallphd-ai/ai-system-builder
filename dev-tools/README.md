@@ -3392,3 +3392,14 @@ the controller's test interpreter is separate from the app's model runtime.
 Set `PYTHON` to that worker runtime and
 `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION` to the verified acquisition reference.
 Verify the installed input and packaged worker before allocating the database.
+
+## Shared tool catalog verification
+
+Use the fixed `headless-shared-catalog-unit` and companion strict-type checks for
+the original MCP registration extraction and direct broker. The complete original
+MCP fixture set remains included, with bounded ten-mode SDK discovery and direct
+denial/currentness/uncertainty checks. This is feature-level component evidence;
+the fixed compatibility companion splits the same coverage into two sequential
+groups without raising their existing per-command time limit.
+no models, external providers or complete app hosts are started. Exact source and
+support guards keep broad/unknown changes on their normal checks.

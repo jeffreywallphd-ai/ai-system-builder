@@ -1,10 +1,11 @@
 import type { JSONRPCMessage, RequestId, Transport } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Readable, Writable } from "node:stream";
+import {HEADLESS_TOOL_DISCOVERY_BYTES, HEADLESS_TOOL_INPUT_BYTES} from "./headlessToolCatalogLimits.js";
 
 const MAX_ACTIVE_REQUESTS = 8;
 const MAX_PENDING_WRITES = 4;
-const MAX_OUTPUT_MESSAGE_BYTES = 256 * 1024;
+const MAX_OUTPUT_MESSAGE_BYTES = HEADLESS_TOOL_DISCOVERY_BYTES;
 const MAX_CANCELLATION_NOTIFICATIONS = 8;
 
 /** Bound the work in addition to the official SDK's undecoded input buffer. */
@@ -13,7 +14,7 @@ export function boundHeadlessMcpStdio(
   stdout: Writable,
   onLimit: () => void,
 ): Transport {
-  const underlying = new StdioServerTransport(stdin, stdout, { maxBufferSize: 16 * 1024 });
+  const underlying = new StdioServerTransport(stdin, stdout, { maxBufferSize: HEADLESS_TOOL_INPUT_BYTES });
   const requests = new Set<RequestId>();
   const cancellationIds = new Set<RequestId>();
   let cancelBudget = MAX_CANCELLATION_NOTIFICATIONS;

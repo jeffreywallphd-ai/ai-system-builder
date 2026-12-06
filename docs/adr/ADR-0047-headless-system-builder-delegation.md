@@ -2424,3 +2424,16 @@ official SDK evidence delays one valid reply by 5.5 seconds to reproduce the old
 cutoff. Desktop/ordinary reads, byte/concurrency limits, permissions, cancellation
 and final disclosure fences remain unchanged. No readiness or profile change is
 needed for this transport correction; installed-host evidence remains separate.
+
+## Shared adapter catalog for the in-app assistant
+
+The approved in-app assistant reuses the existing finite tool schemas, parsers and
+action mappings through a side-effect-free adapter registration factory. Official
+MCP keeps its bootstrap and transport. A direct adapter supplies framework-neutral
+application ports, not SDK or schema types. Captured currentness and cancellation
+remain caller-owned; all effects still pass original authorization and approval
+owners. Fixed public guide selection grants no provider disclosure permission.
+Existing transport byte budgets and discovery limits are shared, not raised.
+Uncertain dispatch remains unconfirmed and cannot justify an automatic retry or
+owner release. This extraction does not activate privileged direct host bindings,
+provider calls or the remaining assistant admission/lifecycle requirements.

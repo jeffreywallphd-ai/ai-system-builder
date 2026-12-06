@@ -1,0 +1,21 @@
+# Headless tool broker port
+
+> AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
+
+Application orchestration consumes finite tool descriptions, selected public
+guides and serialized JSON calls through `HeadlessToolBrokerPort`. A host supplies
+the implementation. SDK, Zod, provider, connection and storage choices stay in
+adapters or composition roots.
+
+The caller supplies its captured authority check and cancellation signal. Neither
+tool selection nor a successful schema check grants an action permission. Original
+headless operation owners still check actor, workspace, revisions and approvals.
+`unconfirmed` means dispatch occurred but its result cannot be confirmed. It grants
+no retry or permission to release model/automation ownership. The caller must keep
+that custody until its original owner settles it. `not-dispatched` describes only
+this invocation; it says nothing about earlier uncertain work.
+
+Public guides use fixed identifiers and host-provided public text. The broker
+cannot load a model-selected file or resource. Provider disclosure, host admission,
+background-task settlement and approval UI remain separate application concerns.
+

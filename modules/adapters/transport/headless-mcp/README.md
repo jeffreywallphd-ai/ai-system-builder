@@ -645,3 +645,34 @@ The existing `aisb_present_in_window` schema also accepts finite
 views. It carries no source/report body and grants no edit or backend action.
 Use separate interactive window consent and the current lease. Generated
 `mcp-tools.json`, the portable skill and build guide must come from one revision.
+
+## Shared finite catalog and direct broker
+
+`registerHeadlessToolCatalog.ts` contains the original schemas, operation parsers
+and callback mappings. Importing it reads no environment or credentials, opens no
+connection and starts no server. `serveHeadlessMcpReadAdapter.mts` retains original
+configuration, credential deletion, official SDK server and bounded stdio startup.
+All ten published modes keep their tool names, metadata and schemas. Managed
+window consent and plan-review exclusions retain their separate original flags.
+
+`createHeadlessToolBroker` implements the framework-neutral application port using
+those same registrations. It parses JSON through the same input schema, checks
+caller-owned currentness before dispatch and after waits, and forwards only to the
+trusted host-supplied original authority boundary. It does not select a privileged
+executor. New host bindings must preserve original request/reply validation,
+actor/workspace/approval fences and operation-specific 8 KiB/32 KiB request limits.
+This component does not enable a new host route or provider request.
+
+Direct JSON input uses the existing 16 KiB stdio input ceiling. Discovery stays
+within 256 KiB and 34 tools per mode; result JSON stays within the original 128 KiB
+forwarder ceiling. Progressive context contains only explicitly selected enabled
+tools and fixed host-provided public guide identifiers. The adapter neither loads
+arbitrary resources nor approves data disclosure. Provider context admission is a
+separate caller responsibility.
+
+Per-invocation private tracking distinguishes rejection before dispatch from an
+unconfirmed dispatched call. Late/stale, cancelled, failed and oversized replies
+grant no retry; no cancellation race releases the original automation or model
+owner. The broker awaits the original call's settlement and performs no automatic
+retry. These component checks do not qualify provider calls, global admission,
+background-task cleanup, installed host journeys or the whole assistant.

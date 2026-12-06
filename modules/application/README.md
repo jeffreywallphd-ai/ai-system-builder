@@ -325,3 +325,13 @@ task control, build, publication, provider or runtime capability is supplied.
 The private `SystemWindowSavedContentsReadPort` unifies only existing current
 System and saved-evidence reader replies for host composition. It adds no caller
 authority, repository method or effect. Original owners retain read authorization.
+
+## Shared headless tool port
+
+The host-selected `ports/headless-tools` boundary supplies framework-neutral tool
+descriptions, public guide selections and JSON invocation outcomes. Application
+orchestration imports no MCP/Zod implementation. Callers supply captured authority
+and cancellation, and retain uncertain ownership; a result grants no new effect
+or retry. The adapter reuses the existing tool schemas, parsers and action owners.
+Provider admission, disclosure, background settlement and actual host wiring are
+separate obligations.
