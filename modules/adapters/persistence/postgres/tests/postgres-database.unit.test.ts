@@ -6,6 +6,7 @@ import type { QueryResult } from "pg";
 
 import { createOrganizationId } from "../../../../contracts/organization";
 import type { StructuredDocumentStore } from "../../shared";
+import {createPostgresTransactionDocumentCache, postgresDocumentCacheKey} from "../transaction-document-cache";
 import { StructuredDocumentPublicationUnavailableError } from "../../shared";
 import {
   resolvePostgresPoolConfig,
@@ -45,10 +46,10 @@ test("PostgreSQL config validates bounded pool and TLS inputs", () => {
 test("migration uses one transaction and an advisory transaction lock", async () => {
   const queries: { text: string; values?: readonly unknown[] }[] = [];
   const client: PostgresQueryable = {
-    async query(text, values) {
+    async query<T extends Record<string, unknown>>(text: string, values?: readonly unknown[]) {
       queries.push({ text, values });
       const rows = text.includes("MAX(version)") ? [{ version: 0 }] : [];
-      return queryResult(rows);
+      return queryResult(rows as unknown as T[]);
     },
   };
   await migratePostgresDatabase(client, () => "2026-07-16T12:00:00.000Z");
@@ -475,3 +476,160 @@ function queryResult<T extends Record<string, unknown>>(rows: T[], command = "TE
 function normalizeSql(sql: string): string {
   return sql.replace(/\s+/g, " ").trim();
 }
+
+
+const memoRow = (value: unknown = {allowed: true}, key = "record"): import("../../shared").StructuredDocument =>
+  ({namespace: "memo", key, value, revision: 1, updatedAt: "2026-12-05T12:00:00.000Z"});
+
+test("private transaction memo copies data, isolates tuple keys, evicts and never revives after failure", () => {
+  const memo = createPostgresTransactionDocumentCache(), original = memoRow({nested: {allowed: true}});
+  const a = createOrganizationId("memo-a"), b = createOrganizationId("memo-b");
+  const key = postgresDocumentCacheKey(a, "memo", "record")!;
+  memo.remember(key, original); (original.value as any).nested.allowed = false;
+  const observed = memo.get(key)!; assert.equal((observed.value as any).nested.allowed, true);
+  (observed.value as any).nested.allowed = false; assert.equal((memo.get(key)!.value as any).nested.allowed, true);
+  assert.equal(memo.get(postgresDocumentCacheKey(b, "memo", "record")!), undefined);
+  assert.notEqual(postgresDocumentCacheKey(a, "a:b", "c"), postgresDocumentCacheKey(a, "a", "b:c"));
+  for (let index = 0; index < 100; index++) memo.remember(String(index), memoRow({index}));
+  assert.equal(memo.get("0"), undefined); assert.ok(memo.get("99"));
+  memo.invalidate("99"); assert.equal(memo.get("99"), undefined);
+  memo.disable(); memo.remember("fresh", memoRow()); assert.equal(memo.get("fresh"), undefined);
+});
+
+test("memo skip limits and active values never reject the original read or execute getters", () => {
+  const memo = createPostgresTransactionDocumentCache(); let traps = 0;
+  const getter = Object.defineProperty({}, "unsafe", {get() {traps++; return true;}, enumerable: true});
+  const proxy = new Proxy({}, {ownKeys() {traps++; return [];}, getPrototypeOf() {traps++; return null;}});
+  for (const value of [getter, proxy, {toJSON() {traps++; return {}; }}, "x".repeat(16385), Array(129).fill(null), NaN]) {
+    memo.remember("skip", memoRow(value)); assert.equal(memo.get("skip"), undefined);
+  }
+  assert.equal(traps, 0); memo.remember("decision", {allowed: true} as any); assert.equal(memo.get("decision"), undefined);
+  memo.remember("ordinary", memoRow({text: "workflow text and /local/path remain unchanged"}));
+  assert.deepEqual(memo.get("ordinary")!.value, {text: "workflow text and /local/path remain unchanged"});
+  for (let index = 0; index < 20; index++) memo.remember("large-" + index,
+    memoRow({a: "x".repeat(16384), b: "x".repeat(16384), c: "x".repeat(16384),
+      d: "x".repeat(16384), e: "x".repeat(16384), f: "x".repeat(16384)}));
+  assert.equal(memo.get("large-0"), undefined); assert.ok(memo.get("large-19"), "Byte eviction works before the64-entry limit.");
+  const data = JSON.parse('{"__proto__":{"polluted":true}}');
+  memo.remember("prototype-data", memoRow(data)); assert.deepEqual(memo.get("prototype-data")!.value, data);
+  assert.equal(({} as any).polluted, undefined);
+});
+
+function documentMemoFixture(hook?: (sql: string, values: readonly unknown[]) => Promise<void> | void) {
+  const statements: string[] = [], data = new Map<string, {value: unknown; revision: number}>();
+  const id = (org: unknown, ns: unknown, key: unknown) => JSON.stringify([org ?? null, ns, key]);
+  const makeClient = () => {let bound: unknown; return {
+    async query(sql: string, values: readonly unknown[] = []) {
+      statements.push(sql); await hook?.(sql, values);
+      if (sql.startsWith("SELECT set_config")) bound = values[0];
+      const scoped = sql.includes("organization_documents"), offset = scoped ? 1 : 0;
+      if (!sql.includes("structured_documents") && !scoped) return queryResult([], sql);
+      const org = scoped ? values[0] : null, ns = values[offset], key = values[offset + 1], selected = id(org, ns, key);
+      if (scoped) assert.equal(bound, org, "Each SQL miss keeps the exact tenant binding.");
+      const previous = data.get(selected);
+      const row = (saved: {value: unknown; revision: number}) => ({namespace: ns, document_key: key,
+        payload_json: JSON.parse(JSON.stringify(saved.value)), revision: saved.revision, updated_at: "2026-12-05T12:00:00.000Z"});
+      if (sql.startsWith("SELECT")) return queryResult(previous ? [row(previous)] : [], "SELECT");
+      if (sql.startsWith("DELETE")) {
+        if (!previous) return queryResult([], "DELETE"); data.delete(selected); return queryResult([{revision: previous.revision}], "DELETE");
+      }
+      const saved = {value: JSON.parse(values[offset + 2] as string), revision: (previous?.revision ?? 0) + 1};
+      data.set(selected, saved); return queryResult([row(saved)], "INSERT");
+    }, release() {},
+  };};
+  const pool = {async connect() {return makeClient();}, query: makeClient().query} as unknown as PostgresPoolLike;
+  const store = createPostgresStructuredDocumentStore(pool);
+  return {store, statements, seed(org: unknown, ns: string, key: string, value: unknown) {data.set(id(org, ns, key), {value, revision: 1});}};
+}
+
+test("ordinary owned reads reduce repeated SQL but keep invocation, partition, mutation and lifetime fences", async () => {
+  const f = documentMemoFixture(), a = createOrganizationId("memo-a"), b = createOrganizationId("memo-b");
+  f.seed(a, "memo", "record", {allowed: true}); f.seed(b, "memo", "record", {allowed: false});
+  let retained: StructuredDocumentStore | undefined, policies = 0;
+  await f.store.runInOwnedTransaction!(async owner => {
+    retained = owner.forOrganization(a);
+    for (let index = 0; index < 100; index++) {policies++; assert.equal((await retained.readDocument<any>("memo", "record"))!.value.allowed, true);}
+    assert.equal((await owner.forOrganization(b).readDocument<any>("memo", "record"))!.value.allowed, false);
+    await retained.writeDocument("memo", "record", {allowed: false});
+    assert.equal((await retained.readDocument<any>("memo", "record"))!.value.allowed, false);
+    await retained.deleteDocument("memo", "record"); assert.equal(await retained.readDocument("memo", "record"), undefined);
+    assert.equal(await retained.readDocument("memo", "record"), undefined, "Absence is never memoized.");
+  }, () => {});
+  assert.equal(policies, 100);
+  assert.equal(f.statements.filter(sql => sql.startsWith("SELECT namespace")).length, 5);
+  await assert.rejects(retained!.readDocument("memo", "record"), /owner is not active/);
+});
+
+test("queued writes cannot be bypassed by an earlier memoized value", {timeout: 5000}, async () => {
+  let release!: () => void, entered!: () => void;
+  const held = new Promise<void>(resolve => {release = resolve;}), reached = new Promise<void>(resolve => {entered = resolve;});
+  const f = documentMemoFixture(async sql => {if (sql.trimStart().startsWith("INSERT")) {entered(); await held;}});
+  const org = createOrganizationId("memo-queued"); f.seed(org, "memo", "record", {version: 1});
+  try {
+    await f.store.runInOwnedTransaction!(async owner => {
+      const view = owner.forOrganization(org); assert.equal((await view.readDocument<any>("memo", "record"))!.value.version, 1);
+      const write = view.writeDocument("memo", "record", {version: 2}); await reached;
+      let observed = false; const read = view.readDocument<any>("memo", "record").then(value => {observed = true; return value;});
+      await new Promise(resolve => setImmediate(resolve)); assert.equal(observed, false);
+      release(); await write; assert.equal((await read)!.value.version, 2);
+    }, () => {});
+  } finally {release();}
+});
+
+test("unguarded, unowned and protected publication reads retain actual SQL", async () => {
+  const f = documentMemoFixture(); f.seed(null, "memo", "record", {allowed: true});
+  await f.store.readDocument("memo", "record"); await f.store.readDocument("memo", "record");
+  await f.store.runInTransaction(async owner => {await owner.readDocument("memo", "record"); await owner.readDocument("memo", "record");});
+  let sends = 0;
+  assert.equal(await f.store.publishWithStableReads!(async owner => {
+    await owner.readDocument("memo", "record"); await owner.readDocument("memo", "record"); return true;
+  }, () => {sends++; return true;}), true);
+  assert.equal(f.statements.filter(sql => sql.startsWith("SELECT namespace")).length, 6);
+  assert.equal(f.statements.filter(sql => sql.endsWith("FOR SHARE NOWAIT")).length, 2); assert.equal(sends, 1);
+});
+
+test("an owner error disables memoization and a Serializable retry starts a fresh map", async () => {
+  let failRead = true;
+  const f = documentMemoFixture((sql, values) => {
+    if (sql.startsWith("SELECT") && values.includes("fault") && failRead) {failRead = false; throw Error("Synthetic read failure");}
+  });
+  f.seed(null, "memo", "record", {version: 1});
+  await f.store.runInOwnedTransaction!(async owner => {
+    await owner.readDocument("memo", "record"); await assert.rejects(owner.readDocument("memo", "fault"));
+    await owner.readDocument("memo", "record"); await owner.readDocument("memo", "record");
+  }, () => {});
+  assert.equal(f.statements.filter(sql => sql.startsWith("SELECT namespace")).length, 4);
+  let commits = 0, attempts = 0;
+  const retry = documentMemoFixture(sql => {
+    if (sql === "COMMIT" && ++commits === 1) {retry.seed(null, "memo", "record", {version: 2}); throw Object.assign(Error("Synthetic retry"), {code: "40001"});}
+  });
+  retry.seed(null, "memo", "record", {version: 1});
+  await retry.store.runInOwnedTransaction!(async owner => {
+    attempts++; assert.equal((await owner.readDocument<any>("memo", "record"))!.value.version, attempts);
+    await owner.readDocument("memo", "record");
+  }, () => {});
+  assert.equal(attempts, 2); assert.equal(retry.statements.filter(sql => sql.startsWith("SELECT namespace")).length, 2);
+});
+
+test("a populated memo cannot be read outside its active owner or after owner exit", {timeout: 5000}, async () => {
+  const f = documentMemoFixture(); f.seed(null, "memo", "record", {allowed: true});
+  let retained!: StructuredDocumentStore, resume!: () => void, reached!: () => void;
+  const ready = new Promise<void>(resolve => {reached = resolve;}), held = new Promise<void>(resolve => {resume = resolve;});
+  const running = f.store.runInOwnedTransaction!(async owner => {
+    retained = owner; await owner.readDocument("memo", "record"); reached(); await held;
+  }, () => {});
+  await ready;
+  try {await assert.rejects(retained.readDocument("memo", "record"), /owner is not active/);} finally {resume();}
+  await running; await assert.rejects(retained.readDocument("memo", "record"), /owner is not active/);
+  assert.equal(f.statements.filter(sql => sql.startsWith("SELECT namespace")).length, 1);
+});
+
+test("oversized rows and more than64 reads remain valid operations", async () => {
+  const f = documentMemoFixture(); f.seed(null, "memo", "large", {text: "x".repeat(16385)});
+  for (let index = 0; index < 100; index++) f.seed(null, "memo", String(index), {index});
+  await f.store.runInOwnedTransaction!(async owner => {
+    for (let index = 0; index < 2; index++) assert.equal((await owner.readDocument<any>("memo", "large"))!.value.text.length, 16385);
+    for (let index = 0; index < 100; index++) assert.equal((await owner.readDocument<any>("memo", String(index)))!.value.index, index);
+  }, () => {});
+  assert.equal(f.statements.filter(sql => sql.startsWith("SELECT namespace")).length, 102);
+});

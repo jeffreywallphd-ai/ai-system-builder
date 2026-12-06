@@ -788,6 +788,18 @@ SYSTEM_TASK_READ_AVAILABILITY_GUARDS = {'modules/adapters/persistence/shared/str
  'dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts': ('c2585e4a6570f2c715dab404056e51136ee316aac889394a7b8ad524f7831587',
                                                                                          ())}
 
+POSTGRES_OWNED_READ_CACHE_SCOPE = ('modules/adapters/persistence/postgres/transaction-document-cache.ts',
+ 'modules/adapters/persistence/postgres/postgres-database.ts',
+ 'modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts',
+ 'modules/adapters/persistence/postgres/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_postgres_transaction_cache.py')
+POSTGRES_OWNED_READ_CACHE_GUARDS = {'modules/adapters/persistence/postgres/postgres-database.ts': ('043dbd3952b726e2601d9ea63bca6728e2097c45f602610d0024d11072cb7632',
+                                                                ()),
+ 'modules/adapters/persistence/postgres/transaction-document-cache.ts': ('09298a7c082b9baf49c5748480dfef0e221a24ab04bc1ce58cb80094fda2c566',
+                                                                         ())}
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -37118,7 +37130,8 @@ def definitions(root: Path) -> list[dict]:
         {"id": "repository-policy", "patterns": [".gitignore", ".gitattributes", "dev-tools/helpers/*.json"], "argv": [node, "dev-tools/scripts/agent-support/check-agent-support.mjs"], "timeout": 120},
         {"id": "managed-saved-state-postgres-migration", "patterns": ["migrations/postgres/0003-index-workspace-saved-state.sql",
             "modules/adapters/persistence/postgres/postgres-database.ts", "modules/adapters/persistence/shared/structured-document-store.ts",
-            "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts"],
+            "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts",
+            "modules/adapters/persistence/postgres/transaction-document-cache.ts"],
          "argv": [node, "--import", "tsx", "--test", "--", "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts"],
          "timeout": 120},
     ]
@@ -39624,6 +39637,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest",
                 "dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (paths and set(paths) <= set(POSTGRES_OWNED_READ_CACHE_SCOPE)
+            and "dev-tools/helpers/tests/test_control_plane_postgres_transaction_cache.py" in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"managed-saved-state-postgres-migration", "headless-managed-system-workflow-types"} <= selected_ids
+            and _asset_bridge_only(root, list(POSTGRES_OWNED_READ_CACHE_GUARDS), POSTGRES_OWNED_READ_CACHE_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(POSTGRES_OWNED_READ_CACHE_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"managed-saved-state-postgres-migration", "headless-managed-system-workflow-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_postgres_transaction_cache"]
+        types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
+        types["argv"] = [*types["argv"], "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

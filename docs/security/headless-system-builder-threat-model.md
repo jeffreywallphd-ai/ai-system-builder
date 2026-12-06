@@ -1,5 +1,22 @@
 # Headless System Builder threat model
 
+## Ordinary owned transaction read memo
+
+Disposition: `security-relevant`. Only an ordinary guarded Serializable owner
+can memoize existing exact partition/namespace/key rows inside its original queue
+and pending fence. Authorization decisions, currentness, clocks and audit callbacks
+are never memoized. Writes/deletes invalidate in queue order; errors and exit
+disable all entries, and each retry gets a fresh map. Detached passive copies
+preserve values without invoking getters, proxies or serialization hooks. A
+64-entry/2 MiB charged-retention budget evicts or skips, never denies operations.
+
+Protected `FOR SHARE NOWAIT` publication stays entirely uncached, with its original
+physical reads, one attempt and failed-read latch. Root/unowned and unguarded
+transactions also keep their original queries. Current tenant bindings, RLS,
+isolation, credential lifetimes, response budgets and qualification limits are
+unchanged. Query-count/equivalence tests do not establish end-to-end speed or close
+a native task. The r42 timeout and unconfirmed original graceful cleanup remain.
+
 ## Bounded Managed System progress
 
 Disposition: `security-relevant`. The isolated System qualifier keeps two

@@ -4,6 +4,7 @@ import { isOrganizationId, type OrganizationId } from "../../../contracts/organi
 import type { SystemBuilderRecord } from "../../../contracts/system-builder";
 import { isWorkspaceId, type WorkspaceId } from "../../../contracts/workspace";
 import { SYSTEM_BUILDER_RECORD_NAMESPACE } from "../system-builder/createStructuredSystemBuilderRepository";
+import {createPostgresTransactionDocumentCache, postgresDocumentCacheKey} from "./transaction-document-cache";
 import {
   StructuredDocumentConflictError,
   StructuredDocumentPublicationUnavailableError,
@@ -284,6 +285,7 @@ interface PostgresTransactionOwner {
   active: boolean;
   pointReadFailed: boolean;
   pointReadError?: unknown;
+  readonly documentCache?: ReturnType<typeof createPostgresTransactionDocumentCache>;
   pending: number;
   tail: Promise<void>;
 }
@@ -322,7 +324,7 @@ function createStore(
     if (owner?.stableReads) throw new Error("A PostgreSQL publication view supports point reads only.");
   }
 
-  const executeScoped = async <T>(work: (active: PostgresQueryable) => Promise<T>): Promise<T> => {
+  const executeScoped = async <T>(work: (active: PostgresQueryable) => Promise<T>, readKey?: string, mutationKey?: string): Promise<T> => {
     assertOwner();
     if (owner) {
       owner.pending += 1;
@@ -330,12 +332,20 @@ function createStore(
       // the transaction-local organization setting between the two statements.
       const result = owner.tail.then(async () => {
         assertOwner();
+        if (mutationKey !== undefined) owner.documentCache?.invalidate(mutationKey);
+        if (readKey !== undefined) {
+          const cached = owner.documentCache?.get(readKey);
+          if (cached) return cached as T;
+        }
         if (organizationId !== undefined) {
           await bindPostgresOrganizationContext(owner.client, organizationId);
           assertOwner();
         }
-        return work(owner.client);
+        const value = await work(owner.client);
+        if (readKey !== undefined && value !== undefined) owner.documentCache?.remember(readKey, value as StructuredDocument);
+        return value;
       }).catch((error: unknown) => {
+        owner.documentCache?.disable();
         // A rejected statement can release the row locks by aborting the
         // transaction. Preserve that failure even if the policy catches it.
         if (owner.stableReads && !owner.pointReadFailed) {
@@ -384,7 +394,7 @@ function createStore(
     },
     async readDocument<T>(namespace: string, key: string) {
       const lock = owner?.stableReads ? " FOR SHARE NOWAIT" : "";
-      const result = await executeScoped((active) => organizationId === undefined
+      const read = (active: PostgresQueryable) => organizationId === undefined
         ? active.query(
           "SELECT namespace, document_key, payload_json, revision, updated_at FROM structured_documents WHERE namespace = $1 AND document_key = $2" + lock,
           [namespace, key],
@@ -392,7 +402,14 @@ function createStore(
         : active.query(
           "SELECT namespace, document_key, payload_json, revision, updated_at FROM organization_documents WHERE organization_id = $1 AND namespace = $2 AND document_key = $3" + lock,
           [organizationId, namespace, key],
-        ));
+        );
+      // Only ordinary guarded owners memoize. Protected publication, root and
+      // unguarded reads retain their original physical query/mapping boundary.
+      if (owner?.documentCache) return executeScoped(async active => {
+        const result = await read(active);
+        return result.rows[0] ? mapDocument<T>(result.rows[0]) : undefined;
+      }, postgresDocumentCacheKey(organizationId, namespace, key));
+      const result = await executeScoped(read);
       return result.rows[0] ? mapDocument<T>(result.rows[0]) : undefined;
     },
     async listNamespaces() {
@@ -477,7 +494,7 @@ function createStore(
             WHERE namespace = $1 AND document_key = $2 AND revision = $5
             RETURNING namespace, document_key, payload_json, revision, updated_at
           `, [namespace, key, JSON.stringify(payload), updatedAt, expectedRevision]);
-      });
+      }, undefined, postgresDocumentCacheKey(organizationId, namespace, key));
       if (!result.rows[0]) {
         throw new StructuredDocumentConflictError(namespace, key, expectedRevision ?? 0);
       }
@@ -491,7 +508,8 @@ function createStore(
           : active.query("DELETE FROM structured_documents WHERE namespace = $1 AND document_key = $2 AND revision = $3 RETURNING revision", [namespace, key, expectedRevision])
         : expectedRevision === undefined
           ? active.query("DELETE FROM organization_documents WHERE organization_id = $1 AND namespace = $2 AND document_key = $3 RETURNING revision", [organizationId, namespace, key])
-          : active.query("DELETE FROM organization_documents WHERE organization_id = $1 AND namespace = $2 AND document_key = $3 AND revision = $4 RETURNING revision", [organizationId, namespace, key, expectedRevision]));
+          : active.query("DELETE FROM organization_documents WHERE organization_id = $1 AND namespace = $2 AND document_key = $3 AND revision = $4 RETURNING revision", [organizationId, namespace, key, expectedRevision]),
+        undefined, postgresDocumentCacheKey(organizationId, namespace, key));
       if (expectedRevision !== undefined && result.rowCount === 0) {
         throw new StructuredDocumentConflictError(namespace, key, expectedRevision);
       }
@@ -519,6 +537,7 @@ function createStore(
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       const client = await pool.connect();
       const transaction: PostgresTransactionOwner = { client, guarded: beforeCommit !== undefined, stableReads,
+        ...(!stableReads && beforeCommit ? {documentCache: createPostgresTransactionDocumentCache()} : {}),
         active: true, pointReadFailed: false, pending: 0, tail: Promise.resolve() };
       const publicationReadFailed = new Error("A PostgreSQL publication read failed.");
       let began = false;
@@ -573,6 +592,7 @@ function createStore(
         if (!retryable || attempt === attempts) throw error;
       } finally {
         transaction.active = false;
+        transaction.documentCache?.disable();
         client.release(discardClient);
       }
     }

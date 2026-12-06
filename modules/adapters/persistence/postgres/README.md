@@ -17,6 +17,17 @@ retry. A missing commit acknowledgment or unconfirmed rollback discards the
 client. Headless authoring can reconcile an uncertain reply with the same
 operation identity and key.
 
+Ordinary guarded owners keep a private queue-local memo of existing document
+rows, keyed by exact organization/platform partition, namespace and key. Every
+lookup, fill and write/delete invalidation stays in the original pending-operation
+queue. Callers receive detached copies; policies, clocks and audit decisions still
+run on every invocation. The memo holds at most 64 entries and 2 MiB of conservatively
+charged data. Deep, large or active values skip it; capacity evicts entries rather
+than denying a read. Queued errors and owner exit disable/clear it, and retries create
+fresh maps. Unowned, unguarded and protected publication reads remain uncached.
+Query-count tests establish fewer duplicate reads; actual lifecycle latency must
+be measured separately on the owning environment.
+
 PostgreSQL can also hold the exact permission and approval rows used to send
 an already committed plan result. The publication transaction uses point reads
 with shared row locks, refuses a conflicting row immediately, and never repeats
