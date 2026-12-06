@@ -18,8 +18,13 @@ type SettingsProps = {readonly planApprovals?: {
 export function SettingsPage({planApprovals}:SettingsProps = {}) {
   const client=useMemo(()=>createApiApplicationSettingsClient(),[]),settings=useThinClientSettings(client);
   const busy=settings.busy!==undefined,disabled=settings.loading||busy||!settings.ready;
+  const renderSetting=(definition:typeof settings.definitions[number])=><section key={definition.key} className="settings-field ui-stack ui-stack--sm" aria-label={definition.label}>
+    {definition.description?<p className="ui-text-muted">{definition.description}</p>:null}
+    <SettingField definition={definition} value={settings.valuesByKey.get(definition.key)} disabled={disabled}
+      onSave={value=>settings.updateSetting(definition.key,value)} onClear={()=>settings.clearSetting(definition.key)}/>
+  </section>;
   return <section className="ui-panel ui-stack ui-stack--md settings-page">
-    <PageDashboardHeader title="Settings" description="Manage global defaults and server settings." dashboard={<ThinClientPageDashboard kind="settings"/>}/>
+    <PageDashboardHeader title="Settings" description="Manage server defaults and your organization's assistant settings." dashboard={<ThinClientPageDashboard kind="settings"/>}/>
     <button className="ui-button" type="button" disabled={settings.loading||busy} onClick={()=>void settings.refresh()}>Refresh settings</button>
     {settings.loading?<p role="status" className="ui-text-muted">Loading settings...</p>:null}
     {busy?<p role="status" className="ui-text-muted">{settings.busy==="restart"?"Requesting server restart...":"Saving settings..."}</p>:null}
@@ -37,11 +42,11 @@ export function SettingsPage({planApprovals}:SettingsProps = {}) {
         <header className="ui-stack ui-stack--sm"><h3>Server</h3><p className="ui-text-muted">Restart the server process after changing settings that are applied at startup.</p></header>
         <button className="ui-button" type="button" disabled={disabled} onClick={()=>void settings.restartServer()}>{settings.busy==="restart"?"Restarting...":"Restart server"}</button>
       </section>
-      {settings.definitions.map(definition=><section key={definition.key} className="settings-field ui-stack ui-stack--sm" aria-label={definition.label}>
-        {definition.description?<p className="ui-text-muted">{definition.description}</p>:null}
-        <SettingField definition={definition} value={settings.valuesByKey.get(definition.key)} disabled={disabled}
-          onSave={value=>settings.updateSetting(definition.key,value)} onClear={()=>settings.clearSetting(definition.key)}/>
-      </section>)}
+      {settings.definitions.some(definition=>definition.category==="assistant")?<section id="assistant-settings" className="ui-stack ui-stack--sm" aria-labelledby="assistant-settings-title">
+        <header><h3 id="assistant-settings-title">AI assistant</h3><p className="ui-text-muted">These keys and the default assistant model apply only to your organization. Saving them sends no provider request.</p></header>
+        {settings.definitions.filter(definition=>definition.category==="assistant").map(renderSetting)}
+      </section>:null}
+      {settings.definitions.filter(definition=>definition.category!=="assistant").map(renderSetting)}
     </div>
   </section>;
 }

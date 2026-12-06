@@ -27,13 +27,17 @@ export class ClearSettingUseCase {
   }
 
   public async execute(request: ClearApplicationSettingRequest): Promise<ApplicationSettingValue> {
+    const context = this.settings.captureContext?.();
     await this.authorization?.authorizeSettingMutation({
       key: request.key,
       operation: "clear",
     });
+    context?.assertCurrent();
     const definition = await getKnownSettingDefinition(this.settings, request.key);
+    context?.assertCurrent();
     if (definition.valueKind === "secret") {
       await this.secrets.clearSecret(request.key);
+      context?.assertCurrent();
       return {
         key: request.key,
         configured: false,
@@ -41,6 +45,8 @@ export class ClearSettingUseCase {
       };
     }
 
-    return this.settings.clearValue(request);
+    const result = await this.settings.clearValue(request);
+    context?.assertCurrent();
+    return result;
   }
 }

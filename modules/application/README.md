@@ -1,5 +1,19 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Managed assistant settings
+
+The optional `ApplicationSettingsPort.captureContext` binds an existing request
+identity across a complete Settings use case. Read, Update and Clear capture it
+before their first await and check it after permission, definition, storage and
+secret-status waits. It grants no permission. Local adapters that do not compose
+request context retain their original behavior.
+
+`OrganizationAssistantPreferencesPort` stores only the closed default
+provider/model pair. It accepts the captured currentness assertion for the
+existing owning transaction's synchronous precommit check. Credentials never
+enter that port. Organization authorization and metadata selection belong in
+application services; SQL/Windows details stay in adapters selected by the host.
+
 ## Trusted Headless build profile
 
 `use-cases/system-build/headless-build-profile.ts` captures the host's own passive

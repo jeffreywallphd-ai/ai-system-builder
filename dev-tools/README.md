@@ -1,5 +1,17 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Managed assistant Settings checks
+
+The `assistant-managed-settings-*` checks run the changed request guards,
+organization service/preferences, actual synthetic Windows helper/Root Settings
+API fixtures and original related Settings regressions. Separate fixed checks
+cover shared/thin UI, strict changed types, the existing server TypeScript build
+and both thin-client build stages. The complete source cohort requires exact
+Root/support append reversals and all original dependencies. It runs related
+controller, registry and focused-executor tests; explicit broad or mixed source
+keeps ordinary conservative coverage. No model, paid/provider call or full
+software suite is part of these feature checks.
+
 ## Organization assistant credential checks
 
 `assistant-organization-credential-unit` runs actual synthetic Windows protection,

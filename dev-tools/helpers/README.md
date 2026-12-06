@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `assistant-managed-settings-*` checks cover the original Settings path with
+current request guards, organization-owned default metadata and protected keys.
+The exact Root delta and append-only support registry facts must reverse to
+their unchanged predecessors. New tests cannot replace the original Settings,
+credential, Root and consumer dependencies; every support batch is required.
+Unknown or partial source, changed guards and explicit broad requests retain
+generic coverage. Feature builds/tests do not supply final assistant/provider
+or parent qualification.
+
 The `assistant-organization-credential-*` component checks cover changed strict
 types, synthetic native records and original credential/host compatibility. Only
 the complete declared component cohort, with every fixed dependency present,

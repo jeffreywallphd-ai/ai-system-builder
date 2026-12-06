@@ -1,5 +1,21 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Organization assistant settings
+
+`ManageOrganizationAssistantSettingsService` overlays finite assistant settings
+on the original Settings port. New defaults use an explicit organization-owned
+preference repository, not the global application-settings record. Old global
+assistant values are ignored and preserved. Secret definitions produce only
+placeholder metadata; the original credential service supplies masked status.
+Unknown assistant keys cannot fall through to global metadata writes.
+
+The service captures current organization/principal/request/correlation, reuses
+original settings read and mutation permissions, and checks every resumed I/O
+boundary. The outer Settings use cases retain their own original capture across
+asynchronous definition and mask calls. Preference writes pass a synchronous
+currentness check into the existing owned transaction. No key configuration or
+default selection grants provider use, transfer, spending or tool authority.
+
 ## Organization assistant credentials
 
 The existing `security/manage-organization-provider-credential.service.ts` owns

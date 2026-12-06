@@ -1,5 +1,13 @@
 # Thin-client Settings
 
+The AI assistant section uses the existing secured Settings client and shared
+password/default-model controls. It groups only the server's assistant
+definitions under `#assistant-settings`, states their organization scope and
+saves one exact provider/model pair. It never prefills a saved key or chooses a
+provider/model implicitly. Existing notifications and readback recovery remain.
+This page makes no provider request; the backend owns protection and permission.
+Unsupported server protection does not supply these definitions.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 The page uses the existing secured application-settings and server-restart

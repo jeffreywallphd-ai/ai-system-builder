@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-06T13:01:30Z`
+- Updated: `2026-12-06T14:00:54Z`
 
 ## Objective
 
@@ -720,9 +720,9 @@ Let a user configure a supported frontier provider key in Settings, choose the d
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Configure provider keys and a default model**: 1 of 2 tasks complete
+- **Configure provider keys and a default model**: 2 of 2 tasks complete
   - Save protected provider keys and exact defaults in Desktop (`frontier-desktop-key-settings`): complete
-  - Keep server provider keys within their organization (`frontier-managed-key-settings`): planned
+  - Keep server provider keys within their organization (`frontier-managed-key-settings`): complete
 - **Reuse the headless tool and skill execution path**: 0 of 7 tasks complete
   - Reuse one finite tool catalog and original action broker (`shared-headless-tool-catalog`): planned
   - Connect OpenAI through the bounded provider adapter (`openai-streaming-tool-adapter`): planned

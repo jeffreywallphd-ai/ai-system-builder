@@ -1,5 +1,13 @@
 # Context Pack: Server Host
 
+- Managed assistant Settings uses the original permission services, a finite
+  provider set and Windows-protected organization credentials. Defaults use an
+  explicit organization partition and original owned transaction/precommit check.
+  Settings use cases capture their original request before awaits; old global
+  assistant defaults are ignored and retained. Unsupported protection/composition
+  retains legacy Settings with no assistant plaintext/global fallback. Actual
+  full assistant/provider journeys remain separate from focused wiring tests.
+
 - Headless saved-model reads require plan-review and current workspace/model
   policy. The shared lazy factory pins the active organization document facade
   to a concrete partition before registry reads; it never creates Model/runtime

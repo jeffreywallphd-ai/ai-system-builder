@@ -945,6 +945,81 @@
       "limitations": [
         "Partial increment support only. Remaining System Form/build/release and current all-criterion review stay separate. Earlier failed evidence and unconfirmed historical cleanup remain unchanged. No generative model accuracy or whole-product qualification is asserted."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "provider-keys-and-default",
+      "work_id": "headless-desktop-assistant-settings-20261206-r91",
+      "work_criteria": [
+        "protected-desktop-assistant-settings"
+      ],
+      "receipt_digest": "64df999cd51c91b10029bf2e40b3bed67f04ec9ab782862351c1b65c36e235ce",
+      "review_digest": "efb567917dcb61711c69479f89a7e678b590202fafbe57ac3a7914c9ccf99e04",
+      "scope": "Completed Desktop Settings Task1 supports protected provider-key Save/replace/clear, exact provider/model selection, original app-data composition, masking and related UI/native denial tests with independent review.",
+      "limitations": [
+        "This is recorded local component support. The drawer, server integration, actual provider requests and complete assistant host/parent qualification are not supplied by this Work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "drawer-settings-and-usability",
+      "work_id": "headless-desktop-assistant-settings-20261206-r91",
+      "work_criteria": [
+        "protected-desktop-assistant-settings"
+      ],
+      "receipt_digest": "64df999cd51c91b10029bf2e40b3bed67f04ec9ab782862351c1b65c36e235ce",
+      "review_digest": "efb567917dcb61711c69479f89a7e678b590202fafbe57ac3a7914c9ccf99e04",
+      "scope": "Completed Desktop Settings Task1 supports protected provider-key Save/replace/clear, exact provider/model selection, original app-data composition, masking and related UI/native denial tests with independent review.",
+      "limitations": [
+        "This is recorded local component support. The drawer, server integration, actual provider requests and complete assistant host/parent qualification are not supplied by this Work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-desktop-assistant-settings-20261206-r91",
+      "work_criteria": [
+        "protected-desktop-assistant-settings"
+      ],
+      "receipt_digest": "64df999cd51c91b10029bf2e40b3bed67f04ec9ab782862351c1b65c36e235ce",
+      "review_digest": "efb567917dcb61711c69479f89a7e678b590202fafbe57ac3a7914c9ccf99e04",
+      "scope": "Completed Desktop Settings Task1 supports protected provider-key Save/replace/clear, exact provider/model selection, original app-data composition, masking and related UI/native denial tests with independent review.",
+      "limitations": [
+        "This is recorded local component support. The drawer, server integration, actual provider requests and complete assistant host/parent qualification are not supplied by this Work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "provider-keys-and-default",
+      "work_id": "headless-organization-assistant-credentials-20261206-r92",
+      "work_criteria": [
+        "protected-organization-credential-component"
+      ],
+      "receipt_digest": "b9b48e550c238a63ceeaa66a4a002ff9ba5d3ccbd75d91f28fab3310d249af1f",
+      "review_digest": "447a03ecfd1d97317a0c04f2a2d4593292a5f719b295028b2a4bff6c992723df",
+      "scope": "Completed private organization credential component supports the original read/write/use authority, captured request checks immediately before store dispatch and replies, separate Windows-protected organization/provider/timestamp records and unchanged HF-only compatibility routes.",
+      "limitations": [
+        "Partial support only. This Work does not complete Task2, activate server Settings, store organization defaults or qualify UI/provider/parent journeys. Unsupported protection refuses; older failures and the reproduced await-boundary regression remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-organization-assistant-credentials-20261206-r92",
+      "work_criteria": [
+        "protected-organization-credential-component"
+      ],
+      "receipt_digest": "b9b48e550c238a63ceeaa66a4a002ff9ba5d3ccbd75d91f28fab3310d249af1f",
+      "review_digest": "447a03ecfd1d97317a0c04f2a2d4593292a5f719b295028b2a4bff6c992723df",
+      "scope": "Completed private organization credential component supports the original read/write/use authority, captured request checks immediately before store dispatch and replies, separate Windows-protected organization/provider/timestamp records and unchanged HF-only compatibility routes.",
+      "limitations": [
+        "Partial support only. This Work does not complete Task2, activate server Settings, store organization defaults or qualify UI/provider/parent journeys. Unsupported protection refuses; older failures and the reproduced await-boundary regression remain preserved."
+      ]
     }
   ]
 }

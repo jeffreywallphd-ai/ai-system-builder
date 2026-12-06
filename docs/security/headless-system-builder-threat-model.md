@@ -1,5 +1,36 @@
 # Headless System Builder threat model
 
+## Managed assistant Settings integration
+
+The original Settings use cases capture one host-provided current request before
+their first asynchronous operation and check it after permissions, definitions,
+storage and secret masking. This guard is not authorization. The application
+service separately reuses current organization settings permissions and the
+original credential service's read/write/use permissions. Missing or changed
+organization, principal, request or correlation refuses outward data and new
+storage dispatch; a late committed original write is never automatically retried.
+
+Assistant defaults are a closed provider/model pair in an explicit organization
+partition. The existing root-owned transaction checks the original context
+synchronously before commit. Invalid records, extra fields, foreign/unassigned
+partitions and unavailable ownership support refuse. Old host-global assistant
+values remain unchanged and cannot become another organization's default.
+Keys and unknown assistant entries cannot pass through ordinary metadata writes.
+
+The host enables the new Settings definitions only with its qualified Windows
+protection profile and explicit organization authority/persistence. Unsupported
+hosts retain unrelated legacy Settings. The helper selects only the approved
+assistant credential providers and preserves original HF/replay-key routes.
+The thin client reuses secured Settings APIs, password controls, constant masks,
+exact default selection and safe notifications. Configuration grants no egress,
+spending, automation, approval or publication authority.
+
+Focused tests cover native protected Save/Clear/restart, original Root/API wiring,
+organization isolation, denied policy, stale async continuations, original
+transaction rollback, detached inputs, malformed metadata and shared UI. This
+does not qualify complete authenticated host journeys or live providers. The
+registry links completed component checks as limited historical support only.
+
 ## Organization assistant credential component
 
 Security-relevant assets are the API key, exact provider/organization binding and

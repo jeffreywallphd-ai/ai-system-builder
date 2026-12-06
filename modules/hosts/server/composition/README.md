@@ -1,5 +1,28 @@
 # Server host composition
 
+## Organization assistant settings
+
+`composeManagedAssistantSettings` combines the original Settings and credential
+services with organization-partitioned preferences and the reviewed private
+Windows credential store. It explicitly selects the three assistant providers;
+all other secret operations retain their original HF/replay-key owners. Keys do
+not enter the ordinary settings record. Defaults are one exact provider/model
+pair in the active organization partition.
+
+The Root enables this feature only on the supported Windows protection profile,
+with current organization authority, the explicit organization document facade,
+and an unassigned root store supporting original owned transactions. Missing
+support retains the legacy Settings composition; it cannot create a global or
+plaintext assistant fallback. Windows protection failures remain visible and
+refuse the affected operation. Unsupported hosts do not gain key definitions
+that would prevent unrelated Settings from loading.
+
+Focused synthetic tests exercise helper composition and the actual Root's
+original Settings API registration, masking, Save/Clear, restart, tenant isolation
+and owned shutdown/cleanup. These controlled registration fixtures are not a
+real authenticated browser/PostgreSQL assistant journey or provider-call proof.
+Those remain separate roadmap obligations.
+
 Managed headless Asset writes use the original filesystem artifact adapter with
 catalog and binding metadata bound to the supplied transaction. The original
 context, logging, immutable verification and ownership guard remain. Physical

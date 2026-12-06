@@ -30,11 +30,14 @@ export class UpdateSettingUseCase {
   }
 
   public async execute(request: UpdateApplicationSettingRequest): Promise<ApplicationSettingValue> {
+    const context = this.settings.captureContext?.();
     await this.authorization?.authorizeSettingMutation({
       key: request.key,
       operation: "update",
     });
+    context?.assertCurrent();
     const definition = await getKnownSettingDefinition(this.settings, request.key);
+    context?.assertCurrent();
     if (definition.valueKind === "secret") {
       const rawSecret = this.parseRawSecret(request.value);
       if (rawSecret.length === 0) {
@@ -44,6 +47,7 @@ export class UpdateSettingUseCase {
         throw new Error(`Secret setting "${request.key}" cannot be updated with the masked placeholder value.`);
       }
       await this.secrets.setSecret(request.key, rawSecret);
+      context?.assertCurrent();
       return {
         key: request.key,
         configured: true,
@@ -53,7 +57,9 @@ export class UpdateSettingUseCase {
     }
 
     validateSettingUpdate(definition, request.value);
-    return this.settings.updateValue(request);
+    const result = await this.settings.updateValue(request);
+    context?.assertCurrent();
+    return result;
   }
 
   private parseRawSecret(input: unknown): string {

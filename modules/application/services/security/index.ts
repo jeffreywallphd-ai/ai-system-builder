@@ -5,6 +5,7 @@ export * from "./create-organization-authorization-policy.service";
 export * from "./organization-role-capabilities";
 export * from "./authorize-workspace-operation.service";
 export * from "./manage-organization-provider-credential.service";
+export * from "./manage-organization-assistant-settings.service";
 export * from "./authorize-application-setting-mutation.service";
 export * from "./authorize-provider-repository-creation.service";
 export * from "./get-security-status.service";

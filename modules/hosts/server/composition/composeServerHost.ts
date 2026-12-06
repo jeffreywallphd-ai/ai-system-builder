@@ -59,6 +59,7 @@ import {
 } from "../../../contracts/runtime";
 import { createGitRuntimeInstallerAdapter } from "../../../adapters/runtime/installer/git/createGitRuntimeInstallerAdapter";
 import { createLocalApplicationSettingsAdapter } from "../../../adapters/persistence/settings";
+import { composeManagedAssistantSettings } from "./composeManagedAssistantSettings";
 import { createLocalModelRegistryAdapter } from "../../../adapters/persistence/model";
 import { createHuggingFaceModelBrowseDetailsAdapter } from "../../../adapters/model/huggingface";
 import { createLocalImageAssetRegistryAdapter, createStructuredImageResourceIdentityAdapter } from "../../../adapters/persistence/image";
@@ -890,7 +891,7 @@ export function composeServerHost(
             now: options.now,
           });
       }
-      const applicationSettings = createLocalApplicationSettingsAdapter({
+      const legacyApplicationSettings = createLocalApplicationSettingsAdapter({
         definitions: messageKeys ? [...INITIAL_APPLICATION_SETTING_DEFINITIONS, { ...HEADLESS_MESSAGE_KEY_DEFINITION }] : undefined,
         filePath:
           options.settings?.localSettingsFilePath ??
@@ -903,15 +904,22 @@ export function composeServerHost(
         documents: options.persistence?.documents,
         now: options.now,
       });
+      const assistantSettings = process.platform === "win32" && contexts && messageKeyAuthorizer && options.persistence?.organizationDocuments
+        && options.persistence.documents.organizationId === undefined && options.persistence.documents.runInOwnedTransaction
+        ? composeManagedAssistantSettings({legacySettings: legacyApplicationSettings, legacySecrets: providerCredentials.applicationSecrets,
+          organizationContext: contexts, authorizer: messageKeyAuthorizer, documents: options.persistence.documents,
+          rootDirectory: registerOptions.storageRootDirectory, now: options.now}) : undefined;
+      const applicationSettings = assistantSettings?.settings ?? legacyApplicationSettings;
       const getTrainingResources = options.managedHeadlessAgent && managedDocuments?.publishWithStableReads
         ? composeHeadlessTrainingResources({settings: applicationSettings, rootDirectory: resolve(registerOptions.storageRootDirectory)})
         : undefined;
       const completeRegistration = (headlessTrainingResources: Awaited<ReturnType<ReturnType<typeof composeHeadlessTrainingResources>>>) => {
       if (hostRetired) return Promise.resolve();
+      const providerSecrets = assistantSettings?.secrets ?? providerCredentials.applicationSecrets;
       const applicationSecrets = messageKeys && contexts && messageKeyAuthorizer
         ? composeManagedMessageKeySettings({ keys: messageKeys, organizationContext: contexts,
-          authorizer: messageKeyAuthorizer, providerSecrets: providerCredentials.applicationSecrets })
-        : providerCredentials.applicationSecrets;
+          authorizer: messageKeyAuthorizer, providerSecrets })
+        : providerSecrets;
       const readRuntimeSettingString = async (
         key: string,
       ): Promise<string | undefined> => {
