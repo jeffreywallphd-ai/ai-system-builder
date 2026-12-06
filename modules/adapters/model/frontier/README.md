@@ -73,7 +73,7 @@ and serial function requests. The local broker still owns app permissions.
 
 `createFrontierAssistantProviderAdapter` owns the reviewed passive configuration,
 credential/currentness, request/deadline, key filtering and original reader/listener
-lifecycle for both providers. Protocol methods are captured once. Endpoints and
+lifecycle for all three providers. Protocol methods are captured once. Endpoints and
 header/revision choices come from a closed source-defined provider table; no model
 or caller selects a URL. OpenAI keeps its existing public factory/constants and
 the full original regression coverage. The shared application port is unchanged.
@@ -106,3 +106,39 @@ and [thinking continuity](https://platform.claude.com/docs/en/build-with-claude/
 Synthetic cross-provider lifecycle and Anthropic protocol fixtures run alongside
 all original OpenAI/SSE, credential, broker and settings tests. Actual provider,
 production/global/background, drawer/approval and roadmap qualification stay pending.
+
+## Gemini Interactions
+
+Gemini reuses that same provider port and original lifecycle. The documented REST
+profile is `https://generativelanguage.googleapis.com/v1beta/interactions`, with a
+header-only `x-goog-api-key`. Requests use `store:false`, `background:false`, explicit
+output limits, client-owned step history and function tools only. They request no
+thought summaries, agent, hosted tool, media or remote conversation reuse. The
+profile has no verified parallel-disable field; multiple function calls are refused
+locally instead of inventing a request option.
+
+The decoder correlates `event_type`, the original interaction ID, ordered stopped
+steps, terminal status and the documented final done frame. Public output consists
+only of model-output text. Opaque thought signatures remain private continuity.
+The exact pending function ID and name are retained privately; the caller supplies
+only the matching ID and original JSON result. Named function results retain the
+original error flag. Full bounded user/model/thought/function history is replayed
+without a provider conversation ID. Hosted tools, media, parallel calls, unknown
+frames and incomplete arguments never become app actions.
+
+An authentic completed interaction with unusable JSON returns a fixed invalid-response
+failure after original cleanup. It does not invent a token-stop reason from usage
+counts. Documented `incomplete`, `failed` and `cancelled` terminals yield fixed
+failures without publishing actions or replaying partial steps; an incomplete
+terminal reports a limit. Status updates alone never settle a request or consume
+a continuation token. Optional final steps must match assembled original content;
+optional resource-type metadata may be absent but cannot identify another type.
+Missing terminal proof or failed custody remains unconfirmed. These tests
+qualify the protocol component only. Live provider behavior, supported real-model
+selection, host/global/background admission, turn owner and UI remain pending.
+
+Primary Gemini references checked on 2026-12-06: [Interactions creation](https://aistudio.google.com/api-reference/interactions-api/create-interaction),
+[streaming](https://aistudio.google.com/docs/streaming) and
+[stateless function-result continuity](https://aistudio.google.com/docs/function-calling).
+The focused cohort adds Gemini protocol and shared lifecycle cases while retaining
+all original OpenAI/Anthropic/SSE, credential, broker and settings fixtures.

@@ -7184,3 +7184,21 @@ fabricated provider-response failure. Actual provider service and host/global/
 background/UI qualification remain pending despite synthetic protocol passes.
 Messages also requires the previous content block to stop before the next starts;
 interleaving cannot publish one text order and accept a different stored order.
+
+Gemini shares the same captured credential/currentness and original I/O owner.
+Its finite Interactions endpoint uses a header-only key, disabled remote storage
+and background execution, and client-owned bounded history. The event_type and
+named SSE event, original interaction ID, ordered stopped steps and completed/done
+frames must correlate. Only known app functions can return a single complete
+suggestion. Pending call ID/name and opaque signatures remain private; neither
+caller-supplied names nor provider-hosted tools can add app permissions. Media,
+parallel/unknown actions and thought-summary output are refused. Keys are checked
+in text, actions and private continuity. Usage numbers cannot manufacture a token
+stop. Invalid completed JSON supplies no action/history; ambiguous delivery or
+custody cannot release admission. Simulated protocol checks leave real provider,
+production/global/background, shared turn-owner and UI qualification pending.
+Documented incomplete/failed/cancelled terminals supply no action or partial
+history; status updates and continuation tokens supply no completion or retry
+authority. Optional final steps must agree with original streamed continuity.
+Only the exact named done sentinel creates the private completion marker; JSON
+surrogates, data-only markers and mismatched names are refused.

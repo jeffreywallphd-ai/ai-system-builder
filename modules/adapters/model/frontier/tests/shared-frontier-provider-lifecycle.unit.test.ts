@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createOpenAIFrontierAssistantAdapter} from '../createOpenAIFrontierAssistantAdapter';
 import {createAnthropicFrontierAssistantAdapter} from '../createAnthropicFrontierAssistantAdapter';
+import {createGeminiFrontierAssistantAdapter} from '../createGeminiFrontierAssistantAdapter';
 import type {FrontierAssistantConversationDefinition} from '../../../../application/ports/frontier-assistant';
-const factories={openai:createOpenAIFrontierAssistantAdapter,anthropic:createAnthropicFrontierAssistantAdapter};
+const factories={openai:createOpenAIFrontierAssistantAdapter,anthropic:createAnthropicFrontierAssistantAdapter,gemini:createGeminiFrontierAssistantAdapter};
 const definition:FrontierAssistantConversationDefinition={modelId:'fixture-model',instructions:'Use only app tools.',tools:[],maxOutputTokens:64,timeoutMs:1000};
 const control=()=>({signal:new AbortController().signal,isCurrent:()=>true});
 function deferred<T>(){let resolve!:(v:T)=>void;const promise=new Promise<T>(r=>{resolve=r;});return{promise,resolve};}
@@ -44,7 +45,7 @@ for(const [provider,factory]of Object.entries(factories)){
     assert.deepEqual(await session.reply({kind:'user',text:'Hello'},control()),{kind:'not-dispatched',code:'assistant.unavailable'});
     assert.equal(calls,0);assert.equal(await session.isSettled(),true);
   });
-  test(`${provider}: a normal token stop with incomplete tool JSON is a settled limit, never an action`,async()=>{
+  if(provider!=='gemini')test(`${provider}: a normal token stop with incomplete tool JSON is a settled limit, never an action`,async()=>{
     const events:Record<string,unknown>[]=provider==='openai' ? [
       {type:'response.created',response:{id:'response-limit'}},
       {type:'response.output_item.added',output_index:0,item:{id:'function-limit',type:'function_call',name:'aisb_fixture',call_id:'call-limit',arguments:'',status:'in_progress'}},

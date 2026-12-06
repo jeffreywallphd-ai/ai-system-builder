@@ -7,6 +7,7 @@ import {readBoundedServerSentEvents} from "./boundedServerSentEvents";
 
 export const FRONTIER_ASSISTANT_ENDPOINTS = Object.freeze({
   openai: "https://api.openai.com/v1/responses", anthropic: "https://api.anthropic.com/v1/messages",
+  gemini: "https://generativelanguage.googleapis.com/v1beta/interactions",
 });
 export type FrontierAssistantSupportedProvider = keyof typeof FRONTIER_ASSISTANT_ENDPOINTS;
 export const FRONTIER_ASSISTANT_LIMITS = Object.freeze({requestBytes: 256 * 1024, historyItems: 128,
@@ -76,7 +77,7 @@ export interface FrontierAssistantProviderProtocol {
   readonly provider: FrontierAssistantSupportedProvider;
   createDecoder(names: ReadonlySet<string>, onText: (text: string) => void): FrontierAssistantProtocolDecoder;
   userMessage(text: string): unknown;
-  toolResult(callId: string, resultJson: string, isError: boolean): unknown;
+  toolResult(callId: string, resultJson: string, isError: boolean, name: string): unknown;
   request(configuration: FrontierAssistantSelectedConfiguration, input: readonly unknown[]): unknown;
 }
 export interface FrontierAssistantProviderAdapterOptions {
@@ -87,7 +88,9 @@ export interface FrontierAssistantProviderAdapterOptions {
 function providerHeaders(provider: FrontierAssistantSupportedProvider, secret: string): Record<string, string> {
   const headers: Record<string, string> = {"Content-Type": "application/json", Accept: "text/event-stream"};
   if (provider === "openai") headers.Authorization = `Bearer ${secret}`;
-  else {headers["x-api-key"] = secret; headers["anthropic-version"] = "2023-06-01";}
+  else if (provider === "anthropic") {headers["x-api-key"] = secret; headers["anthropic-version"] = "2023-06-01";}
+  else if (provider === "gemini") headers["x-goog-api-key"] = secret;
+  else throw invalid();
   return headers;
 }
 
@@ -109,7 +112,8 @@ export function createFrontierAssistantProviderAdapter(protocol: FrontierAssista
       selected = config(provider, definition); originalCurrent = isCurrent.bind(undefined);
       if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === "0" || !synchronousTrue(originalCurrent)) return;
     } catch {return;}
-    let history: unknown[] = [], pendingCall: string | undefined, phase: "idle" | "busy" | "uncertain" | "closed" = "idle";
+    let history: unknown[] = [], pendingCall: Readonly<{id: string; name: string}> | undefined,
+      phase: "idle" | "busy" | "uncertain" | "closed" = "idle";
     const responseIds = new Set<string>(), callIds = new Set<string>();
     let turns = 0, pending = 0, settled = true, listenerClosed = true, active: AbortController | undefined;
     const closed = () => phase === "closed", unusable = () => phase === "closed" || phase === "uncertain";
@@ -127,9 +131,9 @@ export function createFrontierAssistantProviderAdapter(protocol: FrontierAssista
           const r = readStrictPassiveRecord(input, ["kind", "text", "callId", "resultJson", "isError"]);
           if (r.kind === "user" && !pendingCall && Object.keys(r).length === 2 && bounded(r.text, FRONTIER_ASSISTANT_LIMITS.inputTextBytes))
             next = userMessage(r.text);
-          else if (r.kind === "tool-result" && Object.keys(r).length === 4 && pendingCall && r.callId === pendingCall &&
+          else if (r.kind === "tool-result" && Object.keys(r).length === 4 && pendingCall && r.callId === pendingCall.id &&
               typeof r.isError === "boolean" && bounded(r.resultJson, FRONTIER_ASSISTANT_LIMITS.resultBytes)) {
-            JSON.parse(r.resultJson); next = toolResult(pendingCall, r.resultJson, r.isError);
+            JSON.parse(r.resultJson); next = toolResult(pendingCall.id, r.resultJson, r.isError, pendingCall.name);
           } else return fail("not-dispatched", "assistant.invalid-request");
           caller = control.isCurrent.bind(control); signal = control.signal;
           notify = control.onText?.bind(control);
@@ -207,8 +211,14 @@ export function createFrontierAssistantProviderAdapter(protocol: FrontierAssista
               if (safe) {const prefix = withheld.slice(0, safe); withheld = withheld.slice(safe); publish(prefix);}
             });
             for await (const event of readBoundedServerSentEvents(reader)) {
-              if (!current()) throw invalid(); const value = object(JSON.parse(event.data));
-              if (event.event !== undefined && event.event !== value.type) throw invalid(); stream.accept(value);
+              if (!current()) throw invalid();
+              const sentinel = provider === "gemini" && event.event === "done" && event.data === "[DONE]";
+              const value = sentinel ? {event_type: "done"} : object(JSON.parse(event.data));
+              // Only the original exact frame may create the private completion marker.
+              // A provider JSON object cannot impersonate that transport sentinel.
+              if (provider === "gemini" && value.event_type === "done" && !sentinel) throw invalid();
+              if (event.event !== undefined && event.event !== (provider === "gemini" ? value.event_type : value.type)) throw invalid();
+              stream.accept(value);
             }
             eof = true; knownTerminal = stream.knownTerminal();
             const result = stream.finish(); if (!current()) return fail("unconfirmed", "assistant.unavailable");
@@ -222,7 +232,8 @@ export function createFrontierAssistantProviderAdapter(protocol: FrontierAssista
               if (withheld) publish(withheld);
               responseIds.add(result.responseId);
               if (result.outcome.kind === "tool-call") callIds.add(result.outcome.call.id);
-              history = nextHistory; pendingCall = result.outcome.kind === "tool-call" ? result.outcome.call.id : undefined;
+              history = nextHistory; pendingCall = result.outcome.kind === "tool-call"
+                ? Object.freeze({id: result.outcome.call.id, name: result.outcome.call.name}) : undefined;
             }
             return result.outcome;
           } catch {

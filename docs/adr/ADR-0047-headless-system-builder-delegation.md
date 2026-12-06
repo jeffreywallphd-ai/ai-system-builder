@@ -2549,3 +2549,21 @@ No partial action or invalid continuity is published/replayed. A normal complete
 tool still needs complete valid object arguments, and normal thinking needs its
 signature. Missing terminal/custody truth remains uncertain. These focused
 protocol checks grant no production/global/background, UI or live-provider pass.
+
+Gemini Interactions uses the same private port and original bounded owner, with
+a finite documented HTTPS REST profile and its own header-only key. Request
+storage and background execution are disabled; the client replays bounded original
+steps without a provider conversation ID. Ordered thought/model-output/function
+steps, event names, interaction identity, terminal status and the done frame must
+agree. Exact pending function ID and name stay private for result replay. Thought
+signatures never become public text or app authority. Only app function tools are
+requested; parallel calls, hosted tools, media and unknown frames are refused.
+Do not invent a parallel-disable field or infer token termination from usage.
+Authentic completed but unusable argument JSON yields a fixed failure after
+original cleanup, never a partial action. Synthetic provider tests retain all
+prior regressions and leave actual provider/host/turn-owner/UI qualification pending.
+Known Gemini incomplete/failed/cancelled terminal states return fixed failures,
+without actions, partial history or automatic continuation. A status update alone
+cannot settle work. Optional final steps must agree with original assembled
+continuity, and absent optional resource-type metadata cannot remove identity
+checks. Only the exact named done sentinel may supply the private end marker.

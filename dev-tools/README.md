@@ -3450,3 +3450,13 @@ Normal token stops cannot return partial actions or falsely become lost replies;
 actual missing terminal/cleanup truth stays unconfirmed. No live provider, app
 host, model, training or accuracy check runs. Production/global/background, UI,
 provider-service and parent qualification remain separate.
+
+## Gemini and shared provider feature checks
+
+The fixed Gemini cohort adds stateless Interactions streams, private signature and
+named function-result continuity, keeping all original provider/broker/credential/
+settings fixtures and strict NodeNext entries. It tests malformed/parallel/hosted
+actions, framing, identity, key filtering and shared original lifecycle. Exact
+source/support guards retain broader routing when scope differs. No actual provider,
+app host, model, training or accuracy run occurs. Production/global/background,
+shared turn owner, UI and real-provider qualification remain pending.

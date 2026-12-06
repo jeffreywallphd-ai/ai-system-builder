@@ -490,3 +490,14 @@ batch is required; partial/mixed/broad/missing/nonregular cases preserve normal
 coverage. The original OpenAI cohort also requires the newly shared owner and
 index-exported Anthropic source. No live provider, app host, model or accuracy run
 occurs; Task8 protocol support grants no parent or production qualification.
+
+## Gemini and shared provider checks
+
+The fixed Gemini unit/type cohort retains all previous OpenAI/Anthropic/SSE,
+credential, broker and settings fixtures and adds Interactions step/result/signature
+and three-provider lifecycle cases. It uses in-memory HTTP with synthetic keys.
+Strict NodeNext types include every previous selected entry. Exact source scope
+and all support batches are required; partial, mixed, broad, missing or nonregular
+requests retain normal controller coverage. Older cohorts require the newly
+index-exported Gemini source. Protocol support grants no production, actual provider
+service, parent qualification or authority to repeat model accuracy checks.

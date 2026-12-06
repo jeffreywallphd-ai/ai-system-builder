@@ -26,9 +26,14 @@ future use and requests original cancellation; it does not assert remote complet
 Production hosts, global/background admission, approvals, drawer and live-provider
 qualification remain separate from protocol component tests.
 
-OpenAI and Anthropic implement this same private port through one shared original
+OpenAI, Anthropic and Gemini implement this same private port through one shared original
 request/reader/listener owner. Each source-defined protocol retains its exact
 tool/result and required reasoning continuity internally. A confirmed normal
 output-token stop is a limit failure, not permission to return a partial action
 and not an invented lost connection. Original terminal and cleanup proof remains
 required; uncertain delivery or forbidden protocol work cannot grant retry credit.
+
+Gemini retains private ordered Interactions steps and original function ID/name
+for stateless result replay. Public inputs remain provider-neutral. The adapter
+does not execute tools, infer token-stop reasons from usage, or expose thought
+signatures. Synthetic protocol evidence does not qualify actual provider service.
