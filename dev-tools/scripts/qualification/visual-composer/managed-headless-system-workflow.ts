@@ -12,6 +12,7 @@ import type {SystemBuilderRevision} from "../../../../modules/contracts/system-b
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {copyHeadlessAssetPlanningData} from "../../../../modules/application/use-cases/asset/headless-asset-planning-data";
 import {startManagedReferenceHost} from "./managed-reference-host";
+import {createManagedSystemProgress, ManagedSystemProgressBudgetError} from "./managed-system-progress";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
   callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
@@ -68,6 +69,7 @@ export async function measureManagedSystemStep<T>(run: () => Promise<T>, times: 
  * comes from the controlled no-weight worker: no inference or quality claim. */
 export async function qualifyManagedSystemWorkflow() {
   assert.equal(process.platform, "win32"); assert.equal(process.argv.length, 2);
+  const started = performance.now();
   let stage = "build", passed = false, cleanupFailed = false;
   currentStage = stage;
   let failureKind: "assertion" | "execution-error" | undefined;
@@ -77,6 +79,7 @@ export async function qualifyManagedSystemWorkflow() {
   let fixture: Awaited<ReturnType<typeof startManagedReferenceHost>> | undefined;
   let database: {database_reference: string} | undefined;
   let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
+  let progress: ReturnType<typeof createManagedSystemProgress> | undefined;
   const clients: Client[] = [], evidence: Record<string, boolean> = {};
   const stepResponseTimes: number[] = [];
   const preparations: SystemPreparationObservation[] = [];
@@ -87,7 +90,10 @@ export async function qualifyManagedSystemWorkflow() {
   const observePreparation = (value: SystemPreparationObservation) => {
     preparations.push(value); if (preparations.length > 32) preparations.shift();
   };
-  const report = (value: string) => {stage = value; currentStage = value;};
+  const report = (value: string) => {
+    stage = value; currentStage = value;
+    progress?.record(value, stepResponseTimes, evidence); progress?.beforeDispatch();
+  };
   try {
     const npm = [process.env.npm_execpath, path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
       process.env.ProgramFiles && path.join(process.env.ProgramFiles, "nodejs/node_modules/npm/bin/npm-cli.js")]
@@ -104,6 +110,8 @@ export async function qualifyManagedSystemWorkflow() {
     report("host"); fixture = await startManagedReferenceHost(database.database_reference, {
       headlessAgent: true, headlessBrowser: true, headlessPlanReview: true, headlessBrowserPresentation: true,
       headlessMembershipLoss: true, headlessAssetWorkflow: true, headlessSystemWorkflow: true});
+    progress = createManagedSystemProgress(process.cwd(), fixture.runRoot, fixture.sourceRevision, started);
+    progress.record(stage, stepResponseTimes, evidence); progress.beforeDispatch();
     const {agent, organizationId, serverOrigin} = fixture;
     assert.ok(agent?.planReview && "browserPin" in fixture && fixture.frontendOrigin === serverOrigin);
     const origin = new URL(serverOrigin).origin, auth = {token: agent.browser, organizationId};
@@ -138,8 +146,11 @@ export async function qualifyManagedSystemWorkflow() {
             AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1"})},
         stderr: "ignore", maxBufferSize: 256 * 1024}));
       return {client, call: (name: string, input: Record<string, unknown> = {}) => {
-        const run = () => callAssetFeatureTool(client, name, input,
-          name === "aisb_read_system" && (Object.hasOwn(input, "designChange") || Object.hasOwn(input, "buildRequest")) ? 14_000 : 8_000);
+        const run = () => {
+          progress!.beforeDispatch();
+          return callAssetFeatureTool(client, name, input,
+            name === "aisb_read_system" && (Object.hasOwn(input, "designChange") || Object.hasOwn(input, "buildRequest")) ? 14_000 : 8_000);
+        };
         return name === "aisb_run_approved_build_step" ? measureManagedSystemStep(run, stepResponseTimes) : run();
       }};
     };
@@ -223,6 +234,7 @@ export async function qualifyManagedSystemWorkflow() {
     const {call: foreign} = await connect(agent.planReview, "plan-review", "qualification.foreign");
     assertAssetDenied(await foreign("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
     evidence.other_workspace_and_organization_refused = true;
+    progress.beforeDispatch();
     const rollback = await planClient.callTool({name: "aisb_read_system", arguments: {...scope, operationRequest: {
       releaseId: result.firstRelease.releaseId, action: "rollback", expectedRevision: "not-installed", idempotencyKey: randomUUID()}}}, {timeout: 8000});
     assert.equal(rollback.isError, true); evidence.unsupported_rollback_refused = true;
@@ -290,7 +302,7 @@ export async function qualifyManagedSystemWorkflow() {
     passed = true;
   } catch (error) {
     failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
-    failureCode = error instanceof AssetWorkflowDiagnosticError ? error.code : undefined;
+    failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof ManagedSystemProgressBudgetError ? error.code : undefined;
     if (error instanceof AssetWorkflowDiagnosticError) failureMetadata = {
       received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid, tool_code: error.toolCode};
     throw error;
@@ -301,6 +313,8 @@ export async function qualifyManagedSystemWorkflow() {
     try {await fixture?.stop(); evidence.original_host_closed = !!fixture;} catch {cleanupFailed = true;}
     try {if (database) {assert.ok(databaseOperator); databaseOperator.stopDatabase(process.cwd(), database.database_reference);
       evidence.fresh_database_stopped = true;}} catch {cleanupFailed = true;}
+    try {progress?.record(passed ? "cleanup" : "failed-cleanup", stepResponseTimes, evidence);} catch {cleanupFailed = true;}
+    try {progress?.close();} catch {cleanupFailed = true;}
     if (fixture) await writeFile(path.join(fixture.runRoot, "managed-system-workflow-evidence.json"), JSON.stringify({
       schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,

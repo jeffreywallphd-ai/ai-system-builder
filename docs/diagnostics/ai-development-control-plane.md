@@ -1,5 +1,18 @@
 ## Complete controller qualification
 
+The fixed Managed System qualifier writes two bounded JSON progress slots in its
+fresh test profile. Use `decodeManagedSystemProgress` to validate each complete
+frame and its checksum, then read the highest valid sequence after a forced stop.
+A malformed or mixed latest frame can leave its preceding complete slot available.
+Each slot is at most 32 KiB and retains only 64 source phase labels, numeric timing
+facts and selected Boolean assertions. These diagnostic files are not completion
+receipts. Keep failed evidence and unconfirmed original cleanup unchanged.
+The qualifier stops admitting new dispatches at 720 seconds to reserve cleanup
+time within its existing 900-second job; response budgets and permission checks
+remain unchanged. Focused progress changes reuse the Managed runner tests and
+full original support requirements; unrelated or explicit broad checks retain
+their normal selection.
+
 ### Managed Form qualification
 
 System feature journeys wait for the exact saved approval to become revoked at a

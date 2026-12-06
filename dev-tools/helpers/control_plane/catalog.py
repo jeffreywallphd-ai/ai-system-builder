@@ -30268,6 +30268,7 @@ SYSTEM_WINDOW_INTEGRATION_GUARDS = {'modules/application/services/ui-control/ui-
 MANAGED_SYSTEM_WORKFLOW_CODE = ('dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
  'dev-tools/scripts/qualification/visual-composer/managed-system-runtime-configuration.ts',
  'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts',
  'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts')
 MANAGED_SYSTEM_WORKFLOW_TESTS = ('dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts',
  'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
@@ -30800,9 +30801,20 @@ _original, _prior = MANAGED_SYSTEM_TRANSPORT_GUARDS[_diagnostic_helper]
 MANAGED_SYSTEM_TRANSPORT_GUARDS[_diagnostic_helper] = (_original, ((
     '  "headless.plan-expired", "headless.operation-capacity", "headless.unsupported-version", "headless.unsupported-operation",\n  "headless.result-too-large", "headless.source-not-ready"] as const;\n',
     '  "headless.plan-expired", "headless.operation-capacity"] as const;\n'),) + _prior)
+MANAGED_SYSTEM_WORKFLOW_REQUIRED += ('dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts',)
+MANAGED_SYSTEM_WORKFLOW_SCOPE += ('dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts',)
 MANAGED_SYSTEM_WORKFLOW_REQUIRED = tuple(dict.fromkeys(MANAGED_SYSTEM_WORKFLOW_REQUIRED))
+MANAGED_SYSTEM_PROGRESS_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_managed_system_workflow.py',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/security/headless-system-builder-threat-model.md')
 MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED = tuple(dict.fromkeys(
-    MANAGED_SYSTEM_WORKFLOW_CODE + MANAGED_SYSTEM_WORKFLOW_TESTS + (MANAGED_SYSTEM_WORKFLOW_CONTROLLER,)))
+    tuple(name for name in MANAGED_SYSTEM_WORKFLOW_CODE
+          if name != 'dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts')
+    + MANAGED_SYSTEM_WORKFLOW_TESTS + (MANAGED_SYSTEM_WORKFLOW_CONTROLLER,)))
 MANAGED_SYSTEM_WORKFLOW_GUARDS.update(MANAGED_SYSTEM_TRANSPORT_GUARDS)
 for _name, (_baseline, _changes) in MANAGED_SYSTEM_TRANSPORT_GUARDS.items():
     if _name in DESKTOP_SYSTEM_WORKFLOW_GUARDS:
@@ -33413,7 +33425,7 @@ PUBLISHED_FORM_CHECKS = {
             "--lib", "ES2022,DOM", "--jsx", "react-jsx") + ASSET_WORKFLOW_REQUIRED[:3],
     },
     "headless-managed-system-workflow-unit": {
-        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_CODE[-1], MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_TESTS[1], MANAGED_SYSTEM_WORKFLOW_TESTS[-1], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
+        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_CODE[-1], 'dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts', MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_TESTS[1], MANAGED_SYSTEM_WORKFLOW_TESTS[-1], MANAGED_SYSTEM_WORKFLOW_CONTROLLER),
         "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
     },
@@ -39571,6 +39583,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow",
                 "dev-tools.helpers.tests.test_control_plane_headless_asset_workflow", "dev-tools.helpers.tests.test_control_plane_focused"]
+    # Private progress/soft-stop support changes only the Managed test runner.
+    if (paths and set(paths) <= set(MANAGED_SYSTEM_PROGRESS_SCOPE)
+            and MANAGED_SYSTEM_WORKFLOW_CONTROLLER in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and "headless-managed-system-workflow-unit" in selected_ids
+            and _asset_bridge_only(root, list(MANAGED_SYSTEM_WORKFLOW_GUARDS), MANAGED_SYSTEM_WORKFLOW_GUARDS)
+            and _DeferredSupport(root, MANAGED_SYSTEM_WORKFLOW_REQUIRED)):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
     # Exact pre-send task-read conflict fix: reuse original feature suites,
     # retain explicit checks and broad fallback for missing/unknown source.
     if (paths and set(paths) <= set(SYSTEM_TASK_READ_AVAILABILITY_SCOPE)

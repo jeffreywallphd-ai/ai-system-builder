@@ -170,6 +170,32 @@ class ManagedSystemWorkflowRoutingTests(unittest.TestCase):
         self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
                       self.select(scope + ["modules/hosts/server/composition/unknown.ts"], required)["control-plane"]["argv"])
 
+    def test_bounded_progress_changes_use_managed_runner_checks_without_native_execution(self):
+        scope = list(catalog.MANAGED_SYSTEM_PROGRESS_SCOPE)
+        checks = self.select(scope)
+        self.assertEqual(set(checks), self.features | {"architecture", "documentation", "agent-support", "control-plane"})
+        helper = "dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts"
+        self.assertIn(helper, checks["headless-managed-system-workflow-types"]["argv"])
+        self.assertIn(helper, catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED)
+        self.assertNotIn(helper, catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED)
+        self.assertLessEqual(len(catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED), 16)
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_headless_managed_system_workflow", checks["control-plane"]["argv"])
+        self.assertNotIn("headless-managed-system-workflow-journey", checks)
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(scope, ("control-plane",))["control-plane"]["argv"])
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
+                      self.select(scope + ["modules/domain/unrelated.ts"])["control-plane"]["argv"])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in (*catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED, "dev-tools/config/contributor-check-profiles.json"):
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes((self.root / name).read_bytes())
+            self.assertNotIn("dev-tools/helpers/run_control_plane_tests.py", self.select(scope, root=root)["control-plane"]["argv"])
+            beyond_cap = next(name for name in catalog.MANAGED_SYSTEM_WORKFLOW_REQUIRED
+                              if name not in catalog.MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED)
+            retained = (root / beyond_cap).read_bytes(); (root / beyond_cap).unlink()
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(scope, root=root)["control-plane"]["argv"])
+            (root / beyond_cap).write_bytes(retained); (root / helper).unlink()
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", self.select(scope, root=root)["control-plane"]["argv"])
+
     def test_task_availability_cohort_rejects_unknown_guarded_bytes_and_missing_support(self):
         required = ("architecture", "managed-saved-state-postgres-migration")
         with tempfile.TemporaryDirectory() as temporary:

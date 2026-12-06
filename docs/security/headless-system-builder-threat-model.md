@@ -1,5 +1,24 @@
 # Headless System Builder threat model
 
+## Bounded Managed System progress
+
+Disposition: `security-relevant`. The isolated System qualifier keeps two
+exclusively created, identity-checked regular files in its exact fresh Managed
+profile. Each fsynced slot is at most 32 KiB. Alternating slots retain the preceding
+complete frame if the current write is interrupted. A complete-frame checksum
+detects mixed writes that are still valid JSON; it grants no authentication.
+Only the latest 64 fixed-source
+phase labels, 64 original numeric response timings and a closed Boolean evidence
+projection are stored. Private payloads, credentials, paths, SQL and error text
+never enter these files. Existing files are not adopted or replaced.
+
+At 720 seconds the runner stops admitting another dispatch, leaving 180 seconds
+before its unchanged 900-second outer limit for an existing response and original
+cleanup. It neither cancels nor repeats an admitted operation. Cleanup recording
+and descriptor close remain possible after admission stops. Unknown or incomplete
+historical cleanup remains unconfirmed; physical process absence is not graceful
+cleanup proof. A partial progress frame grants no task or parent qualification.
+
 ## Contended System task status
 
 Disposition: `security-relevant`. Concurrent task progress can conflict with a

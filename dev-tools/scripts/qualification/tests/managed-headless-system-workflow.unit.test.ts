@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import test from "node:test";
+import test, {type TestContext} from "node:test";
+import * as fs from "node:fs";
+import mutableFs from "node:fs";
+import os from "node:os";
+import {createManagedSystemProgress, decodeManagedSystemProgress, MANAGED_SYSTEM_PROGRESS_BYTES, MANAGED_SYSTEM_SOFT_STOP_MS,
+  ManagedSystemProgressBudgetError} from "../visual-composer/managed-system-progress";
 import {generateKeyPair, jwtVerify} from "jose";
 import {issueManagedReferenceAccessToken} from "../visual-composer/managed-reference-host";
 import {createOidcBearerTokenVerifierAdapter} from "../../../../modules/adapters/security/oidc/createOidcBearerTokenVerifierAdapter";
@@ -272,4 +277,86 @@ test("foreign, contradictory, unknown and active readiness values never become d
   assert.throws(() => normalSystemReadiness(new Proxy({}, {ownKeys() {traps++; return [];}}), readinessTarget));
   assert.throws(() => normalSystemReadiness({get systemId() {traps++; return "system.synthetic";}}, readinessTarget));
   assert.equal(traps, 0);
+});
+
+function progressFixture(t: TestContext, initialize = true) {
+  const parent = fs.realpathSync(os.tmpdir()), root = fs.realpathSync(fs.mkdtempSync(path.join(parent, "managed-progress-")));
+  const profile = path.join(root, "artifacts/qualification/visual-composer/d/managed-" + "a".repeat(32));
+  fs.mkdirSync(profile, {recursive: true});
+  let progress: ReturnType<typeof createManagedSystemProgress> | undefined;
+  t.after(() => {progress?.close(); assert.ok(root.startsWith(parent + path.sep + "managed-progress-")); fs.rmSync(root, {recursive: true});});
+  let now = 0;
+  const create = () => createManagedSystemProgress(root, profile, "source." + "a".repeat(64), 0, () => now);
+  progress = initialize ? create() : undefined;
+  const slots = [0, 1].map(slot => path.join(profile, `managed-system-progress-${slot}.json`));
+  const frames = () => slots.flatMap(file => {try {const frame = decodeManagedSystemProgress(fs.readFileSync(file, "utf8")); return frame ? [frame] : [];} catch {return [];}});
+  return {root, profile, create, progress, slots, frames, setNow(value: number) {now = value;}};
+}
+
+test("Managed progress keeps bounded detached tails and a previous durable slot", t => {
+  const f = progressFixture(t), times = Array.from({length: 100}, (_, index) => index);
+  const flags = {fixed_data_tests_and_report_cleanup: true}; let privateReads = 0;
+  Object.defineProperty(flags, "privatePayload", {get() {privateReads++; throw Error("PRIVATE");}});
+  for (let index = 0; index < 256; index++) {
+    flags.fixed_data_tests_and_report_cleanup = index === 255;
+    f.setNow(index); f.progress!.record(`phase-${index}`, times, flags);
+  }
+  times[99] = 999; flags.fixed_data_tests_and_report_cleanup = false;
+  const frames = f.frames().sort((a, b) => b.sequence - a.sequence), last = frames[0];
+  assert.equal(last.sequence, 256); assert.equal(last.phases.length, 64);
+  assert.deepEqual(last.phases.at(-1), {stage: "phase-255", elapsed_ms: 255});
+  assert.deepEqual(last.step_response_times_ms, Array.from({length: 64}, (_, index) => index + 36));
+  assert.deepEqual(last.evidence, {fixed_data_tests_and_report_cleanup: true}); assert.equal(privateReads, 0);
+  for (const slot of f.slots) {assert.ok(fs.statSync(slot).size <= MANAGED_SYSTEM_PROGRESS_BYTES); assert.ok(!fs.readFileSync(slot, "utf8").includes("PRIVATE"));}
+  f.progress!.close();
+  const newest = f.slots.find(file => JSON.parse(fs.readFileSync(file, "utf8")).sequence === 256)!;
+  fs.writeFileSync(newest, JSON.stringify({...last, evidence: frames[1]!.evidence}));
+  assert.equal(decodeManagedSystemProgress(fs.readFileSync(newest, "utf8")), undefined, "A newer prefix with an older valid Boolean suffix must fail its complete-frame checksum.");
+  assert.equal(Math.max(...f.frames().map(frame => frame.sequence)), 255);
+  fs.writeFileSync(newest, "{");
+  assert.equal(Math.max(...f.frames().map(frame => frame.sequence)), 255, "An interrupted latest slot leaves the preceding complete frame.");
+});
+
+test("Managed soft stop refuses a new dispatch without interrupting work or preventing cleanup", t => {
+  const f = progressFixture(t);
+  f.setNow(MANAGED_SYSTEM_SOFT_STOP_MS - 1); f.progress!.beforeDispatch();
+  f.setNow(MANAGED_SYSTEM_SOFT_STOP_MS);
+  assert.throws(() => f.progress!.beforeDispatch(), ManagedSystemProgressBudgetError);
+  assert.equal(f.frames().at(-1)!.dispatch_stopped, true);
+  f.setNow(0); assert.throws(() => f.progress!.beforeDispatch(), ManagedSystemProgressBudgetError);
+  f.setNow(MANAGED_SYSTEM_SOFT_STOP_MS + 1); f.progress!.record("cleanup", [], {original_host_closed: true});
+  f.progress!.close(); f.progress!.close(); assert.throws(() => f.progress!.beforeDispatch(), /progress is unavailable/);
+});
+
+test("Managed progress refuses existing files, foreign profiles and active diagnostic fields", t => {
+  const occupied = progressFixture(t, false);
+  fs.writeFileSync(occupied.slots[0]!, "retained", {flag: "wx"});
+  assert.throws(occupied.create, /progress is unavailable/); assert.equal(fs.readFileSync(occupied.slots[0]!, "utf8"), "retained");
+  assert.throws(() => createManagedSystemProgress(occupied.root, path.dirname(occupied.profile), "source." + "a".repeat(64), 0, () => 0));
+  const f = progressFixture(t); let traps = 0;
+  const active = new Proxy([], {get() {traps++; throw Error("PRIVATE");}});
+  assert.throws(() => f.progress!.record("safe", active, {}));
+  const times: number[] = []; Object.defineProperty(times, "0", {get() {traps++; throw Error("PRIVATE");}});
+  assert.throws(() => f.progress!.record("safe", times, {}));
+  const flags = Object.defineProperty({}, "original_host_closed", {get() {traps++; throw Error("PRIVATE");}});
+  assert.throws(() => f.progress!.record("safe", [], flags)); assert.equal(traps, 0);
+  for (const stage of ["bad/path", "bad\\path", "x".repeat(81)]) assert.throws(() => f.progress!.record(stage, [], {}), /progress is unavailable/);
+  for (const value of [-1, NaN, 900001]) assert.throws(() => f.progress!.record("safe", [value], {}));
+});
+
+test("Managed progress stops on a changed output identity and a backward clock", t => {
+  const f = progressFixture(t); f.progress!.record("ready", [], {});
+  fs.renameSync(f.slots[1]!, path.join(f.profile, "retained-progress.json")); fs.writeFileSync(f.slots[1]!, "foreign", {flag: "wx"});
+  assert.throws(() => f.progress!.record("changed", [], {}), /progress is unavailable/);
+  assert.equal(fs.readFileSync(f.slots[1]!, "utf8"), "foreign"); f.progress!.close();
+  const clock = progressFixture(t); clock.setNow(100); clock.progress!.beforeDispatch(); clock.setNow(99);
+  assert.throws(() => clock.progress!.beforeDispatch(), /progress is unavailable/);
+});
+
+test("Managed progress closes a newly acquired descriptor if its first observation fails", t => {
+  const f = progressFixture(t, false), original = mutableFs.fstatSync; let descriptor = -1;
+  const replaced = t.mock.method(mutableFs, "fstatSync", (fd: number) => {descriptor = fd; throw Error("Synthetic observation failure");});
+  try {assert.throws(f.create, /progress is unavailable/);} finally {replaced.mock.restore();}
+  assert.ok(descriptor >= 0); assert.throws(() => original(descriptor), {code: "EBADF"});
+  assert.equal(fs.readFileSync(f.slots[0]!, "utf8"), "", "Owned bytes remain preserved after creation failure.");
 });
