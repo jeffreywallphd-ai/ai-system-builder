@@ -2140,6 +2140,344 @@
           "Stop and clean up only owned test processes and containers."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "provider-settings",
+      "source_definition_digest": "590b5d8652f6777442dc4c4a6ff122578b482760705530ae6d399e7af95472f1",
+      "user_description": {
+        "title": "Configure provider keys and a default model",
+        "purpose": "Save provider keys in Settings and choose the exact provider and model.",
+        "scope": [
+          "Keep saved keys protected and show their configuration status.",
+          "Check permissions and keep organization keys separate.",
+          "Support key replacement and removal without showing the saved key."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "shared-chat-agent",
+      "source_definition_digest": "bff934043eb8bd87982cb995d8931a6759cdff4d75d61c77f0e8ba4a4837e65c",
+      "user_description": {
+        "title": "Use the same approved app actions",
+        "purpose": "Let the assistant use the same supported actions and skills as external chat clients.",
+        "scope": [
+          "Connect OpenAI, Anthropic and Google Gemini through replaceable adapters.",
+          "Validate model requests before any app action.",
+          "Limit requests and data, and keep provider tests separate from model accuracy."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "drawer-and-approval",
+      "source_definition_digest": "a6ef80cbc57392cb66af57da16c129bd7a84ffb23f3d96c7bc8ad487c9f562dc",
+      "user_description": {
+        "title": "Chat and approve changes in the app",
+        "purpose": "Open the right-side assistant from the top-right menu.",
+        "scope": [
+          "Keep drafts, keyboard focus and progress clear on Desktop and the server-based app.",
+          "Choose approval for a scoped plan or each change.",
+          "Use trusted approval controls and preserve accepted work when the drawer closes."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "exclusive-automation",
+      "source_definition_digest": "7716a6be6479688bd6c8060308ccea744a1ed2bd824954b35f615cedd7767b4d",
+      "user_description": {
+        "title": "Run one automation at a time",
+        "purpose": "Keep one automation owner and one active model or tool call in the running app.",
+        "scope": [
+          "Refuse competing or parallel work before it starts.",
+          "Keep the task reserved until the app confirms that the original work has ended.",
+          "Do not treat a lost reply, closed drawer or restart as proof that work stopped."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "frontier-desktop-key-settings",
+      "source_definition_digest": "f274aa690ba9f2226f35a8fb662435aae0a254f711969e643f275d0956a14886",
+      "user_description": {
+        "title": "Save protected keys and defaults in Desktop",
+        "purpose": "Configure the three providers through Desktop Settings.",
+        "scope": [
+          "Save, replace and remove keys without showing them again.",
+          "Choose the exact default provider and model together.",
+          "Keep keys protected after restarting the app.",
+          "Refuse storage that cannot provide the required protection."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "frontier-managed-key-settings",
+      "source_definition_digest": "6138bb1d5c714476bc10224e98f4a1994b7ff628eab62821a63e3f0b2c57d3ed",
+      "user_description": {
+        "title": "Keep server keys separate for each organization",
+        "purpose": "Use the existing server permissions to manage provider keys.",
+        "scope": [
+          "Save each key for its exact organization and provider.",
+          "Keep the default provider, model and assistant limits separate for each organization.",
+          "Refuse access from another organization or an unauthorized user.",
+          "Return only whether a key is configured.",
+          "Keep existing Hugging Face settings and data unchanged."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "shared-headless-tool-catalog",
+      "source_definition_digest": "d97b9c655a40133dacb5255c11c0b1df996378fe7e28dd211a29fc3b3d6d2b0e",
+      "user_description": {
+        "title": "Reuse supported actions and skills",
+        "purpose": "Give the internal assistant and external clients the same supported action definitions.",
+        "scope": [
+          "Use current app permissions and the original action handlers.",
+          "Share action names, input rules and supported capabilities.",
+          "Load only the bounded action and skill details needed for the request.",
+          "Do not add arbitrary commands or secret-reading tools."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "exclusive-host-automation-admission",
+      "source_definition_digest": "08060060a2f19c097cb4ebf92317365ca21451e19655d82bff45dab0ae0fced0",
+      "user_description": {
+        "title": "Allow one automation owner and one call",
+        "purpose": "Reserve automation access before starting a provider, model or tool call.",
+        "scope": [
+          "Refuse another owner and parallel calls before any effect.",
+          "Show a clear message when the app is busy.",
+          "Check the current user, client and workspace.",
+          "Keep normal manual controls and existing permissions."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "trusted-background-model-settlement",
+      "source_definition_digest": "48c028d89e09b46418d8aec9753ce944506fab9a0b99fd4abbe1ac57b7b48d80",
+      "user_description": {
+        "title": "Keep running model work reserved",
+        "purpose": "Keep the model slot occupied while accepted background work is still active.",
+        "scope": [
+          "A start reply or finished assistant message does not prove the task ended.",
+          "Let the original owner check, stop, review and confirm that same task.",
+          "Use the original task and cleanup confirmation before another model call.",
+          "Keep accepted results under their existing owner."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "uncertain-automation-restart-custody",
+      "source_definition_digest": "c0976eeefb5659b0b87868f703007e42ab014ec9874c877f0b2ac11342e92e65",
+      "user_description": {
+        "title": "Preserve unfinished work after interruption",
+        "purpose": "Keep uncertain automation ownership when a connection fails or the app restarts.",
+        "scope": [
+          "Do not repeat an action after a lost reply.",
+          "Do not take over another owner or task.",
+          "Keep normal shutdown confirmation separate from an unknown outcome.",
+          "Refuse new work when the saved ownership record cannot be verified."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "openai-streaming-tool-adapter",
+      "source_definition_digest": "fcc5e89621a0525a0879a63494e226e06f50f3613f9b7ee9308c827e0d68fc3c",
+      "user_description": {
+        "title": "Connect OpenAI safely",
+        "purpose": "Support OpenAI through the shared provider interface.",
+        "scope": [
+          "Send the captured request to the fixed official service.",
+          "Validate complete streamed tool requests before actions.",
+          "Keep calls serial and limit input, output and time.",
+          "Show safe errors without keys, private responses or an automatic provider switch."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "anthropic-streaming-tool-adapter",
+      "source_definition_digest": "7b0af11b05d48500d77130862ce29325f087c2ac6dbebb472ee65a8a42272de9",
+      "user_description": {
+        "title": "Connect Anthropic safely",
+        "purpose": "Support Anthropic through the same shared provider interface.",
+        "scope": [
+          "Use its supported streaming and single-tool settings.",
+          "Match each complete tool request with its result.",
+          "Test refusals, missing access, request limits and connection failures.",
+          "Keep keys and private response details out of errors and evidence."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "gemini-streaming-tool-adapter",
+      "source_definition_digest": "61d24044d9d07f33bb57512a3444f3719bcaf3c64951b5311c1bc5767f99f9dc",
+      "user_description": {
+        "title": "Connect Google Gemini safely",
+        "purpose": "Support Gemini through the same replaceable provider interface.",
+        "scope": [
+          "Keep keys in request headers and use the fixed official service.",
+          "Preserve required private response links between calls.",
+          "Do not display private reasoning or use it as permission.",
+          "Reject malformed or multiple-action responses before running actions."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "bounded-shared-assistant-turn-owner",
+      "source_definition_digest": "9201b645f752b1829053980ad0e94190c3a2f0f3f0054d7774081ea9b1e85f31",
+      "user_description": {
+        "title": "Handle written requests within clear limits",
+        "purpose": "Run the assistant through the current app actions and approved skill instructions.",
+        "scope": [
+          "Capture the selected provider and model, confirm key use is allowed, and keep the current user and workspace.",
+          "Send only input and app results covered by the approved provider, data and spending permissions.",
+          "Check those permissions again before every follow-up request, including after waits or settings changes.",
+          "Limit calls, steps, data, time and tokens. Model replies and tool output cannot expand permission.",
+          "Preserve approval, result review, Save and task ownership rules."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "assistant-host-api-ipc",
+      "source_definition_digest": "241d83b3e54b851d2ee69bc0232a0f618b4e362f98d6e849bf4b32491b696cd6",
+      "user_description": {
+        "title": "Connect the app to its assistant controller",
+        "purpose": "Use the same assistant controller from Desktop and the server-based app.",
+        "scope": [
+          "Validate requests and the current app window or browser session.",
+          "Check organization, workspace and provider-use permissions.",
+          "Return safe progress without raw keys, private provider data or protected source.",
+          "Keep test-only provider settings unavailable in production."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "accessible-assistant-drawer",
+      "source_definition_digest": "d21b73c9741463285a8e946a626ba74f7a3eb9e2d300cbab9ba7d522e545ce6e",
+      "user_description": {
+        "title": "Open an accessible assistant drawer",
+        "purpose": "Add a labelled assistant button near the existing top-right actions.",
+        "scope": [
+          "Support keyboard use, Escape, focus return, scrolling and smaller windows.",
+          "Keep the draft when opening Settings and returning to chat.",
+          "Link missing or invalid provider settings to the correct Settings area.",
+          "Preserve takeover controls and prevent layout jumps or stale workspace replies."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "trusted-drawer-approval-and-recovery",
+      "source_definition_digest": "9301c954e6f8ae98239494c1b3a0278ed689043d59f67ae2e7cac4ba365c32a5",
+      "user_description": {
+        "title": "Approve changes and manage pending work",
+        "purpose": "Choose approval for a scoped plan or each change through trusted app controls.",
+        "scope": [
+          "List the exact permissions, data transfers, limits and effects.",
+          "Use the existing popup or trusted chat approval actions.",
+          "Show original task progress, Stop, review and recovery status.",
+          "Closing the drawer does not claim that accepted work was cancelled."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "desktop-assistant-workflow",
+      "source_definition_digest": "13767969d698687265b84fbc5c4472ec67d45e9d30421ca23bc53cfa044f7221",
+      "user_description": {
+        "title": "Test the assistant in the actual Desktop app",
+        "purpose": "Automate a meaningful system-building journey in the real Desktop app.",
+        "scope": [
+          "Test protected Settings, missing-key recovery, drafts and keyboard focus.",
+          "Create a system with multiple component types and build and test it.",
+          "Exercise both approval modes and channels, revocation and competing automation.",
+          "Confirm owned cleanup and label controlled provider fixtures accurately."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "managed-assistant-workflow",
+      "source_definition_digest": "661ea58cc7d3261ab117324751caaeaf1afe769389ebbc1fe7e9868d5558e62d",
+      "user_description": {
+        "title": "Test the assistant in the server-based app",
+        "purpose": "Automate the same workflow through the actual server and browser.",
+        "scope": [
+          "Use real sign-in checks, organization boundaries and the isolated test database.",
+          "Test Settings, drawer, approvals and meaningful system builds.",
+          "Refuse another organization or client and preserve accepted work after the view closes.",
+          "Confirm original app and database cleanup."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "authorized-real-provider-contracts",
+      "source_definition_digest": "aa3f25ac673b532f2bd558e7a1d1875fc12e4386f0a74101fae975a51c27bf91",
+      "user_description": {
+        "title": "Check the three real provider connections",
+        "purpose": "Run small real-service checks only after the needed access and permission are available.",
+        "scope": [
+          "Use approved account keys saved through Settings. Do not ask for keys in chat.",
+          "Obtain permission for the exact data transfer and request limits before paid work.",
+          "Check protocol responses and tool handling with synthetic public data.",
+          "Keep unavailable real checks pending. Do not repeat model-accuracy tests."
+        ]
+      }
     }
   ]
 }
