@@ -1,67 +1,12 @@
-import {isDeepStrictEqual, types} from "node:util";
-import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {normalizeAssistantModelSelection} from "../../../contracts/settings";
-import type {FrontierAssistantProviderPort, FrontierAssistantConversationDefinition, FrontierAssistantInput,
-  FrontierAssistantTurnOutcome, FrontierAssistantFailureCode, FrontierAssistantReplyControl} from "../../../application/ports/frontier-assistant";
-import {readBoundedServerSentEvents} from "./boundedServerSentEvents";
+import {isDeepStrictEqual} from "node:util";
+import type {FrontierAssistantProviderPort, FrontierAssistantTurnOutcome} from "../../../application/ports/frontier-assistant";
+import {createFrontierAssistantProviderAdapter, FRONTIER_ASSISTANT_ENDPOINTS, FRONTIER_ASSISTANT_LIMITS,
+  fail, invalid, bytes, object, id, bounded, jsonObject,
+  type JsonObject, type FrontierAssistantProviderProtocol, type FrontierAssistantSelectedConfiguration,
+  type FrontierAssistantProviderAdapterOptions} from "./createFrontierAssistantProviderAdapter";
 
-export const OPENAI_ASSISTANT_ENDPOINT = "https://api.openai.com/v1/responses";
-export const FRONTIER_ASSISTANT_LIMITS = Object.freeze({requestBytes: 256 * 1024, historyItems: 128,
-  turns: 32, tools: 34, textBytes: 64 * 1024, inputTextBytes: 32 * 1024, argumentBytes: 16 * 1024,
-  resultBytes: 128 * 1024, maximumOutputTokens: 8192, maximumTimeoutMs: 180_000});
-type JsonObject = Record<string, unknown>;
-type Failure = Extract<FrontierAssistantTurnOutcome, {kind: "not-dispatched" | "failed" | "unconfirmed"}>;
-const fail = (kind: Failure["kind"], code: FrontierAssistantFailureCode): Failure => Object.freeze({kind, code});
-const invalid = () => new Error("Invalid assistant protocol.");
-function synchronousTrue(read: () => unknown): boolean {
-  try {
-    const value = read();
-    if (types.isPromise(value)) {void Promise.prototype.then.call(value, undefined, () => {}); return false;}
-    return value === true;
-  } catch {return false;}
-}
-const bytes = (text: string) => Buffer.byteLength(text, "utf8");
-const object = (value: unknown): JsonObject => {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid();
-  return value as JsonObject;
-};
-const id = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_.:-]{1,256}$/.test(value);
-const bounded = (value: unknown, maximum: number, empty = false): value is string => typeof value === "string" &&
-  (empty || value.length > 0) && value.length <= maximum && bytes(value) <= maximum;
-const jsonObject = (value: unknown, maximum: number): JsonObject => {
-  if (!bounded(value, maximum)) throw invalid();
-  return object(JSON.parse(value));
-};
-function config(raw: FrontierAssistantConversationDefinition) {
-  if (types.isProxy(raw)) throw invalid();
-  const r = readStrictPassiveRecord(raw, ["modelId", "instructions", "tools", "maxOutputTokens", "timeoutMs"]);
-  const model = normalizeAssistantModelSelection({provider: "openai", modelId: r.modelId});
-  if (!model || !bounded(r.instructions, FRONTIER_ASSISTANT_LIMITS.inputTextBytes) || types.isProxy(r.tools) || !Array.isArray(r.tools) ||
-      r.tools.length > FRONTIER_ASSISTANT_LIMITS.tools || typeof r.maxOutputTokens !== "number" ||
-      !Number.isSafeInteger(r.maxOutputTokens) || r.maxOutputTokens < 1 || r.maxOutputTokens > FRONTIER_ASSISTANT_LIMITS.maximumOutputTokens ||
-      typeof r.timeoutMs !== "number" || !Number.isSafeInteger(r.timeoutMs) || r.timeoutMs < 1000 ||
-      r.timeoutMs > FRONTIER_ASSISTANT_LIMITS.maximumTimeoutMs) throw invalid();
-  const names = new Set<string>(), tools: JsonObject[] = [];
-  if (Object.getPrototypeOf(r.tools) !== Array.prototype || Reflect.ownKeys(r.tools).length !== r.tools.length + 1) throw invalid();
-  for (let at = 0; at < r.tools.length; at++) {
-    const descriptor = Object.getOwnPropertyDescriptor(r.tools, String(at));
-    if (!descriptor || !("value" in descriptor) || !descriptor.enumerable || types.isProxy(descriptor.value)) throw invalid();
-    const rawTool: unknown = descriptor.value;
-    const tool = readStrictPassiveRecord(rawTool, ["name", "description", "inputSchemaJson", "annotations"]);
-    if (typeof tool.name !== "string" || !/^aisb_[a-z_]{1,64}$/.test(tool.name) || names.has(tool.name) ||
-        !bounded(tool.description, FRONTIER_ASSISTANT_LIMITS.inputTextBytes)) throw invalid();
-    const parameters = jsonObject(tool.inputSchemaJson, FRONTIER_ASSISTANT_LIMITS.requestBytes);
-    if (parameters.type !== "object" || parameters.additionalProperties !== false) throw invalid();
-    names.add(tool.name);
-    // The original broker validates this schema. Do not rewrite its optional fields
-    // into different strict-mode semantics or add hosted/custom tools.
-    tools.push({type: "function", name: tool.name, description: tool.description, parameters, strict: false});
-  }
-  const value = {modelId: model.modelId, instructions: r.instructions, tools, names,
-    maxOutputTokens: r.maxOutputTokens, timeoutMs: r.timeoutMs};
-  if (bytes(JSON.stringify(value)) > FRONTIER_ASSISTANT_LIMITS.requestBytes) throw invalid();
-  return value;
-}
+export {FRONTIER_ASSISTANT_LIMITS} from "./createFrontierAssistantProviderAdapter";
+export const OPENAI_ASSISTANT_ENDPOINT = FRONTIER_ASSISTANT_ENDPOINTS.openai;
 interface Item {readonly id: string; readonly type: "message" | "function_call" | "reasoning";
   readonly start: JsonObject; done?: JsonObject; args: string; argsDone: boolean;
   readonly parts: Map<number, {type: "output_text" | "refusal"; text: string; done: boolean}>}
@@ -148,7 +93,10 @@ function decoder(names: ReadonlySet<string>, onText: (text: string) => void) {
         if (!bounded(e.delta, FRONTIER_ASSISTANT_LIMITS.argumentBytes, true)) throw invalid(); item.args += e.delta;
         if (bytes(item.args) > FRONTIER_ASSISTANT_LIMITS.argumentBytes) throw invalid();
       } else {
-        if (e.arguments !== item.args) throw invalid(); jsonObject(e.arguments, FRONTIER_ASSISTANT_LIMITS.argumentBytes); item.argsDone = true;
+        // Partial JSON is possible at a normal output-token stop. Preserve its
+        // exact assembly until the terminal status; completed calls still pass
+        // jsonObject validation before any suggestion can return.
+        if (e.arguments !== item.args) throw invalid(); item.argsDone = true;
       }
       return;
     }
@@ -184,172 +132,18 @@ function decoder(names: ReadonlySet<string>, onText: (text: string) => void) {
   }};
 }
 
-/** Fixed first-party endpoint, no SDK retry/hosted tools or endpoint override.
- * The host must still authorize disclosure/spending and select global admission. */
-export function createOpenAIFrontierAssistantAdapter(options: {
-  readonly resolveCredentialForUse: () => Promise<string | undefined>;
-  /** Trusted composition/test injection only; callers cannot select destinations. */
-  readonly fetch?: typeof globalThis.fetch;
-}): FrontierAssistantProviderPort {
-  const credential = options.resolveCredentialForUse.bind(options);
-  const fetcher = options.fetch ? options.fetch.bind(options) : globalThis.fetch.bind(globalThis);
-  const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
-  if (!aborted) throw invalid();
-  return Object.freeze({provider: "openai" as const, createConversation(definition: FrontierAssistantConversationDefinition, isCurrent: () => boolean) {
-    let selected: ReturnType<typeof config>, originalCurrent: () => boolean;
-    try {
-      selected = config(definition); originalCurrent = isCurrent.bind(undefined);
-      if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === "0" || !synchronousTrue(originalCurrent)) return;
-    } catch {return;}
-    let history: unknown[] = [], pendingCall: string | undefined, phase: "idle" | "busy" | "uncertain" | "closed" = "idle";
-    const responseIds = new Set<string>(), callIds = new Set<string>();
-    let turns = 0, pending = 0, settled = true, listenerClosed = true, active: AbortController | undefined;
-    const closed = () => phase === "closed", unusable = () => phase === "closed" || phase === "uncertain";
-    const live = () => !closed() && process.env.NODE_TLS_REJECT_UNAUTHORIZED !== "0" && synchronousTrue(originalCurrent);
-    return Object.freeze({
-      async reply(input: FrontierAssistantInput, control: FrontierAssistantReplyControl) {
-        if (phase === "busy") return fail("not-dispatched", "assistant.busy");
-        if (phase === "uncertain") return fail("unconfirmed", "assistant.unavailable");
-        if (!live()) return fail("not-dispatched", "assistant.unavailable");
-        let next: unknown, caller: () => boolean, notify: ((text: string) => void) | undefined, signal: AbortSignal;
-        let signalAborted: () => boolean, addAbort: (listener: () => void) => void, removeAbort: (listener: () => void) => void;
-        let registrationUnconfirmed = false;
-        try {
-          if (types.isProxy(input)) throw invalid();
-          const r = readStrictPassiveRecord(input, ["kind", "text", "callId", "resultJson", "isError"]);
-          if (r.kind === "user" && !pendingCall && Object.keys(r).length === 2 && bounded(r.text, FRONTIER_ASSISTANT_LIMITS.inputTextBytes))
-            next = {role: "user", content: r.text};
-          else if (r.kind === "tool-result" && Object.keys(r).length === 4 && pendingCall && r.callId === pendingCall &&
-              typeof r.isError === "boolean" && bounded(r.resultJson, FRONTIER_ASSISTANT_LIMITS.resultBytes)) {
-            JSON.parse(r.resultJson); next = {type: "function_call_output", call_id: pendingCall, output: r.resultJson};
-          } else return fail("not-dispatched", "assistant.invalid-request");
-          caller = control.isCurrent.bind(control); signal = control.signal;
-          notify = control.onText?.bind(control);
-          if (typeof aborted.call(signal) !== "boolean") throw invalid();
-          signalAborted = () => aborted.call(signal) === true;
-          const add = signal.addEventListener, remove = signal.removeEventListener;
-          if (typeof add !== "function" || typeof remove !== "function") throw invalid();
-          const synchronousVoid = (value: unknown, registration = false) => {
-            if (registration && value !== undefined) registrationUnconfirmed = true;
-            if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
-            if (value !== undefined) throw invalid();
-          };
-          addAbort = listener => synchronousVoid(add.call(signal, "abort", listener, {once: true}), true);
-          removeAbort = listener => synchronousVoid(remove.call(signal, "abort", listener));
-          if (!synchronousTrue(caller) || signalAborted() || !live()) return fail("not-dispatched", "assistant.unavailable");
-        } catch {return fail("not-dispatched", "assistant.invalid-request");}
-        const body = JSON.stringify({model: selected.modelId, instructions: selected.instructions, input: [...history, next],
-          tools: selected.tools, tool_choice: "auto", parallel_tool_calls: false, stream: true, store: false,
-          background: false, truncation: "disabled", include: ["reasoning.encrypted_content"], max_output_tokens: selected.maxOutputTokens});
-        if (turns >= FRONTIER_ASSISTANT_LIMITS.turns || history.length + 1 > FRONTIER_ASSISTANT_LIMITS.historyItems ||
-            bytes(body) > FRONTIER_ASSISTANT_LIMITS.requestBytes) return fail("not-dispatched", "assistant.limit");
-        // All caller callbacks/property reads precede the atomic reservation.
-        if (phase !== "idle") return fail("not-dispatched", "assistant.busy");
-        phase = "busy"; settled = false; listenerClosed = false; turns++;
-        const own = active = new AbortController(), abort = () => own.abort();
-        const current = () => {try {return live() && synchronousTrue(caller) && !signalAborted() && !own.signal.aborted;} catch {return false;}};
-        try {addAbort(abort);} catch {
-          try {removeAbort(abort); listenerClosed = !registrationUnconfirmed;} catch {listenerClosed = false;}
-          settled = listenerClosed; if (!closed()) phase = listenerClosed ? "idle" : "uncertain";
-          own.abort(); if (active === own) active = undefined;
-          return fail(listenerClosed ? "not-dispatched" : "unconfirmed", "assistant.unavailable");
-        }
-        let dispatched = false, knownTerminal = false, ioClosed = true, stream: ReturnType<typeof decoder> | undefined;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        let interrupt!: (value: FrontierAssistantTurnOutcome) => void;
-        const interrupted = new Promise<FrontierAssistantTurnOutcome>(resolve => {interrupt = resolve;});
-        const stop = () => {own.abort(); interrupt(fail("unconfirmed", "assistant.unavailable"));};
-        own.signal.addEventListener("abort", () => interrupt(fail("unconfirmed", "assistant.unavailable")), {once: true});
-        timer = setTimeout(stop, selected.timeoutMs); timer.unref?.();
-        const run = async (): Promise<FrontierAssistantTurnOutcome> => {
-          let reader: ReadableStreamDefaultReader<Uint8Array> | undefined, eof = false;
-          pending++;
-          try {
-            if (!current()) return fail("not-dispatched", "assistant.unavailable");
-            const secret = await credential(); if (!current()) return fail("not-dispatched", "assistant.unavailable");
-            if (!bounded(secret, 8192) || secret.trim() !== secret || /\s/.test(secret)) return fail("not-dispatched", "assistant.key-required");
-            const encodedSecret = JSON.stringify(secret).slice(1, -1);
-            if (body.includes(secret) || body.includes(encodedSecret)) return fail("not-dispatched", "assistant.invalid-request");
-            dispatched = true;
-            const response = await fetcher(OPENAI_ASSISTANT_ENDPOINT, {method: "POST", redirect: "error", credentials: "omit", cache: "no-store",
-              headers: {Authorization: `Bearer ${secret}`, "Content-Type": "application/json", Accept: "text/event-stream"}, body, signal: own.signal});
-            if (response.body) {reader = response.body.getReader(); ioClosed = false;}
-            if (!current()) return fail("unconfirmed", "assistant.unavailable");
-            if (response.status !== 200) {
-              knownTerminal = [400, 401, 403, 404, 413, 422, 429].includes(response.status);
-              return fail(knownTerminal ? "failed" : "unconfirmed", response.status === 401 || response.status === 403
-                ? "assistant.authentication" : response.status === 429 ? "assistant.rate-limited" : response.status === 413 ? "assistant.limit" : "assistant.unavailable");
-            }
-            if (!reader || response.redirected || response.url && response.url !== OPENAI_ASSISTANT_ENDPOINT ||
-                !/^text\/event-stream(?:\s*;|\s*$)/i.test(response.headers.get("content-type") ?? "")) throw invalid();
-            let withheld = "";
-            const publish = (text: string) => {
-              if (!current()) throw invalid();
-              const result: unknown = notify?.(text);
-              if (types.isPromise(result)) {void Promise.prototype.then.call(result, undefined, () => {}); throw invalid();}
-              if (!current()) throw invalid();
-            };
-            stream = decoder(selected.names, text => {
-              withheld += text;
-              if (withheld.includes(secret)) throw invalid();
-              // A key split across deltas must not leak a prefix before detection.
-              const safe = Math.max(0, withheld.length - secret.length + 1);
-              if (safe) {const prefix = withheld.slice(0, safe); withheld = withheld.slice(safe); publish(prefix);}
-            });
-            for await (const event of readBoundedServerSentEvents(reader)) {
-              if (!current()) throw invalid(); const value = object(JSON.parse(event.data));
-              if (event.event !== undefined && event.event !== value.type) throw invalid(); stream.accept(value);
-            }
-            eof = true; knownTerminal = stream.knownTerminal();
-            const result = stream.finish(); if (!current()) return fail("unconfirmed", "assistant.unavailable");
-            if (responseIds.has(result.responseId) || result.outcome.kind === "tool-call" && callIds.has(result.outcome.call.id)) throw invalid();
-            const encodedOutput = JSON.stringify(result.output);
-            if (encodedOutput.includes(secret) || encodedOutput.includes(encodedSecret)) throw invalid();
-            if (result.outcome.kind === "message" || result.outcome.kind === "tool-call") {
-              const nextHistory = [...history, next, ...result.output];
-              if (nextHistory.length > FRONTIER_ASSISTANT_LIMITS.historyItems || bytes(JSON.stringify(nextHistory)) > FRONTIER_ASSISTANT_LIMITS.requestBytes)
-                return fail("failed", "assistant.limit");
-              if (withheld) publish(withheld);
-              responseIds.add(result.responseId);
-              if (result.outcome.kind === "tool-call") callIds.add(result.outcome.call.id);
-              history = nextHistory; pendingCall = result.outcome.kind === "tool-call" ? result.outcome.call.id : undefined;
-            }
-            return result.outcome;
-          } catch {
-            knownTerminal ||= stream?.knownTerminal() === true;
-            return fail(dispatched && !knownTerminal ? "unconfirmed" : "failed", "assistant.invalid-response");
-          } finally {
-            if (reader) {
-              try {if (!eof) await reader.cancel(); ioClosed = true;} catch {ioClosed = false;}
-              finally {try {reader.releaseLock();} catch {ioClosed = false;}}
-            }
-            pending--; settled = (!dispatched || knownTerminal) && ioClosed && pending === 0;
-          }
-        };
-        const original = run();
-        // Keep the original promise alive and observed after deadline/cancellation.
-        // A late completion cannot publish history/text or grant retry credit.
-        void original.catch(() => {});
-        let result: FrontierAssistantTurnOutcome = fail("unconfirmed", "assistant.unavailable");
-        try {
-          result = await Promise.race([original, interrupted]);
-        } catch {
-          if (!closed()) phase = "uncertain";
-        } finally {
-          if (timer) clearTimeout(timer);
-          try {removeAbort(abort); listenerClosed = true;} catch {listenerClosed = false;}
-          if (active === own) active = undefined;
-        }
-        // Stay busy through original listener cleanup and this final caller fence.
-        if (!current() || pending !== 0 || !ioClosed || !settled || !listenerClosed || unusable()) {
-          if (!closed()) phase = "uncertain";
-          history = []; pendingCall = undefined; responseIds.clear(); callIds.clear();
-          return fail("unconfirmed", "assistant.unavailable");
-        }
-        phase = "idle"; return result;
-      },
-      async isSettled() {return settled && pending === 0 && listenerClosed;},
-      close() {phase = "closed"; history = []; pendingCall = undefined; responseIds.clear(); callIds.clear(); active?.abort();},
-    });
-  }});
+const protocol: FrontierAssistantProviderProtocol = Object.freeze({
+  provider: "openai", createDecoder: decoder,
+  userMessage: (text: string) => ({role: "user", content: text}),
+  toolResult: (callId: string, resultJson: string) => ({type: "function_call_output", call_id: callId, output: resultJson}),
+  request: (selected: FrontierAssistantSelectedConfiguration, input: readonly unknown[]) => ({
+    model: selected.modelId, instructions: selected.instructions, input, tools: selected.tools, tool_choice: "auto",
+    parallel_tool_calls: false, stream: true, store: false, background: false, truncation: "disabled",
+    include: ["reasoning.encrypted_content"], max_output_tokens: selected.maxOutputTokens,
+  }),
+});
+
+/** Fixed official Responses protocol over the shared original invocation owner. */
+export function createOpenAIFrontierAssistantAdapter(options: FrontierAssistantProviderAdapterOptions): FrontierAssistantProviderPort {
+  return createFrontierAssistantProviderAdapter(protocol, options);
 }

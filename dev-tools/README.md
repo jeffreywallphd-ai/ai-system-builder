@@ -3440,3 +3440,13 @@ broker, credential-use policy and provider settings fixtures remain included.
 No app host, external provider, model, training or accuracy run is performed.
 Unknown request/reader/listener cleanup stays unconfirmed. Actual provider service,
 production/global/background admission, UI/approval and roadmap checks are separate.
+
+## Anthropic and shared provider feature checks
+
+The fixed Anthropic cohort tests Messages streams and the shared original lifecycle
+with synthetic HTTP, retaining all original OpenAI/SSE, broker, credential and
+settings cases. Strict NodeNext and complete source/support checks remain.
+Normal token stops cannot return partial actions or falsely become lost replies;
+actual missing terminal/cleanup truth stays unconfirmed. No live provider, app
+host, model, training or accuracy check runs. Production/global/background, UI,
+provider-service and parent qualification remain separate.

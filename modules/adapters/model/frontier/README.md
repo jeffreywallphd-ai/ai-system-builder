@@ -68,3 +68,41 @@ Checked on 2026-12-06: [Responses creation](https://developers.openai.com/api/re
 and [stream event reference](https://developers.openai.com/api/reference/resources/responses/streaming-events).
 These specify stateless encrypted-reasoning replay, streamed argument completion
 and serial function requests. The local broker still owns app permissions.
+
+## Shared ownership and Anthropic Messages
+
+`createFrontierAssistantProviderAdapter` owns the reviewed passive configuration,
+credential/currentness, request/deadline, key filtering and original reader/listener
+lifecycle for both providers. Protocol methods are captured once. Endpoints and
+header/revision choices come from a closed source-defined provider table; no model
+or caller selects a URL. OpenAI keeps its existing public factory/constants and
+the full original regression coverage. The shared application port is unchanged.
+
+Anthropic uses `https://api.anthropic.com/v1/messages`, a header-only API key and
+revision `2023-06-01`. It sends the documented `auto` tool choice with nested
+`disable_parallel_tool_use:true`, ordinary function schemas and explicit token
+limits. Ordered content blocks and final stop reasons validate before one complete
+tool suggestion returns. Exact `tool_use_id` and `is_error` bind each result.
+Signed thinking and redacted thinking stay private in bounded original message
+history; neither becomes public text or app authority. Server/programmatic tools,
+fallback models, parallel calls and unknown blocks refuse before app actions.
+The prior block must stop before the next begins, so streamed public text and
+accepted message/history retain the same order. Interleaved blocks are refused.
+The Messages API uses explicit client message history, not a remote conversation
+store; this adapter does not claim to change the provider's service-retention policy.
+
+The shared no-dispatch path reports credential authority failure as unavailable,
+without inventing a provider response. A normal token stop may end tool JSON or
+thinking before it is usable. The decoder waits for the original terminal reason
+and cleanup, returns a fixed limit failure and supplies no action or history.
+Normal completed tool responses still require a valid complete object; normal
+thinking continuity still requires its original signature. Lost terminal proof,
+forbidden actions and unknown cleanup retain uncertainty without retry credit.
+
+Anthropic references checked on 2026-12-06: [Messages](https://platform.claude.com/docs/en/api/messages),
+[streaming](https://platform.claude.com/docs/en/build-with-claude/streaming),
+[single-tool requests](https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use)
+and [thinking continuity](https://platform.claude.com/docs/en/build-with-claude/thinking).
+Synthetic cross-provider lifecycle and Anthropic protocol fixtures run alongside
+all original OpenAI/SSE, credential, broker and settings tests. Actual provider,
+production/global/background, drawer/approval and roadmap qualification stay pending.

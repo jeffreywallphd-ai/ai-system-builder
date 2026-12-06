@@ -7165,3 +7165,22 @@ Production/background ownership, actual authorized provider service checks,
 UI/approval wiring and final qualification remain separate pending work.
 Explicit global Node TLS-verification disablement also refuses provider use;
 there is no insecure development fallback for this external boundary.
+
+OpenAI and Anthropic share the same original bounded request/credential/currentness
+and reader/listener owner. Captured source-defined protocol functions cannot select
+arbitrary destinations or header policy. Messages keeps its exact revision,
+single-tool option, ordered block/terminal validation and original signed/redacted
+reasoning and tool-result correlation. Only text blocks reach the public observer;
+private thinking, signatures and provider errors do not. Server/programmatic tools,
+parallel actions and model fallback remain refused. All original regressions stay.
+
+Normal output-token termination is separate from ambiguous delivery. Partial JSON
+or thinking may be retained privately until the original known terminal reason
+and actual owned cleanup report a limit failure. It supplies no action, history,
+retry or business permission. Normal completed tool/continuity validation remains
+mandatory. Lost terminal proof, forbidden work and failed custody keep uncertainty.
+Credential-use denial before HTTP is reported as unavailable/no-dispatch, not a
+fabricated provider-response failure. Actual provider service and host/global/
+background/UI qualification remain pending despite synthetic protocol passes.
+Messages also requires the previous content block to stop before the next starts;
+interleaving cannot publish one text order and accept a different stored order.

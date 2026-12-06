@@ -2532,3 +2532,20 @@ holds exclusivity through cleanup and its own final currentness fence. Fixed
 codes prevent raw key/provider-error disclosure; private text buffering also
 detects keys split across deltas. Protocol/feature tests supply no actual provider,
 production/background admission, drawer or whole-assistant qualification.
+
+The Anthropic Messages adapter consumes the same provider port and extracted
+original bounded HTTP/credential/currentness/reader/listener owner as OpenAI.
+Endpoint/header choices are finite and source-defined; protocol methods are
+captured before use. Original OpenAI factories, bounds and regression coverage
+remain. Messages uses the fixed API revision and documented single-tool choice,
+complete ordered blocks/stop reasons and exact tool-result identities. Signed
+or redacted thinking remains private original continuity, never app authority.
+Hosted/programmatic tools, model fallback and parallel/unknown actions refuse.
+
+Credential denial is a no-dispatch unavailable outcome. Expected output-token
+termination can leave incomplete argument or thinking data; retain it only until
+the captured original terminal reason and cleanup qualify a fixed limit failure.
+No partial action or invalid continuity is published/replayed. A normal completed
+tool still needs complete valid object arguments, and normal thinking needs its
+signature. Missing terminal/custody truth remains uncertain. These focused
+protocol checks grant no production/global/background, UI or live-provider pass.

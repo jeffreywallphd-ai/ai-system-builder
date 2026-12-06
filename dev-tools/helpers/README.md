@@ -478,3 +478,15 @@ normal coverage. Task7 protocol evidence does not qualify actual provider servic
 global/background host admission, UI/approvals or the parent roadmap.
 Its strict type check uses NodeNext, matching the original MCP `.mts`/CommonJS
 interop configuration; all new and original selected type roots stay included.
+
+## Anthropic and shared provider checks
+
+The fixed Anthropic unit/type cohort retains every original OpenAI/SSE, broker,
+credential and settings fixture and adds Messages protocol and both-provider
+lifecycle cases. It checks signed/redacted continuity, single complete tool/result
+identity, expected token stops, failures and original request/reader/listener custody.
+Strict NodeNext types cover all new and original selected entries. Every support
+batch is required; partial/mixed/broad/missing/nonregular cases preserve normal
+coverage. The original OpenAI cohort also requires the newly shared owner and
+index-exported Anthropic source. No live provider, app host, model or accuracy run
+occurs; Task8 protocol support grants no parent or production qualification.
