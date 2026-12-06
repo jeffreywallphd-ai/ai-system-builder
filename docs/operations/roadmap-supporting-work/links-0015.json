@@ -1020,6 +1020,141 @@
       "limitations": [
         "Partial support only. This Work does not complete Task2, activate server Settings, store organization defaults or qualify UI/provider/parent journeys. Unsupported protection refuses; older failures and the reproduced await-boundary regression remain preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "provider-keys-and-default",
+      "work_id": "headless-managed-assistant-settings-20261206-r93",
+      "work_criteria": [
+        "organization-bound-assistant-settings"
+      ],
+      "receipt_digest": "7d65f4f74ddc680268cf5e970126e33da7a66aa1b2a204e79aea97c25bca6420",
+      "review_digest": "608e52bc545d0305f2199d84ddbf118cafe650c3884d6506fc9be42229341a35",
+      "scope": "Completed server Settings Task2 supports original permissions, protected organization/provider keys, organization-partitioned exact defaults, captured request checks across asynchronous settings operations, shared controls and synthetic Windows/API/Root/component/type/build evidence with independent review.",
+      "limitations": [
+        "Historical implementation support only. Supported Windows storage refuses unavailable protection. Complete app journeys, live provider requests, drawer behavior, global admission, background/restart ownership and parent qualification are not supplied by this Work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "drawer-settings-and-usability",
+      "work_id": "headless-managed-assistant-settings-20261206-r93",
+      "work_criteria": [
+        "organization-bound-assistant-settings"
+      ],
+      "receipt_digest": "7d65f4f74ddc680268cf5e970126e33da7a66aa1b2a204e79aea97c25bca6420",
+      "review_digest": "608e52bc545d0305f2199d84ddbf118cafe650c3884d6506fc9be42229341a35",
+      "scope": "Completed server Settings Task2 supports original permissions, protected organization/provider keys, organization-partitioned exact defaults, captured request checks across asynchronous settings operations, shared controls and synthetic Windows/API/Root/component/type/build evidence with independent review.",
+      "limitations": [
+        "Historical implementation support only. Supported Windows storage refuses unavailable protection. Complete app journeys, live provider requests, drawer behavior, global admission, background/restart ownership and parent qualification are not supplied by this Work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-managed-assistant-settings-20261206-r93",
+      "work_criteria": [
+        "organization-bound-assistant-settings"
+      ],
+      "receipt_digest": "7d65f4f74ddc680268cf5e970126e33da7a66aa1b2a204e79aea97c25bca6420",
+      "review_digest": "608e52bc545d0305f2199d84ddbf118cafe650c3884d6506fc9be42229341a35",
+      "scope": "Completed server Settings Task2 supports original permissions, protected organization/provider keys, organization-partitioned exact defaults, captured request checks across asynchronous settings operations, shared controls and synthetic Windows/API/Root/component/type/build evidence with independent review.",
+      "limitations": [
+        "Historical implementation support only. Supported Windows storage refuses unavailable protection. Complete app journeys, live provider requests, drawer behavior, global admission, background/restart ownership and parent qualification are not supplied by this Work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-shared-tool-catalog-20261206-r95",
+      "work_criteria": [
+        "shared-headless-tool-catalog"
+      ],
+      "receipt_digest": "ba639cb9fbfe39e0ed703ea255325b7e7625715f98b116089032326580ef18c4",
+      "review_digest": "a6b9f45025e2e33280b1fb8065a98a4e2844cc677fd40afed4cf79540df9f70d",
+      "scope": "Completed Task3 provides shared finite tool schemas and original action mappings for official MCP and a bounded direct adapter. Currentness, cancellation, original local denials, uncertain replies and fixed public context selection pass, with all24 MCP fixture files, ten-mode published-schema/SDK parity, strict types and independent review.",
+      "limitations": [
+        "Component support only. No privileged direct host binding, provider call, automation-slot enforcement, background model settlement, durable restart, chat drawer or parent qualification is supplied. Earlier timeout/documentation failures and source-review regression evidence are preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-shared-tool-catalog-20261206-r95",
+      "work_criteria": [
+        "shared-headless-tool-catalog"
+      ],
+      "receipt_digest": "ba639cb9fbfe39e0ed703ea255325b7e7625715f98b116089032326580ef18c4",
+      "review_digest": "a6b9f45025e2e33280b1fb8065a98a4e2844cc677fd40afed4cf79540df9f70d",
+      "scope": "Completed Task3 provides shared finite tool schemas and original action mappings for official MCP and a bounded direct adapter. Currentness, cancellation, original local denials, uncertain replies and fixed public context selection pass, with all24 MCP fixture files, ten-mode published-schema/SDK parity, strict types and independent review.",
+      "limitations": [
+        "Component support only. No privileged direct host binding, provider call, automation-slot enforcement, background model settlement, durable restart, chat drawer or parent qualification is supplied. Earlier timeout/documentation failures and source-review regression evidence are preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-shared-tool-catalog-20261206-r95",
+      "work_criteria": [
+        "shared-headless-tool-catalog"
+      ],
+      "receipt_digest": "ba639cb9fbfe39e0ed703ea255325b7e7625715f98b116089032326580ef18c4",
+      "review_digest": "a6b9f45025e2e33280b1fb8065a98a4e2844cc677fd40afed4cf79540df9f70d",
+      "scope": "Completed Task3 provides shared finite tool schemas and original action mappings for official MCP and a bounded direct adapter. Currentness, cancellation, original local denials, uncertain replies and fixed public context selection pass, with all24 MCP fixture files, ten-mode published-schema/SDK parity, strict types and independent review.",
+      "limitations": [
+        "Component support only. No privileged direct host binding, provider call, automation-slot enforcement, background model settlement, durable restart, chat drawer or parent qualification is supplied. Earlier timeout/documentation failures and source-review regression evidence are preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-private-automation-admission-20261206-r96",
+      "work_criteria": [
+        "private-exclusive-automation-admission"
+      ],
+      "receipt_digest": "297058953f6fa170388cfe060b26c64840a8eb05c928359299003373d0981f4f",
+      "review_digest": "983425b5920ab24aab6f13e6a657eecd6e901f26a8a2c4a0ae68c6d1ee12c771",
+      "scope": "Reviewed private admission component reserves one exact trusted owner and invocation through captured identity/methods and opaque frozen capabilities. Current focused race, reentrancy, real cancellation and signal-accessor regressions plus original lifecycle/type/controller checks preserve independent original settlement and retained uncertainty.",
+      "limitations": [
+        "Partial Task4 support only. The service is not selected by production hosts and gives no new permission. Task4 remains open for trusted host/entry-point enforcement; original headed/background model binding, durable restart custody, assistant/provider wiring and parent qualification remain pending. The readiness gate cannot admit production work before those prerequisites qualify."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-private-automation-admission-20261206-r96",
+      "work_criteria": [
+        "private-exclusive-automation-admission"
+      ],
+      "receipt_digest": "297058953f6fa170388cfe060b26c64840a8eb05c928359299003373d0981f4f",
+      "review_digest": "983425b5920ab24aab6f13e6a657eecd6e901f26a8a2c4a0ae68c6d1ee12c771",
+      "scope": "Reviewed private admission component reserves one exact trusted owner and invocation through captured identity/methods and opaque frozen capabilities. Current focused race, reentrancy, real cancellation and signal-accessor regressions plus original lifecycle/type/controller checks preserve independent original settlement and retained uncertainty.",
+      "limitations": [
+        "Partial Task4 support only. The service is not selected by production hosts and gives no new permission. Task4 remains open for trusted host/entry-point enforcement; original headed/background model binding, durable restart custody, assistant/provider wiring and parent qualification remain pending. The readiness gate cannot admit production work before those prerequisites qualify."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-private-automation-admission-20261206-r96",
+      "work_criteria": [
+        "private-exclusive-automation-admission"
+      ],
+      "receipt_digest": "297058953f6fa170388cfe060b26c64840a8eb05c928359299003373d0981f4f",
+      "review_digest": "983425b5920ab24aab6f13e6a657eecd6e901f26a8a2c4a0ae68c6d1ee12c771",
+      "scope": "Reviewed private admission component reserves one exact trusted owner and invocation through captured identity/methods and opaque frozen capabilities. Current focused race, reentrancy, real cancellation and signal-accessor regressions plus original lifecycle/type/controller checks preserve independent original settlement and retained uncertainty.",
+      "limitations": [
+        "Partial Task4 support only. The service is not selected by production hosts and gives no new permission. Task4 remains open for trusted host/entry-point enforcement; original headed/background model binding, durable restart custody, assistant/provider wiring and parent qualification remain pending. The readiness gate cannot admit production work before those prerequisites qualify."
+      ]
     }
   ]
 }

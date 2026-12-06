@@ -6648,6 +6648,72 @@
           "Unsupported account protection prevents key use. Earlier failed tests remain in the history."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3ca1b1cd9c6fbcfee32498a7e0867f6ae98bf606d7ead01435c869d1e7c17fed",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "On Windows, server Settings keeps assistant keys and the default provider and model separate for each organization.",
+          "Tests checked protected storage, changed requests, permissions, Settings controls and server builds. Another agent reviewed the code."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "14dcf78a242ef54012150d2cd50abf4a52baf6985dd300a02e99950df8d9affc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These Settings tests do not prove that live provider calls, the chat drawer or complete app workflows work.",
+          "Assistant keys remain unavailable if storage cannot protect them. Other technical checks are still needed before the roadmap can close."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "169fbe3b3efef384661a4498b612f6d0209a97d4e0f1f30c26f57af8f8f49705",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared tool layer is ready for both chat interfaces. Existing external tools keep their published inputs and actions.",
+          "Tests checked all ten tool configurations, invalid input, changed requests, cancellation and uncertain replies. Another agent reviewed the code."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bb1f7fe5a14f82ee68dada5f688355174e2783394f621013423152d012f4e940",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record covers the shared tool layer. The in-app chat drawer, provider calls and actual app connections still need separate work and tests.",
+          "One-automation enforcement, running-model ownership, restart recovery and complete roadmap qualification are not proven here. Earlier failed evidence remains saved."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a6a474cd6e9fde59e3f92302aa642781f5fe6883b257aacbd1e17708e9255909",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The private admission component reserves one automation owner and one call.",
+          "Tests checked competing and repeated calls, changed requests, cancellation and uncertain completion. Another agent reviewed the code."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "12503fc8c922a7c1e9e7e05aaa43849e8b4f0365c72e3e76a9062fcbdbc124c5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This component is not connected to the real app entry points. Task4 is still open.",
+          "The agent must connect and test host enforcement, running-model ownership and restart recovery before activation. This record does not close a roadmap criterion."
+        ]
+      }
     }
   ]
 }
