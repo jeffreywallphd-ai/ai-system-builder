@@ -4,7 +4,6 @@ import {lstatSync, realpathSync} from "node:fs";
 import {writeFile} from "node:fs/promises";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
-import {isDeepStrictEqual} from "node:util";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 import {chromium, expect, type Browser} from "@playwright/test";
@@ -14,10 +13,11 @@ import {copyHeadlessAssetPlanningData} from "../../../../modules/application/use
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {createManagedSystemProgress, ManagedSystemProgressBudgetError} from "./managed-system-progress";
 import {readManagedReferenceHttpFailure} from "./managed-reference-http-error";
+import {createManagedSystemContextDiagnostics, ManagedSystemContextShapeError} from "./managed-system-context-observation";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
   callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
-import {runFormSystemBuildingJourney, readSystemLifecycle, observeSystemState, SYSTEM_MUTATION_BUTTON_NAME,
+import {runFormSystemBuildingJourney, readSystemLifecycle, observeSystemState, SystemWorkflowObservationError, SYSTEM_MUTATION_BUTTON_NAME,
   SYSTEM_WORKFLOW_REQUESTS, type SystemPreparationObservation} from "./headless-system-workflow-journey";
 
 let currentStage = "not-started";
@@ -83,6 +83,7 @@ export async function qualifyManagedSystemWorkflow() {
   let progress: ReturnType<typeof createManagedSystemProgress> | undefined;
   const clients: Client[] = [], evidence: Record<string, boolean> = {};
   const stepResponseTimes: number[] = [];
+  const contextDiagnostics = createManagedSystemContextDiagnostics();
   const preparations: SystemPreparationObservation[] = [];
   const dataReads: ({operation: "create" | "verify"} & ReturnType<typeof normalSystemDataStatus>)[] = [];
   const readiness: {lane: "system-metadata" | "build-metadata" | "normal-api"; ok: boolean; code?: string;
@@ -253,17 +254,23 @@ export async function qualifyManagedSystemWorkflow() {
         releaseDigest: result.firstRelease.releaseDigest}}, title: "Saved System publication", view: "system-evidence"},
     ];
     for (const [index, item] of intents.entries()) {
-      report(`saved-browser-view-${index + 1}`);
+      const prefix = `saved-browser-view-${index + 1}`;
+      report(`${prefix}-renew`);
       assert.equal((await present("aisb_renew_window", {target: lease})).ok, true);
       const command = {target: lease, commandId: randomUUID(), intent: item.intent};
+      report(`${prefix}-present`);
       assert.equal(assetObject(assetValue(await present("aisb_present_in_window", command)).receipt).commandId, command.commandId);
       const surface = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
+      report(`${prefix}-visible`);
       await expect(surface.getByRole("heading", {name: `${item.title}: ${SYSTEM_WORKFLOW_REQUESTS.form.name}`, exact: true})).toBeVisible();
+      report(`${prefix}-source`);
       await expect(surface).toContainText(index < 3 ? source.revisionId : historical.revisionId);
+      report(`${prefix}-readonly`);
       await expect(surface.getByRole("button", {name: SYSTEM_MUTATION_BUTTON_NAME})).toHaveCount(0);
       if (index === 4) await expect(surface.getByRole("list", {name: "Saved test cases", exact: true}).getByRole("listitem")).toHaveCount(8);
-      await observeSystemState(async () => isDeepStrictEqual(await present("aisb_window_context", {target: lease}),
-        {ok: true, value: {kind: "context", context: {view: item.view, ready: true, dirtyNavigationBlocked: false, selection: item.intent}}}) ? true : undefined);
+      report(`${prefix}-context`);
+      await observeSystemState(async () => contextDiagnostics.read(await present("aisb_window_context", {target: lease}), item.intent, index + 1));
+      report(`${prefix}-replay`);
       assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
       evidence[`exact_saved_browser_view_${index + 1}`] = true;
     }
@@ -292,7 +299,8 @@ export async function qualifyManagedSystemWorkflow() {
     passed = true;
   } catch (error) {
     failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
-    failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof ManagedSystemProgressBudgetError ? error.code : readManagedReferenceHttpFailure(error);
+    failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof ManagedSystemProgressBudgetError ||
+      error instanceof ManagedSystemContextShapeError || error instanceof SystemWorkflowObservationError ? error.code : readManagedReferenceHttpFailure(error);
     if (error instanceof AssetWorkflowDiagnosticError) failureMetadata = {
       received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid, tool_code: error.toolCode};
     throw error;
@@ -310,6 +318,7 @@ export async function qualifyManagedSystemWorkflow() {
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
       preparations, readiness, data_reads: dataReads, step_response_times_ms: stepResponseTimes,
+      context_observations: contextDiagnostics.snapshot(),
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",
     }, null, 2) + "\n", {flag: "wx"});

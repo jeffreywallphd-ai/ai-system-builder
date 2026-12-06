@@ -829,6 +829,20 @@ MANAGED_HTTP_DIAGNOSTICS_GUARDS = {'dev-tools/scripts/qualification/visual-compo
                                                                                      ())}
 
 
+MANAGED_CONTEXT_OBSERVATION_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-system-context-observation.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts',
+ 'apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx',
+ 'dev-tools/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_context_observation.py')
+MANAGED_CONTEXT_OBSERVATION_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts': ('c772f5ec218b0c977c441785c63f73ec1662da31f4431353a47bb4aefbed3051',
+                                                                                         ()),
+ 'dev-tools/scripts/qualification/visual-composer/managed-system-context-observation.ts': ('bd84fee513025ff5c670a45a7ae64f899a86f1882f4c7a1b88d682c035d2c456',
+                                                                                           ())}
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -39712,6 +39726,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_http_diagnostics"]
+    if (paths and set(paths) <= set(MANAGED_CONTEXT_OBSERVATION_SCOPE)
+            and "dev-tools/helpers/tests/test_control_plane_managed_context_observation.py" in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types", "managed-native-asset-ui"} <= selected_ids
+            and _asset_bridge_only(root, list(MANAGED_CONTEXT_OBSERVATION_GUARDS), MANAGED_CONTEXT_OBSERVATION_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_CONTEXT_OBSERVATION_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED + MANAGED_NATIVE_ASSET_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "managed-native-asset-ui", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_context_observation"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

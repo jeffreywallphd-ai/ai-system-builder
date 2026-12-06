@@ -45,7 +45,7 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
   const command = {target: lease, commandId: id(41), intent, sequence: 1, remainingMs: 5_000};
   const entered = Promise.withResolvers<void>(), held = Promise.withResolvers<Response>();
   let current!: ReturnType<typeof useManagedBrowserTakeover>, accepted = false, served = false;
-  const reads: unknown[] = [], acknowledgments: {status: string; nativeConnected: boolean; manualHidden: boolean}[] = [];
+  const reads: unknown[] = [], contexts: unknown[] = [], acknowledgments: {status: string; nativeConnected: boolean; manualHidden: boolean}[] = [];
   const pulls: number[] = [], deliveryEvents: string[] = [], readSignals: AbortSignal[] = [];
   const mount = document.createElement("div"); document.body.append(mount); const root = createRoot(mount);
   vi.stubGlobal("fetch", async (_input: string, options: RequestInit) => {
@@ -56,6 +56,8 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
         ...(accepted ? {lease: {target: lease, remainingMs: 10_000}} : {})}, true);
       case "accept": return reply({target: lease, remainingMs: 10_000});
       case "ready": accepted = true; return reply({target: lease, remainingMs: 10_000});
+      case "challenge": return systemView === "build" ? reply({challenge: id(60)}) : reply({ok: true});
+      case "publish": contexts.push(request.input.context); return reply({ok: true});
       case "pull":
         pulls.push(request.input.sequence); deliveryEvents.push(`pull-${request.input.sequence}`);
         if (served) return reply({status: "empty"}); served = true;
@@ -84,7 +86,7 @@ async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-ta
   await act(async () => root.render(<Fixture/>));
   if (fault === "dirty" || fault === "busy") current.registerDraft(() => ({status: "clean"}));
   const manual = mount.querySelector<HTMLInputElement>("input")!; manual.value = "Keep this browser draft";
-  return {mount, manual, reads, acknowledgments, pulls, deliveryEvents, readSignals, entered, held, contents, command, get current() {return current;},
+  return {mount, manual, reads, contexts, acknowledgments, pulls, deliveryEvents, readSignals, entered, held, contents, command, get current() {return current;},
     async navigate() {await act(async () => root.render(<Fixture workspace="workspace.other"/>));},
     async cleanup() {held.resolve(reply({})); await act(async () => root.unmount()); mount.remove();},
   };
@@ -115,6 +117,9 @@ for (const kind of ["open-system", "select-component", "show-validation", "build
     expect(f.reads).toEqual([{target: f.command.target, sequence: 1, commandId: f.command.commandId}]);
     expect(f.mount.textContent).toContain("Execution readiness has not been checked");
     expect(f.current.presented).toBeUndefined();
+    if (kind === "build") await vi.waitFor(() => expect(f.contexts).toContainEqual({
+      view: "system-evidence", ready: true, dirtyNavigationBlocked: false, selection: f.command.intent,
+    }));
     await act(async () => f.current.controller.revoke());
     expect(f.mount.querySelector('[aria-label="Saved view shown by automation"]')).toBeNull();
     expect(f.mount.querySelector('[aria-label="Preserved browser draft"]')).toBe(f.manual);

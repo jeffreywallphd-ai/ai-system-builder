@@ -14,7 +14,9 @@ import {resolveManagedHeadlessClientPolicy} from "../../../../modules/hosts/serv
 import {readManagedSystemQualificationConfiguration, takeManagedSystemQualificationConfiguration} from "../visual-composer/managed-system-runtime-configuration";
 import {normalSystemReadiness, normalSystemDataStatus, measureManagedSystemStep} from "../visual-composer/managed-headless-system-workflow";
 import {createManagedReferenceHttpFailure, readManagedReferenceHttpFailure} from "../visual-composer/managed-reference-http-error";
-import {managedFormOperatorPolicyEdits} from "../visual-composer/headless-system-workflow-journey";
+import {managedFormOperatorPolicyEdits, observeSystemState} from "../visual-composer/headless-system-workflow-journey";
+import {createManagedSystemContextDiagnostics, ManagedSystemContextShapeError} from "../visual-composer/managed-system-context-observation";
+import {AssetWorkflowDiagnosticError} from "../visual-composer/headless-asset-workflow-journey";
 import {SystemBuilderReferenceTemplateRegistry} from "../../../../modules/application/services/system-builder";
 import {parseSystemDataManifest} from "../../../../modules/application/services/system-data/system-data-manifest-parser.service";
 import {ReleaseBoundSystemDataUseCases} from "../../../../modules/application/use-cases/system-data";
@@ -389,4 +391,61 @@ test("Managed request classification executes no getters, coercion or Proxy trap
   assert.throws(() => createManagedReferenceHttpFailure(proxy as never), /diagnostic code is unavailable/);
   assert.throws(() => createManagedReferenceHttpFailure("__proto__" as never), /diagnostic code is unavailable/);
   assert.equal(traps, 0);
+});
+
+
+const observedBuildIntent = {action: "show-system-evidence", evidenceTarget: {systemId: "system.saved",
+  revisionId: "revision.saved", kind: "build", buildId: "build.saved", expectedBuildRevision: 1}};
+const exactObservedBuild = {ok: true, value: {kind: "context", context: {view: "system-evidence", ready: true,
+  dirtyNavigationBlocked: false, selection: observedBuildIntent}}};
+
+test("saved view context requires the exact full evidence intent and records no resource identity", () => {
+  const diagnostics = createManagedSystemContextDiagnostics();
+  assert.equal(diagnostics.read(exactObservedBuild, observedBuildIntent, 4), true);
+  assert.deepEqual(diagnostics.snapshot(), [{view_index: 4, result: "context", view: "system-evidence", ready: true,
+    dirty: false, selection_action: "show-system-evidence", evidence_kind: "build", view_matches: true, selection_matches: true, exact: true}]);
+  const stale = {...exactObservedBuild, value: {...exactObservedBuild.value, context: {...exactObservedBuild.value.context,
+    selection: {...observedBuildIntent, evidenceTarget: {...observedBuildIntent.evidenceTarget, buildId: "build.other"}}}}};
+  assert.equal(diagnostics.read(stale, observedBuildIntent, 4), undefined);
+  assert.equal(diagnostics.snapshot().at(-1)?.result, "context");
+  assert.ok(!JSON.stringify(diagnostics.snapshot()).includes("system.saved"));
+  assert.ok(!JSON.stringify(diagnostics.snapshot()).includes("build.other"));
+});
+
+test("saved view context propagates permission and host denials before any observation wait", async () => {
+  for (const code of ["headless.forbidden", "headless.host-changed", "headless.operation-capacity"] as const) {
+    const diagnostics = createManagedSystemContextDiagnostics(); let reads = 0;
+    await assert.rejects(observeSystemState(async () => {reads++; return diagnostics.read({ok: false, code}, observedBuildIntent, 4);},
+      async () => assert.fail("A real denial must never become passive waiting.")),
+      error => error instanceof AssetWorkflowDiagnosticError);
+    assert.equal(reads, 1); assert.deepEqual(diagnostics.snapshot(), [{view_index: 4, result: "denied", code}]);
+  }
+});
+
+test("saved view context waits only for explicit passive unavailability or valid not-yet-exact contexts", () => {
+  const diagnostics = createManagedSystemContextDiagnostics();
+  assert.equal(diagnostics.read({ok: false, code: "headless.unavailable"}, observedBuildIntent, 4), undefined);
+  assert.equal(diagnostics.read({ok: true, value: {kind: "context"}}, observedBuildIntent, 4), undefined);
+  for (let index = 0; index < 100; index++) assert.equal(diagnostics.read({ok: true, value: {kind: "context",
+    context: {view: "other", ready: false, dirtyNavigationBlocked: false}}}, observedBuildIntent, 4), undefined);
+  assert.equal(diagnostics.snapshot().length, 32);
+  const snapshot = diagnostics.snapshot(); snapshot.length = 0;
+  assert.equal(diagnostics.snapshot().length, 32);
+  assert.equal(diagnostics.read(exactObservedBuild, observedBuildIntent, 4), true);
+  assert.equal(diagnostics.snapshot().length, 32);
+});
+
+test("saved view context rejects malformed, extra and active values without exposing or invoking them", () => {
+  let traps = 0; const active = () => {traps++; throw Error("PRIVATE");};
+  const proxy = new Proxy({}, {get: active, ownKeys: active, getPrototypeOf: active});
+  for (const invalid of [proxy, Object.defineProperty({}, "ok", {get: active}), {ok: false, code: "unknown"},
+    {...exactObservedBuild, privatePayload: "PRIVATE"}, {ok: true, value: {kind: "windows", windows: []}}]) {
+    const diagnostics = createManagedSystemContextDiagnostics();
+    assert.throws(() => diagnostics.read(invalid, observedBuildIntent, 4), ManagedSystemContextShapeError);
+    assert.deepEqual(diagnostics.snapshot(), [{view_index: 4, result: "malformed"}]);
+  }
+  const diagnostics = createManagedSystemContextDiagnostics();
+  assert.throws(() => diagnostics.read(exactObservedBuild, proxy, 4), ManagedSystemContextShapeError);
+  assert.throws(() => diagnostics.read(exactObservedBuild, observedBuildIntent, NaN), ManagedSystemContextShapeError);
+  assert.equal(traps, 0); assert.ok(!JSON.stringify(diagnostics.snapshot()).includes("PRIVATE"));
 });

@@ -6750,3 +6750,18 @@ Unknown transport failures remain unknown. Labels grant neither authority nor
 retry permission. All original request, response, runtime, dispatch and cleanup
 limits remain. The unclassified r50 startup failure stays preserved; its timing
 suggests a timeout but is not proof. Native qualification remains pending.
+
+
+## Saved-view context failure integrity
+
+Disposition: `security-relevant`. Exact original reply decoding and canonical
+round-trip checks precede comparison. No permission denial, host change or malformed
+reply can become a polling mismatch. Only explicit passive unavailability and valid
+not-yet-exact context remain observable. Full selection, source, ready state and
+clean draft expectations stay exact. A 32-row detached tail exposes only finite
+status/view/action/evidence-kind labels and booleans; no identifiers, context
+content, provider payload or raw throwable is retained. Overflow never prevents
+the original read. Fixed substages and the existing exhaustion code identify the
+failure boundary. The original 750ms context freshness,300ms polling, authority,
+currentness and request/runtime/cleanup limits remain. The r52 cause is still
+unproven; source regressions and projections supply no native or parent pass.

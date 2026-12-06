@@ -3203,3 +3203,17 @@ URL, header, credential or response content. Unknown, forged, wrapped and active
 objects remain unclassified. Error messages, request behavior, the 10-second
 request timeout and the 900/720-second case limits stay unchanged. A diagnostic
 label supplies no retry permission or native task pass.
+
+
+### Exact saved-view context observations
+
+The Managed System journey records fixed renew, presentation, visibility, source,
+read-only, context and replay substages. Its context observer validates the original
+closed reply before comparison. Denials and malformed data stop immediately; only
+explicit passive unavailability, valid empty context or valid not-yet-exact context
+can wait within the original bound. Exact full selection, readiness and clean draft
+state are still required. A 32-row detached diagnostic tail contains only view
+indexes, finite result/action/view/evidence-kind labels and match booleans. It is
+not a read quota. The original observation-exhaustion code remains visible.
+The saved-build hook regression now exercises actual context publication after
+mount, in addition to delivery and acknowledgment. Native evidence remains separate.
