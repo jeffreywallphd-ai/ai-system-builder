@@ -480,6 +480,186 @@
       "limitations": [
         "Source safety and equivalence only. No cache, permission reduction or750ms change. An already admitted sibling may settle after policy withdrawal, but no later snapshot or body publication occurs. Native timing and task/parent outcomes require separate proof."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-real-model-task-outcome-20261206-r71",
+      "work_criteria": [
+        "managed-real-model-feature-journey"
+      ],
+      "receipt_digest": "0794810ca1a940fd799b14c11338dcaabb54efa77f4d17db2db62bea5302afed",
+      "review_digest": "c8928347d92ffdccaa3f50b64ad354f00c9c8f82f1273526143c3fefbd0a937f",
+      "scope": "Actual original Managed server/MCP/background Chrome passed the approved pinned Qwen input, exact saved Model binding/build/resources, separate publication, all eight supported backend lifecycle/reinstall actions, replay/withdrawal and tenant/workspace denials. Original host/browser/SDK/container cleanup and exact new-copy retirement passed; borrowed input remains.",
+      "limitations": [
+        "Only Task15 closes. Zero workers were observed and no inference ran. Form and Context stay complete; in-flight continuity, parents and final qualification remain pending. All earlier failures and unknown historical cleanup remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-real-model-task-outcome-20261206-r71",
+      "work_criteria": [
+        "managed-real-model-feature-journey"
+      ],
+      "receipt_digest": "0794810ca1a940fd799b14c11338dcaabb54efa77f4d17db2db62bea5302afed",
+      "review_digest": "c8928347d92ffdccaa3f50b64ad354f00c9c8f82f1273526143c3fefbd0a937f",
+      "scope": "Actual original Managed server/MCP/background Chrome passed the approved pinned Qwen input, exact saved Model binding/build/resources, separate publication, all eight supported backend lifecycle/reinstall actions, replay/withdrawal and tenant/workspace denials. Original host/browser/SDK/container cleanup and exact new-copy retirement passed; borrowed input remains.",
+      "limitations": [
+        "Only Task15 closes. Zero workers were observed and no inference ran. Form and Context stay complete; in-flight continuity, parents and final qualification remain pending. All earlier failures and unknown historical cleanup remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-real-model-task-outcome-20261206-r71",
+      "work_criteria": [
+        "managed-real-model-feature-journey"
+      ],
+      "receipt_digest": "0794810ca1a940fd799b14c11338dcaabb54efa77f4d17db2db62bea5302afed",
+      "review_digest": "c8928347d92ffdccaa3f50b64ad354f00c9c8f82f1273526143c3fefbd0a937f",
+      "scope": "Actual original Managed server/MCP/background Chrome passed the approved pinned Qwen input, exact saved Model binding/build/resources, separate publication, all eight supported backend lifecycle/reinstall actions, replay/withdrawal and tenant/workspace denials. Original host/browser/SDK/container cleanup and exact new-copy retirement passed; borrowed input remains.",
+      "limitations": [
+        "Only Task15 closes. Zero workers were observed and no inference ran. Form and Context stay complete; in-flight continuity, parents and final qualification remain pending. All earlier failures and unknown historical cleanup remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-real-model-task-outcome-20261206-r71",
+      "work_criteria": [
+        "managed-real-model-feature-journey"
+      ],
+      "receipt_digest": "0794810ca1a940fd799b14c11338dcaabb54efa77f4d17db2db62bea5302afed",
+      "review_digest": "c8928347d92ffdccaa3f50b64ad354f00c9c8f82f1273526143c3fefbd0a937f",
+      "scope": "Actual original Managed server/MCP/background Chrome passed the approved pinned Qwen input, exact saved Model binding/build/resources, separate publication, all eight supported backend lifecycle/reinstall actions, replay/withdrawal and tenant/workspace denials. Original host/browser/SDK/container cleanup and exact new-copy retirement passed; borrowed input remains.",
+      "limitations": [
+        "Only Task15 closes. Zero workers were observed and no inference ran. Form and Context stay complete; in-flight continuity, parents and final qualification remain pending. All earlier failures and unknown historical cleanup remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-pretrained-input-20261206-r69",
+      "work_criteria": [
+        "verified-owned-managed-model-input"
+      ],
+      "receipt_digest": "ba656300b9717c9861d7beab704a748481af404300ddd3550d4c5bbb6aaa04bf",
+      "review_digest": "d18f228e7539198ad9a7b10208be574d4ebf88bb1d0c62bc97dc81353ed21099",
+      "scope": "Reviewed Managed-only input source copies the original fixed approved files into a fresh physical cache with bounded streaming, exact names/pins, exclusive creation and repeated identity/content checks. Module-owned checkout binding and changed-cwd regression close the provenance finding. Focused original Desktop/input/routing/type/security checks passed.",
+      "limitations": [
+        "Input-fixture source support only; no native, task or parent pass. Cooperative owned-copy cleanup does not claim hostile same-account filesystem protection. Existing Desktop guards, source bytes and historical failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-pretrained-input-20261206-r69",
+      "work_criteria": [
+        "verified-owned-managed-model-input"
+      ],
+      "receipt_digest": "ba656300b9717c9861d7beab704a748481af404300ddd3550d4c5bbb6aaa04bf",
+      "review_digest": "d18f228e7539198ad9a7b10208be574d4ebf88bb1d0c62bc97dc81353ed21099",
+      "scope": "Reviewed Managed-only input source copies the original fixed approved files into a fresh physical cache with bounded streaming, exact names/pins, exclusive creation and repeated identity/content checks. Module-owned checkout binding and changed-cwd regression close the provenance finding. Focused original Desktop/input/routing/type/security checks passed.",
+      "limitations": [
+        "Input-fixture source support only; no native, task or parent pass. Cooperative owned-copy cleanup does not claim hostile same-account filesystem protection. Existing Desktop guards, source bytes and historical failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-pretrained-input-20261206-r69",
+      "work_criteria": [
+        "verified-owned-managed-model-input"
+      ],
+      "receipt_digest": "ba656300b9717c9861d7beab704a748481af404300ddd3550d4c5bbb6aaa04bf",
+      "review_digest": "d18f228e7539198ad9a7b10208be574d4ebf88bb1d0c62bc97dc81353ed21099",
+      "scope": "Reviewed Managed-only input source copies the original fixed approved files into a fresh physical cache with bounded streaming, exact names/pins, exclusive creation and repeated identity/content checks. Module-owned checkout binding and changed-cwd regression close the provenance finding. Focused original Desktop/input/routing/type/security checks passed.",
+      "limitations": [
+        "Input-fixture source support only; no native, task or parent pass. Cooperative owned-copy cleanup does not claim hostile same-account filesystem protection. Existing Desktop guards, source bytes and historical failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-pretrained-input-20261206-r69",
+      "work_criteria": [
+        "verified-owned-managed-model-input"
+      ],
+      "receipt_digest": "ba656300b9717c9861d7beab704a748481af404300ddd3550d4c5bbb6aaa04bf",
+      "review_digest": "d18f228e7539198ad9a7b10208be574d4ebf88bb1d0c62bc97dc81353ed21099",
+      "scope": "Reviewed Managed-only input source copies the original fixed approved files into a fresh physical cache with bounded streaming, exact names/pins, exclusive creation and repeated identity/content checks. Module-owned checkout binding and changed-cwd regression close the provenance finding. Focused original Desktop/input/routing/type/security checks passed.",
+      "limitations": [
+        "Input-fixture source support only; no native, task or parent pass. Cooperative owned-copy cleanup does not claim hostile same-account filesystem protection. Existing Desktop guards, source bytes and historical failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-pretrained-workflow-wiring-20261206-r70",
+      "work_criteria": [
+        "original-managed-model-workflow-wiring"
+      ],
+      "receipt_digest": "94378389b147b836649d196ff7bc6510c3fe075672ecb211889dc435c0a5cba2",
+      "review_digest": "a9ba495c35c5095e354bbdea7ed68f25912ec7020094d07e3b0cd0d390be0742",
+      "scope": "Reviewed source composes exact opt-in real input with the original scoped registry and installed-file roots, original authenticated MCP/browser/System owners and supported backend controls. One-use retirement binds original shutdown. The complete default Form body is conserved. All focused original/new workflow, type, routing and security checks passed.",
+      "limitations": [
+        "Workflow wiring source support only; no native, task, inference or parent pass. Actual Model qualification is supplied separately by native71. Context/Form modes and all original authority/runtime/cleanup limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-pretrained-workflow-wiring-20261206-r70",
+      "work_criteria": [
+        "original-managed-model-workflow-wiring"
+      ],
+      "receipt_digest": "94378389b147b836649d196ff7bc6510c3fe075672ecb211889dc435c0a5cba2",
+      "review_digest": "a9ba495c35c5095e354bbdea7ed68f25912ec7020094d07e3b0cd0d390be0742",
+      "scope": "Reviewed source composes exact opt-in real input with the original scoped registry and installed-file roots, original authenticated MCP/browser/System owners and supported backend controls. One-use retirement binds original shutdown. The complete default Form body is conserved. All focused original/new workflow, type, routing and security checks passed.",
+      "limitations": [
+        "Workflow wiring source support only; no native, task, inference or parent pass. Actual Model qualification is supplied separately by native71. Context/Form modes and all original authority/runtime/cleanup limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-pretrained-workflow-wiring-20261206-r70",
+      "work_criteria": [
+        "original-managed-model-workflow-wiring"
+      ],
+      "receipt_digest": "94378389b147b836649d196ff7bc6510c3fe075672ecb211889dc435c0a5cba2",
+      "review_digest": "a9ba495c35c5095e354bbdea7ed68f25912ec7020094d07e3b0cd0d390be0742",
+      "scope": "Reviewed source composes exact opt-in real input with the original scoped registry and installed-file roots, original authenticated MCP/browser/System owners and supported backend controls. One-use retirement binds original shutdown. The complete default Form body is conserved. All focused original/new workflow, type, routing and security checks passed.",
+      "limitations": [
+        "Workflow wiring source support only; no native, task, inference or parent pass. Actual Model qualification is supplied separately by native71. Context/Form modes and all original authority/runtime/cleanup limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-pretrained-workflow-wiring-20261206-r70",
+      "work_criteria": [
+        "original-managed-model-workflow-wiring"
+      ],
+      "receipt_digest": "94378389b147b836649d196ff7bc6510c3fe075672ecb211889dc435c0a5cba2",
+      "review_digest": "a9ba495c35c5095e354bbdea7ed68f25912ec7020094d07e3b0cd0d390be0742",
+      "scope": "Reviewed source composes exact opt-in real input with the original scoped registry and installed-file roots, original authenticated MCP/browser/System owners and supported backend controls. One-use retirement binds original shutdown. The complete default Form body is conserved. All focused original/new workflow, type, routing and security checks passed.",
+      "limitations": [
+        "Workflow wiring source support only; no native, task, inference or parent pass. Actual Model qualification is supplied separately by native71. Context/Form modes and all original authority/runtime/cleanup limits remain."
+      ]
     }
   ]
 }

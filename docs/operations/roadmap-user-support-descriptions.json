@@ -6429,6 +6429,71 @@
           "These code checks are separate from the server Form journey and final roadmap checks."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8be98647b2a0c49c7766a577a5ef914f9f8461d877f8d70b408ce1fa8854599a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based Model test passed with the existing local model files.",
+          "Build, publication, runtime controls, reinstall and permission checks passed.",
+          "Cleanup stopped owned resources and removed only the new model copies."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3ad7c8e41b144382c533e5d1c4794fe5c3fe7db41ff16f9de862310ce96f8be2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This closes the Model task only. Continuity and final checks remain.",
+          "No model answers were generated or scored. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8a114ac8e6ee42cd7b069946f85ccb2538b594f78a8e7a0493d1eaf434fdb00b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Verified input preparation uses the approved local files and checks their identity and contents.",
+          "A regression test prevents inspection and copying from different checkouts."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f554cc52f62960ae379714eed63a5d8be9f9bffee6a044e8c9d14280f3fb023b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These source checks supplied no native or parent pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ac56e0022071517093bbaa821cd49e1af16adf21f68c587481428c4ca16531c0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Model case reuses the existing server, approval, build and publication functions.",
+          "The original Form test body remains unchanged."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b4a85558caab0f6c4562789178cfae06a7868a65140feadbedacb25efdf21ba9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Source checks alone supplied no native or parent pass."
+        ]
+      }
     }
   ]
 }
