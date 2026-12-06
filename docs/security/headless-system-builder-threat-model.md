@@ -6839,3 +6839,27 @@ serialization remain. No writer, runtime, new port, source substitution or fresh
 change is introduced. Tests distinguish complete settlement from early rejection
 and prove no body publication after withdrawal. Native timing remains separately
 required; the failed test-results context and earlier failures stay preserved.
+
+
+## Managed pretrained System input fixture
+
+Disposition: `security-relevant` local test-input ownership and evidence integrity.
+Only the existing approved Qwen0.5 input inspector and immutable eight-file pins
+enter the real native helper. Synthetic hashes are restricted to its unit seam.
+The supplied root and current directory must both match the module-owned checkout
+before inspection, so verified and copied input cannot come from different trees.
+The exact physical managed profile, source ancestry and initially empty fresh
+cache must be unredirected. Total input is at most 1 GiB; streaming blocks are 1 MiB
+and a 128 MiB disk reserve is required. Exclusive copies and repeated file identity,
+link count, byte/hash, directory identity and exact-child checks prevent adopting
+old or unknown data. No model, provider, task result or permission is created by
+this leaf. Desktop admission remains unchanged.
+Retirement is one-use and requires the original bound host PID, graceful exit,
+zero cleanup errors and no live workers. Actual zero-worker observations are
+permitted for a no-inference workflow, not presented as inference or worker-exit
+proof. Recheck source and the complete new directory before removing only those
+copies. Preserve borrowed input, sibling files, worker markers and old profiles.
+Any changed or unknown state fails closed and retains files. This is cooperative
+owned-fixture cleanup; it does not claim a hostile same-account filesystem fence
+or implement the separate protected Windows storage service. Source tests alone
+qualify no native or parent outcome.

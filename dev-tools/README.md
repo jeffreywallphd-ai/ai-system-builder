@@ -3270,3 +3270,19 @@ later snapshot starts and no body is published. Complete row validation, source
 equality, historical/current rules, resource checks and output bounds remain.
 Existing database pool/owner limits still apply. This changes no authority, policy
 operation, cache or750ms freshness. Focused source tests are not native timing proof.
+
+
+### Verified Managed System model inputs
+
+The Managed-only pretrained input helper reuses the approved Qwen0.5 input
+inspector and its eight immutable file pins. It copies only those local files to
+a fresh physical test cache, with exclusive creation, bounded streaming, disk
+reserve and repeated identity/content checks. The ordinary installed-file reader
+can list this flat model directory without changing production roots or Desktop
+profile guards. The fixture never loads, trains, downloads or scores a model.
+One-use cleanup requires the original owned host's confirmed graceful shutdown
+and no live workers; zero observed workers is valid for a no-inference case. It
+removes only the exact verified new model directory. Borrowed input, worker
+markers, cache siblings and all historical evidence remain. Unknown contents,
+changed identities or incomplete cleanup retain the files. Focused source checks
+supply no native lifecycle, task or parent qualification.
