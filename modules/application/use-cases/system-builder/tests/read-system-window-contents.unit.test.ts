@@ -88,7 +88,11 @@ test("permission or actor withdrawal during any original point read prevents pub
       if (kind === "policy") f.state.allowed = false;
       if (kind === "actor") f.authority.context.principalId = "principal.other";
     }};
-    assert.equal(await f.run(), undefined, `${kind} at ${at}`); assert.equal(f.state.reads.length, at);
+    assert.equal(await f.run(), undefined, `${kind} at ${at}`);
+    // A sibling admitted before a policy change may settle. A later source
+    // snapshot cannot start, and synchronous actor/lease loss stops dispatch.
+    if (kind === "policy") assert.ok(f.state.reads.length >= at && f.state.reads.length <= Math.ceil(at / 2) * 2);
+    else assert.equal(f.state.reads.length, at);
   }
 });
 
@@ -179,4 +183,42 @@ test("a historical-read option cannot be injected into a captured current-only r
   const f = await fixture(); let changed = false;
   f.state.beforePolicy = () => {if (!changed) {changed = true; Object.assign(f.dependencies, {allowHistoricalRevision: true});}};
   assert.equal(await f.run(), undefined); assert.deepEqual(f.state.reads, []);
+});
+
+test("both independently authorized original point reads enter before either settles", async () => {
+  const f = await fixture(), held = Promise.withResolvers<void>(); let value: unknown;
+  f.state.beforeRead = async () => {await held.promise;};
+  const pending = f.run();
+  try {
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.deepEqual(f.state.reads, ["record", "revision"]);
+  } finally {held.resolve(); value = await pending;}
+  assert.ok(value); assert.deepEqual(f.state.reads, ["record", "revision", "record", "revision"]);
+});
+
+test("a rejected sibling cannot release the response while another original read remains held", async () => {
+  const f = await fixture(), held = Promise.withResolvers<void>(); let settled = false, value: unknown;
+  f.state.beforeRead = async name => {if (name === "record") throw Error("Synthetic private read failure"); await held.promise;};
+  const pending = f.run().then(result => {settled = true; return result;});
+  try {
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.deepEqual(f.state.reads, ["record", "revision"]); assert.equal(settled, false);
+  } finally {held.resolve(); value = await pending;}
+  assert.equal(value, undefined); assert.equal(settled, true); assert.equal(f.state.reads.length, 2);
+});
+
+test("lease, actor, policy or method withdrawal during an admitted pair denies after complete settlement", async () => {
+  for (const change of ["lease", "actor", "policy", "method"] as const) {
+    const f = await fixture(), held = Promise.withResolvers<void>(); let value: unknown, replacedCalls = 0;
+    f.state.beforeRead = async () => {await held.promise;};
+    const pending = f.run();
+    try {
+      await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(f.state.reads.length, 2);
+      if (change === "lease") f.state.live = false;
+      if (change === "actor") f.authority.context.principalId = "principal.other";
+      if (change === "policy") f.state.allowed = false;
+      if (change === "method") f.readers.readRevision = async () => {replacedCalls++; return f.state.revision;};
+    } finally {held.resolve(); value = await pending;}
+    assert.equal(value, undefined, change); assert.equal(f.state.reads.length, 2); assert.equal(replacedCalls, 0);
+  }
 });

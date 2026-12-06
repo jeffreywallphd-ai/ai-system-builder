@@ -3257,3 +3257,16 @@ All source/version/resource reads, operation-specific denials/audits,750ms conte
 freshness and native limits remain. The Root regression permits observation and
 ordinary saved views while independently denying evidence access. Timing and native
 qualification require fresh evidence; the earlier successful-but-slow reads remain.
+
+
+### Bounded original saved-System point-read pairs
+
+The original saved-System owner reads its captured record and exact revision as a
+fixed pair for each first/final source snapshot. Each original method retains its
+own before/after current policy and Asset admission. Synchronous currentness is
+checked again immediately before dispatch. Both branches settle before failure or
+publication. An already admitted sibling can finish after policy withdrawal; no
+later snapshot starts and no body is published. Complete row validation, source
+equality, historical/current rules, resource checks and output bounds remain.
+Existing database pool/owner limits still apply. This changes no authority, policy
+operation, cache or750ms freshness. Focused source tests are not native timing proof.

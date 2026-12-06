@@ -857,6 +857,11 @@ MANAGED_SAVED_READ_BOUNDARY_GUARDS = {'modules/hosts/server/composition/createMa
 MANAGED_SAVED_READ_BOUNDARY_TESTS = ('modules/hosts/server/composition/tests/managed-system-saved-read-access.unit.test.ts', 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts')
 
 
+SAVED_SYSTEM_READ_PAIR_SCOPE = ('modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts', 'dev-tools/README.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_saved_system_read_pair.py')
+SAVED_SYSTEM_READ_PAIR_GUARDS = {'modules/application/use-cases/system-builder/read-system-window-contents.use-case.ts': ('1b8f79f7a7c432bcfa60506f2b4b7b7d207389b1bfad5253deca7ae09f628e0b', ())}
+SAVED_SYSTEM_READ_PAIR_TESTS = ('modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts', 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts')
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -39813,6 +39818,26 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [p for p in MANAGED_SAVED_READ_BOUNDARY_TESTS if p not in units["argv"]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_SAVED_READ_BOUNDARY_SCOPE[:5] if p not in types["argv"]]
+    if (paths and set(paths) <= set(SAVED_SYSTEM_READ_PAIR_SCOPE)
+            and "dev-tools/helpers/tests/test_control_plane_saved_system_read_pair.py" in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+                 "system-window-integration-server-build"} <= selected_ids
+            and _asset_bridge_only(root, list(SAVED_SYSTEM_READ_PAIR_GUARDS), SAVED_SYSTEM_READ_PAIR_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(SAVED_SYSTEM_READ_PAIR_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED
+                                                          + SYSTEM_WINDOW_INTEGRATION_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "system-window-integration-server-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_saved_system_read_pair"]
+        units = next(check for check in selected if check["id"] == "headless-managed-system-workflow-unit")
+        units["argv"] = units["argv"] + [p for p in SAVED_SYSTEM_READ_PAIR_TESTS if p not in units["argv"]]
+        types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
+        types["argv"] = types["argv"] + [p for p in SAVED_SYSTEM_READ_PAIR_SCOPE[:2] if p not in types["argv"]]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

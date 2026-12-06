@@ -6820,3 +6820,22 @@ Focused Root evidence denial proves observation cannot substitute for an indepen
 evidence-operation decision. Currentness loss, method replacement and late caller
 denial remain fail-closed. Measured r61 reads succeeded but were too costly for
 reliable context; source checks alone do not establish timing or native completion.
+
+
+## Bounded original System record/revision reads
+
+Disposition: `security-relevant` read concurrency. Both point selectors are already
+captured and validated; the original owner already fetched both rows before
+validating either. Each first/final snapshot now admits at most two independent
+original reads together. Every branch retains its own current caller policy and
+Asset operation before/after the original method, with a synchronous currentness
+check immediately before dispatch. Source method/actor/lease withdrawal still
+latches denial. Promise.allSettled waits for both original branches before any
+failure or publication; a previously admitted sibling can settle but no later
+snapshot starts after denial. No permission or source result is cached.
+Complete row validation and first/final equality, historical/current restrictions,
+Model/resource authorization, private body limits and existing database pool/owner
+serialization remain. No writer, runtime, new port, source substitution or freshness
+change is introduced. Tests distinguish complete settlement from early rejection
+and prove no body publication after withdrawal. Native timing remains separately
+required; the failed test-results context and earlier failures stay preserved.

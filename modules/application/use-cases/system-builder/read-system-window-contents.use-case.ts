@@ -120,12 +120,19 @@ export class ReadSystemWindowContentsUseCase {
         return value === undefined && current() && await permitted() && current();
       };
       const read = async (method: ReturnType<typeof original>, ...args: unknown[]) => {
-        if (!await allowed()) fail();
+        if (!await allowed() || !current()) fail();
         const value = copy(await pending(method.call(...args)));
         if (!await allowed()) fail(); return value;
       };
-      const first = records(await read(readRecord, workspaceId, target.systemId),
-        await read(readRevision, workspaceId, target.systemId, target.revisionId), target, workspaceId, d.allowHistoricalRevision !== true);
+      const readSource = async () => {
+        // Both exact selectors are already captured. Each original point read
+        // keeps its own admissions; failure waits for its admitted sibling.
+        const pair = await Promise.allSettled([read(readRecord, workspaceId, target.systemId),
+          read(readRevision, workspaceId, target.systemId, target.revisionId)]);
+        if (pair[0].status !== "fulfilled" || pair[1].status !== "fulfilled" || !current()) fail();
+        return records(pair[0].value, pair[1].value, target, workspaceId, d.allowHistoricalRevision !== true);
+      };
+      const first = await readSource();
       const selectedResources = resources(first.revision);
       const resourcesAllowed = async () => {
         for (const resource of selectedResources) {
@@ -135,8 +142,7 @@ export class ReadSystemWindowContentsUseCase {
         return true;
       };
       if (!await resourcesAllowed()) return;
-      const last = records(await read(readRecord, workspaceId, target.systemId),
-        await read(readRevision, workspaceId, target.systemId, target.revisionId), target, workspaceId, d.allowHistoricalRevision !== true);
+      const last = await readSource();
       if (!isDeepStrictEqual(first, last)) return;
       const result: SystemWindowContents = {workspaceId, target, effects: "none", executionReadiness: "not-checked", ...first};
       if (new TextEncoder().encode(JSON.stringify(result)).byteLength > SYSTEM_WINDOW_CONTENTS_MAX_BYTES) return;
