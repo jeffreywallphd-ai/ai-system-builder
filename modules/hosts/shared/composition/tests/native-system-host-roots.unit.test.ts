@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import test from "node:test";
+import {ReadSystemWindowContentsUseCase} from "../../../../application/use-cases/system-builder/read-system-window-contents.use-case";
+import {WorkspaceAssetAccessService} from "../../../../application/services/asset/workspace-asset-access.service";
 import {productionOperationRootFixture} from "./headless-system-operation-root.fixture";
 import {UI_CONTROL_VERSION, HEADLESS_SYSTEM_TEST_PROFILE, HEADLESS_SYSTEM_TEST_CASES,
   HEADLESS_SYSTEM_TEST_EVIDENCE_MEDIA_TYPE, viewForUiPresentationIntent, type UiSystemPresentationIntent} from "../../../../contracts/headless";
@@ -107,4 +109,68 @@ test(`${kind}/${storage} original Root reveals exact saved multi-component Syste
   assert.equal(JSON.stringify(await f.systemBuilder.repository.readRevision(f.scope.workspaceId, source.systemId, source.revisionId)), before);
   assert.equal(f.counters.windows, 0); assert.equal(f.counters.databaseProvision, 0); assert.equal(f.counters.databaseRetain, 0);
   await f.cleanup(); assert.equal(f.counters.databaseClosed, true);
+});
+
+test("Managed Root retains operation-specific evidence denial while observation and ordinary saved views are allowed", {timeout: 60_000}, async t => {
+  const f = await productionOperationRootFixture(t, "Managed", "Core", {deniedOperation: "system-window.evidence.read"});
+  assert.equal(f.windowHost.kind, "Managed"); if (f.windowHost.kind !== "Managed") assert.fail();
+  const consent = f.windowHost.host.getManagedBrowserConsent(); assert.ok(consent);
+  const alive = () => true, identity = {...f.identity, isCurrent: alive};
+  const binding = {sameCredential(value: unknown) {return value === binding;}};
+  const browser = {...identity, purpose: "browser" as const, registeredClientId: randomUUID(), credentialBinding: binding};
+  const actor = {...identity, purpose: "agent" as const, registeredClientId: randomUUID(), agentSessionId: randomUUID()};
+  const registered = await consent.register(browser, f.scope.workspaceId, alive); assert.ok(registered?.target);
+  const document = {target: registered.target, proof: registered.proof, identity: browser};
+  const requested = await consent.execute({version: UI_CONTROL_VERSION, operation: "window.request",
+    input: {target: registered.target, taskId: randomUUID(), requestKey: randomUUID()}}, actor, alive);
+  assert.ok(requested.ok && requested.value.kind === "request");
+  const accepted = await consent.consent(document, requested.value.request.target, "accept", alive); assert.ok(accepted);
+  const target = accepted.target; assert.ok(await consent.consent(document, target, "ready", alive));
+  const present = (intent: UiSystemPresentationIntent) => consent.execute({version: UI_CONTROL_VERSION, operation: "window.present",
+    input: {target, commandId: randomUUID(), intent}}, actor, alive);
+  const source = {systemId: f.release.systemId, revisionId: f.release.systemRevisionId};
+  assert.ok((await present({...source, action: "open-system"})).ok);
+  assert.deepEqual(await present({action: "show-system-evidence", evidenceTarget: {...source, kind: "build",
+    buildId: f.buildRecord.buildId, expectedBuildRevision: f.buildRecord.revision}}), {ok: false, code: "headless.forbidden"});
+  assert.ok((await consent.execute({version: UI_CONTROL_VERSION, operation: "window.status",
+    input: {target: requested.value.request.target}}, actor, alive)).ok);
+  assert.equal(f.counters.windows, 0); assert.equal(f.counters.databaseProvision, 0);
+  await f.cleanup();
+});
+
+test("Managed Root denies original Asset method replacement after source settlement", {timeout: 60_000}, async t => {
+  const f = await productionOperationRootFixture(t, "Managed", "Core");
+  assert.equal(f.windowHost.kind, "Managed"); if (f.windowHost.kind !== "Managed") assert.fail();
+  const consent = f.windowHost.host.getManagedBrowserConsent(); assert.ok(consent);
+  const alive = () => true, identity = {...f.identity, isCurrent: alive};
+  const binding = {sameCredential(value: unknown) {return value === binding;}};
+  const browser = {...identity, purpose: "browser" as const, registeredClientId: randomUUID(), credentialBinding: binding};
+  const actor = {...identity, purpose: "agent" as const, registeredClientId: randomUUID(), agentSessionId: randomUUID()};
+  const registered = await consent.register(browser, f.scope.workspaceId, alive); assert.ok(registered?.target);
+  const document = {target: registered.target, proof: registered.proof, identity: browser};
+  const requested = await consent.execute({version: UI_CONTROL_VERSION, operation: "window.request",
+    input: {target: registered.target, taskId: randomUUID(), requestKey: randomUUID()}}, actor, alive);
+  assert.ok(requested.ok && requested.value.kind === "request");
+  const accepted = await consent.consent(document, requested.value.request.target, "accept", alive); assert.ok(accepted);
+  const target = accepted.target; assert.ok(await consent.consent(document, target, "ready", alive));
+  const present = (intent: UiSystemPresentationIntent) => consent.execute({version: UI_CONTROL_VERSION, operation: "window.present",
+    input: {target, commandId: randomUUID(), intent}}, actor, alive);
+  const original = ReadSystemWindowContentsUseCase.prototype.execute;
+  let replacements = 0, replacementCalls = 0;
+  t.mock.method(ReadSystemWindowContentsUseCase.prototype, "execute", async function(this: ReadSystemWindowContentsUseCase,
+    ...args: Parameters<typeof original>) {
+    const value = await original.apply(this, args);
+    if (value) {
+      replacements++;
+      t.mock.method(WorkspaceAssetAccessService.prototype, "authorize", async () => {
+        replacementCalls++; throw Error("The replaced policy must never run.");
+      });
+    }
+    return value;
+  });
+  const source = {systemId: f.release.systemId, revisionId: f.release.systemRevisionId};
+  assert.deepEqual(await present({...source, action: "open-system"}), {ok: false, code: "headless.forbidden"});
+  assert.equal(replacements, 1); assert.equal(replacementCalls, 0);
+  assert.equal(f.counters.windows, 0); assert.equal(f.counters.databaseProvision, 0);
+  await f.cleanup();
 });

@@ -6799,3 +6799,24 @@ Clock/report failures cannot affect original execution. No endpoint, inspector,
 socket, new authority, production behavior or default fixture change is introduced.
 All freshness, permission, source and owned-cleanup controls remain. Source checks
 prove observer behavior only; real native timing and task qualification stay pending.
+
+
+## Managed saved-read operation-preserving policy composition
+
+Disposition: `security-relevant` authorization equivalence. Original Asset access
+and caller observation have distinct operation identities. Both remain mandatory.
+Only the private Managed Root supplies an adapter that first calls the captured
+original Asset access with its unchanged contents/evidence operation and AssetRead
+scope, then invokes the captured dynamic caller policy. Exact workspace, principal,
+organization, lease and original method fences hold before, between and after
+awaits. Source owners retain their unchanged allowed boundaries before and after
+every protected read. Their stillAllowed callback is the synchronous currentness
+fence; the access port now owns both original asynchronous policy decisions.
+The redundant leading caller check is removed; the original final ordering and
+operation-specific denial/audit behavior remain. No request can select this wiring.
+No positive decision or source data is cached. Generic owners, source/version
+comparisons, Model/resource/artifact rights and750ms freshness are unchanged.
+Focused Root evidence denial proves observation cannot substitute for an independent
+evidence-operation decision. Currentness loss, method replacement and late caller
+denial remain fail-closed. Measured r61 reads succeeded but were too costly for
+reliable context; source checks alone do not establish timing or native completion.

@@ -3243,3 +3243,17 @@ field. At most128 messages are sent; the original parent validates and keeps a
 Clock/report failure cannot change execution. Ordinary hosts and fixtures keep
 their existing composition. The original deadlines, rights and cleanup remain.
 Observations explain cost only; they are neither permissions nor qualification.
+
+
+### Original saved-read policy boundaries
+
+The Managed Root supplies the unchanged saved-source owners with a private access
+adapter. Each original data boundary still runs the original Asset admission with
+its exact contents/evidence operation, followed by the original caller policy.
+Synchronous actor/lease/method fences surround those waits and remain the source
+owner's currentness predicate. This removes only the redundant leading caller
+check: three policy decisions become two. No decision or source data is cached.
+All source/version/resource reads, operation-specific denials/audits,750ms context
+freshness and native limits remain. The Root regression permits observation and
+ordinary saved views while independently denying evidence access. Timing and native
+qualification require fresh evidence; the earlier successful-but-slow reads remain.

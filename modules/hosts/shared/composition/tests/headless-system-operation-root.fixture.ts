@@ -44,7 +44,9 @@ import {WorkspaceAssetAccessService} from "../../../../application/services/asse
  * file artifacts and original SQLite runtime databases. Managed stable
  * publication and its injected SQLite profile remain controlled;
  * Electron windows and installed PostgreSQL are separate owning tasks. */
-export async function productionOperationRootFixture(t: TestContext, kind: "Desktop" | "Managed", storage: "Core" | "SQLite") {
+export async function productionOperationRootFixture(t: TestContext, kind: "Desktop" | "Managed", storage: "Core" | "SQLite",
+  options: {deniedOperation?: "system-window.evidence.read"} = {}) {
+  assert.ok(options.deniedOperation === undefined || kind === "Managed");
   let shutdown: (() => Promise<void>) | undefined, closeTransport: (() => Promise<void>) | undefined,
     removeFolder: (() => Promise<void>) | undefined, cleaned = false;
   async function cleanup() {
@@ -149,7 +151,10 @@ export async function productionOperationRootFixture(t: TestContext, kind: "Desk
       const result = await approvals.decide(selection, {fingerprint, expectedRevision: revision, decision: choice}, context); assert.ok(result.ok, JSON.stringify(result));
     };
   } else {
-    const authorize = new AuthorizeOperationService(createOrganizationAuthorizationPolicy({...f.repositories, tenantPlacement: f.placement}),
+    const originalPolicy = createOrganizationAuthorizationPolicy({...f.repositories, tenantPlacement: f.placement});
+    const authorize = new AuthorizeOperationService(options.deniedOperation ? {async authorize(request) {
+      return request.operation === options.deniedOperation ? {allowed: false} : originalPolicy.authorize(request);
+    }} : originalPolicy,
       {now: () => new Date().toISOString(), createEventId: randomUUID});
     registeredClientId = randomUUID();
     const host = composeServerHost({env: {NODE_ENV: "test"}, persistence: {documents: f.platform, organizationDocuments: f.documents},

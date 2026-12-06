@@ -1,5 +1,6 @@
 import {composeDeferredSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationRoot";
 import {readSystemWindowEvidenceTarget} from "../../../contracts/headless";
+import {createManagedSystemSavedReadAccess} from "./createManagedSystemSavedReadAccess";
 import type {SystemWindowSavedContents} from "../../../application/ports/system-builder/system-window-evidence-contents-read.port";
 import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
@@ -2110,7 +2111,8 @@ export function composeServerHost(
               if (!await allowed()) return;
               const {composeSystemWindowContents} = await import("../../shared/composition/composeSystemWindowContents");
               if (!current()) return;
-              const reads: Parameters<typeof composeSystemWindowContents>[0] = {documents: managedDocuments, organizationId, workspaceAccess: assetWorkspaceAccess,
+              const savedReadAccess = createManagedSystemSavedReadAccess(workspaceId, assetWorkspaceAccess, current, allowed);
+              const reads: Parameters<typeof composeSystemWindowContents>[0] = {documents: managedDocuments, organizationId, workspaceAccess: savedReadAccess.workspaceAccess,
                 resourceAccess: {async authorize(selectedWorkspace, resource) {
                   if (selectedWorkspace !== workspaceId || !current()) throw Error("Saved System contents are unavailable.");
                   await assetWorkspaceAccess.authorize(selectedWorkspace, "system-window.resource.read", "asset:read");
@@ -2118,7 +2120,8 @@ export function composeServerHost(
                       !await authorize(workspaceAuthorization, [...readScopes, "model:read"])(principal, workspaceId) || !current())
                     throw Error("Saved System contents are unavailable.");
                 }}};
-              const scope = {target, context: Object.freeze({...principal, workspaceId}), isCurrent: current, stillAllowed: allowed};
+              const scope = {target, context: Object.freeze({...principal, workspaceId}),
+                isCurrent: savedReadAccess.current, stillAllowed: savedReadAccess.current};
               const evidence = readSystemWindowEvidenceTarget(selection);
               let value: SystemWindowSavedContents | undefined;
               if (evidence) {
@@ -2131,7 +2134,7 @@ export function composeServerHost(
                       throw Error("Saved System evidence is unavailable.");
                   }}} : {})}).execute(evidence, scope);
               } else value = await composeSystemWindowContents(reads).execute(selection, scope);
-              return current() ? value : undefined;
+              return savedReadAccess.current() ? value : undefined;
             },
           };
           const browserConsent = composeManagedBrowserConsent({hostIncarnationId, planApprovals,
