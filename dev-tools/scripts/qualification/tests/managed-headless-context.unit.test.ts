@@ -5,6 +5,58 @@ import {test} from "node:test";
 import ts from "typescript";
 import {assertCurrentContextWorker, startManagedReferenceHost} from "../visual-composer/managed-reference-host";
 import {contextLeaseRetirementConfirmed} from "../visual-composer/e2e/headless-context-workflow";
+import {callAssetFeatureTool, AssetWorkflowDiagnosticError, assetWorkflowFailureFacts} from "../visual-composer/headless-asset-workflow-journey";
+import {HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS} from "../../../../modules/contracts/headless";
+
+test("Context reuses the wire-aware shared caller without changing ordinary reads or leaking SDK failures", async () => {
+  const calls: unknown[] = [];
+  const client = {async callTool(...args: unknown[]) {
+    calls.push(args); return {content: [{type: "text", text: '{"ok":false,"code":"headless.unavailable"}'}], isError: true};
+  }};
+  for (const name of ["aisb_context_task", "aisb_run_approved_build_step"]) {
+    assert.deepEqual(await callAssetFeatureTool(client as never, name, {}), {ok: false, code: "headless.unavailable"});
+  }
+  assert.deepEqual(calls, [
+    [{name: "aisb_context_task", arguments: {}}, {timeout: 8_000}],
+    [{name: "aisb_run_approved_build_step", arguments: {}}, {timeout: HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS}],
+  ]);
+  const privateMessage = "PRIVATE synthetic SDK diagnostic";
+  await assert.rejects(callAssetFeatureTool({async callTool() {
+    throw Object.assign(new Error(privateMessage), {code: "REQUEST_TIMEOUT"});
+  }} as never, "aisb_context_task"), error => {
+    assert.ok(error instanceof AssetWorkflowDiagnosticError);
+    assert.equal(error.code, "qualification.tool-failure"); assert.equal(error.toolCode, "REQUEST_TIMEOUT");
+    assert.ok(!JSON.stringify(error).includes(privateMessage)); assert.ok(!error.message.includes(privateMessage)); return true;
+  });
+  for (const text of ['{"ok":false,"code":"headless.unavailable","private":"PRIVATE"}', "not JSON"]) {
+    await assert.rejects(callAssetFeatureTool({async callTool() {return {content: [{type: "text", text}], isError: true};}} as never, "aisb_context_task"));
+  }
+  const oversized = JSON.stringify({ok: true, value: {text: "é".repeat(32 * 1024)}});
+  assert.ok(oversized.length < 64 * 1024 && Buffer.byteLength(oversized, "utf8") > 64 * 1024);
+  assert.equal(JSON.parse(oversized).ok, true);
+  await assert.rejects(callAssetFeatureTool({async callTool() {
+    return {content: [{type: "text", text: oversized}]};
+  }} as never, "aisb_context_task"), {name: "AssertionError"});
+});
+
+test("Context failure details use frozen original facts without inspecting active or forged caught values", () => {
+  const original = new AssetWorkflowDiagnosticError("qualification.tool-failure", {toolCode: "REQUEST_TIMEOUT"});
+  const facts = assetWorkflowFailureFacts(original);
+  assert.deepEqual(facts, {code: "qualification.tool-failure", toolCode: "REQUEST_TIMEOUT"});
+  assert.ok(Object.isFrozen(facts));
+  let traps = 0; const active = () => {traps++; throw new Error("PRIVATE synthetic value");};
+  Object.defineProperties(original, {code: {get: active}, toolCode: {get: active}});
+  assert.equal(assetWorkflowFailureFacts(original), facts);
+  const proxy = new Proxy(original, {get: active, getPrototypeOf: active, ownKeys: active, getOwnPropertyDescriptor: active});
+  const forged = Object.assign(Object.create(AssetWorkflowDiagnosticError.prototype), {code: "PRIVATE", toolCode: "PRIVATE"});
+  const getters = Object.defineProperties({}, {code: {get: active}, toolCode: {get: active}});
+  for (const value of [proxy, forged, getters, null, "PRIVATE", 7, new Error("PRIVATE")]) {
+    assert.equal(assetWorkflowFailureFacts(value), undefined);
+  }
+  const malformed = new AssetWorkflowDiagnosticError("PRIVATE", {toolCode: "PRIVATE"});
+  assert.deepEqual(assetWorkflowFailureFacts(malformed), {code: "unexpected-reply", toolCode: null});
+  assert.equal(traps, 0); assert.ok(!JSON.stringify([facts, assetWorkflowFailureFacts(malformed)]).includes("PRIVATE"));
+});
 
 test("Managed Context entry typechecks against the installed SDK", {timeout: 120_000}, () => {
   // Parse the actual fixed entry without executing its host/model startup.
@@ -76,7 +128,7 @@ test("Managed Context keeps installed input opt-in, seeds once and uses independ
   for (const required of ["headlessContext: true", "fixture.seedContextModel(workspaceId)", "StdioClientTransport",
     "presentation ? agent!.access : agent!.planReview!", "NODE_EXTRA_CA_CERTS: agent!.caFile", 'serviceWorkers: "block"',
     'dataButtonLabel: "Artifacts"', "runHeadlessContextWorkflow", "route.abort()", "await fixture.stop()", "await client.close()",
-    "await browser?.close()", 'flag: "wx"', "safeQualificationFailureType"])
+    "await browser?.close()", 'flag: "wx"', "safeQualificationFailureType", "callAssetFeatureTool(client, name, input)"])
     assert.ok(runner.includes(required), required);
   for (const forbidden of ["ignoreHTTPSErrors", "NODE_TLS_REJECT_UNAUTHORIZED", "tracing.start", "page.screenshot", "recordVideo"])
     assert.ok(!runner.includes(forbidden), forbidden);

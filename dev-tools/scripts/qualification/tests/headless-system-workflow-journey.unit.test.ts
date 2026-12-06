@@ -5,6 +5,7 @@ import {productionOperationRootFixture} from "../../../../modules/hosts/shared/c
 import {publicSystemTestFixture} from "../../../../modules/hosts/shared/composition/tests/headless-system-test-public.fixture";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal} from "../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
+import {AssetWorkflowDiagnosticError} from "../visual-composer/headless-asset-workflow-journey";
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
   SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney,
   runModelSystemLifecycleJourney, managedFormOperatorPolicyEdits, runSystemBuildingJourney, runFormSystemBuildingJourney,
@@ -123,6 +124,14 @@ test("System workflow consumes real original Root build/release/operation propos
     assert.equal(name, "aisb_read_system"); return f.read("systems.lifecycle-inputs", {selection: input.lifecycle});
   }, scope, {kind: "build", buildId: f.buildRecord.buildId});
   assert.ok(actual.kind === "build" && actual.buildStatus === "succeeded" && actual.manifestDigest);
+  const selection = {kind: "build" as const, buildId: f.buildRecord.buildId};
+  for (const code of ["headless.forbidden", "headless.unavailable", "headless.stale", "headless.host-changed"]) {
+    await assert.rejects(readSystemLifecycle(async () => ({ok: false, code}), scope, selection),
+      error => error instanceof AssetWorkflowDiagnosticError && error.code === code);
+  }
+  const successful = await f.read("systems.lifecycle-inputs", {selection}); assert.ok(successful.ok);
+  await assert.rejects(readSystemLifecycle(async () => ({...successful, operation: "wrong.operation"}), scope, selection), {name: "AssertionError"});
+  await assert.rejects(readSystemLifecycle(async () => ({...successful, value: {...successful.value, unexpected: true}}), scope, selection));
   assert.equal(f.counters.databaseProvision, 0); assert.equal(f.counters.windows, 0);
   await f.cleanup(); assert.equal(f.counters.databaseClosed, true);
 });

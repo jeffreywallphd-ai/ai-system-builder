@@ -6925,9 +6925,19 @@ remain unchanged, and earlier failed profiles stay preserved.
 ## Managed Context qualifier SDK compatibility
 
 Disposition: `security-relevant` test bounds and evidence integrity. The original
-Context entry uses the supported second SDK options argument for its existing
-eight-second timeout; an ignored third argument cannot establish that limit.
-Payload parsing, response bounds, current authority and all original runtime,
+Context entry reuses the original shared SDK caller: supported second options,
+eight-second reads and the existing 90-second approved-step client contract
+around the unchanged 75-second response. It retains strict single-text, 64 KiB
+UTF-8 and closed-denial validation. Only finite SDK codes enter failed evidence;
+never messages, payloads or credentials.
+Only constructor-normalized, frozen WeakMap facts are projected; caught fields,
+getters, proxies, overwritten values and forged prototypes supply no new facts.
+The UTF-8 boundary regression uses valid JSON below the character limit and
+above the byte limit, so malformed JSON cannot mask a missing size guard.
+An execution dispatch-intent marker cannot prove
+physical worker startup or cleanup. System lifecycle reads preserve canonical
+denials before applying unchanged successful-operation and DTO checks.
+Current authority and all original runtime,
 memory, worker and outer 600-second limits remain unchanged. No extra child
 environment flags or new provider/storage policy follow from this repair.
 

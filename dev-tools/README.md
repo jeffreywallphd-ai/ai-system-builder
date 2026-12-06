@@ -3336,8 +3336,16 @@ qualify the actual edit/revoke/workspace continuity case.
 
 ### Managed Context request deadlines
 
-The original Context qualifier passes its eight-second request timeout in the
-current SDK's second `callTool` argument. Its existing fixture suite also compiles
+The original Context qualifier reuses the shared bounded SDK caller. Ordinary
+reads keep eight seconds; approved run steps use the existing 90-second client
+contract around the 75-second execution response. It preserves single-text,
+64 KiB UTF-8 reply validation and closed denial codes. Finite SDK failure codes
+are diagnostic facts, never a retry or permission to accept a failed operation.
+Failure projection reads only frozen facts saved by the diagnostic constructor;
+it does not inspect caught properties, proxies or forged error objects.
+The System lifecycle reader propagates canonical denials before checking success
+metadata; wrong operations and malformed successful DTOs still fail.
+Its existing fixture suite also compiles
 the fixed entry with strict Managed compiler options and no emit. This catches
 obsolete SDK signatures without importing the app-starting entry or running a
 model. Diagnostics contain only numeric codes and confined source locations.

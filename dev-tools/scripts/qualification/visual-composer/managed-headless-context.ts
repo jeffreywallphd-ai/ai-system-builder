@@ -8,6 +8,7 @@ import {isHeadlessHostIncarnationId} from "../../../../modules/contracts/headles
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {safeQualificationFailureType} from "./qualification-reporting";
 import {contextWorkflowFacts, runHeadlessContextWorkflow, type ContextCall} from "./e2e/headless-context-workflow";
+import {assetWorkflowFailureFacts, callAssetFeatureTool} from "./headless-asset-workflow-journey";
 
 /** One real Managed Context workflow, run separately from other host/model cases.
  * Browser capture is never enabled. Only synthetic inputs and finite facts leave
@@ -53,11 +54,7 @@ async function main() {
         assert.ok(tools.includes("aisb_preview_context_query") && tools.includes("aisb_run_approved_build_step") &&
           !tools.includes("aisb_present_in_window"));
       }
-      return async (name, input) => {
-        const reply = await client.callTool({name, arguments: input}, {timeout: 8_000});
-        assert.ok(reply.content?.length === 1 && reply.content[0].type === "text" && reply.content[0].text.length <= 64 * 1024);
-        return JSON.parse(reply.content[0].text);
-      };
+      return (name, input) => callAssetFeatureTool(client, name, input);
     }
     const call = await connect(false);
     const host = await call("aisb_host_describe", {});
@@ -92,7 +89,9 @@ async function main() {
     try { await fixture.stop(); cleanupPassed = true; } catch (error) { failures.push(error); }
     const evidence = {schema_version: "headless-context-managed-observation-v1", source_revision: fixture.sourceRevision,
       status: journeyPassed && cleanupPassed && !failures.length ? "passed" : "failed", phase, facts,
-      journeyPassed, cleanupPassed, workerStarted, failures: failures.map(safeQualificationFailureType),
+      journeyPassed, cleanupPassed, workerStarted, workerObservation: "dispatch-requested-not-physical-proof",
+      failures: failures.map(safeQualificationFailureType),
+      failureDetails: failures.map(error => assetWorkflowFailureFacts(error) ?? {code: null, toolCode: null}),
       failureLocations: failures.map(error => error instanceof Error ? [...error.stack?.matchAll(
         /(?:headless-context-workflow|managed-headless-context)\.ts:[0-9]+:[0-9]+/g) ?? []].map(match => match[0]).slice(0, 4) : []),
       model: "pinned-installed-MiniLM", worker: "unchanged-packaged-main",

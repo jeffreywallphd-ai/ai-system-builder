@@ -77,6 +77,13 @@ const diagnosticCodes = ["headless.invalid-request", "headless.forbidden", "head
   "headless.result-too-large", "headless.source-not-ready"] as const;
 const sdkDiagnosticCodes = ["NOT_CONNECTED","ALREADY_CONNECTED","NOT_INITIALIZED","CAPABILITY_NOT_SUPPORTED",
   "REQUEST_TIMEOUT","CONNECTION_CLOSED","SEND_FAILED","INVALID_RESULT","UNSUPPORTED_RESULT_TYPE"] as const;
+type AssetWorkflowFailureFacts = Readonly<{code: string; toolCode: number | string | null}>;
+const diagnosticFacts = new WeakMap<object, AssetWorkflowFailureFacts>();
+/** Constructor-owned finite facts only. Never inspect a caught value's fields,
+ * prototype, getters or serialized body; modified/forged errors grant no facts. */
+export function assetWorkflowFailureFacts(error: unknown): AssetWorkflowFailureFacts | undefined {
+  return error && typeof error === "object" && !types.isProxy(error) ? diagnosticFacts.get(error) : undefined;
+}
 export class AssetWorkflowDiagnosticError extends Error {
   readonly code: string;
   readonly receivedOk: boolean | null;
@@ -85,12 +92,15 @@ export class AssetWorkflowDiagnosticError extends Error {
   constructor(code: unknown, metadata: {receivedOk?: boolean; denialShapeValid?: boolean; toolCode?: number | string} = {}) {
     super("The original Asset operation did not succeed.");
     this.name = "AssetWorkflowDiagnosticError";
-    this.code = typeof code === "string" && ((diagnosticCodes as readonly string[]).includes(code) ||
+    const normalizedCode = typeof code === "string" && ((diagnosticCodes as readonly string[]).includes(code) ||
       ["qualification.tool-failure","qualification.reply-not-json","qualification.tool-type-error"].includes(code)) ? code : "unexpected-reply";
+    this.code = normalizedCode;
     this.receivedOk = typeof metadata.receivedOk === "boolean" ? metadata.receivedOk : null;
     this.denialShapeValid = typeof metadata.denialShapeValid === "boolean" ? metadata.denialShapeValid : null;
-    this.toolCode = typeof metadata.toolCode === "number" && Number.isInteger(metadata.toolCode) && Math.abs(metadata.toolCode) <= 32768 ? metadata.toolCode :
+    const normalizedToolCode = typeof metadata.toolCode === "number" && Number.isInteger(metadata.toolCode) && Math.abs(metadata.toolCode) <= 32768 ? metadata.toolCode :
       typeof metadata.toolCode === "string" && (sdkDiagnosticCodes as readonly string[]).includes(metadata.toolCode) ? metadata.toolCode : null;
+    this.toolCode = normalizedToolCode;
+    diagnosticFacts.set(this, Object.freeze({code: normalizedCode, toolCode: normalizedToolCode}));
   }
 }
 

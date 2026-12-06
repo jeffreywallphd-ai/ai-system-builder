@@ -92,8 +92,9 @@ export async function readSystemLifecycle(call: AssetToolCall, scope: AssetScope
   const request = readHeadlessSystemLifecycleInputsRequest({version: HEADLESS_CONTRACT_VERSION, operation: "systems.lifecycle-inputs",
     input: {...scope, selection}}, scope.hostIncarnationId); assert.ok(request.ok);
   const result = await call("aisb_read_system", {...scope, lifecycle: selection});
+  const value = assetValue(result);
   assert.equal(result.operation, "systems.lifecycle-inputs");
-  return readHeadlessSystemLifecycleInputs(assetValue(result), request.request);
+  return readHeadlessSystemLifecycleInputs(value, request.request);
 }
 
 /** One original standalone plan, interactive decision and exact effect. Only
