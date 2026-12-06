@@ -2457,3 +2457,29 @@ reset, transfer, lease expiry or generic scheduler is introduced. This private
 component is not activated in production. Trusted host/background-owner binding,
 durable restore and actual entry-point enforcement remain required, and the
 mandatory host readiness gate cannot admit work until they qualify.
+
+## Private durable admission state component
+
+Use the existing root-owned structured platform partition for one fixed host-wide
+capacity record. This is control metadata, not tenant business data or a new
+storage boundary. Preserve original SQLite/PostgreSQL owned transactions,
+expected revisions, pure retriable metadata callbacks and synchronous precommit
+fences. Capture current host, original actor/client/workspace/automation lineage
+and methods before waits. Closed bounded state contains no secret, source/result
+content or physical locator. Foreign/corrupt/unavailable state cannot be repaired
+or silently reset.
+
+Only acknowledged reservation/issuance returns opaque process-local capabilities.
+Public reserve, issue, confirm and retire continuations repeat their captured
+owner/root fence immediately after the awaited transaction helper and before
+publishing a positive capability or acknowledgement; an earlier helper guard is
+insufficient across its promise boundary.
+Saved metadata and a new adapter cannot adopt interrupted ownership. Unknown
+commits grant no retry. The same original issued call can resolve its matching
+uncertainty only after a captured observer proves original invocation/cleanup
+already settled, outside metadata transactions. That observer starts no runtime
+or cleanup work. Known idle retirement cannot erase an active/uncertain call or
+alter another lease. Empty/idle metadata alone proves no resource readiness.
+This private component precedes application/host coordinator and original model
+owner integration; it activates no route and supplies no installed-host,
+provider, automatic unknown-history recovery or whole-assistant qualification.

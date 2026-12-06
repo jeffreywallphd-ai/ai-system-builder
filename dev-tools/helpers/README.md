@@ -440,3 +440,14 @@ provider or model runs. The complete exact source cohort and every bounded suppo
 batch select related controller checks; missing/nonregular support, mixed source
 or explicit broad requirements retain normal coverage. A component receipt gives
 partial Task4 support only, not host activation or task/parent completion.
+
+## Durable admission component checks
+
+The fixed durable-admission unit/type cohort covers the semantic state port and
+original structured transaction adapter with memory/native SQLite, reopen,
+contention, lost acknowledgements, stale actor/precommit rollback and corrupt
+record tests. Original transaction conformance and private admission tests remain
+included. It starts no model, provider or app host. Every complete support batch
+is required for exact focused controller selection; missing/nonregular support,
+mixed source and explicit broad requests retain normal coverage. These receipts
+are partial Task6 implementation support, not production/recovery or parent passes.

@@ -1,0 +1,1 @@
+export {createStructuredAutomationAdmissionStateAdapter} from "./createStructuredAutomationAdmissionStateAdapter";

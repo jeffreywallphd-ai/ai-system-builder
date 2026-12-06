@@ -7080,3 +7080,31 @@ unknown-owner adoption. Current component tests do not qualify actual host,
 provider, headed/background model or restart enforcement. The service is not
 production-selected; those original owners and durable custody must qualify
 before host readiness grants admission. No new storage or runtime policy is enabled.
+
+## Durable admission intent and interrupted ownership
+
+One fixed unassigned platform record tracks private host-wide control metadata.
+It grants no tenant business permission and cannot query tenant repositories.
+Original root-owned transactions and exact revisions fence reservations and call
+issuance before effects. Closed state is limited to 8 KiB; exact row identity,
+version, phase and actor/client/workspace/host/automation identifiers are validated.
+Currentness/methods are captured before waits and checked after IO and before
+commit. Corrupt/foreign/unavailable records remain unchanged and refuse admission.
+
+Opaque reservation/call objects exist only after acknowledged commits. A lost
+acknowledgement grants no fresh capability or retry. New adapters and passive
+phase/revision observations cannot adopt saved work. Only the exact acknowledged
+original call and its captured original completion observer can resolve its own
+uncertainty; false/failed proof keeps it occupied. Observation is outside retriable
+transactions and starts/cancels/closes nothing. Known reserved retirement cannot
+remove an issued/uncertain call or a later owner. No row is deleted as recovery.
+An empty/idle record is not native/resource/model readiness. Original task owners,
+application admission and host authorization must qualify before production use.
+Current native SQLite/component tests give no actual model, host, provider or
+automatic unknown-history recovery qualification; earlier history remains intact.
+
+Owner/root fences also run in each public method's own resumed continuation after
+the metadata helper promise. Nested-microtask regressions require committed rows
+to remain intact while stale reserve/issue/confirm/retire results withhold positive
+capabilities and acknowledgements. Idle retirement keeps its separate root-only
+fence; later business revocation never grants an effect or changes another owner.

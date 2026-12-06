@@ -3411,3 +3411,13 @@ call, original completion proof, reentrant/parallel denial and retained uncertai
 Original task lifecycle fixtures remain included. Production host selection,
 background/headed owner binding, durable restart and assistant qualification are
 separate; these source-only checks start no host, provider or model.
+
+## Durable automation intent checks
+
+Use the fixed durable-admission unit/type checks for the private typed state port
+and original platform transaction adapter. Native SQLite and in-memory cases
+prove contention, persistence, denial and failed-acknowledgement handling. Fresh
+test databases are removed only after closing handles and verifying their exact
+workspace-contained directory. Original transaction and admission fixtures remain;
+no host, provider, model, training or accuracy work is performed. Application/host,
+original background ownership and whole-roadmap qualification stay separate.
