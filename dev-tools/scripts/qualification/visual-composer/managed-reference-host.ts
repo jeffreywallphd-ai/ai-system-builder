@@ -24,6 +24,8 @@ import { CONTEXT_FIXTURE_MODEL, CONTEXT_FIXTURE_MODEL_RECORD, installManagedCont
 import { assertIsolatedPostgresInspection, assertOwnedWorkerObservation, assertOwnedDatasetWorkerIdentity, closeOwnedManagedServer } from "./managed-reference-lifecycle.mjs";
 import {createManagedReferenceHttpFailure} from "./managed-reference-http-error";
 import {readManagedSystemReadObservation, type ManagedSystemReadObservation} from "./managed-system-read-observation";
+import {installManagedPretrainedSystemInput, type ManagedPretrainedShutdownProof} from "./managed-pretrained-system-fixture";
+import {PRETRAINED_SYSTEM_MODEL_ID, PRETRAINED_SYSTEM_MODEL_RECORD} from "./headless-pretrained-system-fixture";
 
 const IMAGE = "postgres@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -122,14 +124,26 @@ export async function issueManagedReferenceAccessToken(input: {
   return {token, timing: Object.freeze({issued_at_unix_seconds: issuedAt, expires_at_unix_seconds: expiresAt, lifetime_seconds: lifetime})};
 }
 
+/** Private test opt-in. The normal host and Context/provided-data fixtures keep
+ * their original configuration and never acquire this installed input. */
+export function managedPretrainedSystemEnabled(options: {readonly headlessPretrainedSystem?: boolean;
+  readonly headlessSystemWorkflow?: boolean; readonly headlessContext?: boolean; readonly headlessProvidedDatasets?: boolean}) {
+  assert.ok(options.headlessPretrainedSystem === undefined || typeof options.headlessPretrainedSystem === "boolean");
+  if (options.headlessPretrainedSystem === true)
+    assert.ok(options.headlessSystemWorkflow === true && !options.headlessContext && !options.headlessProvidedDatasets);
+  return options.headlessPretrainedSystem === true;
+}
+
 export async function startManagedReferenceHost(databaseReference: string,
   options: { readonly headlessDelivery?: boolean; readonly headlessAgent?: boolean; readonly headlessBrowser?: boolean;
     readonly headlessPlanReview?: boolean;
     readonly headlessAssetWorkflow?: boolean;
     readonly headlessSystemWorkflow?: boolean;
+    readonly headlessPretrainedSystem?: boolean;
     readonly headlessProvidedDatasets?: boolean;
     readonly headlessContext?: boolean;
     readonly headlessBrowserPresentation?: boolean; readonly headlessMembershipLoss?: boolean; readonly headlessRollback?: boolean } = {}) {
+  const pretrainedSystem = managedPretrainedSystemEnabled(options);
   assert.ok(!options.headlessBrowser || options.headlessAgent && !options.headlessDelivery);
   assert.ok(!options.headlessPlanReview || options.headlessAgent && !options.headlessDelivery);
   assert.ok(!options.headlessProvidedDatasets || options.headlessPlanReview && options.headlessBrowser);
@@ -171,6 +185,9 @@ export async function startManagedReferenceHost(databaseReference: string,
   let headlessRestarts = 0;
   let contextModel: Awaited<ReturnType<typeof installManagedContextFixtureModel>> | undefined;
   let contextSeedReserved = false;
+  let pretrainedModel: Awaited<ReturnType<typeof installManagedPretrainedSystemInput>> | undefined;
+  let pretrainedStagingStarted = false, pretrainedSeedReserved = false;
+  let retirePretrainedModel: ((proof: ManagedPretrainedShutdownProof) => Promise<void>) | undefined;
   const workerScenario = process.env.PYTHON_RUNTIME_QUALIFICATION_SCENARIO ?? "immediate";
   const checks: Record<string, unknown> = {};
   const systemReadObservations: ManagedSystemReadObservation[] = [];
@@ -229,6 +246,15 @@ export async function startManagedReferenceHost(databaseReference: string,
       try {if (issuer?.listening) {issuer.closeAllConnections(); await new Promise<void>((resolve, reject) => issuer!.close(error => error ? reject(error) : resolve()));}} catch(error) {errors.push(error);}
       try {await admin.end();} catch(error) {errors.push(error);}
       try {await assertAssetSystemSourceIdentity(root, sourceRevision);} catch(error) {errors.push(error);}
+      if (pretrainedStagingStarted) {
+        try {
+          assert.ok(retirePretrainedModel);
+          await retirePretrainedModel({ownedHostPid: children[0]!.pid!, gracefulExit: checks.graceful_exit === true,
+            cleanupErrors: errors.length, observedWorkers: checks.physical_workers_observed as number,
+            workersAlive: checks.physical_workers_alive_after_shutdown as number});
+          checks.pretrained_owned_copies_retired = true;
+        } catch(error) {errors.push(error); checks.pretrained_owned_copies_retired = false;}
+      }
       checks.cleanup_error_count = errors.length;
       report.status = errors.length || restartFailed ? "failed" : admitted ? "completed" : report.status;
       try {await persist();} catch(error) {errors.push(error);}
@@ -333,6 +359,14 @@ export async function startManagedReferenceHost(databaseReference: string,
       Object.assign(environment, {HF_HOME: environment.HF_HUB_CACHE, TRANSFORMERS_CACHE: environment.HF_HUB_CACHE});
       checks.current_context_worker_and_pinned_installed_model = true;
     }
+    if (pretrainedSystem) {
+      await mkdir(runtimeRoot, {recursive: false});
+      await mkdir(environment.HF_HUB_CACHE, {recursive: false});
+      pretrainedStagingStarted = true;
+      pretrainedModel = await installManagedPretrainedSystemInput(root, runRoot, process.env);
+      Object.assign(environment, {HF_HOME: environment.HF_HUB_CACHE, TRANSFORMERS_CACHE: environment.HF_HUB_CACHE});
+      checks.pinned_pretrained_system_input_verified = true;
+    }
     if (options.headlessDelivery || options.headlessAgent) Object.assign(environment, {AI_SYSTEM_BUILDER_MANAGED_SAVED_STATE: "1"});
     if (options.headlessAgent) Object.assign(environment, {
       AI_SYSTEM_BUILDER_MANAGED_HEADLESS_AGENT_CLIENT_ID: agentClient,
@@ -401,6 +435,7 @@ export async function startManagedReferenceHost(databaseReference: string,
       return child;
     }
     await launchServer();
+    if (pretrainedModel) retirePretrainedModel = pretrainedModel.bindOriginalHost(children[0]!.pid!);
     const serverOrigin = `https://127.0.0.1:${serverPort}`;
     const caPem = await readFile(ca);
     async function request(relative: string, options: {token?: string; method?: string; body?: unknown; organizationId?: string} = {}, origin = serverOrigin) {
@@ -415,6 +450,7 @@ export async function startManagedReferenceHost(databaseReference: string,
       });
     }
     function restartOwnedServer(env: typeof environment, recordSuccess: () => void) {
+      assert.equal(pretrainedSystem, false, "The input-only Model fixture is bound to one original host.");
       assert.ok(workerScenario === "immediate" && admitted && !stopped && !restartOperation && !restartFailed,
         "A managed restart requires a ready, owned persistence fixture.");
       restartOperation = (async () => {
@@ -558,9 +594,35 @@ export async function startManagedReferenceHost(databaseReference: string,
         checks.context_installed_model_seeded_once = true;
       } finally { await store.close(); }
     } : undefined;
+    const seedPretrainedSystemModel = pretrainedSystem ? async (rawWorkspaceId: string) => {
+      const input = pretrainedModel;
+      assert.ok(input && admitted && !stopped && !pretrainedSeedReserved);
+      pretrainedSeedReserved = true;
+      const workspaceId = createWorkspaceId(rawWorkspaceId);
+      await input.verify(); assert.ok(admitted && !stopped);
+      const store = await openPostgresDatabase({config: resolvePostgresPoolConfig({DATABASE_URL: runtimeUrl, POSTGRES_SSL_MODE: "disable"}), migrate: false});
+      try {
+        const documents = store.documents.forOrganization(organizationId);
+        const workspace = await createLocalWorkspaceRepository({rootDirectory: environment.SERVER_STORAGE_ROOT, documents}).readWorkspace(workspaceId);
+        assert.ok(workspace?.organizationId === organizationId && workspace.status === "active" && admitted && !stopped);
+        const registry = createLocalModelRegistryAdapter({filePath: path.join(environment.SERVER_STORAGE_ROOT, "model-registry/models.json"),
+          rootDirectory: environment.SERVER_STORAGE_ROOT, documents, discovery: {enabled: false}});
+        assert.ok(!await registry.getModelRecord(workspaceId, PRETRAINED_SYSTEM_MODEL_RECORD));
+        assert.ok(admitted && !stopped);
+        // Original installed input only. No approval, task, build, release or result is seeded.
+        const registered = await registry.registerDownloadedModel({workspaceId, modelRecordId: PRETRAINED_SYSTEM_MODEL_RECORD,
+          modelId: PRETRAINED_SYSTEM_MODEL_ID, displayName: "Pinned pretrained Qwen 0.5B test input", provider: "huggingface",
+          source: "local", localPath: input.directory, artifactForm: "full-model", inferenceMode: "chat",
+          serializationFormat: "safetensors", sizeBytes: input.bytes, taskTags: ["text-generation"]});
+        assert.equal(registered.model.modelRecordId, PRETRAINED_SYSTEM_MODEL_RECORD);
+        await input.verify(); assert.ok(admitted && !stopped);
+        checks.pretrained_installed_model_seeded_once = true;
+      } finally {await store.close();}
+    } : undefined;
     const common = {runRoot, sourceRevision, token, serverOrigin, request, organizationId, fixtureWorkspaceId, workerCacheRoot: environment.HF_HUB_CACHE!,
       ownedHostPid: children[0]!.pid!, restartAssetsServer, stop, report,
-      ...(options.headlessContext ? {seedContextModel} : {})};
+      ...(options.headlessContext ? {seedContextModel} : {}),
+      ...(pretrainedSystem ? {seedPretrainedSystemModel} : {})};
     const delivery = {startDeliveryWorker, caPem, workspaceId: String(positive.body.value.workspace.workspaceId)};
     const setSyntheticMembershipSuspended = options.headlessMembershipLoss ? async (suspend: boolean) => {
       assert.ok(admitted && !stopped, "The isolated managed fixture must still be active.");

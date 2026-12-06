@@ -3286,3 +3286,16 @@ removes only the exact verified new model directory. Borrowed input, worker
 markers, cache siblings and all historical evidence remain. Unknown contents,
 changed identities or incomplete cleanup retain the files. Focused source checks
 supply no native lifecycle, task or parent qualification.
+
+The separate `managed-headless-pretrained-system-workflow.ts` entry reuses the
+original authenticated server, PostgreSQL, official MCP and background Chrome.
+Its exact opt-in cannot combine with Context or provided-data fixtures. It adds
+only the verified installed input to the active workspace's original registry,
+once. The ordinary installed-file reader uses that same fresh cache. Original
+design and approval owners then bind the model, build its resources, publish and
+exercise the supported backend lifecycle. The default Form case retains all of
+its assertions. Input copies retire only after the original bound host and all
+observed workers have stopped. Saved profiles, borrowed input and failed history
+remain. This case tests software orchestration; it does not run model inference,
+training, downloads or answer scoring. Select its native check explicitly after
+source checks and independent review; unit preparation alone supplies no pass.

@@ -6863,3 +6863,18 @@ Any changed or unknown state fails closed and retains files. This is cooperative
 owned-fixture cleanup; it does not claim a hostile same-account filesystem fence
 or implement the separate protected Windows storage service. Source tests alone
 qualify no native or parent outcome.
+
+The private Managed host composes this input only through the exact pretrained
+System opt-in, with the original System workflow and no Context/provided-data
+mode. Its one-use seed requires an active organization-owned workspace and uses
+the original scoped Model registry. It seeds only verified installed input, not
+approvals, tasks, builds, releases or results. Before and after registration it
+rechecks the original input; the installed-file reader keeps the original roots
+bound to the same fresh cache. The source/build/release/backend workflow uses
+the existing application owners and approvals, with workspace and organization
+denials. Real files are not evidence of inference: the separate Managed
+inference limitation remains. The original Form case is preserved.
+Retirement binds to the original server PID and cannot follow a fixture restart.
+It runs only after original host/worker shutdown, database-pool closure and source
+integrity checks. Failed staging or unconfirmed shutdown retains the files and
+fails cleanup. No new product storage service, provider or permission is added.

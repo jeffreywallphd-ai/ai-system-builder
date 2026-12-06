@@ -868,6 +868,12 @@ MANAGED_PRETRAINED_INPUT_TESTS = ('dev-tools/scripts/qualification/tests/managed
 MANAGED_PRETRAINED_INPUT_REQUIRED = ('dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts', 'dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/training-host-fixture.ts', 'modules/adapters/model/local/createLocalModelFileListerAdapter.ts')
 
 
+MANAGED_PRETRAINED_WORKFLOW_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts', 'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts', 'dev-tools/scripts/qualification/visual-composer/managed-headless-pretrained-system-workflow.ts', 'dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts', 'dev-tools/README.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_pretrained_workflow.py')
+MANAGED_PRETRAINED_WORKFLOW_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-pretrained-system-fixture.ts': ('35b5e92da91e34b8e89ab3d9d1b970af5466424a118b1f08fda2333c1c191e19', ()), 'dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts': ('53dd6d00bdad769c3cf5a5876a15dc0b92faebb1877a53384093dd5d1b49e724', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('9d48a89b2f906860b359915b3b474a083f0f935878bcf6d39704927d93e0a78f', ()), 'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts': ('b485575d9024e35b6ac2449185e7a1b0e451dbddfa26431c9de741b235ac7896', ()), 'dev-tools/scripts/qualification/visual-composer/managed-headless-pretrained-system-workflow.ts': ('565e471d7b32ca2987ee0c272508c2ced85c67a623971b99f3809632436db034', ())}
+MANAGED_PRETRAINED_WORKFLOW_TESTS = ('dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts', 'dev-tools/scripts/qualification/tests/managed-pretrained-system-fixture.unit.test.ts', 'dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts')
+MANAGED_PRETRAINED_WORKFLOW_REQUIRED = ('dev-tools/scripts/qualification/visual-composer/managed-pretrained-system-fixture.ts', 'dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts', 'dev-tools/scripts/qualification/visual-composer/training-host-fixture.ts', 'modules/adapters/model/local/createLocalModelFileListerAdapter.ts', 'dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts', 'dev-tools/scripts/qualification/tests/managed-pretrained-system-fixture.unit.test.ts', 'dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts')
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -33505,16 +33511,22 @@ PUBLISHED_FORM_CHECKS = {
             "--lib", "ES2022,DOM", "--jsx", "react-jsx") + ASSET_WORKFLOW_REQUIRED[:3],
     },
     "headless-managed-system-workflow-unit": {
-        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_CODE[-1], 'dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts', MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_TESTS[1], MANAGED_SYSTEM_WORKFLOW_TESTS[-1], MANAGED_SYSTEM_WORKFLOW_CONTROLLER) + MANAGED_PRETRAINED_INPUT_SCOPE[:2],
-        "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE + MANAGED_PRETRAINED_INPUT_SCOPE,
+        "automatic_sources": MANAGED_SYSTEM_WORKFLOW_CODE[:2] + MANAGED_SYSTEM_TRANSPORT_CODE + (MANAGED_SYSTEM_WORKFLOW_CODE[-1], 'dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts', MANAGED_SYSTEM_WORKFLOW_TESTS[0], MANAGED_SYSTEM_WORKFLOW_TESTS[1], MANAGED_SYSTEM_WORKFLOW_TESTS[-1], MANAGED_SYSTEM_WORKFLOW_CONTROLLER) + MANAGED_PRETRAINED_INPUT_SCOPE[:2] + MANAGED_PRETRAINED_WORKFLOW_SCOPE[2:4],
+        "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_AUTOMATIC_REQUIRED, "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE + MANAGED_PRETRAINED_INPUT_SCOPE + MANAGED_PRETRAINED_WORKFLOW_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
     },
     "headless-managed-system-workflow-types": {
-        "companion_to": "headless-managed-system-workflow-unit", "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE + MANAGED_PRETRAINED_INPUT_SCOPE,
+        "companion_to": "headless-managed-system-workflow-unit", "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE + MANAGED_PRETRAINED_INPUT_SCOPE + MANAGED_PRETRAINED_WORKFLOW_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
             "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable")
             # Node ESM forwarders use their separate strict NodeNext check.
             + tuple(p for p in MANAGED_SYSTEM_WORKFLOW_CODE if not p.endswith(".mts")) + MANAGED_SYSTEM_WORKFLOW_TESTS[:2] + (_managed_build_transport_test,), "timeout": 180,
+    },
+    "headless-managed-pretrained-system-workflow-journey": {
+        "automatic_sources": (), "automatic_coverage_sources": (),
+        "automatic_required_files": tuple(dict.fromkeys(MANAGED_PRETRAINED_WORKFLOW_SCOPE[:4] + MANAGED_PRETRAINED_WORKFLOW_REQUIRED + MANAGED_SYSTEM_WORKFLOW_REQUIRED))[:16],
+        "sources": MANAGED_PRETRAINED_WORKFLOW_SCOPE, "timeout": 900,
+        "command": ("--import", "tsx", MANAGED_PRETRAINED_WORKFLOW_SCOPE[2]),
     },
     "headless-managed-system-workflow-journey": {
         "automatic_sources": (), "automatic_coverage_sources": (), "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_REQUIRED,
@@ -39863,6 +39875,25 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [p for p in MANAGED_PRETRAINED_INPUT_TESTS if p not in units["argv"]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_PRETRAINED_INPUT_SCOPE[:2] + MANAGED_PRETRAINED_INPUT_REQUIRED[:2] if p not in types["argv"]]
+    if (paths and set(paths) <= set(MANAGED_PRETRAINED_WORKFLOW_SCOPE)
+            and MANAGED_PRETRAINED_WORKFLOW_SCOPE[-1] in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types"} <= selected_ids
+            and _asset_bridge_only(root, list(MANAGED_PRETRAINED_WORKFLOW_GUARDS), MANAGED_PRETRAINED_WORKFLOW_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_PRETRAINED_WORKFLOW_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED
+                                                          + MANAGED_PRETRAINED_WORKFLOW_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_pretrained_workflow"]
+        units = next(check for check in selected if check["id"] == "headless-managed-system-workflow-unit")
+        units["argv"] = units["argv"] + [p for p in MANAGED_PRETRAINED_WORKFLOW_TESTS if p not in units["argv"]]
+        types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
+        types["argv"] = types["argv"] + [p for p in MANAGED_PRETRAINED_WORKFLOW_SCOPE[:4] + MANAGED_PRETRAINED_WORKFLOW_REQUIRED[:2] if p not in types["argv"]]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

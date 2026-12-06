@@ -17,10 +17,18 @@ import {createManagedSystemContextDiagnostics, ManagedSystemContextShapeError} f
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
   callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
-import {runFormSystemBuildingJourney, readSystemLifecycle, observeSystemState, SystemWorkflowObservationError, SYSTEM_MUTATION_BUTTON_NAME,
+import {runFormSystemBuildingJourney, runModelSystemBuildingJourney, runModelSystemLifecycleJourney, readSystemLifecycle, observeSystemState, SystemWorkflowObservationError, SYSTEM_MUTATION_BUTTON_NAME,
   SYSTEM_WORKFLOW_REQUESTS, type SystemPreparationObservation} from "./headless-system-workflow-journey";
 
+import {PRETRAINED_SYSTEM_MODEL_RECORD} from "./headless-pretrained-system-fixture";
+
 let currentStage = "not-started";
+
+export function readManagedSystemWorkflowCase(value: unknown = "form"): "form" | "pretrained-model" {
+  assert.ok(value === "form" || value === "pretrained-model", "A fixed Managed System case is required.");
+  return value;
+}
+
 
 const readinessIds = ["saved", "active", "current", "valid", "implementations"] as const;
 /** Original user readiness, reduced to fixed public facts. Labels/messages and
@@ -66,9 +74,11 @@ export async function measureManagedSystemStep<T>(run: () => Promise<T>, times: 
   }
 }
 
-/** Original server/PostgreSQL/MCP/browser software qualification. Model metadata
- * comes from the controlled no-weight worker: no inference or quality claim. */
-export async function qualifyManagedSystemWorkflow() {
+/** Original server/PostgreSQL/MCP/browser qualification. Form is the default;
+ * the separate Model case uses verified installed files. Runtime capability
+ * still comes from the controlled no-weight worker: no inference or quality claim. */
+export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretrained-model" = "form") {
+  const workflowCase = readManagedSystemWorkflowCase(selectedCase);
   assert.equal(process.platform, "win32"); assert.equal(process.argv.length, 2);
   const started = performance.now();
   let stage = "build", passed = false, cleanupFailed = false;
@@ -111,7 +121,8 @@ export async function qualifyManagedSystemWorkflow() {
     database = await databaseOperator.acquireDatabase(process.cwd());
     report("host"); fixture = await startManagedReferenceHost(database.database_reference, {
       headlessAgent: true, headlessBrowser: true, headlessPlanReview: true, headlessBrowserPresentation: true,
-      headlessMembershipLoss: true, headlessAssetWorkflow: true, headlessSystemWorkflow: true});
+      headlessMembershipLoss: true, headlessAssetWorkflow: true, headlessSystemWorkflow: true,
+      headlessPretrainedSystem: workflowCase === "pretrained-model"});
     progress = createManagedSystemProgress(process.cwd(), fixture.runRoot, fixture.sourceRevision, started);
     progress.record(stage, stepResponseTimes, evidence); progress.beforeDispatch();
     const {agent, organizationId, serverOrigin} = fixture;
@@ -218,85 +229,104 @@ export async function qualifyManagedSystemWorkflow() {
     };
     const workflow = {call, scope, ui, readRevision, exerciseRetainedData, formDataRole: "operator" as const,
       stage: report, evidence, observePreparation, inspectBuildReadiness};
-    const result = await runFormSystemBuildingJourney(workflow);
-    report("workspace-isolation");
-    assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
-      ["headless.not-found", "headless.forbidden"]);
-    const {call: foreign} = await connect(agent.planReview, "plan-review", "qualification.foreign");
-    assertAssetDenied(await foreign("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
-    evidence.other_workspace_and_organization_refused = true;
-    progress.beforeDispatch();
-    const rollback = await planClient.callTool({name: "aisb_read_system", arguments: {...scope, operationRequest: {
-      releaseId: result.firstRelease.releaseId, action: "rollback", expectedRevision: "not-installed", idempotencyKey: randomUUID()}}}, {timeout: 8000});
-    assert.equal(rollback.isError, true); evidence.unsupported_rollback_refused = true;
-    report("window-consent");
-    const windows = await observeSystemState(async () => {
-      const value = assetValue(await present("aisb_list_windows", scope));
-      return Array.isArray(value.windows) && value.windows.length === 1 ? value.windows : undefined;
-    });
-    const requested = assetValue(await present("aisb_request_window", {target: windows[0], requestKey: randomUUID(), taskId: randomUUID()}));
-    const windowTarget = assetObject(requested.request).target;
-    await page.getByRole("dialog", {name: "Automation takeover request", exact: true})
-      .getByRole("button", {name: "Accept automation takeover", exact: true}).click();
-    const lease = await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).lease);
-    const source = {systemId: result.form.systemId, revisionId: result.form.revisionId};
-    const historical = {systemId: result.firstBuild.systemId, revisionId: result.firstBuild.revisionId};
-    const intents = [
-      {intent: {...source, action: "open-system"}, title: "Saved System composition", view: "system"},
-      {intent: {...source, action: "select-component", instanceId: result.fieldId}, title: "Saved System component", view: "component"},
-      {intent: {...source, action: "show-validation"}, title: "Saved System validation", view: "validation"},
-      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "build", buildId: result.firstBuild.buildId,
-        expectedBuildRevision: result.firstBuild.buildRevision}}, title: "Saved System build", view: "system-evidence"},
-      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "test", buildId: result.firstBuild.buildId,
-        expectedBuildRevision: result.firstBuild.buildRevision, testTaskId: result.report.taskId, evidence: result.report.evidence}},
-        title: "Saved System test results", view: "system-evidence"},
-      {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "release", releaseId: result.firstRelease.releaseId,
-        releaseDigest: result.firstRelease.releaseDigest}}, title: "Saved System publication", view: "system-evidence"},
-    ];
-    for (const [index, item] of intents.entries()) {
-      const prefix = `saved-browser-view-${index + 1}`;
-      report(`${prefix}-renew`);
-      assert.equal((await present("aisb_renew_window", {target: lease})).ok, true);
-      const command = {target: lease, commandId: randomUUID(), intent: item.intent};
-      report(`${prefix}-present`);
-      assert.equal(assetObject(assetValue(await present("aisb_present_in_window", command)).receipt).commandId, command.commandId);
-      const surface = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
-      report(`${prefix}-visible`);
-      await expect(surface.getByRole("heading", {name: `${item.title}: ${SYSTEM_WORKFLOW_REQUESTS.form.name}`, exact: true})).toBeVisible();
-      report(`${prefix}-source`);
-      await expect(surface).toContainText(index < 3 ? source.revisionId : historical.revisionId);
-      report(`${prefix}-readonly`);
-      await expect(surface.getByRole("button", {name: SYSTEM_MUTATION_BUTTON_NAME})).toHaveCount(0);
-      if (index === 4) await expect(surface.getByRole("list", {name: "Saved test cases", exact: true}).getByRole("listitem")).toHaveCount(8);
-      report(`${prefix}-context`);
-      await observeSystemState(async () => contextDiagnostics.read(await present("aisb_window_context", {target: lease}), item.intent, index + 1));
-      report(`${prefix}-replay`);
-      assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
-      evidence[`exact_saved_browser_view_${index + 1}`] = true;
+    if (workflowCase === "pretrained-model") {
+      report("pretrained-model-input");
+      assert.ok(fixture.seedPretrainedSystemModel);
+      await fixture.seedPretrainedSystemModel(workspaceId);
+      await assert.rejects(fixture.seedPretrainedSystemModel(workspaceId));
+      assert.equal(fixture.report.checks.pinned_pretrained_system_input_verified, true);
+      assert.equal(fixture.report.checks.pretrained_installed_model_seeded_once, true);
+      evidence.pinned_local_model_files_and_one_use_installed_input_verified = true;
+      const model = await runModelSystemBuildingJourney({...workflow, modelRecordId: PRETRAINED_SYSTEM_MODEL_RECORD});
+      await runModelSystemLifecycleJourney({...workflow, modelRecordId: PRETRAINED_SYSTEM_MODEL_RECORD}, model);
+      report("model-workspace-isolation");
+      assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: model.conversation.systemId}),
+        ["headless.not-found", "headless.forbidden"]);
+      const {call: foreign} = await connect(agent.planReview, "plan-review", "qualification.foreign");
+      assertAssetDenied(await foreign("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
+      evidence.other_workspace_and_organization_refused = true;
+      passed = true;
+    } else {
+      const result = await runFormSystemBuildingJourney(workflow);
+      report("workspace-isolation");
+      assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
+        ["headless.not-found", "headless.forbidden"]);
+      const {call: foreign} = await connect(agent.planReview, "plan-review", "qualification.foreign");
+      assertAssetDenied(await foreign("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
+      evidence.other_workspace_and_organization_refused = true;
+      progress.beforeDispatch();
+      const rollback = await planClient.callTool({name: "aisb_read_system", arguments: {...scope, operationRequest: {
+        releaseId: result.firstRelease.releaseId, action: "rollback", expectedRevision: "not-installed", idempotencyKey: randomUUID()}}}, {timeout: 8000});
+      assert.equal(rollback.isError, true); evidence.unsupported_rollback_refused = true;
+      report("window-consent");
+      const windows = await observeSystemState(async () => {
+        const value = assetValue(await present("aisb_list_windows", scope));
+        return Array.isArray(value.windows) && value.windows.length === 1 ? value.windows : undefined;
+      });
+      const requested = assetValue(await present("aisb_request_window", {target: windows[0], requestKey: randomUUID(), taskId: randomUUID()}));
+      const windowTarget = assetObject(requested.request).target;
+      await page.getByRole("dialog", {name: "Automation takeover request", exact: true})
+        .getByRole("button", {name: "Accept automation takeover", exact: true}).click();
+      const lease = await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).lease);
+      const source = {systemId: result.form.systemId, revisionId: result.form.revisionId};
+      const historical = {systemId: result.firstBuild.systemId, revisionId: result.firstBuild.revisionId};
+      const intents = [
+        {intent: {...source, action: "open-system"}, title: "Saved System composition", view: "system"},
+        {intent: {...source, action: "select-component", instanceId: result.fieldId}, title: "Saved System component", view: "component"},
+        {intent: {...source, action: "show-validation"}, title: "Saved System validation", view: "validation"},
+        {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "build", buildId: result.firstBuild.buildId,
+          expectedBuildRevision: result.firstBuild.buildRevision}}, title: "Saved System build", view: "system-evidence"},
+        {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "test", buildId: result.firstBuild.buildId,
+          expectedBuildRevision: result.firstBuild.buildRevision, testTaskId: result.report.taskId, evidence: result.report.evidence}},
+          title: "Saved System test results", view: "system-evidence"},
+        {intent: {action: "show-system-evidence", evidenceTarget: {...historical, kind: "release", releaseId: result.firstRelease.releaseId,
+          releaseDigest: result.firstRelease.releaseDigest}}, title: "Saved System publication", view: "system-evidence"},
+      ];
+      for (const [index, item] of intents.entries()) {
+        const prefix = `saved-browser-view-${index + 1}`;
+        report(`${prefix}-renew`);
+        assert.equal((await present("aisb_renew_window", {target: lease})).ok, true);
+        const command = {target: lease, commandId: randomUUID(), intent: item.intent};
+        report(`${prefix}-present`);
+        assert.equal(assetObject(assetValue(await present("aisb_present_in_window", command)).receipt).commandId, command.commandId);
+        const surface = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
+        report(`${prefix}-visible`);
+        await expect(surface.getByRole("heading", {name: `${item.title}: ${SYSTEM_WORKFLOW_REQUESTS.form.name}`, exact: true})).toBeVisible();
+        report(`${prefix}-source`);
+        await expect(surface).toContainText(index < 3 ? source.revisionId : historical.revisionId);
+        report(`${prefix}-readonly`);
+        await expect(surface.getByRole("button", {name: SYSTEM_MUTATION_BUTTON_NAME})).toHaveCount(0);
+        if (index === 4) await expect(surface.getByRole("list", {name: "Saved test cases", exact: true}).getByRole("listitem")).toHaveCount(8);
+        report(`${prefix}-context`);
+        await observeSystemState(async () => contextDiagnostics.read(await present("aisb_window_context", {target: lease}), item.intent, index + 1));
+        report(`${prefix}-replay`);
+        assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
+        evidence[`exact_saved_browser_view_${index + 1}`] = true;
+      }
+      report("window-revocation");
+      await page.getByRole("button", {name: "Revoke automation takeover", exact: true}).click();
+      await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).kind === "ended" ? true : undefined);
+      assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: intents[0]!.intent}), ["headless.forbidden"]);
+      assert.equal((await readSystemLifecycle(call, scope, {kind: "build", buildId: result.firstBuild.buildId})).kind, "build");
+      assert.equal((await readRevision(result.form)).revisionId, result.form.revisionId);
+      evidence.window_revocation_preserved_independent_backend_work = true;
+      report("membership-loss"); assert.ok(agent.setSyntheticMembershipSuspended);
+      await agent.setSyntheticMembershipSuspended(true);
+      try {assertAssetDenied(await call("aisb_read_system", {...scope, systemId: result.form.systemId}), ["headless.forbidden", "headless.unavailable"]);}
+      finally {await agent.setSyntheticMembershipSuspended(false);}
+      evidence.current_membership_withdrawal_refused = true;
+      report("membership-restoration");
+      assert.equal((await readRevision(result.form)).revisionId, result.form.revisionId);
+      const restored = assetValue(await call("aisb_read_system", {...scope, systemId: result.form.systemId}));
+      assert.equal(restored.currentRevisionId, result.form.revisionId);
+      const {call: independent} = await connect(agent.access, "presentation");
+      const successor = assetValue(await independent("aisb_host_describe"));
+      assert.equal(successor.hostIncarnationId, scope.hostIncarnationId);
+      const original = assetValue(await independent("aisb_read_system", {...scope, systemId: result.form.systemId}));
+      assert.equal(original.currentRevisionId, result.form.revisionId);
+      evidence.membership_restored_and_independent_saved_system_read = true;
+      passed = true;
     }
-    report("window-revocation");
-    await page.getByRole("button", {name: "Revoke automation takeover", exact: true}).click();
-    await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).kind === "ended" ? true : undefined);
-    assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: intents[0]!.intent}), ["headless.forbidden"]);
-    assert.equal((await readSystemLifecycle(call, scope, {kind: "build", buildId: result.firstBuild.buildId})).kind, "build");
-    assert.equal((await readRevision(result.form)).revisionId, result.form.revisionId);
-    evidence.window_revocation_preserved_independent_backend_work = true;
-    report("membership-loss"); assert.ok(agent.setSyntheticMembershipSuspended);
-    await agent.setSyntheticMembershipSuspended(true);
-    try {assertAssetDenied(await call("aisb_read_system", {...scope, systemId: result.form.systemId}), ["headless.forbidden", "headless.unavailable"]);}
-    finally {await agent.setSyntheticMembershipSuspended(false);}
-    evidence.current_membership_withdrawal_refused = true;
-    report("membership-restoration");
-    assert.equal((await readRevision(result.form)).revisionId, result.form.revisionId);
-    const restored = assetValue(await call("aisb_read_system", {...scope, systemId: result.form.systemId}));
-    assert.equal(restored.currentRevisionId, result.form.revisionId);
-    const {call: independent} = await connect(agent.access, "presentation");
-    const successor = assetValue(await independent("aisb_host_describe"));
-    assert.equal(successor.hostIncarnationId, scope.hostIncarnationId);
-    const original = assetValue(await independent("aisb_read_system", {...scope, systemId: result.form.systemId}));
-    assert.equal(original.currentRevisionId, result.form.revisionId);
-    evidence.membership_restored_and_independent_saved_system_read = true;
-    passed = true;
   } catch (error) {
     failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
     failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof ManagedSystemProgressBudgetError ||
@@ -314,7 +344,7 @@ export async function qualifyManagedSystemWorkflow() {
     try {progress?.record(passed ? "cleanup" : "failed-cleanup", stepResponseTimes, evidence);} catch {cleanupFailed = true;}
     try {progress?.close();} catch {cleanupFailed = true;}
     if (fixture) await writeFile(path.join(fixture.runRoot, "managed-system-workflow-evidence.json"), JSON.stringify({
-      schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision,
+      schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision, workflow_case: workflowCase,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
       preparations, readiness, data_reads: dataReads, step_response_times_ms: stepResponseTimes,
