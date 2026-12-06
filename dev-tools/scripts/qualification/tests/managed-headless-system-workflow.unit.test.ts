@@ -13,6 +13,7 @@ import {createOidcBearerConfig} from "../../../../modules/contracts/security";
 import {resolveManagedHeadlessClientPolicy} from "../../../../modules/hosts/server/security/resolveManagedHeadlessClientPolicy";
 import {readManagedSystemQualificationConfiguration, takeManagedSystemQualificationConfiguration} from "../visual-composer/managed-system-runtime-configuration";
 import {normalSystemReadiness, normalSystemDataStatus, measureManagedSystemStep} from "../visual-composer/managed-headless-system-workflow";
+import {createManagedReferenceHttpFailure, readManagedReferenceHttpFailure} from "../visual-composer/managed-reference-http-error";
 import {managedFormOperatorPolicyEdits} from "../visual-composer/headless-system-workflow-journey";
 import {SystemBuilderReferenceTemplateRegistry} from "../../../../modules/application/services/system-builder";
 import {parseSystemDataManifest} from "../../../../modules/application/services/system-data/system-data-manifest-parser.service";
@@ -359,4 +360,33 @@ test("Managed progress closes a newly acquired descriptor if its first observati
   try {assert.throws(f.create, /progress is unavailable/);} finally {replaced.mock.restore();}
   assert.ok(descriptor >= 0); assert.throws(() => original(descriptor), {code: "EBADF"});
   assert.equal(fs.readFileSync(f.slots[0]!, "utf8"), "", "Owned bytes remain preserved after creation failure.");
+});
+
+
+test("Managed request diagnostics preserve original fixed errors and classify by identity only", () => {
+  const cases = {
+    "qualification.managed-http-timeout": "Managed request timed out.",
+    "qualification.managed-response-bound": "Managed response exceeds bound.",
+    "qualification.managed-response-json": "Managed response is not JSON.",
+  } as const;
+  for (const [code, message] of Object.entries(cases)) {
+    const error = createManagedReferenceHttpFailure(code as keyof typeof cases);
+    assert.equal(Object.getPrototypeOf(error), Error.prototype);
+    assert.equal(error.message, message); assert.equal(readManagedReferenceHttpFailure(error), code);
+    assert.equal(readManagedReferenceHttpFailure(error), code);
+    assert.equal(readManagedReferenceHttpFailure(new Error(message)), undefined);
+    assert.equal(readManagedReferenceHttpFailure(new Error("Wrapper", {cause: error})), undefined);
+    assert.equal(readManagedReferenceHttpFailure(new Proxy(error, {})), undefined);
+  }
+});
+
+test("Managed request classification executes no getters, coercion or Proxy traps", () => {
+  let traps = 0; const active = () => {traps++; throw Error("PRIVATE");};
+  const fake = Object.create(Error.prototype, {message: {get: active}, code: {get: active}, stack: {get: active}});
+  const proxy = new Proxy({}, {get: active, ownKeys: active, getPrototypeOf: active});
+  for (const value of [fake, proxy, null, undefined, "PRIVATE", 1, [], () => {}])
+    assert.equal(readManagedReferenceHttpFailure(value), undefined);
+  assert.throws(() => createManagedReferenceHttpFailure(proxy as never), /diagnostic code is unavailable/);
+  assert.throws(() => createManagedReferenceHttpFailure("__proto__" as never), /diagnostic code is unavailable/);
+  assert.equal(traps, 0);
 });

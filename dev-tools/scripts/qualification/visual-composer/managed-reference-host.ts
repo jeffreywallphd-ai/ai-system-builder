@@ -22,6 +22,7 @@ import { createLocalModelRegistryAdapter } from "../../../../modules/adapters/pe
 import { CONTEXT_FIXTURE_MODEL, CONTEXT_FIXTURE_MODEL_RECORD, installManagedContextFixtureModel,
   verifyManagedContextFixtureModel } from "./headless-context-fixture";
 import { assertIsolatedPostgresInspection, assertOwnedWorkerObservation, assertOwnedDatasetWorkerIdentity, closeOwnedManagedServer } from "./managed-reference-lifecycle.mjs";
+import {createManagedReferenceHttpFailure} from "./managed-reference-http-error";
 
 const IMAGE = "postgres@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -396,10 +397,10 @@ export async function startManagedReferenceHost(databaseReference: string,
       assert.ok(relative.startsWith("/api/") || relative === "/health" || relative === "/health/ready");
       return new Promise<{status: number; body: any}>((resolve, reject) => {
         const req = https.request(new URL(relative, origin), {ca: caPem, method: options.method ?? "GET", headers: {"content-type": "application/json", ...(options.token ? {authorization: `Bearer ${options.token}`} : {}), ...(options.organizationId ? {"x-organization-id": options.organizationId} : {})}, timeout: 10000}, response => {
-          let text = ""; response.on("data", bytes => {text += String(bytes); if (text.length > 2*1024*1024) req.destroy(new Error("Managed response exceeds bound."));});
-          response.on("end", () => {try {resolve({status: response.statusCode!, body: JSON.parse(text)});} catch {reject(new Error("Managed response is not JSON."));}});
+          let text = ""; response.on("data", bytes => {text += String(bytes); if (text.length > 2*1024*1024) req.destroy(createManagedReferenceHttpFailure("qualification.managed-response-bound"));});
+          response.on("end", () => {try {resolve({status: response.statusCode!, body: JSON.parse(text)});} catch {reject(createManagedReferenceHttpFailure("qualification.managed-response-json"));}});
         });
-        req.on("error", reject); req.on("timeout", () => req.destroy(new Error("Managed request timed out.")));
+        req.on("error", reject); req.on("timeout", () => req.destroy(createManagedReferenceHttpFailure("qualification.managed-http-timeout")));
         req.end(options.body === undefined ? undefined : JSON.stringify(options.body));
       });
     }

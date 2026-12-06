@@ -13,6 +13,7 @@ import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {copyHeadlessAssetPlanningData} from "../../../../modules/application/use-cases/asset/headless-asset-planning-data";
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {createManagedSystemProgress, ManagedSystemProgressBudgetError} from "./managed-system-progress";
+import {readManagedReferenceHttpFailure} from "./managed-reference-http-error";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
   callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
@@ -291,7 +292,7 @@ export async function qualifyManagedSystemWorkflow() {
     passed = true;
   } catch (error) {
     failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
-    failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof ManagedSystemProgressBudgetError ? error.code : undefined;
+    failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof ManagedSystemProgressBudgetError ? error.code : readManagedReferenceHttpFailure(error);
     if (error instanceof AssetWorkflowDiagnosticError) failureMetadata = {
       received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid, tool_code: error.toolCode};
     throw error;

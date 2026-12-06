@@ -813,6 +813,22 @@ MANAGED_FORM_PARTITION_GUARDS = {'dev-tools/scripts/qualification/visual-compose
                                                                                          ())}
 
 
+MANAGED_HTTP_DIAGNOSTICS_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-reference-http-error.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts',
+ 'dev-tools/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_http_diagnostics.py')
+MANAGED_HTTP_DIAGNOSTICS_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts': ('7d4b0a5a8e492420c5adc84e4507811926f5aa5e732a557ee21328b7a4eba6ae',
+                                                                                         ()),
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('f47b23b9bd908031ed993f31330b0990f0eb0ca12148f12f1ff83608312a4f32',
+                                                                               ()),
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-http-error.ts': ('180930d41ed9b5e73623c136393b2c3dc6ea68cddf67c32aff4cbf6a584b3e58',
+                                                                                     ())}
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -39682,6 +39698,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_form_partition"]
+    if (paths and set(paths) <= set(MANAGED_HTTP_DIAGNOSTICS_SCOPE)
+            and "dev-tools/helpers/tests/test_control_plane_managed_http_diagnostics.py" in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types"} <= selected_ids
+            and _asset_bridge_only(root, list(MANAGED_HTTP_DIAGNOSTICS_GUARDS), MANAGED_HTTP_DIAGNOSTICS_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_HTTP_DIAGNOSTICS_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_http_diagnostics"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

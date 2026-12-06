@@ -6736,3 +6736,17 @@ Form intent is validated before any tool call. No production policy, currentness
 isolation, publication, credential, worker, response, runtime or cleanup limit
 changes. The existing 900/720-second case limits remain. Partitioning and source
 checks supply no native or parent pass; earlier failed evidence remains intact.
+
+
+## Private Managed HTTP diagnostic identity
+
+Disposition: `security-relevant` diagnostic integrity. A module-private WeakMap
+labels only the three original locally constructed fixed request errors: timeout,
+response-text bound and invalid JSON. Classification reads no throwable property
+or prototype and serializes no throwable, message, stack, URL, header, credential
+or payload. Forged objects, wrappers and proxies cannot borrow a producer label.
+The returned Error keeps its original identity, prototype and exact fixed message.
+Unknown transport failures remain unknown. Labels grant neither authority nor
+retry permission. All original request, response, runtime, dispatch and cleanup
+limits remain. The unclassified r50 startup failure stays preserved; its timing
+suggests a timeout but is not proof. Native qualification remains pending.

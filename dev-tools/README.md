@@ -3192,3 +3192,14 @@ publication and backend lifecycle checks. Those checks do not claim a Model
 functional-test task or Managed inference. Both cases retain the existing
 900-second outer limit and 720-second dispatch cutoff. Source tests do not close
 either native task; fresh source-bound native evidence is still required.
+
+
+### Managed request failure diagnostics
+
+The private qualification fixture labels only its own fixed timeout, response-text
+bound and invalid-JSON errors. The System evidence records a finite failure code
+by original object identity. It never reads or records a throwable message, stack,
+URL, header, credential or response content. Unknown, forged, wrapped and active
+objects remain unclassified. Error messages, request behavior, the 10-second
+request timeout and the 900/720-second case limits stay unchanged. A diagnostic
+label supplies no retry permission or native task pass.
