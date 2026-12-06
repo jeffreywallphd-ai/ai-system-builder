@@ -465,3 +465,16 @@ activation, complete recovery or task/parent qualification.
 The earlier durable-state cohort recognizes both exact reviewed type-only barrel
 additions and requires the new port file. Any other barrel change retains normal
 coverage; this preserves its original component regression checks after composition.
+
+## OpenAI frontier adapter checks
+
+The fixed OpenAI unit/type cohort checks bounded SSE and Responses decoding with
+synthetic HTTP/credentials, plus original broker, credential-policy and settings
+fixtures. It covers complete tool correlation, private continuity, serial calls,
+keys, size/turn/deadline limits and original request/reader/listener ownership.
+No provider, model, app host or accuracy test runs. Exact source and every support
+batch are required; mixed/missing/nonregular or explicitly broad requests retain
+normal coverage. Task7 protocol evidence does not qualify actual provider service,
+global/background host admission, UI/approvals or the parent roadmap.
+Its strict type check uses NodeNext, matching the original MCP `.mts`/CommonJS
+interop configuration; all new and original selected type roots stay included.

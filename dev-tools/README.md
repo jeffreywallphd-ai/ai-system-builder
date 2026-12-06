@@ -3431,3 +3431,12 @@ app host, provider, model, training or accuracy trial. They remove only fresh
 owned database fixtures after handles close. Production integration and final
 qualification remain separate. Exact source/support guards preserve broader
 coverage for mixed, missing or explicitly broad verification requests.
+
+## OpenAI frontier adapter feature checks
+
+The fixed OpenAI unit/type cohort tests its private provider seam and bounded
+stream decoder with in-memory HTTP and synthetic credentials. Original shared
+broker, credential-use policy and provider settings fixtures remain included.
+No app host, external provider, model, training or accuracy run is performed.
+Unknown request/reader/listener cleanup stays unconfirmed. Actual provider service,
+production/global/background admission, UI/approval and roadmap checks are separate.

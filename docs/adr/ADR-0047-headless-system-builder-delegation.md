@@ -2506,3 +2506,29 @@ The coordinator repeats readiness in its own retirement continuation before a
 positive acknowledgement, independently of the state adapter's earlier fence.
 Late readiness loss does not undo committed idle state or require business
 permission to retire known idle ownership.
+
+## Private frontier provider protocol adapters
+
+The approved in-app assistant uses a framework-neutral provider/conversation port.
+Hosts bind the original credential-use owner and current actor/workspace/selection
+lifetime; the provider adapter grants no disclosure, spending, action or admission
+authority. Conversation construction is inert. Private bounded ephemeral history
+retains required provider reasoning and call/result continuity, without exposing
+provider-native objects or reasoning through the public reply/text observer.
+
+The first adapter uses current OpenAI Responses over its fixed official HTTPS
+endpoint. Requests disable remote storage/background execution and parallel calls,
+use only original function descriptions, and never select hosted tools, another
+model/provider, redirects or automatic retries. Passive array data descriptors
+prevent caller-supplied iteration hooks from substituting tools. Complete streamed
+arguments, identities and final output must agree before one suggestion returns
+to the original validated headless broker. The adapter executes no app action.
+
+Exact original HTTP/reader/listener completion remains separate from a reply.
+Cancellation/deadline races keep original promises observed; unknown delivery or
+cleanup cannot grant retry or settlement. Listener methods are captured/guarded,
+reader locks release even on cancellation failure, and the public continuation
+holds exclusivity through cleanup and its own final currentness fence. Fixed
+codes prevent raw key/provider-error disclosure; private text buffering also
+detects keys split across deltas. Protocol/feature tests supply no actual provider,
+production/background admission, drawer or whole-assistant qualification.

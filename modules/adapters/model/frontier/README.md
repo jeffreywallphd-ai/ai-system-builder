@@ -1,0 +1,70 @@
+> AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
+
+# Frontier assistant provider adapters
+
+The OpenAI adapter implements the approved Responses protocol behind the private
+application port. It sends only to `https://api.openai.com/v1/responses`, with normal
+TLS verification, header-only credentials, redirect refusal and no cookies/cache.
+Explicit global TLS-verification disablement refuses before credential/network use.
+Factories bind original methods and perform no I/O. The original credential
+service remains responsible for current organization/provider use permission.
+The host must also authorize source disclosure, spending and global admission.
+This adapter is not selected by production hosts yet.
+
+Requests use explicit model/output/deadline choices, function tools only,
+`parallel_tool_calls:false`, `store:false`, `background:false` and disabled truncation.
+There is no endpoint override, hosted tool, model/provider fallback or hidden retry.
+Passive descriptor inspection rejects proxy/accessor/custom-array tools without
+executing their hooks. Original headless schemas stay unchanged; the broker owns
+full schema/action authorization after one complete validated suggestion returns.
+
+The decoder binds response/item/call identities and increasing sequence numbers,
+assembles argument fragments, checks final items, refuses multiple/hosted calls
+and preserves exact pending-call/result correlation. Required provider-encrypted
+reasoning continuity stays inside the process-local history. Only explicit public
+output-text events reach the synchronous observer. Keys cannot enter request
+history, public text or returned actions; a withheld text tail catches a key split
+across deltas. Refusal, provider errors and private reasoning never become raw
+diagnostics. Returned failures use fixed codes.
+
+## Bounds and original ownership
+
+Requests and history are limited to 256 KiB, with at most 128 history items and
+32 admitted reply attempts. Tool discovery retains the existing 34-tool ceiling.
+User text/instructions are limited to 32 KiB, output text to 64 KiB, function
+arguments to 16 KiB and tool results to 128 KiB. The host explicitly selects
+1–8192 output tokens and a 1000–180000 ms deadline within this adapter's ceilings.
+These private bounds are not a spending approval or a new active host policy.
+
+SSE framing permits at most 1 MiB, 4096 events, 16384 chunks and 256 fields per
+frame. UTF-8 and CRLF may split across chunks. Invalid encoding, incomplete
+events, malformed lifecycles and unknown actions refuse without executing tools.
+No history is silently truncated to make a request fit.
+
+The original request/reader promise remains observed after timeout/cancellation.
+Unknown HTTP delivery, missing terminal proof or failed reader/listener cleanup
+cannot grant settlement or retry credit. Reader locks are released even when
+cancellation fails, while cleanup stays unconfirmed. Caller listener methods are
+captured and guarded; registration/removal failures cannot leak exceptions.
+The session stays busy through listener cleanup and its final currentness check.
+An exact failed registration may return to idle only after known no-dispatch
+and successful original listener removal. Failed removal retains uncertainty.
+An asynchronous registration also retains uncertainty: immediate removal cannot
+prove that a late original callback will not register a listener. Recovery never
+reopens a conversation that an original callback already closed.
+
+Tests use synthetic keys, in-memory HTTP/streams and the original broker/credential
+fixtures. They cover split framing, protocol/correlation, private continuity,
+size/turn/deadline limits, late callers, held I/O, listener failures and key leaks.
+They make no real provider request, train/download no model and repeat no accuracy
+test. Real authorized provider checks, production/global/background binding and
+complete assistant qualification remain pending.
+
+## Primary protocol references
+
+Checked on 2026-12-06: [Responses creation](https://developers.openai.com/api/reference/resources/responses/methods/create),
+[streaming](https://developers.openai.com/api/docs/guides/streaming-responses),
+[function calling](https://developers.openai.com/api/docs/guides/function-calling)
+and [stream event reference](https://developers.openai.com/api/reference/resources/responses/streaming-events).
+These specify stateless encrypted-reasoning replay, streamed argument completion
+and serial function requests. The local broker still owns app permissions.

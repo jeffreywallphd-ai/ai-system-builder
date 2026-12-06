@@ -1,0 +1,1 @@
+export {createOpenAIFrontierAssistantAdapter} from "./createOpenAIFrontierAssistantAdapter";

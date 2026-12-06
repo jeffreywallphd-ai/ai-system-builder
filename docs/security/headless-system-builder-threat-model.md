@@ -7133,3 +7133,35 @@ The coordinator also rechecks readiness after awaited idle retirement before
 publishing success. A late host/readiness change cannot receive a positive
 acknowledgement; committed idle state remains intact and business revocation
 does not become authority to execute a new effect.
+
+## Private frontier provider boundary
+
+The approved OpenAI component sends only to the fixed official HTTPS Responses
+endpoint using the captured credential resolver and standard certificate checks.
+Header-only keys, no redirects/cookies/cache, remote storage/background disabled,
+function-only tools and serial requests limit exposure. The host must separately
+authorize data disclosure, spending, current actor/workspace, shared automation
+admission and every original app action. Saved keys or public tool schemas grant
+none of these permissions. This component is not production-selected.
+
+Bounded passive tool arrays reject proxies, accessors, extra properties and custom
+iteration before any I/O. Model output remains untrusted. Complete stream/item/
+call correlation and argument JSON must validate before a single suggestion can
+reach the original schema/authorization broker. Hosted, parallel, unknown and
+incomplete actions are denied. Provider reasoning continuity stays private and
+bounded; only guarded explicit output text reaches the caller. Keys are refused
+in request history, returned actions and split text. Errors/refusals expose fixed
+codes rather than provider bodies, private reasoning, secrets or stack traces.
+
+Timeout, abort or a late caller cannot replace original HTTP/reader/listener
+settlement. The original promise remains observed after the outward deadline.
+Failed reader cancellation still releases its lock but retains unknown cleanup.
+Captured listener registration/removal failures are sanitized; an unconfirmed
+listener cannot grant settlement or let another call start. Busy ownership lasts
+through listener cleanup and the public continuation's currentness fence. There
+is no automatic retry, alternate provider, passive recovery or silent truncation.
+Feature tests use only synthetic credentials and in-memory protocol fixtures.
+Production/background ownership, actual authorized provider service checks,
+UI/approval wiring and final qualification remain separate pending work.
+Explicit global Node TLS-verification disablement also refuses provider use;
+there is no insecure development fallback for this external boundary.
