@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-05T21:05:33Z`
+- Updated: `2026-12-06T00:57:09Z`
 
 ## Objective
 
@@ -662,8 +662,8 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Control published systems with separate permission (`approved-system-operations`): complete
   - Show exact saved System and release work (`system-window-reveal`): complete
   - Qualify meaningful Desktop System workflows (`desktop-system-lifecycle`): complete
-  - Qualify Managed System lifecycle and saved views (`managed-system-lifecycle`): planned
-  - Verify a real local Model in the Managed System workflow (`managed-real-model-lifecycle`): planned
+  - Qualify Managed Form/System lifecycle and saved views (`managed-system-lifecycle`): planned
+  - Verify a real local Model and its Managed System lifecycle (`managed-real-model-lifecycle`): planned
   - Qualify the separate Managed Context and RAG workflow (`managed-context-workflow`): complete
   - Keep admitted Managed work running when window control ends (`managed-window-backend-continuity`): planned
 

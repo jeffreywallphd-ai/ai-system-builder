@@ -2021,14 +2021,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "compose-build-test-publish",
       "record_id": "managed-system-lifecycle",
-      "source_definition_digest": "b9ad36a3a42798dfc735501242304fa255ed3f295d010696d07f359f991d64dc",
+      "source_definition_digest": "9ff5cfc893daab15e2729a91ed96fc29393eed32bd71495104edf7bb8936dc00",
       "user_description": {
-        "title": "Test saved Systems in the server-based app",
-        "purpose": "The agent will test Form behavior, building, saved releases and approved operations in the real server and browser.",
+        "title": "Test Forms and saved views in the server-based app",
+        "purpose": "The agent will test the complete Form workflow in the real server and browser.",
         "scope": [
-          "Check exact saved versions, approvals, progress and retained records.",
-          "Verify workspace separation, failure recovery and withdrawn permission.",
-          "The small controlled Model in this test does not run inference. Real model inputs have a separate task."
+          "Check exact saved designs, builds, test reports, releases and approved operations.",
+          "Verify retained records, workspace separation, recovery, saved browser views and withdrawn permission.",
+          "The separate model task checks saved model links, builds, publication and supported backend operations. Each case keeps its existing time and cleanup limits."
         ]
       }
     },
@@ -2098,14 +2098,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "compose-build-test-publish",
       "record_id": "managed-real-model-lifecycle",
-      "source_definition_digest": "3fe81a8766e15db88dfae08c97c08b796eab1a8be34a1fa3dd1a6e5b46ddf55c",
+      "source_definition_digest": "a55756bd86912c55e6140ea9baa712af37e50a933fc05aaf88ef9b13b00d397c",
       "user_description": {
-        "title": "Verify real model files in a server-built System",
-        "purpose": "The agent will connect the existing local Qwen model files to a saved System and test its server workflow.",
+        "title": "Test a real local model and its server-built System",
+        "purpose": "The agent will connect the existing local Qwen model files to a System and test its complete server workflow.",
         "scope": [
-          "Check file identity, saved Model references, builds, tests, releases and approved operations.",
-          "Check account separation, recovery and cleanup.",
-          "This tests software integration. It does not download a model, run Managed inference or score answers."
+          "Check file identity, saved Model links, built resources, releases and all supported operations. The eight-case execution test belongs to the Form task.",
+          "Check approvals, replay, withdrawn permission, recovery, account separation and owned cleanup.",
+          "This case includes the model behavior previously repeated in the Form test. It does not download a model, run server inference or score answers."
         ]
       }
     },
