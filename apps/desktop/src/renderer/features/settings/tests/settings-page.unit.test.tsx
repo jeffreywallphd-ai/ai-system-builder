@@ -75,6 +75,8 @@ describe("SettingsPage", () => {
     await act(async () => root?.render(<SettingsPage />));
 
     expect(container.textContent).toContain("Hugging Face");
+    expect(container.textContent).toContain("AI assistant");
+    expect(container.querySelector("#assistant-settings")).not.toBeNull();
     expect(container.textContent).toContain("Models");
     expect(container.textContent).toContain("Runtime");
     expect(container.textContent).toContain("Publishing");

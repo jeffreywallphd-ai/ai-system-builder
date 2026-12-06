@@ -5,6 +5,7 @@ import {
   findApplicationSettingDefinition,
   RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY,
   HEADLESS_TRAINING_RESOURCE_SETTING_KEYS,
+  ASSISTANT_SETTING_DEFINITIONS, ASSISTANT_DEFAULT_MODEL_SETTING,
 } from "../../../contracts/settings";
 import { validateSettingUpdate } from "./validate-setting-update";
 
@@ -13,6 +14,12 @@ const cudaDefinition = findApplicationSettingDefinition(
 )!;
 
 describe("validateSettingUpdate", () => {
+  it("validates one atomic assistant provider/model selection without accepting a credential", () => {
+    const definition = ASSISTANT_SETTING_DEFINITIONS.find(d => d.key === ASSISTANT_DEFAULT_MODEL_SETTING)!;
+    assert.doesNotThrow(() => validateSettingUpdate(definition, {provider: "openai", modelId: "synthetic/model"}));
+    for (const value of [{provider: "other", modelId: "m"}, {provider: "openai", modelId: "m\n"},
+      {provider: "openai", modelId: "m", apiKey: "synthetic-only"}]) assert.throws(() => validateSettingUpdate(definition, value));
+  });
   it("validates every training limit while retaining ordinary numeric setting behavior", () => {
     for (const key of HEADLESS_TRAINING_RESOURCE_SETTING_KEYS) {
       const definition = findApplicationSettingDefinition(key)!;

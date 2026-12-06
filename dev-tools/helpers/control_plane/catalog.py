@@ -1936,6 +1936,14 @@ ROADMAP_STORAGE_SCOPE = (
     "dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs",
     "dev-tools/scripts/qualification/tests/test_model_blocker_tests.py",
 )
+ASSISTANT_DESKTOP_SETTINGS_SCOPE = ('modules/contracts/settings/assistant-provider-settings.ts', 'modules/contracts/settings/application-settings.ts', 'modules/contracts/settings/index.ts', 'modules/contracts/settings/tests/assistant-provider-settings.unit.test.ts', 'modules/contracts/settings/tests/settings-family-invariants.unit.test.ts', 'modules/application/use-cases/settings/validate-setting-update.ts', 'modules/application/use-cases/settings/validate-setting-update.unit.test.ts', 'modules/adapters/security/credentials/createProtectedAssistantSecretsAdapter.ts', 'modules/adapters/security/credentials/tests/assistant-secrets-store.unit.test.ts', 'modules/adapters/security/credentials/README.md', 'modules/hosts/desktop/composition/composeDesktopAssistantSettings.ts', 'modules/hosts/desktop/composition/tests/desktop-assistant-settings.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/desktop/composition/README.md', 'modules/ui/shared/settings/AssistantModelSettingField.tsx', 'modules/ui/shared/settings/SettingField.tsx', 'modules/ui/shared/settings/tests/SettingField.unit.test.tsx', 'modules/ui/shared/settings/README.md', 'apps/desktop/src/renderer/pages/SettingsPage.tsx', 'apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx', 'apps/desktop/src/renderer/features/settings/README.md', 'docs/security/headless-system-builder-threat-model.md', 'modules/contracts/README.md', 'docs/context/packs/desktop-implementation.pack.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_assistant_desktop_settings.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+ASSISTANT_DESKTOP_SETTINGS_GUARDS = {'modules/hosts/desktop/composition/composeDesktopHost.ts': ('9b9119efcbdfe9d21ee91384aa78cade526f63ab6028cfb1726eaa40b874e3b4', (('import {composeDesktopAssistantSecrets, desktopAssistantSettingDefinitions} from "./composeDesktopAssistantSettings";\n', ''), ('  const applicationSettings = createLocalApplicationSettingsAdapter({\n    definitions: desktopAssistantSettingDefinitions,\n', '  const applicationSettings = createLocalApplicationSettingsAdapter({\n'), ('  const legacyApplicationSecrets: ApplicationSecretsPort = {', '  const applicationSecrets: ApplicationSecretsPort = {'), ('  const applicationSecrets = composeDesktopAssistantSecrets(legacyApplicationSecrets, options.settings?.localSettingsFilePath, options.runtimeDataRootDirectory);\n', '')))}
+ASSISTANT_DESKTOP_SETTINGS_TESTS = ('modules/contracts/settings/tests/assistant-provider-settings.unit.test.ts', 'modules/contracts/settings/tests/settings-family-invariants.unit.test.ts', 'modules/application/use-cases/settings/validate-setting-update.unit.test.ts', 'modules/adapters/security/credentials/tests/assistant-secrets-store.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-assistant-settings.unit.test.ts', 'modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts', 'modules/adapters/transport/ipc-electron/tests/register-application-settings-ipc.unit.test.ts', 'modules/adapters/transport/ipc-electron/tests/application-settings-stack.integration.test.ts', 'modules/adapters/persistence/settings/tests/local-application-settings.adapter.unit.test.ts')
+ASSISTANT_DESKTOP_SETTINGS_TYPES = ('modules/contracts/settings/assistant-provider-settings.ts', 'modules/contracts/settings/application-settings.ts', 'modules/contracts/settings/index.ts', 'modules/contracts/settings/tests/assistant-provider-settings.unit.test.ts', 'modules/contracts/settings/tests/settings-family-invariants.unit.test.ts', 'modules/application/use-cases/settings/validate-setting-update.ts', 'modules/application/use-cases/settings/validate-setting-update.unit.test.ts', 'modules/adapters/security/credentials/createProtectedAssistantSecretsAdapter.ts', 'modules/adapters/security/credentials/tests/assistant-secrets-store.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopAssistantSettings.ts', 'modules/hosts/desktop/composition/tests/desktop-assistant-settings.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/ui/shared/settings/AssistantModelSettingField.tsx', 'modules/ui/shared/settings/SettingField.tsx', 'modules/ui/shared/settings/tests/SettingField.unit.test.tsx', 'apps/desktop/src/renderer/pages/SettingsPage.tsx', 'apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx', 'apps/desktop/src/renderer/types/assets.d.ts', 'apps/thin-client/src/vite-env.d.ts', 'modules/ui/shared/artifact-preview/pdf-worker-url.d.ts')
+ASSISTANT_DESKTOP_SETTINGS_AUTOMATIC = ('modules/contracts/settings/assistant-provider-settings.ts', 'modules/contracts/settings/tests/assistant-provider-settings.unit.test.ts', 'modules/adapters/security/credentials/createProtectedAssistantSecretsAdapter.ts', 'modules/adapters/security/credentials/tests/assistant-secrets-store.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopAssistantSettings.ts', 'modules/hosts/desktop/composition/tests/desktop-assistant-settings.unit.test.ts', 'modules/ui/shared/settings/AssistantModelSettingField.tsx', 'dev-tools/helpers/tests/test_control_plane_assistant_desktop_settings.py')
+ASSISTANT_DESKTOP_SETTINGS_SUPPORT = ('apps/desktop/src/renderer/types/assets.d.ts', 'apps/thin-client/src/vite-env.d.ts', 'modules/ui/shared/artifact-preview/pdf-worker-url.d.ts')
+ASSISTANT_DESKTOP_SETTINGS_REQUIRED = tuple(dict.fromkeys(ASSISTANT_DESKTOP_SETTINGS_SCOPE + ASSISTANT_DESKTOP_SETTINGS_TESTS + ASSISTANT_DESKTOP_SETTINGS_SUPPORT + ("dev-tools/config/contributor-check-profiles.json", "modules/adapters/security/credentials/windowsCurrentUserSecretProtection.ts", "dev-tools/helpers/run_vitest_checks.mjs")))
+
 ROADMAP_STRING_STORAGE_SCOPE = (
     "skills/manage-implementation-roadmaps/scripts/roadmap_storage.py",
     "skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py",
@@ -30934,6 +30942,20 @@ for _name, (_baseline, _changes) in MANAGED_SYSTEM_TRANSPORT_GUARDS.items():
         DESKTOP_SYSTEM_WORKFLOW_GUARDS[_name] = (_original, _changes + _prior_changes)
 
 PUBLISHED_FORM_CHECKS = {
+    "assistant-desktop-settings-unit": {
+        "automatic_sources": ASSISTANT_DESKTOP_SETTINGS_AUTOMATIC,
+        "automatic_coverage_sources": ASSISTANT_DESKTOP_SETTINGS_AUTOMATIC,
+        "automatic_required_files": ASSISTANT_DESKTOP_SETTINGS_TESTS + ASSISTANT_DESKTOP_SETTINGS_SUPPORT,
+        "sources": ASSISTANT_DESKTOP_SETTINGS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSISTANT_DESKTOP_SETTINGS_TESTS,
+        "timeout": 300,
+    },
+    "assistant-desktop-settings-types": {
+        "companion_to": "assistant-desktop-settings-unit", "sources": ASSISTANT_DESKTOP_SETTINGS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2021",
+            "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable") + ASSISTANT_DESKTOP_SETTINGS_TYPES,
+        "timeout": 180,
+    },
     "headless-desktop-system-worker-unit": {
         "automatic_sources": DESKTOP_SYSTEM_WORKER_FIXTURE,
         "automatic_coverage_sources": DESKTOP_SYSTEM_WORKER_FIXTURE,
@@ -37061,6 +37083,7 @@ QUALIFICATION_PROFILE_PATTERNS = {
         "apps/thin-client/README.md",
     ],
     "settings-ui": [
+        "modules/ui/shared/settings/AssistantModelSettingField.tsx",
         "apps/desktop/src/renderer/features/settings/hooks/useApplicationSettings.ts",
         "apps/desktop/src/renderer/features/settings/components/SettingsPanel.tsx",
         "apps/desktop/src/renderer/features/settings/components/SettingsStatusMessage.tsx",
@@ -39948,6 +39971,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(ASSISTANT_DESKTOP_SETTINGS_SCOPE)
+            and explicit_required <= {"settings-ui", "documentation", "agent-support", "architecture", "assistant-desktop-settings-unit", "assistant-desktop-settings-types"}
+            and {"assistant-desktop-settings-unit", "assistant-desktop-settings-types"} <= selected_ids
+            and _asset_bridge_only(root, paths, ASSISTANT_DESKTOP_SETTINGS_GUARDS)
+            and _DeferredSupport(root, ASSISTANT_DESKTOP_SETTINGS_REQUIRED)):
+        # The exact tested settings delta leaves every other Root byte intact.
+        reference_checks = set(explicit_required) | {"assistant-desktop-settings-unit", "assistant-desktop-settings-types", "settings-ui", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = (["documentation"] if name.endswith(".md") else ["control-plane"] if name.endswith(".py")
+                else ["assistant-desktop-settings-types", "settings-ui"] if name.endswith(".tsx")
+                else ["assistant-desktop-settings-unit", "assistant-desktop-settings-types"])
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_assistant_desktop_settings", "dev-tools.helpers.tests.test_control_plane_focused"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

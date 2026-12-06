@@ -21,6 +21,7 @@ export function SettingsPage() {
         dashboard={<DesktopPageDashboard kind="settings" />}
       />
       <SettingsPanel title="Hugging Face" category="huggingface" />
+      <div id="assistant-settings"><SettingsPanel title="AI assistant" category="assistant" /></div>
       <SettingsPanel title="Models" category="models" />
       <CollapsiblePanel title="Local chat clients" isExpanded={headlessExpanded}
         onToggle={() => setHeadlessExpanded((expanded) => !expanded)}>

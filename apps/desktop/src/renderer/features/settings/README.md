@@ -1,5 +1,12 @@
 # Settings UI
 
+The AI assistant panel uses category `assistant` and the stable
+`assistant-settings` element. It reuses secret password fields and notification
+outcomes for the three provider keys. Its separate model control saves the exact
+provider/model pair together, starts empty and does not select another provider
+or model. The Desktop Root owns protected persistence; UI state and ordinary
+settings JSON do not store keys. Saving configuration sends no provider request.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 The renderer uses `desktopApplicationSettingsClient`. The host and application

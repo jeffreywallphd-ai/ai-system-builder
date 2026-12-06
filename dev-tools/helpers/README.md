@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The closed `assistant-desktop-settings-*` checks run synthetic protected-key
+storage, original Desktop/Settings regressions, shared UI and strict types.
+The complete declared source cohort and exact Root reversals qualify the focused
+controller command. Unknown or mixed source, missing support and explicit broad
+checks retain conservative coverage. Historical Root changes make an old cohort
+inapplicable; routing tests then require fallback rather than pretending its old
+qualification is current. This profile starts no model or provider request.
+
 # Contributor helpers
 
 Use `windows_subprocess.background_process_options()` for background Python

@@ -5,6 +5,30 @@
 Provider credentials retain their existing organization-scoped adapter and policy.
 Do not reuse a provider token as a chat message replay key.
 
+## Assistant API keys
+
+`createProtectedAssistantSecretsAdapter` implements the existing application
+secret port. Desktop selects its app-owned settings directory and a fixed scope.
+The current implementation requires Windows account protection through the
+existing hidden DPAPI helper; unsupported protection refuses without plaintext
+or memory-only storage. Scope, provider, purpose and a fresh generation are
+inside each protected record. The key never becomes a filename or command
+argument. Other processes of the same Windows account remain trusted.
+
+Records are bounded to 8 KiB, private payloads to 4 KiB, and input keys to 2,048
+printable ASCII characters subject to that encoded-payload bound. Reads use
+bounded buffers, full reads, exact schemas, canonical records and file identity.
+Linked roots, nonregular or multiply linked key files, substituted providers,
+damaged protection and oversized data are refused. The host protects ancestor
+placement; this adapter is not a hostile same-account filesystem fence.
+
+Save uses an exclusive fresh temporary file, flush and atomic replacement.
+Only its own unpublished temporary file is removed. Clear writes a protected
+disabled record and does not create a replacement key. The original Settings
+use cases return constant masked status, never the key. Reading damaged records
+does not repair or remove them. Native tests use synthetic keys and exact fresh
+owned directories; actual provider authorization and requests remain separate.
+
 ## Managed message replay keys
 
 `createFilesystemHeadlessMessageKeyStore` implements the opaque application

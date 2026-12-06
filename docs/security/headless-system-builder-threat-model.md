@@ -1,5 +1,32 @@
 # Headless System Builder threat model
 
+## Desktop assistant settings boundary
+
+The approved assistant extension first adds configuration, not provider or app
+execution. Renderer input reaches the original Settings IPC and application
+owners. New provider keys use a separate protected adapter behind the existing
+secret port. Their namespace cannot fall through to the legacy volatile/HF
+compatibility path. New definitions are installed by the prepared Desktop Root;
+server organization credentials require their own later composition.
+
+Protected assets are key confidentiality, correct provider selection and saved
+configuration integrity. Controls include constant masked responses, no saved
+key in UI drafts or ordinary settings JSON, finite key/model IDs, one atomic
+provider/model record, fixed hidden protection-helper pipes, bounded canonical
+ciphertext records, provider/scope/purpose binding, regular-file identity and
+link denial, flushed atomic replacement and exact temporary-file cleanup.
+Malformed, oversized, substituted and unsupported records fail closed. Reading
+a damaged key does not repair it. The Windows account and host-selected root
+ancestors remain trusted; no hostile same-account or native service fence is
+claimed. Other platforms need a qualified protected adapter before admission.
+
+Synthetic native storage and Desktop-port tests cover Save, replacement, restart,
+masking, Clear, malformed data, linked roots/files and unsupported protection.
+Shared UI tests cover explicit selection, invalid input and password nonprefill.
+Key configuration grants no data transfer, provider spending, tool execution or
+window control. Those permissions, original background custody and actual
+Desktop/Managed/provider journeys remain later roadmap requirements.
+
 ## Ordinary owned transaction read memo
 
 Disposition: `security-relevant`. Only an ordinary guarded Serializable owner

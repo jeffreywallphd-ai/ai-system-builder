@@ -4,6 +4,7 @@ import {afterEach,expect,it,vi} from "vitest";
 import {SettingField} from "../SettingField";
 import type {ApplicationSettingDefinition,ApplicationSettingValue} from "../../../../contracts/settings";
 import {findApplicationSettingDefinition,HEADLESS_TRAINING_RESOURCE_SETTING_KEYS} from "../../../../contracts/settings";
+import {ASSISTANT_SETTING_DEFINITIONS,ASSISTANT_DEFAULT_MODEL_SETTING} from "../../../../contracts/settings";
 
 let root:Root|undefined,container:HTMLDivElement|undefined;
 afterEach(async()=>{if(root)await act(async()=>root!.unmount());container?.remove();root=undefined;container=undefined;});
@@ -22,6 +23,40 @@ const definitions:ApplicationSettingDefinition[]=[
   {key:"models.default",category:"models",label:"Default model",valueKind:"object"},
   {key:"runtime.limit",category:"runtime",label:"Limit",valueKind:"number"},
 ];
+it("requires an explicit assistant provider and model and saves them together",async()=>{
+  const definition=ASSISTANT_SETTING_DEFINITIONS.find(row=>row.key===ASSISTANT_DEFAULT_MODEL_SETTING)!;
+  const {onSave}=await render(definition,{key:definition.key,configured:false});
+  const select=container!.querySelector<HTMLSelectElement>('select')!;
+  const input=container!.querySelector<HTMLInputElement>('input')!;
+  const save=[...container!.querySelectorAll<HTMLButtonElement>('button')].find(button=>button.textContent==='Save assistant default')!;
+  expect(select.value).toBe("");expect(input.value).toBe("");expect(save.disabled).toBe(true);
+  expect([...select.options].map(option=>option.textContent)).toEqual(["Choose a provider","OpenAI","Anthropic","Google Gemini"]);
+  expect(container!.querySelector(`label[for="${select.id}"]`)?.textContent).toBe("API provider");
+  expect(container!.querySelector(`label[for="${input.id}"]`)?.textContent).toBe("Model ID");
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value")!.set!.call(select,"anthropic");select.dispatchEvent(new Event("change",{bubbles:true}));});
+  expect(save.disabled).toBe(true);
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,"synthetic/model");input.dispatchEvent(new Event("input",{bubbles:true}));});
+  expect(save.disabled).toBe(false);
+  await act(async()=>save.click());expect(onSave).toHaveBeenCalledWith({provider:"anthropic",modelId:"synthetic/model"});
+  expect(container!.textContent).not.toContain("Inference mode");
+});
+it("keeps assistant Clear available and refuses invalid model text",async()=>{
+  const definition=ASSISTANT_SETTING_DEFINITIONS.find(row=>row.key===ASSISTANT_DEFAULT_MODEL_SETTING)!;
+  const {onSave,onClear}=await render(definition,{key:definition.key,configured:true,value:{provider:"gemini",modelId:"synthetic/model"}});
+  const clear=container!.querySelector<HTMLButtonElement>(`[data-testid="setting-${definition.key}-clear"]`)!;
+  expect(clear.disabled).toBe(false);await act(async()=>clear.click());expect(onClear).toHaveBeenCalledTimes(1);
+  const input=container!.querySelector<HTMLInputElement>('input')!;
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,"invalid model");input.dispatchEvent(new Event("input",{bubbles:true}));});
+  const save=[...container!.querySelectorAll<HTMLButtonElement>('button')].find(button=>button.textContent==='Save assistant default')!;
+  expect(save.disabled).toBe(true);expect(onSave).not.toHaveBeenCalled();
+});
+it.each(ASSISTANT_SETTING_DEFINITIONS.filter(row=>row.valueKind==="secret"))("reuses a labelled empty password field for $label",async definition=>{
+  await render(definition,{key:definition.key,configured:true,masked:true,maskedValue:"********",value:"synthetic-never-prefill"});
+  const input=container!.querySelector<HTMLInputElement>('input')!;
+  expect(input.type).toBe("password");expect(input.value).toBe("");
+  expect(container!.querySelector(`label[for="${input.id}"]`)?.textContent).toBe(definition.label);
+  expect(container!.textContent).not.toContain("synthetic-never-prefill");
+});
 it.each(HEADLESS_TRAINING_RESOURCE_SETTING_KEYS)("edits and clears the declared training limit %s with automatic/restart guidance",async key=>{
   const definition=findApplicationSettingDefinition(key)!;
   const {onSave,onClear}=await render(definition,{key,configured:true,value:0});

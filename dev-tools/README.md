@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Desktop assistant settings checks
+
+`assistant-desktop-settings-unit` runs fixed contract, settings, actual Windows
+key-storage and original Desktop/IPC tests with synthetic inputs in fresh owned
+directories. `assistant-desktop-settings-types` compiles the changed contracts,
+adapter, original Root and shared/desktop controls strictly. The existing
+`settings-ui` check supplies interaction coverage. These are feature checks;
+they make no provider call, download no model and supply no parent roadmap or
+actual provider qualification. Use the exact source-bound controller plan.
+
 ## Existing pretrained Model System qualification
 
 The explicit `headless-desktop-pretrained-system-workflow-journey` check uses the

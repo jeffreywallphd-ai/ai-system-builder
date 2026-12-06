@@ -15,6 +15,13 @@ after their current callback returns true. A newer draft survives an older resul
 Blank or nonfinite number drafts cannot accidentally save zero.
 
 Hosts own loading, mutation permission, readback and notification outcomes.
+
+`AssistantModelSettingField` edits a separate atomic API-provider/model pair.
+Its initial state requires an explicit choice, and invalid or extra model data
+cannot be saved. It uses the shared field's existing Clear behavior. Provider
+keys reuse the labelled password control and never prefill a saved value.
+These controls make no provider request and grant no transfer, spending or app
+action permission. The local-model defaults continue through their own contract.
 Thin client omits folder selection; folder text addresses the server's setting.
 Model-default fields edit the existing object contract and do not resolve,
 download, train or load models. No new backend capability follows from reuse.

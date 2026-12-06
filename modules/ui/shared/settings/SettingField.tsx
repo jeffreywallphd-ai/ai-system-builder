@@ -9,6 +9,8 @@ import type {
 import { GlossaryHint } from "../glossary";
 import { ModelDefaultSettingField } from "./ModelDefaultSettingField";
 import { SecretSettingField } from "./SecretSettingField";
+import {ASSISTANT_DEFAULT_MODEL_SETTING} from "../../../contracts/settings";
+import {AssistantModelSettingField} from "./AssistantModelSettingField";
 
 export interface SettingFieldProps {
   definition: ApplicationSettingDefinition;
@@ -47,6 +49,10 @@ export function SettingField(props: SettingFieldProps) {
 
   if (props.definition.valueKind === "object") {
     const objectValue = props.value?.value;
+    if (props.definition.key === ASSISTANT_DEFAULT_MODEL_SETTING) {
+      return <div className="ui-stack ui-stack--sm"><AssistantModelSettingField value={objectValue}
+        disabled={props.disabled} onSave={props.onSave}/>{clearButton}</div>;
+    }
     if (props.definition.key.includes("default") && props.definition.key.includes("model")) {
       return (
         <div className="ui-stack ui-stack--sm"><ModelDefaultSettingField

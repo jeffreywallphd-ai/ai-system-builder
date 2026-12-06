@@ -19,6 +19,11 @@
 
 ## Core Guidance
 
+- Assistant API-key fields use the original Settings/secret port and Desktop's
+  protected adapter. Install new definitions only with their host storage;
+  never route the assistant namespace to legacy memory or ordinary settings.
+  Provider/model selection is atomic metadata, not execution or transfer consent.
+
 - Use Electron + the exactly pinned Electron Forge Vite plugin as the canonical desktop path (ADR-0044). Preserve independent CJS preloads and product/runtime renderer bundles, relative packaged assets, loopback-only source-confined development and actual installed-feature qualification.
 - Keep responsibilities split across `main`, preload, renderer, and `modules/hosts/desktop` composition.
 - `apps/desktop/src/main/` handles lifecycle/bootstrap/window creation only.

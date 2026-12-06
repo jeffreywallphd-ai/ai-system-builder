@@ -1,5 +1,13 @@
 # Contracts
 
+Assistant settings declare three finite provider-key IDs and one atomic
+provider/model selection. The selection accepts only the provider and model ID;
+keys, extra fields, accessors and control text are refused. It returns detached
+data and chooses no implicit provider or model. Hosts install these definitions
+only after connecting protected storage. The generic initial settings registry
+does not expose an unprepared server credential path. Settings configuration is
+separate from permission to use a key, transfer data or perform an app action.
+
 The data-only System-test protocol defines exact saved-build targets, one fixed
 trusted data profile, task/progress selection, accepted-task Cancel and finite
 source-correlated reports. Only required-field and masking cases may be not

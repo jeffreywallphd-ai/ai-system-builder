@@ -1,5 +1,27 @@
 # Desktop host composition
 
+## Assistant settings
+
+`composeDesktopAssistantSettings` installs the assistant definitions and routes
+its entire secret namespace to the protected adapter. Known key aliases are
+normalized before routing; an unknown assistant key or missing protected
+configuration never falls through to legacy in-memory storage. Other legacy
+secrets retain their original owner. The main Root adds only this composition
+and its definition list; Settings mutations and masked reads retain the original
+use cases and IPC authority. The current protected adapter qualifies Windows
+account storage, not a separate protected service or cross-platform vault.
+
+Production selects the existing application data root supplied by Desktop main;
+it does not require a settings-file path because normal settings use SQLite.
+File-only callers may use their explicit settings directory with the same
+protection. With neither placement, the new key namespace refuses storage.
+
+The provider/model default is one validated ordinary setting. A configured key
+or default enables no assistant action or provider transfer. Broker, automation
+admission, drawer and actual provider qualification are later, separately tested
+parts of the approved roadmap. Tests exercise fresh Desktop ports and original
+Settings use cases, restart, Clear and HF compatibility without starting models.
+
 Approved Asset draft Save, review and publication use the shared captured
 artifact factory with the original live SQLite transaction. Desktop Root keeps
 its existing filesystem placement, immutable-byte checks, catalog and bindings;

@@ -1,6 +1,7 @@
 export type ApplicationSettingKey = string;
 
 export const APPLICATION_SETTING_CATEGORIES = [
+  "assistant",
   "huggingface",
   "models",
   "runtime",

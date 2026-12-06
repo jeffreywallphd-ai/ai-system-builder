@@ -7,6 +7,13 @@ describe("settings family invariants", () => {
     expect(Object.keys(settingsContracts).sort()).toEqual([
       "APPLICATION_SETTING_CATEGORIES",
       "APPLICATION_SETTING_VALUE_KINDS",
+      "ASSISTANT_DEFAULT_MODEL_SETTING",
+      "ASSISTANT_PROVIDERS",
+      "ASSISTANT_PROVIDER_KEY_SETTINGS",
+      "ASSISTANT_PROVIDER_LABELS",
+      "ASSISTANT_SETTING_DEFINITIONS",
+      "assistantProviderForSetting",
+      "normalizeAssistantModelSelection",
       "GLOBAL_MODEL_DEFAULT_SETTING_KEY",
       "HEADLESS_MESSAGE_KEY_DEFINITION",
       "HEADLESS_MESSAGE_KEY_SETTING",

@@ -1,3 +1,4 @@
+import {composeDesktopAssistantSecrets, desktopAssistantSettingDefinitions} from "./composeDesktopAssistantSettings";
 import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
 import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustomizationDraftViewQuery} from "../../../contracts/asset-authoring";
@@ -489,6 +490,7 @@ export function composeDesktopHost(
   });
 
   const applicationSettings = createLocalApplicationSettingsAdapter({
+    definitions: desktopAssistantSettingDefinitions,
     filePath:
       options.settings?.localSettingsFilePath ??
       "/tmp/ai-system-builder/desktop/application-settings.json",
@@ -500,7 +502,7 @@ export function composeDesktopHost(
     ),
   });
   const baseApplicationSecrets = createInMemorySecretsAdapter();
-  const applicationSecrets: ApplicationSecretsPort = {
+  const legacyApplicationSecrets: ApplicationSecretsPort = {
     async setSecret(key, value) {
       await baseApplicationSecrets.setSecret(key, value);
       if (key === HUGGING_FACE_TOKEN_SETTING_KEY)
@@ -524,6 +526,7 @@ export function composeDesktopHost(
       return false;
     },
   };
+  const applicationSecrets = composeDesktopAssistantSecrets(legacyApplicationSecrets, options.settings?.localSettingsFilePath, options.runtimeDataRootDirectory);
   const modelDefaultResolver = new DefaultModelDefaultResolver({
     settings: applicationSettings,
   });
