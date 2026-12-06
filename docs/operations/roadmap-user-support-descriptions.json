@@ -6265,6 +6265,170 @@
           "Timing does not prove that an operation completed. The System task and final checks remain open."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8cff9eb9b99afba55b3c275e0fbfc9d3441f63e4812b95c206ce5f8cc7dae57e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The complete server-based Form test passed, including saved browser views and permission checks.",
+          "The test stopped all owned processes and the isolated database. It kept the saved profile."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e577c25029ba4e8b44295571ba1a4f36149a3df2a9fb632e54fd0d39815ccf2d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This closes the Form task only. Model, continuity and final checks remain.",
+          "Earlier failed tests remain recorded. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "59c9a452651a877817d7830bc974813ef69f92a95c44a51ed0296fd7d5a2ef2a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Form and Model test cases now run separately. The existing combined entry remains compatible."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8762fe2a94c55bcaabdd62d3323c368133e1b1bd79598a4d723b800e6cceb4a4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These source checks supply no native or parent pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f38dccede5455d58551c096fb3948073b7e64495786478a7acf1d8d11afe8605",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Fixed request diagnostics now identify timeout, response-size and invalid-JSON failures without recording private content."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "868b6a84ae6456598d391e176c4ae273634886d2657a1e40cb3bc4a9ed7512bc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The earlier startup failure remains recorded. This source change supplied no task pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "40b6ca4d152346f1f423d9c64b4953aaa239fdb9f50ac8bd1fba17b195f7402b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saved-view checks now identify the failed stage and preserve permission errors."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9a35579612641b8b3c5dfab7726157e150b5a878cc9ad076464fe98f40eb1a77",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Source checks alone supplied no task or roadmap pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "67e73f1c7188cc43ea1be71b80732645e227cf5fb7be3a9a8612ea2a0ad2352d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server avoids repeated identical permission checks when reading saved views. It still checks every new read."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7002a746540370e59823f6135a56c54f7c0f29f82d8ae93ca2308d8de8735ea2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Other permission checks and the original response deadline remain. This source check supplied no task or roadmap pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "dca9d9ea1a967c68e9cb8dcb85683d827cca80383e26a2e0735268cce15c5ed0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test fixture can now measure saved-view reads and permission-check time without recording private data."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0fb4ddbd76b74a28af24dfebbdb3beccf70cee69c0a1a9d3d887587689ecb064",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These source checks alone supplied no task or roadmap pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c12c61f9ee89639c730ff408779a9713fcc75bf5923d1ebfadf6cfb69d61acd3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Saved views avoid repeated permission work while retaining both original permission checks.",
+          "Tests also cover evidence-specific denial and a changed authorization method."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3805b464182a5ec26da8c055b53caa6c3a2227362873d5f71f75a69b540936f1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These source checks alone supplied no native task or roadmap pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2b981bd57c188f5f03918d463fa4e207e124635876a97e11f0528b71f84d1372",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Two independent saved-data reads now run together. Each read keeps its permission checks.",
+          "A failed read waits for the other read to finish before the app returns a result."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "643da0c2a3dbf7a7b77b7f12b98884d988646cc9b6c739c69a5edc124b07c4ab",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These code checks are separate from the server Form journey and final roadmap checks."
+        ]
+      }
     }
   ]
 }

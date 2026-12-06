@@ -1,0 +1,485 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-form-task-outcome-20261205-r67",
+      "work_criteria": [
+        "managed-system-feature-journey"
+      ],
+      "receipt_digest": "a94eb458d8a3ecb35dccf65baeb0a7e599a861c24070407db01bdc6e62b406b2",
+      "review_digest": "988208a95fae362b06da319d12b147ca427463aae30c8629135c7abe0a89787a",
+      "scope": "The original authenticated Managed server, official MCP and background Chrome passed the complete Form workflow: exact designs, eight execution cases/reports, builds/releases, supported lifecycle/reinstall and retained records, all six saved views, rollback refusal/recovery, isolation/replay/revocation, membership loss/restoration and original owned cleanup.",
+      "limitations": [
+        "This closes only managed-system-lifecycle. Context stays complete; real Model input/lifecycle, in-flight continuity and parent/final qualification remain pending. Earlier r42 graceful cleanup remains unconfirmed; the r50 unclassified startup failure stays preserved. Saved profile data is retained. No model inference or quality claim."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-form-task-outcome-20261205-r67",
+      "work_criteria": [
+        "managed-system-feature-journey"
+      ],
+      "receipt_digest": "a94eb458d8a3ecb35dccf65baeb0a7e599a861c24070407db01bdc6e62b406b2",
+      "review_digest": "988208a95fae362b06da319d12b147ca427463aae30c8629135c7abe0a89787a",
+      "scope": "The original authenticated Managed server, official MCP and background Chrome passed the complete Form workflow: exact designs, eight execution cases/reports, builds/releases, supported lifecycle/reinstall and retained records, all six saved views, rollback refusal/recovery, isolation/replay/revocation, membership loss/restoration and original owned cleanup.",
+      "limitations": [
+        "This closes only managed-system-lifecycle. Context stays complete; real Model input/lifecycle, in-flight continuity and parent/final qualification remain pending. Earlier r42 graceful cleanup remains unconfirmed; the r50 unclassified startup failure stays preserved. Saved profile data is retained. No model inference or quality claim."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-form-task-outcome-20261205-r67",
+      "work_criteria": [
+        "managed-system-feature-journey"
+      ],
+      "receipt_digest": "a94eb458d8a3ecb35dccf65baeb0a7e599a861c24070407db01bdc6e62b406b2",
+      "review_digest": "988208a95fae362b06da319d12b147ca427463aae30c8629135c7abe0a89787a",
+      "scope": "The original authenticated Managed server, official MCP and background Chrome passed the complete Form workflow: exact designs, eight execution cases/reports, builds/releases, supported lifecycle/reinstall and retained records, all six saved views, rollback refusal/recovery, isolation/replay/revocation, membership loss/restoration and original owned cleanup.",
+      "limitations": [
+        "This closes only managed-system-lifecycle. Context stays complete; real Model input/lifecycle, in-flight continuity and parent/final qualification remain pending. Earlier r42 graceful cleanup remains unconfirmed; the r50 unclassified startup failure stays preserved. Saved profile data is retained. No model inference or quality claim."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-form-task-outcome-20261205-r67",
+      "work_criteria": [
+        "managed-system-feature-journey"
+      ],
+      "receipt_digest": "a94eb458d8a3ecb35dccf65baeb0a7e599a861c24070407db01bdc6e62b406b2",
+      "review_digest": "988208a95fae362b06da319d12b147ca427463aae30c8629135c7abe0a89787a",
+      "scope": "The original authenticated Managed server, official MCP and background Chrome passed the complete Form workflow: exact designs, eight execution cases/reports, builds/releases, supported lifecycle/reinstall and retained records, all six saved views, rollback refusal/recovery, isolation/replay/revocation, membership loss/restoration and original owned cleanup.",
+      "limitations": [
+        "This closes only managed-system-lifecycle. Context stays complete; real Model input/lifecycle, in-flight continuity and parent/final qualification remain pending. Earlier r42 graceful cleanup remains unconfirmed; the r50 unclassified startup failure stays preserved. Saved profile data is retained. No model inference or quality claim."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-form-workflow-partition-20261205-r49",
+      "work_criteria": [
+        "separate-form-journey-equivalence"
+      ],
+      "receipt_digest": "e6fb2392c303bb8418acf9505dd096c7b39c2b07514ccfdd0b1e5ca8c43e3894",
+      "review_digest": "0ade4b2f0fd8572cf63a307e4aaa13c4b4f5041cc205f004856796e86d716914",
+      "scope": "Reviewed source separates the original complete Form case from the pending real-input Model case. The existing combined entry and original Model helpers remain compatible. Focused original workflow units, both host type surfaces, source routing, documentation, agent and architecture checks passed.",
+      "limitations": [
+        "Source equivalence only. This supplies no native, Model, task or parent pass. All original requirements and runtime/cleanup limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-form-workflow-partition-20261205-r49",
+      "work_criteria": [
+        "separate-form-journey-equivalence"
+      ],
+      "receipt_digest": "e6fb2392c303bb8418acf9505dd096c7b39c2b07514ccfdd0b1e5ca8c43e3894",
+      "review_digest": "0ade4b2f0fd8572cf63a307e4aaa13c4b4f5041cc205f004856796e86d716914",
+      "scope": "Reviewed source separates the original complete Form case from the pending real-input Model case. The existing combined entry and original Model helpers remain compatible. Focused original workflow units, both host type surfaces, source routing, documentation, agent and architecture checks passed.",
+      "limitations": [
+        "Source equivalence only. This supplies no native, Model, task or parent pass. All original requirements and runtime/cleanup limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-form-workflow-partition-20261205-r49",
+      "work_criteria": [
+        "separate-form-journey-equivalence"
+      ],
+      "receipt_digest": "e6fb2392c303bb8418acf9505dd096c7b39c2b07514ccfdd0b1e5ca8c43e3894",
+      "review_digest": "0ade4b2f0fd8572cf63a307e4aaa13c4b4f5041cc205f004856796e86d716914",
+      "scope": "Reviewed source separates the original complete Form case from the pending real-input Model case. The existing combined entry and original Model helpers remain compatible. Focused original workflow units, both host type surfaces, source routing, documentation, agent and architecture checks passed.",
+      "limitations": [
+        "Source equivalence only. This supplies no native, Model, task or parent pass. All original requirements and runtime/cleanup limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-form-workflow-partition-20261205-r49",
+      "work_criteria": [
+        "separate-form-journey-equivalence"
+      ],
+      "receipt_digest": "e6fb2392c303bb8418acf9505dd096c7b39c2b07514ccfdd0b1e5ca8c43e3894",
+      "review_digest": "0ade4b2f0fd8572cf63a307e4aaa13c4b4f5041cc205f004856796e86d716914",
+      "scope": "Reviewed source separates the original complete Form case from the pending real-input Model case. The existing combined entry and original Model helpers remain compatible. Focused original workflow units, both host type surfaces, source routing, documentation, agent and architecture checks passed.",
+      "limitations": [
+        "Source equivalence only. This supplies no native, Model, task or parent pass. All original requirements and runtime/cleanup limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-http-failure-diagnostics-20261205-r51",
+      "work_criteria": [
+        "bounded-managed-http-diagnostics"
+      ],
+      "receipt_digest": "7c107408d2464d3bf775aec6c61ac663d8f093fbda1567512dfac63b00b1c9dc",
+      "review_digest": "4b65121322321efde7ce17dcef9a5169295b3122cf80aa323c5a0d5505684ff6",
+      "scope": "Reviewed private HTTP diagnostics distinguish three original fixed failure producers by object identity without reading or recording throwable content. Existing messages, request behavior and all request/runtime/cleanup limits remain. Focused unit/type/controller/documentation/agent/architecture checks passed.",
+      "limitations": [
+        "Diagnostic source support only. It proves neither the historical r50 cause nor any native, task or parent outcome. Unknown transport and wrapped errors remain unknown."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-http-failure-diagnostics-20261205-r51",
+      "work_criteria": [
+        "bounded-managed-http-diagnostics"
+      ],
+      "receipt_digest": "7c107408d2464d3bf775aec6c61ac663d8f093fbda1567512dfac63b00b1c9dc",
+      "review_digest": "4b65121322321efde7ce17dcef9a5169295b3122cf80aa323c5a0d5505684ff6",
+      "scope": "Reviewed private HTTP diagnostics distinguish three original fixed failure producers by object identity without reading or recording throwable content. Existing messages, request behavior and all request/runtime/cleanup limits remain. Focused unit/type/controller/documentation/agent/architecture checks passed.",
+      "limitations": [
+        "Diagnostic source support only. It proves neither the historical r50 cause nor any native, task or parent outcome. Unknown transport and wrapped errors remain unknown."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-http-failure-diagnostics-20261205-r51",
+      "work_criteria": [
+        "bounded-managed-http-diagnostics"
+      ],
+      "receipt_digest": "7c107408d2464d3bf775aec6c61ac663d8f093fbda1567512dfac63b00b1c9dc",
+      "review_digest": "4b65121322321efde7ce17dcef9a5169295b3122cf80aa323c5a0d5505684ff6",
+      "scope": "Reviewed private HTTP diagnostics distinguish three original fixed failure producers by object identity without reading or recording throwable content. Existing messages, request behavior and all request/runtime/cleanup limits remain. Focused unit/type/controller/documentation/agent/architecture checks passed.",
+      "limitations": [
+        "Diagnostic source support only. It proves neither the historical r50 cause nor any native, task or parent outcome. Unknown transport and wrapped errors remain unknown."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-http-failure-diagnostics-20261205-r51",
+      "work_criteria": [
+        "bounded-managed-http-diagnostics"
+      ],
+      "receipt_digest": "7c107408d2464d3bf775aec6c61ac663d8f093fbda1567512dfac63b00b1c9dc",
+      "review_digest": "4b65121322321efde7ce17dcef9a5169295b3122cf80aa323c5a0d5505684ff6",
+      "scope": "Reviewed private HTTP diagnostics distinguish three original fixed failure producers by object identity without reading or recording throwable content. Existing messages, request behavior and all request/runtime/cleanup limits remain. Focused unit/type/controller/documentation/agent/architecture checks passed.",
+      "limitations": [
+        "Diagnostic source support only. It proves neither the historical r50 cause nor any native, task or parent outcome. Unknown transport and wrapped errors remain unknown."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-view-context-observation-20261205-r54",
+      "work_criteria": [
+        "managed-view-context-failure-integrity"
+      ],
+      "receipt_digest": "7c8d16727e50c4a0382747a1e67eb80ce6b684a8e931697062f54f400e614297",
+      "review_digest": "6589878a1880eb1a9ce3695e18215f2152639e98530e3f824a920b187811eb2f",
+      "scope": "Strict context observations preserve original denials and malformed failures. Fixed saved-view substages and a finite diagnostic tail identify the boundary. Original thin-client saved-build regression exercises fresh context publication. All focused source checks passed.",
+      "limitations": [
+        "Diagnostic source support only; no native task or parent pass. Original750ms freshness, full selection, readiness, clean drafts and all authority/runtime/cleanup limits remain. Earlier failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-view-context-observation-20261205-r54",
+      "work_criteria": [
+        "managed-view-context-failure-integrity"
+      ],
+      "receipt_digest": "7c8d16727e50c4a0382747a1e67eb80ce6b684a8e931697062f54f400e614297",
+      "review_digest": "6589878a1880eb1a9ce3695e18215f2152639e98530e3f824a920b187811eb2f",
+      "scope": "Strict context observations preserve original denials and malformed failures. Fixed saved-view substages and a finite diagnostic tail identify the boundary. Original thin-client saved-build regression exercises fresh context publication. All focused source checks passed.",
+      "limitations": [
+        "Diagnostic source support only; no native task or parent pass. Original750ms freshness, full selection, readiness, clean drafts and all authority/runtime/cleanup limits remain. Earlier failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-view-context-observation-20261205-r54",
+      "work_criteria": [
+        "managed-view-context-failure-integrity"
+      ],
+      "receipt_digest": "7c8d16727e50c4a0382747a1e67eb80ce6b684a8e931697062f54f400e614297",
+      "review_digest": "6589878a1880eb1a9ce3695e18215f2152639e98530e3f824a920b187811eb2f",
+      "scope": "Strict context observations preserve original denials and malformed failures. Fixed saved-view substages and a finite diagnostic tail identify the boundary. Original thin-client saved-build regression exercises fresh context publication. All focused source checks passed.",
+      "limitations": [
+        "Diagnostic source support only; no native task or parent pass. Original750ms freshness, full selection, readiness, clean drafts and all authority/runtime/cleanup limits remain. Earlier failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-view-context-observation-20261205-r54",
+      "work_criteria": [
+        "managed-view-context-failure-integrity"
+      ],
+      "receipt_digest": "7c8d16727e50c4a0382747a1e67eb80ce6b684a8e931697062f54f400e614297",
+      "review_digest": "6589878a1880eb1a9ce3695e18215f2152639e98530e3f824a920b187811eb2f",
+      "scope": "Strict context observations preserve original denials and malformed failures. Fixed saved-view substages and a finite diagnostic tail identify the boundary. Original thin-client saved-build regression exercises fresh context publication. All focused source checks passed.",
+      "limitations": [
+        "Diagnostic source support only; no native task or parent pass. Original750ms freshness, full selection, readiness, clean drafts and all authority/runtime/cleanup limits remain. Earlier failures remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-evidence-policy-alias-20261205-r57",
+      "work_criteria": [
+        "exact-policy-alias-equivalence"
+      ],
+      "receipt_digest": "5ec91a03a85c513f280f404bb1ed188376ac7908ccd1910584dfa0ddfd21bfe1",
+      "review_digest": "46764c9e372ae9a579a30e39b16c35343b12cefa402d11c4ea879747ece476d6",
+      "scope": "The Managed saved-System reader evaluates its exact own lexical permission alias once per boundary without retaining a permission result. Distinct or inherited predicates still run both checks. Late currentness or method replacement denies. Original Root tests passed all six saved views and fresh context round trips.",
+      "limitations": [
+        "Source equivalence only. Full saved-source/resource checks and750ms freshness remain. This source receipt supplies no native timing, task or parent pass. The first failed strict-type receipt and resolved diagnostic test weakness stay preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-evidence-policy-alias-20261205-r57",
+      "work_criteria": [
+        "exact-policy-alias-equivalence"
+      ],
+      "receipt_digest": "5ec91a03a85c513f280f404bb1ed188376ac7908ccd1910584dfa0ddfd21bfe1",
+      "review_digest": "46764c9e372ae9a579a30e39b16c35343b12cefa402d11c4ea879747ece476d6",
+      "scope": "The Managed saved-System reader evaluates its exact own lexical permission alias once per boundary without retaining a permission result. Distinct or inherited predicates still run both checks. Late currentness or method replacement denies. Original Root tests passed all six saved views and fresh context round trips.",
+      "limitations": [
+        "Source equivalence only. Full saved-source/resource checks and750ms freshness remain. This source receipt supplies no native timing, task or parent pass. The first failed strict-type receipt and resolved diagnostic test weakness stay preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-evidence-policy-alias-20261205-r57",
+      "work_criteria": [
+        "exact-policy-alias-equivalence"
+      ],
+      "receipt_digest": "5ec91a03a85c513f280f404bb1ed188376ac7908ccd1910584dfa0ddfd21bfe1",
+      "review_digest": "46764c9e372ae9a579a30e39b16c35343b12cefa402d11c4ea879747ece476d6",
+      "scope": "The Managed saved-System reader evaluates its exact own lexical permission alias once per boundary without retaining a permission result. Distinct or inherited predicates still run both checks. Late currentness or method replacement denies. Original Root tests passed all six saved views and fresh context round trips.",
+      "limitations": [
+        "Source equivalence only. Full saved-source/resource checks and750ms freshness remain. This source receipt supplies no native timing, task or parent pass. The first failed strict-type receipt and resolved diagnostic test weakness stay preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-evidence-policy-alias-20261205-r57",
+      "work_criteria": [
+        "exact-policy-alias-equivalence"
+      ],
+      "receipt_digest": "5ec91a03a85c513f280f404bb1ed188376ac7908ccd1910584dfa0ddfd21bfe1",
+      "review_digest": "46764c9e372ae9a579a30e39b16c35343b12cefa402d11c4ea879747ece476d6",
+      "scope": "The Managed saved-System reader evaluates its exact own lexical permission alias once per boundary without retaining a permission result. Distinct or inherited predicates still run both checks. Late currentness or method replacement denies. Original Root tests passed all six saved views and fresh context round trips.",
+      "limitations": [
+        "Source equivalence only. Full saved-source/resource checks and750ms freshness remain. This source receipt supplies no native timing, task or parent pass. The first failed strict-type receipt and resolved diagnostic test weakness stay preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-saved-read-profiling-20261205-r60",
+      "work_criteria": [
+        "bounded-original-saved-read-observation"
+      ],
+      "receipt_digest": "75dc2999ee8f873aee0841972bfc3a0b32344ada26f882216baff2aebe2976f8",
+      "review_digest": "a0b671cc663d160bcca3a397dabdb8b4d53a8ed1f3096516c1ff397294e5668a",
+      "scope": "The guarded original System fixture measures complete saved-read time and nested authorization counts/time without inspecting private fields. Original receivers, arguments and settled value/error identities remain. Async-local spans isolate calls; sender and validated retained-tail limits bound diagnostics without limiting reads. Focused checks and separate review passed.",
+      "limitations": [
+        "Diagnostic source integrity only. Durations are cumulative awaited time, not CPU time or permission evidence. No native cause, timing sufficiency, task or parent pass is supplied by this source receipt."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-saved-read-profiling-20261205-r60",
+      "work_criteria": [
+        "bounded-original-saved-read-observation"
+      ],
+      "receipt_digest": "75dc2999ee8f873aee0841972bfc3a0b32344ada26f882216baff2aebe2976f8",
+      "review_digest": "a0b671cc663d160bcca3a397dabdb8b4d53a8ed1f3096516c1ff397294e5668a",
+      "scope": "The guarded original System fixture measures complete saved-read time and nested authorization counts/time without inspecting private fields. Original receivers, arguments and settled value/error identities remain. Async-local spans isolate calls; sender and validated retained-tail limits bound diagnostics without limiting reads. Focused checks and separate review passed.",
+      "limitations": [
+        "Diagnostic source integrity only. Durations are cumulative awaited time, not CPU time or permission evidence. No native cause, timing sufficiency, task or parent pass is supplied by this source receipt."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-saved-read-profiling-20261205-r60",
+      "work_criteria": [
+        "bounded-original-saved-read-observation"
+      ],
+      "receipt_digest": "75dc2999ee8f873aee0841972bfc3a0b32344ada26f882216baff2aebe2976f8",
+      "review_digest": "a0b671cc663d160bcca3a397dabdb8b4d53a8ed1f3096516c1ff397294e5668a",
+      "scope": "The guarded original System fixture measures complete saved-read time and nested authorization counts/time without inspecting private fields. Original receivers, arguments and settled value/error identities remain. Async-local spans isolate calls; sender and validated retained-tail limits bound diagnostics without limiting reads. Focused checks and separate review passed.",
+      "limitations": [
+        "Diagnostic source integrity only. Durations are cumulative awaited time, not CPU time or permission evidence. No native cause, timing sufficiency, task or parent pass is supplied by this source receipt."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-saved-read-profiling-20261205-r60",
+      "work_criteria": [
+        "bounded-original-saved-read-observation"
+      ],
+      "receipt_digest": "75dc2999ee8f873aee0841972bfc3a0b32344ada26f882216baff2aebe2976f8",
+      "review_digest": "a0b671cc663d160bcca3a397dabdb8b4d53a8ed1f3096516c1ff397294e5668a",
+      "scope": "The guarded original System fixture measures complete saved-read time and nested authorization counts/time without inspecting private fields. Original receivers, arguments and settled value/error identities remain. Async-local spans isolate calls; sender and validated retained-tail limits bound diagnostics without limiting reads. Focused checks and separate review passed.",
+      "limitations": [
+        "Diagnostic source integrity only. Durations are cumulative awaited time, not CPU time or permission evidence. No native cause, timing sufficiency, task or parent pass is supplied by this source receipt."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-saved-read-policy-boundary-20261205-r63",
+      "work_criteria": [
+        "original-operation-policy-boundary-equivalence"
+      ],
+      "receipt_digest": "a2a674e79b620524762f80bf9ec84cacfceadd303a0fa84e65b23256f6d1aaec",
+      "review_digest": "c35894b43c62327cc0cee8dce8ffb18cae1bed925155dd65dfa96c39bbe95350",
+      "scope": "The private Managed Root retains original contents/evidence operation admission followed by current caller policy at each unchanged source boundary, reducing three decisions to two. No decision or data cache. Source/version/resource/artifact checks and750ms freshness remain. Root operation-specific denial and post-source original-method replacement regressions pass.",
+      "limitations": [
+        "Source equivalence only; native timing and task/parent qualification require separate fresh proof. The initial passed receipt had a reviewed final-method fence gap; correction and direct regression closed it under accepted review. All earlier evidence remains."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-saved-read-policy-boundary-20261205-r63",
+      "work_criteria": [
+        "original-operation-policy-boundary-equivalence"
+      ],
+      "receipt_digest": "a2a674e79b620524762f80bf9ec84cacfceadd303a0fa84e65b23256f6d1aaec",
+      "review_digest": "c35894b43c62327cc0cee8dce8ffb18cae1bed925155dd65dfa96c39bbe95350",
+      "scope": "The private Managed Root retains original contents/evidence operation admission followed by current caller policy at each unchanged source boundary, reducing three decisions to two. No decision or data cache. Source/version/resource/artifact checks and750ms freshness remain. Root operation-specific denial and post-source original-method replacement regressions pass.",
+      "limitations": [
+        "Source equivalence only; native timing and task/parent qualification require separate fresh proof. The initial passed receipt had a reviewed final-method fence gap; correction and direct regression closed it under accepted review. All earlier evidence remains."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-saved-read-policy-boundary-20261205-r63",
+      "work_criteria": [
+        "original-operation-policy-boundary-equivalence"
+      ],
+      "receipt_digest": "a2a674e79b620524762f80bf9ec84cacfceadd303a0fa84e65b23256f6d1aaec",
+      "review_digest": "c35894b43c62327cc0cee8dce8ffb18cae1bed925155dd65dfa96c39bbe95350",
+      "scope": "The private Managed Root retains original contents/evidence operation admission followed by current caller policy at each unchanged source boundary, reducing three decisions to two. No decision or data cache. Source/version/resource/artifact checks and750ms freshness remain. Root operation-specific denial and post-source original-method replacement regressions pass.",
+      "limitations": [
+        "Source equivalence only; native timing and task/parent qualification require separate fresh proof. The initial passed receipt had a reviewed final-method fence gap; correction and direct regression closed it under accepted review. All earlier evidence remains."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-saved-read-policy-boundary-20261205-r63",
+      "work_criteria": [
+        "original-operation-policy-boundary-equivalence"
+      ],
+      "receipt_digest": "a2a674e79b620524762f80bf9ec84cacfceadd303a0fa84e65b23256f6d1aaec",
+      "review_digest": "c35894b43c62327cc0cee8dce8ffb18cae1bed925155dd65dfa96c39bbe95350",
+      "scope": "The private Managed Root retains original contents/evidence operation admission followed by current caller policy at each unchanged source boundary, reducing three decisions to two. No decision or data cache. Source/version/resource/artifact checks and750ms freshness remain. Root operation-specific denial and post-source original-method replacement regressions pass.",
+      "limitations": [
+        "Source equivalence only; native timing and task/parent qualification require separate fresh proof. The initial passed receipt had a reviewed final-method fence gap; correction and direct regression closed it under accepted review. All earlier evidence remains."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-saved-system-point-read-pair-20261205-r66",
+      "work_criteria": [
+        "bounded-original-point-read-pair"
+      ],
+      "receipt_digest": "da40d8021a4eb402023f30a10526a80659324903711b258e30929a500d729466",
+      "review_digest": "061fd8b64a43386481dc193767766443e010d6717544c9a5c3cb870026699847",
+      "scope": "Original saved System record/revision reads run as a fixed pair for each first/final snapshot. Every branch retains current policy and Asset admission, exact selectors and immediate currentness. Both settle before failure or publication. Full source equality, historical/resource/size checks remain. Focused failure/withdrawal, original Root, strict types and source gates passed.",
+      "limitations": [
+        "Source safety and equivalence only. No cache, permission reduction or750ms change. An already admitted sibling may settle after policy withdrawal, but no later snapshot or body publication occurs. Native timing and task/parent outcomes require separate proof."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-saved-system-point-read-pair-20261205-r66",
+      "work_criteria": [
+        "bounded-original-point-read-pair"
+      ],
+      "receipt_digest": "da40d8021a4eb402023f30a10526a80659324903711b258e30929a500d729466",
+      "review_digest": "061fd8b64a43386481dc193767766443e010d6717544c9a5c3cb870026699847",
+      "scope": "Original saved System record/revision reads run as a fixed pair for each first/final snapshot. Every branch retains current policy and Asset admission, exact selectors and immediate currentness. Both settle before failure or publication. Full source equality, historical/resource/size checks remain. Focused failure/withdrawal, original Root, strict types and source gates passed.",
+      "limitations": [
+        "Source safety and equivalence only. No cache, permission reduction or750ms change. An already admitted sibling may settle after policy withdrawal, but no later snapshot or body publication occurs. Native timing and task/parent outcomes require separate proof."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-saved-system-point-read-pair-20261205-r66",
+      "work_criteria": [
+        "bounded-original-point-read-pair"
+      ],
+      "receipt_digest": "da40d8021a4eb402023f30a10526a80659324903711b258e30929a500d729466",
+      "review_digest": "061fd8b64a43386481dc193767766443e010d6717544c9a5c3cb870026699847",
+      "scope": "Original saved System record/revision reads run as a fixed pair for each first/final snapshot. Every branch retains current policy and Asset admission, exact selectors and immediate currentness. Both settle before failure or publication. Full source equality, historical/resource/size checks remain. Focused failure/withdrawal, original Root, strict types and source gates passed.",
+      "limitations": [
+        "Source safety and equivalence only. No cache, permission reduction or750ms change. An already admitted sibling may settle after policy withdrawal, but no later snapshot or body publication occurs. Native timing and task/parent outcomes require separate proof."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-saved-system-point-read-pair-20261205-r66",
+      "work_criteria": [
+        "bounded-original-point-read-pair"
+      ],
+      "receipt_digest": "da40d8021a4eb402023f30a10526a80659324903711b258e30929a500d729466",
+      "review_digest": "061fd8b64a43386481dc193767766443e010d6717544c9a5c3cb870026699847",
+      "scope": "Original saved System record/revision reads run as a fixed pair for each first/final snapshot. Every branch retains current policy and Asset admission, exact selectors and immediate currentness. Both settle before failure or publication. Full source equality, historical/resource/size checks remain. Focused failure/withdrawal, original Root, strict types and source gates passed.",
+      "limitations": [
+        "Source safety and equivalence only. No cache, permission reduction or750ms change. An already admitted sibling may settle after policy withdrawal, but no later snapshot or body publication occurs. Native timing and task/parent outcomes require separate proof."
+      ]
+    }
+  ]
+}
