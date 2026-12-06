@@ -6921,3 +6921,23 @@ watches additions and hidden-state changes, including staging. The regression
 renders the original components but grants no connected readiness, real-host
 continuity or parent qualification. Product presentation, authority and timing
 remain unchanged, and earlier failed profiles stay preserved.
+
+## Managed Context qualifier SDK compatibility
+
+Disposition: `security-relevant` test bounds and evidence integrity. The original
+Context entry uses the supported second SDK options argument for its existing
+eight-second timeout; an ignored third argument cannot establish that limit.
+Payload parsing, response bounds, current authority and all original runtime,
+memory, worker and outer 600-second limits remain unchanged. No extra child
+environment flags or new provider/storage policy follow from this repair.
+
+The existing fixture suite compiles only the fixed entry with the established
+strict Managed compiler settings and no emit or plugins. It does not import the
+entry at runtime or execute its sources. Report at most bounded numeric type
+codes and confined repository locations, never diagnostic messages, source text,
+private payloads or arbitrary paths. This language check cannot qualify a real
+Context workflow. The actual original host case and exact fresh database stop
+must pass separately; preserve failures, prior task history and any declared
+retained data. Reuse older positive evidence only after checking its actual
+unchanged dependencies. A passed subset never converts a failed aggregate to a
+pass or grants parent completion.

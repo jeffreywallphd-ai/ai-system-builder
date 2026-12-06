@@ -3333,3 +3333,22 @@ renewal. The render regression uses the original saved-view components; static
 rendering proves selectors only, never connected readiness. Held-delivery checks
 watch both new saved surfaces and hidden-state changes. These checks do not
 qualify the actual edit/revoke/workspace continuity case.
+
+### Managed Context request deadlines
+
+The original Context qualifier passes its eight-second request timeout in the
+current SDK's second `callTool` argument. Its existing fixture suite also compiles
+the fixed entry with strict Managed compiler options and no emit. This catches
+obsolete SDK signatures without importing the app-starting entry or running a
+model. Diagnostics contain only numeric codes and confined source locations.
+
+The actual Context workflow remains a separate 600-second check. Acquire its
+fresh database through the original local operator, supply that exact reference,
+and stop it after the original host and workers exit. Keep failed evidence and
+any declared retained profile data. A compiler pass cannot qualify the actual
+workflow, database cleanup or parent criteria. Model accuracy checks stay separate.
+Use the case's qualified worker runtime and verified acquisition configuration;
+the controller's test interpreter is separate from the app's model runtime.
+Set `PYTHON` to that worker runtime and
+`VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION` to the verified acquisition reference.
+Verify the installed input and packaged worker before allocating the database.

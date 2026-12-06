@@ -54,7 +54,7 @@ async function main() {
           !tools.includes("aisb_present_in_window"));
       }
       return async (name, input) => {
-        const reply = await client.callTool({name, arguments: input}, undefined, {timeout: 8_000});
+        const reply = await client.callTool({name, arguments: input}, {timeout: 8_000});
         assert.ok(reply.content?.length === 1 && reply.content[0].type === "text" && reply.content[0].text.length <= 64 * 1024);
         return JSON.parse(reply.content[0].text);
       };

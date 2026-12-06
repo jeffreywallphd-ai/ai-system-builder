@@ -2,8 +2,28 @@ import assert from "node:assert/strict";
 import {mkdtemp, mkdir, readFile, rm, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {test} from "node:test";
+import ts from "typescript";
 import {assertCurrentContextWorker, startManagedReferenceHost} from "../visual-composer/managed-reference-host";
 import {contextLeaseRetirementConfirmed} from "../visual-composer/e2e/headless-context-workflow";
+
+test("Managed Context entry typechecks against the installed SDK", {timeout: 120_000}, () => {
+  // Parse the actual fixed entry without executing its host/model startup.
+  // Match the established Managed strict compiler profile, including JS owners.
+  const program = ts.createProgram([path.resolve("dev-tools/scripts/qualification/visual-composer/managed-headless-context.ts")], {
+    noEmit: true, strict: true, skipLibCheck: true, allowJs: true,
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler, esModuleInterop: true,
+    jsx: ts.JsxEmit.ReactJSX, lib: ["lib.es2024.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
+  });
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  assert.ok(diagnostics.length <= 64, "The fixed Context entry produced too many type diagnostics.");
+  assert.deepEqual(diagnostics.map(item => {
+    const file = item.file ? path.relative(process.cwd(), item.file.fileName).replaceAll("\\", "/") : "";
+    const confined = /^(?:apps|modules|dev-tools)\/[A-Za-z0-9_./-]+$/.test(file) && !file.split("/").includes("..");
+    return {code: item.code, ...(confined && item.file && item.start !== undefined ?
+      {file, line: item.file.getLineAndCharacterOfPosition(item.start).line + 1} : {})};
+  }), [], "The original Context entry must use the current SDK and owner contracts.");
+});
 
 test("Context revoke proof requires affirmative retirement, never an unavailable or denied status", () => {
   for (const value of [{ok: true, value: {kind: "ended"}}, {ok: true, value: {kind: "request", request: {status: "ended"}}}])
