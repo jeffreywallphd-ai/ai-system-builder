@@ -120,7 +120,7 @@ class PublicationSizeTests(unittest.TestCase):
         # A legal Unicode state may fit its input encoding while ensure_ascii
         # serialization needs more bytes. Neither render mode may publish it.
         state = copy.deepcopy(self.updated)
-        state["discovery"]["constraints"] = ["\u4e2d" * 1000] * 3
+        state["discovery"]["constraints"] = [chr(0x4e00 + n) * 1000 for n in range(3)]
         roadmap.validate_state_shape(self.repo, state)
         source = json.dumps(state, ensure_ascii=False, separators=(",", ":")) + "\n"
         (self.repo / self.args.state).write_text(source, encoding="utf8")
@@ -134,7 +134,7 @@ class PublicationSizeTests(unittest.TestCase):
                 self.assertEqual(self.snapshot(), before)
 
     def test_refused_recovery_keeps_the_existing_journal_and_all_managed_bytes(self):
-        state = copy.deepcopy(self.updated); state["discovery"]["constraints"] = ["\u4e2d" * 1000] * 3
+        state = copy.deepcopy(self.updated); state["discovery"]["constraints"] = [chr(0x4e00 + n) * 1000 for n in range(3)]
         journal = self.journal(); envelope = {"before": roadmap.fingerprint(self.state), "successor": state,
                                            "previousReport": self.state["paths"]["report"]}
         raw = json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
@@ -224,6 +224,38 @@ class EncodedPublicationTests(unittest.TestCase):
             roadmap.command_render(self.args)
             self.assertEqual(roadmap.load_state(self.repo, self.args.state)[1], self.updated)
             roadmap.ensure_documents_match(self.repo, self.updated)
+            self.assertFalse(journal.exists())
+
+    def test_v2_dry_run_and_interrupted_recovery_preserve_exact_authority(self):
+        codec = roadmap.storage_codec()
+        envelope = {"before": roadmap.fingerprint(self.state), "successor": self.updated,
+                    "previousReport": self.state["paths"]["report"]}
+        # Lower the fixture cap only: both state and the WHOLE journal must fit.
+        encoded = codec.encode_record(envelope, maximum=len(codec.encode_record(self.updated)) - 1)
+        self.assertEqual(json.loads(encoded)["storageVersion"], codec.STRING_VERSION)
+        cap = len(encoded) + 2
+        self.assertLess(self.event_file.stat().st_size, cap)
+        with mock.patch.object(roadmap, "MAX_JSON_BYTES", cap):
+            roadmap.atomic_write(self.repo / self.args.state, roadmap.state_publication_content(self.state))
+            before = self.snapshot(); dry = copy.copy(self.args); dry.dry_run = True
+            roadmap.command_apply(dry)
+            self.assertEqual(self.snapshot(), before)
+            self.assertFalse(self.journal().exists())
+            journal = self.interrupt(); retained = journal.read_bytes()
+            self.assertEqual(json.loads(retained)["storageVersion"], codec.STRING_VERSION)
+            self.assertEqual(self.snapshot(), before)
+            corrupt = json.loads(retained); corrupt["contentSha256"] = "0" * 64
+            raw = codec.canonical(corrupt).encode("ascii"); journal.write_bytes(raw)
+            with self.assertRaises(roadmap.RoadmapError): roadmap.command_render(self.args)
+            self.assertEqual(journal.read_bytes(), raw); self.assertEqual(self.snapshot(), before)
+            journal.write_bytes(retained)
+            roadmap.command_render(self.args)
+            actual = roadmap.load_state(self.repo, self.args.state)[1]
+            self.assertEqual(actual, self.updated)
+            self.assertEqual(actual["roadmapApproval"], self.state["roadmapApproval"])
+            self.assertTrue(roadmap.approval_is_current(actual))
+            self.assertEqual(json.loads((self.repo / self.args.state).read_bytes())["storageVersion"], codec.STRING_VERSION)
+            roadmap.ensure_documents_match(self.repo, actual)
             self.assertFalse(journal.exists())
 
     def test_corrupt_encoded_recovery_retains_original_managed_and_journal_bytes(self):

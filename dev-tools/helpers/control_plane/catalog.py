@@ -1936,6 +1936,26 @@ ROADMAP_STORAGE_SCOPE = (
     "dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs",
     "dev-tools/scripts/qualification/tests/test_model_blocker_tests.py",
 )
+ROADMAP_STRING_STORAGE_SCOPE = (
+    "skills/manage-implementation-roadmaps/scripts/roadmap_storage.py",
+    "skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py",
+    "skills/manage-implementation-roadmaps/tests/test_state_publication_bounds.py",
+    "skills/manage-implementation-roadmaps/tests/fixtures/roadmap-storage-vectors.json",
+    "dev-tools/scripts/qualification/roadmap-record-storage.mjs",
+    "dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs",
+    "dev-tools/helpers/control_plane/roadmap_state.py",
+    "dev-tools/helpers/tests/test_control_plane_roadmap_storage.py",
+    "skills/manage-implementation-roadmaps/SKILL.md",
+    "skills/manage-implementation-roadmaps/references/workflow.md",
+    "skills/manage-implementation-roadmaps/references/events.md",
+    "skills/manage-implementation-roadmaps/references/installation.md",
+    "docs/diagnostics/implementation-roadmap-skill.md",
+    "docs/architecture/ai-development-control-plane.md",
+    "docs/context/prompt-routing.md",
+    "dev-tools/helpers/README.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_published_form_feature_checks.py",
+)
 # Actual changed authority/Work/read/projection boundaries. Product-specific
 # training, UI and Native routing profiles are not storage tests.
 ROADMAP_STORAGE_CONTROLLER_TESTS = tuple("dev-tools/helpers/tests/" + name for name in (
@@ -38613,7 +38633,12 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             for test in SUPPORT_REGISTRY_TESTS:
                 controller["argv"].extend(["-k", test])
     storage_files = ROADMAP_STORAGE_SCOPE + ROADMAP_STORAGE_CONTROLLER_TESTS
-    if (set(paths) == set(ROADMAP_STORAGE_SCOPE) and
+    storage_scope = set(paths) == set(ROADMAP_STORAGE_SCOPE)
+    if (set(paths) == set(ROADMAP_STRING_STORAGE_SCOPE) and
+            explicit_required <= {"documentation", "agent-support", "roadmap", "architecture", "roadmap-storage-node"}):
+        storage_scope = True
+        storage_files = tuple(dict.fromkeys(storage_files + ROADMAP_STRING_STORAGE_SCOPE))
+    if (storage_scope and
             all(_automatic_files_available(root, {"automatic_required_files": storage_files[index:index+16]})
                 for index in range(0, len(storage_files), 16))):
         controller = next((check for check in selected if check["id"] == "control-plane"), None)

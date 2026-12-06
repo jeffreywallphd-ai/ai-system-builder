@@ -144,7 +144,9 @@ mutation. Existing architecture and security decision gates still apply.
 
 The portable engine preserves small indented and larger compact plain JSON. When
 those encodings cannot fit, its fixed sibling codec can use
-`roadmap-record-tree-v1` for the entire state or recovery journal. This is storage
+`roadmap-record-tree-v1` for the entire state or recovery journal. If v1 exceeds
+the same physical bound, `roadmap-record-tree-v2` can pool beneficial repeated
+literal string values. V1 remains preferred whenever it fits. This is storage
 compatibility, not a new authority, workflow or approval. Configs and event inputs
 remain plain JSON. Existing roadmap approval and predecessor fingerprints still
 hash the exact logical Python value, including integer/float distinctions.
@@ -159,6 +161,15 @@ of `nodes` and `root`; it is not a roadmap authority fingerprint. Encoded physic
 bytes must be canonical, with at most one LF or CRLF suffix. Duplicate keys,
 forward references, unused/duplicate nodes, unknown fields and invalid numbers
 are refused before reconstruction.
+
+V2 additionally permits closed string-leaf nodes (`kind: string`, `value: string`).
+Keys and numeric tags stay inline. The encoder counts repeated values only in
+unique containers, then places selected leaves before those containers. Each
+leaf reference pays its full escaped logical byte cost; a leaf adds no container
+or nesting level. All original graph, hash, Unicode, numeric and resource rules
+still apply. Only a physical-size refusal can trigger this fallback, never a
+schema, integrity or expansion failure. Install compatible Python/JavaScript
+readers and refresh running review servers before the first v2 publication.
 
 State and the whole recovery journal keep the existing one-MiB physical bound.
 Before expanding a graph, the decoder checks an occurrence-weighted eight-MiB

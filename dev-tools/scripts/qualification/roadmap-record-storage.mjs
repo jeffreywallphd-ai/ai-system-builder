@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {TextDecoder} from "node:util";
 
 const VERSION = "roadmap-record-tree-v1";
+const STRING_VERSION = "roadmap-record-tree-v2";
 const PHYSICAL = 1048576, EXPANDED = 8388608, POOL = 65536, CONTAINERS = 262144, DEPTH = 64;
 const fail = () => {throw new Error("The bounded roadmap storage is missing, malformed or unsupported.");};
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -46,7 +47,7 @@ function number(atom) {
   return [Object.is(decoded, -0) ? "-0.0" : String(decoded), 32];
 }
 function preflight(envelope) {
-  if (!fields(envelope, ["storageVersion", "contentSha256", "root", "nodes"]) || envelope.storageVersion !== VERSION ||
+  if (!fields(envelope, ["storageVersion", "contentSha256", "root", "nodes"]) || ![VERSION, STRING_VERSION].includes(envelope.storageVersion) ||
       typeof envelope.contentSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(envelope.contentSha256)) fail();
   const {nodes, root} = envelope;
   if (!Array.isArray(nodes) || nodes.length < 1 || nodes.length > POOL || !reference(root, nodes.length) || root[1] !== nodes.length - 1) fail();
@@ -62,7 +63,15 @@ function preflight(envelope) {
   }
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index];
-    if (!fields(node, ["kind", "value"]) || !["object", "array"].includes(node.kind) || !Array.isArray(node.value)) fail();
+    if (!fields(node, ["kind", "value"]) || !["object", "array", "string"].includes(node.kind)) fail();
+    if (node.kind === "string") {
+      if (envelope.storageVersion !== STRING_VERSION || typeof node.value !== "string") fail();
+      const bytes = quote(node.value).length; bound(bytes, 0, 0);
+      stats.push([bytes, 0, 0]); edges.push([]);
+      const token = canonical(node); if (unique.has(token)) fail(); unique.add(token);
+      continue;
+    }
+    if (!Array.isArray(node.value)) fail();
     let bytes = 2 + Math.max(0, node.value.length - 1), count = 1, depth = 1, previous;
     const children = [];
     for (const item of node.value) {
@@ -101,6 +110,7 @@ export function decodeRoadmapRecordBytes(raw) {
     function emit(atom) {
       if (reference(atom, nodes.length)) {
         const node = nodes[atom[1]], isObject = node.kind === "object";
+        if (node.kind === "string") {parts.push(quote(node.value)); return;}
         parts.push(isObject ? "{" : "[");
         node.value.forEach((item, index) => {
           if (index) parts.push(",");

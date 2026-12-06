@@ -36,6 +36,20 @@ def chosen(paths, required):
 
 
 class PublishedFormFeatureChecksTest(unittest.TestCase):
+    def assert_generic_or_window_coverage(self, selected, path, family):
+        if "focused-tests" in selected:
+            return
+        # Later installed window profiles own these transport/root sources.
+        # Require their COMPLETE current evidence, not any selected check.
+        for suffix in ("unit", "ui", "types", "server-build", "thin-build"):
+            self.assertIn(f"{family}-{suffix}", selected)
+        self.assertIn(path, selected[f"{family}-types"]["argv"])
+        self.assertIn("--strict", selected[f"{family}-types"]["argv"])
+        if family == "system-window-integration":
+            self.assertIn(f"{family}-nodenext", selected)
+            self.assertIn(HOST, selected)
+            self.assertTrue(selected[HOST]["argv"][-1].endswith("submit-released-system-form.use-case.unit.test.ts"))
+
     def test_desktop_opt_in_runs_bridge_and_actual_desktop_target(self):
         selected = chosen([PRELOAD, FORM_VIEW], [DESKTOP, EDITOR])
         self.assertNotIn("focused-tests", selected)
@@ -48,7 +62,7 @@ class PublishedFormFeatureChecksTest(unittest.TestCase):
 
     def test_generic_coverage_is_preserved_for_unowned_and_explicit_paths(self):
         selected = chosen([PRELOAD], ["architecture"])
-        self.assertIn("focused-tests", selected)
+        self.assert_generic_or_window_coverage(selected, PRELOAD, "system-window-transport")
         self.assertNotIn(DESKTOP, selected)
         self.assertIn("focused-tests", chosen([PRELOAD, UNRELATED], [DESKTOP]))
         self.assertIn("focused-tests", chosen([PRELOAD, FORM_VIEW], [DESKTOP]))
@@ -62,8 +76,8 @@ class PublishedFormFeatureChecksTest(unittest.TestCase):
         self.assertTrue(selected[BROWSER]["argv"][-1].endswith("thinClientSystemPublishedFormClient.unit.test.ts"))
         self.assertTrue(selected[HOST]["argv"][-1].endswith("submit-released-system-form.use-case.unit.test.ts"))
         self.assertIn("focused-tests", chosen([browser, host], [BROWSER]))
-        self.assertIn("focused-tests", chosen([DESKTOP_HOST, host], [HOST]))
-        self.assertIn("focused-tests", chosen([SERVER_HOST, host], [HOST]))
+        self.assert_generic_or_window_coverage(chosen([DESKTOP_HOST, host], [HOST]), DESKTOP_HOST, "system-window-integration")
+        self.assert_generic_or_window_coverage(chosen([SERVER_HOST, host], [HOST]), SERVER_HOST, "system-window-integration")
         self.assertNotIn("focused-tests", chosen([browser, BROWSER_PAGE], [BROWSER]))
         self.assertIn("focused-tests", chosen([browser, BROWSER_PAGE, "apps/thin-client/src/pages/UnrelatedPage.tsx"], [BROWSER]))
 

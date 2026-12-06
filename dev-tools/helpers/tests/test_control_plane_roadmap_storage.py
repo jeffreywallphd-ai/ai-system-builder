@@ -43,7 +43,13 @@ class RoadmapStorageConsumerTests(unittest.TestCase):
 
     def test_legacy_encoded_authority_projection_and_user_source_are_equivalent(self):
         observations = []
-        for raw in (json.dumps(self.state).encode(), self.raw):
+        codec = fixtures.roadmap.storage_codec()
+        nodes, root = codec.pool_string_values(json.loads(self.raw)["nodes"], json.loads(self.raw)["root"])
+        body = {"nodes": nodes, "root": root}
+        import hashlib
+        v2 = codec.canonical({"storageVersion": codec.STRING_VERSION,
+                              "contentSha256": hashlib.sha256(codec.canonical(body).encode("ascii")).hexdigest(), **body}).encode("ascii")
+        for raw in (json.dumps(self.state).encode(), self.raw, v2):
             self.path.write_bytes(raw)
             self.assertEqual(read_roadmap_state(self.root, STATE), self.state)
             binding = {"state_path": STATE, "increment_id": "increment-1"}
@@ -54,6 +60,7 @@ class RoadmapStorageConsumerTests(unittest.TestCase):
             sources = user_presentation._sources(self.root, [{"id": "portable-roadmap"}])
             observations.append((authority, view["roadmaps"], sources))
         self.assertEqual(observations[0], observations[1])
+        self.assertEqual(observations[0], observations[2])
         self.assertEqual(observations[0][0], self.state["roadmapApproval"]["fingerprint"])
 
     def test_both_completion_phase_guards_use_decoded_values(self):
@@ -125,6 +132,51 @@ class RoadmapStorageConsumerTests(unittest.TestCase):
 
 
 class RoadmapStorageRoutingTests(unittest.TestCase):
+    def test_exact_string_storage_scope_uses_existing_consumers_and_preserves_broad_requests(self):
+        paths = list(catalog.ROADMAP_STRING_STORAGE_SCOPE)
+        def controller(paths=paths, required=("architecture",), root=ROOT):
+            return next(c for c in catalog.plan(root, paths, list(required), "a" * 64)["selected"] if c["id"] == "control-plane")["argv"]
+        self.assertEqual(controller(), [sys.executable, "-B", "dev-tools/helpers/tests/test_control_plane_roadmap_storage.py", "--related"])
+        self.assertEqual(len(catalog.ROADMAP_STORAGE_CONTROLLER_TESTS), 15)
+        for required in (("control-plane",), ("focused-tests",), ("architecture", "evaluation")):
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", controller(required=required))
+        self.assertIn("--related", controller(required=("documentation", "agent-support", "roadmap", "architecture", "roadmap-storage-node")))
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py", controller(paths=[], required=("control-plane",)))
+        for other in (["dev-tools/helpers/control_plane/catalog.py"], paths[:-1], paths + ["dev-tools/helpers/control_plane/execution.py"]):
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", controller(paths=other))
+
+    def test_matching_string_storage_scope_requires_every_support_batch(self):
+        paths = list(catalog.ROADMAP_STRING_STORAGE_SCOPE)
+        required = tuple(dict.fromkeys(catalog.ROADMAP_STORAGE_SCOPE + catalog.ROADMAP_STORAGE_CONTROLLER_TESTS + catalog.ROADMAP_STRING_STORAGE_SCOPE))
+        parent = ROOT / ".local-codex/t"; parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root = Path(directory)
+            for name in required:
+                target = root/name; target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT/name, target)
+            def controller():
+                return next(c for c in catalog.plan(root, paths, ["architecture"], "a" * 64)["selected"] if c["id"] == "control-plane")["argv"]
+            self.assertIn("--related", controller())
+            # First and later batches, against an OTHERWISE MATCHING cohort.
+            for name in (required[0], catalog.ROADMAP_STORAGE_CONTROLLER_TESTS[-1]):
+                target = root/name; original = target.read_bytes()
+                with self.subTest(name=name):
+                    target.unlink()
+                    self.assertIn("dev-tools/helpers/run_control_plane_tests.py", controller())
+                    target.mkdir()
+                    try:
+                        try:
+                            selected = controller()
+                        except OSError:
+                            # A directory in the policy-code glob invalidates
+                            # that repository's digest before any plan exists.
+                            # Refusal is also safe; it cannot grant narrowing.
+                            selected = None
+                        if selected is not None:
+                            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected)
+                    finally:
+                        target.rmdir(); target.write_bytes(original)
+            self.assertIn("--related", controller())
     def test_storage_controller_scope_runs_actual_related_suites_and_binds_argv(self):
         paths = list(catalog.ROADMAP_STORAGE_SCOPE)
         plan = catalog.plan(ROOT, paths, ["architecture"], "a" * 64)
@@ -173,7 +225,7 @@ class RoadmapStorageRoutingTests(unittest.TestCase):
         self.assertEqual(check["argv"], ["node", "--test", "--test-reporter=tap", "--", NODE_TEST])
         result = subprocess.run(check["argv"], cwd=ROOT, capture_output=True, timeout=30, **_background_process_options())
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
-        self.assertIn(b"# pass 12", result.stdout)
+        self.assertIn(b"protocol vector keeps legacy JS values: v2-repeated-unicode-values", result.stdout)
         self.assertIn(b"# fail 0", result.stdout)
         self.assertIn(b"# skipped 0", result.stdout)
 

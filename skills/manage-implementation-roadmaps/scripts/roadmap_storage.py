@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import hashlib
+from collections import Counter
 import json
 import math
 import re
 import struct
 
 VERSION = "roadmap-record-tree-v1"
+STRING_VERSION = "roadmap-record-tree-v2"
 MAX_PHYSICAL_BYTES = 1024 * 1024
 MAX_EXPANDED_BYTES = 8 * 1024 * 1024
 MAX_POOL_NODES = 65536
@@ -86,7 +88,7 @@ def atom_stats(atom, index, stats, children):
 
 def preflight(envelope):
     if (type(envelope) is not dict or set(envelope) != {"storageVersion", "contentSha256", "root", "nodes"}
-            or envelope["storageVersion"] != VERSION or type(envelope["contentSha256"]) is not str
+            or envelope["storageVersion"] not in (VERSION, STRING_VERSION) or type(envelope["contentSha256"]) is not str
             or not re.fullmatch(r"[0-9a-f]{64}", envelope["contentSha256"])):
         fail("schema")
     nodes, root = envelope["nodes"], envelope["root"]
@@ -96,29 +98,34 @@ def preflight(envelope):
     stats, edges, unique = [], [], set()
 
     for index, node in enumerate(nodes):
-        if type(node) is not dict or set(node) != {"kind", "value"} or node["kind"] not in ("object", "array"):
+        if type(node) is not dict or set(node) != {"kind", "value"} or node["kind"] not in ("object", "array", "string"):
             fail("node")
         values = node["value"]
-        if type(values) is not list:
-            fail("node")
-        cost, count, depth, children = 2 + max(0, len(values) - 1), 1, 1, []
-        previous = None
-        for item in values:
-            if node["kind"] == "object":
-                if type(item) is not list or len(item) != 2 or type(item[0]) is not str:
-                    fail("field")
-                key, atom = item
-                if previous is not None and key <= previous:
-                    fail("field-order")
-                previous = key
-                cost += len(quoted(key)) + 1
-            else:
-                atom = item
-            child_cost, child_count, child_depth = atom_stats(atom, index, stats, children)
-            cost += child_cost
-            count += child_count
-            depth = max(depth, child_depth + 1)
-            checked_stats(cost, count, depth)
+        if node["kind"] == "string":
+            if envelope["storageVersion"] != STRING_VERSION or type(values) is not str:
+                fail("node")
+            cost, count, depth, children = len(quoted(values)), 0, 0, []
+        else:
+            if type(values) is not list:
+                fail("node")
+            cost, count, depth, children = 2 + max(0, len(values) - 1), 1, 1, []
+            previous = None
+            for item in values:
+                if node["kind"] == "object":
+                    if type(item) is not list or len(item) != 2 or type(item[0]) is not str:
+                        fail("field")
+                    key, atom = item
+                    if previous is not None and key <= previous:
+                        fail("field-order")
+                    previous = key
+                    cost += len(quoted(key)) + 1
+                else:
+                    atom = item
+                child_cost, child_count, child_depth = atom_stats(atom, index, stats, children)
+                cost += child_cost
+                count += child_count
+                depth = max(depth, child_depth + 1)
+                checked_stats(cost, count, depth)
         stats.append(checked_stats(cost, count, depth))
         edges.append(children)
         # Canonicalize only after every child is a validated shallow atom.
@@ -154,6 +161,9 @@ def reconstruct(envelope):
     def emit(atom):
         if reference(atom, len(nodes)):
             node = nodes[atom[1]]
+            if node["kind"] == "string":
+                parts.append(quoted(node["value"]))
+                return
             object_node = node["kind"] == "object"
             parts.append("{" if object_node else "[")
             for index, item in enumerate(node["value"]):
@@ -276,8 +286,52 @@ def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
     preflight(envelope)
     content = canonical(envelope) + "\n"
     if len(content.encode("ascii")) + 1 > maximum:
-        fail("physical-bound")
+        # Only a physical-size refusal reaches this compatible fallback. Count
+        # literals in unique containers, not their expanded historical aliases.
+        pooled_nodes, pooled_root = pool_string_values(nodes, root)
+        body = {"nodes": pooled_nodes, "root": pooled_root}
+        envelope = {"storageVersion": STRING_VERSION,
+                    "contentSha256": hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), **body}
+        preflight(envelope)
+        pooled_content = canonical(envelope) + "\n"
+        if len(pooled_content) >= len(content) or len(pooled_content) + 1 > maximum:
+            fail("physical-bound")
+        content = pooled_content
     # This checks representation correctness before a caller can publish bytes.
     if canonical(read_record_bytes(content.encode("ascii"), maximum=maximum)) != canonical(value):
         fail("roundtrip")
     return content
+
+
+def pool_string_values(nodes, root):
+    """Private fallback on validated v1 nodes; keys and numeric tags stay inline."""
+    counts = Counter()
+    for node in nodes:
+        values = (item[1] for item in node["value"]) if node["kind"] == "object" else node["value"]
+        counts.update(atom for atom in values if type(atom) is str)
+    reference_cost = len(canonical(["ref", MAX_POOL_NODES - 1]))
+    beneficial = []
+    for atom, count in counts.items():
+        saving = count * (len(quoted(atom)) - reference_cost) - len(canonical({"kind": "string", "value": atom})) - 1
+        if count > 1 and saving > 0:
+            beneficial.append((saving, atom))
+    # At the existing node ceiling keep only the most valuable eligible leaves.
+    selected = sorted(atom for _, atom in sorted(beneficial, reverse=True)[:MAX_POOL_NODES - len(nodes)])
+    if not selected:
+        fail("physical-bound")
+    leaves = {atom: index for index, atom in enumerate(selected)}
+    offset = len(selected)
+
+    def replace(atom):
+        if reference(atom, len(nodes)):
+            return ["ref", atom[1] + offset]
+        if type(atom) is str and atom in leaves:
+            return ["ref", leaves[atom]]
+        return atom
+
+    result = [{"kind": "string", "value": atom} for atom in selected]
+    for node in nodes:
+        values = ([[key, replace(atom)] for key, atom in node["value"]] if node["kind"] == "object"
+                  else [replace(atom) for atom in node["value"]])
+        result.append({"kind": node["kind"], "value": values})
+    return result, ["ref", root[1] + offset]

@@ -64,7 +64,7 @@ class StorageCodecTests(unittest.TestCase):
                 expected = json.loads(vector["logical_json"])
                 actual = codec.read_record_bytes(vector["encoded_ascii"].encode("ascii"))
                 self.assertEqual(roadmap.fingerprint(actual), roadmap.fingerprint(expected))
-                self.assertEqual(codec.encode_record(expected), vector["encoded_ascii"])
+                self.assertEqual(codec.encode_record(expected, maximum=vector.get("maximum_bytes", codec.MAX_PHYSICAL_BYTES)), vector["encoded_ascii"])
         values = codec.read_record_bytes(codec.encode_record({"x": [1, 1.0, -0.0, 2**80, 5e-324]}).encode())["x"]
         self.assertIs(type(values[0]), int); self.assertIs(type(values[1]), float)
         self.assertEqual(struct.pack(">d", values[2]), bytes.fromhex("8000000000000000"))
@@ -152,6 +152,74 @@ class StorageCodecTests(unittest.TestCase):
         print(json.dumps({"measurement": "bounded-roadmap-container-ceiling", "expanded_containers": codec.MAX_CONTAINERS,
                           "encoded_bytes": len(raw), "python_tracked_peak_bytes": peak,
                           "elapsed_ms": round((time.monotonic() - started) * 1000, 3), "scope": "Python tracked allocations, not process RSS"}))
+
+    def test_v1_is_preferred_and_v2_only_recovers_physical_overflow(self):
+        value = {"items": [{"id": n, "text": "A useful repeated value. " * 30} for n in range(20)]}
+        before = codec.canonical(value)
+        original = codec.encode_record(value)
+        self.assertEqual(json.loads(original)["storageVersion"], codec.VERSION)
+        encoded = codec.encode_record(value, maximum=4000)
+        self.assertEqual(json.loads(encoded)["storageVersion"], codec.STRING_VERSION)
+        self.assertLess(len(encoded), 4000)
+        self.assertEqual(codec.read_record_bytes(encoded.encode()), value)
+        self.assertEqual(codec.preflight(json.loads(original)), codec.preflight(json.loads(encoded)))
+        self.assertEqual(codec.canonical(value), before)
+        self.assertEqual(codec.encode_record(value), original)
+        with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+            codec.encode_record(value, maximum=len(encoded))  # Reserve one extra byte for CRLF.
+        self.assertEqual(codec.encode_record(value, maximum=len(encoded) + 1), encoded)
+        with mock.patch.object(codec, "pool_string_values", side_effect=AssertionError("No non-size fallback")):
+            for bad in ({"x": math.nan}, {"x": object()}, {"x": "a" * (codec.MAX_EXPANDED_BYTES + 1)}):
+                with self.subTest(kind=type(bad["x"]).__name__), self.assertRaises(codec.StorageError):
+                    codec.encode_record(bad)
+
+    def test_pooling_counts_unique_containers_not_expanded_aliases_or_keys(self):
+        shared = {"text": "x" * 1000}
+        value = {"items": [shared] * 20}
+        encoded = codec.encode_record(value)
+        self.assertEqual(json.loads(encoded)["storageVersion"], codec.VERSION)
+        with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+            codec.encode_record(value, maximum=len(encoded) - 1)
+        key = "long field " * 70
+        with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+            codec.encode_record({"items": [{key: n} for n in range(20)]}, maximum=4000)
+
+    def test_string_nodes_are_closed_unique_reachable_and_versioned(self):
+        valid = {"storageVersion": codec.STRING_VERSION, "contentSha256": "", "root": ["ref", 1],
+                 "nodes": [{"kind": "string", "value": "text"}, {"kind": "object", "value": [["a", ["ref", 0]]]}]}
+        self.assertEqual(codec.read_record_bytes(rehash(valid)), {"a": "text"})
+        for cause in ("old-version", "numeric", "nested-ref", "extra-field", "duplicate", "unused", "string-root", "forward"):
+            value = copy.deepcopy(valid)
+            if cause == "old-version": value["storageVersion"] = codec.VERSION
+            elif cause == "numeric": value["nodes"][0]["value"] = 123
+            elif cause == "nested-ref": value["nodes"][0]["value"] = ["ref", 0]
+            elif cause == "extra-field": value["nodes"][0]["other"] = True
+            elif cause == "duplicate":
+                value["nodes"].insert(0, copy.deepcopy(value["nodes"][0])); value["root"][1] += 1
+            elif cause == "unused": value["nodes"][-1]["value"] = []
+            elif cause == "string-root": value["nodes"] = value["nodes"][:1]; value["root"] = ["ref", 0]
+            else: value["nodes"][-1]["value"][0][1] = ["ref", 1]
+            with self.subTest(cause=cause), mock.patch.object(codec, "reconstruct", side_effect=AssertionError("No reconstruction")), self.assertRaises(codec.StorageError):
+                codec.read_record_bytes(rehash(value))
+
+    def test_string_references_charge_every_expanded_use_before_reconstruction(self):
+        nodes = [{"kind": "string", "value": "\U0001f600" * 1000},
+                 {"kind": "array", "value": [["ref", 0]] * 1000},
+                 {"kind": "object", "value": [["items", ["ref", 1]]]}]
+        value = {"storageVersion": codec.STRING_VERSION, "contentSha256": "", "root": ["ref", 2], "nodes": nodes}
+        with mock.patch.object(codec, "reconstruct", side_effect=AssertionError("No reconstruction")), self.assertRaisesRegex(codec.StorageError, "expansion-bound"):
+            codec.read_record_bytes(rehash(value))
+        # A leaf is not a container and does not add a logical nesting level.
+        for containers in (64, 65):
+            nodes = [{"kind": "string", "value": "leaf"}]
+            for n in range(1, containers): nodes.append({"kind": "array", "value": [["ref", n - 1]]})
+            nodes.append({"kind": "object", "value": [["value", ["ref", len(nodes) - 1]]]})
+            value = {"storageVersion": codec.STRING_VERSION, "contentSha256": "", "root": ["ref", len(nodes) - 1], "nodes": nodes}
+            if containers == 64:
+                raw = rehash(value); self.assertEqual(codec.preflight(json.loads(raw))[1:], (64, 64))
+                codec.read_record_bytes(raw)
+            else:
+                with self.assertRaisesRegex(codec.StorageError, "expansion-bound"): codec.read_record_bytes(rehash(value))
 
 
 if __name__ == "__main__": unittest.main()

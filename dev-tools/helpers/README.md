@@ -187,7 +187,8 @@ digest and failed attempt; it does not grant a test pass. Aggregate overflow is
 refused before history hydration or archive publication.
 
 Roadmap state is separate from that local store. Its unchanged one-MiB physical
-limit can use `roadmap-record-tree-v1` JSON for repeated full plans. Read it through
+limit can use v1 container pooling and v2 string-value pooling for repeated full
+plans. V1 remains preferred when it fits. Read either version through
 `control_plane.roadmap_state.read_roadmap_state`, not raw `json.loads`. The portable
 codec belongs beside the roadmap engine. Node qualification uses the matching
 `dev-tools/scripts/qualification/roadmap-record-storage.mjs` reader and shared test
@@ -195,6 +196,11 @@ vectors. Storage never changes logical authority, results or history. The exact
 `roadmap-storage-node` catalog check runs model-free cross-language regression
 cases; missing files and unrelated paths retain generic coverage. See
 [storage rules](../../docs/architecture/ai-development-control-plane.md#roadmap-record-storage).
+Install matching Python/JavaScript readers and refresh a running review server
+before a v2 write. Preserve every existing physical and logical limit.
+The exact string-pool repair cohort runs the same fifteen storage-consumer
+modules. Every original dependency must remain available. Explicit broad or
+unrelated requests, missing support and mixed source keep the generic command.
 For an exact storage-only scope, the controller check runs the fixed related
 authority, Work, snapshots, read/projection/site, publication and fallback suites.
 It records the actual command in the plan and receipt. Mixed, unknown or empty

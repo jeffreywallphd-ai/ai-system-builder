@@ -1,5 +1,11 @@
 # Prompt Routing
 
+Roadmap storage-capacity recovery uses the implementation-roadmap skill,
+docs-standards and security packs. Read the fixed sibling codec, canonical Python
+reader, JavaScript qualification reader and shared vectors together. Preserve
+every logical record and bound. Install compatible readers before a v2 write;
+storage encoding never changes roadmap authority or acceptance.
+
 Approved Desktop training requests use security/runtime guidance, ADR49 and the
 portable Model guide. Inspect Root, original lifecycle/readers/task book, policy
 snapshot, approval IPC/preload and MCP codecs together. Never infer training

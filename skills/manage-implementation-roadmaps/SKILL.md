@@ -465,6 +465,10 @@ small state files indented and uses complete compact JSON for larger records,
 including LF/CRLF byte accounting. When repeated full plans exceed that encoding,
 the fixed sibling `scripts/roadmap_storage.py` can store the same logical record
 as bounded `roadmap-record-tree-v1` JSON. Install that sibling with the engine.
+If v1 alone exceeds the physical bound, the codec may use the compatible v2
+string-value pool. Both versions retain every logical value, limit and approval
+fingerprint. Install current Python/JavaScript readers before any v2 publication;
+do not downgrade a reader beneath the stored version.
 Use `load_state` or the adapter's canonical state reader, not raw JSON parsing,
 for state inspection. Configs and events remain ordinary JSON. Parsed history and
 approval fingerprints stay unchanged. Dry-run checks the publication it would

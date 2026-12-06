@@ -611,3 +611,12 @@ notice proves the file belongs to this workflow.
 The engine retries the same atomic replacement briefly when Windows reports a
 file sharing error. A persistent denial leaves the previous file and the
 publication recovery record available.
+
+For bounded encoded records, retain v1 when it fits. The v2 fallback pools only
+beneficial repeated string values after object/array interning; keys and numeric
+tags remain inline. Every reference pays the full escaped logical string cost.
+It changes no limits, history, approvals or results. Install compatible Python
+and JavaScript readers, including the running review-server reader, before a v2
+write. Test actual successor and whole journal admission, interrupted recovery
+and malformed-input denial. A version mismatch needs a compatible reader, never
+manual expansion beyond the existing file bound or history removal.

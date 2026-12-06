@@ -205,6 +205,12 @@ approval fingerprints remain unchanged. Install the sibling storage codec with
 the skill. See [control-plane storage](../architecture/ai-development-control-plane.md#roadmap-record-storage)
 for bounds and recovery rules.
 
+The compatible v2 fallback stores beneficial repeated string values once when
+v1 exceeds that same physical bound. All logical values, limits and fingerprints
+remain unchanged. Install both Python and JavaScript readers and refresh the
+review server before publishing v2. Keep the old failed publication evidence;
+never remove history or enlarge a limit to make a plan fit.
+
 The roadmap and state are durable repository artifacts. `docs/tmp/` is ignored;
 the report must not be committed or pushed. It summarizes status, increment
 progress, current/next work, recent chunks, unresolved feedback, and blockers;

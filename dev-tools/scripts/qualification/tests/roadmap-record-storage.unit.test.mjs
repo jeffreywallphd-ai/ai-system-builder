@@ -76,6 +76,43 @@ test("weighted expansion is denied before a second JSON parse can allocate the l
   assert.equal(calls, 1);
 });
 
+test("v2 string leaves are versioned, closed, unique, backward and reachable", () => {
+  const example = () => ({storageVersion: "roadmap-record-tree-v2", contentSha256: "", root: ["ref", 1],
+    nodes: [{kind: "string", value: "text"}, {kind: "object", value: [["value", ["ref", 0]]]}]});
+  assert.deepEqual(decodeRoadmapRecordBytes(rehash(example())), {value: "text"});
+  for (const cause of ["old-version", "numeric", "nested-ref", "extra-field", "duplicate", "unused", "string-root", "forward"]) {
+    const value = example();
+    if (cause === "old-version") value.storageVersion = "roadmap-record-tree-v1";
+    else if (cause === "numeric") value.nodes[0].value = 123;
+    else if (cause === "nested-ref") value.nodes[0].value = ["ref", 0];
+    else if (cause === "extra-field") value.nodes[0].other = true;
+    else if (cause === "duplicate") {value.nodes.unshift({...value.nodes[0]}); value.root[1]++;}
+    else if (cause === "unused") value.nodes.at(-1).value = [];
+    else if (cause === "string-root") {value.nodes.pop(); value.root[1] = 0;}
+    else value.nodes.at(-1).value[0][1] = ["ref", 1];
+    assert.throws(() => decodeRoadmapRecordBytes(rehash(value)), /bounded roadmap storage/, cause);
+  }
+});
+
+test("v2 string references retain escaped expansion charges and zero leaf depth", () => {
+  const nodes = [{kind: "string", value: "😀".repeat(1000)}, {kind: "array", value: Array.from({length: 1000}, () => ["ref", 0])},
+    {kind: "object", value: [["items", ["ref", 1]]]}];
+  const raw = rehash({storageVersion: "roadmap-record-tree-v2", contentSha256: "", root: ["ref", 2], nodes});
+  const parse = JSON.parse; let calls = 0;
+  JSON.parse = (...args) => {calls++; return parse(...args);};
+  try {assert.throws(() => decodeRoadmapRecordBytes(raw), /bounded roadmap storage/);}
+  finally {JSON.parse = parse;}
+  assert.equal(calls, 1);
+  for (const count of [64, 65]) {
+    const nodes = [{kind: "string", value: "leaf"}];
+    for (let n = 1; n < count; n++) nodes.push({kind: "array", value: [["ref", n - 1]]});
+    nodes.push({kind: "object", value: [["value", ["ref", nodes.length - 1]]]});
+    const raw = rehash({storageVersion: "roadmap-record-tree-v2", contentSha256: "", root: ["ref", nodes.length - 1], nodes});
+    if (count === 64) assert.doesNotThrow(() => decodeRoadmapRecordBytes(raw));
+    else assert.throws(() => decodeRoadmapRecordBytes(raw), /bounded roadmap storage/);
+  }
+});
+
 test("qualification reader keeps the raw file digest and legacy-equivalent values", t => {
   const parent = realpathSync(tmpdir()), root = realpathSync(mkdtempSync(path.join(parent, "roadmap-record-"))), identity = lstatSync(root);
   t.after(() => {
@@ -85,7 +122,7 @@ test("qualification reader keeps the raw file digest and legacy-equivalent value
   });
   const relative = ".implementation-roadmaps/example/state.json", target = path.join(root, relative);
   mkdirSync(path.dirname(target), {recursive: true});
-  const vector = vectors.cases[0], encoded = Buffer.from(vector.encoded_ascii);
+  const vector = vectors.cases.find(v => v.id === "v2-repeated-unicode-values"), encoded = Buffer.from(vector.encoded_ascii);
   writeFileSync(target, encoded);
   const observed = readQualificationJson(root, relative);
   assert.equal(observed.digest, sha(encoded)); assert.deepEqual(observed.value, JSON.parse(vector.logical_json));

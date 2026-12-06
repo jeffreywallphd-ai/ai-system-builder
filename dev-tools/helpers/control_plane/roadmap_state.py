@@ -16,7 +16,7 @@ CODEC = "skills/manage-implementation-roadmaps/scripts/roadmap_storage.py"
 
 
 def decode_roadmap_bytes(root: Path, raw: bytes) -> dict:
-    """Legacy records need no codec; encoded records require the exact sibling."""
+    """Plain records need no codec; v1/v2 trees require the current fixed sibling."""
     try:
         if type(raw) is not bytes or len(raw) > MAX_STATE_BYTES:
             raise ValueError("bounded state required")

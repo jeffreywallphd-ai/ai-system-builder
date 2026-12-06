@@ -165,12 +165,16 @@ stale fallback, session reads, capture or implicit writer routing.
 
 Install `scripts/roadmap_storage.py` beside `scripts/roadmap.py`, plus the shared
 `tests/fixtures/roadmap-storage-vectors.json` and storage/publication tests. Legacy
-plain records need no codec, but encoded `roadmap-record-tree-v1` records refuse
+plain records need no codec, but encoded v1/v2 tree records refuse
 missing, unsafe or incompatible codecs. Integrations must decode canonical state
 before reading approval or displaying progress. Preserve raw file hashes where a
 consumer already binds physical bytes. The fixed direct test runner collects the
 codec and interrupted-publication cases; cross-language adapters must also run the
 shared vectors. Do not copy just the engine when encoded records are in use.
+Install current Python and JavaScript readers before the writer can use v2
+string-value pooling. Refresh any running review server. Keep v1 golden vectors,
+v2 Unicode/expansion-denial vectors and whole-journal recovery tests. Never
+downgrade a reader beneath existing records or raise a cap for compatibility.
 
 The target repository's `AGENTS.md` may integrate this skill with a bounded
 contributor control plane. Preserve that routing, the JSON review-site startup
