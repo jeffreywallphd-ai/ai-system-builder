@@ -3299,3 +3299,21 @@ observed workers have stopped. Saved profiles, borrowed input and failed history
 remain. This case tests software orchestration; it does not run model inference,
 training, downloads or answer scoring. Select its native check explicitly after
 source checks and independent review; unit preparation alone supplies no pass.
+
+### Actual Managed window/backend continuity
+
+`managed-system-continuity-journey.ts` coordinates one original in-flight edit
+scenario. It builds the current thin client, acquires a fresh original isolated
+database, awaits the existing authenticated server/MCP/background-Chrome journey,
+and stops that exact database before reporting success. Importing its helpers or
+the original driver starts no app. The default driver CLI remains available.
+Its intended 14-second edit and 5-second read limits use the current SDK's second
+argument. Missing context is still a failed readiness check.
+
+The fixed case suppresses other ambient browser scenarios and restores the prior
+test configuration after settlement. Component tests cover awaited execution,
+one-use owned cleanup, failed acquisition and failed cleanup; they grant no native
+pass. The explicit native check must prove actual UI revocation/workspace changes,
+one durable edit, replay/isolation and original process/database cleanup. Failed
+journeys retain their original profile and bounded phase facts without raw errors
+or private payloads. Do not relax authority or timing to manufacture success.

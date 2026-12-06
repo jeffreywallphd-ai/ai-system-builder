@@ -874,6 +874,11 @@ MANAGED_PRETRAINED_WORKFLOW_TESTS = ('dev-tools/scripts/qualification/tests/mana
 MANAGED_PRETRAINED_WORKFLOW_REQUIRED = ('dev-tools/scripts/qualification/visual-composer/managed-pretrained-system-fixture.ts', 'dev-tools/scripts/qualification/visual-composer/headless-pretrained-system-fixture.ts', 'dev-tools/scripts/qualification/visual-composer/training-host-fixture.ts', 'modules/adapters/model/local/createLocalModelFileListerAdapter.ts', 'dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts', 'dev-tools/scripts/qualification/tests/managed-pretrained-system-fixture.unit.test.ts', 'dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts')
 
 
+MANAGED_CONTINUITY_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts', 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts', 'dev-tools/scripts/qualification/tests/managed-system-continuity-journey.unit.test.ts', 'dev-tools/README.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_system_continuity.py')
+MANAGED_CONTINUITY_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts': ('bd36158cbb7391bcde39bc433151bdfe1953aba1d0011740273dce22d9871813', ()), 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts': ('6fbc93cf2cff4db8a78f4e435cef11d10167ac451739d9b7a11967905ed83b9c', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('9d48a89b2f906860b359915b3b474a083f0f935878bcf6d39704927d93e0a78f', ())}
+MANAGED_CONTINUITY_REQUIRED = ('modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts', 'modules/application/services/ui-control/tests/ui-control-authority.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts', 'modules/application/services/ui-control/tests/ui-control-delivery.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs', 'dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs')
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -33516,7 +33521,7 @@ PUBLISHED_FORM_CHECKS = {
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + MANAGED_SYSTEM_WORKFLOW_TESTS, "timeout": 240,
     },
     "headless-managed-system-workflow-types": {
-        "companion_to": "headless-managed-system-workflow-unit", "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE + MANAGED_PRETRAINED_INPUT_SCOPE + MANAGED_PRETRAINED_WORKFLOW_SCOPE,
+        "companion_to": "headless-managed-system-workflow-unit", "sources": MANAGED_SYSTEM_WORKFLOW_SCOPE + MANAGED_PRETRAINED_INPUT_SCOPE + MANAGED_PRETRAINED_WORKFLOW_SCOPE + MANAGED_CONTINUITY_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
             "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable")
             # Node ESM forwarders use their separate strict NodeNext check.
@@ -33527,6 +33532,12 @@ PUBLISHED_FORM_CHECKS = {
         "automatic_required_files": tuple(dict.fromkeys(MANAGED_PRETRAINED_WORKFLOW_SCOPE[:4] + MANAGED_PRETRAINED_WORKFLOW_REQUIRED + MANAGED_SYSTEM_WORKFLOW_REQUIRED))[:16],
         "sources": MANAGED_PRETRAINED_WORKFLOW_SCOPE, "timeout": 900,
         "command": ("--import", "tsx", MANAGED_PRETRAINED_WORKFLOW_SCOPE[2]),
+    },
+    "headless-managed-window-backend-continuity-journey": {
+        "automatic_sources": (), "automatic_coverage_sources": (),
+        "automatic_required_files": tuple(dict.fromkeys(MANAGED_CONTINUITY_SCOPE[:3] + MANAGED_CONTINUITY_REQUIRED + MANAGED_SYSTEM_WORKFLOW_REQUIRED))[:16],
+        "sources": MANAGED_CONTINUITY_SCOPE, "timeout": 900,
+        "command": ("--import", "tsx", MANAGED_CONTINUITY_SCOPE[1]),
     },
     "headless-managed-system-workflow-journey": {
         "automatic_sources": (), "automatic_coverage_sources": (), "automatic_required_files": MANAGED_SYSTEM_WORKFLOW_REQUIRED,
@@ -35823,12 +35834,12 @@ PUBLISHED_FORM_CHECKS = {
     "managed-headless-browser-consent": {
         "automatic_sources": (
             "modules/hosts/server/composition/composeManagedBrowserConsent.ts",
-        ),
+        ) + MANAGED_CONTINUITY_SCOPE[:3],
         "sources": (
             "modules/application/services/ui-control/ui-control-authority.service.ts",
             "modules/hosts/server/composition/composeManagedBrowserConsent.ts",
             "modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts",
-        ),
+        ) + MANAGED_CONTINUITY_SCOPE,
         "command": (
             "--import", "tsx", "--test", "--",
             "modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts",
@@ -39894,6 +39905,24 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [p for p in MANAGED_PRETRAINED_WORKFLOW_TESTS if p not in units["argv"]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_PRETRAINED_WORKFLOW_SCOPE[:4] + MANAGED_PRETRAINED_WORKFLOW_REQUIRED[:2] if p not in types["argv"]]
+    if (paths and set(paths) <= set(MANAGED_CONTINUITY_SCOPE)
+            and MANAGED_CONTINUITY_SCOPE[-1] in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"managed-headless-browser-consent", "managed-headless-browser-presentation", "headless-managed-system-workflow-types"} <= selected_ids
+            and _asset_bridge_only(root, list(MANAGED_CONTINUITY_GUARDS), MANAGED_CONTINUITY_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_CONTINUITY_SCOPE + MANAGED_CONTINUITY_REQUIRED + MANAGED_SYSTEM_WORKFLOW_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"managed-headless-browser-consent", "managed-headless-browser-presentation", "headless-managed-system-workflow-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_system_continuity"]
+        units = next(check for check in selected if check["id"] == "managed-headless-browser-consent")
+        units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2]]
+        types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
+        types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

@@ -6878,3 +6878,26 @@ Retirement binds to the original server PID and cannot follow a fixture restart.
 It runs only after original host/worker shutdown, database-pool closure and source
 integrity checks. Failed staging or unconfirmed shutdown retains the files and
 fails cleanup. No new product storage service, provider or permission is added.
+
+## Awaited Managed window/backend continuity qualification
+
+Disposition: `security-relevant` test ownership and evidence integrity. The fixed
+coordinator reuses the original isolated database operator, verified TLS/OIDC/RLS,
+official MCP, browser lease and original authoring transaction. A UI lease grants
+no backend authority, and revoking presentation must not cancel independently
+admitted work. This harness introduces no product API, permission or storage port.
+Only the acquired operator reference can select cleanup. Build/acquisition failure
+cannot adopt an old database. The original journey and exact database stop must
+settle before a pass; cleanup failure remains failed. Case flags are restored even
+after exceptions, while unrelated configuration remains unchanged.
+
+The actual entry uses its module-owned checkout and fixed local build command,
+exclusive physical diagnostic paths and bounded JSON. It permits no arbitrary
+command, query, destination or credential input. The driver uses supported SDK
+arguments for its existing 14-second edit and 5-second read bounds. It remains
+fail closed for unavailable context. Known profile names, source hashes and
+bounded fixed phases replace raw throwable diagnostics. Original failed evidence
+and unknown cleanup remain intact. Component tests are not actual revocation,
+durable-commit, worker-exit or parent qualification; the native case must pass
+separately. A race or unavailable proof must be diagnosed, never converted to a
+delay/authority bypass or a false pass.

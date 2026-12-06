@@ -17,6 +17,20 @@ import { readHeadlessAuthoringWireResult, readHeadlessWindowResult,
 import { startManagedReferenceHost } from "./managed-reference-host";
 import { switchFunctionalWorkspace } from "./e2e/functional-host-common";
 
+/** Fixed diagnostic facts only; no throwable message, payload or absolute path. */
+export class ManagedBrowserConsentQualificationError extends Error {
+  readonly profile: string | null;
+  readonly sourceRevision: string | null;
+  readonly phase: string;
+  constructor(runRoot: string, source: string, phase: string) {
+    super("Managed browser qualification failed.");
+    const profile = path.basename(runRoot);
+    this.profile = /^managed-[a-f0-9]{32}$/.test(profile) ? profile : null;
+    this.sourceRevision = /^source\.[a-f0-9]{64}$/.test(source) ? source : null;
+    this.phase = /^[a-z][a-z0-9.-]{0,95}$/.test(phase) ? phase : "unknown";
+  }
+}
+
 async function until<T>(observe: () => Promise<T | undefined>, attempts = 30) {
   for (let count = 0; count < attempts; count++) {
     const value = await observe();
@@ -69,7 +83,7 @@ async function restoreNativeFocus(target: Page) {
   await driver.send("Emulation.setFocusEmulationEnabled", {enabled:false});
 }
 
-async function main() {
+export async function qualifyManagedBrowserConsent() {
   const presentation = process.env.MANAGED_HEADLESS_PRESENTATION_TEST === "1";
   const measure = process.env.MANAGED_HEADLESS_BROWSER_MEASURE === "1";
   const isolation = process.env.MANAGED_HEADLESS_BROWSER_ISOLATION === "1";
@@ -113,12 +127,13 @@ async function main() {
       env: {AISB_HEADLESS_MODE: "managed", AISB_HEADLESS_MANAGED_ORIGIN: serverOrigin, AISB_HEADLESS_MANAGED_CREDENTIAL: access,
         AISB_HEADLESS_MANAGED_ORGANIZATION_ID: organizationId, AISB_HEADLESS_MANAGED_WORKSPACE_ID: activeWorkspaceId,
         AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: presentation ? "1" : "0",
-        AISB_HEADLESS_ENABLE_AUTHORING: presentation ? "1" : "0", NODE_EXTRA_CA_CERTS: caFile, TSX_DISABLE_CACHE: "1"},
+        AISB_HEADLESS_ENABLE_AUTHORING: presentation ? "1" : "0", NODE_EXTRA_CA_CERTS: caFile, TSX_DISABLE_CACHE: "1",
+        NODE_OPTIONS: "--preserve-symlinks --preserve-symlinks-main"},
       stderr: "ignore", maxBufferSize: 256 * 1024,
     });
     await client.connect(makeTransport());
     const call = async (name: string, args: Record<string, unknown> = {}) => {
-      const reply = await client.callTool({name, arguments: args}, undefined,
+      const reply = await client.callTool({name, arguments: args},
         {timeout:name === "aisb_apply_edits" ? 14_000 : 5_000});
       assert.ok(Array.isArray(reply.content) && reply.content.length === 1 && reply.content[0].type === "text");
       return JSON.parse(reply.content[0].text);
@@ -563,7 +578,7 @@ async function main() {
         assert.ok(!readHeadlessWindowResult(await call("aisb_window_context", {target:oldLease})).ok);
         assert.deepEqual(await waitActive(newAttempt), newLease);
         const currentContext = readHeadlessWindowResult(await call("aisb_window_context", {target:newLease}));
-        assert.ok(currentContext.ok && currentContext.value.kind === "context" && currentContext.value.context.ready);
+        assert.ok(currentContext.ok && currentContext.value.kind === "context" && currentContext.value.context?.ready);
         assert.equal(await attached.isVisible(), true);
         await revoke.click();
         await revoke.waitFor({state:"detached",timeout:3_000});
@@ -1266,7 +1281,7 @@ async function main() {
           }
           receive?.(message);
         };
-        await assert.rejects(lostClient.callTool({name:"aisb_create_system", arguments:args}, undefined, {timeout:5_000}));
+        await assert.rejects(lostClient.callTool({name:"aisb_create_system", arguments:args}, {timeout:5_000}));
         assert.ok(droppedReference);
       } finally {
         await lostClient.close();
@@ -1628,11 +1643,13 @@ async function main() {
       schema_version:`${kind}-v1`, source_revision:fixture.sourceRevision, status:passed ? "passed" : "failed", stage, evidence,
     }, null, 2) + "\n", {flag:"wx"});
   }
-  assert.equal(passed, true);
-  process.stdout.write(JSON.stringify({status: "passed", evidence}) + "\n");
+  if (!passed) throw new ManagedBrowserConsentQualificationError(fixture.runRoot, fixture.sourceRevision, stage);
+  return {runRoot: fixture.runRoot, sourceRevision: fixture.sourceRevision, evidence};
 }
 
-void main().catch(() => {
+if (require.main === module) void qualifyManagedBrowserConsent().then(({evidence}) => {
+  process.stdout.write(JSON.stringify({status: "passed", evidence}) + "\n");
+}).catch(() => {
   process.stderr.write('{"status":"failed","code":"managed-headless.browser-consent-unqualified"}\n');
   process.exitCode = 1;
 });
