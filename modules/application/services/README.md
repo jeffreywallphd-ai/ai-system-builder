@@ -86,3 +86,14 @@ missing workspace source.
 ## Original reference-data manifest parsing
 
 `system-data/system-data-manifest-parser.service.ts` owns the existing pure serialized-JSON schema, field, policy, masking and exact-Form parsing. `ReleaseBoundSystemDataDefinitionService` keeps the original workspace/release lookup and verified-artifact reads before delegating. The parser grants no source, release, runtime, mutation, allocation or executed-test authority. This shared inner leaf prepares bounded System test inputs while existing release-bound data behavior remains authoritative.
+
+## Private exclusive automation admission
+
+The `headless-automation` service and port reserve one trusted host-scoped owner
+and one invocation through frozen opaque capabilities. Original identity and
+methods are captured, and reentrant/parallel admission fails before dispatch.
+Original settlement is separate from the tool reply; failed, stale or cancelled
+dispatch remains unconfirmed. No timer, queue, automatic retry, public reset or
+new permission exists. This private component is not production host selection.
+Original background owners, durable restart custody and actual entry-point wiring
+must qualify before the required readiness callback can admit work.

@@ -430,3 +430,13 @@ Exact extraction guards and complete required support select related controller
 tests. Unknown/mixed changes, changed guarded transport sources, absent/nonregular
 support or explicit broad requests retain conservative coverage. These component
 checks grant only their exact Work outcome, not parent/host qualification.
+
+## Private automation admission checks
+
+`headless-automation-admission-unit` checks the new application reservation service
+and the original owned-task, runtime-registry and power-lifecycle unit fixtures.
+Its type companion covers every changed TypeScript entry. No worker, host,
+provider or model runs. The complete exact source cohort and every bounded support
+batch select related controller checks; missing/nonregular support, mixed source
+or explicit broad requirements retain normal coverage. A component receipt gives
+partial Task4 support only, not host activation or task/parent completion.

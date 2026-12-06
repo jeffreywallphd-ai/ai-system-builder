@@ -3403,3 +3403,11 @@ the fixed compatibility companion splits the same coverage into two sequential
 groups without raising their existing per-command time limit.
 no models, external providers or complete app hosts are started. Exact source and
 support guards keep broad/unknown changes on their normal checks.
+
+## Private single-automation component
+
+The fixed automation-admission unit/type checks test one trusted owner and one
+call, original completion proof, reentrant/parallel denial and retained uncertainty.
+Original task lifecycle fixtures remain included. Production host selection,
+background/headed owner binding, durable restart and assistant qualification are
+separate; these source-only checks start no host, provider or model.

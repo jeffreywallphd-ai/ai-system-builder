@@ -7059,3 +7059,24 @@ request limits, reply correlation, current actor/workspace and approved plan own
 Existing source-bound approval, local provider fences and cleanup responsibilities
 remain. Focused controlled fixtures prove the component, not actual provider, host,
 automation-slot, task-settlement or full-roadmap qualification.
+
+## Private exclusive automation owner and invocation
+
+Untrusted model content cannot create the application's owner context, lease,
+invocation or original settlement witness. Host composition supplies original
+authenticated identity and readiness; application policy still checks each
+business action. The private service captures identity and callbacks, denies
+parallel/duplicate/reentrant admission before effects, and does not disclose owner
+identifiers or private exceptions. Final slot checks follow every pre-dispatch
+callback, without an await between comparison and reservation.
+
+Tool/start replies, aborts, shutdown hooks, clocks and passive task rows do not
+prove original model/worker cleanup. The component awaits a separately captured
+trusted original completion callback. False/failed proof, post-dispatch identity
+or authority loss and cancellation retain unconfirmed ownership. A stale handle
+cannot retire another lease; only an already quiescent idle lease can retire
+independently of later revocation. There is no public reset, automatic retry or
+unknown-owner adoption. Current component tests do not qualify actual host,
+provider, headed/background model or restart enforcement. The service is not
+production-selected; those original owners and durable custody must qualify
+before host readiness grants admission. No new storage or runtime policy is enabled.

@@ -2437,3 +2437,23 @@ Existing transport byte budgets and discovery limits are shared, not raised.
 Uncertain dispatch remains unconfirmed and cannot justify an automatic retry or
 owner release. This extraction does not activate privileged direct host bindings,
 provider calls or the remaining assistant admission/lifecycle requirements.
+
+## Private exclusive automation admission component
+
+The approved single-automation policy uses a framework-neutral application port
+with a host-selected service. It captures exact original host, organization,
+principal, registered client, workspace and logical automation identity. Opaque
+process-local leases reserve one owner and one invocation; final synchronous slot
+checks after all callbacks also prevent reentrant races. No model-supplied label
+or key authorizes ownership. Business authorization and original approved actions
+remain separate.
+
+The original invocation and its independent settlement callback are captured
+before dispatch. A reply, signal, passive status or timeout cannot free uncertain
+capacity. Post-dispatch cancellation/currentness loss and failed proof retain
+uncertainty without publishing results. Only the same known idle lease can retire;
+later revocation of that idle lease does not grant new business authority. No
+reset, transfer, lease expiry or generic scheduler is introduced. This private
+component is not activated in production. Trusted host/background-owner binding,
+durable restore and actual entry-point enforcement remain required, and the
+mandatory host readiness gate cannot admit work until they qualify.
