@@ -38,6 +38,14 @@ class ManagedSystemContinuityRoutingTests(unittest.TestCase):
     def test_broad_requests_and_unknown_changes_keep_full_controller(self):
         checks = self.select(required=(*self.required, "control-plane"))
         self.assertIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"])
+
+    def test_small_known_fix_does_not_require_touching_the_routing_test(self):
+        paths = [name for name in catalog.MANAGED_CONTINUITY_SCOPE if name not in
+                 (catalog.MANAGED_CONTINUITY_SCOPE[0], catalog.MANAGED_CONTINUITY_SCOPE[-1])]
+        checks = self.select(paths=paths)
+        self.assertEqual(set(checks), set(self.required) | {"documentation", "agent-support", "control-plane"})
+        self.assertIn("dev-tools.helpers.tests.test_control_plane_managed_system_continuity", checks["control-plane"]["argv"])
+        self.assertIn(catalog.MANAGED_CONTINUITY_SCOPE[2], checks["managed-headless-browser-consent"]["argv"])
         checks = self.select(paths=[*catalog.MANAGED_CONTINUITY_SCOPE, "modules/domain/unrelated.ts"])
         self.assertIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"])
 

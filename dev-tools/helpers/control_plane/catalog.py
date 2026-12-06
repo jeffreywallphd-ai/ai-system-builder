@@ -875,7 +875,7 @@ MANAGED_PRETRAINED_WORKFLOW_REQUIRED = ('dev-tools/scripts/qualification/visual-
 
 
 MANAGED_CONTINUITY_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts', 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts', 'dev-tools/scripts/qualification/tests/managed-system-continuity-journey.unit.test.ts', 'dev-tools/README.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_system_continuity.py')
-MANAGED_CONTINUITY_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts': ('bd36158cbb7391bcde39bc433151bdfe1953aba1d0011740273dce22d9871813', ()), 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts': ('6fbc93cf2cff4db8a78f4e435cef11d10167ac451739d9b7a11967905ed83b9c', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('9d48a89b2f906860b359915b3b474a083f0f935878bcf6d39704927d93e0a78f', ())}
+MANAGED_CONTINUITY_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts': ('bd36158cbb7391bcde39bc433151bdfe1953aba1d0011740273dce22d9871813', ()), 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts': ('66be746ee1fba36284de4ea55a850e0df526e808fb91ab5db318913e00ade99d', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('9d48a89b2f906860b359915b3b474a083f0f935878bcf6d39704927d93e0a78f', ())}
 MANAGED_CONTINUITY_REQUIRED = ('modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts', 'modules/application/services/ui-control/tests/ui-control-authority.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts', 'modules/application/services/ui-control/tests/ui-control-delivery.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs', 'dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs')
 
 
@@ -39906,7 +39906,6 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_PRETRAINED_WORKFLOW_SCOPE[:4] + MANAGED_PRETRAINED_WORKFLOW_REQUIRED[:2] if p not in types["argv"]]
     if (paths and set(paths) <= set(MANAGED_CONTINUITY_SCOPE)
-            and MANAGED_CONTINUITY_SCOPE[-1] in paths
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and {"managed-headless-browser-consent", "managed-headless-browser-presentation", "headless-managed-system-workflow-types"} <= selected_ids
             and _asset_bridge_only(root, list(MANAGED_CONTINUITY_GUARDS), MANAGED_CONTINUITY_GUARDS)

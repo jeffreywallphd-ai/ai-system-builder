@@ -3317,3 +3317,11 @@ pass. The explicit native check must prove actual UI revocation/workspace change
 one durable edit, replay/isolation and original process/database cleanup. Failed
 journeys retain their original profile and bounded phase facts without raw errors
 or private payloads. Do not relax authority or timing to manufacture success.
+
+Build setup uses the same checked npm locations as the other native runners:
+the configured npm CLI, npm beside Node, then the installed Windows npm. A cached
+Node executable does not require its own npm copy. Candidates must be absolute,
+physical regular `npm-cli.js` files; no shell lookup is used. Failure evidence
+states whether a database was acquired. Small known fixes can reuse the focused
+cohort without editing unrelated routing tests; all source pins, full support,
+original tests and broad/unknown fallback checks remain.

@@ -6901,3 +6901,13 @@ and unknown cleanup remain intact. Component tests are not actual revocation,
 durable-commit, worker-exit or parent qualification; the native case must pass
 separately. A race or unavailable proof must be diagnosed, never converted to a
 delay/authority bypass or a false pass.
+
+Continuity build setup reuses the existing runners' checked installed npm
+locations. Relative, wrong-name, nonregular and redirected candidates are refused;
+the current Node and fixed build arguments, hidden process and timeout remain.
+Filesystem-unit candidates are not executed. Diagnostics distinguish an acquired
+database from a pre-acquisition failure. Focused routing no longer requires an
+unrelated routing-test file edit for a small known patch. Exact production pins,
+complete source support and original test programs still gate that cohort, and
+explicit broad requests, unknown changes and missing/nonregular inputs keep the
+conservative checks. No dependency resolution or production build policy changes.

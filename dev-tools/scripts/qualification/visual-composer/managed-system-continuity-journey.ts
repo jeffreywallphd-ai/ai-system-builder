@@ -38,6 +38,20 @@ export async function withManagedContinuityCase<T>(reference: string, run: () =>
   finally {clear(); for (const [key, value] of saved) {if (value !== undefined) environment[key] = value;}}
 }
 
+/** Same checked installed locations as the existing Managed/Desktop runners.
+ * Parameters are a filesystem-unit seam, never CLI command arguments. */
+export function resolveManagedContinuityNpm(environment: NodeJS.ProcessEnv = process.env, executable = process.execPath) {
+  assert.ok(path.isAbsolute(executable));
+  const candidates = [environment.npm_execpath,
+    path.join(path.dirname(executable), "node_modules/npm/bin/npm-cli.js"),
+    environment.ProgramFiles && path.join(environment.ProgramFiles, "nodejs/node_modules/npm/bin/npm-cli.js")];
+  const selected = candidates.find(value => {
+    if (!value || !path.isAbsolute(value) || path.basename(value) !== "npm-cli.js") return false;
+    try {return lstatSync(value).isFile() && realpathSync(value) === path.resolve(value);} catch {return false;}
+  });
+  assert.ok(selected, "The existing installed npm CLI is unavailable."); return selected;
+}
+
 function physicalDirectory(value: string) {
   const info = lstatSync(value);
   assert.ok(info.isDirectory() && !info.isSymbolicLink() && realpathSync(value) === value);
@@ -66,7 +80,7 @@ async function main() {
   const root = realpathSync(path.resolve(__dirname, "../../../.."));
   assert.equal(realpathSync(process.cwd()), root);
   const output = outputProfile(root), source = await readAssetSystemSourceIdentity(root);
-  let stage = "build", failureStage: string | undefined, passed = false, databaseStopped = false;
+  let stage = "build", failureStage: string | undefined, passed = false, databaseAcquired = false, databaseStopped = false;
   let originalProfile: string | undefined;
   let journeyPhase: string | undefined;
   let databaseOperator: typeof import("./managed-reference-database.mjs") | undefined;
@@ -76,15 +90,14 @@ async function main() {
     process.env.DOCKER_HOST = "npipe:////./pipe/dockerDesktopLinuxEngine";
     await runManagedContinuityLifecycle({
       build() {
-        const npm = path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js");
-        assert.ok(lstatSync(npm).isFile()); assert.equal(realpathSync(npm), npm);
+        const npm = resolveManagedContinuityNpm();
         const result = spawnSync(process.execPath, [npm, "run", "build:thin-client"], {
           cwd: root, env: process.env, windowsHide: true, stdio: "ignore", timeout: 180_000});
         assert.ok(!result.error && result.status === 0);
       },
       async acquire() {
         stage = "database"; databaseOperator = await import("./managed-reference-database.mjs");
-        return databaseOperator.acquireDatabase(root);
+        const database = await databaseOperator.acquireDatabase(root); databaseAcquired = true; return database;
       },
       async run(reference) {
         stage = "journey";
@@ -122,7 +135,8 @@ async function main() {
     physicalDirectory(output);
     const report = {schema_version: "managed-system-continuity-journey-v1", source_revision: source,
       status: passed && databaseStopped ? "passed" : "failed", stage, failure_stage: failureStage ?? null,
-      original_profile: originalProfile ?? null, journey_phase: journeyPhase ?? null, database_stopped: databaseStopped, evidence,
+      original_profile: originalProfile ?? null, journey_phase: journeyPhase ?? null,
+      database_acquired: databaseAcquired, database_stopped: databaseStopped, evidence,
       parent_qualification: "not-asserted", model_execution: "not-run"};
     const bytes = JSON.stringify(report, null, 2) + "\n"; assert.ok(Buffer.byteLength(bytes) <= 32 * 1024);
     writeFileSync(path.join(output, "managed-system-continuity-evidence.json"), bytes, {flag: "wx"});

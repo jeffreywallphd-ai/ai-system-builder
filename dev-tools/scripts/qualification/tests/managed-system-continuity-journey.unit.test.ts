@@ -1,10 +1,50 @@
 import assert from "node:assert/strict";
 import path from "node:path";
+import os from "node:os";
+import {mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import test from "node:test";
-import {runManagedContinuityLifecycle, withManagedContinuityCase} from "../visual-composer/managed-system-continuity-journey";
+import {resolveManagedContinuityNpm, runManagedContinuityLifecycle, withManagedContinuityCase} from "../visual-composer/managed-system-continuity-journey";
 import {ManagedBrowserConsentQualificationError} from "../visual-composer/managed-headless-browser-consent";
 
 const reference = ".local-codex/managed-reference/" + "a".repeat(16) + "/private-state.json";
+function npmFixture() {
+  const parent = realpathSync(os.tmpdir()), root = realpathSync(mkdtempSync(path.join(parent, "continuity-npm-unit-")));
+  const executable = path.join(root, "cached-node/node.exe"), programFiles = path.join(root, "Program Files");
+  const local = path.join(path.dirname(executable), "node_modules/npm/bin/npm-cli.js");
+  const fallback = path.join(programFiles, "nodejs/node_modules/npm/bin/npm-cli.js");
+  const put = (file: string) => {mkdirSync(path.dirname(file), {recursive: true}); writeFileSync(file, "Synthetic lookup fixture; never executed.");};
+  put(fallback);
+  return {root, executable, programFiles, local, fallback, put,
+    close() {
+      assert.equal(path.dirname(root), parent); assert.ok(path.basename(root).startsWith("continuity-npm-unit-"));
+      assert.equal(realpathSync(root), root); rmSync(root, {recursive: true});
+    }};
+}
+
+test("cached Node without adjacent npm uses the original installed Program Files lookup", () => {
+  const f = npmFixture();
+  try {
+    assert.equal(resolveManagedContinuityNpm({ProgramFiles: f.programFiles}, f.executable), f.fallback);
+    const explicit = path.join(f.root, "configured/npm-cli.js"); f.put(explicit);
+    assert.equal(resolveManagedContinuityNpm({npm_execpath: explicit, ProgramFiles: f.programFiles}, f.executable), explicit);
+    f.put(f.local);
+    assert.equal(resolveManagedContinuityNpm({ProgramFiles: f.programFiles}, f.executable), f.local);
+  } finally {f.close();}
+});
+
+test("relative, wrong-name, nonregular and redirected npm candidates cannot override the installed fallback", () => {
+  const f = npmFixture();
+  try {
+    const wrong = path.join(f.root, "wrong.js"), directory = path.join(f.root, "directory/npm-cli.js");
+    f.put(wrong); mkdirSync(directory, {recursive: true});
+    for (const npm_execpath of ["relative/npm-cli.js", wrong, directory, path.join(f.root, "missing/npm-cli.js")])
+      assert.equal(resolveManagedContinuityNpm({npm_execpath, ProgramFiles: f.programFiles}, f.executable), f.fallback);
+    mkdirSync(path.dirname(path.dirname(f.local)), {recursive: true});
+    symlinkSync(path.dirname(f.fallback), path.dirname(f.local), "junction");
+    assert.equal(resolveManagedContinuityNpm({npm_execpath: f.local, ProgramFiles: f.programFiles}, f.executable), f.fallback);
+    assert.throws(() => resolveManagedContinuityNpm({}, path.join(f.root, "different/node.exe")));
+  } finally {f.close();}
+});
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>(done => {resolve = done;});
