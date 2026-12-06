@@ -848,6 +848,10 @@ MANAGED_EVIDENCE_POLICY_ALIAS_GUARDS = {'modules/hosts/server/composition/create
 MANAGED_EVIDENCE_POLICY_ALIAS_TESTS = ('modules/hosts/server/composition/tests/managed-system-read-permission.unit.test.ts', 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts')
 
 
+MANAGED_SAVED_READ_OBSERVATION_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-system-read-observation.ts', 'dev-tools/scripts/qualification/tests/managed-system-read-observation.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts', 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts', 'dev-tools/README.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_read_observation.py')
+MANAGED_SAVED_READ_OBSERVATION_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-system-read-observation.ts': ('fbbede00dca4febdbe6987e4e220bf51df00d79d2d4a21e70a52fe2d6a8a6102', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts': ('e2007789d9bb9194075c95014f561c3d48c9173acc8cfc45d27177fcab788ecf', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('d2cc360d64d1f666c1534e65ad56d17a3484cca3be2339afafd61daead757799', ())}
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -39765,6 +39769,25 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [p for p in MANAGED_EVIDENCE_POLICY_ALIAS_TESTS if p not in units["argv"]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_EVIDENCE_POLICY_ALIAS_SCOPE[:4] if p not in types["argv"]]
+    if (paths and set(paths) <= set(MANAGED_SAVED_READ_OBSERVATION_SCOPE)
+            and "dev-tools/helpers/tests/test_control_plane_managed_read_observation.py" in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types"} <= selected_ids
+            and _asset_bridge_only(root, list(MANAGED_SAVED_READ_OBSERVATION_GUARDS), MANAGED_SAVED_READ_OBSERVATION_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_SAVED_READ_OBSERVATION_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_read_observation"]
+        units = next(check for check in selected if check["id"] == "headless-managed-system-workflow-unit")
+        if MANAGED_SAVED_READ_OBSERVATION_SCOPE[1] not in units["argv"]:
+            units["argv"].append(MANAGED_SAVED_READ_OBSERVATION_SCOPE[1])
+        types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
+        types["argv"] += [p for p in MANAGED_SAVED_READ_OBSERVATION_SCOPE[:4] if p not in types["argv"]]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

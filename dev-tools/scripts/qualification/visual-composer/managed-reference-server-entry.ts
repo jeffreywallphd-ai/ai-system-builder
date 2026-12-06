@@ -9,11 +9,23 @@ import {RuntimeCapabilityGuardService} from "../../../../modules/application/ser
 import {PrepareTrainingDatasetFromArtifactsUseCase} from "../../../../modules/application/use-cases/prepare-training-dataset-from-artifacts.use-case";
 import {createManagedPostgresSystemRuntimeDatabaseAdapter, createFilesystemSystemRuntimePostgresCredentialStore} from "../../../../modules/adapters/persistence/system-runtime";
 import {takeManagedSystemQualificationConfiguration} from "./managed-system-runtime-configuration";
+import {createManagedSystemReadObserver} from "./managed-system-read-observation";
+import {ReadSystemWindowContentsUseCase} from "../../../../modules/application/use-cases/system-builder/read-system-window-contents.use-case";
+import {ReadSystemWindowEvidenceContentsUseCase} from "../../../../modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case";
+import {AuthorizeWorkspaceOperationService} from "../../../../modules/application/services/security/authorize-workspace-operation.service";
 
 // Separate measured composition: real PostgreSQL, RLS, OIDC and verified TLS.
 // No in-memory persistence or identity-verifier substitutions are admitted.
 async function main() {
   const systemConfiguration = takeManagedSystemQualificationConfiguration(process.env);
+  if (systemConfiguration) {
+    const observer = createManagedSystemReadObserver(value => {process.send?.(value, () => {});});
+    const systems = ReadSystemWindowContentsUseCase.prototype, evidence = ReadSystemWindowEvidenceContentsUseCase.prototype;
+    systems.execute = observer.read("system", systems.execute);
+    evidence.execute = observer.read("evidence", evidence.execute);
+    const policy = AuthorizeWorkspaceOperationService.prototype;
+    policy.authorizeWorkspaceOperation = observer.policy(policy.authorizeWorkspaceOperation);
+  }
   const provided = process.env.MANAGED_REFERENCE_PROVIDED_DATASETS === "1";
   if (provided) {
     const worker = path.resolve("out/ai-system-builder-win32-x64/resources/worker");

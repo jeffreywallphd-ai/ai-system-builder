@@ -6781,3 +6781,21 @@ The 750ms freshness policy and all native/request/cleanup limits stay unchanged.
 Focused original Root/context and denial regressions support equivalence only.
 The preserved native build-view unavailability still needs fresh qualification;
 this source change grants no task, increment or parent pass.
+
+
+## Private original saved-read cost observations
+
+Disposition: `security-relevant` diagnostic integrity. The existing fixed System
+fixture installs stable prototype wrappers before Root composition, only after
+its original configuration guard accepts. They remain stable through shutdown
+and end with the owned child process. Original functions receive the same receiver
+and arguments; settled values and thrown objects keep their identity. Async-local
+spans isolate concurrent and nested calls. No argument, private result field,
+throwable content, identifier or credential is inspected or serialized. Only
+closed family/outcome labels, finite bounded counts/durations and truncation flags
+use existing owned IPC. Sender128 and retained-tail64 bounds never limit original
+reads. The parent rejects active or malformed facts and detaches admitted rows.
+Clock/report failures cannot affect original execution. No endpoint, inspector,
+socket, new authority, production behavior or default fixture change is introduced.
+All freshness, permission, source and owned-cleanup controls remain. Source checks
+prove observer behavior only; real native timing and task qualification stay pending.

@@ -23,6 +23,7 @@ import { CONTEXT_FIXTURE_MODEL, CONTEXT_FIXTURE_MODEL_RECORD, installManagedCont
   verifyManagedContextFixtureModel } from "./headless-context-fixture";
 import { assertIsolatedPostgresInspection, assertOwnedWorkerObservation, assertOwnedDatasetWorkerIdentity, closeOwnedManagedServer } from "./managed-reference-lifecycle.mjs";
 import {createManagedReferenceHttpFailure} from "./managed-reference-http-error";
+import {readManagedSystemReadObservation, type ManagedSystemReadObservation} from "./managed-system-read-observation";
 
 const IMAGE = "postgres@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -172,6 +173,7 @@ export async function startManagedReferenceHost(databaseReference: string,
   let contextSeedReserved = false;
   const workerScenario = process.env.PYTHON_RUNTIME_QUALIFICATION_SCENARIO ?? "immediate";
   const checks: Record<string, unknown> = {};
+  const systemReadObservations: ManagedSystemReadObservation[] = [];
   const report = {schema_version: "managed-reference-host-v1", run_id: id, source_revision: sourceRevision, profile: "windows-i5-14600kf-16g-rtx4060-reference", deployment: "controlled-campus-server-oidc-postgres", tls_verification: true, database_image: IMAGE, database_container_digest: digest(fixture.container), checks, status: "starting"};
   async function persist() {await writeFile(path.join(runRoot, "managed-host-evidence.json"), JSON.stringify(report, null, 2) + "\n");}
   async function stop() {
@@ -354,6 +356,14 @@ export async function startManagedReferenceHost(databaseReference: string,
       const datasetObservations = new Set(["readiness-ready", "readiness-denied", "owner-accepted", "owner-unconfirmed", "owner-threw"]);
       let observationCount = 0;
       child.on("message", message => {
+        if (options.headlessSystemWorkflow) {
+          const value = readManagedSystemReadObservation(message);
+          if (value) {
+            if (systemReadObservations.length >= 64) systemReadObservations.shift();
+            systemReadObservations.push(value); checks.system_read_observations = systemReadObservations;
+            return;
+          }
+        }
         if (!options.headlessProvidedDatasets || observationCount >= 8 || !message || typeof message !== "object") return;
         const value = message as {type?: unknown; stage?: unknown};
         if (value.type === "headless-dataset-observation" && typeof value.stage === "string" && datasetObservations.has(value.stage)) {

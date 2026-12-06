@@ -3229,3 +3229,17 @@ original receiver. Invalid values, exceptions and late replacement deny the read
 Original Root regressions exercise all six saved views and fresh context round
 trips with the original 750ms challenge. Full evidence/source reads and resource
 checks remain. Source checks do not qualify PostgreSQL timing or the native task.
+
+
+### Passive saved-read cost observations
+
+Only the original guarded System qualification child wraps its original saved
+System/evidence readers and workspace authorization methods before Root creation.
+It preserves their receivers, arguments and settled result/error identities.
+Async-local spans report fixed family/outcome labels and numeric complete-read
+and authorization duration/count facts. They inspect no private argument or result
+field. At most128 messages are sent; the original parent validates and keeps a
+64-row tail in host evidence. Bounds limit diagnostics, never original operations.
+Clock/report failure cannot change execution. Ordinary hosts and fixtures keep
+their existing composition. The original deadlines, rights and cleanup remain.
+Observations explain cost only; they are neither permissions nor qualification.
