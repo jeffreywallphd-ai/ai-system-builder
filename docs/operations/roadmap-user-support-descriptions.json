@@ -6601,6 +6601,53 @@
           "Earlier failures remain in the history. Model accuracy and final software checks are not repeated here."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "028726aac747ed475241cb42ecd3e5c94f6444021900f6f3d1dcc68a9eede4b7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Desktop settings can save, replace and remove keys for OpenAI, Anthropic and Google Gemini.",
+          "You can select one provider and its exact model ID.",
+          "Tests checked protected storage, restart, safe errors and the Settings controls. Another coding agent reviewed the code."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "482d52ed86fd202e0ce1d61828e4aa46f68f1d648dc709b342547172eedbb7a6",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record covers Desktop settings only. It does not prove the chat drawer or server settings work.",
+          "Live provider requests and complete assistant workflows need separate tests. This record does not close the roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "48283201b652be6631ef965b05a4fa6fde37a3d6344e3934490d5f38fb3a4545",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The key store keeps each organization's provider keys separate.",
+          "Windows protects the keys and their saved update times. Existing Hugging Face handling stays separate.",
+          "Tests checked permissions, changed requests, restart and removal. Another agent reviewed the code."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "78ab6d25d123cb6cf0bd7fee2016db62f4e1efdd95643325d36175b852e67f19",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This record covers the protected key component. It does not test server settings, default models or the chat interface.",
+          "Other records must provide that evidence before the roadmap can close.",
+          "Unsupported account protection prevents key use. Earlier failed tests remain in the history."
+        ]
+      }
     }
   ]
 }
