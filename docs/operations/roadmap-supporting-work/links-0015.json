@@ -660,6 +660,246 @@
       "limitations": [
         "Workflow wiring source support only; no native, task, inference or parent pass. Actual Model qualification is supplied separately by native71. Context/Form modes and all original authority/runtime/cleanup limits remain."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-continuity-task-outcome-20261206-r78",
+      "work_criteria": [
+        "managed-window-backend-continuity-journey"
+      ],
+      "receipt_digest": "66a7f108f6555048e4463feb7ea7ff9565a2f4dfa4ff7081cb0ab9d7820a21d3",
+      "review_digest": "64f644dd5ac29753e52896c31ff6464f8f058eabb93684a57b3099e53d651516",
+      "scope": "Actual original Managed server/MCP/background Chrome passed an admitted edit across presentation revocation and workspace change before journal commit. Exactly one durable original-workspace save, replay/isolation, old-lease denial and independent backend saving passed. Original host/browser/client and exact fresh database cleanup passed.",
+      "limitations": [
+        "Only Task17 closes. All17 increment9 implementation tasks are recorded; parent criteria, increment closure and final qualification remain separate. No model ran. Prior failed74/76 and all earlier history remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-continuity-task-outcome-20261206-r78",
+      "work_criteria": [
+        "managed-window-backend-continuity-journey"
+      ],
+      "receipt_digest": "66a7f108f6555048e4463feb7ea7ff9565a2f4dfa4ff7081cb0ab9d7820a21d3",
+      "review_digest": "64f644dd5ac29753e52896c31ff6464f8f058eabb93684a57b3099e53d651516",
+      "scope": "Actual original Managed server/MCP/background Chrome passed an admitted edit across presentation revocation and workspace change before journal commit. Exactly one durable original-workspace save, replay/isolation, old-lease denial and independent backend saving passed. Original host/browser/client and exact fresh database cleanup passed.",
+      "limitations": [
+        "Only Task17 closes. All17 increment9 implementation tasks are recorded; parent criteria, increment closure and final qualification remain separate. No model ran. Prior failed74/76 and all earlier history remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-continuity-task-outcome-20261206-r78",
+      "work_criteria": [
+        "managed-window-backend-continuity-journey"
+      ],
+      "receipt_digest": "66a7f108f6555048e4463feb7ea7ff9565a2f4dfa4ff7081cb0ab9d7820a21d3",
+      "review_digest": "64f644dd5ac29753e52896c31ff6464f8f058eabb93684a57b3099e53d651516",
+      "scope": "Actual original Managed server/MCP/background Chrome passed an admitted edit across presentation revocation and workspace change before journal commit. Exactly one durable original-workspace save, replay/isolation, old-lease denial and independent backend saving passed. Original host/browser/client and exact fresh database cleanup passed.",
+      "limitations": [
+        "Only Task17 closes. All17 increment9 implementation tasks are recorded; parent criteria, increment closure and final qualification remain separate. No model ran. Prior failed74/76 and all earlier history remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-continuity-task-outcome-20261206-r78",
+      "work_criteria": [
+        "managed-window-backend-continuity-journey"
+      ],
+      "receipt_digest": "66a7f108f6555048e4463feb7ea7ff9565a2f4dfa4ff7081cb0ab9d7820a21d3",
+      "review_digest": "64f644dd5ac29753e52896c31ff6464f8f058eabb93684a57b3099e53d651516",
+      "scope": "Actual original Managed server/MCP/background Chrome passed an admitted edit across presentation revocation and workspace change before journal commit. Exactly one durable original-workspace save, replay/isolation, old-lease denial and independent backend saving passed. Original host/browser/client and exact fresh database cleanup passed.",
+      "limitations": [
+        "Only Task17 closes. All17 increment9 implementation tasks are recorded; parent criteria, increment closure and final qualification remain separate. No model ran. Prior failed74/76 and all earlier history remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-continuity-coordinator-20261206-r73",
+      "work_criteria": [
+        "owned-managed-continuity-coordination"
+      ],
+      "receipt_digest": "b375360b55d8670b87dc6b4a212a0072bf4712bfc2741aa1952291274cfa90f9",
+      "review_digest": "74730bf7896bf1e0ada5d8fcfe762f4251770881ba7c29d8cb836cd1c3be27e3",
+      "scope": "Reviewed source awaits the original fresh database, actual authenticated consent journey and exact database stop before success. It restores case configuration, retains owned cleanup failures, current request bounds, source checks and bounded phase diagnostics. Original authority/presentation, coordinator, type and conservative routing checks passed.",
+      "limitations": [
+        "Coordinator source support only. It grants no actual-host, task, increment or parent pass. Native78 supplies the separate real continuity proof. Earlier failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-continuity-coordinator-20261206-r73",
+      "work_criteria": [
+        "owned-managed-continuity-coordination"
+      ],
+      "receipt_digest": "b375360b55d8670b87dc6b4a212a0072bf4712bfc2741aa1952291274cfa90f9",
+      "review_digest": "74730bf7896bf1e0ada5d8fcfe762f4251770881ba7c29d8cb836cd1c3be27e3",
+      "scope": "Reviewed source awaits the original fresh database, actual authenticated consent journey and exact database stop before success. It restores case configuration, retains owned cleanup failures, current request bounds, source checks and bounded phase diagnostics. Original authority/presentation, coordinator, type and conservative routing checks passed.",
+      "limitations": [
+        "Coordinator source support only. It grants no actual-host, task, increment or parent pass. Native78 supplies the separate real continuity proof. Earlier failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-continuity-coordinator-20261206-r73",
+      "work_criteria": [
+        "owned-managed-continuity-coordination"
+      ],
+      "receipt_digest": "b375360b55d8670b87dc6b4a212a0072bf4712bfc2741aa1952291274cfa90f9",
+      "review_digest": "74730bf7896bf1e0ada5d8fcfe762f4251770881ba7c29d8cb836cd1c3be27e3",
+      "scope": "Reviewed source awaits the original fresh database, actual authenticated consent journey and exact database stop before success. It restores case configuration, retains owned cleanup failures, current request bounds, source checks and bounded phase diagnostics. Original authority/presentation, coordinator, type and conservative routing checks passed.",
+      "limitations": [
+        "Coordinator source support only. It grants no actual-host, task, increment or parent pass. Native78 supplies the separate real continuity proof. Earlier failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-continuity-coordinator-20261206-r73",
+      "work_criteria": [
+        "owned-managed-continuity-coordination"
+      ],
+      "receipt_digest": "b375360b55d8670b87dc6b4a212a0072bf4712bfc2741aa1952291274cfa90f9",
+      "review_digest": "74730bf7896bf1e0ada5d8fcfe762f4251770881ba7c29d8cb836cd1c3be27e3",
+      "scope": "Reviewed source awaits the original fresh database, actual authenticated consent journey and exact database stop before success. It restores case configuration, retains owned cleanup failures, current request bounds, source checks and bounded phase diagnostics. Original authority/presentation, coordinator, type and conservative routing checks passed.",
+      "limitations": [
+        "Coordinator source support only. It grants no actual-host, task, increment or parent pass. Native78 supplies the separate real continuity proof. Earlier failures remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-continuity-build-setup-20261206-r75",
+      "work_criteria": [
+        "portable-continuity-build-setup"
+      ],
+      "receipt_digest": "8f7dd74dee0ecc8488349417213da1f19c6f2facb570b56f00145cc519a4990a",
+      "review_digest": "976a793e63ff382e2619b739b4a85568ef8e25173fd87d14d8c6319a9eb40e4d",
+      "scope": "Reviewed source reuses the original checked installed npm locations with current Node and fixed hidden build command. It rejects relative, wrong-name, nonregular and redirected candidates, distinguishes database acquisition from setup failure and retains source/support guarded focused checks with conservative fallback.",
+      "limitations": [
+        "Build-setup source support only. No dependency or runtime version changed. This supplies no real-host, task, increment or parent pass; failed native74 remains preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-continuity-build-setup-20261206-r75",
+      "work_criteria": [
+        "portable-continuity-build-setup"
+      ],
+      "receipt_digest": "8f7dd74dee0ecc8488349417213da1f19c6f2facb570b56f00145cc519a4990a",
+      "review_digest": "976a793e63ff382e2619b739b4a85568ef8e25173fd87d14d8c6319a9eb40e4d",
+      "scope": "Reviewed source reuses the original checked installed npm locations with current Node and fixed hidden build command. It rejects relative, wrong-name, nonregular and redirected candidates, distinguishes database acquisition from setup failure and retains source/support guarded focused checks with conservative fallback.",
+      "limitations": [
+        "Build-setup source support only. No dependency or runtime version changed. This supplies no real-host, task, increment or parent pass; failed native74 remains preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-continuity-build-setup-20261206-r75",
+      "work_criteria": [
+        "portable-continuity-build-setup"
+      ],
+      "receipt_digest": "8f7dd74dee0ecc8488349417213da1f19c6f2facb570b56f00145cc519a4990a",
+      "review_digest": "976a793e63ff382e2619b739b4a85568ef8e25173fd87d14d8c6319a9eb40e4d",
+      "scope": "Reviewed source reuses the original checked installed npm locations with current Node and fixed hidden build command. It rejects relative, wrong-name, nonregular and redirected candidates, distinguishes database acquisition from setup failure and retains source/support guarded focused checks with conservative fallback.",
+      "limitations": [
+        "Build-setup source support only. No dependency or runtime version changed. This supplies no real-host, task, increment or parent pass; failed native74 remains preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-continuity-build-setup-20261206-r75",
+      "work_criteria": [
+        "portable-continuity-build-setup"
+      ],
+      "receipt_digest": "8f7dd74dee0ecc8488349417213da1f19c6f2facb570b56f00145cc519a4990a",
+      "review_digest": "976a793e63ff382e2619b739b4a85568ef8e25173fd87d14d8c6319a9eb40e4d",
+      "scope": "Reviewed source reuses the original checked installed npm locations with current Node and fixed hidden build command. It rejects relative, wrong-name, nonregular and redirected candidates, distinguishes database acquisition from setup failure and retains source/support guarded focused checks with conservative fallback.",
+      "limitations": [
+        "Build-setup source support only. No dependency or runtime version changed. This supplies no real-host, task, increment or parent pass; failed native74 remains preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-managed-continuity-saved-view-20261206-r77",
+      "work_criteria": [
+        "current-saved-system-view"
+      ],
+      "receipt_digest": "c340dc304cea08c5c879778c9613b1db269b74c4244b930a03a5945572a766e2",
+      "review_digest": "6908b4a59b6bfcdfe597fe32c9e906550656db41d172ca1cf9e57ab5d66f9c90",
+      "scope": "Reviewed driver checks the original current native saved System surface, exact saved name/System/revision and strict full window context. Hidden staging cannot satisfy visibility; stale-render monitoring includes hidden-state changes. Real component rendering and original permission, presentation, context, routing and type tests passed.",
+      "limitations": [
+        "Saved-view test repair supplies source support only, not connected readiness, actual continuity, task, increment or parent qualification. Native78 supplies its separate real-host proof. Failed native76 and initial source type failure remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "build-test-release",
+      "work_id": "headless-managed-continuity-saved-view-20261206-r77",
+      "work_criteria": [
+        "current-saved-system-view"
+      ],
+      "receipt_digest": "c340dc304cea08c5c879778c9613b1db269b74c4244b930a03a5945572a766e2",
+      "review_digest": "6908b4a59b6bfcdfe597fe32c9e906550656db41d172ca1cf9e57ab5d66f9c90",
+      "scope": "Reviewed driver checks the original current native saved System surface, exact saved name/System/revision and strict full window context. Hidden staging cannot satisfy visibility; stale-render monitoring includes hidden-state changes. Real component rendering and original permission, presentation, context, routing and type tests passed.",
+      "limitations": [
+        "Saved-view test repair supplies source support only, not connected readiness, actual continuity, task, increment or parent qualification. Native78 supplies its separate real-host proof. Failed native76 and initial source type failure remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-managed-continuity-saved-view-20261206-r77",
+      "work_criteria": [
+        "current-saved-system-view"
+      ],
+      "receipt_digest": "c340dc304cea08c5c879778c9613b1db269b74c4244b930a03a5945572a766e2",
+      "review_digest": "6908b4a59b6bfcdfe597fe32c9e906550656db41d172ca1cf9e57ab5d66f9c90",
+      "scope": "Reviewed driver checks the original current native saved System surface, exact saved name/System/revision and strict full window context. Hidden staging cannot satisfy visibility; stale-render monitoring includes hidden-state changes. Real component rendering and original permission, presentation, context, routing and type tests passed.",
+      "limitations": [
+        "Saved-view test repair supplies source support only, not connected readiness, actual continuity, task, increment or parent qualification. Native78 supplies its separate real-host proof. Failed native76 and initial source type failure remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-managed-continuity-saved-view-20261206-r77",
+      "work_criteria": [
+        "current-saved-system-view"
+      ],
+      "receipt_digest": "c340dc304cea08c5c879778c9613b1db269b74c4244b930a03a5945572a766e2",
+      "review_digest": "6908b4a59b6bfcdfe597fe32c9e906550656db41d172ca1cf9e57ab5d66f9c90",
+      "scope": "Reviewed driver checks the original current native saved System surface, exact saved name/System/revision and strict full window context. Hidden staging cannot satisfy visibility; stale-render monitoring includes hidden-state changes. Real component rendering and original permission, presentation, context, routing and type tests passed.",
+      "limitations": [
+        "Saved-view test repair supplies source support only, not connected readiness, actual continuity, task, increment or parent qualification. Native78 supplies its separate real-host proof. Failed native76 and initial source type failure remain preserved."
+      ]
     }
   ]
 }

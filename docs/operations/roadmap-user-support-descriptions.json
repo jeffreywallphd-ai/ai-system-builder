@@ -6494,6 +6494,91 @@
           "Source checks alone supplied no native or parent pass."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fe63b24dff85d1cc940d32b46b6941aab4c1aa8713c920e63b8d3a6b507f23fc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The running edit survived withdrawal of window control and a workspace change.",
+          "It saved once in the original workspace. Permission, replay and cleanup checks passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "84bc4eb57dec2100228988931756db040ab4c5c843e81bac8b9d6f7380b0e6ac",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This closes the last implementation task in increment9. Increment and final checks are separate.",
+          "No model ran. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "727404fc15d59afce354565e6233e835ed3a58d419d4c55426ca6d67afdbf005",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test runner waits for the actual test and its database cleanup.",
+          "Focused tests check ownership, failure paths, settings restoration and original permissions."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8b5d2af70c42174a11b48b3472a5f0caca2aa131e6c50c59f55bb819a0ec7485",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Runner source checks alone supplied no real-app or parent pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bf617031709e9dc86553075fa4e45ee4e2ad8b367218975c7ac56ce20edb4961",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Build setup uses the installed npm with the existing Node version.",
+          "Tests reject redirected or invalid command files and retain the full fallback checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "5c376c4017341e19a46f3f74f77ee693153ba45ed189aeb68d59e21a7a235233",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This source repair supplied no real-app or parent pass. Earlier failure evidence remains."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4951096f8961d224aa4f6df4d79965beff1f595c6ef34db2f9c3f5a4ae25b2d4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test now checks the actual saved System view and exact saved source.",
+          "It excludes hidden staging and checks current window readiness and permissions."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "90bb48f5b56adb6409619368d88bac1c156940c1404d84640a2572d1019b39eb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Source checks supplied no real-app or parent pass. The earlier failed evidence remains."
+        ]
+      }
     }
   ]
 }

@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-06T05:58:32Z`
+- Updated: `2026-12-06T07:34:39Z`
 
 ## Objective
 
@@ -142,7 +142,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 6: Build and test RAG databases and context packs | Use authorized source items to create queryable RAG databases or reusable context packs with measured retrieval quality and traceable results. | data-acquisition-and-datasets | `completed` |
 | 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `completed` |
 | 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `completed` |
-| 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `implementing` |
+| 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `verifying` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `pending` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `pending` |
 | 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
@@ -631,7 +631,7 @@ Withdraw tool families and presentation actions while retaining reviewed proposa
 ## Increment 9: Compose, build, test and publish systems
 
 - Id: `compose-build-test-publish`
-- Status: `implementing`
+- Status: `verifying`
 - Dependencies: `plan-from-written-request`, `data-acquisition-and-datasets`, `rag-and-context`, `models-training-and-generation`, `asset-selection-and-custom-creation`
 
 Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle.
@@ -657,7 +657,7 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Build and test an immutable candidate**: 2 of 2 tasks complete
   - Run and observe an approved deterministic build (`approved-system-build`): complete
   - Run bounded functional tests and read evidence (`bounded-system-test`): complete
-- **Prepare and approve publication**: 7 of 8 tasks complete
+- **Prepare and approve publication**: 8 of 8 tasks complete
   - Prepare and separately approve an immutable release (`approved-system-release`): complete
   - Control published systems with separate permission (`approved-system-operations`): complete
   - Show exact saved System and release work (`system-window-reveal`): complete
@@ -665,7 +665,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Qualify Managed Form/System lifecycle and saved views (`managed-system-lifecycle`): complete
   - Verify a real local Model and its Managed System lifecycle (`managed-real-model-lifecycle`): complete
   - Qualify the separate Managed Context and RAG workflow (`managed-context-workflow`): complete
-  - Keep admitted Managed work running when window control ends (`managed-window-backend-continuity`): planned
+  - Keep admitted Managed work running when window control ends (`managed-window-backend-continuity`): complete
 
 ### Deliverables
 
