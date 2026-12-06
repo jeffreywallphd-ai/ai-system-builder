@@ -6579,6 +6579,28 @@
           "Source checks supplied no real-app or parent pass. The earlier failed evidence remains."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "09392b7ef44ef878bd402b9f3139ef991072d96b43c1ba4b198507d288da7902",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The original server-based Context test passed. It saved packs and RAG databases, searched citations and rebuilt results.",
+          "It also checked failed-task recovery, approvals, revocation and shutdown."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cfcedf5c5a2454ab8e34459a01b32f584d391fb384185437e705ab4d5f9025e0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The remaining System Form and increment checks are separate. No action is needed from you.",
+          "Earlier failures remain in the history. Model accuracy and final software checks are not repeated here."
+        ]
+      }
     }
   ]
 }

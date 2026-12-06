@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-12-06T07:34:39Z`
+- Status: `ready`
+- Updated: `2026-12-06T10:25:10Z`
 
 ## Objective
 
@@ -142,7 +142,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 6: Build and test RAG databases and context packs | Use authorized source items to create queryable RAG databases or reusable context packs with measured retrieval quality and traceable results. | data-acquisition-and-datasets | `completed` |
 | 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `completed` |
 | 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `completed` |
-| 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `verifying` |
+| 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `completed` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `pending` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `pending` |
 | 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
@@ -631,7 +631,7 @@ Withdraw tool families and presentation actions while retaining reviewed proposa
 ## Increment 9: Compose, build, test and publish systems
 
 - Id: `compose-build-test-publish`
-- Status: `verifying`
+- Status: `completed`
 - Dependencies: `plan-from-written-request`, `data-acquisition-and-datasets`, `rag-and-context`, `models-training-and-generation`, `asset-selection-and-custom-creation`
 
 Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle.
@@ -676,10 +676,10 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `validated-system-design`: Use exact system, workspace, resource and revision IDs. Qualify the existing RAG creation/query workflow separately. Exercise a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable. Retrieval inside built systems remains future work. | local | not recorded |
-| `build-test-release`: A deterministic build produces immutable artifacts and test evidence. The agent can prepare a release and carry out a publish action only through the separately authorized app boundary bound to the exact build, evidence, audience and target. Deployment or runtime Start/Stop uses its distinct approved owner and scope. | local | not recorded |
-| `full-system-user-journeys`: Run written-request-to-build journeys on actual desktop and managed Chrome/server hosts, including exact real MCP calls, task progress, failure repair, save/reopen, controlled publish with synthetic targets and safe rollback. Exercise user approval, visible preview, and revocation without canceling independent backend work. | controlled-environment | not recorded |
-| `security-release-boundaries`: Do not treat a successful build/test, UI lease, plan acceptance or generated instruction as publication or deployment authority. Deny changed destinations, stale or cross-tenant evidence, unsigned or incompatible bundles, and unauthorized executable or external effects. Keep ordinary operator recovery and revocation. | local | not recorded |
+| `validated-system-design`: Use exact system, workspace, resource and revision IDs. Qualify the existing RAG creation/query workflow separately. Exercise a trained-model system and an asset-backed form or interactive system. Include tested behavior and resource bindings with no silent fallback. Compare existing and new revisions and keep draft conflicts recoverable. Retrieval inside built systems remains future work. | local | passed (test) |
+| `build-test-release`: A deterministic build produces immutable artifacts and test evidence. The agent can prepare a release and carry out a publish action only through the separately authorized app boundary bound to the exact build, evidence, audience and target. Deployment or runtime Start/Stop uses its distinct approved owner and scope. | local | passed (test) |
+| `full-system-user-journeys`: Run written-request-to-build journeys on actual desktop and managed Chrome/server hosts, including exact real MCP calls, task progress, failure repair, save/reopen, controlled publish with synthetic targets and safe rollback. Exercise user approval, visible preview, and revocation without canceling independent backend work. | controlled-environment | passed (test) |
+| `security-release-boundaries`: Do not treat a successful build/test, UI lease, plan acceptance or generated instruction as publication or deployment authority. Deny changed destinations, stale or cross-tenant evidence, unsigned or incompatible bundles, and unauthorized executable or external effects. Keep ordinary operator recovery and revocation. | local | passed (test) |
 
 ### Technical policy amendment history
 

@@ -900,6 +900,51 @@
       "limitations": [
         "Saved-view test repair supplies source support only, not connected readiness, actual continuity, task, increment or parent qualification. Native78 supplies its separate real-host proof. Failed native76 and initial source type failure remain preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "validated-system-design",
+      "work_id": "headless-qualification-request-diagnostics-20261206-r85",
+      "work_criteria": [
+        "qualification-original-request-contract"
+      ],
+      "receipt_digest": "aea5ecfe5b98a7028a71a1fe35428f08965a0adf03ab3932cb7fa40d6a276a55",
+      "review_digest": "f85550fb884ae99f884a3bb773467509cf8447cea2e0a87e25c1498cc4d4ff83",
+      "scope": "Current caller diagnostics and the configured original Managed Context workflow passed16 focused checks. Actual pack/RAG saves, grounded citation queries, rebuild, real failed-build/replay preservation, permissions, presentation and revocation passed. Original host exited gracefully; one verified worker exited and the exact fresh database stopped.",
+      "limitations": [
+        "Partial increment support only. Remaining System Form/build/release and current all-criterion review stay separate. Earlier failed evidence and unconfirmed historical cleanup remain unchanged. No generative model accuracy or whole-product qualification is asserted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "full-system-user-journeys",
+      "work_id": "headless-qualification-request-diagnostics-20261206-r85",
+      "work_criteria": [
+        "qualification-original-request-contract"
+      ],
+      "receipt_digest": "aea5ecfe5b98a7028a71a1fe35428f08965a0adf03ab3932cb7fa40d6a276a55",
+      "review_digest": "f85550fb884ae99f884a3bb773467509cf8447cea2e0a87e25c1498cc4d4ff83",
+      "scope": "Current caller diagnostics and the configured original Managed Context workflow passed16 focused checks. Actual pack/RAG saves, grounded citation queries, rebuild, real failed-build/replay preservation, permissions, presentation and revocation passed. Original host exited gracefully; one verified worker exited and the exact fresh database stopped.",
+      "limitations": [
+        "Partial increment support only. Remaining System Form/build/release and current all-criterion review stay separate. Earlier failed evidence and unconfirmed historical cleanup remain unchanged. No generative model accuracy or whole-product qualification is asserted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "compose-build-test-publish",
+      "criterion_id": "security-release-boundaries",
+      "work_id": "headless-qualification-request-diagnostics-20261206-r85",
+      "work_criteria": [
+        "qualification-original-request-contract"
+      ],
+      "receipt_digest": "aea5ecfe5b98a7028a71a1fe35428f08965a0adf03ab3932cb7fa40d6a276a55",
+      "review_digest": "f85550fb884ae99f884a3bb773467509cf8447cea2e0a87e25c1498cc4d4ff83",
+      "scope": "Current caller diagnostics and the configured original Managed Context workflow passed16 focused checks. Actual pack/RAG saves, grounded citation queries, rebuild, real failed-build/replay preservation, permissions, presentation and revocation passed. Original host exited gracefully; one verified worker exited and the exact fresh database stopped.",
+      "limitations": [
+        "Partial increment support only. Remaining System Form/build/release and current all-criterion review stay separate. Earlier failed evidence and unconfirmed historical cleanup remain unchanged. No generative model accuracy or whole-product qualification is asserted."
+      ]
     }
   ]
 }
