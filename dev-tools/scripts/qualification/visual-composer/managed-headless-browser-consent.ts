@@ -16,6 +16,10 @@ import { readHeadlessAuthoringWireResult, readHeadlessWindowResult,
   type UiControlLeaseTarget, type UiControlWindowTarget } from "../../../../modules/contracts/headless";
 import { startManagedReferenceHost } from "./managed-reference-host";
 import { switchFunctionalWorkspace } from "./e2e/functional-host-common";
+import {createManagedSystemContextDiagnostics} from "./managed-system-context-observation";
+
+/** The original native saved view; staged but unrevealed content cannot qualify. */
+export const MANAGED_SAVED_SYSTEM_SURFACE = '[aria-label="Saved view shown by automation"]:not([hidden])';
 
 /** Fixed diagnostic facts only; no throwable message, payload or absolute path. */
 export class ManagedBrowserConsentQualificationError extends Error {
@@ -170,7 +174,7 @@ export async function qualifyManagedBrowserConsent() {
     await page.getByRole("tab", {name: "Compose", exact: true}).waitFor({timeout: 20_000});
     const manage = page.getByRole("tab", {name:"Manage", exact:true});
     const management = page.getByRole("region", {name:"Manage systems", exact:true});
-    const panel = page.getByRole("region", {name:"Resource shown by automation", exact:true});
+    const panel = page.locator(MANAGED_SAVED_SYSTEM_SURFACE);
     async function openCanvasTitle(systemName: string, instanceId: string, target = page) {
       await target.getByRole("tab", {name:"Compose", exact:true}).click();
       await target.getByRole("combobox", {name:"System", exact:true}).selectOption({label:systemName});
@@ -284,8 +288,10 @@ export async function qualifyManagedBrowserConsent() {
       evidence.command_accepted = true;
       stage = "panel-visible";
       await panel.waitFor({timeout:3_000});
-      await panel.getByRole("heading", {name:"Synthetic presentation start", exact:true}).waitFor({timeout:3_000});
-      assert.equal(await panel.locator("code").textContent(), presentationRequest.intent.systemId);
+      await panel.getByRole("heading", {name:"Saved System composition: Synthetic saved presentation", exact:true}).waitFor({timeout:3_000});
+      const source = panel.locator("dl").first().locator("dd");
+      assert.equal(await source.nth(0).textContent(), presentationRequest.intent.systemId);
+      assert.equal(await source.nth(1).textContent(), presentationRequest.intent.revisionId);
       evidence.first_visible_presentation_ms = performance.now() - beganAt;
       stage = "command-acknowledged";
       await until(async () => {
@@ -294,9 +300,8 @@ export async function qualifyManagedBrowserConsent() {
       });
       assert.equal(await panel.count(), 1);
       stage = "fresh-context";
-      const current = readHeadlessWindowResult(await call("aisb_window_context", {target:lease}));
-      assert.deepEqual(current, {ok:true,value:{kind:"context",context:{view:"system", ready:true,
-        dirtyNavigationBlocked:false, selection:presentationRequest.intent}}});
+      const contextDiagnostics = createManagedSystemContextDiagnostics();
+      await until(async () => contextDiagnostics.read(await call("aisb_window_context", {target:lease}), presentationRequest.intent, 1));
       const renewed = readHeadlessWindowResult(await call("aisb_renew_window", {target:lease}));
       assert.ok(renewed.ok && renewed.value.kind === "request" && renewed.value.lease);
       assert.deepEqual(renewed.value.lease, lease);
@@ -826,9 +831,10 @@ export async function qualifyManagedBrowserConsent() {
         const accepted = readHeadlessWindowResult(await call("aisb_present_in_window", command));
         assert.ok(accepted.ok && accepted.value.kind === "command" && !accepted.value.duplicate &&
           accepted.value.receipt.commandId === command.commandId && accepted.value.receipt.status === "accepted");
-        await panel.getByRole("heading", {name:"Synthetic presentation start", exact:true}).waitFor({timeout:3_000});
-        assert.equal(await panel.locator("code").textContent(), current.systemId);
-        assert.match((await panel.locator("p").textContent()) ?? "", /^Saved revision \d+ · \d+ components$/u);
+        await panel.getByRole("heading", {name:`Saved System composition: ${name}`, exact:true}).waitFor({timeout:3_000});
+        const source = panel.locator("dl").first().locator("dd");
+        assert.equal(await source.nth(0).textContent(), current.systemId);
+        assert.equal(await source.nth(1).textContent(), current.revisionId);
         revealTimes.push(performance.now() - beganAt);
         stage = "timed-revoke";
         revokeTimes.push(await measureBrowserRevoke(page));
@@ -885,18 +891,21 @@ export async function qualifyManagedBrowserConsent() {
             return response;
           }};
           window.fetch = testFetch.run;
-          const selector = 'section[aria-label="Resource shown by automation"]';
+          const selector = '[aria-label="Saved view shown by automation"]';
           let staleAppearances = 0;
           let baselineFocus:Element | null = null;
           let baselineLocation = "";
           let focusEvents = 0;
           const focus = {record() {focusEvents++;}};
           const watcher = new MutationObserver(records => {
-            for (const {addedNodes} of records) for (const node of addedNodes)
-              if (node instanceof Element && (node.matches(selector) || node.querySelector(selector))) staleAppearances++;
+            for (const record of records) {
+              if (record.type === "attributes" && record.target instanceof Element && record.target.matches(selector)) staleAppearances++;
+              for (const node of record.addedNodes)
+                if (node instanceof Element && (node.matches(selector) || node.querySelector(selector))) staleAppearances++;
+            }
           });
           return {held() {return held && !finished;}, finished() {return finished;}, release:hold.resolve,
-            observePanel() {watcher.observe(document.body, {childList:true, subtree:true});},
+            observePanel() {watcher.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden"]});},
             observeManualControls() {
               baselineFocus = document.activeElement;
               baselineLocation = location.href;
@@ -1343,7 +1352,7 @@ export async function qualifyManagedBrowserConsent() {
         assert.equal(first.workspaceId, activeWorkspaceId);
         assert.equal(second.workspaceId, activeWorkspaceId);
         const secondRevoke = secondPage.getByRole("button", {name:"Revoke automation takeover", exact:true});
-        const secondPanel = secondPage.getByRole("region", {name:"Resource shown by automation", exact:true});
+        const secondPanel = secondPage.locator(MANAGED_SAVED_SYSTEM_SURFACE);
         const settings = page.locator("button.ui-shell__settings-button");
         const secondSettings = secondPage.locator("button.ui-shell__settings-button");
         async function attachOwnWindow(target:UiControlWindowTarget, owner:Page) {
@@ -1417,9 +1426,10 @@ export async function qualifyManagedBrowserConsent() {
         assert.equal(await panel.count(), 0);
         const allowed = readHeadlessWindowResult(await show(secondControl.lease, resource));
         assert.ok(allowed.ok && allowed.value.kind === "command" && allowed.value.receipt.status === "accepted");
-        const presentedId = secondPanel.locator("code").filter({hasText:resource.systemId});
+        const presentedId = secondPanel.locator("dl").first().locator("dd").nth(0);
         await presentedId.waitFor({timeout:5_000});
         assert.equal(await presentedId.textContent(), resource.systemId);
+        assert.equal(await secondPanel.locator("dl").first().locator("dd").nth(1).textContent(), resource.revisionId);
         assert.ok(await secondRevoke.isVisible() && await secondSettings.isDisabled());
         evidence.revoke_preserved_second_managed_window = true;
         stage = "independent-windows-confirm-single-saved-result";

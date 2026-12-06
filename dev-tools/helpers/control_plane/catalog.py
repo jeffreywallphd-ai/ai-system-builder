@@ -875,8 +875,9 @@ MANAGED_PRETRAINED_WORKFLOW_REQUIRED = ('dev-tools/scripts/qualification/visual-
 
 
 MANAGED_CONTINUITY_SCOPE = ('dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts', 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts', 'dev-tools/scripts/qualification/tests/managed-system-continuity-journey.unit.test.ts', 'dev-tools/README.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_system_continuity.py')
-MANAGED_CONTINUITY_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts': ('bd36158cbb7391bcde39bc433151bdfe1953aba1d0011740273dce22d9871813', ()), 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts': ('66be746ee1fba36284de4ea55a850e0df526e808fb91ab5db318913e00ade99d', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('9d48a89b2f906860b359915b3b474a083f0f935878bcf6d39704927d93e0a78f', ())}
+MANAGED_CONTINUITY_GUARDS = {'dev-tools/scripts/qualification/visual-composer/managed-headless-browser-consent.ts': ('95189de590a18ffd5a58395618c9c7daaeebf21fb0139a472572dc5b2a6b4f8e', ()), 'dev-tools/scripts/qualification/visual-composer/managed-system-continuity-journey.ts': ('66be746ee1fba36284de4ea55a850e0df526e808fb91ab5db318913e00ade99d', ()), 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('9d48a89b2f906860b359915b3b474a083f0f935878bcf6d39704927d93e0a78f', ())}
 MANAGED_CONTINUITY_REQUIRED = ('modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts', 'modules/application/services/ui-control/tests/ui-control-authority.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts', 'modules/application/services/ui-control/tests/ui-control-delivery.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs', 'dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs')
+MANAGED_CONTINUITY_REQUIRED += ('modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx', 'modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx', 'dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts')
 
 
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
@@ -39919,7 +39920,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_system_continuity"]
         units = next(check for check in selected if check["id"] == "managed-headless-browser-consent")
-        units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2]]
+        units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
     shared_controller_sources = {

@@ -3,8 +3,45 @@ import path from "node:path";
 import os from "node:os";
 import {mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import test from "node:test";
+import {createRequire} from "node:module";
+import {createElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
 import {resolveManagedContinuityNpm, runManagedContinuityLifecycle, withManagedContinuityCase} from "../visual-composer/managed-system-continuity-journey";
-import {ManagedBrowserConsentQualificationError} from "../visual-composer/managed-headless-browser-consent";
+import {ManagedBrowserConsentQualificationError, MANAGED_SAVED_SYSTEM_SURFACE} from "../visual-composer/managed-headless-browser-consent";
+import {designFixture} from "../../../../modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture";
+import {SavedWindowPresentation} from "../../../../modules/ui/shared/takeover/SavedWindowPresentation";
+import {createAssetWindowStaging} from "../../../../modules/ui/shared/takeover/assetWindowStaging";
+import type {SavedWindowContents} from "../../../../modules/ui/shared/takeover/savedWindowContents";
+
+test("the continuity selector reads the original native System source and excludes unrevealed staging", async () => {
+  const {JSDOM} = createRequire(path.resolve("package.json"))("jsdom") as {
+    JSDOM: new (html: string) => {window: {document: Document; close(): void}};
+  };
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  try {
+    const f = await designFixture(), record = (await f.repository.readRecord(f.workspaceId, f.revision.systemId))!;
+    // The current record name differs from the revision's historical name.
+    const name = "Synthetic saved presentation & <escaped>";
+    const contents: SavedWindowContents = {workspaceId: f.workspaceId,
+      target: {action: "open-system", systemId: record.systemId, revisionId: f.revision.revisionId},
+      record: {...record, name}, revision: f.revision, effects: "none", executionReadiness: "not-checked"};
+    const active = {key: 1, contents, isCurrent: () => true};
+    const staged = {...active, key: 2};
+    const snapshot = {active, staged};
+    const staging = {...createAssetWindowStaging<SavedWindowContents>(dom.window.document), getSnapshot: () => snapshot};
+    dom.window.document.body.innerHTML = renderToStaticMarkup(createElement(SavedWindowPresentation, {staging}));
+    assert.equal(dom.window.document.querySelectorAll('[aria-label="Saved view shown by automation"]').length, 2);
+    const panels = dom.window.document.querySelectorAll(MANAGED_SAVED_SYSTEM_SURFACE);
+    assert.equal(panels.length, 1);
+    const panel = panels[0]!;
+    assert.equal(panel.querySelector("h2")?.textContent, `Saved System composition: ${name}`);
+    assert.deepEqual([...panel.querySelector("dl")!.querySelectorAll("dd")].slice(0, 2).map(item => item.textContent),
+      [record.systemId, f.revision.revisionId]);
+    assert.match(panel.textContent!, /Read-only saved view/);
+    assert.equal(dom.window.document.querySelector('[aria-label="Resource shown by automation"]'), null);
+    assert.equal(staging.getSnapshot(), snapshot, "Server rendering cannot establish connected view readiness.");
+  } finally {dom.window.close();}
+});
 
 const reference = ".local-codex/managed-reference/" + "a".repeat(16) + "/private-state.json";
 function npmFixture() {

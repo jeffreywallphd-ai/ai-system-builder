@@ -3325,3 +3325,11 @@ physical regular `npm-cli.js` files; no shell lookup is used. Failure evidence
 states whether a database was acquired. Small known fixes can reuse the focused
 cohort without editing unrelated routing tests; all source pins, full support,
 original tests and broad/unknown fallback checks remain.
+
+The consent driver selects the current native saved System surface. Hidden
+staging cannot satisfy visibility. It checks the current saved record name and
+exact System/revision, then uses the existing strict context observer before
+renewal. The render regression uses the original saved-view components; static
+rendering proves selectors only, never connected readiness. Held-delivery checks
+watch both new saved surfaces and hidden-state changes. These checks do not
+qualify the actual edit/revoke/workspace continuity case.

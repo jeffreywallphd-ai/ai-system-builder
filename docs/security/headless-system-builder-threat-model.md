@@ -6911,3 +6911,13 @@ unrelated routing-test file edit for a small known patch. Exact production pins,
 complete source support and original test programs still gate that cohort, and
 explicit broad requests, unknown changes and missing/nonregular inputs keep the
 conservative checks. No dependency resolution or production build policy changes.
+
+System consent observations use the original native saved surface rather than the
+retired metadata panel. Hidden staging is excluded from successful visibility;
+the current saved record name and exact System/revision must match. The existing
+strict context observer retains exact intent/readiness/dirty-state checks and
+propagates denials and malformed replies. Held-delivery stale-render detection
+watches additions and hidden-state changes, including staging. The regression
+renders the original components but grants no connected readiness, real-host
+continuity or parent qualification. Product presentation, authority and timing
+remain unchanged, and earlier failed profiles stay preserved.
