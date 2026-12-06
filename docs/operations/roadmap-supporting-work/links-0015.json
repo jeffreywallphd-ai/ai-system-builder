@@ -1155,6 +1155,111 @@
       "limitations": [
         "Partial Task4 support only. The service is not selected by production hosts and gives no new permission. Task4 remains open for trusted host/entry-point enforcement; original headed/background model binding, durable restart custody, assistant/provider wiring and parent qualification remain pending. The readiness gate cannot admit production work before those prerequisites qualify."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-durable-admission-state-20261206-r98",
+      "work_criteria": [
+        "private-durable-admission-state"
+      ],
+      "receipt_digest": "0a074cfae494e9dee55104b20cafc0f656ca53bfc4e162a4cdb2b748d2ab2847",
+      "review_digest": "d1f6631f6d7ec126f00a23d579aba1f12312ae0929e95299ebb95d3bab08070c",
+      "scope": "Reviewed private durable admission-state port and original platform transaction adapter persist acknowledged reservation/issuance and retain unknown ownership. Memory/native SQLite, reopen, conflict, corruption, late actor/root continuation, lost acknowledgement and original transaction checks passed with independent review.",
+      "limitations": [
+        "Partial Task6 support only. This adapter is not selected by production hosts. Saved state is not original runtime settlement, native readiness or recovery authority. Actual entrypoint/background owner integration, complete restart/shutdown behavior, assistant/provider and parent qualification remain pending; no unknown history is adopted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-durable-admission-state-20261206-r98",
+      "work_criteria": [
+        "private-durable-admission-state"
+      ],
+      "receipt_digest": "0a074cfae494e9dee55104b20cafc0f656ca53bfc4e162a4cdb2b748d2ab2847",
+      "review_digest": "d1f6631f6d7ec126f00a23d579aba1f12312ae0929e95299ebb95d3bab08070c",
+      "scope": "Reviewed private durable admission-state port and original platform transaction adapter persist acknowledged reservation/issuance and retain unknown ownership. Memory/native SQLite, reopen, conflict, corruption, late actor/root continuation, lost acknowledgement and original transaction checks passed with independent review.",
+      "limitations": [
+        "Partial Task6 support only. This adapter is not selected by production hosts. Saved state is not original runtime settlement, native readiness or recovery authority. Actual entrypoint/background owner integration, complete restart/shutdown behavior, assistant/provider and parent qualification remain pending; no unknown history is adopted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-durable-admission-state-20261206-r98",
+      "work_criteria": [
+        "private-durable-admission-state"
+      ],
+      "receipt_digest": "0a074cfae494e9dee55104b20cafc0f656ca53bfc4e162a4cdb2b748d2ab2847",
+      "review_digest": "d1f6631f6d7ec126f00a23d579aba1f12312ae0929e95299ebb95d3bab08070c",
+      "scope": "Reviewed private durable admission-state port and original platform transaction adapter persist acknowledged reservation/issuance and retain unknown ownership. Memory/native SQLite, reopen, conflict, corruption, late actor/root continuation, lost acknowledgement and original transaction checks passed with independent review.",
+      "limitations": [
+        "Partial Task6 support only. This adapter is not selected by production hosts. Saved state is not original runtime settlement, native readiness or recovery authority. Actual entrypoint/background owner integration, complete restart/shutdown behavior, assistant/provider and parent qualification remain pending; no unknown history is adopted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-durable-automation-coordinator-20261206-r99",
+      "work_criteria": [
+        "private-durable-automation-coordinator"
+      ],
+      "receipt_digest": "5b82174af71cc3f46004c15f4b26861e34d3aecf4c64e3cc7ba1393ccd035b40",
+      "review_digest": "5a69314c5901fd03baf71b30f0232a4ae698e33bb9c1b585f7422a6f801189b2",
+      "scope": "Reviewed private application coordinator composes original local admission with durable intent. Saved issuance precedes the original invocation; its separate original completion or exact known absence of dispatch gates saved settlement. Focused held-boundary, cancellation, actor/method change, reentrancy, unknown acknowledgement, native reopen, original component/type/controller checks passed, including the corrected late retirement-readiness regression.",
+      "limitations": [
+        "Partial Tasks4/6 support only. Production host entrypoints and original headed/background runtime witnesses are not connected by this Work. Complete restart/shutdown recovery, chat/provider journeys and parent qualification remain pending. No model, provider, training or accuracy test ran; no task or criterion completion is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-durable-automation-coordinator-20261206-r99",
+      "work_criteria": [
+        "private-durable-automation-coordinator"
+      ],
+      "receipt_digest": "5b82174af71cc3f46004c15f4b26861e34d3aecf4c64e3cc7ba1393ccd035b40",
+      "review_digest": "5a69314c5901fd03baf71b30f0232a4ae698e33bb9c1b585f7422a6f801189b2",
+      "scope": "Reviewed private application coordinator composes original local admission with durable intent. Saved issuance precedes the original invocation; its separate original completion or exact known absence of dispatch gates saved settlement. Focused held-boundary, cancellation, actor/method change, reentrancy, unknown acknowledgement, native reopen, original component/type/controller checks passed, including the corrected late retirement-readiness regression.",
+      "limitations": [
+        "Partial Tasks4/6 support only. Production host entrypoints and original headed/background runtime witnesses are not connected by this Work. Complete restart/shutdown recovery, chat/provider journeys and parent qualification remain pending. No model, provider, training or accuracy test ran; no task or criterion completion is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-durable-automation-coordinator-20261206-r99",
+      "work_criteria": [
+        "private-durable-automation-coordinator"
+      ],
+      "receipt_digest": "5b82174af71cc3f46004c15f4b26861e34d3aecf4c64e3cc7ba1393ccd035b40",
+      "review_digest": "5a69314c5901fd03baf71b30f0232a4ae698e33bb9c1b585f7422a6f801189b2",
+      "scope": "Reviewed private application coordinator composes original local admission with durable intent. Saved issuance precedes the original invocation; its separate original completion or exact known absence of dispatch gates saved settlement. Focused held-boundary, cancellation, actor/method change, reentrancy, unknown acknowledgement, native reopen, original component/type/controller checks passed, including the corrected late retirement-readiness regression.",
+      "limitations": [
+        "Partial Tasks4/6 support only. Production host entrypoints and original headed/background runtime witnesses are not connected by this Work. Complete restart/shutdown recovery, chat/provider journeys and parent qualification remain pending. No model, provider, training or accuracy test ran; no task or criterion completion is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-durable-automation-coordinator-20261206-r99",
+      "work_criteria": [
+        "private-durable-automation-coordinator"
+      ],
+      "receipt_digest": "5b82174af71cc3f46004c15f4b26861e34d3aecf4c64e3cc7ba1393ccd035b40",
+      "review_digest": "5a69314c5901fd03baf71b30f0232a4ae698e33bb9c1b585f7422a6f801189b2",
+      "scope": "Reviewed private application coordinator composes original local admission with durable intent. Saved issuance precedes the original invocation; its separate original completion or exact known absence of dispatch gates saved settlement. Focused held-boundary, cancellation, actor/method change, reentrancy, unknown acknowledgement, native reopen, original component/type/controller checks passed, including the corrected late retirement-readiness regression.",
+      "limitations": [
+        "Partial Tasks4/6 support only. Production host entrypoints and original headed/background runtime witnesses are not connected by this Work. Complete restart/shutdown recovery, chat/provider journeys and parent qualification remain pending. No model, provider, training or accuracy test ran; no task or criterion completion is supplied."
+      ]
     }
   ]
 }

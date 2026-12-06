@@ -6714,6 +6714,50 @@
           "The agent must connect and test host enforcement, running-model ownership and restart recovery before activation. This record does not close a roadmap criterion."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "37d8779424a7d5002eb13add1963f0282e80a8b5a8b664b6879c1ec7f66d483e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app now has a tested internal record for automation ownership. Interrupted or uncertain work stays reserved.",
+          "Tests checked saved state, restarts, competing requests, invalid records and late permission changes. Another agent reviewed the code."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "64e031f41fb1c2461fc18ccdd3dd3c2184a5fdc2b4b05c7b7644fcc2fc78e5b5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this record to the running app and its original background tasks. No user action is needed.",
+          "This internal component does not complete Task6 or prove that app restart recovery and provider calls work. Unknown work is not adopted or cleared."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "28334c76766ebb2e711ac77adf841c453132f6d67f0f62c881155d8dc22a0fae",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal coordinator now joins saved automation ownership to the original call. It saves intent before a call starts and waits for confirmed completion.",
+          "Tests checked competing calls, cancellation, changed requests, uncertain replies and restart records. Another agent reviewed the code and a late-readiness fix."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3844d3f7c4debeb8a8efcb705bf4b6e932dafb8efc8935ce23a2196510e13d6b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect and test the real app entry points and original running-model owners. No user action is needed.",
+          "Tasks4 and6 remain open. These internal tests do not qualify the chat drawer, live providers or the complete roadmap. No model accuracy test was repeated."
+        ]
+      }
     }
   ]
 }
