@@ -6719,3 +6719,20 @@ malformed opt-in/clock inputs deny before signing. The source selector admits
 only the exact reviewed fixture delta in addition to its unchanged original
 guards; other edits and missing support retain conservative checks. Native System
 completion and remaining parent qualification still require separate evidence.
+
+
+## Bounded Form and Model qualification cohorts
+
+Disposition: `security-relevant` test assurance. The complete original Form case
+and the real-input Model case are separate sequential native journeys. Their
+approved union retains every feature, authority, saved-source, replay, denial,
+revocation and owned-cleanup obligation. The eight-case execution task and six
+saved browser views remain Form-specific. Model checks cover exact installed
+input/binding, built resources, publication and supported backend lifecycle;
+they assert neither inference nor a Model functional-test task.
+
+The original combined helper still composes the same original owners in order.
+Form intent is validated before any tool call. No production policy, currentness,
+isolation, publication, credential, worker, response, runtime or cleanup limit
+changes. The existing 900/720-second case limits remain. Partitioning and source
+checks supply no native or parent pass; earlier failed evidence remains intact.

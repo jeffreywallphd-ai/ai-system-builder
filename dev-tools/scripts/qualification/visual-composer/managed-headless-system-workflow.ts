@@ -16,7 +16,7 @@ import {createManagedSystemProgress, ManagedSystemProgressBudgetError} from "./m
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
   callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
-import {runSystemBuildingJourney, runModelSystemLifecycleJourney, readSystemLifecycle, observeSystemState, SYSTEM_MUTATION_BUTTON_NAME,
+import {runFormSystemBuildingJourney, readSystemLifecycle, observeSystemState, SYSTEM_MUTATION_BUTTON_NAME,
   SYSTEM_WORKFLOW_REQUESTS, type SystemPreparationObservation} from "./headless-system-workflow-journey";
 
 let currentStage = "not-started";
@@ -175,16 +175,6 @@ export async function qualifyManagedSystemWorkflow() {
       assert.equal(value.systemId, reference.systemId); assert.equal(value.revisionId, reference.revisionId);
       assert.equal(value.targetWorkspaceId, workspaceId); return value;
     };
-    report("controlled-model-save");
-    const target = {workspaceId, provider: "huggingface", modelId: "qualification/controlled-chat",
-      displayName: "Synthetic transport Model; no weights", inferenceMode: "chat", taskTags: ["text-generation"], artifactForm: "full-model"};
-    const saved = await fixture.request("/api/model/reference/save", {...auth, method: "POST", body: target});
-    assert.equal(saved.status, 200); assert.equal(saved.body.ok, true);
-    const modelRecordId = saved.body.value.model.modelRecordId; assert.equal(typeof modelRecordId, "string");
-    report("controlled-model-readiness");
-    const downloaded = await fixture.request("/api/model/download", {...auth, method: "POST", body: {...target, modelRecordId}});
-    assert.equal(downloaded.status, 200); assert.equal(downloaded.body.ok, true);
-    evidence.controlled_model_metadata_only_no_weights_or_inference = true;
     const recordId = `retention-${randomUUID()}`, values = {title: "Synthetic retained service request", amount: 125,
       status: "submitted", dueDate: "2026-12-05"};
     const exerciseRetainedData = async (phase: "create" | "verify", releaseId: string) => {
@@ -225,9 +215,8 @@ export async function qualifyManagedSystemWorkflow() {
       assert.ok(ready, "Original exact-source readiness must pass before a build is requested.");
     };
     const workflow = {call, scope, ui, readRevision, exerciseRetainedData, formDataRole: "operator" as const,
-      modelRecordId, stage: report, evidence, observePreparation, inspectBuildReadiness};
-    const result = await runSystemBuildingJourney(workflow);
-    await runModelSystemLifecycleJourney(workflow, result);
+      stage: report, evidence, observePreparation, inspectBuildReadiness};
+    const result = await runFormSystemBuildingJourney(workflow);
     report("workspace-isolation");
     assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
       ["headless.not-found", "headless.forbidden"]);

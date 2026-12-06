@@ -800,6 +800,19 @@ POSTGRES_OWNED_READ_CACHE_GUARDS = {'modules/adapters/persistence/postgres/postg
  'modules/adapters/persistence/postgres/transaction-document-cache.ts': ('09298a7c082b9baf49c5748480dfef0e221a24ab04bc1ce58cb80094fda2c566',
                                                                          ())}
 
+MANAGED_FORM_PARTITION_SCOPE = ('dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts',
+ 'dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts',
+ 'dev-tools/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_form_partition.py')
+MANAGED_FORM_PARTITION_GUARDS = {'dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts': ('f7415a16fd0821ce94161958b3a1c372f4b9f2cfbaeb70cf5b942d798b3fd2c0',
+                                                                                         ()),
+ 'dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts': ('3d4efee0cbf100bbcb72aeeb1d60efdca00ee4d0be2eb5ceb16ee31814fa8b05',
+                                                                                         ())}
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -39653,6 +39666,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_postgres_transaction_cache"]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = [*types["argv"], "modules/adapters/persistence/postgres/tests/postgres-database.unit.test.ts"]
+    if (paths and set(paths) <= set(MANAGED_FORM_PARTITION_SCOPE)
+            and "dev-tools/helpers/tests/test_control_plane_managed_form_partition.py" in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+                 "headless-desktop-system-workflow-types"} <= selected_ids
+            and _asset_bridge_only(root, list(MANAGED_FORM_PARTITION_GUARDS), MANAGED_FORM_PARTITION_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_FORM_PARTITION_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED
+                                                          + DESKTOP_SYSTEM_WORKFLOW_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "headless-desktop-system-workflow-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_form_partition"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

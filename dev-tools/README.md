@@ -3177,3 +3177,18 @@ exact `refs/main` commit there. The original native shutdown report must confirm
 the captured app and every worker before revalidating/removing only these new
 copies. Metadata/profile limits remain unchanged. The three required cases share
 coverage: complete Form/native views, actual Model execution and real Context.
+
+
+### Separate Managed Form and Model qualification
+
+The Managed System workflow entry runs the complete original Form case: approved
+design edits, the eight-case execution test, builds, releases, retained records,
+supported lifecycle/reinstall, six saved browser views and security/cleanup paths.
+It requires no Model identity and does not register or download a Model. The
+existing combined helper remains compatible with Desktop callers.
+
+The separate real-input Model task owns saved Model binding, built resources,
+publication and backend lifecycle checks. Those checks do not claim a Model
+functional-test task or Managed inference. Both cases retain the existing
+900-second outer limit and 720-second dispatch cutoff. Source tests do not close
+either native task; fresh source-bound native evidence is still required.

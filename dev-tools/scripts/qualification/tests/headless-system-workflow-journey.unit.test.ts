@@ -7,7 +7,7 @@ import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, parseHeadlessBui
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
   SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney,
-  runModelSystemLifecycleJourney, managedFormOperatorPolicyEdits, runSystemBuildingJourney,
+  runModelSystemLifecycleJourney, managedFormOperatorPolicyEdits, runSystemBuildingJourney, runFormSystemBuildingJourney,
   runApprovedSystemStep, readSystemTaskObservation, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
 
 for (const [kind, storage, fault] of [["Desktop", "Core", "none"], ["Managed", "SQLite", "none"],
@@ -209,4 +209,29 @@ test("the separate Model journey denies a mismatched Model before creation and n
   }));
   assert.deepEqual(calls, ["aisb_list_templates", "aisb_model_metadata"]);
   assert.deepEqual(stages, ["model-request"]);
+});
+
+
+test("Form-only and combined entries refuse unknown Form intent before any tool call", async () => {
+  for (const run of [runFormSystemBuildingJourney, runSystemBuildingJourney]) {
+    let calls = 0;
+    await assert.rejects(run({formDataRole: "owner", call: async () => {calls++; throw Error("Unexpected tool authority.");}} as never));
+    assert.equal(calls, 0);
+  }
+});
+
+test("the Form-only entry starts without a Model identity or Model metadata access", async () => {
+  const calls: string[] = [], stopped = Error("Stop before the first Form effect.");
+  await assert.rejects(runFormSystemBuildingJourney({
+    scope: {hostIncarnationId: randomUUID() as never, workspaceId: createWorkspaceId("workspace.synthetic")},
+    evidence: {}, stage: value => {assert.equal(value, "form-request"); throw stopped;},
+    readRevision: async () => assert.fail("No saved revision before Form creation."),
+    exerciseRetainedData: async () => assert.fail("No data effect before Form creation."),
+    ui: {approve: async () => assert.fail("No approval"), withdraw: async () => assert.fail("No withdrawal"), close: async () => assert.fail("No popup")},
+    call: async name => {
+      calls.push(name); assert.equal(name, "aisb_list_templates");
+      return {ok: true, value: Object.values(SYSTEM_WORKFLOW_REQUESTS).map(value => ({templateId: value.templateId}))};
+    },
+  }), error => error === stopped);
+  assert.deepEqual(calls, ["aisb_list_templates"]);
 });

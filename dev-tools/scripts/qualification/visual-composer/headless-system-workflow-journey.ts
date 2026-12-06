@@ -182,7 +182,7 @@ export function managedFormOperatorPolicyEdits(instances: SystemBuilderRevision[
     return {kind: "configure" as const, instanceId: policy.instanceId as string, values: {allowedRoles: [...roles, "operator"]}};
   });
 }
-async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exerciseRetainedData">) {
+async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exerciseRetainedData" | "modelRecordId">) {
   const {call, scope, ui, stage} = input;
   const templates = await call("aisb_list_templates", scope); assert.ok(templates.ok && Array.isArray(templates.value));
   for (const id of ["reference.secured-data-entry@1.0.0", "reference.controlled-chatbot@1.0.0"])
@@ -298,10 +298,13 @@ export async function runModelSystemLifecycleJourney(input: Omit<SystemWorkflowI
   return release;
 }
 
-export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
+export type FormSystemWorkflowInput = Omit<SystemWorkflowInput, "modelRecordId">;
+
+async function buildFormJourney(input: FormSystemWorkflowInput,
+  operations: Awaited<ReturnType<typeof systemJourneyOperations>>) {
   assert.ok(input.formDataRole === undefined || input.formDataRole === "operator");
   const {call, scope, stage, evidence} = input;
-  const operations = await systemJourneyOperations(input), {create, execute, design, build, publish, lifecycle} = operations;
+  const {create, execute, design, build, publish, lifecycle} = operations;
   stage("form-request");
   let form = await create(SYSTEM_WORKFLOW_REQUESTS.form.templateId, SYSTEM_WORKFLOW_REQUESTS.form.name, "form-create");
   let original = await input.readRevision(form);
@@ -364,6 +367,20 @@ export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
     }
   });
 
+  return {form, original, repaired, firstBuild, report, firstRelease, secondRelease, fieldId: String(field.instanceId)};
+}
+
+/** Complete original Form behavior, with no Model input or Model authority. */
+export async function runFormSystemBuildingJourney(input: FormSystemWorkflowInput) {
+  assert.ok(input.formDataRole === undefined || input.formDataRole === "operator");
+  return buildFormJourney(input, await systemJourneyOperations(input));
+}
+
+/** Existing combined entry remains compatible with Desktop and other callers. */
+export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
+  assert.ok(input.formDataRole === undefined || input.formDataRole === "operator");
+  const operations = await systemJourneyOperations(input);
+  const {fieldId, ...form} = await buildFormJourney(input, operations);
   const model = await buildModelJourney(input, operations);
-  return {form, original, repaired, firstBuild, report, firstRelease, secondRelease, ...model, fieldId: String(field.instanceId)};
+  return {...form, ...model, fieldId};
 }
