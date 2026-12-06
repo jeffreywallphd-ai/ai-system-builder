@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `assistant-organization-credential-*` component checks cover changed strict
+types, synthetic native records and original credential/host compatibility. Only
+the complete declared component cohort, with every fixed dependency present,
+selects the focused controller command. Production Root additions, unknown or
+partial source and explicit broad requests keep the generic controller. Existing
+Desktop routing and focused-executor tests remain in the component controller.
+No provider calls, model checks or parent qualification follow.
+
 The closed `assistant-desktop-settings-*` checks run synthetic protected-key
 storage, original Desktop/Settings regressions, shared UI and strict types.
 The complete declared source cohort and exact Root reversals qualify the focused

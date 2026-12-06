@@ -1,5 +1,34 @@
 # Headless System Builder threat model
 
+## Organization assistant credential component
+
+Security-relevant assets are the API key, exact provider/organization binding and
+original request authority. Settings input, stored files and late replies are
+untrusted. The original credential service captures all current request identity
+fields before authorization and rechecks them before store access and outward
+replies. Foreign record owners/providers are refused. Assistant status is constant
+masked metadata; raw key use stays behind the existing internal permission.
+
+The protected organization store reuses the fixed hidden Windows CurrentUser
+helper, bounded canonical records, regular-file identity and atomic publication.
+It binds a distinct purpose, validated organization, provider and canonical UTC
+timestamp inside protection. Desktop records retain their original format.
+Unsupported protection refuses without plaintext or memory-only fallback. The
+Windows account and root ancestors remain trusted; no hostile same-account
+isolation or new storage service is claimed.
+
+Broadening provider vocabulary must not broaden compatibility storage. The legacy
+file adapter and default Settings secret facade stay Hugging Face-only. Explicit
+assistant composition must select a protected backend and finite provider set.
+Synthetic native and service tests cover substitution, malformed timestamps,
+context drift, denied authority, masks, restart, replacement, clear and cleanup.
+Late mutation replies can be denied after an original authorized write commits;
+there is no compensating cross-organization write or automatic retry.
+
+This component does not activate server Settings, create organization preferences
+or authorize provider calls, transfers or spending. Those integration and final
+qualification obligations remain pending under Increment 10.
+
 ## Desktop assistant settings boundary
 
 The approved assistant extension first adds configuration, not provider or app

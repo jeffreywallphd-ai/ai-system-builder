@@ -3,27 +3,33 @@ import {constants} from "node:fs";
 import {lstat, mkdir, open, rename, unlink} from "node:fs/promises";
 import {join, resolve} from "node:path";
 import type {ApplicationSecretsPort} from "../../../application/ports/settings";
-import {assistantProviderForSetting, type AssistantProvider} from "../../../contracts/settings";
+import type {ProviderCredentialStorePort} from "../../../application/ports/security";
+import {createOrganizationId, type OrganizationId} from "../../../contracts/organization";
+import {ASSISTANT_PROVIDERS, assistantProviderForSetting, type AssistantProvider} from "../../../contracts/settings";
 import {windowsCurrentUserSecretProtection} from "./windowsCurrentUserSecretProtection";
 
 const PURPOSE = "ai-system-builder/assistant-api-key/v1";
+const ORGANIZATION_PURPOSE = "ai-system-builder/organization-assistant-api-key/v1";
 const MAX_RECORD = 8192;
 const unavailable = () => new Error("Secure assistant key storage is unavailable.");
 const missing = (error: unknown) => (error as NodeJS.ErrnoException)?.code === "ENOENT";
 const validKey = (key: unknown): key is string => typeof key === "string" && key.length > 0 && key.length <= 2048
   && !/[^!-~]/.test(key) && key !== "********";
+const validTimestamp = (value: unknown): value is string => typeof value === "string" && value.length === 24
+  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+interface StoredKey {key: string; updatedAt?: string;}
 
 /** Current-user protection. The host account and root ancestors remain trusted. */
-export function createProtectedAssistantSecretsAdapter(options: {rootDirectory: string; scope: string}): ApplicationSecretsPort {
+function createProtectedKeyStore(options: {rootDirectory: string; scope: string}, organization: boolean) {
   const root = resolve(options.rootDirectory), scope = options.scope;
+  const purpose = organization ? ORGANIZATION_PURPOSE : PURPOSE;
   if (typeof scope !== "string" || scope.length < 1 || scope.length > 128 || /[^A-Za-z0-9._:/-]/.test(scope)) throw unavailable();
-  const entropy = (provider: AssistantProvider) => Buffer.from(JSON.stringify([PURPOSE, scope, provider]));
+  const entropy = (provider: AssistantProvider) => Buffer.from(JSON.stringify([purpose, scope, provider]));
   const pathFor = (provider: AssistantProvider) => join(root, createHash("sha256").update(entropy(provider)).digest("hex") + ".key");
   let tail: Promise<void> = Promise.resolve();
 
-  async function guarded<T>(key: string, operation: (provider: AssistantProvider) => Promise<T>): Promise<T> {
-    const provider = assistantProviderForSetting(key);
-    if (!provider || process.platform !== "win32") throw unavailable();
+  async function guarded<T>(provider: AssistantProvider, operation: (provider: AssistantProvider) => Promise<T>): Promise<T> {
+    if (!ASSISTANT_PROVIDERS.includes(provider) || process.platform !== "win32") throw unavailable();
     const previous = tail;
     let release!: () => void;
     tail = new Promise<void>(resolve => {release = resolve;});
@@ -37,7 +43,7 @@ export function createProtectedAssistantSecretsAdapter(options: {rootDirectory: 
     finally {release();}
   }
 
-  async function read(provider: AssistantProvider): Promise<string | undefined> {
+  async function read(provider: AssistantProvider): Promise<StoredKey | undefined> {
     let handle: Awaited<ReturnType<typeof open>> | undefined;
     try {
       const path = pathFor(provider), before = await lstat(path, {bigint: true});
@@ -64,14 +70,15 @@ export function createProtectedAssistantSecretsAdapter(options: {rootDirectory: 
       const plain = await windowsCurrentUserSecretProtection("unprotect", sealed, entropy(provider));
       try {
         const content = new TextDecoder("utf-8", {fatal: true}).decode(plain), value = JSON.parse(content);
-        if (!value || value.version !== 1 || value.purpose !== PURPOSE || value.scope !== scope || value.provider !== provider
+        if (!value || value.version !== 1 || value.purpose !== purpose || value.scope !== scope || value.provider !== provider
           || typeof value.generation !== "string" || value.generation.length !== 36
           || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value.generation)
           || JSON.stringify(value) !== content) throw unavailable();
         if (value.state === "disabled" && Object.keys(value).sort().join() === "generation,provider,purpose,scope,state,version") return;
-        if (value.state !== "enabled" || Object.keys(value).sort().join() !== "generation,key,provider,purpose,scope,state,version"
-          || !validKey(value.key)) throw unavailable();
-        return value.key;
+        const fields = organization ? "generation,key,provider,purpose,scope,state,updatedAt,version" : "generation,key,provider,purpose,scope,state,version";
+        if (value.state !== "enabled" || Object.keys(value).sort().join() !== fields
+          || !validKey(value.key) || (organization && !validTimestamp(value.updatedAt))) throw unavailable();
+        return {key: value.key, ...(organization ? {updatedAt: value.updatedAt} : {})};
       } finally {plain.fill(0);}
     } catch (error) {
       if (missing(error)) return;
@@ -79,9 +86,11 @@ export function createProtectedAssistantSecretsAdapter(options: {rootDirectory: 
     } finally {await handle?.close();}
   }
 
-  async function publish(provider: AssistantProvider, key: string | undefined) {
-    const plain = Buffer.from(JSON.stringify({version: 1, purpose: PURPOSE, scope, provider, generation: randomUUID(),
-      state: key === undefined ? "disabled" : "enabled", ...(key === undefined ? {} : {key})}));
+  async function publish(provider: AssistantProvider, value: StoredKey | undefined) {
+    if (value && (!validKey(value.key) || (organization && !validTimestamp(value.updatedAt)))) throw unavailable();
+    const plain = Buffer.from(JSON.stringify({version: 1, purpose, scope, provider, generation: randomUUID(),
+      state: value === undefined ? "disabled" : "enabled", ...(value === undefined ? {} : {key: value.key,
+        ...(organization ? {updatedAt: value.updatedAt} : {})})}));
     let record: string;
     try {
       if (plain.length > 4096) throw unavailable();
@@ -104,9 +113,46 @@ export function createProtectedAssistantSecretsAdapter(options: {rootDirectory: 
   }
 
   return {
-    setSecret: (key, value) => guarded(key, async provider => {if (!validKey(value)) throw unavailable(); await publish(provider, value);}),
-    getSecret: key => guarded(key, read),
-    hasSecret: key => guarded(key, async provider => (await read(provider)) !== undefined),
-    clearSecret: key => guarded(key, provider => publish(provider, undefined)),
+    write: (provider: AssistantProvider, value: StoredKey) => guarded(provider, provider => publish(provider, value)),
+    read: (provider: AssistantProvider) => guarded(provider, read),
+    clear: (provider: AssistantProvider) => guarded(provider, provider => publish(provider, undefined)),
+  };
+}
+
+/** Desktop format, purpose and key paths remain unchanged. */
+export function createProtectedAssistantSecretsAdapter(options: {rootDirectory: string; scope: string}): ApplicationSecretsPort {
+  const store = createProtectedKeyStore(options, false);
+  const provider = (key: string) => {const value = assistantProviderForSetting(key); if (!value) throw unavailable(); return value;};
+  return {
+    async setSecret(key, value) {await store.write(provider(key), {key: value});},
+    async getSecret(key) {return (await store.read(provider(key)))?.key;},
+    async hasSecret(key) {return (await store.read(provider(key))) !== undefined;},
+    async clearSecret(key) {await store.clear(provider(key));},
+  };
+}
+
+/** Private Managed store; the original application service supplies authorization. */
+export function createProtectedOrganizationAssistantCredentialStore(rootDirectory: string): ProviderCredentialStorePort {
+  function select(organizationId: OrganizationId, provider: unknown) {
+    if (createOrganizationId(organizationId) !== organizationId
+      || !(ASSISTANT_PROVIDERS as readonly unknown[]).includes(provider)) throw unavailable();
+    return {provider: provider as AssistantProvider, store: createProtectedKeyStore({rootDirectory, scope: organizationId}, true)};
+  }
+  return {
+    async readProviderCredential(request) {
+      const {provider, store} = select(request.organizationId, request.provider);
+      const value = await store.read(provider);
+      if (!value) return;
+      if (!validTimestamp(value.updatedAt)) throw unavailable();
+      return {organizationId: request.organizationId, provider, secret: value.key, updatedAt: value.updatedAt};
+    },
+    async writeProviderCredential(record) {
+      const {provider, store} = select(record.organizationId, record.provider);
+      await store.write(provider, {key: record.secret, updatedAt: record.updatedAt});
+    },
+    async deleteProviderCredential(request) {
+      const {provider, store} = select(request.organizationId, request.provider);
+      await store.clear(provider);
+    },
   };
 }

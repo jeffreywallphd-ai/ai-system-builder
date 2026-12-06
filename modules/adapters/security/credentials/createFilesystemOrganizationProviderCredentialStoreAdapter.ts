@@ -8,7 +8,6 @@ import {
   type OrganizationId,
 } from "../../../contracts/organization";
 import {
-  PROVIDER_CREDENTIAL_PROVIDERS,
   type ProviderCredentialProvider,
   type ProviderCredentialRecord,
 } from "../../../contracts/security";
@@ -85,7 +84,7 @@ function credentialPath(
   provider: ProviderCredentialProvider,
 ): string {
   createOrganizationId(organizationId);
-  if (!PROVIDER_CREDENTIAL_PROVIDERS.includes(provider)) {
+  if (provider !== "huggingface") {
     throw new Error("Unsupported provider credential type.");
   }
   return join(rootDirectory, organizationId, `${provider}.json`);
@@ -93,7 +92,7 @@ function credentialPath(
 
 function validateRecord(record: ProviderCredentialRecord): void {
   createOrganizationId(record.organizationId);
-  if (!PROVIDER_CREDENTIAL_PROVIDERS.includes(record.provider)) {
+  if (record.provider !== "huggingface") {
     throw new Error("Unsupported provider credential type.");
   }
   if (!record.secret.trim()) {

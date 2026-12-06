@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Organization assistant credential checks
+
+`assistant-organization-credential-unit` runs actual synthetic Windows protection,
+request-lineage and authorization checks plus original Desktop, IPC and server
+credential compatibility tests. `assistant-organization-credential-types` strictly
+compiles every changed TypeScript file and the direct typed host fixtures.
+Older transpiler-driven host/IPC fixtures remain in the unit command; their
+existing strict-test typing debt is separate from this component's source types.
+These checks activate no server feature, start no model and call no provider.
+
 ## Desktop assistant settings checks
 
 `assistant-desktop-settings-unit` runs fixed contract, settings, actual Windows

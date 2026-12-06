@@ -1,5 +1,11 @@
 # Contracts
 
+The security provider-credential family composes the existing Hugging Face
+provider with the three finite assistant providers from the settings family.
+This shared vocabulary grants no adapter or provider capability. Legacy
+credential stores and Settings facades remain Hugging Face-only unless a host
+explicitly selects a qualified protected assistant backend and provider set.
+
 Assistant settings declare three finite provider-key IDs and one atomic
 provider/model selection. The selection accepts only the provider and model ID;
 keys, extra fields, accessors and control text are refused. It returns detached

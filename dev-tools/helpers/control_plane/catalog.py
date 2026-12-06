@@ -1944,6 +1944,55 @@ ASSISTANT_DESKTOP_SETTINGS_AUTOMATIC = ('modules/contracts/settings/assistant-pr
 ASSISTANT_DESKTOP_SETTINGS_SUPPORT = ('apps/desktop/src/renderer/types/assets.d.ts', 'apps/thin-client/src/vite-env.d.ts', 'modules/ui/shared/artifact-preview/pdf-worker-url.d.ts')
 ASSISTANT_DESKTOP_SETTINGS_REQUIRED = tuple(dict.fromkeys(ASSISTANT_DESKTOP_SETTINGS_SCOPE + ASSISTANT_DESKTOP_SETTINGS_TESTS + ASSISTANT_DESKTOP_SETTINGS_SUPPORT + ("dev-tools/config/contributor-check-profiles.json", "modules/adapters/security/credentials/windowsCurrentUserSecretProtection.ts", "dev-tools/helpers/run_vitest_checks.mjs")))
 
+ASSISTANT_ORGANIZATION_CREDENTIAL_SCOPE = (
+    "modules/contracts/security/provider-credential.ts",
+    "modules/contracts/security/security-contracts.unit.test.ts",
+    "modules/application/services/security/manage-organization-provider-credential.service.ts",
+    "modules/application/services/security/tests/manage-organization-provider-credential.service.unit.test.ts",
+    "modules/adapters/security/credentials/createProtectedAssistantSecretsAdapter.ts",
+    "modules/adapters/security/credentials/index.ts",
+    "modules/adapters/security/credentials/tests/organization-assistant-credentials.unit.test.ts",
+    "modules/adapters/security/credentials/createFilesystemOrganizationProviderCredentialStoreAdapter.ts",
+    "modules/adapters/security/credentials/tests/filesystem-organization-provider-credential-store.unit.test.ts",
+    "modules/adapters/security/credentials/README.md", "modules/application/services/README.md",
+    "modules/contracts/README.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_assistant_organization_credentials.py",
+    "dev-tools/helpers/README.md", "dev-tools/README.md",
+)
+ASSISTANT_ORGANIZATION_CREDENTIAL_TESTS = (
+    "modules/contracts/security/security-contracts.unit.test.ts",
+    "modules/application/services/security/tests/manage-organization-provider-credential.service.unit.test.ts",
+    "modules/adapters/security/credentials/tests/assistant-secrets-store.unit.test.ts",
+    "modules/adapters/security/credentials/tests/organization-assistant-credentials.unit.test.ts",
+    "modules/adapters/security/credentials/tests/filesystem-organization-provider-credential-store.unit.test.ts",
+    "modules/hosts/server/composition/tests/composeServerProviderCredentials.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-assistant-settings.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts",
+    "modules/adapters/transport/ipc-electron/tests/application-settings-stack.integration.test.ts",
+)
+ASSISTANT_ORGANIZATION_CREDENTIAL_AUTOMATIC = (
+    "modules/adapters/security/credentials/tests/organization-assistant-credentials.unit.test.ts",
+    "dev-tools/helpers/tests/test_control_plane_assistant_organization_credentials.py",
+)
+ASSISTANT_ORGANIZATION_CREDENTIAL_SUPPORT = (
+    "apps/desktop/src/renderer/types/assets.d.ts", "apps/thin-client/src/vite-env.d.ts",
+    "modules/ui/shared/artifact-preview/pdf-worker-url.d.ts",
+)
+ASSISTANT_ORGANIZATION_CREDENTIAL_TYPES = tuple(dict.fromkeys(
+    tuple(path for path in ASSISTANT_ORGANIZATION_CREDENTIAL_SCOPE if path.endswith(".ts"))
+    + ("modules/hosts/server/composition/tests/composeServerProviderCredentials.unit.test.ts",
+       "modules/hosts/desktop/composition/tests/desktop-assistant-settings.unit.test.ts")
+    + ASSISTANT_ORGANIZATION_CREDENTIAL_SUPPORT))
+ASSISTANT_ORGANIZATION_CREDENTIAL_REQUIRED = tuple(dict.fromkeys(
+    ASSISTANT_ORGANIZATION_CREDENTIAL_SCOPE + ASSISTANT_ORGANIZATION_CREDENTIAL_TESTS
+    + ASSISTANT_ORGANIZATION_CREDENTIAL_SUPPORT + (
+        "dev-tools/config/contributor-check-profiles.json",
+        "modules/adapters/security/credentials/windowsCurrentUserSecretProtection.ts",
+        "modules/hosts/server/composition/composeServerProviderCredentials.ts",
+        "modules/contracts/settings/assistant-provider-settings.ts",
+    )))
+
 ROADMAP_STRING_STORAGE_SCOPE = (
     "skills/manage-implementation-roadmaps/scripts/roadmap_storage.py",
     "skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py",
@@ -30942,6 +30991,20 @@ for _name, (_baseline, _changes) in MANAGED_SYSTEM_TRANSPORT_GUARDS.items():
         DESKTOP_SYSTEM_WORKFLOW_GUARDS[_name] = (_original, _changes + _prior_changes)
 
 PUBLISHED_FORM_CHECKS = {
+    "assistant-organization-credential-unit": {
+        "automatic_sources": ASSISTANT_ORGANIZATION_CREDENTIAL_AUTOMATIC,
+        "automatic_coverage_sources": ASSISTANT_ORGANIZATION_CREDENTIAL_AUTOMATIC,
+        "automatic_required_files": ASSISTANT_ORGANIZATION_CREDENTIAL_TESTS + ASSISTANT_ORGANIZATION_CREDENTIAL_SUPPORT,
+        "sources": ASSISTANT_ORGANIZATION_CREDENTIAL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + ASSISTANT_ORGANIZATION_CREDENTIAL_TESTS,
+        "timeout": 300,
+    },
+    "assistant-organization-credential-types": {
+        "companion_to": "assistant-organization-credential-unit", "sources": ASSISTANT_ORGANIZATION_CREDENTIAL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2021",
+            "--module", "ESNext", "--moduleResolution", "Bundler", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable") + ASSISTANT_ORGANIZATION_CREDENTIAL_TYPES,
+        "timeout": 180,
+    },
     "assistant-desktop-settings-unit": {
         "automatic_sources": ASSISTANT_DESKTOP_SETTINGS_AUTOMATIC,
         "automatic_coverage_sources": ASSISTANT_DESKTOP_SETTINGS_AUTOMATIC,
@@ -39971,6 +40034,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(ASSISTANT_ORGANIZATION_CREDENTIAL_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "assistant-organization-credential-unit", "assistant-organization-credential-types"}
+            and {"assistant-organization-credential-unit", "assistant-organization-credential-types"} <= selected_ids
+            and _DeferredSupport(root, ASSISTANT_ORGANIZATION_CREDENTIAL_REQUIRED)):
+        # Component-only cohort. No production Root or transport is changed.
+        reference_checks = set(explicit_required) | {"assistant-organization-credential-unit", "assistant-organization-credential-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = (["documentation"] if name.endswith(".md") else ["control-plane"] if name.endswith(".py")
+                else ["assistant-organization-credential-unit", "assistant-organization-credential-types"])
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_assistant_organization_credentials", "dev-tools.helpers.tests.test_control_plane_assistant_desktop_settings", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(ASSISTANT_DESKTOP_SETTINGS_SCOPE)
             and explicit_required <= {"settings-ui", "documentation", "agent-support", "architecture", "assistant-desktop-settings-unit", "assistant-desktop-settings-types"}
             and {"assistant-desktop-settings-unit", "assistant-desktop-settings-types"} <= selected_ids

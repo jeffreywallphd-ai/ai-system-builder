@@ -1,7 +1,10 @@
 import { describe, expect, it } from "../../testing/node-test";
-import { createAnonymousAuthContext, createExternalSubjectIdentity, createSecurityError, missingSecurityScopes, SECURITY_SCOPES } from "./index";
+import { createAnonymousAuthContext, createExternalSubjectIdentity, createSecurityError, missingSecurityScopes, SECURITY_SCOPES, PROVIDER_CREDENTIAL_PROVIDERS } from "./index";
 
 describe("security contracts", () => {
+  it("declares only the original provider and three approved assistant providers", () => {
+    expect(PROVIDER_CREDENTIAL_PROVIDERS).toEqual(["huggingface", "openai", "anthropic", "gemini"]);
+  });
   it("uses the exact OIDC issuer and subject as external identity", () => {
     expect(createExternalSubjectIdentity({
       issuer: "https://identity.example.test/tenant",

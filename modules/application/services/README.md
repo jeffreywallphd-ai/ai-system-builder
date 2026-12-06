@@ -1,5 +1,22 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Organization assistant credentials
+
+The existing `security/manage-organization-provider-credential.service.ts` owns
+the original provider-credential read, write and use permissions for Hugging Face
+and the three approved assistant providers. It captures the current organization,
+principal, request and correlation before authorization. Changed context refuses
+storage dispatch or outward replies after waits. A completed old-organization
+write is not relabeled as undone or automatically retried elsewhere.
+
+Assistant status always uses the same mask. The original Hugging Face status and
+normalization stay compatible. Foreign owner/provider records are refused before
+readback. The Settings secret facade captures an explicit provider allowlist;
+its default remains Hugging Face-only. Hosts must select assistant providers and
+a protected store together. These permissions do not approve an external request,
+spending, source transfer, an app action or publication. Managed preferences and
+actual server Settings activation remain separate implementation work.
+
 ## Approved Headless Form design
 
 `system-builder/headless-form-design-validation.service.ts` checks the complete

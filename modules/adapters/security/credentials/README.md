@@ -8,7 +8,8 @@ Do not reuse a provider token as a chat message replay key.
 ## Assistant API keys
 
 `createProtectedAssistantSecretsAdapter` implements the existing application
-secret port. Desktop selects its app-owned settings directory and a fixed scope.
+secret port. Desktop selects its existing app-data root (or the explicitly
+configured file-only settings directory) and a fixed scope.
 The current implementation requires Windows account protection through the
 existing hidden DPAPI helper; unsupported protection refuses without plaintext
 or memory-only storage. Scope, provider, purpose and a fresh generation are
@@ -28,6 +29,28 @@ disabled record and does not create a replacement key. The original Settings
 use cases return constant masked status, never the key. Reading damaged records
 does not repair or remove them. Native tests use synthetic keys and exact fresh
 owned directories; actual provider authorization and requests remain separate.
+
+## Organization assistant credentials
+
+`createProtectedOrganizationAssistantCredentialStore` reuses the bounded Windows
+protection and publication implementation behind `ProviderCredentialStorePort`.
+It has a separate purpose from Desktop and replay keys. Each record binds the
+validated organization, provider and canonical UTC update time inside protection.
+Desktop purpose, paths and format stay compatible. Unsupported protection refuses;
+the POSIX replay-key profile is not an API-key storage fallback.
+
+The original organization credential service owns authorization, never this
+adapter. Its Settings facade defaults to Hugging Face only. A host must explicitly
+select the assistant providers when it composes a qualified protected backend.
+The legacy filesystem adapter also remains Hugging Face-only even though the
+shared provider contract now names all four providers. No assistant key is
+migrated into that plaintext compatibility store.
+
+The component's focused tests cover native organization/provider/Desktop-purpose
+substitution, timestamps, persistent replacement/clear, unsupported protection,
+the original service and both host compatibility paths with synthetic keys.
+This private component does not activate server Settings or qualify organization
+preferences, provider requests, UI journeys or the parent increment.
 
 ## Managed message replay keys
 
