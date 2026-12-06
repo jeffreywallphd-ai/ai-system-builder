@@ -7108,3 +7108,28 @@ the metadata helper promise. Nested-microtask regressions require committed rows
 to remain intact while stale reserve/issue/confirm/retire results withhold positive
 capabilities and acknowledgements. Idle retirement keeps its separate root-only
 fence; later business revocation never grants an effect or changes another owner.
+
+## Composed durable application admission
+
+The coordinator captures original owner and state methods, reserves the original
+local slot before asynchronous persistence and saves issued intent before effects.
+A private phase fence prevents concurrent/reentrant issue, call and retirement.
+Original local admission repeats readiness, actor and cancellation checks at the
+invocation boundary. Public capability/value continuations also guard after waits.
+
+Only cached original physical completion can confirm a dispatched call. A known
+no-dispatch confirmation requires that the exact local invocation wrapper was
+never entered; it starts no observer or cleanup and cannot clear a possible effect.
+Failed/unknown acknowledgements and incomplete work retain custody with no retry,
+reset or history adoption. Committed idle retirement may permit a new instance
+before delayed acknowledgement because the original invocation was already idle.
+Old capability retirement cannot touch that later reservation.
+
+This unselected component does not qualify production entry points, real headed
+or background model witnesses, complete restart recovery or provider operations.
+Focused composition/native SQLite tests use synthetic facts and remove only fresh
+owned databases after original handles close. Actual runtime gaps remain pending.
+The coordinator also rechecks readiness after awaited idle retirement before
+publishing success. A late host/readiness change cannot receive a positive
+acknowledgement; committed idle state remains intact and business revocation
+does not become authority to execute a new effect.

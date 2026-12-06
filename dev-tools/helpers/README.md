@@ -451,3 +451,17 @@ included. It starts no model, provider or app host. Every complete support batch
 is required for exact focused controller selection; missing/nonregular support,
 mixed source and explicit broad requests retain normal coverage. These receipts
 are partial Task6 implementation support, not production/recovery or parent passes.
+
+## Durable admission coordinator checks
+
+The fixed coordinator unit/type cohort composes original local admission with the
+state adapter and retains both original component and transaction fixtures. It
+tests issued-before-effect ordering, held original settlement, asynchronous
+contention, actor/method changes, lost acknowledgements and native SQLite reopen.
+No host, provider, model or accuracy check runs. Exact complete source and every
+support batch are required; missing/nonregular, mixed or broad requests retain
+normal coverage. Receipts support private Tasks4/6 composition only, not host
+activation, complete recovery or task/parent qualification.
+The earlier durable-state cohort recognizes both exact reviewed type-only barrel
+additions and requires the new port file. Any other barrel change retains normal
+coverage; this preserves its original component regression checks after composition.

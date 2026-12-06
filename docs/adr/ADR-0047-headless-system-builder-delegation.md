@@ -2483,3 +2483,26 @@ alter another lease. Empty/idle metadata alone proves no resource readiness.
 This private component precedes application/host coordinator and original model
 owner integration; it activates no route and supplies no installed-host,
 provider, automatic unknown-history recovery or whole-assistant qualification.
+
+## Composed private durable admission
+
+The application coordinator composes the reviewed local invocation owner with
+the semantic durable-state port. Capture original identity/currentness and
+methods, reserve local capacity before awaited reservation, and acknowledge
+saved issuance before entering the original invocation. Serialize metadata
+operations and calls with a private phase fence. Recheck current actor/readiness
+and cancellation in each public capability/value continuation; original local
+admission also fences the physical invocation.
+
+Metadata settlement receives only cached original completion, or the exact
+wrapper's known absence of dispatch. The latter calls no runtime observer or
+cleanup and cannot erase a possible effect. Uncertain acknowledgement retains
+capacity without automatic retry or repair. Known idle retirement is independent
+of revoked business authority. Its committed idle state can admit a new instance
+before delayed acknowledgement because no original invocation remains active.
+Production host selection, original headed/background witnesses and complete
+restart recovery remain separate prerequisites, not implied by this component.
+The coordinator repeats readiness in its own retirement continuation before a
+positive acknowledgement, independently of the state adapter's earlier fence.
+Late readiness loss does not undo committed idle state or require business
+permission to retire known idle ownership.

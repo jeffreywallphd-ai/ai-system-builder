@@ -3,3 +3,5 @@ export type {HeadlessAutomationOwner, HeadlessAutomationInvocation, HeadlessAuto
   HeadlessAutomationAdmissionPort} from "./automation-admission.port";
 export type {AutomationAdmissionStatePhase, AutomationAdmissionStateSnapshot, AutomationAdmissionStateCall,
   AutomationAdmissionStateReservation, AutomationAdmissionStatePort} from "./automation-admission-state.port";
+export type {DurableAutomationLease, DurableAutomationAdmissionResult,
+  DurableAutomationAdmissionPort} from "./durable-automation-admission.port";

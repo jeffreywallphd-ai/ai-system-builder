@@ -32,3 +32,19 @@ Known idle retirement is separate from revoked business permission, but cannot
 erase an issued/uncertain call. This port grants no readiness, business effect,
 automatic recovery or production activation. Application policy and original
 host/model owners remain responsible for those prerequisites.
+
+## Composed asynchronous admission
+
+`DurableAutomationAdmissionPort` publishes a private lease only after local and
+durable reservation succeed. It saves issued intent before invoking the original
+work. Local invocation ownership and its separate original settlement observer
+remain authoritative. An acknowledged tool reply alone cannot release capacity.
+The coordinator passes only cached original proof to metadata confirmation.
+When its exact invocation wrapper was never entered, it can confirm that no
+dispatch occurred without calling a runtime observer or cleanup operation.
+
+Unknown issuance, settlement or acknowledgement retains ownership. There is no
+reset, adoption, transfer, retry or expiry. Idle retirement grants no new effect
+and may finish after business revocation. Committed idle state is safe for a new
+instance even if the old retirement acknowledgement is delayed. This private
+composition is not host selection, physical readiness or complete recovery.

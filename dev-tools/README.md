@@ -3421,3 +3421,13 @@ test databases are removed only after closing handles and verifying their exact
 workspace-contained directory. Original transaction and admission fixtures remain;
 no host, provider, model, training or accuracy work is performed. Application/host,
 original background ownership and whole-roadmap qualification stay separate.
+
+## Durable admission coordinator checks
+
+The fixed coordinator checks compose the existing local owner and durable state
+with original component/transaction coverage. Held-boundary and native SQLite
+tests prove ordering, exclusivity and retained uncertainty without running an
+app host, provider, model, training or accuracy trial. They remove only fresh
+owned database fixtures after handles close. Production integration and final
+qualification remain separate. Exact source/support guards preserve broader
+coverage for mixed, missing or explicitly broad verification requests.
