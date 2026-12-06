@@ -6765,3 +6765,19 @@ the original read. Fixed substages and the existing exhaustion code identify the
 failure boundary. The original 750ms context freshness,300ms polling, authority,
 currentness and request/runtime/cleanup limits remain. The r52 cause is still
 unproven; source regressions and projections supply no native or parent pass.
+
+
+## Exact saved-read permission alias equivalence
+
+Disposition: `security-relevant` authorization equivalence. The Managed host owns
+a private lexical permission closure. Only its exact captured own-method alias
+may share one evaluation at a read boundary. Distinct and inherited predicates
+retain both ordered evaluations with the original receiver. The helper stores no
+permission decision. It checks lease/source currentness and method identity before
+and after asynchronous checks; exceptions, active values and late replacement
+deny. Every later boundary reauthorizes. Full original saved-evidence reads,
+resource rights, version comparisons and late publication checks remain intact.
+The 750ms freshness policy and all native/request/cleanup limits stay unchanged.
+Focused original Root/context and denial regressions support equivalence only.
+The preserved native build-view unavailability still needs fresh qualification;
+this source change grants no task, increment or parent pass.

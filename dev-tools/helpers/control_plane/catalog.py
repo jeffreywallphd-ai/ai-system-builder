@@ -843,6 +843,11 @@ MANAGED_CONTEXT_OBSERVATION_GUARDS = {'dev-tools/scripts/qualification/visual-co
                                                                                            ())}
 
 
+MANAGED_EVIDENCE_POLICY_ALIAS_SCOPE = ('modules/hosts/server/composition/createManagedSystemWindowReadPermission.ts', 'modules/hosts/server/composition/composeManagedBrowserConsent.ts', 'modules/hosts/server/composition/tests/managed-system-read-permission.unit.test.ts', 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts', 'dev-tools/README.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_evidence_policy_alias.py')
+MANAGED_EVIDENCE_POLICY_ALIAS_GUARDS = {'modules/hosts/server/composition/createManagedSystemWindowReadPermission.ts': ('abe9df519ea4ec5e62027a166675c067db9583499aef0de58dfbd7b9df9eb470', ()), 'modules/hosts/server/composition/composeManagedBrowserConsent.ts': ('0076bbcfbe05e05e39bf91d08586517264a01698ad2e23fea70b0ce6877efb86', ())}
+MANAGED_EVIDENCE_POLICY_ALIAS_TESTS = ('modules/hosts/server/composition/tests/managed-system-read-permission.unit.test.ts', 'modules/hosts/shared/composition/tests/native-system-host-roots.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts', 'modules/hosts/server/composition/tests/managed-browser-presentation.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-evidence-contents-owner.unit.test.ts', 'modules/hosts/shared/composition/tests/system-window-contents-owner.unit.test.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-evidence-contents.unit.test.ts', 'modules/application/use-cases/system-builder/tests/read-system-window-contents.unit.test.ts')
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -39740,6 +39745,26 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_context_observation"]
+    if (paths and set(paths) <= set(MANAGED_EVIDENCE_POLICY_ALIAS_SCOPE)
+            and "dev-tools/helpers/tests/test_control_plane_managed_evidence_policy_alias.py" in paths
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+                 "system-window-integration-server-build"} <= selected_ids
+            and _asset_bridge_only(root, list(MANAGED_EVIDENCE_POLICY_ALIAS_GUARDS), MANAGED_EVIDENCE_POLICY_ALIAS_GUARDS)
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_EVIDENCE_POLICY_ALIAS_SCOPE + MANAGED_SYSTEM_WORKFLOW_REQUIRED
+                                                          + SYSTEM_WINDOW_INTEGRATION_REQUIRED)))):
+        reference_checks = set(explicit_required) | {"headless-managed-system-workflow-unit", "headless-managed-system-workflow-types",
+            "system-window-integration-server-build", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_evidence_policy_alias"]
+        units = next(check for check in selected if check["id"] == "headless-managed-system-workflow-unit")
+        units["argv"] = units["argv"] + [p for p in MANAGED_EVIDENCE_POLICY_ALIAS_TESTS if p not in units["argv"]]
+        types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
+        types["argv"] = types["argv"] + [p for p in MANAGED_EVIDENCE_POLICY_ALIAS_SCOPE[:4] if p not in types["argv"]]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

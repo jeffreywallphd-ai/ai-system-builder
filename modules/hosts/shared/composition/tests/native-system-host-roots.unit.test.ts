@@ -3,7 +3,7 @@ import {randomUUID} from "node:crypto";
 import test from "node:test";
 import {productionOperationRootFixture} from "./headless-system-operation-root.fixture";
 import {UI_CONTROL_VERSION, HEADLESS_SYSTEM_TEST_PROFILE, HEADLESS_SYSTEM_TEST_CASES,
-  HEADLESS_SYSTEM_TEST_EVIDENCE_MEDIA_TYPE, type UiSystemPresentationIntent} from "../../../../contracts/headless";
+  HEADLESS_SYSTEM_TEST_EVIDENCE_MEDIA_TYPE, viewForUiPresentationIntent, type UiSystemPresentationIntent} from "../../../../contracts/headless";
 import {canonicalizeSystemBuildValue} from "../../../../application/services/system-build";
 import {readNativeSystemWindowContents} from "../../../../ui/shared/takeover/savedWindowContents";
 
@@ -83,7 +83,24 @@ test(`${kind}/${storage} original Root reveals exact saved multi-component Syste
       assert.ok(submitted.ok, JSON.stringify(submitted)); const delivered = await consent.pullPresentation(document, {target, sequence}, alive);
       assert.equal(delivered?.result.status, "command"); assert.ok(delivered?.canPublish());
       return {submitted, read: async () => {const value = await consent.readSystemContents(document, input, alive); return value?.canPublish() ? value.result : undefined;},
-        acknowledge: async () => {assert.ok((await consent.acknowledgePresentation(document, {target, receipt: {sequence, commandId, status: "applied"}}, alive))?.result);}};
+        acknowledge: async () => {
+          assert.ok((await consent.acknowledgePresentation(document, {target, receipt: {sequence, commandId, status: "applied"}}, alive))?.result);
+          const request = {version: UI_CONTROL_VERSION, operation: "window.context", input: {target}} as const;
+          const pending = consent.execute(request, actor, alive);
+          let challenge: string | undefined;
+          for (let attempt = 0; attempt < 64 && !challenge; attempt++) {
+            const observed = await consent.readContextChallenge(document, target, alive);
+            if (observed?.canPublish()) challenge = observed.result;
+            if (!challenge) await new Promise<void>(resolve => setImmediate(resolve));
+          }
+          assert.ok(challenge, "Original Managed Root must issue a fresh renderer challenge.");
+          const context = {view: viewForUiPresentationIntent(intent), ready: true, dirtyNavigationBlocked: false, selection: intent};
+          const published = await consent.publishContext(document, {target, challenge, context}, alive);
+          assert.ok(published?.result && published.canPublish(), "Original saved view must pass current resource authorization within its original deadline.");
+          const result = await pending;
+          assert.deepEqual(result, {ok: true, value: {kind: "context", context}});
+          assert.equal(consent.canPublish(request, result, actor), true);
+        }};
     });
     assert.equal(await consent.revoke(document, target, alive), true);
   }

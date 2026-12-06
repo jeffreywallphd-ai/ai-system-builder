@@ -3217,3 +3217,15 @@ indexes, finite result/action/view/evidence-kind labels and match booleans. It i
 not a read quota. The original observation-exhaustion code remains visible.
 The saved-build hook regression now exercises actual context publication after
 mount, in addition to delivery and acknowledgment. Native evidence remains separate.
+
+
+### Exact Managed saved-view permission aliases
+
+The Managed saved-System reader executes its private permission closure once at
+each boundary when the delegated own method is that exact same closure. Every
+boundary checks currentness and the captured method again. No permission result
+is cached. Distinct or inherited delegated methods keep both checks and their
+original receiver. Invalid values, exceptions and late replacement deny the read.
+Original Root regressions exercise all six saved views and fresh context round
+trips with the original 750ms challenge. Full evidence/source reads and resource
+checks remain. Source checks do not qualify PostgreSQL timing or the native task.

@@ -17,6 +17,7 @@ import type { ManagedBrowserPlanApprovalRequest } from "../../../contracts/headl
 import type { HeadlessPlanReviewChannel } from "../../../application/ports/system-builder/headless-build-plan-review.port";
 import type { composeManagedHeadlessPlanApprovals } from "./composeManagedHeadlessPlanApprovals";
 import {createManagedBrowserPresentation} from "./createManagedBrowserPresentation";
+import {createManagedSystemWindowReadPermission} from "./createManagedSystemWindowReadPermission";
 import type { ManagedHeadlessAuthoringRegistration } from "./composeManagedHeadlessAuthoring";
 import type {ReadAssetWindowContentsUseCase} from "../../../application/use-cases/asset/read-asset-window-contents.use-case";
 import {composeHeadlessAssetWindowDeliveredContents} from "../../shared/composition/headlessAssetWindow";
@@ -92,7 +93,7 @@ export function composeManagedBrowserConsent(options: {
       async read(selection: SystemWindowSavedTarget, scope: SystemWindowContentsReadAuthority) {
         const same = () => current() && scope.isCurrent() === true && sameUiControlLease(scope.target, binding.target) &&
           scope.context.organizationId === context.organizationId && scope.context.principalId === context.principalId && scope.context.workspaceId === context.workspaceId;
-        const permittedRead = async () => same() && await scope.stillAllowed() === true && await allowed() && same();
+        const permittedRead = createManagedSystemWindowReadPermission(scope, allowed, same);
         if (!await permittedRead()) return;
         const pending = method.call(selection, {target: binding.target, context, isCurrent: same, stillAllowed: permittedRead});
         if (types.isProxy(pending) || !types.isPromise(pending)) return;
