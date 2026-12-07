@@ -495,3 +495,10 @@ A trusted `allowHistoricalRevision` option defaults off in the full System
 reader. Raw selector input cannot set it, and replacement across awaits denies.
 Only private saved-evidence composition enables it for exact old build/release
 source revisions; archived/foreign sources and current permission loss still deny.
+
+An accepted private training task exposes cache-only `isSettled` observation
+of the original session's permanent worker/IO proof. It does not drive settlement
+or inspect status, files or policy. False/unknown original proof remains false.
+Old physical proof can be observed after revocation without allowing data,
+cancellation, result review or Save. The flag does not release retained-output
+accounting or qualify global model admission.

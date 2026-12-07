@@ -45,10 +45,21 @@ class TrainingExecutionRoutingTests(unittest.TestCase):
         self.assertNotIn("focused-tests", self.selected([self.test, self.source, self.wire, self.wire_test, "modules/hosts/README.md"], ("architecture", self.unit, self.types)))
 
     def test_shared_source_unknown_and_explicit_generic_impact_stay_conservative(self):
-        for name in (self.source, self.wire, "modules/hosts/README.md"):
+        for name in (self.source, "modules/hosts/README.md"):
             selected = self.selected([name])
             self.assertNotIn(self.unit, selected)
             self.assertIn("focused-tests", selected)
+        # The shared wire also serves the newer approved-System build path.
+        # Its full unit/type/transport roots supersede generic file discovery.
+        wire = self.selected([self.wire])
+        self.assertNotIn(self.unit, wire)
+        for identity in ("headless-public-approved-build-unit", "headless-public-approved-build-types",
+                         "headless-public-approved-build-server-build", "headless-public-approved-build-transport",
+                         "headless-public-approved-build-mcp-types"):
+            self.assertIn(identity, wire)
+        self.assertIn(self.wire_test, wire["headless-public-approved-build-unit"]["argv"])
+        self.assertIn("modules/adapters/transport/headless-mcp/tests/headless-system-build-approval.unit.test.ts",
+                      wire["headless-public-approved-build-transport"]["argv"])
         self.assertIn("focused-tests", self.selected([self.test], ("focused-tests",)))
         self.assertIn("focused-tests", self.selected([self.test, "modules/hosts/shared/composition/unknown-training.ts"]))
 

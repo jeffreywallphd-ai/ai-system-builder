@@ -665,6 +665,9 @@ export class TrainModelUseCase {
         } catch { /* Missing/invalid optional storage supplies no Save fallback. */ }
       }
       const task: ApprovedLocalTrainingTask = Object.freeze({requestId: id, workspaceId: definition.workspaceId,
+        // Only the original captured session establishes this permanent fact.
+        // Observing it neither polls nor renews the original data/control grant.
+        isSettled: async () => owner.settled,
         ...(createSaveSession ? {createSaveSession} : {}),
         read: (action: ApprovedLocalTrainingControl) => this.usePrivateTraining(owner, action, () => this.readTrainingInWorkspace(id, definition.workspaceId)),
         reviewCompletion: (action: ApprovedLocalTrainingControl) => this.usePrivateTraining(owner, action,

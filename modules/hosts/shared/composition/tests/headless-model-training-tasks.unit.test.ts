@@ -6,6 +6,29 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION} from "../../../../contracts/headless";
 import {createOriginalHeadlessTrainingTaskOwner} from "../headlessModelTrainingTasks";
+import {fixture} from "./headless-model-training-fixture";
+
+for (const engine of ["Core", "SQLite"] as const) {
+  test(engine + " original task book accepts and retains a settlement-capable original task without invoking it", async t => {
+    const f = await fixture(t, engine), book = createOriginalHeadlessTrainingTaskOwner(), options = await f.makeOptions();
+    let observations = 0; const start = await options.resolveStart();
+    const {retainTask: _retain, ...runOptions} = options;
+    const result = await book.runPrepared({...runOptions, resolveStart: async () => async (...args) => {
+      const accepted = await start!(...args); if (accepted.kind !== "accepted") return accepted;
+      const task = {...accepted.task, async isSettled() {assert.equal(this, task); observations++; return false;}};
+      return {...accepted, task};
+    }});
+    assert.equal(result.result.ok, true); assert.equal(observations, 0);
+    if (!result.result.ok) assert.fail();
+    const reference = result.result.value.reference; assert.ok("taskId" in reference);
+    const base = {documents: f.root, hostIncarnationId: f.host, scope: f.scope, isCurrent: () => true, authorize: async () => true};
+    const request = {version: HEADLESS_CONTRACT_VERSION, operation: "models.training-task", input: {hostIncarnationId: f.host,
+      workspaceId: f.scope.workspaceId, selection: {kind: "task", taskId: reference.taskId}}};
+    assert.equal((await book.read({...base, request})).ok, true);
+    assert.equal((await book.cancel({...base, request: {...request, operation: "models.cancel-training"}})).ok, true);
+    assert.equal(observations, 0); assert.equal(f.state.starts, 1); assert.equal(f.state.cancels, 1);
+  });
+}
 
 test("training task retention configuration is closed, finite and inert", () => {
   for (const maximumRetainedTasks of [0, -1, 257, 1.5, NaN, Infinity])

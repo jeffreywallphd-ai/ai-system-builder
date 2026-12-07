@@ -48,3 +48,13 @@ reset, adoption, transfer, retry or expiry. Idle retirement grants no new effect
 and may finish after business revocation. Committed idle state is safe for a new
 instance even if the old retirement acknowledgement is delayed. This private
 composition is not host selection, physical readiness or complete recovery.
+
+The accepted private training task optionally exposes `isSettled`. It observes
+only the permanent flag established by its captured original session's worker/IO
+settlement. Calling it performs no runtime/file read, cancellation, cleanup or
+permission renewal. Missing or non-true proof cannot release capacity. This
+private observation remains available after business permission ends, while
+read/cancel/result/Save still require their original current controls. Both
+closed training retention facades capture the method and its original receiver;
+no public task DTO, lookup or status provides an alternative. Other background
+owners, actual host admission and restart qualification remain separate.

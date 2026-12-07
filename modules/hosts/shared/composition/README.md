@@ -514,3 +514,12 @@ are covered. Actual production Root actor/workspace/resource/filter bindings,
 global/background selection, public transports/drawer, installed hosts, live
 providers and parent qualification remain pending. Rollback disables selection
 of this private composer and preserves original data, grants and uncertain work.
+
+Accepted training's optional private `isSettled` is captured through both
+execution and task-book retention with the original receiver. Capture invokes
+nothing; malformed active methods deny and absence supplies no observer fallback.
+The application observes only its already-established permanent worker/IO flag,
+even after revocation. Status, cancel ACK, Stop, cached result data and permission
+callbacks are not settlement proof. Existing read/cancel/result/Save policies and
+retained-output accounting stay intact. No public codec or task-lookup route gains
+this capability; actual global/background selection remains pending.

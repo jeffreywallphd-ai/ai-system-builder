@@ -1259,7 +1259,8 @@ for (const storage of ["Core", "SQLite"] as const) for (const host of ["Desktop"
   test(`${storage}/${host}: approved training execution and regular progress polling keep one original accepted task`, async t => {
     const f = await executableTrainingHost(t, storage, host), result = await f.run();
     assert.ok(result.result.ok, JSON.stringify(result)); assert.equal(result.result.value.kind, "started");
-    assert.ok("reference" in result.result.value); const taskId = result.result.value.reference.taskId;
+    assert.ok("reference" in result.result.value); const reference = result.result.value.reference;
+    assert.ok("taskId" in reference); const taskId = reference.taskId;
     assert.equal(f.execution.starts, 1); assert.equal(f.execution.readerFactories, 1); assert.equal(f.execution.resolutions, 1);
     assert.deepEqual(f.retrieved, f.version.artifacts.filter(row => ["train", "validation", "recipe"].includes(row.role)).map(row => row.artifactKey));
     const before = {...f.execution}, retrieved = [...f.retrieved];

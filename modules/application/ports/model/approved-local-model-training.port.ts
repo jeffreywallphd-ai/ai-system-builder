@@ -134,6 +134,11 @@ export interface ApprovedLocalModelTrainingPort {
 export interface ApprovedLocalTrainingTask {
   readonly requestId: string;
   readonly workspaceId: WorkspaceId;
+  /** Host-private, cache-only observation of this original session's permanent
+   * worker/IO settlement. Starts no observation, cancellation, cleanup or IO;
+   * needs no renewed business permission and grants no data/Save authority.
+   * Missing or non-true proof supplies no fallback and cannot release capacity. */
+  isSettled?(): Promise<boolean>;
   read(control: ApprovedLocalTrainingControl): Promise<ModelTrainingResult>;
   cancel(control: ApprovedLocalTrainingControl): Promise<ModelTrainingResult>;
   /** Optional original cached read; absence grants no generic read fallback.

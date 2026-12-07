@@ -41,6 +41,49 @@ const fixtureParent = tmpdir();
 // Shared setup registers no tests and starts no worker by default.
 import {fixture} from "./headless-model-training-fixture";
 
+test("original settlement capability is captured inertly with its original receiver", async t => {
+  const f = await fixture(t), start = await (await f.makeOptions()).resolveStart();
+  let calls = 0, settled = false, owner: any;
+  const result = await f.run({resolveStart: async () => async (...args) => {
+    const accepted = await start!(...args); if (accepted.kind !== "accepted") return accepted;
+    owner = {...accepted.task, async isSettled() {assert.equal(this, owner); calls++; return settled;}};
+    return {...accepted, task: owner};
+  }});
+  assert.equal(result.result.ok, true); assert.equal(calls, 0); assert.ok(f.retained);
+  const observe = (f.retained.task as typeof f.retained.task & {isSettled?(): Promise<boolean>}).isSettled;
+  assert.equal(typeof observe, "function");
+  owner.isSettled = async () => {assert.fail("Replacement settlement capability must not run.");};
+  assert.equal(await observe!(), false); settled = true; assert.equal(await observe!(), true); assert.equal(calls, 2);
+  await f.retained.task.cancel({isCurrent: () => true, stillAllowed: async () => true});
+});
+
+test("legacy accepted task without original settlement retains controls but supplies no observer", async t => {
+  const f = await fixture(t), start = await (await f.makeOptions()).resolveStart();
+  assert.equal((await f.run({resolveStart: async () => async (...args) => {
+    const accepted = await start!(...args); if (accepted.kind !== "accepted") return accepted;
+    const task = {...accepted.task} as typeof accepted.task & {isSettled?(): Promise<boolean>}; delete task.isSettled;
+    return {...accepted, task};
+  }})).result.ok, true);
+  assert.ok(f.retained); assert.equal("isSettled" in f.retained.task, false);
+  await f.retained.task.cancel({isCurrent: () => true, stillAllowed: async () => true});
+});
+
+for (const variant of ["accessor", "non-function", "proxy"] as const) {
+  test(`invalid original settlement ${variant} is not invoked or accepted as proof`, async t => {
+    const f = await fixture(t), start = await (await f.makeOptions()).resolveStart(); let hooks = 0;
+    const result = await f.run({resolveStart: async () => async (...args) => {
+      const accepted = await start!(...args); if (accepted.kind !== "accepted") return accepted;
+      const task = {...accepted.task};
+      if (variant === "accessor") Object.defineProperty(task, "isSettled", {enumerable: true, get() {hooks++; throw Error("No active getter.");}});
+      else Object.defineProperty(task, "isSettled", {enumerable: true, value: variant === "non-function" ? true : new Proxy(async () => true, {apply() {hooks++; throw Error("No proxy.");}})});
+      return {...accepted, task};
+    }});
+    assert.deepEqual(result.result, {ok: false, code: "headless.operation-unconfirmed"});
+    assert.equal(hooks, 0); assert.equal(f.state.starts, 1); assert.equal(f.state.retained, 0);
+    await f.run(); assert.equal(f.state.starts, 1);
+  });
+}
+
 test("bounded application fixture nests its real stages and explicitly cleans the child before its parent", async t => {
   const boundary = await realpath(fixtureParent), parent = await realpath(await mkdtemp(join(boundary, "stage-parent-")));
   const identity = await lstat(parent, {bigint: true}), modelDirectory = join(parent, "selected"); await mkdir(modelDirectory);

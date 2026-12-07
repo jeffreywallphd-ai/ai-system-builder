@@ -561,3 +561,11 @@ These controlled fixtures contact no provider and run no model/accuracy or
 whole-product suite. Actual Root/UI/global/background/provider qualification is
 separate. New checks are registered inside the claimed implementation before
 current-candidate verification; a planning-only acceptance cannot supply a pass.
+
+The exact training-settlement cohort covers the original private application
+owner, both retention facades and their result/Save/host consumers. Focused
+original-owner, execution, task-book, review and Save fixtures, strict types and
+the unchanged server build remain required. Partial, mixed, explicitly broad or
+missing/nonregular support keeps normal routing. No original guard assignment
+changes. Synthetic session proof is not physical/global/parent qualification;
+no model, accuracy test, download or whole-product run is included.

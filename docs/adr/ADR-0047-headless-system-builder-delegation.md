@@ -2691,3 +2691,12 @@ the original session or granting settlement. A concurrent busy reply cannot clos
 the active submission; admission-busy on the sole original call is terminal.
 Enforce existing primitive byte ceilings before encoding and the aggregate bound
 incrementally, so oversized text cannot allocate an unbounded serialized context.
+
+The accepted training task adds an optional host-private settlement observer.
+It reads only the permanent original session worker/IO flag without starting
+observation, cleanup or policy work. Both existing closed retention facades keep
+the original method and receiver; missing or invalid capability grants no proof.
+Physical observation survives business revocation; data/control/result/Save and
+retained-output accounting remain separate. No public DTO or generic task query
+exposes settlement. This component support does not activate host-wide admission
+or qualify other background owners and restart recovery.

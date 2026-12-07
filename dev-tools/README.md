@@ -3504,3 +3504,10 @@ source scope and complete support guard narrowing; broad or incomplete requests
 keep normal controller coverage. The unchanged original authority/settlement
 owners must qualify before public host selection. No real provider transfer,
 model run, accuracy rerun or whole-product test is included.
+
+Training settlement feature checks preserve original private task and Save
+regressions across the accepted owner and both retention layers. They require
+strict type checking and the actual server build. Exact scope/support controls
+focused selection; incomplete or broader requests keep normal coverage. These
+synthetic worker/IO witnesses do not qualify installed-host/global/background
+activation or restart recovery and run no model or accuracy test.

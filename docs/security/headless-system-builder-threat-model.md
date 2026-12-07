@@ -7338,3 +7338,14 @@ results without changing original custody. Original settlement observation stays
 available after business revocation and never substitutes a currentness callback
 for the original completion witness. Guard control capture and flag release on
 all failure paths.
+
+For accepted training, the private cached settlement observer reads only the
+flag established by the captured original session's permanent worker/IO proof.
+Terminal status, cancellation ACK, elapsed time, native abort and current policy
+cannot manufacture that proof. Calling the observer starts no runtime/file IO,
+cleanup or permission renewal. Descriptor-safe capture in both retention layers
+preserves the original receiver without invoking accessors or proxies. Absence
+grants no fallback. Revoked business permission does not hide old physical proof,
+and observing it grants no data/Save rights or retained-byte release. Focused
+held/false/unknown, revocation, permanence, receiver and legacy fixtures qualify
+this component only; installed-host/global/restart evidence stays pending.

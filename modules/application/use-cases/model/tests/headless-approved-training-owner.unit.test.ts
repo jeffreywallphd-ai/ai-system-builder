@@ -128,6 +128,47 @@ async function candidateFixture(t: TestContext) {
   f.state.status = "succeeded"; await f.reconcile(); return {...f, accepted};
 }
 
+test("accepted task settlement observation is inert and cannot infer proof from terminal status", async t => {
+  const f = await fixture(t), accepted = await f.accepted();
+  const observe = (accepted.task as typeof accepted.task & {isSettled?(): Promise<boolean>}).isSettled;
+  assert.equal(typeof observe, "function");
+  const before = {...f.state};
+  assert.equal(await observe!(), false);
+  f.state.status = "succeeded";
+  assert.equal(await observe!(), false);
+  f.state.status = "unknown"; await f.read();
+  assert.equal(await observe!(), false);
+  assert.equal(f.state.reads, before.reads + 1); assert.equal(f.state.settles, before.settles);
+  assert.equal(f.state.cancels, before.cancels); assert.equal(f.state.starts, before.starts);
+});
+
+test("accepted task exposes only established original settlement through held and false proof", async t => {
+  const f = await fixture(t), accepted = await f.accepted();
+  const observe = (accepted.task as typeof accepted.task & {isSettled?(): Promise<boolean>}).isSettled;
+  assert.equal(typeof observe, "function");
+  const gate = f.gate(); let entered!: () => void; const started = new Promise<void>(resolve => entered = resolve);
+  f.state.onSettle = async () => {entered(); await gate.wait;}; f.state.settled = false;
+  const cancelling = f.cancel(); await started;
+  assert.equal(await observe!(), false, "A cancellation ACK and outstanding settle promise prove nothing.");
+  gate.release(); await assert.rejects(cancelling); assert.equal(await observe!(), false);
+  f.state.onSettle = undefined; f.state.settled = true; await f.read();
+  assert.equal(await observe!(), true); const before = {...f.state};
+  f.state.settled = false; f.state.host = false; f.state.allowed = false; f.state.reader = false; f.state.readAllowed = false;
+  f.session.settle = async () => {assert.fail("Observation cannot repeat or substitute original settlement.");};
+  for (let count = 0; count < 3; count++) assert.equal(await observe!(), true);
+  await assert.rejects(f.read()); await assert.rejects(f.cancel());
+  for (const name of ["reads", "settles", "cancels", "starts", "verifies"] as const) assert.equal(f.state[name], before[name]);
+});
+
+test("withdrawn authority cannot manufacture cached original settlement", async t => {
+  const f = await fixture(t), accepted = await f.accepted();
+  const observe = (accepted.task as typeof accepted.task & {isSettled?(): Promise<boolean>}).isSettled;
+  assert.equal(typeof observe, "function"); const before = {...f.state};
+  f.state.host = false; f.state.allowed = false; f.state.reader = false; f.state.readAllowed = false;
+  assert.equal(await observe!(), false); await assert.rejects(f.read()); await assert.rejects(f.cancel());
+  for (const name of ["reads", "settles", "cancels", "starts"] as const) assert.equal(f.state[name], before[name]);
+});
+
 test("private tasks omit Save without explicit reviewed storage and keep ordinary accept refused", async t => {
   const f = await candidateFixture(t); assert.equal(f.accepted.task.createSaveSession, undefined);
   await assert.rejects(f.owner.save(f.requestId, f.workspaceId));
