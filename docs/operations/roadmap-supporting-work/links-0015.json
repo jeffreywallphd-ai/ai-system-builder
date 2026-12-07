@@ -1455,6 +1455,51 @@
       "limitations": [
         "Partial Task10 component support only. Concrete host-owned disclosure/spend projection, exact original credential binding, actual broker/background/global admission integration, app transports/drawer/approvals, installed-host/live-provider and parent qualification remain pending. Synthetic projector/invocation witnesses are not real policy or runtime qualification. Drawer hide must detach presentation only, not Stop accepted work. No real provider, model, training or accuracy test ran."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-outbound-review-projection-20261206-r106",
+      "work_criteria": [
+        "reviewed-original-outbound-permission"
+      ],
+      "receipt_digest": "2b7a103ef648f03e288c1d62eb0cefc2c464d3017fbf613d1fdf3c88efc3fee5",
+      "review_digest": "4755f2ea632a472a1a6460068178d0ccbc7e213155cecbb3bd69a7614e5f1ca6",
+      "scope": "Reviewed private outbound projector binds original recipient/model/key revision and copied context, reuses human approval modes/channels and owned Core/SQLite transactions, and reserves exact call/output allocation. Loop/broker, protected-content, cancellation and commit tests preserve original custody and bounds. Actual Root and parent qualification remain pending.",
+      "limitations": [
+        "Partial Task10 support only. Actual original Root actor/key/protected-content and resource-policy bindings, broker/background/global admission, public approval/drawer/transports, installed-host/live-provider and parent qualification remain pending. Synthetic provider/completion witnesses are not real service/runtime evidence. No external provider, model, training or accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-outbound-review-projection-20261206-r106",
+      "work_criteria": [
+        "reviewed-original-outbound-permission"
+      ],
+      "receipt_digest": "2b7a103ef648f03e288c1d62eb0cefc2c464d3017fbf613d1fdf3c88efc3fee5",
+      "review_digest": "4755f2ea632a472a1a6460068178d0ccbc7e213155cecbb3bd69a7614e5f1ca6",
+      "scope": "Reviewed private outbound projector binds original recipient/model/key revision and copied context, reuses human approval modes/channels and owned Core/SQLite transactions, and reserves exact call/output allocation. Loop/broker, protected-content, cancellation and commit tests preserve original custody and bounds. Actual Root and parent qualification remain pending.",
+      "limitations": [
+        "Partial Task10 support only. Actual original Root actor/key/protected-content and resource-policy bindings, broker/background/global admission, public approval/drawer/transports, installed-host/live-provider and parent qualification remain pending. Synthetic provider/completion witnesses are not real service/runtime evidence. No external provider, model, training or accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-outbound-review-projection-20261206-r106",
+      "work_criteria": [
+        "reviewed-original-outbound-permission"
+      ],
+      "receipt_digest": "2b7a103ef648f03e288c1d62eb0cefc2c464d3017fbf613d1fdf3c88efc3fee5",
+      "review_digest": "4755f2ea632a472a1a6460068178d0ccbc7e213155cecbb3bd69a7614e5f1ca6",
+      "scope": "Reviewed private outbound projector binds original recipient/model/key revision and copied context, reuses human approval modes/channels and owned Core/SQLite transactions, and reserves exact call/output allocation. Loop/broker, protected-content, cancellation and commit tests preserve original custody and bounds. Actual Root and parent qualification remain pending.",
+      "limitations": [
+        "Partial Task10 support only. Actual original Root actor/key/protected-content and resource-policy bindings, broker/background/global admission, public approval/drawer/transports, installed-host/live-provider and parent qualification remain pending. Synthetic provider/completion witnesses are not real service/runtime evidence. No external provider, model, training or accuracy test ran."
+      ]
     }
   ]
 }

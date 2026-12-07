@@ -6846,6 +6846,28 @@
           "The test stand-ins do not prove that the running app or real providers work. Hiding the drawer must not stop accepted work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "eabf34b0bfeb3cdb830f09fa2ba721743c24e9b703463799d7124d0011243e2b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal assistant can require one approval for a limited session, or approval before each model request. It checks the destination, outgoing data and usage limits before sending.",
+          "Tests covered both approval channels, SQLite storage, private data sharing, protected text, cancellation and uncertain saves. Another agent reviewed and checked the fixes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1a85a7661204c135a7a5810dc2a3664d7df68bcc58d84c6dee71b9ca46fe5532",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect and test the real credentials, permissions, running tasks and chat interface. Task 10 remains open. No user action is needed for this coding work.",
+          "These tests used simulated providers and completion signals. They did not call a provider, repeat model accuracy tests or complete the increment."
+        ]
+      }
     }
   ]
 }
