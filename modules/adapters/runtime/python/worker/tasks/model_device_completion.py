@@ -6,6 +6,37 @@ retry. Model residency is allowed. Unknown hooks or placement remain unknown.
 from threading import Lock
 
 
+class OriginalGeneratorSetup:
+    """One trusted cache-selection control flow, never a key/model assertion.
+
+    Only the initial exact resident return inside the generator cache lock can
+    report no new source work. Resolver/source attempts remain unknown even if
+    they later return an already resident object. No loader behavior changes.
+    """
+    def __init__(self):
+        self._lock = Lock()
+        self._state, self._original = "pending", None
+
+    def source_attempted(self):
+        with self._lock:
+            self._state, self._original = "unconfirmed", None
+
+    def resident_return(self, original):
+        with self._lock:
+            if self._state == "pending":
+                self._state, self._original = "resident", original
+            else:
+                self._state, self._original = "unconfirmed", None
+
+    def is_resident(self, original):
+        with self._lock:
+            return self._state == "resident" and self._original is original
+
+    def release(self):
+        with self._lock:
+            self._state, self._original = "released", None
+
+
 def model_device_footprint(model, placement=(), inputs=()):
     try:
         import torch

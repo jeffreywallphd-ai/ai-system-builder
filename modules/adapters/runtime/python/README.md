@@ -1821,3 +1821,18 @@ creates a tiny local database, verifies close and removes only its fresh tree.
 No model weights or provider calls are needed. Unknown supplier or cleanup facts
 receive no physical credit. Native Context job/channel and application binding,
 other model families, global admission and restart remain separate pending work.
+
+## Native Context ownership boundary
+
+The opt-in Context channel combines an exact original queued Future with sealed
+model/store resources, not terminal status. Metadata binds task/suboperation as
+well as token/workspace/incarnation. Private generic reads/cancel are denied;
+captured progress/cancel cannot touch a replacement row. Original metadata release
+does not grant result, staging, deletion or retry authority. Node/private client
+and Context application binding still follow separately.
+
+Generator setup facts are control-flow facts under the existing cache lock. A
+later model graph or cache key cannot erase source/resolver work. Fresh loads and
+rich parser ownership without explicit original closure remain unconfirmed while
+legacy business behavior is preserved. No loading/provider behavior, dependency,
+OCR selection or resource policy changes. Global/restart/parent proof is pending.

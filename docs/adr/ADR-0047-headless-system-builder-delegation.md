@@ -2805,3 +2805,21 @@ before packaging or completing a query. No path-based adoption, global loop
 shutdown or expanded deletion permission follows. Unsupported legacy behavior
 is compatible without proof. Native exact Context Future/channel, application
 ownership, other model families, global admission and restart remain pending.
+
+Compose native Context resources with the exact submitted Future through a
+distinct fixed-purpose original Context channel. Bind task type/suboperation,
+workspace/token/incarnation before submission and compare original record/owner/
+Future after awaited observation before releasing its extra metadata hold. Only
+exact queued cancellation before entry confirms no-effect. Running cancellation
+is cooperative; status and a sealed resource bool are not whole-job proof.
+
+Capture original Context progress/cancellation against its private row. Generic
+ID reads, updates or cancellation cannot adopt it. Original conversation uses
+the same private read and final Future restrictions. Preserve result and staging
+custody separately. A private generator setup ticket may report only the initial
+resident return under the cache lock; any source/resolver/offload attempt remains
+unknown, even if a later lookup returns the same generator. Rich parser/Parquet
+work stays unknown before effects until original close is qualified. Preserve
+business behavior; no loader/provider or OCR expansion is made. Node/client,
+Context application/host, global admission, unknown retirement/restart and parent
+qualification remain pending separately.

@@ -30,6 +30,7 @@ from ..models import (
 from .context_resource_completion import (
     ContextStoreResources, context_model_resource, context_model_cleanup_resource,
 )
+from .model_device_completion import OriginalGeneratorSetup
 from .document_normalization import NormalizedDocument, normalize_sources_to_markdown
 from .dataset_quality import (
     contains_secret_like_content,
@@ -44,7 +45,7 @@ from .local_text_generation import (
     _resolved_model_reference_for,
     get_or_create_local_text_generator,
 )
-from .prepare_training_dataset import _is_structured_source, _read_structured_source_rows
+from .prepare_training_dataset import _is_structured_source, _read_structured_source_rows, _source_extension
 from .markdown_chunking import chunk_markdown_documents
 from .structured_output_runtime import parse_model_json_object, validate_json_schema_value
 
@@ -510,6 +511,10 @@ def _document_chunks(
     source: ContextGenerationSourceInput,
     payload: ContextGenerationTaskRequest,
 ) -> list[ContextChunk]:
+    if _source_extension(source) not in {".md", ".markdown", ".txt", ".csv", ".json", ".jsonl", ".html", ".htm"}:
+        # Rich parser owners require separate original close evidence. Preserve
+        # their existing business path without borrowing an empty scope pass.
+        context_model_resource()
     result = normalize_sources_to_markdown(
         [
             DatasetPreparationSourceInput(
@@ -640,6 +645,10 @@ def _collect_chunks(
         cancellation_check()
         _validated_source_path(source)
         if _is_structured_source(source):
+            extension, media_type = _source_extension(source), (source.mediaType or "").lower()
+            csv_selected = extension == ".csv" or media_type in {"text/csv", "application/csv"}
+            if not csv_selected and (extension == ".parquet" or media_type in {"application/x-parquet", "application/vnd.apache.parquet"}):
+                context_model_resource()
             rows = _read_structured_source_rows(source)
             source_chunks, already_chunked, fields = _structured_chunks(
                 source, rows, payload
@@ -1261,6 +1270,7 @@ def _model_topics(
     }
     model = settings.model
     loading = context_model_resource()
+    setup = OriginalGeneratorSetup()
     generator = get_or_create_local_text_generator(
         ExampleGenerationConfig(
             mode="qa",
@@ -1275,9 +1285,12 @@ def _model_topics(
             generationParams=GenerationParams(
                 maxNewTokens=model.maximumOutputTokens
             ),
-        )
+        ),
+        _original_setup=setup,
     )
-    loading.bind_generator(generator)
+    if setup.is_resident(generator):
+        loading.bind_generator(generator)
+    setup.release()
     loading.finish()
     topics: list[dict[str, Any]] = []
     for group in groups:

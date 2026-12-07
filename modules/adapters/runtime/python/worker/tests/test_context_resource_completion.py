@@ -16,6 +16,24 @@ from . import test_context_resource_completion as existing_resources
 
 
 class ContextModelResourceTests(unittest.TestCase):
+    def test_rich_document_constructor_failure_remains_unknown_before_normalization(self):
+        for extension in ("pdf", "docx"):
+            source = SimpleNamespace(localPath="synthetic." + extension, originalName="synthetic." + extension,
+                artifactId="artifact.synthetic", mediaType="application/" + extension)
+            with resources.context_resource_scope() as scope, patch.object(generation, "normalize_sources_to_markdown", side_effect=RuntimeError("synthetic parser")):
+                with self.assertRaisesRegex(RuntimeError, "synthetic parser"):
+                    generation._document_chunks(source, SimpleNamespace())
+            self.assertFalse(scope.confirmed)
+
+    def test_parquet_constructor_failure_remains_unknown_before_original_reader(self):
+        source = SimpleNamespace(localPath="synthetic.parquet", originalName="synthetic.parquet", mediaType="application/x-parquet")
+        payload = SimpleNamespace(sources=[source], chunking=SimpleNamespace(maximumChunks=10))
+        with resources.context_resource_scope() as scope, patch.object(generation, "_validated_source_path"), patch.object(
+                generation, "_read_structured_source_rows", side_effect=RuntimeError("synthetic reader")):
+            with self.assertRaisesRegex(RuntimeError, "synthetic reader"):
+                generation._collect_chunks(payload, lambda: None)
+        self.assertFalse(scope.confirmed)
+
     def test_unbound_constructor_failure_is_not_empty_success(self):
         with resources.context_resource_scope() as scope:
             resources.context_model_resource()

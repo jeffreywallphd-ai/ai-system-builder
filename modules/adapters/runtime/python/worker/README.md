@@ -2867,3 +2867,33 @@ every batch. Nested unknown facts and partial construction cannot disappear.
 This component does not yet supply the native exact Future/token channel or
 Context application ownership. Those, other model families, global admission,
 unknown worker retirement and restart qualification remain pending.
+
+## Original Context job protocol
+
+An opt-in original Context completion selection binds the exact task type,
+suboperation, workspace, random issue token and runtime incarnation before queue
+submission. A distinct Context owner reuses the original Future lifetime core.
+Bind the real submitted Future before ACK; registration/submit uncertainty stays
+unknown. Combine only its completion with the sealed original resource scope.
+Exact queued cancellation before entry is known no-effect; running cancellation
+is cooperative and cannot confirm physical completion.
+
+Use fixed original read/cancel/completion operations with closed duplicate-free
+4096-byte metadata. Recheck the original record, owner, incarnation and captured
+Future after the last await before releasing only the extra native record hold.
+Context progress/cancel callbacks close over that original record. Generic ID
+updates, reads or cancellation cannot adopt a private Context successor. Private
+conversation reads and post-await Future checks obey the same restriction.
+
+An original generator setup ticket records actual control flow inside the cache
+lock. Only the initial exact resident return confirms no new loader source work.
+Source, offload and resolver attempts stay unknown, including a later lookup
+returning the same resident object. Apply this condition to original conversation
+and Context summary proof without changing their business loading behavior.
+Fresh loads may produce useful results while physical source closure is unknown.
+Premark rich document/Parquet parser work before effects until its original close
+is qualified. Plain text/CSV/JSON closed reads keep their existing behavior.
+Current Context normalization does not select OCR. No provider, loader, file or
+cleanup authority is expanded. Node/client and Context application/host binding,
+global admission, unknown original worker retirement/restart and Task5/parent
+qualification remain pending; this is native component evidence only.

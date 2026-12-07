@@ -2275,7 +2275,11 @@ def get_or_create_local_text_generator(
     *,
     allow_offload: bool = False,
     _offload_recovery=ORDINARY_OFFLOAD,
+    _original_setup=None,
 ) -> LocalTextGenerator:
+    from .model_device_completion import OriginalGeneratorSetup
+    if _original_setup is not None and type(_original_setup) is not OriginalGeneratorSetup:
+        raise ValueError("The original generator setup receiver is invalid.")
     if _offload_recovery is not ORDINARY_OFFLOAD:
         try:
             if config.model.memoryMode != "offload-v1" or not allow_offload:
@@ -2289,6 +2293,8 @@ def get_or_create_local_text_generator(
 
     with _GENERATOR_CACHE_LOCK:
         if config.model.memoryMode == "offload-v1":
+            if _original_setup is not None:
+                _original_setup.source_attempted()
             try:
                 if not allow_offload:
                     raise OffloadAdmissionError()
@@ -2314,8 +2320,13 @@ def get_or_create_local_text_generator(
                 ) from None
         existing = _GENERATOR_CACHE.get(key)
         if existing:
+            if _original_setup is not None:
+                _original_setup.resident_return(existing)
             return existing
 
+        if _original_setup is not None:
+            # Before auto resolution, constructor, source or secondary lookup.
+            _original_setup.source_attempted()
         if config.model.provider != "transformers":
             raise ValueError(f"Unsupported generation model provider: {config.model.provider}")
 

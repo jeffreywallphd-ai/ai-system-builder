@@ -5,7 +5,7 @@ import unittest
 import weakref
 from unittest.mock import patch
 
-from ..tasks.model_device_completion import ModelDeviceCompletion
+from ..tasks.model_device_completion import ModelDeviceCompletion, OriginalGeneratorSetup
 from ..tasks import local_text_generation as generation
 
 
@@ -90,6 +90,61 @@ class ModelDeviceCompletionTests(unittest.TestCase):
         self.assertIsNone(generator_ref())
         self.assertIsNone(model_ref())
         self.assertEqual(calls, [0])
+
+
+class OriginalGeneratorSetupTests(unittest.TestCase):
+    def config(self, mode="causal"):
+        return generation.ExampleGenerationConfig(mode="qa", model={
+            "provider": "transformers", "modelId": "synthetic/original-model", "inferenceMode": mode,
+        })
+
+    def test_only_initial_original_resident_return_avoids_new_source_work(self):
+        config, setup = self.config(), OriginalGeneratorSetup()
+        original = object()
+        with patch.dict(generation._GENERATOR_CACHE, {generation._generator_cache_key(config.model): original}, clear=True), patch.object(
+                generation, "_resolve_auto_inference_mode", side_effect=AssertionError("No resolver on the initial hit.")):
+            self.assertIs(generation.get_or_create_local_text_generator(config, _original_setup=setup), original)
+            self.assertTrue(setup.is_resident(original))
+            generation._GENERATOR_CACHE[generation._generator_cache_key(config.model)] = object()
+            self.assertTrue(setup.is_resident(original))
+            self.assertFalse(setup.is_resident(generation._GENERATOR_CACHE[generation._generator_cache_key(config.model)]))
+        setup.release()
+        self.assertFalse(setup.is_resident(original))
+
+    def test_resolver_is_marked_before_entry_even_if_it_returns_same_resident_object(self):
+        config, setup, original = self.config("auto"), OriginalGeneratorSetup(), object()
+        resolved = config.model.model_copy(update={"inferenceMode": "chat"})
+        def resolve(_model):
+            self.assertEqual(setup._state, "unconfirmed")
+            return "chat"
+        with patch.dict(generation._GENERATOR_CACHE, {generation._generator_cache_key(resolved): original}, clear=True), patch.object(
+                generation, "_resolve_auto_inference_mode", side_effect=resolve):
+            self.assertIs(generation.get_or_create_local_text_generator(config, _original_setup=setup), original)
+        self.assertFalse(setup.is_resident(original))
+        setup.resident_return(original)
+        self.assertFalse(setup.is_resident(original))
+
+    def test_source_attempt_is_unknown_before_fresh_constructor_without_business_change(self):
+        config, setup, original = self.config(), OriginalGeneratorSetup(), object()
+        def construct(*_args):
+            self.assertEqual(setup._state, "unconfirmed")
+            return original
+        with patch.dict(generation._GENERATOR_CACHE, {}, clear=True), patch.object(generation, "_ensure_model_load_resources", return_value=None), patch.object(
+                generation, "TransformersCausalGenerator", side_effect=construct):
+            self.assertIs(generation.get_or_create_local_text_generator(config, _original_setup=setup), original)
+        self.assertFalse(setup.is_resident(original))
+
+    def test_setup_receiver_is_one_use_and_releases_original_reference(self):
+        class Original: pass
+        setup, original = OriginalGeneratorSetup(), Original()
+        reference = weakref.ref(original)
+        setup.resident_return(original)
+        setup.resident_return(original)
+        self.assertFalse(setup.is_resident(original))
+        setup.release(); del original; gc.collect()
+        self.assertIsNone(reference())
+        with self.assertRaises(ValueError):
+            generation.get_or_create_local_text_generator(self.config(), _original_setup=object())
 
 
 if __name__ == "__main__":

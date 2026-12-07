@@ -7489,3 +7489,21 @@ query. Existing staging/citation/vector/archive limits and deletion authority ar
 unchanged. No global loop stop, remote store or path adoption is authorized.
 Focused synthetic and small real local SDK tests do not replace native exact
 Future/channel, Context host binding, global admission or crash/restart proof.
+
+Original Context completion has a distinct purpose/version and exact task type,
+suboperation, workspace, token and incarnation. Its extra record hold starts
+before submit and survives unknown registration. Physical proof requires the
+original Future plus the sealed original resource scope, or exact cancelled
+queued no-entry work. Fixed bounded metadata cannot grant result/staging cleanup,
+adopt a guessed ID or cancel a foreign Future. Recheck original row/owner/Future
+after the final await. Deny generic private task reads/cancel and legacy updates;
+original progress/cancellation observes only its captured current row.
+
+A graph/device witness does not attest loader transport. Record actual initial
+resident-cache return under its original lock; mark source/resolver/offload before
+entry and retain uncertainty after later cache hits. Use this condition for both
+Context summary and original conversation proof. Premark unqualified rich parser
+and Parquet readers before existing calls. Current Context passes no OCR provider.
+Fresh loads may remain physically unknown without losing their business result.
+No new retry, path adoption, file deletion, supplier or worker-stop authority is
+introduced. Node/application/global/retirement/restart/parent proof still follows.

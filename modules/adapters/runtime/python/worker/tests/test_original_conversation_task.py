@@ -40,11 +40,42 @@ class OriginalConversationTaskTests(unittest.TestCase):
     def operation(self, name="completion", body=None):
         return self.client.post("/tasks/original-conversation-1/conversation/" + name, json=body or self.body)
 
-    def fake_generation(self, completion=lambda: True, action=lambda: "synthetic reply"):
-        self.stack.enter_context(patch.object(worker, "describe_loaded_generation_models", return_value=[]))
+    def fake_generation(self, completion=lambda: True, action=lambda: "synthetic reply", *, resident=True):
+        self.stack.enter_context(patch.object(worker, "describe_loaded_generation_models", return_value=[{
+            "provider": "transformers", "modelId": "fixture/model", "inferenceMode": "causal", "device": "cpu",
+        }] if resident else []))
         self.stack.enter_context(patch.object(worker, "ensure_generation_model_is_available"))
-        self.stack.enter_context(patch.object(worker, "get_or_create_local_text_generator", return_value=SimpleNamespace(generate_text=lambda prompt: action())))
+        generator = SimpleNamespace(generate_text=lambda prompt: action())
+        def selected(_config, **kwargs):
+            setup = kwargs.get("_original_setup")
+            if setup is not None:
+                setup.resident_return(generator)
+            return generator
+        self.stack.enter_context(patch.object(worker, "get_or_create_local_text_generator", side_effect=selected))
         self.stack.enter_context(patch.object(worker, "capture_standard_generation_completion", return_value=completion))
+
+    def test_fresh_source_setup_preserves_business_result_without_compute_only_proof(self):
+        self.fake_generation(resident=False)
+        record = self.start()
+        record["future"].result(timeout=3)
+        self.assertEqual(record["status"], "succeeded")
+        self.assertFalse(self.operation().json()["settled"])
+        self.assertEqual(self.client.get("/tasks/original-conversation-1").status_code, 409)
+
+    def test_foreign_future_after_completion_await_cannot_release_original_hold(self):
+        self.fake_generation()
+        record = self.start()
+        record["future"].result(timeout=3)
+        owner = record["_originalConversationOwner"]
+        actual = owner.completion
+        def changed(incoming):
+            result = actual(incoming)
+            record["future"] = Future()
+            return result
+        with patch.object(owner, "completion", side_effect=changed):
+            reply = self.operation(body={**self.body, "release": True})
+        self.assertEqual(reply.status_code, 409)
+        self.assertTrue(owner.retains_record)
 
     def start(self):
         result = self.client.post("/tasks/start", json=self.request)

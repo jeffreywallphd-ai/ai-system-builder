@@ -96,6 +96,13 @@ from .tasks.original_conversation_task import (
     ConversationCompletionSelection, OriginalConversationTask, read_request as read_conversation_request,
 )
 
+from .tasks.original_context_task import (
+    CAPABILITY as CONTEXT_COMPLETION_CAPABILITY, ContextCompletionError,
+    ContextCompletionSelection, OriginalContextTask, read_request as read_context_request,
+)
+from .tasks.context_resource_completion import context_resource_scope
+from .tasks.model_device_completion import OriginalGeneratorSetup
+
 RUNTIME_ID = getenv("PYTHON_RUNTIME_ID", "python-sidecar")
 WORKER_VERSION = getenv("PYTHON_RUNTIME_WORKER_VERSION", "0.1.0")
 WORKER_STARTED_AT = datetime.now(timezone.utc).isoformat()
@@ -246,6 +253,11 @@ def _conversation_error(status_code=409):
         "code": "original_conversation_unconfirmed", "message": "The original generation operation could not be confirmed.", "retryable": False}})
 
 
+def _context_error(status_code=409):
+    return JSONResponse(status_code=status_code, content={"error": {
+        "code": "original_context_unconfirmed", "message": "The original Context operation could not be confirmed.", "retryable": False}})
+
+
 @app.exception_handler(RequestValidationError)
 async def sanitize_model_source_validation(request: Request, error: RequestValidationError):
     body = error.body
@@ -264,10 +276,12 @@ def _task_retains_custody(task) -> bool:
     owner = task.get("_modelSourceOwner")
     training = task.get("_originalTrainingOwner")
     conversation = task.get("_originalConversationOwner")
+    context = task.get("_originalContextOwner")
     return (task.get("status") in {"queued", "running"} or
             isinstance(owner, ModelSourceTaskOwner) and owner.retains_record or
             isinstance(training, OriginalTrainingSession) and training.retains_record or
-            isinstance(conversation, OriginalConversationTask) and conversation.retains_record)
+            isinstance(conversation, OriginalConversationTask) and conversation.retains_record or
+            type(context) is OriginalContextTask and context.retains_record)
 
 
 def _task_execution_active(task) -> bool:
@@ -350,7 +364,8 @@ def _update_task(request_id: str, **updates: Any) -> None:
             return
         # Legacy ID-only continuations cannot write a private successor record.
         if (isinstance(task.get("_modelSourceOwner"), ModelSourceTaskOwner) or isinstance(task.get("_originalTrainingOwner"), OriginalTrainingSession) or
-                isinstance(task.get("_originalConversationOwner"), OriginalConversationTask)):
+                isinstance(task.get("_originalConversationOwner"), OriginalConversationTask) or
+                type(task.get("_originalContextOwner")) is OriginalContextTask):
             return
         task.update(updates)
         task["updatedAt"] = _now_iso()
@@ -373,7 +388,7 @@ def _build_task_status_result(record: dict[str, Any]) -> PythonRuntimeTaskStatus
     )
 
 
-def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=None) -> Any:
+def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=None, original_context=None, original_context_record=None) -> Any:
     if request.taskType == "ensure-model-download":
         payload = EnsureModelDownloadRequest.model_validate(request.payload)
         if payload.sourceTransfer is not None:
@@ -479,6 +494,12 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
         payload = ContextGenerationTaskRequest.model_validate(request.payload)
 
         def check_context_cancellation() -> None:
+            if type(original_context) is OriginalContextTask:
+                with TASK_REGISTRY_LOCK:
+                    if (not _context_record_current_locked(original_context_record, original_context) or
+                            original_context_record.get("cancellationRequested") is True):
+                        raise ContextGenerationCancellationRequested("Original Context operation is no longer current.")
+                return
             with TASK_REGISTRY_LOCK:
                 cancellation_requested = TASK_REGISTRY.get(
                     request.requestId,
@@ -491,7 +512,13 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
 
         def on_context_progress(progress: dict[str, Any]) -> None:
             check_context_cancellation()
-            _update_task(request.requestId, progress=progress)
+            if type(original_context) is OriginalContextTask:
+                with TASK_REGISTRY_LOCK:
+                    if not _context_record_current_locked(original_context_record, original_context):
+                        raise ContextGenerationCancellationRequested("Original Context operation is no longer current.")
+                    original_context_record.update(progress=progress, updatedAt=_now_iso())
+            else:
+                _update_task(request.requestId, progress=progress)
             print(
                 json.dumps({"event": "runtime.context_generation.progress"}),
                 flush=True,
@@ -509,6 +536,12 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
         )
 
         def check_context_operation_cancellation() -> None:
+            if type(original_context) is OriginalContextTask:
+                with TASK_REGISTRY_LOCK:
+                    if (not _context_record_current_locked(original_context_record, original_context) or
+                            original_context_record.get("cancellationRequested") is True):
+                        raise ContextArtifactOperationCancellationRequested("Original Context operation is no longer current.")
+                return
             with TASK_REGISTRY_LOCK:
                 cancellation_requested = TASK_REGISTRY.get(
                     request.requestId,
@@ -583,18 +616,24 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
             ),
             generationParams=params,
         )
+        setup = OriginalGeneratorSetup() if type(original_conversation) is OriginalConversationTask else None
         if selected_model is None:
+            if setup is not None:
+                setup.source_attempted()
             ensure_generation_model_is_available(config)
             if adapter_model_id:
                 ensure_generation_adapter_is_available(config)
-        generator = get_or_create_local_text_generator(config)
+        generator = get_or_create_local_text_generator(config, **({"_original_setup": setup} if setup is not None else {}))
+        source_confirmed = setup.is_resident(generator) if setup is not None else False
+        if setup is not None:
+            setup.release()
         prompt = _build_conversation_prompt(messages)
         if type(original_conversation) is OriginalConversationTask:
             completion = capture_standard_generation_completion(generator)
             try:
                 assistant_response_text = generator.generate_text(prompt).strip()
             finally:
-                original_conversation.backend_finished(completion())
+                original_conversation.backend_finished(completion() and source_confirmed)
         else:
             assistant_response_text = generator.generate_text(prompt).strip()
         if not assistant_response_text:
@@ -697,17 +736,34 @@ def _ensure_model_download_data(
 
 
 def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult:
-    conversation_selection = None
+    conversation_selection = context_selection = None
     if "originalCompletion" in request.model_fields_set:
-        try:
-            conversation_selection = ConversationCompletionSelection.model_validate(request.originalCompletion)
-            workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
-            if (request.taskType != "conversation-text-generation" or type(workspace) is not str or
-                    not 1 <= len(workspace) <= 128 or conversation_selection.runtimeId != RUNTIME_ID or
-                    conversation_selection.workerStartedAt != WORKER_STARTED_AT):
-                raise ConversationCompletionError()
-        except Exception:
-            raise ConversationCompletionError() from None
+        if request.taskType in {"generate-context-artifact", "context-artifact-operation"}:
+            try:
+                context_selection = ContextCompletionSelection.model_validate(request.originalCompletion)
+                payload_type = ContextGenerationTaskRequest if request.taskType == "generate-context-artifact" else ContextArtifactOperationTaskRequest
+                captured_payload = payload_type.model_validate(request.payload)
+                workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
+                operation = "generate" if request.taskType == "generate-context-artifact" else captured_payload.operation
+                if (context_selection.taskType != request.taskType or context_selection.operation != operation or
+                        workspace != captured_payload.workspaceId or context_selection.runtimeId != RUNTIME_ID or
+                        context_selection.workerStartedAt != WORKER_STARTED_AT):
+                    raise ContextCompletionError()
+                request = StartPythonRuntimeTaskRequest(requestId=request.requestId, taskType=request.taskType,
+                    payload=captured_payload.model_dump(mode="json", exclude_none=True), metadata=_safe_task_metadata(request.metadata),
+                    timeoutMs=request.timeoutMs, originalCompletion=context_selection.model_dump(mode="json"))
+            except Exception:
+                raise ContextCompletionError() from None
+        else:
+            try:
+                conversation_selection = ConversationCompletionSelection.model_validate(request.originalCompletion)
+                workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
+                if (request.taskType != "conversation-text-generation" or type(workspace) is not str or
+                        not 1 <= len(workspace) <= 128 or conversation_selection.runtimeId != RUNTIME_ID or
+                        conversation_selection.workerStartedAt != WORKER_STARTED_AT):
+                    raise ConversationCompletionError()
+            except Exception:
+                raise ConversationCompletionError() from None
     selection = capture_model_source_selection(request.payload)
     if selection is not None:
         if request.taskType != "ensure-model-download" or not valid_model_source_task_id(request.requestId):
@@ -727,7 +783,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         _prune_terminal_tasks_locked()
         existing = TASK_REGISTRY.get(request.requestId)
         if existing and (_task_retains_custody(existing) or isinstance(existing.get("_modelSourceOwner"), ModelSourceTaskOwner) or
-                         isinstance(existing.get("_originalConversationOwner"), OriginalConversationTask)):
+                         isinstance(existing.get("_originalConversationOwner"), OriginalConversationTask) or
+                         type(existing.get("_originalContextOwner")) is OriginalContextTask):
             raise RuntimeError("Runtime task request identifier is already active.")
         active_count = sum(
             1
@@ -754,9 +811,15 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             conversation = OriginalConversationTask(original_id, workspace, conversation_selection)
             record["_originalConversationOwner"] = conversation
             record["_originalConversationIncarnation"] = incarnation
+        if context_selection is not None:
+            context = OriginalContextTask(original_id, workspace, context_selection)
+            record["_originalContextOwner"] = context
+            record["_originalContextIncarnation"] = incarnation
         TASK_REGISTRY[request.requestId] = record
 
     def record_is_current_locked():
+        if context_selection is not None:
+            return _context_record_current_locked(record, context)
         if selection is not None:
             return _source_record_current_locked(record, owner)
         if conversation_selection is not None:
@@ -779,7 +842,15 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         try:
             if not publish(status="running"):
                 return
-            if conversation_selection is not None:
+            if context_selection is not None:
+                context.enter()
+                resources = None
+                try:
+                    with context_resource_scope() as resources:
+                        data = _run_task(request, original_context=context, original_context_record=record)
+                finally:
+                    context.backend_finished(resources is not None and resources.confirmed is True)
+            elif conversation_selection is not None:
                 conversation.enter()
                 data = _run_task(request, original_conversation=conversation)
             else:
@@ -854,9 +925,14 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             # Bind the returned original job before publishing metadata/ACK.
             # Completion callbacks must run outside the task-registry lock.
             owner.bind_original_future(future)
+        elif context_selection is not None:
+            context.bind_original_future(future)
         elif conversation_selection is not None:
             conversation.bind_original_future(future)
     except Exception:
+        if context_selection is not None:
+            context.issue_unconfirmed()
+            raise ContextCompletionError() from None
         if conversation_selection is not None:
             conversation.issue_unconfirmed()
             raise ConversationCompletionError() from None
@@ -1136,6 +1212,7 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
         "validate-model",
         "conversation-text-generation",
         CONVERSATION_COMPLETION_CAPABILITY,
+        CONTEXT_COMPLETION_CAPABILITY,
     ]
     decoder_available = get_constrained_json_decoder_runtime_status().available
     if decoder_available:
@@ -1160,6 +1237,8 @@ def start_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTask
         return _start_async_task(request)
     except ModelSourceTaskError:
         return _model_source_error(400)
+    except ContextCompletionError:
+        return _context_error(400)
     except ConversationCompletionError:
         return _conversation_error(400)
 
@@ -1185,6 +1264,8 @@ async def original_conversation_operation(request_id: str, operation: str, reque
             if not _conversation_record_current_locked(record, owner) or not owner.matches(incoming):
                 raise ConversationCompletionError()
             future = record.get("future")
+            if future is not owner.original_future:
+                raise ConversationCompletionError()
             if operation == "read":
                 return _build_task_status_result(record)
         if operation == "cancel":
@@ -1204,7 +1285,8 @@ async def original_conversation_operation(request_id: str, operation: str, reque
                     metadata={"runtimeId": RUNTIME_ID})
         result = await run_in_threadpool(owner.completion, incoming)
         with TASK_REGISTRY_LOCK:
-            if not _conversation_record_current_locked(record, owner):
+            if (not _conversation_record_current_locked(record, owner) or
+                    record.get("future") is not owner.original_future or record.get("future") is not future):
                 raise ConversationCompletionError()
             if incoming.release and result["settled"] is True:
                 owner.release(incoming)
@@ -1212,6 +1294,59 @@ async def original_conversation_operation(request_id: str, operation: str, reque
             return result
     except ConversationCompletionError:
         return _conversation_error()
+
+
+def _context_record_current_locked(record, owner, *, require_future=False):
+    current = (type(owner) is OriginalContextTask and TASK_REGISTRY.get(owner.request_id) is record and
+        record.get("_originalContextOwner") is owner and
+        record.get("_originalContextIncarnation") == (RUNTIME_ID, WORKER_STARTED_AT))
+    if not current or not require_future:
+        return current
+    try:
+        return record.get("future") is owner.original_future
+    except ConversationCompletionError:
+        return False
+
+
+@app.post("/tasks/{request_id}/context/{operation}")
+async def original_context_operation(request_id: str, operation: str, request: Request):
+    if operation not in {"completion", "read", "cancel"}:
+        return _context_error(404)
+    try:
+        incoming = await read_context_request(request)
+        if (incoming.requestId != request_id or incoming.runtimeId != RUNTIME_ID or
+                incoming.workerStartedAt != WORKER_STARTED_AT or operation != "completion" and incoming.release):
+            raise ContextCompletionError()
+        with TASK_REGISTRY_LOCK:
+            record = TASK_REGISTRY.get(request_id)
+            owner = record.get("_originalContextOwner") if record is not None else None
+            if not _context_record_current_locked(record, owner, require_future=True) or not owner.matches(incoming):
+                raise ContextCompletionError()
+            original_future = owner.original_future
+            if operation == "read":
+                return _build_task_status_result(record)
+        if operation == "cancel":
+            cancelled = Future.cancel(original_future) is True
+            with TASK_REGISTRY_LOCK:
+                if not _context_record_current_locked(record, owner, require_future=True):
+                    raise ContextCompletionError()
+                if cancelled:
+                    record.update(status="cancelled", completedAt=_now_iso(), updatedAt=_now_iso())
+                elif record.get("status") in {"queued", "running"}:
+                    record.update(cancellationRequested=True, updatedAt=_now_iso())
+                return CancelPythonRuntimeTaskResult(requestId=request_id, taskType=record["taskType"], status=record["status"],
+                    cancelled=cancelled, message="Queued Context task cancelled." if cancelled else "Context task is still owned.",
+                    metadata={"runtimeId": RUNTIME_ID})
+        result = await run_in_threadpool(owner.completion, incoming)
+        with TASK_REGISTRY_LOCK:
+            if not _context_record_current_locked(record, owner, require_future=True):
+                raise ContextCompletionError()
+            if incoming.release and result["settled"] is True:
+                owner.release(incoming)
+                result = {**result, "released": True}
+            return result
+    except ConversationCompletionError:
+        return _context_error()
 
 
 def _model_source_task_owner(request_id):
@@ -1362,6 +1497,9 @@ def read_task_status(request_id: str) -> PythonRuntimeTaskStatusResult:
         return PythonRuntimeTaskStatusResult(requestId=request_id, status="unknown", metadata={"runtimeId": RUNTIME_ID})
     if isinstance(record.get("_originalTrainingOwner"), OriginalTrainingSession):
         raise HTTPException(status_code=409, detail="original-training-session-required")
+    if (type(record.get("_originalContextOwner")) is OriginalContextTask or
+            type(record.get("_originalConversationOwner")) is OriginalConversationTask):
+        raise HTTPException(status_code=409, detail="original-task-bound-read-required")
     return _build_task_status_result(record)
 
 
@@ -1379,6 +1517,8 @@ def cancel_task(request_id: str) -> CancelPythonRuntimeTaskResult:
         raise HTTPException(status_code=409, detail="model-source-bound-cancellation-required")
     if isinstance(record.get("_originalConversationOwner"), OriginalConversationTask):
         raise HTTPException(status_code=409, detail="original-conversation-bound-cancellation-required")
+    if type(record.get("_originalContextOwner")) is OriginalContextTask:
+        raise HTTPException(status_code=409, detail="original-context-bound-cancellation-required")
     future = record.get("future")
     if record["status"] == "queued" and isinstance(future, Future) and future.cancel():
         owner = record.get("_modelSourceOwner")

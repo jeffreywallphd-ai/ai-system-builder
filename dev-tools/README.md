@@ -3574,3 +3574,12 @@ and close the actual original local store before packaging or materialization
 cleanup. Preserve unsupported and platform gaps. This evidence grants no native
 Context job/channel, application/global admission, restart or parent pass. No
 model download, accepted accuracy rerun or whole-product suite is part of it.
+
+## Original Context job feature evidence
+
+Validate exact original task/Future identity together with resource facts and
+failure paths. Include each Context artifact suboperation and legacy behavior.
+Keep unknown loading/parser ownership, earlier evidence and existing source/file
+limits intact. These focused synthetic and small local SDK fixtures grant no
+Context client/app/global admission, restart or parent qualification. No model
+download or accepted accuracy rerun belongs to this component check.

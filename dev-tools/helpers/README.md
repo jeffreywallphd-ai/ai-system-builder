@@ -648,3 +648,14 @@ Exact scope and complete regular support are required for the focused controller
 Partial, mixed or explicitly broad requests retain ordinary coverage or refuse.
 All earlier cohort guards are preserved. Component receipts grant no Task5 or
 parent qualification; Context original job/channel and app ownership follow.
+
+The exact original Context native cohort keeps eleven whole worker fixture
+modules plus the original approved-training route class. It covers Context job,
+purpose/suboperation, original Future/cancellation, late row callbacks, source
+setup, rich parser uncertainty and previous device/store/Context/generation/app
+behavior. The original conversation lifetime and unchanged Context resource and
+artifact adapters remain explicit required support. Focused source/control-plane
+checks preserve all prior guards; partial/mixed/missing/nonregular/explicit broad
+requests retain normal checks or refuse. No model weights, accuracy/provider,
+installed-host or whole-product suite is selected. Component receipts grant no
+Task5, native source closure, app/global/restart or parent qualification.
