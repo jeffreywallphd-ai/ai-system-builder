@@ -324,11 +324,16 @@ export function createPythonRuntimeTaskRegistryAdapter(
     const controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
     if (Object.keys(controls).length !== 2 || Object.values(controls).some(method => typeof method !== "function" || types.isProxy(method)))
       throw contextUnavailable();
+    const closedUnused = (): PreparedRuntimeContextTask => Object.freeze({
+      async start() {throw contextUnavailable();}, async read() {throw contextUnavailable();},
+      async cancel() {return {requestId, status: "cancelled" as const, cancelled: true, message: "Unissued Context preparation closed."};},
+      isSettled: () => true, refreshSettlement: async () => true, releaseUnused: () => true,
+    });
     if (!prepareOriginal || (installedOnly ? !ensureWithoutInstalling || !installedSupported : !normalReady))
       throw contextUnavailable();
     if (contextOwners.has(requestId) || trackedTasks.has(requestId) || pendingStarts.has(requestId) ||
         acceptedModelDownloads.has(requestId) || installedContextIds.has(requestId) ||
-        contextOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks) throw contextUnavailable();
+        contextOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks) return closedUnused();
     const owner = Object.freeze({}); contextOwners.set(requestId, owner);
     const exact = () => contextOwners.get(requestId) === owner;
     const current = () => {
@@ -343,7 +348,7 @@ export function createPythonRuntimeTaskRegistryAdapter(
       current(); if (await Reflect.apply(controls.assertAllowed as Function, admission, []) !== undefined) throw contextUnavailable(); current();
     };
     const scoped = Object.freeze({assertCurrent: current, assertAllowed: allowed});
-    let cap: PreparedPythonContextTask | undefined, enteredPreparation = false;
+    let cap: PreparedPythonContextTask | undefined, enteredPreparation = false, healthyLegacyAbsent = false;
     let methods: Record<string, unknown> | undefined;
     const inspect = () => {
       if (!cap || types.isProxy(cap)) throw contextUnavailable();
@@ -363,12 +368,17 @@ export function createPythonRuntimeTaskRegistryAdapter(
       const latest = Object.getOwnPropertyDescriptor(runtimePort, "prepareContextTask");
       if (!latest || !("value" in latest) || latest.value !== prepareOriginal) throw contextUnavailable();
       enteredPreparation = true; cap = await Reflect.apply(prepareOriginal!, runtimePort, [python, scoped]);
-      if (cap) methods = inspect();
+      if (cap === undefined) healthyLegacyAbsent = true;
+      else methods = inspect();
       await allowed(); current();
-      if (!cap) {contextOwners.delete(requestId); return undefined;}
+      if (cap === undefined) {contextOwners.delete(requestId); return undefined;}
     } catch {
-      if (exact() && (!enteredPreparation || cap && methods && positive(Reflect.apply(methods.releaseUnused as Function, cap, []))))
+      if (exact() && (!enteredPreparation || healthyLegacyAbsent || cap && methods && positive(Reflect.apply(methods.releaseUnused as Function, cap, [])))) {
         contextOwners.delete(requestId);
+        // No lower model entry, or the exact original lower handle proves it.
+        // Readiness/install/process owners are separate and are not retired here.
+        return closedUnused();
+      }
       throw contextUnavailable();
     }
     const call = (key: string) => Reflect.apply(methods![key] as Function, cap, []);

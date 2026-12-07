@@ -54,4 +54,3 @@ export function captureContextTaskData<T>(input: T): T {
   };
   return visit(input, 0) as T;
 }
-

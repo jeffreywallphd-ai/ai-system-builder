@@ -31199,7 +31199,38 @@ CONTEXT_ROUTER_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_GENERATION_OWNER_NODE_TE
 CONTEXT_ROUTER_TYPES = tuple(dict.fromkeys(CONTEXT_GENERATION_OWNER_TYPES + ('modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-context-router.unit.test.ts', 'modules/adapters/runtime/tests/createRuntimeTaskRegistryRouter.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopRuntimeTaskRegistry.ts')))
 CONTEXT_ROUTER_REQUIRED = tuple(dict.fromkeys(CONTEXT_ROUTER_SCOPE + CONTEXT_ROUTER_WORKER_PATHS + CONTEXT_ROUTER_NODE_TESTS + CONTEXT_ROUTER_TYPES + CONTEXT_GENERATION_OWNER_REQUIRED))
 
+CONTEXT_UNUSED_HANDOFF_SCOPE = ('modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/adapters/runtime/python/tests/original-context-foundation.unit.test.ts', 'modules/adapters/runtime/python/createPythonRuntimeTaskRegistryAdapter.ts', 'modules/adapters/runtime/python/tests/original-context-registry.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-context-router.unit.test.ts', 'modules/hosts/shared/composition/tests/original-context-unused-handoff.unit.test.ts', 'modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/README.md', 'modules/adapters/runtime/python/README.md', 'docs/architecture/context-management.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_context_unused_handoff.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+CONTEXT_UNUSED_HANDOFF_WORKERS = CONTEXT_ROUTER_WORKERS
+CONTEXT_UNUSED_HANDOFF_WORKER_PATHS = CONTEXT_ROUTER_WORKER_PATHS
+CONTEXT_UNUSED_HANDOFF_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_ROUTER_NODE_TESTS + ('modules/hosts/shared/composition/tests/original-context-unused-handoff.unit.test.ts',)))
+CONTEXT_UNUSED_HANDOFF_TYPES = tuple(dict.fromkeys(CONTEXT_ROUTER_TYPES + ('modules/hosts/shared/composition/tests/original-context-unused-handoff.unit.test.ts',)))
+CONTEXT_UNUSED_HANDOFF_REQUIRED = tuple(dict.fromkeys(CONTEXT_UNUSED_HANDOFF_SCOPE + CONTEXT_UNUSED_HANDOFF_WORKER_PATHS + CONTEXT_UNUSED_HANDOFF_NODE_TESTS + CONTEXT_UNUSED_HANDOFF_TYPES + CONTEXT_ROUTER_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "context-unused-handoff-worker-unit": {
+        "interpreter": "python", "automatic_sources": (CONTEXT_UNUSED_HANDOFF_SCOPE[13],), "automatic_coverage_sources": CONTEXT_UNUSED_HANDOFF_SCOPE[:2],
+        # Bounded initial availability probe; the exact-cohort guard checks all
+        # required files in fresh batches before any controller narrowing.
+        "automatic_required_files": (CONTEXT_UNUSED_HANDOFF_WORKER_PATHS + CONTEXT_UNUSED_HANDOFF_NODE_TESTS)[:16], "sources": CONTEXT_UNUSED_HANDOFF_SCOPE,
+        "command": ("-m", "unittest", "-v") + CONTEXT_UNUSED_HANDOFF_WORKERS, "timeout": 180,
+    },
+    "context-unused-handoff-node-regression": {
+        "companion_to": "context-unused-handoff-worker-unit", "sources": CONTEXT_UNUSED_HANDOFF_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_UNUSED_HANDOFF_NODE_TESTS, "timeout": 300,
+    },
+    "context-unused-handoff-types": {
+        "companion_to": "context-unused-handoff-worker-unit", "sources": CONTEXT_UNUSED_HANDOFF_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_UNUSED_HANDOFF_TYPES, "timeout": 180,
+    },
+    "context-unused-handoff-server-build": {
+        "companion_to": "context-unused-handoff-worker-unit", "sources": CONTEXT_UNUSED_HANDOFF_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "context-unused-handoff-desktop-types": {
+        "companion_to": "context-unused-handoff-worker-unit", "sources": CONTEXT_UNUSED_HANDOFF_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
     "context-router-worker-unit": {
         "interpreter": "python", "automatic_sources": (CONTEXT_ROUTER_SCOPE[9],), "automatic_coverage_sources": CONTEXT_ROUTER_SCOPE[:2],
         # Bounded initial availability probe; the exact-cohort guard checks all
@@ -40678,6 +40709,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(CONTEXT_UNUSED_HANDOFF_SCOPE)
+            and explicit_required <= {'architecture', 'context-unused-handoff-node-regression', 'documentation', 'context-unused-handoff-types', 'context-unused-handoff-desktop-types', 'context-unused-handoff-worker-unit', 'context-unused-handoff-server-build', 'agent-support'}
+            and {'context-unused-handoff-node-regression', 'context-unused-handoff-types', 'context-unused-handoff-desktop-types', 'context-unused-handoff-worker-unit', 'context-unused-handoff-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_UNUSED_HANDOFF_REQUIRED)):
+        reference_checks = set(explicit_required) | {'context-unused-handoff-node-regression', 'control-plane', 'context-unused-handoff-types', 'context-unused-handoff-worker-unit', 'architecture', 'documentation', 'context-unused-handoff-desktop-types', 'context-unused-handoff-server-build', 'agent-support'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['context-unused-handoff-node-regression', 'context-unused-handoff-types', 'context-unused-handoff-server-build', 'context-unused-handoff-desktop-types']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration','dev-tools.helpers.tests.test_control_plane_original_conversation_completion','dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement','dev-tools.helpers.tests.test_control_plane_source_completion_protocol','dev-tools.helpers.tests.test_control_plane_headless_model_manifest','dev-tools.helpers.tests.test_control_plane_headless_model_source_application','dev-tools.helpers.tests.test_control_plane_download_settlement','dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(CONTEXT_ROUTER_SCOPE)
             and explicit_required <= {'architecture', 'context-router-node-regression', 'documentation', 'context-router-types', 'context-router-desktop-types', 'context-router-worker-unit', 'context-router-server-build', 'agent-support'}
             and {'context-router-node-regression', 'context-router-types', 'context-router-desktop-types', 'context-router-worker-unit', 'context-router-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_ROUTER_REQUIRED)):

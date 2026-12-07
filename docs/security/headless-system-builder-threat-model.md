@@ -7625,3 +7625,21 @@ the corresponding obligation; unread terminal output remains separate custody.
 Entered unknown preparation/ACK cannot fall back or be asserted nonstarted.
 These synthetic router/registry and host-build checks grant no actual model,
 full-host/global, old retained-data or native restart qualification.
+
+### Original non-dispatch handoff, distinct from unknown effects
+
+A generic preparation throw cannot prove no model ran. Only the fixed producer
+that has not exposed/invoked its start handle, after its own pending preparation
+frames finish, may return its permanently closed unused Context handle. It
+cannot later start/read, adopt an ID, disclose old results or mutate another
+owner. Nested layers require exact lower positive unused proof, or their own
+known pre-lower-entry state. Null is malformed, not healthy legacy absence.
+Current permission denial cannot authorize fallback.
+
+The application cleans only its fresh unissued staged input and corresponding
+lease, preserving approval issuance history. The existing installer/readiness
+and supervisor owners remain independent; model non-dispatch does not attest
+that those resources stopped. Actual lost model POST/ACK and entered lower
+preparation without an original unused proof still retain their exact owners.
+Synthetic composed software tests grant no actual model, native shutdown,
+global admission, historical-data cleanup or parent pass.

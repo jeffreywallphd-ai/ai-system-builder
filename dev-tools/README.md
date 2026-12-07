@@ -3629,3 +3629,9 @@ Original Context router checks exercise actual shared/Desktop composition and
 the Python registry with synthetic original capabilities. They preserve full
 legacy routing and previous Context consumer/native feature checks. No models,
 downloads, provider calls, accuracy reruns or whole-product tests are included.
+
+Original Context unused-handoff checks exercise actual application staging
+through shared routing and the private native client with synthetic HTTP/process
+fixtures. They distinguish proved non-dispatch from unknown handoffs and lost
+actual task POSTs. Existing native/client/consumer and legacy regressions stay
+selected; no model, accuracy, provider or whole-product test is included.

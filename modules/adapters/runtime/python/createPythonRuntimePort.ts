@@ -450,6 +450,19 @@ export function createPythonRuntimeAdapterFoundation(
     const fields = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
     if (Object.keys(fields).length !== 2 || typeof fields.assertCurrent !== "function" || typeof fields.assertAllowed !== "function" ||
         types.isProxy(fields.assertCurrent) || types.isProxy(fields.assertAllowed)) throw unavailable();
+    // This fixed producer's preparation performs metadata/pure capture only.
+    // No start handle has escaped or been invoked on these refusal paths. This
+    // permanent proof concerns this unissued model request, not worker/install
+    // ownership. Return it only after the awaited preparation frames unwind.
+    const closedUnusedContext = (): PreparedPythonConversationTask => {
+      if (purpose !== "context") throw unavailable();
+      return Object.freeze({
+        async start() {throw unavailable();}, async read() {throw unavailable();},
+        async cancel() {return {requestId: request.requestId, taskType: request.taskType, status: "cancelled" as const,
+          cancelled: true, message: "Unissued Context preparation closed."};},
+        isSettled: () => true, refreshSettlement: async () => true, releaseUnused: () => true,
+      });
+    };
     const currentMethod = fields.assertCurrent, allowedMethod = fields.assertAllowed;
     const businessCurrent = () => {
       const latest = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
@@ -458,10 +471,18 @@ export function createPythonRuntimeAdapterFoundation(
       if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
       if (result !== undefined) throw unavailable();
     };
-    if (!hostAdmission || !ownedLaunch || !isWorkspaceId(request.metadata?.workspaceId)) throw unavailable();
-    assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();
+    if (!isWorkspaceId(request.metadata?.workspaceId)) throw unavailable();
+    if (!hostAdmission || !ownedLaunch) {
+      if (purpose === "context") return closedUnusedContext();
+      throw unavailable();
+    }
+    try {assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();}
+    catch (error) {if (purpose === "context") return closedUnusedContext(); throw error;}
     if (trackedTasks.has(request.requestId) || terminalOverrides.has(request.requestId) || datasetAdmissions.has(request.requestId) ||
-        installedContextAdmissions.has(request.requestId) || trackedTasks.size >= maximumDatasetAdmissions) throw unavailable();
+        installedContextAdmissions.has(request.requestId) || trackedTasks.size >= maximumDatasetAdmissions) {
+      if (purpose === "context") return closedUnusedContext();
+      throw unavailable();
+    }
     const originalLaunch = ownedLaunch, owner = Object.freeze({});
     const tracker: {taskType: string; deadline: number; contextOwner?: object; conversationOwner?: object} =
       {taskType: request.taskType, deadline: Date.now() + boundedTaskTimeout(request),
@@ -491,8 +512,11 @@ export function createPythonRuntimeAdapterFoundation(
       if (exact()) trackedTasks.delete(request.requestId);
       // Explicit known healthy older capability absence is the ONLY fallback.
       if (purpose === "context" ? error instanceof OriginalContextCapabilityUnavailable : error instanceof OriginalConversationCapabilityUnavailable) {
-        effectFenceWithoutTracker(); return undefined;
+        try {effectFenceWithoutTracker();}
+        catch (denial) {if (purpose === "context") return closedUnusedContext(); throw denial;}
+        return undefined;
       }
+      if (purpose === "context") return closedUnusedContext();
       throw unavailable();
     }
     function effectFenceWithoutTracker() {

@@ -937,3 +937,27 @@ and terminal result custody remain separate. Generic recovery, terminal state
 or cancellation supplies no physical proof. Unknown entered preparation remains
 retained, rather than being relabeled unused. This boundary is component
 qualification, not a full host/global/native-restart or model-quality pass.
+
+## Original unused proof across preparation failures
+
+A Context request may fail permission, readiness or metadata preparation before
+its original start handle is exposed or invoked. The fixed producer can return
+a permanently closed six-method original handle after its own preparation and
+metadata continuations finish. Its start/read methods refuse permanently and
+its positive unused result applies only to that request, without mutating a
+current replacement. The root proof comes from the actual fixed producer's
+non-dispatch point, never an observer, generic exception, cache, exit or status.
+
+Registry/router layers propagate an exact returned lower unused proof through
+post-await refusal. Their own pre-lower-entry refusals can close only that
+unissued association. Healthy unsupported legacy absence stays separate; an
+authority denial cannot choose fallback. Entered lower preparation with no
+original handle, malformed null and lost actual POST/ACK remain retained.
+
+The app can then clean its exact fresh unissued input while preserving consumed
+approval history. Dependency/installer and supervisor/process ownership remains
+with the existing owners and is not settled by a closed model-request handle.
+Actual composed application/router/registry/Foundation/private-client fixtures
+cover both readiness modes, current permissions, pending metadata, genuine
+unknown effects and fresh input cleanup. They qualify software behavior only,
+not actual models, full hosts, global admission or native restart.

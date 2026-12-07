@@ -63,7 +63,16 @@ async function fixture(t: TestContext, options: {legacy?: boolean; bound?: boole
   const admission = Object.freeze({assertCurrent() {currentHook?.(); if (!allowed) throw new Error("Original actor retired.");},
     async assertAllowed() {await permissionHook?.(); if (!allowed) throw new Error("Original policy denied.");}});
   const prepare = async (input: StartPythonRuntimeTaskRequest = command()): Promise<PreparedPythonContextTask> => {
-    const task = await foundation.runtimePort.prepareContextTask!(input, admission); assert.ok(task); return task;
+    const task = await foundation.runtimePort.prepareContextTask!(input, admission); assert.ok(task);
+    // This convenience helper requires an open preparation. Production callers
+    // receive closed unused handles too; validate their permanent refusal and
+    // original proof before reporting the refused setup to these older tests.
+    if (task.isSettled() === true && task.releaseUnused() === true) {
+      await assert.rejects(task.start()); await assert.rejects(task.read());
+      assert.equal(task.releaseUnused(), true);
+      throw new Error("Context preparation is unavailable; its original request is unused.");
+    }
+    return task;
   };
   return {foundation, calls, tasks, admission, prepare,
     finish() {physical = true;}, deny() {allowed = false;}, closeHost() {host = false;},

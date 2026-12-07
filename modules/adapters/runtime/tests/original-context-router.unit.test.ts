@@ -55,7 +55,16 @@ function fixture(config: {legacy?: boolean; noPrepare?: boolean; noInstalled?: b
   const admission = {assertCurrent() {if (!live) throw new Error("Retired actor.");}, async assertAllowed() {if (!live) throw new Error("Permission denied.");}};
   const prepare = async (input = command(), existingOnly = false) => {
     const method = existingOnly ? registry.prepareContextTaskWithoutInstalling : registry.prepareContextTask;
-    assert.ok(method); const task = await method(input, admission); assert.ok(task); return task;
+    assert.ok(method); const task = await method(input, admission); assert.ok(task);
+    // This convenience helper requires an open preparation. Production callers
+    // receive closed unused handles too; validate their permanent refusal and
+    // original proof before reporting the refused setup to these older tests.
+    if (task.isSettled() === true && task.releaseUnused() === true) {
+      await assert.rejects(task.start()); await assert.rejects(task.read());
+      assert.equal(task.releaseUnused(), true);
+      throw new Error("Context preparation is unavailable; its original request is unused.");
+    }
+    return task;
   };
   return {runtime, options, registry, admission, cap, prepare, captured: () => captured, control: () => control!,
     finish() {physical = true;}, deny() {live = false;}, allow() {live = true;}, readyHook(hook: typeof readyHook) {readyHook = hook;},
@@ -77,7 +86,16 @@ function routerFixture(config: Parameters<typeof fixture>[0] = {}, desktop = fal
     : createRuntimeTaskRegistryRouter({python: f.registry, image});
   const prepare = async (input = command(), installed = false) => {
     const method = installed ? router.prepareContextTaskWithoutInstalling : router.prepareContextTask;
-    assert.ok(method); const task = await method(input, f.admission); assert.ok(task); return task;
+    assert.ok(method); const task = await method(input, f.admission); assert.ok(task);
+    // This convenience helper requires an open preparation. Production callers
+    // receive closed unused handles too; validate their permanent refusal and
+    // original proof before reporting the refused setup to these older tests.
+    if (task.isSettled() === true && task.releaseUnused() === true) {
+      await assert.rejects(task.start()); await assert.rejects(task.read());
+      assert.equal(task.releaseUnused(), true);
+      throw new Error("Context preparation is unavailable; its original request is unused.");
+    }
+    return task;
   };
   return {...f, image, router, prepare, imageCalls: () => imageCalls};
 }
@@ -169,7 +187,9 @@ test("known legacy absence and structural unsupported paths preserve existing be
 test("replacement producer and admission getters cannot enter original preparation", async () => {
   const f = routerFixture(); let replacement = 0;
   const control = {assertCurrent() {}, async assertAllowed() {f.registry.prepareContextTask = async () => {replacement++; return undefined;};}};
-  await assert.rejects(f.router.prepareContextTask!(command(), control)); assert.equal(f.facts().prepared + replacement, 0);
+  const refused = await f.router.prepareContextTask!(command(), control); assert.ok(refused);
+  await assert.rejects(refused.start()); await assert.rejects(refused.read());
+  assert.equal(refused.releaseUnused(), true); assert.equal(f.facts().prepared + replacement, 0);
   let getters = 0;
   const bad = {assertCurrent() {}, get assertAllowed() {getters++; return async () => {};}};
   await assert.rejects(f.router.prepareContextTask!(command(), bad)); assert.equal(getters, 0);

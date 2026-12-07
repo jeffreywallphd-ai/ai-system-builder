@@ -113,3 +113,22 @@ original preparation receiver after a wait. Shared Context data
 capture reuses its existing fixed bounds without widening generic metadata.
 These component checks do not qualify global admission, native restart or full
 host UI behavior. Unknown preparation/dispatch still retains ownership.
+
+## Context preparation that proves no task was dispatched
+
+A fixed Context producer can return a permanently closed original handle when
+its own preparation proves that no model-start handle escaped or ran. Start
+and read remain refused forever; the handle's unused result concerns only
+that original unissued request. Registry/router layers carry that exact lower
+positive proof, or their own known pre-lower-entry state, through later denial.
+They wait for their preparation frames to finish before returning it. Healthy
+older-worker absence remains a separate legacy selection; a denied request
+cannot fall back. An entered unknown lower preparation without a returned
+original unused proof still retains ownership. Null is not legacy absence.
+
+This permits the application to remove only its fresh unissued Context input
+and release that request's lease. It does not settle installer, dependency or
+worker/process ownership. Current host readiness callbacks select dependency
+and startup work by task type, without consuming the staged input path; those
+independent owners remain authoritative. Physical cache, status, stop or a lost
+model POST/ACK never substitutes for unused proof.

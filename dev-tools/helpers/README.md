@@ -719,3 +719,11 @@ registry, Foundation, client and native cohorts. It checks private identity,
 large passive data, pending frames, lost replies and generic cross-ID guards.
 Complete confined support is mandatory for controller narrowing; partial,
 mixed, missing-support and explicit broad checks keep normal coverage.
+
+The exact original Context unused-handoff cohort adds composed application,
+router, registry, Foundation and private-client refusal/cleanup tests to the
+whole previous Context/native/legacy checks. It preserves both readiness modes,
+consumed approval, held metadata frames, unknown lower entry and lost dispatch.
+Complete confined regular support is required for narrowing; missing, mixed,
+partial or explicitly broad scopes retain normal coverage. No model-quality,
+provider, download or whole-product run is selected by this component cohort.

@@ -134,12 +134,17 @@ export function createRuntimeTaskRegistryRouter(delegates: {
     const {requestId, workspaceId, taskType} = request;
     if (!isWorkspaceId(workspaceId) || typeof requestId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(requestId) ||
         [".", ".."].includes(requestId) || ![TaskType.CONTEXT_GENERATION, TaskType.CONTEXT_RETRIEVAL].includes(taskType) ||
-        request.metadata?.workspaceId !== undefined && request.metadata.workspaceId !== workspaceId ||
-        contextOwners.has(requestId) || requestToTaskType.has(requestId) || installedContextIds.has(requestId) ||
-        pendingLegacyStarts.has(requestId) || legacyObservers.has(requestId) || contextOwners.size >= 256) throw unavailable();
+        request.metadata?.workspaceId !== undefined && request.metadata.workspaceId !== workspaceId) throw unavailable();
     if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw unavailable();
     const controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
     if (Object.keys(controls).length !== 2 || Object.values(controls).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
+    const closedUnused = (): PreparedRuntimeContextTask => Object.freeze({
+      async start() {throw unavailable();}, async read() {throw unavailable();},
+      async cancel() {return {requestId, status: "cancelled" as const, cancelled: true, message: "Unissued Context preparation closed."};},
+      isSettled: () => true, refreshSettlement: async () => true, releaseUnused: () => true,
+    });
+    if (contextOwners.has(requestId) || requestToTaskType.has(requestId) || installedContextIds.has(requestId) ||
+        pendingLegacyStarts.has(requestId) || legacyObservers.has(requestId) || contextOwners.size >= 256) return closedUnused();
     const owner = Object.freeze({}); contextOwners.set(requestId, owner);
     const exact = () => contextOwners.get(requestId) === owner;
     const current = () => {
@@ -154,14 +159,15 @@ export function createRuntimeTaskRegistryRouter(delegates: {
       current(); if (await Reflect.apply(controls.assertAllowed as Function, admission, []) !== undefined) throw unavailable(); current();
     };
     const scoped = Object.freeze({assertCurrent: current, assertAllowed: allowed});
-    let cap: PreparedRuntimeContextTask | undefined, methods: Record<string, unknown> | undefined, preparationEntered = false;
+    let cap: PreparedRuntimeContextTask | undefined, methods: Record<string, unknown> | undefined, preparationEntered = false, healthyLegacyAbsent = false;
     try {
       await allowed(); current();
       const latest = Object.getOwnPropertyDescriptor(pythonDelegate, key);
       if (!latest || !("value" in latest) || latest.value !== method) throw unavailable();
       preparationEntered = true; cap = await Reflect.apply(method, pythonDelegate, [request, scoped]);
       if (cap === undefined) {
-        try {await allowed(); current();} finally {if (exact()) contextOwners.delete(requestId);}
+        healthyLegacyAbsent = true;
+        await allowed(); current(); if (exact()) contextOwners.delete(requestId);
         return undefined;
       }
       if (!cap || typeof cap !== "object" || types.isProxy(cap)) throw unavailable();
@@ -171,8 +177,10 @@ export function createRuntimeTaskRegistryRouter(delegates: {
     } catch {
       // An entered preparation may have produced effects before a lost reply.
       // Only the original returned capability can prove that no dispatch exists.
-      if (exact() && (!preparationEntered || cap && methods && safePositive(() => Reflect.apply(methods!.releaseUnused as Function, cap, []))))
+      if (exact() && (!preparationEntered || healthyLegacyAbsent || cap && methods && safePositive(() => Reflect.apply(methods!.releaseUnused as Function, cap, [])))) {
         contextOwners.delete(requestId);
+        return closedUnused();
+      }
       throw unavailable();
     }
     const call = (name: string) => Reflect.apply(methods![name] as Function, cap, []);

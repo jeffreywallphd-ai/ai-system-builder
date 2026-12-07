@@ -2909,3 +2909,15 @@ original method receivers, pending continuations, physical completion and
 unread result custody remain distinct. Generic correlation cannot adopt private
 IDs or cross-ID responses. Legacy behavior stays explicit. Whole host/global,
 other-family and native restart qualification remain separate pending work.
+
+### Original Context preparation refusal and unused handoff
+
+Increment 10 Task 5 reuses the existing original releaseUnused contract to
+carry a proved refusal back to the application. The actual fixed producer may
+return a permanently closed Context handle only from its own non-dispatch
+frame after pending preparation/metadata completes. Downstream layers carry
+exact lower positive unused proof or their own known pre-entry state. Unknown
+entered handoffs and actual lost dispatch remain retained. This is no new
+public proof API, purpose, runtime topology or security/permission policy. It
+never settles unrelated installer/process owners or renews consumed approval.
+Whole global/other-family/native-restart and parent qualification stay pending.

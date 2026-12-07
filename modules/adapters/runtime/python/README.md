@@ -1956,3 +1956,15 @@ routing cannot adopt an original Context ID, and positive physical completion
 does not discard an unread result. Whole host/global and restart qualification
 remain pending; the earlier consumer-only routing gap is now connected at the
 shared router boundary, with explicit legacy compatibility.
+
+### Originating unused proof through refused Context preparation
+
+The private Context Foundation producer performs metadata/pure capture before
+exposing its start handle. A proved refusal there can return its own closed
+unused handle after pending preparation frames unwind. It cannot later start
+or disclose a result. Conversation preparation semantics stay unchanged.
+Registry/router layers propagate the exact positive lower unused result across
+post-await denial; they cannot infer non-dispatch from a generic entered-lower
+exception or null result. Only literal healthy undefined selects legacy support.
+Unissued model-request proof never retires installer or supervisor ownership.
+Lost actual dispatch remains unknown until original completion qualifies.
