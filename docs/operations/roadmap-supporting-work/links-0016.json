@@ -315,6 +315,51 @@
       "limitations": [
         "Partial Task5 registry/Foundation integration only. Actual Context application/host consumers, other model families, global admission, unconfirmed native source/parser/shutdown/restart and parent qualification remain pending. No actual models/downloads/accuracy/provider/full-product qualification. Predecessor r133 keeps its rejected canonical review and source/probes as history; this corrected successor does not grant a pass to the old candidate."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-operation-20261207-r136",
+      "work_criteria": [
+        "original-context-operation-staging-completion"
+      ],
+      "receipt_digest": "791613f79237458855d9f4fb02d0459517ef35540a0e7b0dbd5fe301a685f147",
+      "review_digest": "3c253161729ed19e16fd52c5108d276c77961ff1030136a0dfb54d1c090d9a09",
+      "scope": "Artifact inspection and query capture fixed original Context task methods and retain exact fresh inputs through pending calls, original native completion and actual requested cleanup. Ordinary and installed-only policies stay separate. Healthy legacy fallback repeats permission/current checks in the consumer; modern failures never downgrade.",
+      "limitations": [
+        "Partial Task5 artifact-consumer support only. This checkpoint does not grant generation/shared-router/global/native-restart or parent qualification. Synthetic artifacts and capabilities only; no actual model, provider, accuracy or whole-product test. Earlier failed checks and the independently reproduced fallback-permission defect remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-generation-20261207-r137",
+      "work_criteria": [
+        "original-context-generation-physical-ownership"
+      ],
+      "receipt_digest": "82e7b0767fc93fe79f6151b40b4f1b7970ab789fb98a048cb9d70013b56fbfaf",
+      "review_digest": "25033abcd62824feb24e93d4fd1d9efbef5aca92ff118666f8f90ac9a2e4008b",
+      "scope": "Context generation carries fixed original task ownership through accepted results, current scoped reads, explicit review/Save and deferred fresh-stage/power retirement. Failed or shared cleanup callbacks cannot invalidate verified output or compensate saved bytes; exact unfinished owners retry independently. All nine focused gates and independent review passed.",
+      "limitations": [
+        "Partial Task5 generation support only. Host/global admission, other model families and unconfirmed native loading/parser/shutdown/restart remain pending. No model download, quality/accuracy, provider or full-product tests. Earlier failed probes and receipts are preserved; the ID advisory was withdrawn after correcting its invalid test carrier, without narrowing valid IDs."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-router-correction-20261207-r140",
+      "work_criteria": [
+        "original-context-corrected-shared-host-router"
+      ],
+      "receipt_digest": "b4efccccfa4c056bff82e2ba73dc13d0eca59a58bf5fa72289a41ce941a1caf9",
+      "review_digest": "ef266440ce31424459ec855d4afaca8924b071d7e4a4e40d783a7ee2363104f2",
+      "scope": "Shared Desktop/Managed routing carries fixed original Context handles, reserves private identities before awaits and denies generic cross-ID adoption. Captured original delegate objects retain their actual receivers after waits. Contradictory legacy ACKs keep the requested identity fenced. Existing whole legacy tests and strict port-typed test doubles pass; Context data bounds/native semantics stay unchanged.",
+      "limitations": [
+        "Partial Task5 shared-router component support only. Whole host/global admission, other model families, uncertain native loading/parser/shutdown/restart and parent qualification remain pending. Unknown entered preparation/ACK retains ownership. Synthetic capabilities, actual registry/router composition and host builds do not qualify real models, GPU or whole-host UI behavior. Earlier r138 remains a failed, unqualified draft; its exact source, type failure and independent RED probes are preserved in the reviewed corrected successor."
+      ]
     }
   ]
 }

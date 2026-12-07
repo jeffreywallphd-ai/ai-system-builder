@@ -7190,6 +7190,69 @@
           "The agent must connect the app\u2019s Context features to these handles. Shared automation limits, other background model tasks and final qualification remain pending. Earlier failed tests and reviews remain available."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a98f51a2bb15c71ae67bb1b8023d681ce3b72247ad28e567705b0d647f57f4c7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "For runtimes with the new task tracking, artifact inspection and search keep input files until the background task and cleanup finish.",
+          "Tests cover cancelled tasks, lost replies and changed permissions. Older runtimes still use the previous tracking behavior."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "23069d2990ae701e9414ac98a99fd4f1450996922cd35df9e933af93d2d3155d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This is a completed component. The agent must still qualify the combined host path, shared automation limits and remaining background model work. It does not complete the parent task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5629cd7b3ef75240ca31f7ae6044faae4376e43600e9a63c1441c418e211d587",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "For runtimes with the new task tracking, Context generation keeps verified results separate from background cleanup.",
+          "A cleanup error on that path does not discard a good result or undo a Save. Tests also cover cancellation while another caller waits for cleanup.",
+          "Older runtimes still use the previous cleanup behavior."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c52f91b06731b903ceb4e18d4f69be81d0e00db2182ff6800e9c19206c9b52bc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still qualify shared automation and the combined host path. Previous failures remain available. Model accuracy tests were not repeated."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "108cbdb811cb278b89ef5a7e4286ac1ee5ec3e872d69fea900e0911cba463b84",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared router now connects the app to the new Context task handles. Tests cover both startup paths, private task access, changed permissions, large text and lost replies. Two review findings are fixed, and the existing routing tests pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "03f28ad9ef426db751ecb622148fab8ddaf558281632b5673d2b77198435c54c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still test the complete host path and finish shared automation controls. This component does not complete the parent task or replace final qualification."
+        ]
+      }
     }
   ]
 }
