@@ -2765,3 +2765,14 @@ also waits for confirmed receiver settlement and every pending original IO
 continuation; completion refresh alone cannot release a held final ACK or read.
 No new polling/model-retry policy is added. Full global/host/restart and other
 model-owner qualification remains separate pending work.
+
+For original local conversation settlement, keep invocation completion separate
+from task acceptance and business results. Reuse the native task registry and
+executor with an opt-in exact original owner and pre-dispatch token. Actual
+original Future completion and known original Standard CPU/CUDA backend closure
+are jointly required; unknown backend or setup cleanup stays uncertain. Preserve
+cached model residency. Private exact-bound metadata may observe a lost start
+reply without repeating the operation or adopting a result. Node continuation
+closure and a permanent physical cache remain separate from actor permission.
+This component does not select global host admission or qualify other model
+families, restart, headed entry points or parent acceptance.

@@ -1762,3 +1762,24 @@ old cached fact never releases a replacement. Existing reconciliation drives the
 supported optional refresh; no model retry or new polling policy is introduced.
 Actual host-global/background composition, other model owners, restart and parent
 qualification remain pending.
+
+The private original-conversation session requires an already owned, healthy
+worker with the exact completion capability. Preparation captures one passive
+request and a random original token before dispatch. One issue cannot be
+repeated after a lost reply. Unconfirmed acceptance permits only its original
+bound cancellation and physical-metadata observation, not business-result
+adoption. The permanent cache requires original native job/backend proof and
+zero pending original Node operations; status, timeout, cancellation and refresh
+return values do not replace it. Separate single-flight physical refresh grants
+no new model dispatch, result permission or cleanup. First proof requires the
+same original process before/after transport and decoding. Known proof survives
+a lost metadata-release ACK, while late business replies still require original
+ownership. Host foundation/application/global admission binding and restart
+qualification remain pending; this private component alone closes no parent.
+
+Conversation payload capture preserves existing conversation string limits,
+including long user/system text and historical assistant responses, with the
+same 256 KiB aggregate, node/depth/array/record bounds and passive descriptor
+checks. The generic Model metadata copier retains its original limits. Neither
+accessors, proxies, serialization hooks nor malformed reply identities execute
+or substitute for the original binding.

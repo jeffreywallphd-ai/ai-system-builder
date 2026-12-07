@@ -333,6 +333,8 @@ class StartPythonRuntimeTaskRequest(BaseModel):
     payload: Any
     timeoutMs: int | None = None
     metadata: dict[str, Any] | None = None
+    # Internal opt-in protocol; ordinary callers keep their existing shape.
+    originalCompletion: Any = None
 
 
 class StartPythonRuntimeTaskResult(BaseModel):

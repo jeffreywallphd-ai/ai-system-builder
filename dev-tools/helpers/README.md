@@ -614,3 +614,12 @@ and reads, legacy compatibility and strict/preferred negotiation. Exact scope
 and full regular support guard focused routing; partial, mixed and explicit
 broad requests retain ordinary coverage or fail closed. All prior guard
 declarations remain unchanged. No model/provider/accuracy or whole-product suite.
+
+The exact original-conversation completion cohort executes complete native
+conversation, worker dispatch, local generation and source-task fixture modules,
+plus the original training route class; seven complete related Node files;
+strict private-client/test types and the actual server build. Native tests use
+real executor and authenticated ASGI ownership with synthetic backends. No model
+is loaded or downloaded and no accuracy/provider test runs. Focused routing needs
+the exact scope and all regular support files. Partial/mixed/explicit broad
+requests retain ordinary routing or fail closed. Existing guards stay unchanged.

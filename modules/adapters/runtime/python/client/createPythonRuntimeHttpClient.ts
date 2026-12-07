@@ -34,8 +34,11 @@ import {types} from "node:util";
 import {MODEL_SOURCE_SESSION_CAPABILITY, MODEL_SOURCE_COMPLETION_CAPABILITY, createCapturedModelSourceTaskSession, type ModelSourceTaskSession} from "./modelSourceTaskSession";
 import {ORIGINAL_TRAINING_CAPABILITY, captureTrainingProfile, type OriginalTrainingChannel,
   type OriginalTrainingProfile} from "./approvedTrainingTaskSession";
+import {ORIGINAL_CONVERSATION_CAPABILITY, createOriginalConversationTaskSession,
+  type OriginalConversationTaskSession} from "./originalConversationTaskSession";
 
 export interface PythonRuntimeHttpClient {
+  captureOriginalConversationTaskSession(): Promise<OriginalConversationTaskSession>;
   captureOriginalTrainingChannel(profile: OriginalTrainingProfile,
     retirementProtocol?: "original-exit-ready-v1"): Promise<OriginalTrainingChannel>;
   /** Private read-only metadata session; requires an already captured owned launch. */
@@ -463,6 +466,28 @@ export function createPythonRuntimeHttpClient(
         if (!result.response.ok) throw new Error("Original training operation could not be confirmed.");
         return result.payload;
       }});
+    },
+    async captureOriginalConversationTaskSession() {
+      if (!captureOwnership) throw new Error("Original generation process ownership is unavailable.");
+      const original = captureOwnership();
+      if (typeof original !== "function") throw new Error("Original generation process ownership is unavailable.");
+      const current = () => {
+        const value: unknown = original();
+        if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+        if (value !== undefined) throw new Error("Original generation process ownership is unavailable.");
+      };
+      current(); const health = await this.getHealthStatus(); current();
+      if (!health.healthy || health.status.status !== "ready") throw new Error("Original generation runtime is unavailable.");
+      const runtime = captureModelSourceRuntime({runtimeId: health.status.runtimeId, workerStartedAt: health.status.workerStartedAt});
+      const capabilities = await this.getCapabilities(); current();
+      if (capabilities.runtimeId !== runtime.runtimeId || !capabilities.capabilities.includes(ORIGINAL_CONVERSATION_CAPABILITY))
+        throw new Error("Original generation runtime is unavailable.");
+      return createOriginalConversationTaskSession(runtime, current, async (endpoint, body) => {
+        const result = await authenticatedFetch(endpoint, endpoint === "/tasks/start" ? endpoint : "/tasks/:requestId/conversation/:operation",
+          {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)}, current);
+        result.assertOwnedProcess(); current();
+        return {ok: result.response.ok, payload: result.payload};
+      });
     },
     async captureModelSourceTaskSession(completionProtocol) {
       if (completionProtocol !== undefined && completionProtocol !== "original-completion-v1" && completionProtocol !== "prefer-original-completion-v1")

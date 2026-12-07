@@ -2813,3 +2813,32 @@ no-token requests keep their wire/pruning behavior. Native proof covers the
 download job, not exit of the shared Python worker process.
 
 After the final completion-thread handoff, both read and release responses recheck the exact original row, owner and runtime incarnation before publication. Completion release additionally requires an explicit true request; an observation never retires its hold.
+
+The optional `conversation-text-generation.original-completion-v1` channel
+keeps a private owner in the original task row. Capture its token, workspace and
+worker incarnation before the one dispatch, and bind the actual returned
+stdlib Future before the start reply. Public acceptance, status, cancellation
+and text do not prove physical completion. The original generation frame captures
+its actual known Standard model/device placement before invocation and validates
+it afterward. CPU work must return; every captured CUDA device must synchronize.
+Unknown implementations, disk/meta/unsupported devices, model/device drift,
+setup failure and synchronization failure keep completion unconfirmed. The
+actual original Future must also finish. Proven cancellation of that exact
+queued Future can establish that its invocation never entered. Resident model
+cache data does not need to be unloaded to establish invocation completion.
+
+Bounded authenticated POST operations under `/tasks/{id}/conversation/` require
+the exact original token, workspace, request and incarnation. Read/cancel cannot
+adopt a replacement; completion releases only its extra native metadata hold,
+after original physical proof and exact row/owner comparison. Duplicate,
+unknown, malformed and oversized completion fields fail closed. Generic cancel
+cannot cancel this private successor by a guessed ID. Existing ordinary calls
+keep their original shapes. Public headed/global/restart composition is pending.
+
+Device capture includes the actual original bounded module graph, named
+parameters and buffers, plus model/map and pipeline execution placement. Compare
+the same model, graph and tensors before/after invocation and after device
+synchronization. Unknown placement/forward hooks deny proof. Existing causal
+input placement selects from that captured map/model device set. A replacement
+Future in mutable task metadata cannot become the cancellation target: compare
+it with the owner's privately captured original Future before and after cancel.

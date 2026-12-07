@@ -846,6 +846,78 @@ class LocalTextGenerator:
         raise NotImplementedError
 
 
+def _standard_generation_devices(generator):
+    if type(generator) not in (TransformersText2TextGenerator, TransformersCausalGenerator, TransformersChatGenerator):
+        return None
+    try:
+        import torch
+        model = generator._pipeline.model if type(generator) is TransformersText2TextGenerator else generator._model
+        if not isinstance(model, torch.nn.Module):
+            return None
+        graph, tensors = [], []
+        for module in torch.nn.Module.modules(model):
+            if (len(graph) >= 65536 or getattr(module, "_hf_hook", None) is not None or
+                    getattr(module, "_forward_hooks", None) or getattr(module, "_forward_pre_hooks", None)):
+                return None
+            graph.append(id(module))
+        mapping = getattr(model, "hf_device_map", None)
+        if mapping is not None and type(mapping) is not dict:
+            return None
+        devices = [model.device] + (list(mapping.values()) if mapping else [])
+        for kind, entries in (("parameter", torch.nn.Module.named_parameters(model)), ("buffer", torch.nn.Module.named_buffers(model))):
+            for name, tensor in entries:
+                if (len(tensors) >= 65536 or type(name) is not str or len(name) > 1024 or
+                        not isinstance(tensor, torch.Tensor)):
+                    return None
+                devices.append(tensor.device)
+                tensors.append((kind, name, id(tensor), str(tensor.device)))
+        if type(generator) is TransformersText2TextGenerator:
+            devices.extend((generator._pipeline.device, generator._pipeline._execution_device))
+        selected = set()
+        for raw in devices:
+            # No disk/meta/offload/unknown-backend fallback to CPU proof.
+            if type(raw) is int and raw >= 0:
+                device = torch.device("cuda", raw)
+            elif type(raw) is str or type(raw) is torch.device:
+                device = torch.device(raw)
+            else:
+                return None
+            if device.type == "cuda":
+                if device.index is None:
+                    return None
+            elif device.type != "cpu":
+                return None
+            selected.add((device.type, device.index))
+        return model, frozenset(selected), tuple(graph), tuple(tensors)
+    except Exception:
+        return None
+
+
+def capture_standard_generation_completion(generator: LocalTextGenerator):
+    """Capture actual original CPU/CUDA placement before the blocking call.
+
+    This callback grants no result, unload or retry. Unknown implementations,
+    placement drift and failed synchronization cannot confirm closure. Persistent
+    cache residency is not active invocation work and is intentionally preserved.
+    """
+    before = _standard_generation_devices(generator)
+
+    def settle():
+        try:
+            after = _standard_generation_devices(generator)
+            if before is None or after is None or before[0] is not after[0] or before[1:] != after[1:]:
+                return False
+            import torch
+            for kind, index in sorted(before[1], key=str):
+                if kind == "cuda":
+                    torch.cuda.synchronize(index)
+            final = _standard_generation_devices(generator)
+            return final is not None and final[0] is before[0] and final[1:] == before[1:]
+        except Exception:
+            return False
+    return settle
+
+
 def _compose_non_chat_prompt(prompt: str, system_prompt: str | None) -> str:
     normalized_system_prompt = (system_prompt or "").strip()
     if not normalized_system_prompt:

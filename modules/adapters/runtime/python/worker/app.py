@@ -54,7 +54,7 @@ from .tasks.local_text_generation import (
     ensure_generation_adapter_is_available,
     ensure_generation_model_is_available,
     get_or_create_local_text_generator,
-    unload_generation_models,
+    unload_generation_models, capture_standard_generation_completion,
 )
 from .tasks.model_validation import validate_model_output
 from .tasks.context_generation import (
@@ -89,6 +89,11 @@ from .tasks.model_source_task import (
 from .tasks.model_source_identity import (
     CAPABILITY as MODEL_SOURCE_IDENTITY_CAPABILITY, ModelSourceIdentityError,
     read_identity_request, inspect_model_source_identity,
+)
+
+from .tasks.original_conversation_task import (
+    CAPABILITY as CONVERSATION_COMPLETION_CAPABILITY, ConversationCompletionError,
+    ConversationCompletionSelection, OriginalConversationTask, read_request as read_conversation_request,
 )
 
 RUNTIME_ID = getenv("PYTHON_RUNTIME_ID", "python-sidecar")
@@ -236,9 +241,16 @@ def _model_source_error(status_code=409):
         "code": "model_source_task_unconfirmed", "message": "The model file transfer could not be confirmed.", "retryable": False}})
 
 
+def _conversation_error(status_code=409):
+    return JSONResponse(status_code=status_code, content={"error": {
+        "code": "original_conversation_unconfirmed", "message": "The original generation operation could not be confirmed.", "retryable": False}})
+
+
 @app.exception_handler(RequestValidationError)
 async def sanitize_model_source_validation(request: Request, error: RequestValidationError):
     body = error.body
+    if type(body) is dict and "originalCompletion" in body:
+        return _conversation_error(422)
     if has_source_transfer(body) or type(body) is dict and has_source_transfer(body.get("payload")):
         return _model_source_error(422)
     return await request_validation_exception_handler(request, error)
@@ -251,9 +263,11 @@ def _now_iso() -> str:
 def _task_retains_custody(task) -> bool:
     owner = task.get("_modelSourceOwner")
     training = task.get("_originalTrainingOwner")
+    conversation = task.get("_originalConversationOwner")
     return (task.get("status") in {"queued", "running"} or
             isinstance(owner, ModelSourceTaskOwner) and owner.retains_record or
-            isinstance(training, OriginalTrainingSession) and training.retains_record)
+            isinstance(training, OriginalTrainingSession) and training.retains_record or
+            isinstance(conversation, OriginalConversationTask) and conversation.retains_record)
 
 
 def _task_execution_active(task) -> bool:
@@ -335,7 +349,8 @@ def _update_task(request_id: str, **updates: Any) -> None:
         if task is None:
             return
         # Legacy ID-only continuations cannot write a private successor record.
-        if isinstance(task.get("_modelSourceOwner"), ModelSourceTaskOwner) or isinstance(task.get("_originalTrainingOwner"), OriginalTrainingSession):
+        if (isinstance(task.get("_modelSourceOwner"), ModelSourceTaskOwner) or isinstance(task.get("_originalTrainingOwner"), OriginalTrainingSession) or
+                isinstance(task.get("_originalConversationOwner"), OriginalConversationTask)):
             return
         task.update(updates)
         task["updatedAt"] = _now_iso()
@@ -358,7 +373,7 @@ def _build_task_status_result(record: dict[str, Any]) -> PythonRuntimeTaskStatus
     )
 
 
-def _run_task(request: StartPythonRuntimeTaskRequest) -> Any:
+def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=None) -> Any:
     if request.taskType == "ensure-model-download":
         payload = EnsureModelDownloadRequest.model_validate(request.payload)
         if payload.sourceTransfer is not None:
@@ -574,7 +589,14 @@ def _run_task(request: StartPythonRuntimeTaskRequest) -> Any:
                 ensure_generation_adapter_is_available(config)
         generator = get_or_create_local_text_generator(config)
         prompt = _build_conversation_prompt(messages)
-        assistant_response_text = generator.generate_text(prompt).strip()
+        if type(original_conversation) is OriginalConversationTask:
+            completion = capture_standard_generation_completion(generator)
+            try:
+                assistant_response_text = generator.generate_text(prompt).strip()
+            finally:
+                original_conversation.backend_finished(completion())
+        else:
+            assistant_response_text = generator.generate_text(prompt).strip()
         if not assistant_response_text:
             raise RuntimeError("Conversation text generation returned empty assistant text.")
         return {"assistantResponseText": assistant_response_text}
@@ -675,6 +697,17 @@ def _ensure_model_download_data(
 
 
 def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult:
+    conversation_selection = None
+    if "originalCompletion" in request.model_fields_set:
+        try:
+            conversation_selection = ConversationCompletionSelection.model_validate(request.originalCompletion)
+            workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
+            if (request.taskType != "conversation-text-generation" or type(workspace) is not str or
+                    not 1 <= len(workspace) <= 128 or conversation_selection.runtimeId != RUNTIME_ID or
+                    conversation_selection.workerStartedAt != WORKER_STARTED_AT):
+                raise ConversationCompletionError()
+        except Exception:
+            raise ConversationCompletionError() from None
     selection = capture_model_source_selection(request.payload)
     if selection is not None:
         if request.taskType != "ensure-model-download" or not valid_model_source_task_id(request.requestId):
@@ -693,7 +726,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             raise RuntimeError("Runtime task request identifier is invalid.")
         _prune_terminal_tasks_locked()
         existing = TASK_REGISTRY.get(request.requestId)
-        if existing and (_task_retains_custody(existing) or isinstance(existing.get("_modelSourceOwner"), ModelSourceTaskOwner)):
+        if existing and (_task_retains_custody(existing) or isinstance(existing.get("_modelSourceOwner"), ModelSourceTaskOwner) or
+                         isinstance(existing.get("_originalConversationOwner"), OriginalConversationTask)):
             raise RuntimeError("Runtime task request identifier is already active.")
         active_count = sum(
             1
@@ -716,11 +750,17 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             owner = ModelSourceTaskOwner(original_id, selection, record_current=original_record_current)
             record["_modelSourceOwner"] = owner
             record["_modelSourceIncarnation"] = incarnation
+        if conversation_selection is not None:
+            conversation = OriginalConversationTask(original_id, workspace, conversation_selection)
+            record["_originalConversationOwner"] = conversation
+            record["_originalConversationIncarnation"] = incarnation
         TASK_REGISTRY[request.requestId] = record
 
     def record_is_current_locked():
         if selection is not None:
             return _source_record_current_locked(record, owner)
+        if conversation_selection is not None:
+            return _conversation_record_current_locked(record, conversation)
         return (TASK_REGISTRY.get(original_id) is record and
                 incarnation == (RUNTIME_ID, WORKER_STARTED_AT) and
                 not isinstance(record.get("_modelSourceOwner"), ModelSourceTaskOwner))
@@ -739,7 +779,11 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         try:
             if not publish(status="running"):
                 return
-            data = owner.execute() if selection is not None else _run_task(request)
+            if conversation_selection is not None:
+                conversation.enter()
+                data = _run_task(request, original_conversation=conversation)
+            else:
+                data = owner.execute() if selection is not None else _run_task(request)
             with TASK_REGISTRY_LOCK:
                 if not record_is_current_locked():
                     return
@@ -810,7 +854,12 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             # Bind the returned original job before publishing metadata/ACK.
             # Completion callbacks must run outside the task-registry lock.
             owner.bind_original_future(future)
+        elif conversation_selection is not None:
+            conversation.bind_original_future(future)
     except Exception:
+        if conversation_selection is not None:
+            conversation.issue_unconfirmed()
+            raise ConversationCompletionError() from None
         if selection is not None:
             owner.issue_unconfirmed()
             raise ModelSourceTaskError() from None
@@ -1086,6 +1135,7 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
         "train-model",
         "validate-model",
         "conversation-text-generation",
+        CONVERSATION_COMPLETION_CAPABILITY,
     ]
     decoder_available = get_constrained_json_decoder_runtime_status().available
     if decoder_available:
@@ -1110,6 +1160,58 @@ def start_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTask
         return _start_async_task(request)
     except ModelSourceTaskError:
         return _model_source_error(400)
+    except ConversationCompletionError:
+        return _conversation_error(400)
+
+
+def _conversation_record_current_locked(record, owner):
+    return (type(owner) is OriginalConversationTask and TASK_REGISTRY.get(owner.request_id) is record and
+            record.get("_originalConversationOwner") is owner and
+            record.get("_originalConversationIncarnation") == (RUNTIME_ID, WORKER_STARTED_AT))
+
+
+@app.post("/tasks/{request_id}/conversation/{operation}")
+async def original_conversation_operation(request_id: str, operation: str, request: Request):
+    if operation not in {"completion", "read", "cancel"}:
+        return _conversation_error(404)
+    try:
+        incoming = await read_conversation_request(request)
+        if (incoming.requestId != request_id or incoming.runtimeId != RUNTIME_ID or
+                incoming.workerStartedAt != WORKER_STARTED_AT or operation != "completion" and incoming.release):
+            raise ConversationCompletionError()
+        with TASK_REGISTRY_LOCK:
+            record = TASK_REGISTRY.get(request_id)
+            owner = record.get("_originalConversationOwner") if record is not None else None
+            if not _conversation_record_current_locked(record, owner) or not owner.matches(incoming):
+                raise ConversationCompletionError()
+            future = record.get("future")
+            if operation == "read":
+                return _build_task_status_result(record)
+        if operation == "cancel":
+            # Only original queued work can be cancelled. A running blocking
+            # call cannot be interrupted by a cancellation/status assertion.
+            original_future = owner.original_future
+            if future is not original_future:
+                raise ConversationCompletionError()
+            cancelled = Future.cancel(original_future) is True
+            with TASK_REGISTRY_LOCK:
+                if not _conversation_record_current_locked(record, owner) or record.get("future") is not original_future:
+                    raise ConversationCompletionError()
+                if cancelled:
+                    record.update(status="cancelled", completedAt=_now_iso(), updatedAt=_now_iso())
+                return CancelPythonRuntimeTaskResult(requestId=request_id, status=record["status"],
+                    cancelled=cancelled, message="Queued generation cancelled." if cancelled else "Generation is still owned.",
+                    metadata={"runtimeId": RUNTIME_ID})
+        result = await run_in_threadpool(owner.completion, incoming)
+        with TASK_REGISTRY_LOCK:
+            if not _conversation_record_current_locked(record, owner):
+                raise ConversationCompletionError()
+            if incoming.release and result["settled"] is True:
+                owner.release(incoming)
+                result = {**result, "released": True}
+            return result
+    except ConversationCompletionError:
+        return _conversation_error()
 
 
 def _model_source_task_owner(request_id):
@@ -1275,6 +1377,8 @@ def cancel_task(request_id: str) -> CancelPythonRuntimeTaskResult:
         # An old generic request may arrive after this ID belongs to a source.
         # Only the exact bound source route can touch its queued Future.
         raise HTTPException(status_code=409, detail="model-source-bound-cancellation-required")
+    if isinstance(record.get("_originalConversationOwner"), OriginalConversationTask):
+        raise HTTPException(status_code=409, detail="original-conversation-bound-cancellation-required")
     future = record.get("future")
     if record["status"] == "queued" and isinstance(future, Future) and future.cancel():
         owner = record.get("_modelSourceOwner")

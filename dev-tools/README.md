@@ -3549,3 +3549,10 @@ their corrected paths. Use existing reconciliation cadence and hidden consoles.
 Clean only newly owned isolated fixtures after test shutdown. Focused source,
 type, server-build and gate evidence grants no actual global/host/restart or
 parent completion.
+
+Original-conversation feature evidence separates native Future completion,
+known CPU/CUDA backend closure, exact retained metadata custody and pending Node
+continuations. Preserve prior failures and use hidden consoles. Unknown setup,
+devices or cleanup remain unknown, without model retry. Feature tests grant no
+global/host/restart/parent or whole-product qualification. Clean only fresh owned
+test fixtures after shutdown.

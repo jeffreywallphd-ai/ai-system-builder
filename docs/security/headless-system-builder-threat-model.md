@@ -7429,3 +7429,27 @@ Existing reconciliation drives supported paired refresh without a new model
 retry or polling policy. Legacy operation remains usable while unsupported
 physical evidence stays false. Preserve all original source, native, storage,
 actor, auth, identity and integrity boundaries; global/host/restart remain pending.
+
+Original local conversation admission must not release from start ACK, public
+terminal status, timeout, cancelled intent or returned text. Its native original
+row retains exact Future and backend evidence through unknown issue/registration
+and cleanup. Capture known model/device placement before invocation, synchronize
+every original CUDA device in the original frame, and deny drift or unsupported
+placement rather than pretending CPU closure. Completion metadata is closed,
+size-bounded, authenticated and bound to original request/workspace/token/worker
+incarnation. Recheck exact row/owner after awaited observation and before release;
+no stale request can cancel, reveal or retire a replacement. No prompt/output or
+provider detail appears in fixed denial messages. Private client preparation and
+issue are one-use, passive and receiver-preserving. Pending original operations
+prevent first combined publication; a known physical fact grants no renewed
+business, result, file, model or retry authority. Actual host/restart/other-model
+qualification remains pending.
+
+In the original conversation component, capture actual parameter/buffer devices
+and deny unknown module execution hooks; request/model placement summaries alone
+are insufficient. Preserve the original graph/tensor identities across the
+invocation and synchronization. Cancellation targets only the original owner's
+captured Future, never a mutable row replacement. Conversation text uses its own
+existing limits without widening generic Model metadata. Independent review
+findings for secondary CUDA placement, long valid chat text and foreign-Future
+cancellation have dedicated negative regressions and preserved failing evidence.
