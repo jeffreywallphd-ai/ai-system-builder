@@ -604,3 +604,13 @@ and exact scope guard selection; partial/mixed/explicit broad requests keep
 normal coverage or fail closed. Every original guard map remains unchanged.
 Use loopback access for isolated native fixtures and preserve environment
 failures. No model/provider/accuracy or whole-product suite is involved.
+
+The exact combined-source-settlement cohort executes the complete native
+source-task compatibility class, thirteen whole related Node fixture files,
+strict source/application/foundation/test types and server build. Tests cover
+native/local separation, revoked business reads, empty outcomes, held local and
+metadata work, reentrancy, method/receiver capture, overlapping foundation ACKs
+and reads, legacy compatibility and strict/preferred negotiation. Exact scope
+and full regular support guard focused routing; partial, mixed and explicit
+broad requests retain ordinary coverage or fail closed. All prior guard
+declarations remain unchanged. No model/provider/accuracy or whole-product suite.

@@ -3541,3 +3541,11 @@ worker-process exit. Default client capture remains legacy until the acquisition
 driver is composed and qualified. Focused protocol/type/build/gate evidence
 grants no global/host/restart or parent completion. Tests use small owned local
 fixtures, clean up after original test shutdown and preserve prior failures.
+
+Combined source-settlement feature checks keep original native proof,
+confirmed local cleanup and pending original continuations separate. Preserve
+all earlier failures, including the foundation overlap reproducers, and verify
+their corrected paths. Use existing reconciliation cadence and hidden consoles.
+Clean only newly owned isolated fixtures after test shutdown. Focused source,
+type, server-build and gate evidence grants no actual global/host/restart or
+parent completion.

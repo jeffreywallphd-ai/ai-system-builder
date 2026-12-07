@@ -333,6 +333,7 @@ export function createPythonRuntimeTaskRegistryAdapter(
           modelId: request.sourceManifest.source.modelId, revision: request.sourceManifest.source.revision,
           manifestDigest: request.sourceManifest.manifestDigest,
           isSettled: async () => original.isSettled(),
+          ...(original.supportsNativeSettlement ? {refreshSettlement: () => original.refreshSettlement()} : {}),
           read: async () => rememberOriginal(await original.read()),
           cancel: async () => {const result = await original.cancel(); rememberOriginal(result.record);
             return {requestId: request.requestId, status: result.record.status, cancelled: result.cancelled};},

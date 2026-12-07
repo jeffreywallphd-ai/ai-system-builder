@@ -100,6 +100,46 @@ for (const withObserver of [false, true]) {
   });
 }
 
+test("modern source reconciliation waits for original cached proof and preserves original refresh receivers", async t => {
+  const f = fixture(t); let physical = false, refreshes = 0, observations = 0;
+  const original = {requestId: taskId, workspaceId, modelId, revision, manifestDigest: f.sourceRequest.sourceManifest.manifestDigest,
+    async read() {assert.equal(this, original); return {...f.records.get(taskId)!};},
+    async cancel() {assert.equal(this, original); return {requestId: taskId, status: "running" as const, cancelled: false};},
+    async readCompleted() {assert.equal(this, original); return undefined;},
+    async refreshSettlement() {assert.equal(this, original); refreshes++; return true;},
+    async isSettled() {assert.equal(this, original); observations++; return physical;}};
+  f.dispatch(async () => ({kind: "accepted", value: {requestId: taskId, status: "running"}, task: original}));
+  assert.equal((await f.useCase.startApprovedSource(f.request, f.admission, f.authority)).kind, "accepted");
+  f.records.get(taskId)!.status = "succeeded";
+  const activity = await f.useCase.readApprovedSource({workspaceId, requestId: taskId}, f.sourceRequest.sourceManifest.manifestDigest, f.authority);
+  assert.equal(activity.activity.status, "succeeded"); assert.equal("refreshSettlement" in activity, false);
+  await f.reconciler.reconcileNow();
+  assert.equal(f.reconciler.status.pending, 1, "Refresh success and terminal status cannot replace cached original physical proof.");
+  original.refreshSettlement = async () => {assert.fail("Do not use a replacement method.");};
+  original.isSettled = async () => {assert.fail("Do not use a replacement method.");};
+  f.deny(); f.retire(); physical = true;
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 0);
+  assert.ok(refreshes >= 2); assert.ok(observations >= 2); assert.equal(f.completionReads(), 0);
+});
+
+for (const variant of ["accessor", "non-function", "proxy", "orphan"] as const) {
+  test(`source rejects invalid physical refresh ${variant} without invoking hooks or redispatching`, async t => {
+    const f = fixture(t); let hooks = 0;
+    f.dispatch(async () => {
+      const task = {requestId: taskId, workspaceId, modelId, revision, manifestDigest: f.sourceRequest.sourceManifest.manifestDigest,
+        async read() {return {...f.records.get(taskId)!};}, async cancel() {return {requestId: taskId, status: "running", cancelled: false};},
+        async readCompleted() {return undefined;}, ...(variant !== "orphan" ? {async isSettled() {return false;}} : {})};
+      if (variant === "accessor") Object.defineProperty(task, "refreshSettlement", {enumerable: true, get() {hooks++; throw Error("No getter.");}});
+      else Object.defineProperty(task, "refreshSettlement", {enumerable: true, value: variant === "non-function" ? true :
+        variant === "proxy" ? new Proxy(async () => true, {apply() {hooks++; throw Error("No proxy.");}}) : async () => {hooks++; return true;}});
+      return {kind: "accepted", value: {requestId: taskId, status: "running"}, task};
+    });
+    assert.equal((await f.useCase.startApprovedSource(f.request, f.admission, f.authority)).kind, "unconfirmed");
+    assert.equal(hooks, 0); assert.equal(f.counts().starts, 1);
+    await f.useCase.startApprovedSource(f.request, f.admission, f.authority); assert.equal(f.counts().starts, 1);
+  });
+}
+
 for (const variant of ["accessor", "non-function", "proxy"] as const) {
   test(`source task rejects invalid settlement ${variant} without invoking it or repeating dispatch`, async t => {
     const f = fixture(t); let hooks = 0;

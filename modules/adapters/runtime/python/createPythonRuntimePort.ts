@@ -75,7 +75,7 @@ export interface PythonRuntimeAdapterFoundation {
   /** Trusted host composition, once only. It can add a guard, never replace it. */
   bindHostAdmission(assertAccepting: () => void): void;
   /** Trusted host-only source channel; never generic application task JSON. */
-  captureModelSourceTaskSession(): Promise<ModelSourceTaskSession>;
+  captureModelSourceTaskSession(completionProtocol?: "original-completion-v1" | "prefer-original-completion-v1"): Promise<ModelSourceTaskSession>;
   /** Private captured configuration; no file, provider or runtime operation. */
   createModelSourceDownloadConfiguration(createStorage: (cacheRoot: string) => GeneratedModelStoragePort):
     NonNullable<CreatePythonRuntimeTaskRegistryAdapterOptions["modelSource"]>;
@@ -926,12 +926,12 @@ export function createPythonRuntimeAdapterFoundation(
       if (typeof createStorage !== "function") throw new TypeError("Model source storage composition is unavailable.");
       const storage = createStorage(modelSourceCacheRoot);
       return Object.freeze({cacheRoot: modelSourceCacheRoot,
-        captureSession: () => foundation.captureModelSourceTaskSession(), storage});
+        captureSession: () => foundation.captureModelSourceTaskSession("prefer-original-completion-v1"), storage});
     },
-    async captureModelSourceTaskSession() {
+    async captureModelSourceTaskSession(completionProtocol) {
       if (!hostAdmission) throw new Error("Model source host admission is unavailable.");
       assertHostAccepting(); assertAdmissionAvailable();
-      const original = await client.captureModelSourceTaskSession();
+      const original = await client.captureModelSourceTaskSession(completionProtocol);
       assertHostAccepting(); assertAdmissionAvailable(); original.identityProbe.assertCurrent();
       return Object.freeze({identityProbe: original.identityProbe, async start(receiver: unknown, workspaceId: string) {
         assertHostAccepting(); assertAdmissionAvailable(); original.identityProbe.assertCurrent();
@@ -946,21 +946,35 @@ export function createPythonRuntimeAdapterFoundation(
         // Preserve this original owner even after an unknown POST or actual worker exit.
         const started = await original.start(receiver, workspaceId);
         if (started.kind !== "accepted") return started;
-        let settled = false;
+        let settled = false, pendingOperations = 0, receiverSettlementConfirmed = false;
+        const originalCache = started.task.isCompletionSettled?.bind(started.task);
+        const originalRefresh = started.task.observeCompletion?.bind(started.task);
+        if (!!originalCache !== !!originalRefresh) throw new Error("Original model source proof is unavailable.");
         const release = () => {
-          original.identityProbe.assertCurrent();
-          if (settled) return;
-          if (trackedTasks.get(binding.taskId) !== retained || retained.sourceReceiver.phase !== "settled")
+          if (settled || pendingOperations !== 0 || !receiverSettlementConfirmed) return;
+          if (originalCache) {
+            if (originalCache() !== true || retained.sourceReceiver.phase !== "settled") return;
+          } else original.identityProbe.assertCurrent();
+          if (pendingOperations !== 0 || !receiverSettlementConfirmed) return;
+          if (trackedTasks.get(binding.taskId) !== retained) return; // Never touch a replacement.
+          if (retained.sourceReceiver.phase !== "settled")
             throw new Error("Model source custody could not be settled.");
           trackedTasks.delete(binding.taskId); settled = true;
         };
+        const operation = async <T>(run: () => Promise<T>, confirmed?: (reply: T) => void): Promise<T> => {
+          pendingOperations++;
+          try {const reply = await run(); confirmed?.(reply); return reply;}
+          finally {pendingOperations--; release();}
+        };
         const task: CapturedModelSourceTask = Object.freeze({...started.task,
-          async acknowledge(phase: "receiver-observed" | "receiver-settled") {
-            const reply = await started.task.acknowledge(phase);
-            if (phase === "receiver-settled" && reply.phase === "released") release();
-            return reply;
-          },
-          async retireEmptyReceiver() {await started.task.retireEmptyReceiver(); release();},
+          ...(originalCache && originalRefresh ? {isCompletionSettled: () => originalCache(),
+            observeCompletion: () => operation(originalRefresh)} : {}),
+          read: () => operation(() => started.task.read()),
+          cancel: () => operation(() => started.task.cancel()),
+          acknowledge: (phase: "receiver-observed" | "receiver-settled") => operation(() => started.task.acknowledge(phase), reply => {
+            if (phase === "receiver-settled" && reply.phase === "released") receiverSettlementConfirmed = true;
+          }),
+          retireEmptyReceiver: () => operation(() => started.task.retireEmptyReceiver(), () => {receiverSettlementConfirmed = true;}),
         });
         return {kind: "accepted" as const, task};
       }});

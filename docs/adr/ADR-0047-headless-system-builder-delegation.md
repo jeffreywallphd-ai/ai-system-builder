@@ -2748,3 +2748,20 @@ Default/legacy capture remains compatible; full acquisition/local-receiver,
 global/host/restart and parent qualification are distinct pending work.
 
 Completion publication uses final handoff fences: the native handler rechecks exact original row/owner/incarnation after its final await for reads and releases; Node rechecks original process ownership after the initial metadata await and decoding before first proof credit. Preserve known physical proof across later release-acknowledgement loss.
+
+Combine original native source proof with confirmed local receiver/file
+closure, not status or cleanup alone. The original acquisition exposes separate
+single-flight physical refresh and a permanent cache-only combined witness.
+Pending original read/cancel/refresh and retained file/reader handles prevent
+first publication. Capture original native methods/receivers once, and preserve
+physical observation after business revocation without granting results or
+cleanup. Preferred trusted protocol negotiation preserves functional legacy
+fallback with no missing-proof credit; strict selection cannot downgrade.
+
+The existing task reconciler drives paired optional physical refresh through
+descriptor-safe application/runtime handles. Modern observer retirement requires
+strict original cached proof and exact original ownership. Foundation tracking
+also waits for confirmed receiver settlement and every pending original IO
+continuation; completion refresh alone cannot release a held final ACK or read.
+No new polling/model-retry policy is added. Full global/host/restart and other
+model-owner qualification remains separate pending work.

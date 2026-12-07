@@ -31122,7 +31122,33 @@ SOURCE_COMPLETION_NODE_TESTS = SOURCE_TASK_NODE_TESTS + ('modules/adapters/runti
 SOURCE_COMPLETION_TYPES = ('modules/adapters/runtime/python/client/modelSourceTaskSession.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/tests/model-source-task-session.unit.test.ts')
 SOURCE_COMPLETION_REQUIRED = tuple(dict.fromkeys(SOURCE_COMPLETION_SCOPE + SOURCE_TASK_REQUIRED + SOURCE_COMPLETION_WORKER_PATHS + SOURCE_COMPLETION_NODE_TESTS + SOURCE_COMPLETION_TYPES + ('apps/server/tsconfig.json','node_modules/typescript/bin/tsc')))
 
+
+SOURCE_ACQUISITION_SETTLEMENT_SCOPE = ('modules/application/ports/model/approved-model-source-download.port.ts', 'modules/application/use-cases/model/model-download-tasks.use-case.ts', 'modules/adapters/runtime/python/client/modelSourceAcquisition.ts', 'modules/adapters/runtime/python/createPythonRuntimeTaskRegistryAdapter.ts', 'modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/application/use-cases/model/tests/headless-model-source-admission.unit.test.ts', 'modules/adapters/runtime/python/tests/model-source-acquisition.unit.test.ts', 'modules/adapters/runtime/python/tests/model-source-task-session.unit.test.ts', 'modules/application/ports/headless-automation/README.md', 'modules/application/use-cases/README.md', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_source_acquisition_settlement.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+SOURCE_ACQUISITION_SETTLEMENT_WORKERS = ('modules.adapters.runtime.python.worker.tests.test_model_source_task.ModelSourceTaskTests',)
+SOURCE_ACQUISITION_SETTLEMENT_WORKER_PATHS = ('modules/adapters/runtime/python/worker/tests/test_model_source_task.py',)
+SOURCE_ACQUISITION_SETTLEMENT_NODE_TESTS = tuple(dict.fromkeys(DOWNLOAD_SETTLEMENT_TESTS + ('modules/adapters/runtime/python/tests/createPythonRuntimeAdapterFoundation.unit.test.ts', 'modules/application/services/runtime/tests/owned-task-reconciler.service.unit.test.ts')))
+SOURCE_ACQUISITION_SETTLEMENT_TYPES = tuple(dict.fromkeys(DOWNLOAD_SETTLEMENT_TYPES + ('modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/tests/model-source-task-session.unit.test.ts')))
+SOURCE_ACQUISITION_SETTLEMENT_REQUIRED = tuple(dict.fromkeys(SOURCE_ACQUISITION_SETTLEMENT_SCOPE + SOURCE_COMPLETION_REQUIRED + SOURCE_ACQUISITION_SETTLEMENT_WORKER_PATHS + SOURCE_ACQUISITION_SETTLEMENT_NODE_TESTS + SOURCE_ACQUISITION_SETTLEMENT_TYPES))
+
 PUBLISHED_FORM_CHECKS = {
+    "source-acquisition-settlement-worker-unit": {
+        "interpreter": "python", "automatic_sources": (SOURCE_ACQUISITION_SETTLEMENT_SCOPE[15],), "automatic_coverage_sources": SOURCE_ACQUISITION_SETTLEMENT_SCOPE[:9],
+        "automatic_required_files": SOURCE_ACQUISITION_SETTLEMENT_WORKER_PATHS + SOURCE_ACQUISITION_SETTLEMENT_NODE_TESTS, "sources": SOURCE_ACQUISITION_SETTLEMENT_SCOPE,
+        "command": ("-m", "unittest", "-v") + SOURCE_ACQUISITION_SETTLEMENT_WORKERS, "timeout": 180,
+    },
+    "source-acquisition-settlement-node-regression": {
+        "companion_to": "source-acquisition-settlement-worker-unit", "sources": SOURCE_ACQUISITION_SETTLEMENT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + SOURCE_ACQUISITION_SETTLEMENT_NODE_TESTS, "timeout": 300,
+    },
+    "source-acquisition-settlement-types": {
+        "companion_to": "source-acquisition-settlement-worker-unit", "sources": SOURCE_ACQUISITION_SETTLEMENT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + SOURCE_ACQUISITION_SETTLEMENT_TYPES, "timeout": 180,
+    },
+    "source-acquisition-settlement-server-build": {
+        "companion_to": "source-acquisition-settlement-worker-unit", "sources": SOURCE_ACQUISITION_SETTLEMENT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
     "source-completion-worker-unit": {
         "interpreter": "python", "automatic_sources": (SOURCE_COMPLETION_SCOPE[12],), "automatic_coverage_sources": SOURCE_COMPLETION_SCOPE[:4],
         "automatic_required_files": SOURCE_COMPLETION_WORKER_PATHS + SOURCE_COMPLETION_NODE_TESTS, "sources": SOURCE_COMPLETION_SCOPE,
@@ -40389,6 +40415,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(SOURCE_ACQUISITION_SETTLEMENT_SCOPE)
+            and explicit_required <= {'documentation', 'agent-support', 'architecture', 'source-acquisition-settlement-worker-unit', 'source-acquisition-settlement-node-regression', 'source-acquisition-settlement-types', 'source-acquisition-settlement-server-build'}
+            and {'source-acquisition-settlement-worker-unit', 'source-acquisition-settlement-node-regression', 'source-acquisition-settlement-types', 'source-acquisition-settlement-server-build'} <= selected_ids
+            and _DeferredSupport(root, SOURCE_ACQUISITION_SETTLEMENT_REQUIRED)):
+        reference_checks = set(explicit_required) | {'documentation', 'agent-support', 'architecture', 'control-plane', 'source-acquisition-settlement-worker-unit', 'source-acquisition-settlement-node-regression', 'source-acquisition-settlement-types', 'source-acquisition-settlement-server-build'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['source-acquisition-settlement-node-regression', 'source-acquisition-settlement-types', 'source-acquisition-settlement-server-build']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement','dev-tools.helpers.tests.test_control_plane_source_completion_protocol','dev-tools.helpers.tests.test_control_plane_source_task_settlement','dev-tools.helpers.tests.test_control_plane_source_io_retirement','dev-tools.helpers.tests.test_control_plane_headless_model_manifest','dev-tools.helpers.tests.test_control_plane_headless_model_source_application','dev-tools.helpers.tests.test_control_plane_model_source_inspection','dev-tools.helpers.tests.test_control_plane_download_settlement','dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(SOURCE_COMPLETION_SCOPE)
             and explicit_required <= {'documentation', 'agent-support', 'architecture', 'source-completion-worker-unit', 'source-completion-node-regression', 'source-completion-types', 'source-completion-server-build'}
             and {'source-completion-worker-unit', 'source-completion-node-regression', 'source-completion-types', 'source-completion-server-build'} <= selected_ids

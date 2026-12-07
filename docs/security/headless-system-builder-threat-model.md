@@ -7409,3 +7409,23 @@ selected mode requires the capability and cannot silently downgrade. Keep all
 existing transfer, receiver, storage and uncertain-state guards.
 
 An owner can change between an asynchronous helper return and the caller continuation. Final native read/release publication therefore rechecks exact row, owner and incarnation, and the original Node observer rechecks process ownership after its initial await and decoding before first proof credit. Reproduced native row-replacement and Node microtask-withdrawal races fail before these fences and pass afterward. This does not invalidate an already known physical fact when a later release reply is lost.
+
+A successful sender/receiver ACK and cleaned local files do not establish
+original native job/IO completion. Modern acquisition combines only captured
+original cache proof with actual local closure and no active original
+read/cancel/refresh/file work, then publishes a permanent passive cache.
+Descriptor-safe original method/receiver capture rejects active or orphaned
+refresh capabilities. Recheck pending work after cache callbacks, and reserve
+operations before any original callback can reenter. Neither metadata refresh
+success nor a generic terminal record is physical proof. No business permission,
+result/registration or cleanup authority follows from physical observation.
+
+Foundation must not drop its original source tracker while an original final ACK
+or read still waits, even when native proof and receiver phase look closed.
+Require explicit confirmed receiver settlement, zero pending original operations,
+cached native proof and exact tracker CAS. Reproduced overlapping ACK/read cases
+fail before that fence and pass afterward; old proof cannot touch a replacement.
+Existing reconciliation drives supported paired refresh without a new model
+retry or polling policy. Legacy operation remains usable while unsupported
+physical evidence stays false. Preserve all original source, native, storage,
+actor, auth, identity and integrity boundaries; global/host/restart remain pending.

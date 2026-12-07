@@ -38,6 +38,9 @@ export interface ApprovedModelSourceDownloadTask {
    * cleanup or permission renewal. Missing/non-true proof grants no fallback,
    * result/registration rights or authority to release retained file accounting. */
   readonly isSettled?: () => Promise<boolean>;
+  /** Separate original physical-metadata refresh. It never reads business data,
+   * renews permission, retries issue or cleans files. Requires isSettled. */
+  readonly refreshSettlement?: () => Promise<boolean>;
 }
 
 /** Historical selected-byte completion only; never current file or save authority. */

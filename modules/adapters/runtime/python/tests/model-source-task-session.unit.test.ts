@@ -108,6 +108,24 @@ test("completion selection is explicit and cannot silently downgrade a missing n
   assert.equal(result.task.isCompletionSettled, undefined); assert.equal(result.task.observeCompletion, undefined);
 });
 
+test("preferred original completion preserves legacy capture but selects the new owned capability where available", async t => {
+  for (const available of [false, true]) {
+    const f = await fixture(t, {completion: available});
+    const session = await f.client.captureModelSourceTaskSession("prefer-original-completion-v1");
+    let retained: ModelSourceRecipient | undefined;
+    const owner = await prepareModelSourceRecipient({cacheRoot: f.cacheRoot, taskId, manifest: f.selected,
+      maximumDurationSeconds: 10, allowedOrigins: ["https://huggingface.co"], identityProbe: session.identityProbe,
+      isCurrent: () => true, isBusinessAllowed: async () => true, captureCustodian(value) {retained = value;}});
+    f.answer((endpoint, body) => {
+      assert.equal(endpoint, "/tasks/start"); assert.equal(typeof body.payload.sourceTransfer.completionToken === "string", available);
+      return Response.json(f.accepted());
+    });
+    assert.equal(owner, retained);
+    const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+    assert.equal(typeof result.task.observeCompletion === "function", available);
+  }
+});
+
 test("original completion is bound before issue, separate from status and observed without business renewal", async t => {
   const f = await fixture(t, {completion: true}), {session, owner} = await f.capture();
   let token: string | undefined, settled = false; const binding = f.binding();

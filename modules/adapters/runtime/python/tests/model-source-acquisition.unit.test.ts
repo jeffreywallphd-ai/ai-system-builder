@@ -21,6 +21,7 @@ import {createPythonRuntimeHttpClient} from "../client/createPythonRuntimeHttpCl
 import {prepareModelSourceRecipient, type ModelSourceRecipient} from "../client/modelSourceRecipient";
 import {MODEL_SOURCE_IDENTITY_VERSION, modelSourceIdentityMac, type ModelSourceIdentityProof, type RuntimeFilesystemIdentity} from "../client/modelSourceIdentity";
 import {OWNED_RUNTIME_READY_PREFIX} from "../supervisor/ownedPythonRuntimeProof";
+import type {CapturedModelSourceTask} from "../client/modelSourceTaskSession";
 
 const taskId = "11111111-1111-4111-8111-111111111111", revision = "a".repeat(40), modelId = "fixture/model";
 const workspaceId = createWorkspaceId("workspace.source-acquisition");
@@ -28,7 +29,7 @@ const runtime = {runtimeId: "synthetic-source-acquisition", workerStartedAt: "20
 const hash = (value: unknown) => "sha256:" + createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const data = {"config.json": Buffer.from('{"model_type":"synthetic"}'), "model.safetensors": Buffer.from("synthetic-closed-weight-fixture"), "tokenizer.json": Buffer.from("{}")};
 
-async function fixture(t: TestContext, queued = false) {
+async function fixture(t: TestContext, queued = false, completionProtocol = false) {
   const boundary = await realpath(tmpdir()), base = await mkdtemp(path.join(boundary, "source-acquisition-"));
   const original = await lstat(base, {bigint: true}), cacheRoot = path.join(base, "cache"); await mkdir(cacheRoot);
   t.after(async () => {
@@ -50,6 +51,11 @@ async function fixture(t: TestContext, queued = false) {
   let ordinaryStatus = "running";
   let genericStart: ((body: any) => Promise<Response>) | undefined;
   let finalAck: (() => Promise<void>) | undefined;
+  let nativeDone = true, nativeReleased = false;
+  let nativeCompletionHook: ((release: boolean) => Promise<void>) | undefined;
+  let sourceReadHook: (() => Promise<void>) | undefined;
+  let currentHook: (() => void) | undefined;
+  let captureTask: ((task: CapturedModelSourceTask) => CapturedModelSourceTask) | undefined;
   let policyHook: (() => void) | undefined;
   let storageHook: ((request: StoreGeneratedModelRequest) => Promise<StoreGeneratedModelResult>) | undefined;
   const calls: string[] = [], transportErrors: string[] = [];
@@ -85,7 +91,8 @@ async function fixture(t: TestContext, queued = false) {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     if (endpoint === "/health") return Response.json({healthy: workerLive, status: {status: workerLive ? "ready" : "error", ...runtime}});
     if (endpoint === "/capabilities") return Response.json({runtimeId: runtime.runtimeId, capabilities: ["ensure-model-download.source-identity-v1",
-      "ensure-model-download.exact-revision-v1", "ensure-model-download.source-manifest-v1", "ensure-model-download.source-transfer-v1", "ensure-model-download.source-session-v1"]});
+      "ensure-model-download.exact-revision-v1", "ensure-model-download.source-manifest-v1", "ensure-model-download.source-transfer-v1", "ensure-model-download.source-session-v1",
+      ...(completionProtocol ? ["ensure-model-download.source-completion-v1"] : [])]});
     if (endpoint === "/models/source-identity") {
       const namespace = path.join(cacheRoot, ".aisb-model-source-transfers"), root = path.join(namespace, body.acquisitionId);
       const receiver = path.join(root, "receiver"), files = [];
@@ -107,11 +114,22 @@ async function fixture(t: TestContext, queued = false) {
     }
     if (endpoint.endsWith("/model-source")) {
       if (readonlyFailure) {readonlyFailure = false; throw new Error("synthetic lost read");}
+      await sourceReadHook?.();
       return Response.json(status());
     }
     if (endpoint.endsWith("/model-source/cancel")) {
       assert.deepEqual(body, binding()); const cancelled = phase === "prepared" || phase === "cancelled";
       if (cancelled) phase = "cancelled"; return Response.json({cancelled, source: status()});
+    }
+    if (endpoint.endsWith("/model-source/completion")) {
+      assert.equal(completionProtocol, true); assert.deepEqual(body.binding, binding());
+      assert.equal(body.completionToken, issued.payload.sourceTransfer.completionToken);
+      assert.equal(body.runtimeId, runtime.runtimeId); assert.equal(body.workerStartedAt, runtime.workerStartedAt);
+      await nativeCompletionHook?.(body.release);
+      const settled = nativeDone && ["acknowledged", "released", "failed", "cancelled"].includes(phase);
+      if (body.release && settled) nativeReleased = true;
+      return Response.json({version: "model-source-completion-v1", binding: binding(), completionToken: issued.payload.sourceTransfer.completionToken,
+        ...runtime, settled, released: nativeReleased});
     }
     if (endpoint.endsWith("/acknowledgement")) {
       assert.equal(body.receiptDigest, receipt.receipt_digest);
@@ -136,11 +154,18 @@ async function fixture(t: TestContext, queued = false) {
   let installations = 0, preparations = 0;
   const registry = createPythonRuntimeTaskRegistryAdapter(client as PythonRuntimePort, {
     async ensureRuntimeReady() {installations++;}, async ensureRuntimeReadyWithoutInstalling() {preparations++;},
-    modelSource: {cacheRoot, captureSession: () => client.captureModelSourceTaskSession(), storage: {async storeGeneratedModel(request) {
+    modelSource: {cacheRoot, async captureSession() {
+      const session = await client.captureModelSourceTaskSession(completionProtocol ? "original-completion-v1" : undefined);
+      const transform = captureTask;
+      return transform ? Object.freeze({...session, async start(...args: Parameters<typeof session.start>) {
+        const result = await session.start(...args);
+        return result.kind === "accepted" ? {...result, task: transform(result.task)} : result;
+      }}) : session;
+    }, storage: {async storeGeneratedModel(request) {
       stores++; return storageHook ? storageHook(request) : storage.storeGeneratedModel(request);
     }}},
   });
-  const control = {isCurrent: () => current, stillAllowed: async () => {policyHook?.(); return allowed;}};
+  const control = {isCurrent: () => {currentHook?.(); return current;}, stillAllowed: async () => {policyHook?.(); return allowed;}};
   let sourceTask: ApprovedModelSourceDownloadTask | undefined;
   const startSource = registry.startApprovedModelSource.bind(registry);
   registry.startApprovedModelSource = async (...args) => {const result = await startSource(...args);
@@ -156,6 +181,9 @@ async function fixture(t: TestContext, queued = false) {
     livePolicy: () => allowed, policyHook(value: typeof policyHook) {policyHook = value;},
     finalAck(value: typeof finalAck) {finalAck = value;}, genericStart(value: typeof genericStart) {genericStart = value;},
     ordinaryStatus(value: string) {ordinaryStatus = value;},
+    nativeDone(value: boolean) {nativeDone = value;}, nativeCompletionHook(value: typeof nativeCompletionHook) {nativeCompletionHook = value;},
+    currentHook(value: typeof currentHook) {currentHook = value;}, captureTask(value: typeof captureTask) {captureTask = value;},
+    sourceReadHook(value: typeof sourceReadHook) {sourceReadHook = value;},
   };
 }
 
@@ -180,7 +208,7 @@ test("source Task starts without import, then persists exact bytes and settles b
 });
 
 test("original download settlement observation is inert until its sender and receiver actually retire", async t => {
-  const f = await fixture(t), started = await f.registry.startApprovedModelSource(f.request, f.control);
+  const f = await fixture(t, false, true), started = await f.registry.startApprovedModelSource(f.request, f.control);
   assert.equal(started.kind, "accepted"); if (started.kind !== "accepted") assert.fail();
   const observe = (started.task as typeof started.task & {isSettled?(): Promise<boolean>}).isSettled;
   assert.equal(typeof observe, "function");
@@ -188,6 +216,8 @@ test("original download settlement observation is inert until its sender and rec
   for (let i = 0; i < 3; i++) assert.equal(await observe!(), false);
   assert.deepEqual(f.counts(), before); assert.equal(f.calls.length, calls);
   assert.equal((await f.readSourceTask()).status, "succeeded");
+  assert.equal(await observe!(), false, "Local ACK/cleanup alone is not the original native job proof.");
+  assert.equal(await started.task.refreshSettlement!(), true);
   assert.equal(await observe!(), true); const after = f.counts(), afterCalls = f.calls.length;
   f.deny(); f.retire(); f.worker(false);
   for (let i = 0; i < 3; i++) assert.equal(await observe!(), true);
@@ -195,7 +225,7 @@ test("original download settlement observation is inert until its sender and rec
 });
 
 test("original download settlement waits for the original final acknowledgement and local continuation", async t => {
-  const f = await fixture(t); let entered!: () => void, release!: () => void;
+  const f = await fixture(t, false, true); let entered!: () => void, release!: () => void;
   const enteredAck = new Promise<void>(resolve => entered = resolve), held = new Promise<void>(resolve => release = resolve);
   f.finalAck(async () => {entered(); await held;});
   const started = await f.registry.startApprovedModelSource(f.request, f.control);
@@ -207,6 +237,8 @@ test("original download settlement waits for the original final acknowledgement 
     await enteredAck; assert.equal(await observe!(), false);
     f.deny(); assert.equal(await observe!(), false);
   } finally {release(); await pending;}
+  assert.equal(await observe!(), false);
+  assert.equal(await started.task.refreshSettlement!(), true);
   assert.equal(await observe!(), true, "Confirmed old physical proof survives denied completion disclosure.");
   assert.equal(await f.readSourceCompletion(), undefined);
   const before = f.calls.length; assert.equal(await observe!(), true); assert.equal(f.calls.length, before);
@@ -239,15 +271,97 @@ for (const variant of ["cancelled", "failed"] as const) {
 }
 
 test("a lost original settlement acknowledgement supplies no proof until its saved acknowledgement is observed", async t => {
-  const f = await fixture(t), started = await f.registry.startApprovedModelSource(f.request, f.control);
+  const f = await fixture(t, false, true), started = await f.registry.startApprovedModelSource(f.request, f.control);
   assert.equal(started.kind, "accepted"); if (started.kind !== "accepted") assert.fail();
   const observe = (started.task as typeof started.task & {isSettled?(): Promise<boolean>}).isSettled;
   assert.equal(typeof observe, "function"); f.dropSettled();
   assert.equal((await f.readSourceTask()).status, "running"); assert.equal(await observe!(), false);
   const before = f.counts(), calls = f.calls.length;
   assert.equal(await observe!(), false); assert.deepEqual(f.counts(), before); assert.equal(f.calls.length, calls);
-  assert.equal((await f.readSourceTask()).status, "succeeded"); assert.equal(await observe!(), true);
+  assert.equal((await f.readSourceTask()).status, "succeeded"); assert.equal(await observe!(), false);
+  assert.equal(await started.task.refreshSettlement!(), true); assert.equal(await observe!(), true);
   assert.equal(f.counts().stores, 1); assert.equal(f.counts().cleanupEffects, 1); assert.equal(f.counts().settlementEffects, 1);
+});
+
+test("legacy downloads remain usable without inventing original native completion", async t => {
+  const f = await fixture(t), result = await f.registry.startApprovedModelSource(f.request, f.control);
+  if (result.kind !== "accepted") assert.fail();
+  assert.equal((await f.readSourceTask()).status, "succeeded");
+  assert.equal((await f.readSourceCompletion())?.downloaded, true);
+  assert.equal(result.task.refreshSettlement, undefined); assert.equal(await result.task.isSettled!(), false);
+  assert.ok(f.calls.every(call => !call.endsWith("/completion")));
+});
+
+test("source read reserves its original continuation before a currentness callback can reenter", async t => {
+  const f = await fixture(t, false, true), result = await f.registry.startApprovedModelSource(f.request, f.control);
+  if (result.kind !== "accepted") assert.fail();
+  let entered = false, nested: Promise<RuntimeTaskRecord> | undefined;
+  f.currentHook(() => {if (!entered) {entered = true; nested = f.readSourceTask();}});
+  const completed = await f.readSourceTask(); assert.equal(completed.status, "succeeded");
+  assert.ok(nested); assert.equal((await nested).status, "succeeded");
+  assert.equal(f.counts().stores, 1); assert.equal(f.counts().sourcePosts, 1);
+  assert.equal(f.counts().cleanupEffects, 1); assert.equal(f.counts().settlementEffects, 1);
+  assert.equal(await result.task.refreshSettlement!(), true);
+});
+
+for (const variant of ["accessor", "non-function", "proxy", "orphan"] as const) {
+  test(`original acquisition rejects malformed native observer ${variant} without invoking hooks or reissue`, async t => {
+    const f = await fixture(t, false, true); let hooks = 0;
+    f.captureTask(original => {
+      const task = {...original};
+      if (variant === "accessor") Object.defineProperty(task, "observeCompletion", {enumerable: true, get() {hooks++; throw Error("No getter.");}});
+      else if (variant === "orphan") delete task.isCompletionSettled;
+      else Object.defineProperty(task, "observeCompletion", {enumerable: true, value: variant === "non-function" ? true :
+        new Proxy(async () => true, {apply() {hooks++; throw Error("No proxy.");}})});
+      return task;
+    });
+    assert.equal((await f.registry.startApprovedModelSource(f.request, f.control)).kind, "unconfirmed");
+    assert.equal(hooks, 0); assert.equal(f.counts().stores, 0); assert.equal(f.counts().sourcePosts, 1);
+    assert.equal((await f.registry.startApprovedModelSource(f.request, f.control)).kind, "unavailable");
+    assert.equal(f.counts().sourcePosts, 1);
+  });
+}
+
+test("original native completion is independent of local success and revoked business permission", async t => {
+  const f = await fixture(t, false, true); f.nativeDone(false);
+  const result = await f.registry.startApprovedModelSource(f.request, f.control); if (result.kind !== "accepted") assert.fail();
+  assert.equal((await f.readSourceTask()).status, "succeeded");
+  assert.equal(await result.task.isSettled!(), false);
+  assert.equal(await result.task.refreshSettlement!(), false);
+  const before = f.counts(); f.nativeDone(true); f.deny(); f.retire();
+  assert.equal(await result.task.refreshSettlement!(), true); assert.equal(await result.task.isSettled!(), true);
+  assert.deepEqual(f.counts(), before);
+  const calls = f.calls.length; f.worker(false);
+  assert.equal(await result.task.refreshSettlement!(), true); assert.equal(await result.task.isSettled!(), true);
+  assert.equal(f.calls.length, calls);
+});
+
+for (const outcome of ["cancelled", "failed"] as const) {
+  test(`empty ${outcome} receiver waits for its original native IO proof`, async t => {
+    const f = await fixture(t, true, true); f.nativeDone(false);
+    const result = await f.registry.startApprovedModelSource(f.request, f.control); if (result.kind !== "accepted") assert.fail();
+    if (outcome === "cancelled") await f.cancelSourceTask(); else {f.failEmpty(); await f.readSourceTask();}
+    assert.equal(await result.task.isSettled!(), false); assert.equal(await result.task.refreshSettlement!(), false);
+    f.nativeDone(true); f.deny(); f.retire();
+    assert.equal(await result.task.refreshSettlement!(), true); assert.equal(await result.task.isSettled!(), true);
+    assert.equal(f.counts().sourcePosts, 1); assert.equal(f.counts().stores, 0);
+  });
+}
+
+test("physical refresh is coalesced and cannot publish while its original metadata call is pending", async t => {
+  const f = await fixture(t, false, true), result = await f.registry.startApprovedModelSource(f.request, f.control);
+  if (result.kind !== "accepted") assert.fail();
+  await f.readSourceTask();
+  let entered!: () => void, release!: () => void;
+  const atRelease = new Promise<void>(resolve => {entered = resolve;}), held = new Promise<void>(resolve => {release = resolve;});
+  f.nativeCompletionHook(async releasing => {if (releasing) {entered(); await held;}});
+  const one = result.task.refreshSettlement!(), two = result.task.refreshSettlement!();
+  try {
+    await atRelease; assert.equal(one, two); assert.equal(await result.task.isSettled!(), false);
+    assert.equal((await f.readSourceTask()).status, "succeeded"); assert.equal(await result.task.isSettled!(), false);
+    assert.equal(f.calls.filter(call => call.endsWith("/completion")).length, 2);
+  } finally {release();}
+  assert.equal(await one, true); assert.equal(await two, true); assert.equal(await result.task.isSettled!(), true);
 });
 
 test("lost reads and both ACK replies resume only captured observation without repeated download, store or cleanup", async t => {
@@ -485,8 +599,8 @@ test("absent support, active input and denied original permission produce no sou
   await assert.rejects(lstat(path.join(f.cacheRoot, ".aisb-model-source-transfers")), {code: "ENOENT"});
 });
 
-async function foundationFixture(t: TestContext) {
-  const f = await fixture(t); f.worker(false);
+async function foundationFixture(t: TestContext, completionProtocol = false) {
+  const f = await fixture(t, false, completionProtocol); f.worker(false);
   const children: (EventEmitter & {stdout: PassThrough; stderr: PassThrough; kill: (signal?: string) => boolean})[] = [];
   let installedProbes = 0, installers = 0;
   const foundation = createPythonRuntimeAdapterFoundation({client: {baseUrl: "http://127.0.0.1:43111", fetchImplementation: f.fetcher as never},
@@ -502,7 +616,7 @@ async function foundationFixture(t: TestContext) {
   foundation.bindHostAdmission(() => {});
   t.after(async () => {await foundation.supervisor.stop();});
   const prepare = async (id = taskId) => {
-    const session = await foundation.captureModelSourceTaskSession();
+    const session = await foundation.captureModelSourceTaskSession(completionProtocol ? "prefer-original-completion-v1" : undefined);
     let captured: ModelSourceRecipient | undefined;
     const owner = await prepareModelSourceRecipient({cacheRoot: f.cacheRoot, taskId: id, manifest: f.request.sourceManifest,
       maximumDurationSeconds: 10, allowedOrigins: ["https://huggingface.co"], identityProbe: session.identityProbe,
@@ -510,6 +624,54 @@ async function foundationFixture(t: TestContext) {
     assert.equal(captured, owner); return {session, owner};
   };
   return {...f, foundation, children, prepare, countsFoundation: () => ({installedProbes, installers})};
+}
+
+test("modern foundation retains the original source until native proof and receiver closure both finish", async t => {
+  const f = await foundationFixture(t, true); await f.foundation.supervisor.startWithoutInstalling!(); f.nativeDone(false);
+  const {session, owner} = await f.prepare(), started = await session.start(owner, workspaceId);
+  if (started.kind !== "accepted") assert.fail();
+  const status = await started.task.read(); await owner.observeReceipt(status.receipt);
+  await started.task.acknowledge("receiver-observed"); await owner.confirmSenderCleanup();
+  await owner.consume(async snapshot => {assert.ok((await readFile(path.join(snapshot, "config.json"))).length);});
+  await owner.retire(); await started.task.acknowledge("receiver-settled");
+  assert.equal(await started.task.observeCompletion!(), false);
+  const next = await f.prepare("22222222-2222-4222-8222-222222222222");
+  await assert.rejects(next.session.start(next.owner, workspaceId)); assert.equal(f.counts().sourcePosts, 1);
+  f.nativeDone(true); assert.equal(await started.task.observeCompletion!(), true);
+  const second = await next.session.start(next.owner, workspaceId); if (second.kind !== "accepted") assert.fail();
+  assert.equal(f.counts().sourcePosts, 2);
+  assert.equal(await started.task.observeCompletion!(), true); // Old cached proof cannot release the new tracker.
+  const blocked = await f.prepare("33333333-3333-4333-8333-333333333333");
+  await assert.rejects(blocked.session.start(blocked.owner, workspaceId)); await blocked.owner.retireUnissued();
+  const secondStatus = await second.task.read(); await next.owner.observeReceipt(secondStatus.receipt);
+  await second.task.acknowledge("receiver-observed"); await next.owner.confirmSenderCleanup();
+  await next.owner.consume(async () => {}); await next.owner.retire(); await second.task.acknowledge("receiver-settled");
+  assert.equal(await second.task.observeCompletion!(), true);
+});
+
+for (const heldOperation of ["acknowledgement", "read"] as const) {
+  test(`modern foundation retains its tracker during an original pending ${heldOperation}`, async t => {
+    const f = await foundationFixture(t, true); await f.foundation.supervisor.startWithoutInstalling!();
+    const {session, owner} = await f.prepare(), started = await session.start(owner, workspaceId);
+    if (started.kind !== "accepted") assert.fail();
+    const status = await started.task.read(); await owner.observeReceipt(status.receipt);
+    await started.task.acknowledge("receiver-observed"); await owner.confirmSenderCleanup();
+    await owner.consume(async () => {}); await owner.retire();
+    let entered!: () => void, release!: () => void;
+    const pending = new Promise<void>(resolve => {entered = resolve;}), held = new Promise<void>(resolve => {release = resolve;});
+    if (heldOperation === "read") await started.task.acknowledge("receiver-settled");
+    if (heldOperation === "read") f.sourceReadHook(async () => {entered(); await held;});
+    else f.finalAck(async () => {entered(); await held;});
+    const operation = heldOperation === "read" ? started.task.read() : started.task.acknowledge("receiver-settled");
+    let next: Awaited<ReturnType<typeof f.prepare>> | undefined;
+    try {
+      await pending; assert.equal(await started.task.observeCompletion!(), true);
+      next = await f.prepare("22222222-2222-4222-8222-222222222222");
+      await assert.rejects(next.session.start(next.owner, workspaceId));
+      assert.equal(f.counts().sourcePosts, 1);
+    } finally {release(); await operation.catch(() => {});}
+    if (next?.owner.phase === "prepared") await next.owner.retireUnissued();
+  });
 }
 
 test("foundation retains source custody through sibling timeout/cancel and releases only after receiver settlement", async t => {

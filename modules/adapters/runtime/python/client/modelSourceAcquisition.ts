@@ -44,8 +44,11 @@ export function captureModelSourceControl(raw: ApprovedModelSourceDownloadContro
 }
 export interface ModelSourceAcquisition {
   readonly retainsCustody: boolean;
+  readonly supportsNativeSettlement: boolean;
   /** Cached original proof only. It never drives observation or cleanup. */
   isSettled(): boolean;
+  /** Original physical metadata only; no business read, cleanup or dispatch. */
+  refreshSettlement(): Promise<boolean>;
   peek(): RuntimeTaskRecord;
   start(): Promise<InstalledRuntimeTaskStart>;
   read(): Promise<RuntimeTaskRecord>;
@@ -68,15 +71,34 @@ export function createModelSourceAcquisition(options: {
   let cancellation: Promise<{readonly cancelled: boolean; readonly record: RuntimeTaskRecord}> | undefined;
   let observedReceipt: ModelSourceTaskStatus["receipt"], ackAttempted = false, senderClean = false;
   let stored: CompletedModelDownload | undefined, receiverRetired = false;
-  let failure = false, physicalSettled = false, completionDenied = false;
+  let failure = false, localSettled = false, completionDenied = false;
   let settlementObserved = false;
+  let nativeObserve: (() => Promise<boolean>) | undefined, nativeCached: (() => unknown) | undefined;
+  let settlementFlight: Promise<boolean> | undefined;
   const queuedAt = new Date().toISOString(); let updatedAt = queuedAt;
   // Unknown closes retain actual resources with this original owner; no retry.
   const files = new Set<FileHandle>(), directories = new Set<Dir>();
   const publishSettlement = () => {
     // Publish once, only after the original native proof AND local IO settle.
     // Later cached metadata reads or permission loss cannot undo that fact.
-    if (physicalSettled && !flight && !cancellation && files.size === 0 && directories.size === 0) settlementObserved = true;
+    if (settlementObserved || !localSettled || !nativeCached || flight || cancellation || settlementFlight || files.size || directories.size) return;
+    try {
+      const proof = nativeCached();
+      if (types.isPromise(proof)) {void Promise.prototype.then.call(proof, undefined, () => {}); return;}
+      // The original cache callback cannot credit a reentrant continuation.
+      if (proof === true && localSettled && !flight && !cancellation && !settlementFlight && !files.size && !directories.size)
+        settlementObserved = true;
+    } catch { /* Original missing/unknown proof cannot free model capacity. */ }
+  };
+  const captureNativeSettlement = (original: CapturedModelSourceTask) => {
+    if (types.isProxy(original)) throw fail();
+    const read = Object.getOwnPropertyDescriptor(original, "isCompletionSettled"), observe = Object.getOwnPropertyDescriptor(original, "observeCompletion");
+    if (!read && !observe) return; // Legacy remains functional without physical credit.
+    if (!read || !observe || !("value" in read) || !("value" in observe) ||
+        typeof read.value !== "function" || typeof observe.value !== "function" || types.isProxy(read.value) || types.isProxy(observe.value)) throw fail();
+    const readMethod = read.value, observeMethod = observe.value;
+    nativeCached = () => Reflect.apply(readMethod, original, []);
+    nativeObserve = () => Reflect.apply(observeMethod, original, []);
   };
   const current = () => {
     const result: unknown = control.isCurrent();
@@ -96,7 +118,7 @@ export function createModelSourceAcquisition(options: {
         unknown ? "Model download needs attention. Its previous files remain protected." : "The model download did not complete.",
       retryable: released && !completionDenied}} : {}), metadata: {workspaceId: request.workspaceId}});
   const uncertain = () => {
-    if (physicalSettled) {completionDenied = true; released = true; terminal = true; status = "failed";}
+    if (localSettled) {completionDenied = true; released = true; terminal = true; status = "failed";}
     else {unknown = true; receiver?.retainUncertainty(); status = "unknown";}
     failure = true; updatedAt = new Date().toISOString();
   };
@@ -174,7 +196,7 @@ export function createModelSourceAcquisition(options: {
     if (["failed", "cancelled"].includes(observed.phase) && !observed.cleanupPending && !observed.startAcknowledgementUnconfirmed) {
       // Receiver retirement does not prove the original DNS/transport IO closed.
       // Preserve operational cleanup, but do not manufacture settlement capacity.
-      await task.retireEmptyReceiver(); current(); released = true; terminal = true;
+      await task.retireEmptyReceiver(); localSettled = true; current(); released = true; terminal = true;
       status = observed.phase === "cancelled" ? "cancelled" : "failed"; failure = status === "failed"; return record();
     }
     if (!receiver || !observed.receipt) throw fail();
@@ -217,13 +239,27 @@ export function createModelSourceAcquisition(options: {
     if (settled.phase !== "released" || receiver.cleanupPending) throw fail();
     // Positive cleanup facts stay closed even if business permission is then
     // withdrawn. They never grant completion/registration or another import.
-    physicalSettled = true; released = true;
+    localSettled = true; released = true;
     current(); if (await control.stillAllowed() !== true) throw fail(); current();
     completion = stored; released = true; terminal = true; status = "succeeded";
     received = request.sourceManifest.source.totalBytes; updatedAt = new Date().toISOString(); return record();
   }
-  const owner: ModelSourceAcquisition = Object.freeze({get retainsCustody() {return !released;},
+  const owner: ModelSourceAcquisition = Object.freeze({get retainsCustody() {return !released || !!nativeObserve && !settlementObserved;},
+    get supportsNativeSettlement() {return !!nativeObserve && !!nativeCached;},
     isSettled: () => settlementObserved,
+    refreshSettlement(): Promise<boolean> {
+      if (settlementObserved) return Promise.resolve(true);
+      if (settlementFlight) return settlementFlight;
+      const observe = nativeObserve;
+      if (!localSettled || !observe || !nativeCached || flight || cancellation) return Promise.resolve(false);
+      const operation = Promise.resolve().then(async () => {
+        try {await observe();} catch { /* Keep original physical uncertainty, never retry a model issue. */ }
+        finally {settlementFlight = undefined; publishSettlement();}
+        return settlementObserved;
+      });
+      settlementFlight = operation;
+      return operation;
+    },
     peek: record,
     async start(): Promise<InstalledRuntimeTaskStart> {
       if (issued) return {kind: "unavailable"}; issued = true;
@@ -235,7 +271,7 @@ export function createModelSourceAcquisition(options: {
           captureCustodian(value) {receiver = value;}});
         const result = await session.start(receiver, request.workspaceId); current();
         if (result.kind !== "accepted") {uncertain(); return {kind: "unconfirmed"};}
-        task = result.task; status = "running"; updatedAt = new Date().toISOString();
+        task = result.task; captureNativeSettlement(task); status = "running"; updatedAt = new Date().toISOString();
         return {kind: "accepted", value: {requestId: request.requestId, status: "running"}};
       } catch {
         if (receiver) {uncertain(); return {kind: "unconfirmed"};}
@@ -245,20 +281,20 @@ export function createModelSourceAcquisition(options: {
     async read() {
       if (cancellation) return record();
       if (flight) return flight;
-      const operation = advance().catch(() => {uncertain(); return record();}); flight = operation;
+      const operation = Promise.resolve().then(advance).catch(() => {uncertain(); return record();}); flight = operation;
       try {return await operation;} finally {if (flight === operation) flight = undefined; publishSettlement();}
     },
     async cancel() {
       if (cancellation) return cancellation;
       if (terminal || unknown || !task || flight) return {cancelled: status === "cancelled", record: record()};
       const original = task;
-      const operation = (async () => {
+      const operation = Promise.resolve().then(async () => {
         try {
           current(); const result = await original.cancel(); current();
-          if (result.cancelled) {await original.retireEmptyReceiver(); current(); released = true; terminal = true; status = "cancelled"; updatedAt = new Date().toISOString();}
+          if (result.cancelled) {await original.retireEmptyReceiver(); localSettled = true; current(); released = true; terminal = true; status = "cancelled"; updatedAt = new Date().toISOString();}
           return {cancelled: result.cancelled, record: record()};
         } catch {uncertain(); return {cancelled: false, record: record()};}
-      })();
+      });
       cancellation = operation;
       try {return await operation;} finally {if (cancellation === operation) cancellation = undefined; publishSettlement();}
     },

@@ -1741,3 +1741,24 @@ absence, malformed replies and changed owned processes supply no proof. This
 does not qualify whole acquisition, receiver work, global admission or restart.
 
 The original Node observer rechecks owned-process currentness after the guarded request resolves and after strict decoding, before first crediting physical proof. A helper check before an awaited handoff is insufficient. Known original proof still remains permanent across a later lost release acknowledgement.
+
+Original acquisition settlement now combines the captured native completion
+cache with confirmed local receiver/file closure and zero active read, cancel or
+refresh continuations. `isSettled` remains cache-only and permanent; explicit
+single-flight `refreshSettlement` reads only the original private native metadata,
+without business renewal or data/cleanup effects. Invalid original observer
+descriptors retain uncertainty; original methods and receivers are captured once.
+Reserve read/cancel/refresh before callbacks can reenter. Confirmed local cleanup
+does not reopen after result permission is withdrawn. Legacy downloads still
+complete and supply approved results, but ACK/cleanup without native job proof
+cannot supply this cache.
+
+Trusted acquisition composition explicitly prefers the new completion protocol
+when supported. Strict selection still cannot downgrade, while preferred legacy
+fallback grants no synthetic proof. Modern foundation tracking requires cached
+original native proof, confirmed receiver settlement, exact original tracker CAS
+and no pending original read/cancel/ACK/retirement/refresh continuation. A late or
+old cached fact never releases a replacement. Existing reconciliation drives the
+supported optional refresh; no model retry or new polling policy is introduced.
+Actual host-global/background composition, other model owners, restart and parent
+qualification remain pending.

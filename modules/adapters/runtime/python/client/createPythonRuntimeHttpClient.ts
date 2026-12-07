@@ -41,7 +41,7 @@ export interface PythonRuntimeHttpClient {
   /** Private read-only metadata session; requires an already captured owned launch. */
   captureModelSourceIdentityProbe(): Promise<ModelSourceIdentityProbe>;
   /** Private captured receiver transport; generic JSON Model requests cannot invoke it. */
-  captureModelSourceTaskSession(completionProtocol?: "original-completion-v1"): Promise<ModelSourceTaskSession>;
+  captureModelSourceTaskSession(completionProtocol?: "original-completion-v1" | "prefer-original-completion-v1"): Promise<ModelSourceTaskSession>;
   getHealthStatus(): Promise<PythonRuntimeHealthCheckResult>;
   getCapabilities(): Promise<PythonRuntimeCapabilitiesResult>;
   ensureModelDownloaded(request: {
@@ -465,7 +465,7 @@ export function createPythonRuntimeHttpClient(
       }});
     },
     async captureModelSourceTaskSession(completionProtocol) {
-      if (completionProtocol !== undefined && completionProtocol !== "original-completion-v1")
+      if (completionProtocol !== undefined && completionProtocol !== "original-completion-v1" && completionProtocol !== "prefer-original-completion-v1")
         throw new Error("The original model download job could not be confirmed.");
       const identityProbe = await this.captureModelSourceIdentityProbe(), current = identityProbe.assertCurrent;
       current(); const capabilities = await this.getCapabilities(); current();
@@ -473,14 +473,14 @@ export function createPythonRuntimeHttpClient(
           ["ensure-model-download.exact-revision-v1", "ensure-model-download.source-manifest-v1",
             "ensure-model-download.source-transfer-v1", MODEL_SOURCE_SESSION_CAPABILITY].some(capability => !capabilities.capabilities.includes(capability)))
         throw new Error("The original model download job could not be confirmed.");
-      if (completionProtocol && !capabilities.capabilities.includes(MODEL_SOURCE_COMPLETION_CAPABILITY))
+      if (completionProtocol === "original-completion-v1" && !capabilities.capabilities.includes(MODEL_SOURCE_COMPLETION_CAPABILITY))
         throw new Error("The original model download job could not be confirmed.");
       return createCapturedModelSourceTaskSession(identityProbe, async (endpoint, init, assertReceiver) => {
         const guard = () => {current(); assertReceiver?.();};
         const result = await authenticatedFetch(endpoint, endpoint.startsWith("/tasks/") ? "/tasks/:requestId/model-source" : endpoint, init, guard);
         result.assertOwnedProcess(); current();
         return {ok: result.response.ok, payload: result.payload};
-      }, completionProtocol === "original-completion-v1");
+      }, completionProtocol !== undefined && capabilities.capabilities.includes(MODEL_SOURCE_COMPLETION_CAPABILITY));
     },
     async captureModelSourceIdentityProbe() {
       if (!captureOwnership) throw new Error("The model receiver identity could not be confirmed.");

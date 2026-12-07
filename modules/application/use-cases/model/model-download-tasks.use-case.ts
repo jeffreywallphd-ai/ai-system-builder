@@ -35,7 +35,7 @@ interface DownloadDescriptor {
   readonly authority: ModelDownloadAuthority;
   readonly source?: {readonly input: ApprovedModelSourceDownloadRequest; readonly control: ApprovedModelSourceDownloadControl;
     phase: "issuing" | "accepted" | "unconfirmed"; task?: ApprovedModelSourceDownloadTask;
-    nativeTerminal: boolean; failed: boolean; leaseStarted: boolean};
+    nativeTerminal: boolean; physicalSettled?: boolean; failed: boolean; leaseStarted: boolean};
 }
 
 /** Internal original-plan admission. Data and callbacks alone do not grant approval. */
@@ -195,19 +195,36 @@ export class ModelDownloadTasksUseCase {
     const observe = () => {
       if (descriptor.source!.leaseStarted) return;
       lease.start(async () => {
-        if (descriptor.source!.nativeTerminal) {this.releaseSourceObserver(id, descriptor); return true;}
+        const task = descriptor.source!.task;
+        if (task?.refreshSettlement && await this.sourceObserverSettled(id, descriptor)) {
+          this.releaseSourceObserver(id, descriptor); return true;
+        }
+        if (descriptor.source!.nativeTerminal) {
+          const settled = !task?.refreshSettlement;
+          if (settled) this.releaseSourceObserver(id, descriptor);
+          return settled;
+        }
         if (descriptor.source!.phase !== "accepted") return false; // No guessed-ID discovery after an unknown issue.
-        const record = await descriptor.source!.task!.read();
-        this.assertCurrentDescriptor(id, descriptor);
-        this.observeSourceTerminal(id, descriptor, record);
-        if (descriptor.source!.nativeTerminal) this.releaseSourceObserver(id, descriptor);
-        return descriptor.source!.nativeTerminal;
+        try {
+          const record = await descriptor.source!.task!.read();
+          this.assertCurrentDescriptor(id, descriptor);
+          this.observeSourceTerminal(id, descriptor, record);
+        } catch (error) {
+          // A revoked/stale business read grants no data. Keep the separate
+          // original physical observer on the reconciler's existing cadence.
+          if (task?.refreshSettlement) return false;
+          throw error;
+        }
+        const settled = await this.sourceObserverSettled(id, descriptor);
+        if (settled) this.releaseSourceObserver(id, descriptor);
+        return settled;
       }, async () => {
         if (descriptor.source!.phase === "accepted" && !descriptor.source!.nativeTerminal)
           await descriptor.source!.task!.cancel();
       }, async () => {
         // An owned worker exit is not Node receiver/IO cleanup proof.
-        if (!descriptor.source!.nativeTerminal) throw new Error("Original model source cleanup remains unconfirmed.");
+        if (!await this.sourceObserverSettled(id, descriptor, false))
+          throw new Error("Original model source cleanup remains unconfirmed.");
         this.releaseSourceObserver(id, descriptor);
       });
       descriptor.source!.leaseStarted = true;
@@ -236,9 +253,24 @@ export class ModelDownloadTasksUseCase {
   }
 
   private protectedSources(): number {
-    return [...this.descriptors.values()].filter(value => value.source && !(value.source.nativeTerminal && value.source.failed)).length;
+    return [...this.descriptors.values()].filter(value => value.source && !(value.source.nativeTerminal && value.source.failed &&
+      (!value.source.task?.refreshSettlement || value.source.physicalSettled))).length;
+  }
+  private async sourceObserverSettled(id: string, descriptor: DownloadDescriptor, refresh = true): Promise<boolean> {
+    const source = descriptor.source, task = source?.task;
+    if (!source) return false;
+    if (!task?.refreshSettlement) return source.nativeTerminal; // Legacy business tracking grants no new physical proof.
+    if (source.physicalSettled) return true;
+    if (this.observedOwners.get(id) !== descriptor || !task.isSettled) return false;
+    try {
+      if (refresh) await task.refreshSettlement();
+      const proof = await task.isSettled();
+      if (this.observedOwners.get(id) === descriptor && source.task === task && proof === true) source.physicalSettled = true;
+    } catch { /* Original uncertainty remains owned. No model issue, cleanup or ID adoption. */ }
+    return source.physicalSettled === true;
   }
   private releaseSourceObserver(id: string, descriptor: DownloadDescriptor): void {
+    if (descriptor.source?.task?.refreshSettlement && !descriptor.source.physicalSettled) return;
     if (this.observedOwners.get(id) === descriptor) this.observedOwners.delete(id);
   }
   private observeSourceTerminal(id: string, descriptor: DownloadDescriptor, record: Awaited<ReturnType<RuntimeTaskRegistryPort["getTaskStatus"]>>): void {
@@ -517,7 +549,8 @@ export class ModelDownloadTasksUseCase {
 
   private pruneDescriptors(): void {
     while (this.descriptors.size > 100) {
-      const oldest = [...this.descriptors].find(([, value]) => !value.source || value.source.nativeTerminal && value.source.failed)?.[0];
+      const oldest = [...this.descriptors].find(([, value]) => !value.source || value.source.nativeTerminal && value.source.failed &&
+        (!value.source.task?.refreshSettlement || value.source.physicalSettled))?.[0];
       if (typeof oldest !== "string") return;
       this.descriptors.delete(oldest);
       this.finalizedModels.delete(oldest);
@@ -636,17 +669,21 @@ function captureSourceAdmission(raw: ApprovedModelDownloadAdmission): ApprovedMo
 
 function captureSourceTask(raw: ApprovedModelSourceDownloadTask, source: ApprovedModelSourceDownloadRequest): ApprovedModelSourceDownloadTask {
   if (!raw || types.isProxy(raw)) throw new Error("The original source result owner is unavailable.");
-  const task = readStrictPassiveRecord(raw, ["requestId", "workspaceId", "modelId", "revision", "manifestDigest", "read", "cancel", "readCompleted", "isSettled"]);
+  const task = readStrictPassiveRecord(raw, ["requestId", "workspaceId", "modelId", "revision", "manifestDigest", "read", "cancel", "readCompleted", "isSettled", "refreshSettlement"]);
   const hasSettlement = Object.prototype.hasOwnProperty.call(task, "isSettled");
-  if (Object.keys(task).length !== (hasSettlement ? 9 : 8) || task.requestId !== source.requestId || task.workspaceId !== source.workspaceId ||
+  const hasRefresh = Object.prototype.hasOwnProperty.call(task, "refreshSettlement");
+  if (Object.keys(task).length !== 8 + Number(hasSettlement) + Number(hasRefresh) || hasRefresh && !hasSettlement ||
+      task.requestId !== source.requestId || task.workspaceId !== source.workspaceId ||
       task.modelId !== source.sourceManifest.source.modelId || task.revision !== source.sourceManifest.source.revision ||
       task.manifestDigest !== source.sourceManifest.manifestDigest ||
-      [task.read, task.cancel, task.readCompleted, ...(hasSettlement ? [task.isSettled] : [])].some(value => typeof value !== "function" || types.isProxy(value)))
+      [task.read, task.cancel, task.readCompleted, ...(hasSettlement ? [task.isSettled] : []), ...(hasRefresh ? [task.refreshSettlement] : [])].some(value => typeof value !== "function" || types.isProxy(value)))
     throw new Error("The original source result owner is unavailable.");
   // Capture the original methods once. A closed passive copy is not their owner.
   const read = task.read as ApprovedModelSourceDownloadTask["read"], cancel = task.cancel as ApprovedModelSourceDownloadTask["cancel"],
     readCompleted = task.readCompleted as ApprovedModelSourceDownloadTask["readCompleted"],
-    isSettled = task.isSettled as ApprovedModelSourceDownloadTask["isSettled"];
+    isSettled = task.isSettled as ApprovedModelSourceDownloadTask["isSettled"],
+    refreshSettlement = task.refreshSettlement as ApprovedModelSourceDownloadTask["refreshSettlement"];
   return Object.freeze({...task, read: () => Reflect.apply(read, raw, []), cancel: () => Reflect.apply(cancel, raw, []),
-    readCompleted: () => Reflect.apply(readCompleted, raw, []), ...(isSettled ? {isSettled: () => Reflect.apply(isSettled, raw, [])} : {})}) as ApprovedModelSourceDownloadTask;
+    readCompleted: () => Reflect.apply(readCompleted, raw, []), ...(isSettled ? {isSettled: () => Reflect.apply(isSettled, raw, [])} : {}),
+    ...(refreshSettlement ? {refreshSettlement: () => Reflect.apply(refreshSettlement, raw, [])} : {})}) as ApprovedModelSourceDownloadTask;
 }

@@ -510,3 +510,13 @@ invalid active/new fields deny before invocation. Capturing invokes nothing.
 The completion observer grants no data, registration, business permission or
 retained-byte-release authority, and never enters a public activity DTO. Existing
 fresh caller/actor/resource controls and separate registration approval remain.
+
+Approved source downloads preserve original receivers for paired optional
+physical refresh/cache methods through closed passive capture. An orphan,
+accessor, proxy or non-function refresh is rejected without invocation. Modern
+observer retirement uses strict cached original physical proof and exact
+original task/observer ownership. It uses the existing owned-task reconciler
+cadence, including physical-only observation when business reads are revoked.
+Generic success and refresh completion alone cannot retire that owner. Worker
+exit samples known cache only; missing local/native proof stays owned. Legacy
+business/status tracking remains compatible without claiming physical closure.

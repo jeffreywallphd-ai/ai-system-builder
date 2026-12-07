@@ -67,3 +67,11 @@ prove original DNS/transport closure; that observation stays false without a
 distinct original proof. Capture preserves original receivers and invokes no IO
 or permission renewal. No result/registration right follows. Global host binding,
 other model owners and native/restart qualification remain separate.
+
+Supported original download handles pair a passive `isSettled` cache with a
+separate `refreshSettlement` physical-metadata driver. The driver grants no
+business read, permission renewal, cleanup, retry or result rights. Only original
+native job/IO proof plus finished local receiver/file work can establish the
+permanent combined cache; terminal status or a successful refresh call is not
+that proof. Legacy handles remain compatible and grant no missing physical
+credit. Actual host-global admission and restart composition remain pending.
