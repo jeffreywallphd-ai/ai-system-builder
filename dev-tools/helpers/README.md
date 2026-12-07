@@ -712,3 +712,10 @@ cover deferred cleanup and power, accepted-result permission, pending frames,
 unknown replies and stop assertions. Complete confined support is required
 before controller narrowing; mixed/partial/explicit broad scopes retain normal
 coverage. Synthetic feature evidence grants no host/global or model-quality pass.
+
+The exact original Context router cohort adds whole shared/Desktop-composed
+router and legacy routing tests to the prior original generation, artifact,
+registry, Foundation, client and native cohorts. It checks private identity,
+large passive data, pending frames, lost replies and generic cross-ID guards.
+Complete confined support is mandatory for controller narrowing; partial,
+mixed, missing-support and explicit broad checks keep normal coverage.

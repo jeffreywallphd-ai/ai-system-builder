@@ -1,4 +1,7 @@
-import type { RuntimeTaskRegistryPort } from "../../application/ports/runtime";
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../contracts/shared";
+import {captureContextTaskData} from "./contextTaskData";
+import type { RuntimeTaskRegistryPort, RuntimeContextTaskAdmission, PreparedRuntimeContextTask } from "../../application/ports/runtime";
 import { isWorkspaceId } from "../../contracts/workspace";
 import {
   TaskType,
@@ -15,21 +18,22 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   image: RuntimeTaskRegistryPort;
   python: RuntimeTaskRegistryPort;
 }): RuntimeTaskRegistryPort {
-  if (!delegates?.image || !delegates?.python)
+  const imageDelegate = delegates?.image, pythonDelegate = delegates?.python;
+  if (!imageDelegate || !pythonDelegate)
     throw new Error(
       "createRuntimeTaskRegistryRouter requires both image and python delegates.",
     );
 
   const taskTypeDelegates: Record<TaskType, RuntimeTaskRegistryPort> = {
-    [TaskType.IMAGE_GENERATION]: delegates.image,
-    [TaskType.DATASET_PREPARATION]: delegates.python,
-    [TaskType.DATASET_REVIEW]: delegates.python,
-    [TaskType.CONTEXT_GENERATION]: delegates.python,
-    [TaskType.CONTEXT_RETRIEVAL]: delegates.python,
-    [TaskType.MODEL_DOWNLOAD]: delegates.python,
-    [TaskType.MODEL_TRAINING]: delegates.python,
-    [TaskType.MODEL_VALIDATION]: delegates.python,
-    [TaskType.MODEL_PUBLISHING]: delegates.python,
+    [TaskType.IMAGE_GENERATION]: imageDelegate,
+    [TaskType.DATASET_PREPARATION]: pythonDelegate,
+    [TaskType.DATASET_REVIEW]: pythonDelegate,
+    [TaskType.CONTEXT_GENERATION]: pythonDelegate,
+    [TaskType.CONTEXT_RETRIEVAL]: pythonDelegate,
+    [TaskType.MODEL_DOWNLOAD]: pythonDelegate,
+    [TaskType.MODEL_TRAINING]: pythonDelegate,
+    [TaskType.MODEL_VALIDATION]: pythonDelegate,
+    [TaskType.MODEL_PUBLISHING]: pythonDelegate,
   };
 
   const requestToTaskType = new Map<string, TaskType>();
@@ -71,8 +75,8 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   ]);
 
   const delegateEntries = [
-    { name: "image", registry: delegates.image, taskTypes: imageTaskTypes },
-    { name: "python", registry: delegates.python, taskTypes: pythonTaskTypes },
+    { name: "image", registry: imageDelegate, taskTypes: imageTaskTypes },
+    { name: "python", registry: pythonDelegate, taskTypes: pythonTaskTypes },
   ];
 
   const filterListRequest = (
@@ -103,12 +107,153 @@ export function createRuntimeTaskRegistryRouter(delegates: {
     record: RuntimeTaskStatusRecord,
   ): record is RuntimeTaskRecord => "taskType" in record;
 
+  const contextOwners = new Map<string, object>();
+  const pendingLegacyStarts = new Map<string, object>();
+  const legacyObservers = new Map<string, number>();
+  const unavailable = () => new Error("Original Context router ownership is unavailable.");
+  if (types.isProxy(pythonDelegate)) throw unavailable();
+  const selectPreparation = (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling") => {
+    const property = Object.getOwnPropertyDescriptor(pythonDelegate, key);
+    if (property && (!("value" in property) || property.value !== undefined &&
+        (typeof property.value !== "function" || types.isProxy(property.value))) || !property && key in pythonDelegate) throw unavailable();
+    return property?.value as RuntimeTaskRegistryPort[typeof key];
+  };
+  const ordinaryPreparation = selectPreparation("prepareContextTask");
+  const installedPreparation = selectPreparation("prepareContextTaskWithoutInstalling");
+  const observing = async <T>(requestId: string, operation: () => Promise<T>): Promise<T> => {
+    legacyObservers.set(requestId, (legacyObservers.get(requestId) ?? 0) + 1);
+    try {return await operation();}
+    finally {const remaining = legacyObservers.get(requestId)! - 1;
+      if (remaining) legacyObservers.set(requestId, remaining); else legacyObservers.delete(requestId);}
+  };
+  const prepareContext = async (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling",
+    method: NonNullable<RuntimeTaskRegistryPort["prepareContextTask"]>, raw: StartRuntimeTaskRequest,
+    admission: RuntimeContextTaskAdmission): Promise<PreparedRuntimeContextTask | undefined> => {
+    const request = captureContextTaskData(raw);
+    readStrictPassiveRecord(request, ["requestId", "workspaceId", "taskType", "payload", "metadata", "concurrencyClass"]);
+    const {requestId, workspaceId, taskType} = request;
+    if (!isWorkspaceId(workspaceId) || typeof requestId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(requestId) ||
+        [".", ".."].includes(requestId) || ![TaskType.CONTEXT_GENERATION, TaskType.CONTEXT_RETRIEVAL].includes(taskType) ||
+        request.metadata?.workspaceId !== undefined && request.metadata.workspaceId !== workspaceId ||
+        contextOwners.has(requestId) || requestToTaskType.has(requestId) || installedContextIds.has(requestId) ||
+        pendingLegacyStarts.has(requestId) || legacyObservers.has(requestId) || contextOwners.size >= 256) throw unavailable();
+    if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw unavailable();
+    const controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+    if (Object.keys(controls).length !== 2 || Object.values(controls).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
+    const owner = Object.freeze({}); contextOwners.set(requestId, owner);
+    const exact = () => contextOwners.get(requestId) === owner;
+    const current = () => {
+      if (!exact()) throw unavailable();
+      const latest = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+      if (latest.assertCurrent !== controls.assertCurrent || latest.assertAllowed !== controls.assertAllowed) throw unavailable();
+      const result: unknown = Reflect.apply(controls.assertCurrent as Function, admission, []);
+      if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+      if (result !== undefined || !exact()) throw unavailable();
+    };
+    const allowed = async () => {
+      current(); if (await Reflect.apply(controls.assertAllowed as Function, admission, []) !== undefined) throw unavailable(); current();
+    };
+    const scoped = Object.freeze({assertCurrent: current, assertAllowed: allowed});
+    let cap: PreparedRuntimeContextTask | undefined, methods: Record<string, unknown> | undefined, preparationEntered = false;
+    try {
+      await allowed(); current();
+      const latest = Object.getOwnPropertyDescriptor(pythonDelegate, key);
+      if (!latest || !("value" in latest) || latest.value !== method) throw unavailable();
+      preparationEntered = true; cap = await Reflect.apply(method, pythonDelegate, [request, scoped]);
+      if (cap === undefined) {
+        try {await allowed(); current();} finally {if (exact()) contextOwners.delete(requestId);}
+        return undefined;
+      }
+      if (!cap || typeof cap !== "object" || types.isProxy(cap)) throw unavailable();
+      methods = readStrictPassiveRecord(cap, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
+      if (Object.keys(methods).length !== 6 || Object.values(methods).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
+      await allowed(); current();
+    } catch {
+      // An entered preparation may have produced effects before a lost reply.
+      // Only the original returned capability can prove that no dispatch exists.
+      if (exact() && (!preparationEntered || cap && methods && safePositive(() => Reflect.apply(methods!.releaseUnused as Function, cap, []))))
+        contextOwners.delete(requestId);
+      throw unavailable();
+    }
+    const call = (name: string) => Reflect.apply(methods![name] as Function, cap, []);
+    let pending = 0, attempted = false, entered = false, closed = false, noEffect = false, settled = false, terminal = false, cancelBeforeIssue = false;
+    let refreshFlight: Promise<boolean> | undefined;
+    const publish = () => {
+      if (pending !== 0 || !exact()) return;
+      if (!settled && (noEffect || (attempted || closed) && safePositive(() => call("isSettled")))) settled = true;
+      if (settled && (noEffect || terminal) && exact()) contextOwners.delete(requestId);
+    };
+    const unused = () => {
+      if (closed && noEffect && settled && pending === 0) return true;
+      if (closed || entered || pending !== 0 || !exact() || !safePositive(() => call("releaseUnused")) || !exact()) return false;
+      closed = true; noEffect = true; publish(); return settled;
+    };
+    const identity = (value: {requestId: string; workspaceId?: string; taskType?: TaskType; metadata?: Record<string, unknown>}) => {
+      if (!exact() || value.requestId !== requestId || value.workspaceId !== undefined && value.workspaceId !== workspaceId ||
+          value.taskType !== undefined && value.taskType !== taskType || value.metadata?.workspaceId !== undefined && value.metadata.workspaceId !== workspaceId) throw unavailable();
+    };
+    return Object.freeze({
+      async start() {
+        if (closed || attempted) throw unavailable(); attempted = true; pending++;
+        try {
+          await allowed(); current(); if (cancelBeforeIssue) throw unavailable(); entered = true;
+          const value = captureContextTaskData(await call("start"));
+          readStrictPassiveRecord(value, ["requestId", "status", "metadata"]); identity(value);
+          if (!["queued", "running"].includes(value.status)) throw unavailable();
+          return value;
+        } finally {
+          pending--;
+          if (exact() && safePositive(() => call("releaseUnused"))) {closed = true; noEffect = true;}
+          publish();
+        }
+      },
+      async read() {
+        if (closed || !entered || !exact()) throw unavailable(); pending++;
+        try {
+          await allowed(); const value = captureContextTaskData(await call("read")); await allowed(); current(); identity(value);
+          if (value.taskType !== taskType || value.workspaceId !== workspaceId || !["queued", "running", "succeeded", "failed", "cancelled"].includes(value.status)) throw unavailable();
+          terminal = ["succeeded", "failed", "cancelled"].includes(value.status); return value;
+        } finally {pending--; publish();}
+      },
+      async cancel() {
+        if (closed || !exact()) throw unavailable();
+        if (!entered) {
+          cancelBeforeIssue = true; const released = unused();
+          return {requestId, status: released ? "cancelled" as const : "running" as const, cancelled: released};
+        }
+        pending++;
+        try {
+          const value = captureContextTaskData(await call("cancel")); identity(value);
+          if (typeof value.cancelled !== "boolean") throw unavailable(); return value;
+        } finally {pending--; publish();}
+      },
+      isSettled: () => settled,
+      refreshSettlement() {
+        if (settled) return Promise.resolve(true); if (refreshFlight) return refreshFlight; pending++;
+        refreshFlight = Promise.resolve().then(async () => {
+          try {await call("refreshSettlement");}
+          finally {pending--; refreshFlight = undefined; publish();}
+          return settled;
+        }); return refreshFlight;
+      },
+      releaseUnused: unused,
+    });
+  };
+  function safePositive(operation: () => unknown): boolean {
+    try {const value = operation();
+      if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+      return value === true;
+    } catch {return false;}
+  }
+
   return {
+    prepareContextTask: ordinaryPreparation ? (request, admission) => prepareContext("prepareContextTask", ordinaryPreparation, request, admission) : undefined,
+    prepareContextTaskWithoutInstalling: installedPreparation ? (request, admission) => prepareContext("prepareContextTaskWithoutInstalling", installedPreparation, request, admission) : undefined,
     async startTaskWithoutInstalling(request) {
       const {requestId, workspaceId, taskType} = request;
       if (!isWorkspaceId(workspaceId) || !requestId ||
           ![TaskType.CONTEXT_GENERATION, TaskType.CONTEXT_RETRIEVAL].includes(taskType) ||
-          requestToTaskType.has(requestId) || installedContextIds.has(requestId) || installedContextIds.size >= 256) return {kind: "unavailable"};
+          requestToTaskType.has(requestId) || installedContextIds.has(requestId) || contextOwners.has(requestId) || pendingLegacyStarts.has(requestId) || installedContextIds.size >= 256) return {kind: "unavailable"};
       const delegate = taskTypeDelegates[taskType];
       if (!delegate.startTaskWithoutInstalling) return {kind: "unavailable"};
       installedContextIds.add(requestId);
@@ -131,65 +276,81 @@ export function createRuntimeTaskRegistryRouter(delegates: {
     ): Promise<StartRuntimeTaskResult> {
       if (!isWorkspaceId(request.workspaceId))
         throw new Error("Workspace id is required for runtime task start.");
-      if (request.requestId && installedContextIds.has(request.requestId)) throw new Error("Context task identity is already reserved.");
-      const delegate = taskTypeDelegates[request.taskType];
+      const requestedId = request.requestId, taskType = request.taskType;
+      if (requestedId && (installedContextIds.has(requestedId) || contextOwners.has(requestedId))) throw new Error("Context task identity is already reserved.");
+      const delegate = taskTypeDelegates[taskType], reservation = Object.freeze({});
+      if (requestedId) pendingLegacyStarts.set(requestedId, reservation);
+      // Unknown legacy dispatch cannot become an original Context association.
+      // Ordinary legacy retry behavior is unchanged; this is a preparation fence.
       const result = await delegate.startTask(request);
-      requestToTaskType.set(result.requestId, request.taskType);
+      if (contextOwners.has(result.requestId) || requestedId && contextOwners.has(requestedId)) throw unavailable();
+      requestToTaskType.set(result.requestId, taskType);
+      if (requestedId && result.requestId === requestedId && pendingLegacyStarts.get(requestedId) === reservation) pendingLegacyStarts.delete(requestedId);
       return result;
     },
     async getTaskStatus(requestId: string): Promise<RuntimeTaskStatusRecord> {
-      const taskType = requestToTaskType.get(requestId);
-      if (!taskType && installedContextIds.has(requestId)) return unknown(requestId, "unconfirmed-owned-start");
-      if (taskType) {
-        return taskTypeDelegates[taskType].getTaskStatus(requestId);
-      }
-
-      const notFoundRecords: RuntimeTaskStatusRecord[] = [];
-      for (const delegate of delegateEntries) {
-        try {
-          const record = await delegate.registry.getTaskStatus(requestId);
-          if (
-            !isExplicitNotFoundRecord(record) &&
-            isRuntimeTaskRecord(record)
-          ) {
-            requestToTaskType.set(requestId, record.taskType);
-            return record;
-          }
-          notFoundRecords.push(record);
-        } catch {
-          // Unknown-id recovery is best-effort; delegate-specific failures must not make a missing router correlation look like a created task.
+      if (contextOwners.has(requestId)) return unknown(requestId, "private-original-context");
+      return observing(requestId, async () => {
+        const taskType = requestToTaskType.get(requestId);
+        if (!taskType && installedContextIds.has(requestId)) return unknown(requestId, "unconfirmed-owned-start");
+        if (taskType) {
+          const record = await taskTypeDelegates[taskType].getTaskStatus(requestId);
+          return contextOwners.has(requestId) || contextOwners.has(record.requestId) ? unknown(requestId, "private-original-context") : record;
         }
-      }
 
-      return (
-        notFoundRecords[0] ??
-        unknown(requestId, "missing-correlation-and-not-found")
-      );
+        const notFoundRecords: RuntimeTaskStatusRecord[] = [];
+        for (const delegate of delegateEntries) {
+          try {
+            const record = await delegate.registry.getTaskStatus(requestId);
+            if (contextOwners.has(requestId) || contextOwners.has(record.requestId)) return unknown(requestId, "private-original-context");
+            if (
+              !isExplicitNotFoundRecord(record) &&
+              isRuntimeTaskRecord(record)
+            ) {
+              requestToTaskType.set(requestId, record.taskType);
+              return record;
+            }
+            notFoundRecords.push(record);
+          } catch {
+            // Unknown-id recovery is best-effort; delegate-specific failures must not make a missing router correlation look like a created task.
+          }
+        }
+
+        return (
+          notFoundRecords[0] ??
+          unknown(requestId, "missing-correlation-and-not-found")
+        );
+      });
     },
     async cancelTask(requestId: string): Promise<CancelRuntimeTaskResult> {
-      const taskType = requestToTaskType.get(requestId);
-      if (!taskType && installedContextIds.has(requestId)) return unknownCancel(requestId);
-      if (taskType) {
-        return taskTypeDelegates[taskType].cancelTask(requestId);
-      }
-
-      for (const delegate of delegateEntries) {
-        try {
-          const result = await delegate.registry.cancelTask(requestId);
-          if (
-            result.status !== "unknown" ||
-            result.cancelled ||
-            result.message !==
-              "Runtime task was not found in this task registry delegate."
-          ) {
-            return result;
-          }
-        } catch {
-          // Unknown-id recovery is best-effort and must remain a read/cancel operation only.
+      if (contextOwners.has(requestId)) return unknownCancel(requestId);
+      return observing(requestId, async () => {
+        const taskType = requestToTaskType.get(requestId);
+        if (!taskType && installedContextIds.has(requestId)) return unknownCancel(requestId);
+        if (taskType) {
+          const result = await taskTypeDelegates[taskType].cancelTask(requestId);
+          return contextOwners.has(requestId) || contextOwners.has(result.requestId) ? unknownCancel(requestId) : result;
         }
-      }
 
-      return unknownCancel(requestId);
+        for (const delegate of delegateEntries) {
+          try {
+            const result = await delegate.registry.cancelTask(requestId);
+            if (contextOwners.has(requestId) || contextOwners.has(result.requestId)) return unknownCancel(requestId);
+            if (
+              result.status !== "unknown" ||
+              result.cancelled ||
+              result.message !==
+                "Runtime task was not found in this task registry delegate."
+            ) {
+              return result;
+            }
+          } catch {
+            // Unknown-id recovery is best-effort and must remain a read/cancel operation only.
+          }
+        }
+
+        return unknownCancel(requestId);
+      });
     },
     async listTasks(
       request: RuntimeTaskListRequest,
@@ -241,7 +402,7 @@ export function createRuntimeTaskRegistryRouter(delegates: {
 
       const tasks = delegateResults
         .flatMap((result) => result.tasks)
-        .filter((task) => task.workspaceId === request.workspaceId);
+        .filter((task) => task.workspaceId === request.workspaceId && !contextOwners.has(task.requestId));
       const warnings = delegateResults.flatMap(
         (result) => result.warnings ?? [],
       );

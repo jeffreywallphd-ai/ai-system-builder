@@ -31192,7 +31192,38 @@ CONTEXT_GENERATION_OWNER_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_OPERATION_NODE
 CONTEXT_GENERATION_OWNER_TYPES = tuple(dict.fromkeys(CONTEXT_OPERATION_TYPES + ('modules/application/use-cases/context-management/context-generation.use-case.ts', 'modules/application/use-cases/context-management/tests/original-context-generation-completion.unit.test.ts')))
 CONTEXT_GENERATION_OWNER_REQUIRED = tuple(dict.fromkeys(CONTEXT_GENERATION_OWNER_SCOPE + CONTEXT_GENERATION_OWNER_WORKER_PATHS + CONTEXT_GENERATION_OWNER_NODE_TESTS + CONTEXT_GENERATION_OWNER_TYPES + CONTEXT_OPERATION_REQUIRED))
 
+CONTEXT_ROUTER_SCOPE = ('modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/tests/original-context-router.unit.test.ts', 'modules/adapters/runtime/README.md', 'modules/adapters/runtime/python/README.md', 'docs/architecture/context-management.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_context_router.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md', 'modules/adapters/runtime/tests/createRuntimeTaskRegistryRouter.unit.test.ts')
+CONTEXT_ROUTER_WORKERS = CONTEXT_GENERATION_OWNER_WORKERS
+CONTEXT_ROUTER_WORKER_PATHS = CONTEXT_GENERATION_OWNER_WORKER_PATHS
+CONTEXT_ROUTER_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_GENERATION_OWNER_NODE_TESTS + ('modules/adapters/runtime/tests/original-context-router.unit.test.ts', 'modules/adapters/runtime/tests/createRuntimeTaskRegistryRouter.unit.test.ts')))
+CONTEXT_ROUTER_TYPES = tuple(dict.fromkeys(CONTEXT_GENERATION_OWNER_TYPES + ('modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-context-router.unit.test.ts', 'modules/adapters/runtime/tests/createRuntimeTaskRegistryRouter.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopRuntimeTaskRegistry.ts')))
+CONTEXT_ROUTER_REQUIRED = tuple(dict.fromkeys(CONTEXT_ROUTER_SCOPE + CONTEXT_ROUTER_WORKER_PATHS + CONTEXT_ROUTER_NODE_TESTS + CONTEXT_ROUTER_TYPES + CONTEXT_GENERATION_OWNER_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "context-router-worker-unit": {
+        "interpreter": "python", "automatic_sources": (CONTEXT_ROUTER_SCOPE[9],), "automatic_coverage_sources": CONTEXT_ROUTER_SCOPE[:2],
+        # Bounded initial availability probe; the exact-cohort guard checks all
+        # required files in fresh batches before any controller narrowing.
+        "automatic_required_files": (CONTEXT_ROUTER_WORKER_PATHS + CONTEXT_ROUTER_NODE_TESTS)[:16], "sources": CONTEXT_ROUTER_SCOPE,
+        "command": ("-m", "unittest", "-v") + CONTEXT_ROUTER_WORKERS, "timeout": 180,
+    },
+    "context-router-node-regression": {
+        "companion_to": "context-router-worker-unit", "sources": CONTEXT_ROUTER_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_ROUTER_NODE_TESTS, "timeout": 300,
+    },
+    "context-router-types": {
+        "companion_to": "context-router-worker-unit", "sources": CONTEXT_ROUTER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_ROUTER_TYPES, "timeout": 180,
+    },
+    "context-router-server-build": {
+        "companion_to": "context-router-worker-unit", "sources": CONTEXT_ROUTER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "context-router-desktop-types": {
+        "companion_to": "context-router-worker-unit", "sources": CONTEXT_ROUTER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
     "context-generation-owner-worker-unit": {
         "interpreter": "python", "automatic_sources": (CONTEXT_GENERATION_OWNER_SCOPE[8],), "automatic_coverage_sources": CONTEXT_GENERATION_OWNER_SCOPE[:2],
         # Bounded initial availability probe; the exact-cohort guard checks all
@@ -40647,6 +40678,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(CONTEXT_ROUTER_SCOPE)
+            and explicit_required <= {'architecture', 'context-router-node-regression', 'documentation', 'context-router-types', 'context-router-desktop-types', 'context-router-worker-unit', 'context-router-server-build', 'agent-support'}
+            and {'context-router-node-regression', 'context-router-types', 'context-router-desktop-types', 'context-router-worker-unit', 'context-router-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_ROUTER_REQUIRED)):
+        reference_checks = set(explicit_required) | {'context-router-node-regression', 'control-plane', 'context-router-types', 'context-router-worker-unit', 'architecture', 'documentation', 'context-router-desktop-types', 'context-router-server-build', 'agent-support'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['context-router-node-regression', 'context-router-types', 'context-router-server-build', 'context-router-desktop-types']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration','dev-tools.helpers.tests.test_control_plane_original_conversation_completion','dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement','dev-tools.helpers.tests.test_control_plane_source_completion_protocol','dev-tools.helpers.tests.test_control_plane_headless_model_manifest','dev-tools.helpers.tests.test_control_plane_headless_model_source_application','dev-tools.helpers.tests.test_control_plane_download_settlement','dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(CONTEXT_GENERATION_OWNER_SCOPE)
             and explicit_required <= {'architecture', 'context-generation-owner-node-regression', 'documentation', 'context-generation-owner-types', 'context-generation-owner-desktop-types', 'context-generation-owner-worker-unit', 'context-generation-owner-server-build', 'agent-support'}
             and {'context-generation-owner-node-regression', 'context-generation-owner-types', 'context-generation-owner-desktop-types', 'context-generation-owner-worker-unit', 'context-generation-owner-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_GENERATION_OWNER_REQUIRED)):

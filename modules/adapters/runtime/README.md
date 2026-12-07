@@ -92,3 +92,24 @@ Positive unused preparation or original permanent cache can retire observation;
 an ambiguous fetch cannot. Explicit legacy support remains functional without
 physical credit; required-proof composition refuses a legacy downgrade. Global
 automation admission, other model families and restart qualification are pending.
+
+## Original Context through the shared host router
+
+The shared router now forwards the fixed ordinary and installed-only Context
+preparation methods captured from its Python delegate. Desktop composition uses
+this router directly; Managed composition preserves its methods through its
+existing object spread. Neither mode substitutes ordinary readiness for the
+installed-only method. Structural or confirmed healthy legacy absence retains
+legacy compatibility; an entered modern preparation failure cannot downgrade.
+
+Private original handles retain their exact identity across start/read/cancel,
+pending continuations, native completion and unread terminal result custody.
+Generic start/read/cancel/list never adopt or disclose an active private ID,
+including cross-ID replies received after an await. Outstanding generic work
+fences creation of a conflicting original association. A start reply naming a
+different ID cannot clear the originally requested identity fence. Delegate
+objects are captured once; replacing the caller's container cannot change the
+original preparation receiver after a wait. Shared Context data
+capture reuses its existing fixed bounds without widening generic metadata.
+These component checks do not qualify global admission, native restart or full
+host UI behavior. Unknown preparation/dispatch still retains ownership.

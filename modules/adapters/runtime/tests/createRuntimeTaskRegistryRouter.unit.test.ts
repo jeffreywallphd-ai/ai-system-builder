@@ -16,11 +16,11 @@ function createRegistryStub(
   overrides: Partial<RuntimeTaskRegistryPort> = {},
 ): RuntimeTaskRegistryPort {
   return {
-    startTask: testDouble.fn(async (request) => ({
+    startTask: testDouble.fn<RuntimeTaskRegistryPort["startTask"]>(async (request) => ({
       requestId: request.requestId ?? `${request.taskType}-1`,
       status: "queued",
     })),
-    getTaskStatus: testDouble.fn(
+    getTaskStatus: testDouble.fn<RuntimeTaskRegistryPort["getTaskStatus"]>(
       async (requestId) =>
         ({
           recordType: "not-found",
@@ -34,13 +34,13 @@ function createRegistryStub(
           },
         }) as RuntimeTaskStatusRecord,
     ),
-    cancelTask: testDouble.fn(async (requestId) => ({
+    cancelTask: testDouble.fn<RuntimeTaskRegistryPort["cancelTask"]>(async (requestId) => ({
       requestId,
       cancelled: false,
       status: "unknown",
       message: "Runtime task was not found in this task registry delegate.",
     })),
-    listTasks: testDouble.fn(async () => ({ tasks: [] })),
+    listTasks: testDouble.fn<RuntimeTaskRegistryPort["listTasks"]>(async () => ({ tasks: [] })),
     ...overrides,
   };
 }
@@ -87,7 +87,7 @@ describe("createRuntimeTaskRegistryRouter", () => {
 
   it("startTask records task correlation for successful starts", async () => {
     const image = createRegistryStub({
-      startTask: testDouble.fn(async () => ({
+      startTask: testDouble.fn<RuntimeTaskRegistryPort["startTask"]>(async () => ({
         requestId: "img-1",
         status: "queued",
       })),
@@ -128,11 +128,11 @@ describe("createRuntimeTaskRegistryRouter", () => {
   it("getTaskStatus uses known correlation when available", async () => {
     const image = createRegistryStub();
     const python = createRegistryStub({
-      startTask: testDouble.fn(async () => ({
+      startTask: testDouble.fn<RuntimeTaskRegistryPort["startTask"]>(async () => ({
         requestId: "train-1",
         status: "running",
       })),
-      getTaskStatus: testDouble.fn(async (requestId) => ({
+      getTaskStatus: testDouble.fn<RuntimeTaskRegistryPort["getTaskStatus"]>(async (requestId) => ({
         requestId,
         taskType: TaskType.MODEL_TRAINING,
         status: "running",
@@ -160,7 +160,7 @@ describe("createRuntimeTaskRegistryRouter", () => {
   it("getTaskStatus queries delegates when correlation is missing and records recovered correlation", async () => {
     const image = createRegistryStub();
     const python = createRegistryStub({
-      getTaskStatus: testDouble.fn(async (requestId) => ({
+      getTaskStatus: testDouble.fn<RuntimeTaskRegistryPort["getTaskStatus"]>(async (requestId) => ({
         requestId,
         taskType: TaskType.DATASET_PREPARATION,
         status: "running",
@@ -198,11 +198,11 @@ describe("createRuntimeTaskRegistryRouter", () => {
 
   it("cancelTask uses known correlation when available", async () => {
     const image = createRegistryStub({
-      startTask: testDouble.fn(async () => ({
+      startTask: testDouble.fn<RuntimeTaskRegistryPort["startTask"]>(async () => ({
         requestId: "img-cancel",
         status: "queued",
       })),
-      cancelTask: testDouble.fn(async (requestId) => ({
+      cancelTask: testDouble.fn<RuntimeTaskRegistryPort["cancelTask"]>(async (requestId) => ({
         requestId,
         cancelled: true,
         status: "cancelled",
@@ -297,7 +297,7 @@ describe("createRuntimeTaskRegistryRouter", () => {
   it("listTasks aggregates supported delegates and preserves unsupported metadata", async () => {
     const router = createRuntimeTaskRegistryRouter({
       image: createRegistryStub({
-        listTasks: testDouble.fn(async () => ({
+        listTasks: testDouble.fn<RuntimeTaskRegistryPort["listTasks"]>(async () => ({
           tasks: [
             {
               requestId: "img-1",
@@ -310,7 +310,7 @@ describe("createRuntimeTaskRegistryRouter", () => {
         })),
       }),
       python: createRegistryStub({
-        listTasks: testDouble.fn(async () => ({
+        listTasks: testDouble.fn<RuntimeTaskRegistryPort["listTasks"]>(async () => ({
           tasks: [],
           unsupportedTaskTypes: [TaskType.MODEL_TRAINING],
           warnings: [
@@ -336,7 +336,7 @@ describe("createRuntimeTaskRegistryRouter", () => {
   it("listTasks does not fail the whole call when one delegate throws", async () => {
     const router = createRuntimeTaskRegistryRouter({
       image: createRegistryStub({
-        listTasks: testDouble.fn(async () => ({
+        listTasks: testDouble.fn<RuntimeTaskRegistryPort["listTasks"]>(async () => ({
           tasks: [
             {
               requestId: "img-1",
@@ -349,7 +349,7 @@ describe("createRuntimeTaskRegistryRouter", () => {
         })),
       }),
       python: createRegistryStub({
-        listTasks: testDouble.fn(async () => {
+        listTasks: testDouble.fn<RuntimeTaskRegistryPort["listTasks"]>(async () => {
           throw new Error("not supported at /tmp/secret TOKEN=abc C:\\cache");
         }),
       }),

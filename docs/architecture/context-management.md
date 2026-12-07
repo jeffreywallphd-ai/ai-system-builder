@@ -918,3 +918,22 @@ These consumer components select original support when supplied. Default host
 routing, shared automation admission, other model families and native
 loading/parser/shutdown/restart qualification remain pending. Synthetic focused
 checks do not claim actual models, quality, GPU or whole-host qualification.
+
+## Shared host-router forwarding of original Context operations
+
+The central router now forwards both fixed Context preparation methods from
+the original Python delegate, completing the shared routing selection omitted
+at the earlier consumer checkpoint. Desktop uses this router directly and
+Managed keeps its methods in the existing host facade. Runtime policy remains
+in the existing application/readiness seams; installed-only work never changes
+to ordinary readiness after failure.
+
+The router reserves before awaits, snapshots bounded passive Context data,
+captures original methods/receivers and keeps those handles out of generic
+correlation and list history. Pending generic operations fence conflicting
+preparation; generic replies naming another private Context ID cannot publish
+or disclose that result. Original native cache, pending router continuations
+and terminal result custody remain separate. Generic recovery, terminal state
+or cancellation supplies no physical proof. Unknown entered preparation remains
+retained, rather than being relabeled unused. This boundary is component
+qualification, not a full host/global/native-restart or model-quality pass.

@@ -1944,3 +1944,15 @@ never renews model-start, Save or result-read permission. Legacy absence has a
 consumer-continuation fence; modern errors remain retained without ID fallback.
 Context host router/global selection and native restart qualification are still
 pending; consumer component checks do not grant those passes.
+
+### Shared host-router forwarding
+
+The central runtime router now preserves the original Context preparation
+capabilities and captures returned original methods and receivers. The same
+fixed Context-only passive copier is reused by the private native client and
+router. Native request semantic validation remains private to the Python
+protocol; no generic metadata budget or proof purpose is widened. Generic
+routing cannot adopt an original Context ID, and positive physical completion
+does not discard an unread result. Whole host/global and restart qualification
+remain pending; the earlier consumer-only routing gap is now connected at the
+shared router boundary, with explicit legacy compatibility.

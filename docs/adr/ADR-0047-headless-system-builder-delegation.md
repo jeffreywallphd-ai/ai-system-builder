@@ -2898,3 +2898,14 @@ Status, cancellation, power and host-stop assertions are never native proof.
 Original metadata observation and owned cleanup do not disclose revoked results.
 Legacy compatibility remains explicit. Default Context host/router/global and
 native restart qualification are not granted by this consumer checkpoint.
+
+### Shared original Context router integration
+
+Increment 10 Task 5 connects the fixed ordinary/installed-only Context methods
+through the existing shared Desktop/Managed runtime router. It reuses the exact
+Context-only passive data bounds and native semantic validator; there is no
+new provider, public proof API or host topology. Private identity reservations,
+original method receivers, pending continuations, physical completion and
+unread result custody remain distinct. Generic correlation cannot adopt private
+IDs or cross-ID responses. Legacy behavior stays explicit. Whole host/global,
+other-family and native restart qualification remain separate pending work.

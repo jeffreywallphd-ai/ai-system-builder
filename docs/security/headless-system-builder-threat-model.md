@@ -7611,3 +7611,17 @@ business bytes. Reconciliation requires actual retirement success, and handles
 synchronous throws as well as rejected callbacks. Other model/global/host-routing and original shutdown/restart
 gaps remain unconfirmed; no old retained data or stronger storage authority is
 claimed.
+
+### Private original Context through host routing
+
+The shared router protects original Context tasks from producer substitution,
+request aliases, changing admission callbacks, generic-ID discovery/cancellation
+and asynchronous cross-ID disclosure. Fixed original methods and receivers are
+captured, identities reserve before awaits, and the existing Context-only
+passive budget rejects active objects and excessive data. Generic metadata and
+private native protocol semantics are unchanged. Only original unused proof
+or original physical completion plus drained router continuations may retire
+the corresponding obligation; unread terminal output remains separate custody.
+Entered unknown preparation/ACK cannot fall back or be asserted nonstarted.
+These synthetic router/registry and host-build checks grant no actual model,
+full-host/global, old retained-data or native restart qualification.

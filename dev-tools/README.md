@@ -3624,3 +3624,8 @@ retained as failing history and covered by an executable regression.
 Original Context generation checks separate review/Save from native completion,
 track pending consumer/power/cleanup frames and preserve legacy behavior. They
 exercise fixed synthetic artifacts and require no model download or accuracy run.
+
+Original Context router checks exercise actual shared/Desktop composition and
+the Python registry with synthetic original capabilities. They preserve full
+legacy routing and previous Context consumer/native feature checks. No models,
+downloads, provider calls, accuracy reruns or whole-product tests are included.
