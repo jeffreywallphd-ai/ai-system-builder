@@ -9,8 +9,7 @@ import type {StartPythonRuntimeTaskRequest, StartPythonRuntimeTaskResult, Python
   CancelPythonRuntimeTaskResult} from "../../../../contracts/runtime";
 import {captureModelSourceRuntime} from "./modelSourceIdentity";
 import {capturePassiveModelData} from "./modelDownloadManifest";
-import {captureModelValidationPayload} from "../../modelTaskData";
-import {normalizeModelDownloadRevision} from "../../../../contracts/model";
+import {captureModelValidationPayload, captureModelDownloadPayload} from "../../modelTaskData";
 import {mapStartTaskRequest, mapStartTaskResponse, mapTaskStatusResponse, mapCancelTaskResponse} from "../protocol/pythonRuntimeHttpProtocol";
 
 export const ORIGINAL_CONVERSATION_CAPABILITY = "conversation-text-generation.original-completion-v1";
@@ -145,16 +144,10 @@ export function captureOriginalModelDownloadTaskRequest(raw: StartPythonRuntimeT
   const passive = capturePassiveModelData(raw);
   readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
   const request = capturePassiveModelData(mapStartTaskRequest(passive));
-  const payload = readStrictPassiveRecord(request.payload,
-    ["provider", "modelId", "revision", "inferenceMode", "taskTags", "artifactForm"]);
-  const text = (value: unknown): value is string => typeof value === "string" && !!value.trim() &&
-    value.length <= 2048 && !/[\u0000-\u001f\u007f]/.test(value);
-  if (request.taskType !== "ensure-model-download" || payload.provider !== "transformers" || !text(payload.modelId) ||
-      !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) || [".", ".."].includes(request.requestId) ||
-      typeof request.metadata?.workspaceId !== "string" || !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128 ||
-      [payload.inferenceMode, payload.artifactForm].some(value => value !== undefined && !text(value)) ||
-      payload.taskTags !== undefined && (!Array.isArray(payload.taskTags) || payload.taskTags.length > 1024 || !payload.taskTags.every(text))) throw fail();
-  normalizeModelDownloadRevision(payload.revision);
+  captureModelDownloadPayload(request.payload);
+  if (request.taskType !== "ensure-model-download" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
+      [".", ".."].includes(request.requestId) || typeof request.metadata?.workspaceId !== "string" ||
+      !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128) throw fail();
   return request;
 }
 

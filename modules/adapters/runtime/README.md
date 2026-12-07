@@ -145,3 +145,26 @@ post-await authority check can refuse publication. Every later read checks curre
 authority. The cache does not prove physical completion or authorize cleanup.
 Context ordinary/installed-only routing is preserved. Native/application/host,
 global admission, other families and restart qualification remain separate.
+
+## Original ordinary-download registry and private result
+
+The Python registry and shared/Desktop router offer the optional fixed
+`prepareModelDownloadTask` capability. They reserve the original task before
+readiness and policy waits. They forward the same captured client handle, retain
+unknown starts and keep physical observation separate from result publication.
+Source-transfer selectors cannot enter this ordinary family. Generic task-ID
+reads, cancellation, lists and completion lookups cannot acquire its custody.
+
+The original handle has a separate `readCompleted` method for host-private local
+Model metadata. It validates the original native provider, Model and exact pin
+before calling the captured cache-root resolver. It checks the returned identity
+and absolute path, freezes the result and rechecks current business admission
+before publication. The private path stays out of status records and generic
+history. Pending result reads and unread successful results retain their original
+association even after physical completion. A denied final publication retains
+the same captured result for a later authorized read, without repeating the
+download or adopting a generic result. Concurrent result reads share one flight.
+
+This enables an internal component, not ordinary app/host activation or shared
+global admission. Actual host/native transfers, other families, restart and parent
+qualification remain pending. Focused tests use inert providers and transports.

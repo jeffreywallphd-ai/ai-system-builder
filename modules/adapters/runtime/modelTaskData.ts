@@ -1,5 +1,8 @@
 /** Fixed passive Model DTO capture shared by runtime adapters; no authority. */
 import {types} from "node:util";
+import {isAbsolute} from "node:path";
+import {normalizeModelDownloadRevision} from "../../contracts/model";
+import type {CompletedModelDownload} from "../../application/ports/model";
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../contracts/shared";
 const invalid = () => new Error("The selected model source manifest is invalid.");
 
@@ -48,4 +51,45 @@ export function captureModelValidationPayload(raw: unknown): Readonly<Record<str
       [payload.expectedLoRA, payload.expectedRecurrentAdditions].some(value => value !== undefined && typeof value !== "boolean") ||
       payload.validationStrictness !== undefined && !["normal", "publish"].includes(payload.validationStrictness as string)) throw invalid();
   return Object.freeze(payload);
+}
+
+/** Ordinary payload only; a source selector cannot cross into this family. */
+export function captureModelDownloadPayload(raw: unknown): Readonly<Record<string, unknown>> {
+  const payload = readStrictPassiveRecord(capturePassiveModelData(raw),
+    ["provider", "modelId", "revision", "inferenceMode", "taskTags", "artifactForm"]);
+  const text = (value: unknown): value is string => typeof value === "string" && !!value.trim() &&
+    value.length <= 2048 && !/[\u0000-\u001f\u007f]/.test(value);
+  if (payload.provider !== "transformers" || !text(payload.modelId) ||
+      [payload.inferenceMode, payload.artifactForm].some(value => value !== undefined && !text(value)) ||
+      payload.taskTags !== undefined && (!Array.isArray(payload.taskTags) || payload.taskTags.length > 1024 || !payload.taskTags.every(text))) throw invalid();
+  normalizeModelDownloadRevision(payload.revision);
+  return Object.freeze(payload);
+}
+
+/** Host-private completed bytes metadata, never part of generic task status. */
+export function captureModelDownloadResult(raw: unknown, originalPayload: unknown): Readonly<Record<string, unknown>> {
+  const expected = captureModelDownloadPayload(originalPayload);
+  const value = readStrictPassiveRecord(capturePassiveModelData(raw),
+    ["provider", "modelId", "revision", "downloaded", "fromCache", "modelHandle"]);
+  const revision = normalizeModelDownloadRevision(value.revision);
+  if (value.provider !== "transformers" || value.modelId !== expected.modelId ||
+      expected.revision !== undefined && revision !== expected.revision ||
+      typeof value.downloaded !== "boolean" || typeof value.fromCache !== "boolean" ||
+      typeof value.modelHandle !== "string" || !value.modelHandle.length) throw invalid();
+  return Object.freeze(value);
+}
+
+/** Validate the original resolver's private path result after bounded cache inspection. */
+export function captureCompletedModelDownload(raw: unknown, originalPayload: unknown): CompletedModelDownload {
+  const expected = captureModelDownloadPayload(originalPayload);
+  const value = readStrictPassiveRecord(capturePassiveModelData(raw),
+    ["provider", "modelId", "revision", "verifiedManifestDigest", "downloaded", "fromCache", "localPath"]);
+  const revision = normalizeModelDownloadRevision(value.revision);
+  if (value.provider !== "transformers" || value.modelId !== expected.modelId ||
+      expected.revision !== undefined && revision !== expected.revision || value.verifiedManifestDigest !== undefined ||
+      typeof value.downloaded !== "boolean" || typeof value.fromCache !== "boolean" ||
+      typeof value.localPath !== "string" || !value.localPath.length || value.localPath.length > 2048 ||
+      /[\u0000-\u001f\u007f]/.test(value.localPath) || !isAbsolute(value.localPath)) throw invalid();
+  return Object.freeze({provider: "transformers", modelId: value.modelId as string,
+    ...(revision === undefined ? {} : {revision}), downloaded: value.downloaded, fromCache: value.fromCache, localPath: value.localPath});
 }

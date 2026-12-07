@@ -31249,7 +31249,37 @@ DOWNLOAD_CLIENT_TYPES = tuple(dict.fromkeys(VALIDATION_CLIENT_TYPES + (DOWNLOAD_
 DOWNLOAD_CLIENT_REQUIRED = tuple(dict.fromkeys(DOWNLOAD_CLIENT_SCOPE + VALIDATION_CLIENT_REQUIRED + ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED + DOWNLOAD_CLIENT_NODE_TESTS + DOWNLOAD_CLIENT_TYPES))
 DOWNLOAD_CLIENT_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_download_client', 'dev-tools.helpers.tests.test_control_plane_original_model_download_native', 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused')
 
+
+DOWNLOAD_ROUTING_SCOPE = ('modules/application/ports/runtime/runtime-task-registry.port.ts', 'modules/application/ports/runtime/README.md', 'modules/adapters/runtime/python/createPythonRuntimeTaskRegistryAdapter.ts', 'modules/adapters/runtime/python/tests/original-download-registry.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-download-router.unit.test.ts', 'modules/adapters/runtime/modelTaskData.ts', 'modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/README.md', 'modules/adapters/runtime/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_routing.py', 'dev-tools/README.md')
+DOWNLOAD_ROUTING_WORKERS = DOWNLOAD_CLIENT_WORKERS
+DOWNLOAD_ROUTING_NODE_TESTS = tuple(dict.fromkeys(VALIDATION_ROUTING_NODE_TESTS + DOWNLOAD_CLIENT_NODE_TESTS + (DOWNLOAD_ROUTING_SCOPE[3], DOWNLOAD_ROUTING_SCOPE[5])))
+DOWNLOAD_ROUTING_TYPES = tuple(dict.fromkeys(VALIDATION_ROUTING_TYPES + DOWNLOAD_CLIENT_TYPES + tuple(DOWNLOAD_ROUTING_SCOPE[i] for i in (0, 2, 3, 4, 5, 6, 7))))
+DOWNLOAD_ROUTING_REQUIRED = tuple(dict.fromkeys(DOWNLOAD_ROUTING_SCOPE + DOWNLOAD_CLIENT_REQUIRED + VALIDATION_ROUTING_REQUIRED + DOWNLOAD_ROUTING_NODE_TESTS + DOWNLOAD_ROUTING_TYPES))
+DOWNLOAD_ROUTING_CONTROLLERS = tuple(dict.fromkeys(('dev-tools.helpers.tests.test_control_plane_original_download_routing',) + DOWNLOAD_CLIENT_CONTROLLERS + VALIDATION_ROUTING_CONTROLLERS))
+
 PUBLISHED_FORM_CHECKS = {
+    "download-routing-worker-unit": {
+        "interpreter": "python", "automatic_sources": (DOWNLOAD_ROUTING_SCOPE[13],),
+        "automatic_required_files": DOWNLOAD_ROUTING_SCOPE[:16], "sources": DOWNLOAD_ROUTING_SCOPE,
+        "command": ("-m", "unittest", "-v") + DOWNLOAD_ROUTING_WORKERS + ORIGINAL_MODEL_DOWNLOAD_PROGRESS_CHECKS, "timeout": 180,
+    },
+    "download-routing-node-regression": {
+        "companion_to": "download-routing-worker-unit", "sources": DOWNLOAD_ROUTING_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DOWNLOAD_ROUTING_NODE_TESTS, "timeout": 300,
+    },
+    "download-routing-types": {
+        "companion_to": "download-routing-worker-unit", "sources": DOWNLOAD_ROUTING_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + DOWNLOAD_ROUTING_TYPES, "timeout": 180,
+    },
+    "download-routing-server-build": {
+        "companion_to": "download-routing-worker-unit", "sources": DOWNLOAD_ROUTING_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "download-routing-desktop-types": {
+        "companion_to": "download-routing-worker-unit", "sources": DOWNLOAD_ROUTING_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
     "download-client-worker-unit": {
         "interpreter": "python", "automatic_sources": (DOWNLOAD_CLIENT_SCOPE[13],),
         "automatic_required_files": DOWNLOAD_CLIENT_SCOPE[:16], "sources": DOWNLOAD_CLIENT_SCOPE,
@@ -40933,6 +40963,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused']
+    if (set(paths) == set(DOWNLOAD_ROUTING_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "download-routing-worker-unit", "download-routing-node-regression", "download-routing-types", "download-routing-server-build", "download-routing-desktop-types"}
+            and {"download-routing-worker-unit", "download-routing-node-regression", "download-routing-types", "download-routing-server-build", "download-routing-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, DOWNLOAD_ROUTING_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "download-routing-worker-unit", "download-routing-node-regression", "download-routing-types", "download-routing-server-build", "download-routing-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["download-routing-node-regression", "download-routing-types", "download-routing-server-build", "download-routing-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DOWNLOAD_ROUTING_CONTROLLERS]
     if (set(paths) == set(DOWNLOAD_CLIENT_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "download-client-worker-unit", "download-client-node-regression", "download-client-types", "download-client-server-build", "download-client-desktop-types"}
             and {"download-client-worker-unit", "download-client-node-regression", "download-client-types", "download-client-server-build", "download-client-desktop-types"} <= selected_ids

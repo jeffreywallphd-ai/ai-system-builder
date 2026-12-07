@@ -3711,3 +3711,11 @@ strict types and related host builds. Existing guard cohorts remain unchanged.
 Only the complete exact source set with regular support files can narrow the
 controller. Partial, mixed, unsupported or explicit broad requests retain normal
 coverage. These checks neither download a Model nor establish host qualification.
+
+The exact `DOWNLOAD_ROUTING_SCOPE` cohort retains whole ordinary-download
+client/native/progress, existing Context/validation/source and shared/Desktop
+router regression files. It adds whole original-download registry/router private
+result tests, strict types and host build checks. Original guard cohorts stay
+unchanged. Complete regular support is required for the exact narrowed controller;
+partial/mixed, missing or explicit broad requests keep normal coverage. No Model
+download, model accuracy, provider call or whole-product suite is selected.

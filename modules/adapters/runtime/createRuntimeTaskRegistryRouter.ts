@@ -1,8 +1,9 @@
 import {types} from "node:util";
+import type {CompletedModelDownload} from "../../application/ports/model";
 import {readStrictPassiveRecord} from "../../contracts/shared";
 import {captureContextTaskData} from "./contextTaskData";
-import {capturePassiveModelData, captureModelValidationPayload} from "./modelTaskData";
-import type { RuntimeTaskRegistryPort, RuntimeContextTaskAdmission, PreparedRuntimeContextTask } from "../../application/ports/runtime";
+import {capturePassiveModelData, captureModelValidationPayload, captureModelDownloadPayload, captureCompletedModelDownload} from "./modelTaskData";
+import type { RuntimeTaskRegistryPort, RuntimeContextTaskAdmission, PreparedRuntimeContextTask, PreparedRuntimeModelDownloadTask } from "../../application/ports/runtime";
 import { isWorkspaceId } from "../../contracts/workspace";
 import {
   TaskType,
@@ -113,7 +114,7 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   const legacyObservers = new Map<string, number>();
   const unavailable = () => new Error("Original Context router ownership is unavailable.");
   if (types.isProxy(pythonDelegate)) throw unavailable();
-  const selectPreparation = (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask") => {
+  const selectPreparation = (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask" | "prepareModelDownloadTask") => {
     const property = Object.getOwnPropertyDescriptor(pythonDelegate, key);
     if (property && (!("value" in property) || property.value !== undefined &&
         (typeof property.value !== "function" || types.isProxy(property.value))) || !property && key in pythonDelegate) throw unavailable();
@@ -122,24 +123,26 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   const ordinaryPreparation = selectPreparation("prepareContextTask");
   const installedPreparation = selectPreparation("prepareContextTaskWithoutInstalling");
   const validationPreparation = selectPreparation("prepareValidationTask");
+  const downloadPreparation = selectPreparation("prepareModelDownloadTask");
   const observing = async <T>(requestId: string, operation: () => Promise<T>): Promise<T> => {
     legacyObservers.set(requestId, (legacyObservers.get(requestId) ?? 0) + 1);
     try {return await operation();}
     finally {const remaining = legacyObservers.get(requestId)! - 1;
       if (remaining) legacyObservers.set(requestId, remaining); else legacyObservers.delete(requestId);}
   };
-  const prepareContext = async (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask",
+  const prepareContext = async (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask" | "prepareModelDownloadTask",
     method: NonNullable<RuntimeTaskRegistryPort["prepareContextTask"]>, raw: StartRuntimeTaskRequest,
     admission: RuntimeContextTaskAdmission): Promise<PreparedRuntimeContextTask | undefined> => {
-    const family = key === "prepareValidationTask" ? "validation" : "context";
+    const family = key === "prepareModelDownloadTask" ? "download" : key === "prepareValidationTask" ? "validation" : "context";
     const captureData = family === "context" ? captureContextTaskData : capturePassiveModelData;
     const request = captureData(raw);
     readStrictPassiveRecord(request, ["requestId", "workspaceId", "taskType", "payload", "metadata", "concurrencyClass"]);
     const {requestId, workspaceId, taskType} = request;
     if (!isWorkspaceId(workspaceId) || typeof requestId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(requestId) ||
-        [".", ".."].includes(requestId) || (family === "validation" ? taskType !== TaskType.MODEL_VALIDATION : ![TaskType.CONTEXT_GENERATION, TaskType.CONTEXT_RETRIEVAL].includes(taskType)) ||
+        [".", ".."].includes(requestId) || (family === "download" ? taskType !== TaskType.MODEL_DOWNLOAD : family === "validation" ? taskType !== TaskType.MODEL_VALIDATION : ![TaskType.CONTEXT_GENERATION, TaskType.CONTEXT_RETRIEVAL].includes(taskType)) ||
         request.metadata?.workspaceId !== undefined && request.metadata.workspaceId !== workspaceId) throw unavailable();
     if (family === "validation") captureModelValidationPayload(request.payload);
+    if (family === "download") captureModelDownloadPayload(request.payload);
     if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw unavailable();
     const controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
     if (Object.keys(controls).length !== 2 || Object.values(controls).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
@@ -147,6 +150,7 @@ export function createRuntimeTaskRegistryRouter(delegates: {
       async start() {throw unavailable();}, async read() {throw unavailable();},
       async cancel() {return {requestId, status: "cancelled" as const, cancelled: true, message: "Unissued Context preparation closed."};},
       isSettled: () => true, refreshSettlement: async () => true, releaseUnused: () => true,
+      ...(family === "download" ? {readCompleted: async () => undefined} : {}),
     });
     if (originalOwners.has(requestId) || requestToTaskType.has(requestId) || installedContextIds.has(requestId) ||
         pendingLegacyStarts.has(requestId) || legacyObservers.has(requestId) || originalOwners.size >= 256) return closedUnused();
@@ -176,8 +180,8 @@ export function createRuntimeTaskRegistryRouter(delegates: {
         return undefined;
       }
       if (!cap || typeof cap !== "object" || types.isProxy(cap)) throw unavailable();
-      methods = readStrictPassiveRecord(cap, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
-      if (Object.keys(methods).length !== 6 || Object.values(methods).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
+      methods = readStrictPassiveRecord(cap, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused", ...(family === "download" ? ["readCompleted"] : [])]);
+      if (Object.keys(methods).length !== (family === "download" ? 7 : 6) || Object.values(methods).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
       await allowed(); current();
     } catch {
       // An entered preparation may have produced effects before a lost reply.
@@ -192,10 +196,12 @@ export function createRuntimeTaskRegistryRouter(delegates: {
     let pending = 0, attempted = false, entered = false, closed = false, noEffect = false, settled = false, terminal = false, cancelBeforeIssue = false;
     let refreshFlight: Promise<boolean> | undefined;
     let originalTerminalResult: RuntimeTaskStatusRecord | undefined;
+    let completedDownload: CompletedModelDownload | undefined, completionObserved = family !== "download";
+    let completionFlight: Promise<CompletedModelDownload | undefined> | undefined;
     const publish = () => {
       if (pending !== 0 || !exact()) return;
       if (!settled && (noEffect || (attempted || closed) && safePositive(() => call("isSettled")))) settled = true;
-      if (settled && (noEffect || terminal) && exact()) originalOwners.delete(requestId);
+      if (settled && (noEffect || terminal && completionObserved) && exact()) originalOwners.delete(requestId);
     };
     const unused = () => {
       if (closed && noEffect && settled && pending === 0) return true;
@@ -206,7 +212,7 @@ export function createRuntimeTaskRegistryRouter(delegates: {
       if (!exact() || value.requestId !== requestId || value.workspaceId !== undefined && value.workspaceId !== workspaceId ||
           value.taskType !== undefined && value.taskType !== taskType || value.metadata?.workspaceId !== undefined && value.metadata.workspaceId !== workspaceId) throw unavailable();
     };
-    return Object.freeze({
+    const prepared: PreparedRuntimeContextTask & {readCompleted?: () => Promise<CompletedModelDownload | undefined>} = Object.freeze({
       async start() {
         if (closed || attempted) throw unavailable(); attempted = true; pending++;
         try {
@@ -235,7 +241,9 @@ export function createRuntimeTaskRegistryRouter(delegates: {
           }
           if (!value) throw unavailable();
           await allowed(); current(); identity(value);
-          terminal = ["succeeded", "failed", "cancelled"].includes(value.status); return value;
+          terminal = ["succeeded", "failed", "cancelled"].includes(value.status);
+          if (terminal && value.status !== "succeeded") completionObserved = true;
+          return value;
         } finally {pending--; publish();}
       },
       async cancel() {
@@ -260,7 +268,31 @@ export function createRuntimeTaskRegistryRouter(delegates: {
         }); return refreshFlight;
       },
       releaseUnused: unused,
+      ...(family === "download" ? {readCompleted() {
+        if (closed || !entered || !exact()) return Promise.reject(unavailable());
+        if (completionFlight) return completionFlight;
+        pending++;
+        completionFlight = Promise.resolve().then(async () => {
+          try {
+            await allowed(); current();
+            const record = originalTerminalResult ?? await prepared.read();
+            if (record.status !== "succeeded") return undefined;
+            if (!completedDownload) {
+              const result = await call("readCompleted");
+              if (result === undefined) return undefined;
+              completedDownload = captureCompletedModelDownload(result, request.payload);
+            }
+            await allowed(); current();
+            // This authorized completed result is business delivery too; it
+            // cannot stand in for native settlement or a pending frame's exit.
+            terminal = true; completionObserved = true;
+            return completedDownload;
+          } finally {pending--; completionFlight = undefined; publish();}
+        });
+        return completionFlight;
+      }} : {}),
     });
+    return prepared;
   };
   function safePositive(operation: () => unknown): boolean {
     try {const value = operation();
@@ -270,6 +302,8 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   }
 
   return {
+    prepareModelDownloadTask: downloadPreparation ? (request, admission) =>
+      prepareContext("prepareModelDownloadTask", downloadPreparation, request, admission) as Promise<PreparedRuntimeModelDownloadTask | undefined> : undefined,
     prepareValidationTask: validationPreparation ? (request, admission) => prepareContext("prepareValidationTask", validationPreparation, request, admission) : undefined,
     prepareContextTask: ordinaryPreparation ? (request, admission) => prepareContext("prepareContextTask", ordinaryPreparation, request, admission) : undefined,
     prepareContextTaskWithoutInstalling: installedPreparation ? (request, admission) => prepareContext("prepareContextTaskWithoutInstalling", installedPreparation, request, admission) : undefined,

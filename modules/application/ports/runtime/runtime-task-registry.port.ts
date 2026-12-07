@@ -1,3 +1,4 @@
+import type {CompletedModelDownload} from "../model";
 import type {
   CancelRuntimeTaskResult,
   RuntimeTaskListRequest,
@@ -32,7 +33,14 @@ export interface PreparedRuntimeContextTask {
 export interface RuntimeValidationTaskAdmission extends RuntimeContextTaskAdmission {}
 export interface PreparedRuntimeValidationTask extends PreparedRuntimeContextTask {}
 
+/** Fixed ordinary download; the local-path result stays on this private handle. */
+export interface RuntimeModelDownloadTaskAdmission extends RuntimeContextTaskAdmission {}
+export interface PreparedRuntimeModelDownloadTask extends PreparedRuntimeContextTask {
+  readCompleted(): Promise<CompletedModelDownload | undefined>;
+}
+
 export interface RuntimeTaskRegistryPort {
+  prepareModelDownloadTask?(request: StartRuntimeTaskRequest, admission: RuntimeModelDownloadTaskAdmission): Promise<PreparedRuntimeModelDownloadTask | undefined>;
   prepareValidationTask?(request: StartRuntimeTaskRequest, admission: RuntimeValidationTaskAdmission): Promise<PreparedRuntimeValidationTask | undefined>;
   /** Ordinary readiness policy; absent support supplies no completion proof. */
   prepareContextTask?(request: StartRuntimeTaskRequest, admission: RuntimeContextTaskAdmission): Promise<PreparedRuntimeContextTask | undefined>;

@@ -7799,5 +7799,24 @@ preparation proves only its own non-issue, never worker or installer retirement.
 The Managed conversation facade excludes the new preparation before spreading
 runtime properties, so an unrelated accessor cannot run or leak that capability.
 No new transfer, file, permission, cleanup or retry authority is granted. Native
-host execution, registry/application activation, global admission and parent
+host execution, application activation, global admission and parent
 qualification remain pending; the focused tests use inert IO.
+
+### Original download private completion custody
+
+Registry/router preparation captures bounded ordinary payloads, the original
+producer and receiver methods, and the exact task/workspace association before
+awaits. Unknown preparation or issue cannot become generic-ID recovery. Only
+positive same-owner non-issue retires unused preparation. Existing Context,
+validation, legacy and approved-source paths retain their separate contracts.
+
+Completed download local paths travel only through the original private
+`readCompleted` capability. Native identity and exact requested revision are
+checked before cache inspection; the captured resolver retains existing cache-root
+and path checks. Returned metadata is checked, frozen and permission-fenced.
+Neither terminal status nor native settlement discards an unread successful
+result. Pending metadata publication retains custody. Denied final publication
+retains its same result for authorized recovery, with no new model call.
+Generic status/list/completion APIs disclose no private path or completion owner.
+This grants no file transfer, publication, deletion, retry, global admission,
+default app/host activation, actual native-host evidence or parent qualification.
