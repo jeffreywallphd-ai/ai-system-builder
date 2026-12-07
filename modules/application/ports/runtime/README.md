@@ -98,3 +98,14 @@ bounded immutable terminal DTO before a post-await permission check. Every cache
 read must pass current authority again. Retaining data cannot prove completion
 or grant generic ID access. Registry/router/application/host/global/restart and
 parent qualification require their own evidence.
+
+## Original validation in the shared registry
+
+The optional registry `prepareValidationTask` carries the same fixed six-method
+original capability through Python and shared routing. It uses ordinary readiness;
+Context keeps its separate ordinary and installed-only paths. One private identity
+map fences both families against generic dispatch and observation. Each receiver
+retains one bounded immutable terminal snapshot before its post-await authority
+check. Reading that snapshot still requires fresh original authority. Result
+custody, physical completion and original non-dispatch proof remain separate.
+Application consumers and host/global/restart qualification are still pending.

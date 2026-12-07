@@ -28,7 +28,12 @@ export interface PreparedRuntimeContextTask {
   releaseUnused(): boolean;
 }
 
+/** Fixed original structural validation; no serialized authority or purpose. */
+export interface RuntimeValidationTaskAdmission extends RuntimeContextTaskAdmission {}
+export interface PreparedRuntimeValidationTask extends PreparedRuntimeContextTask {}
+
 export interface RuntimeTaskRegistryPort {
+  prepareValidationTask?(request: StartRuntimeTaskRequest, admission: RuntimeValidationTaskAdmission): Promise<PreparedRuntimeValidationTask | undefined>;
   /** Ordinary readiness policy; absent support supplies no completion proof. */
   prepareContextTask?(request: StartRuntimeTaskRequest, admission: RuntimeContextTaskAdmission): Promise<PreparedRuntimeContextTask | undefined>;
   /** Existing environment only, with no ordinary-readiness or install fallback. */

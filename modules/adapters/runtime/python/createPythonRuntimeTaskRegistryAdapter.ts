@@ -25,6 +25,9 @@ import { TaskType } from "../../../contracts/runtime";
 import { resolvePythonRuntimeTaskTimeoutMs } from "./pythonRuntimeTaskTimeoutPolicy";
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
 import {captureOriginalContextTaskRequest} from "./client/originalContextTaskSession";
+import {captureOriginalValidationTaskRequest} from "./client/originalValidationTaskSession";
+import {capturePassiveModelData, captureModelValidationPayload} from "../modelTaskData";
+import {captureContextTaskData} from "../contextTaskData";
 import {captureModelManifestPayload, freezeCapturedModelData, type RuntimeModelDownloadManifest} from "./client/modelDownloadManifest";
 import {captureApprovedModelSourceRequest, captureModelSourceControl, createModelSourceAcquisition, type ModelSourceAcquisition} from "./client/modelSourceAcquisition";
 import type {ModelSourceTaskSession} from "./client/modelSourceTaskSession";
@@ -282,25 +285,34 @@ export function createPythonRuntimeTaskRegistryAdapter(
   };
 
   // Private original associations never enter replaceable generic history.
-  const contextOwners = new Map<string, object>();
+  const originalOwners = new Map<string, object>();
   if (types.isProxy(runtimePort)) throw new Error("Original Context registry preparation is unavailable.");
   const prepareProperty = Object.getOwnPropertyDescriptor(runtimePort, "prepareContextTask");
   if (prepareProperty && (!("value" in prepareProperty) || prepareProperty.value !== undefined &&
       (typeof prepareProperty.value !== "function" || types.isProxy(prepareProperty.value))))
     throw new Error("Original Context registry preparation is unavailable.");
-  const prepareOriginal = prepareProperty?.value as PythonRuntimePort["prepareContextTask"];
+  const prepareContextMethod = prepareProperty?.value as PythonRuntimePort["prepareContextTask"];
+  const validationProperty = Object.getOwnPropertyDescriptor(runtimePort, "prepareValidationTask");
+  if (validationProperty && (!("value" in validationProperty) || validationProperty.value !== undefined &&
+      (typeof validationProperty.value !== "function" || types.isProxy(validationProperty.value))))
+    throw new Error("Original validation registry preparation is unavailable.");
+  const prepareValidationOriginal = validationProperty?.value as PythonRuntimePort["prepareValidationTask"];
   const normalReady = options.ensureRuntimeReady;
   const installedProperty = Object.getOwnPropertyDescriptor(runtimePort, "startTaskWithoutInstalling");
   const installedSupported = Boolean(installedProperty && "value" in installedProperty &&
     typeof installedProperty.value === "function" && !types.isProxy(installedProperty.value));
   const contextUnavailable = () => new Error("Original Context registry ownership is unavailable.");
-  const captureContextRequest = (raw: StartRuntimeTaskRequest) => {
+  const captureContextRequest = (raw: StartRuntimeTaskRequest, family: "context" | "validation") => {
     if (!raw || typeof raw !== "object" || types.isProxy(raw)) throw contextUnavailable();
     const fields = readStrictPassiveRecord(raw, ["requestId", "workspaceId", "taskType", "payload", "metadata", "concurrencyClass"]);
     if (!isWorkspaceId(fields.workspaceId) || typeof fields.requestId !== "string" ||
-        fields.taskType !== TaskType.CONTEXT_GENERATION && fields.taskType !== TaskType.CONTEXT_RETRIEVAL ||
+        (family === "validation" ? fields.taskType !== TaskType.MODEL_VALIDATION :
+          fields.taskType !== TaskType.CONTEXT_GENERATION && fields.taskType !== TaskType.CONTEXT_RETRIEVAL) ||
         fields.concurrencyClass !== undefined && !["io", "cpu-light", "cpu-heavy", "gpu-exclusive", "unknown"].includes(fields.concurrencyClass as string))
       throw contextUnavailable();
+    // Keep the fixed family union explicit for the generic runtime contract.
+    if (fields.taskType !== TaskType.MODEL_VALIDATION && fields.taskType !== TaskType.CONTEXT_GENERATION &&
+        fields.taskType !== TaskType.CONTEXT_RETRIEVAL) throw contextUnavailable();
     let metadata: Record<string, unknown> = {};
     if (fields.metadata !== undefined) {
       if (!fields.metadata || typeof fields.metadata !== "object" || types.isProxy(fields.metadata)) throw contextUnavailable();
@@ -309,7 +321,9 @@ export function createPythonRuntimeTaskRegistryAdapter(
       metadata = readStrictPassiveRecord(fields.metadata, keys as string[]);
       if (metadata.workspaceId !== undefined && metadata.workspaceId !== fields.workspaceId) throw contextUnavailable();
     }
-    const python = captureOriginalContextTaskRequest({requestId: fields.requestId,
+    if (family === "validation") captureModelValidationPayload(fields.payload);
+    const captureRequest = family === "context" ? captureOriginalContextTaskRequest : captureOriginalValidationTaskRequest;
+    const python = captureRequest({requestId: fields.requestId,
       taskType: toPythonTaskType(fields.taskType), payload: fields.payload, metadata: {...metadata, workspaceId: fields.workspaceId},
       timeoutMs: resolvePythonRuntimeTaskTimeoutMs(toPythonTaskType(fields.taskType))});
     const request: StartRuntimeTaskRequest = Object.freeze({requestId: python.requestId, workspaceId: fields.workspaceId,
@@ -318,8 +332,10 @@ export function createPythonRuntimeTaskRegistryAdapter(
     return {python, request};
   };
   const prepareContext = async (raw: StartRuntimeTaskRequest, admission: RuntimeContextTaskAdmission,
-    installedOnly: boolean): Promise<PreparedRuntimeContextTask | undefined> => {
-    const {python, request} = captureContextRequest(raw), requestId = python.requestId;
+    installedOnly: boolean, family: "context" | "validation" = "context"): Promise<PreparedRuntimeContextTask | undefined> => {
+    const prepareContextOriginal = family === "context" ? prepareContextMethod : prepareValidationOriginal;
+    const captureData = family === "context" ? captureContextTaskData : capturePassiveModelData;
+    const {python, request} = captureContextRequest(raw, family), requestId = python.requestId;
     if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw contextUnavailable();
     const controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
     if (Object.keys(controls).length !== 2 || Object.values(controls).some(method => typeof method !== "function" || types.isProxy(method)))
@@ -329,13 +345,13 @@ export function createPythonRuntimeTaskRegistryAdapter(
       async cancel() {return {requestId, status: "cancelled" as const, cancelled: true, message: "Unissued Context preparation closed."};},
       isSettled: () => true, refreshSettlement: async () => true, releaseUnused: () => true,
     });
-    if (!prepareOriginal || (installedOnly ? !ensureWithoutInstalling || !installedSupported : !normalReady))
+    if (!prepareContextOriginal || (installedOnly ? !ensureWithoutInstalling || !installedSupported : !normalReady))
       throw contextUnavailable();
-    if (contextOwners.has(requestId) || trackedTasks.has(requestId) || pendingStarts.has(requestId) ||
+    if (originalOwners.has(requestId) || trackedTasks.has(requestId) || pendingStarts.has(requestId) ||
         acceptedModelDownloads.has(requestId) || installedContextIds.has(requestId) ||
-        contextOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks) return closedUnused();
-    const owner = Object.freeze({}); contextOwners.set(requestId, owner);
-    const exact = () => contextOwners.get(requestId) === owner;
+        originalOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks) return closedUnused();
+    const owner = Object.freeze({}); originalOwners.set(requestId, owner);
+    const exact = () => originalOwners.get(requestId) === owner;
     const current = () => {
       if (!exact()) throw contextUnavailable();
       const latest = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
@@ -365,16 +381,16 @@ export function createPythonRuntimeTaskRegistryAdapter(
       if (installedOnly) await Reflect.apply(ensureWithoutInstalling!, options, [request]);
       else await Reflect.apply(normalReady!, options, [request, {reportProgress() { /* Preparation starts no business task. */ }}]);
       await allowed(); current();
-      const latest = Object.getOwnPropertyDescriptor(runtimePort, "prepareContextTask");
-      if (!latest || !("value" in latest) || latest.value !== prepareOriginal) throw contextUnavailable();
-      enteredPreparation = true; cap = await Reflect.apply(prepareOriginal!, runtimePort, [python, scoped]);
+      const latest = Object.getOwnPropertyDescriptor(runtimePort, family === "context" ? "prepareContextTask" : "prepareValidationTask");
+      if (!latest || !("value" in latest) || latest.value !== prepareContextOriginal) throw contextUnavailable();
+      enteredPreparation = true; cap = await Reflect.apply(prepareContextOriginal!, runtimePort, [python, scoped]);
       if (cap === undefined) healthyLegacyAbsent = true;
       else methods = inspect();
       await allowed(); current();
-      if (cap === undefined) {contextOwners.delete(requestId); return undefined;}
+      if (cap === undefined) {originalOwners.delete(requestId); return undefined;}
     } catch {
       if (exact() && (!enteredPreparation || healthyLegacyAbsent || cap && methods && positive(Reflect.apply(methods.releaseUnused as Function, cap, [])))) {
-        contextOwners.delete(requestId);
+        originalOwners.delete(requestId);
         // No lower model entry, or the exact original lower handle proves it.
         // Readiness/install/process owners are separate and are not retired here.
         return closedUnused();
@@ -384,10 +400,11 @@ export function createPythonRuntimeTaskRegistryAdapter(
     const call = (key: string) => Reflect.apply(methods![key] as Function, cap, []);
     let pending = 0, entered = false, attempted = false, closed = false, noEffect = false, settled = false, terminal = false, cancelBeforeIssue = false;
     let refreshFlight: Promise<boolean> | undefined;
+    let originalTerminalResult: RuntimeTaskRecord | undefined;
     const publish = () => {
       if (pending !== 0 || !exact()) return;
       if (!settled && (noEffect || positive(call("isSettled"))) && pending === 0 && exact()) settled = true;
-      if (settled && (noEffect || terminal) && exact()) contextOwners.delete(requestId);
+      if (settled && (noEffect || terminal) && exact()) originalOwners.delete(requestId);
     };
     const unused = () => {
       if (closed && noEffect && settled && pending === 0) return true;
@@ -418,12 +435,21 @@ export function createPythonRuntimeTaskRegistryAdapter(
       async read() {
         if (closed || !entered) throw contextUnavailable(); pending++;
         try {
-          await allowed(); const value = await call("read"); await allowed(); current(); identity(value);
-          if (value.taskType !== python.taskType) throw contextUnavailable();
-          const record: RuntimeTaskRecord = {requestId, workspaceId: request.workspaceId, taskType: request.taskType,
-            status: toRuntimeTaskStatus(value.status), concurrencyClass: request.concurrencyClass ?? "unknown",
-            progress: mapProgress(value.progress, request.taskType), data: value.data, error: value.error, metadata: value.metadata,
-            startedAt: value.startedAt, updatedAt: value.updatedAt, completedAt: value.completedAt};
+          await allowed();
+          let record = originalTerminalResult;
+          if (!record) {
+            const value = captureData(await call("read")); identity(value);
+            if (value.taskType !== python.taskType) throw contextUnavailable();
+            const mapped: RuntimeTaskRecord = {requestId, workspaceId: request.workspaceId, taskType: request.taskType,
+              status: toRuntimeTaskStatus(value.status), concurrencyClass: request.concurrencyClass ?? "unknown",
+              progress: mapProgress(value.progress, request.taskType), data: value.data, error: value.error, metadata: value.metadata,
+              startedAt: value.startedAt, updatedAt: value.updatedAt, completedAt: value.completedAt};
+            const captured = freezeCapturedModelData(captureData(mapped));
+            if (!originalTerminalResult && ["succeeded", "failed", "cancelled"].includes(captured.status)) originalTerminalResult = captured;
+            record = originalTerminalResult ?? captured;
+          }
+          await allowed(); current();
+          if (!exact() || record.requestId !== requestId || record.workspaceId !== request.workspaceId || record.taskType !== request.taskType) throw contextUnavailable();
           terminal = ["succeeded", "failed", "cancelled"].includes(record.status); return record;
         } finally {pending--; publish();}
       },
@@ -454,14 +480,15 @@ export function createPythonRuntimeTaskRegistryAdapter(
   };
 
   const adapter: PythonRuntimeTaskRegistryAdapter = {
-    prepareContextTask: prepareOriginal && typeof normalReady === "function" ? (request, admission) => prepareContext(request, admission, false) : undefined,
-    prepareContextTaskWithoutInstalling: prepareOriginal && ensureWithoutInstalling && installedSupported
+    prepareValidationTask: prepareValidationOriginal && typeof normalReady === "function" ? (request, admission) => prepareContext(request, admission, false, "validation") : undefined,
+    prepareContextTask: prepareContextMethod && typeof normalReady === "function" ? (request, admission) => prepareContext(request, admission, false) : undefined,
+    prepareContextTaskWithoutInstalling: prepareContextMethod && ensureWithoutInstalling && installedSupported
       ? (request, admission) => prepareContext(request, admission, true) : undefined,
     async startApprovedModelSource(raw, rawControl) {
       let request, control;
       try {request = captureApprovedModelSourceRequest(raw); control = captureModelSourceControl(rawControl);}
       catch {return {kind: "unavailable"};}
-      if (contextOwners.has(request.requestId) || !sourceOptions || !ensureWithoutInstalling || contextOwners.size + protectedSourceCount() + pendingStarts.size >= maximumTrackedTasks || trackedTasks.has(request.requestId) || pendingStarts.has(request.requestId) ||
+      if (originalOwners.has(request.requestId) || !sourceOptions || !ensureWithoutInstalling || originalOwners.size + protectedSourceCount() + pendingStarts.size >= maximumTrackedTasks || trackedTasks.has(request.requestId) || pendingStarts.has(request.requestId) ||
           acceptedModelDownloads.has(request.requestId) || installedContextIds.has(request.requestId)) return {kind: "unavailable"};
       // Only terminal custody-free history can make room for this new admission.
       if (trackedTasks.size >= maximumTrackedTasks || acceptedModelDownloads.size >= maximumTrackedTasks) {
@@ -530,8 +557,8 @@ export function createPythonRuntimeTaskRegistryAdapter(
       try { request = snapshotInstalledContextRequest(rawRequest); } catch { return {kind: "unavailable"}; }
       const requestId = request.requestId!;
       const startInstalledTask = runtimePort.startTaskWithoutInstalling?.bind(runtimePort);
-      if (contextOwners.has(requestId) || !ensureWithoutInstalling || !startInstalledTask || trackedTasks.has(requestId) || pendingStarts.has(requestId) || installedContextIds.has(requestId) ||
-          contextOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks || installedContextIds.size >= maximumTrackedTasks) return {kind: "unavailable"};
+      if (originalOwners.has(requestId) || !ensureWithoutInstalling || !startInstalledTask || trackedTasks.has(requestId) || pendingStarts.has(requestId) || installedContextIds.has(requestId) ||
+          originalOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks || installedContextIds.size >= maximumTrackedTasks) return {kind: "unavailable"};
       const admission = {taskType: request.taskType};
       pendingStarts.set(requestId, admission);
       try { await ensureWithoutInstalling(request); }
@@ -571,13 +598,13 @@ export function createPythonRuntimeTaskRegistryAdapter(
         throw new Error("model publishing runtime task is not implemented");
       }
       const requestId = request.requestId ?? randomUUID();
-      if (contextOwners.has(requestId) || installedContextIds.has(requestId)) throw new Error("Context task identity is already reserved.");
+      if (originalOwners.has(requestId) || installedContextIds.has(requestId)) throw new Error("Context task identity is already reserved.");
       const modelTraining = taskType === TaskType.MODEL_TRAINING;
       if (isModelTrainingId(requestId) || (modelTraining && (trackedTasks.has(requestId) || pendingStarts.has(requestId)))) {
         throw new Error(trainingStartIdentityError);
       }
       if (acceptedModelDownloads.has(requestId) || pendingStarts.has(requestId)) throw new Error(downloadIdentityError);
-      if (contextOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks) throw new Error("Python runtime task admission is at capacity.");
+      if (originalOwners.size + pendingStarts.size + protectedSourceCount() >= maximumTrackedTasks) throw new Error("Python runtime task admission is at capacity.");
       const pythonTaskType = toPythonTaskType(taskType);
       const modelDownload = taskType === TaskType.MODEL_DOWNLOAD;
       const isContextTask =
@@ -703,7 +730,7 @@ export function createPythonRuntimeTaskRegistryAdapter(
       }
       // A generic reply cannot select a private original Context owner.
       // Check before reading metadata, writing history or returning acceptance.
-      if (contextOwners.has(requestId) || result && contextOwners.has(result.requestId)) throw contextUnavailable();
+      if (originalOwners.has(requestId) || result && originalOwners.has(result.requestId)) throw contextUnavailable();
       const reportedWorkspace = result?.metadata?.workspaceId;
       const matchesModelStart = result?.requestId === requestId && result.taskType === pythonTaskType &&
         result.accepted === true && (result.status === "queued" || result.status === "running") &&
@@ -733,13 +760,13 @@ export function createPythonRuntimeTaskRegistryAdapter(
       return result;
     },
     async getTaskStatus(requestId: string): Promise<RuntimeTaskStatusRecord> {
-      if (contextOwners.has(requestId)) throw contextUnavailable();
+      if (originalOwners.has(requestId)) throw contextUnavailable();
       if (isApprovedSourceId(requestId)) throw new Error("Use the captured original model source handle to read its status.");
       const preparing = trackedTasks.get(requestId);
       if (preparingTasks.has(requestId) && preparing) return preparing;
       const downloadOwner = acceptedModelDownloads.get(requestId);
       const status = await runtimePort.readTaskStatus(requestId);
-      if (contextOwners.has(requestId) || contextOwners.has(status.requestId)) throw contextUnavailable();
+      if (originalOwners.has(requestId) || originalOwners.has(status.requestId)) throw contextUnavailable();
       const reportedDownload = status.taskType === genericToPythonTaskTypeMap[TaskType.MODEL_DOWNLOAD];
       const reportedOwner = acceptedModelDownloads.get(status.requestId);
       const involvesDownload = Boolean(downloadOwner || reportedOwner || reportedDownload);
@@ -821,13 +848,13 @@ export function createPythonRuntimeTaskRegistryAdapter(
       });
     },
     async cancelTask(requestId: string): Promise<CancelRuntimeTaskResult> {
-      if (contextOwners.has(requestId)) throw contextUnavailable();
+      if (originalOwners.has(requestId)) throw contextUnavailable();
       if (isApprovedSourceId(requestId)) throw new Error("Use the captured original model source handle to request cancellation.");
       const downloadOwner = acceptedModelDownloads.get(requestId);
       const wasDownload = isModelDownloadId(requestId);
       if (wasDownload && !downloadOwner) throw new Error(downloadCancellationIdentityError);
       const result = await runtimePort.cancelTask(requestId);
-      if (contextOwners.has(requestId) || contextOwners.has(result.requestId)) throw contextUnavailable();
+      if (originalOwners.has(requestId) || originalOwners.has(result.requestId)) throw contextUnavailable();
       const previous = trackedTasks.get(requestId);
       if ((wasDownload || isModelDownloadId(requestId) || isModelDownloadId(result.requestId)) && (
         !downloadOwner || acceptedModelDownloads.get(requestId) !== downloadOwner ||

@@ -1994,3 +1994,17 @@ preparation and refuses its accessor before spreading the underlying runtime.
 The current server Root already supplies a closed conversation runtime. This
 correction protects the exported helper purpose contract without claiming a
 previously reachable public Root bypass or enabling validation there.
+
+## Original validation through the task registry
+
+The Python registry forwards the fixed validation preparation with exact lower
+receiver, methods, request, workspace and current admission. It reserves the
+identity before readiness. Validation uses ordinary readiness; existing Context
+readiness policies are unchanged. Unknown lower preparation or dispatch retains
+the private association; only original unused or physical/result evidence can
+retire its corresponding ownership. Generic history cannot adopt the identity.
+The registry now keeps an immutable original terminal DTO before fresh publication
+checks, including for Context, so lower retirement cannot lose denied results.
+The pure passive Model copier moved unchanged to `../modelTaskData.ts`; its old
+exports and fixed bounds remain compatible. Application/host/global/restart and
+parent qualification require separate evidence; these are component checks.

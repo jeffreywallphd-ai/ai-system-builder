@@ -132,3 +132,16 @@ worker/process ownership. Current host readiness callbacks select dependency
 and startup work by task type, without consuming the staged input path; those
 independent owners remain authoritative. Physical cache, status, stop or a lost
 model POST/ACK never substitutes for unused proof.
+
+## Original structural validation through shared routing
+
+The shared router forwards only its captured Python `prepareValidationTask`
+method and receiver. It uses the fixed validation payload and neutral passive
+Model codec; no client field selects a completion purpose or authority. Its shared
+private identity map fences Context and validation from generic start/read/cancel
+and list access. Unknown preparation or lost ACK retains the original association.
+Each router handle keeps one bounded immutable original terminal DTO before a
+post-await authority check can refuse publication. Every later read checks current
+authority. The cache does not prove physical completion or authorize cleanup.
+Context ordinary/installed-only routing is preserved. Native/application/host,
+global admission, other families and restart qualification remain separate.

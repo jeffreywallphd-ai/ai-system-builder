@@ -7693,3 +7693,17 @@ Current server Root already uses a closed original runtime; this is not a
 claim of an existing public Root bypass. The earlier r146 candidate, passed
 checks and changes-requested review remain history; its corrected successor
 owns both affected facade paths and requires fresh whole-component checks.
+
+
+Original validation registry/router controls reserve a shared private identity
+before readiness or lower preparation. Fixed captured methods, receivers, payload,
+workspace and current admission survive each await; active/inherited methods and
+ungranted payload fields are refused. Generic starts and cross-ID observations
+cannot adopt either validation or Context ownership. Lost ACK, malformed entered
+preparation and unknown physical state retain ownership. Each routing handle keeps
+one immutable bounded original terminal result before post-await publication may
+fail, with fresh authority on every later read and no generic disclosure. Pending
+original frames, physical proof and unused proof remain distinct. The pure passive
+Model copier retains its previous bounds and compatibility exports. Synthetic
+routing/denial/custody tests grant no actual application, host, global automation,
+restart or parent qualification.

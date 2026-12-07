@@ -3657,3 +3657,13 @@ conversation fixture, its validation-function/accessor exclusions and strict
 facade types. It preserves earlier rejected candidates and both independent
 RED/GREEN custody/purpose probes. No earlier passed receipt qualifies the
 corrected source without fresh verification and independent review.
+
+
+The exact original-validation routing cohort preserves all validation-client,
+original Conversation/Context/native and legacy tests, and adds whole registry,
+shared-router and passive Model-manifest coverage. Strict related types and both
+host build/type checks remain included. A focused controller requires the exact
+16-path scope and complete confined regular support. Partial, mixed, missing or
+explicitly broad requests retain normal coverage. These focused component checks
+use synthetic data, with no actual model, provider, download, accuracy or full
+product suite.

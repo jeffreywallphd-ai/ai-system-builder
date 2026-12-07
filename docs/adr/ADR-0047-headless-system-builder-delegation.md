@@ -2953,3 +2953,14 @@ The Managed conversation-only facade must not inherit the new validation
 capability or evaluate its accessor. Its explicit exclusion preserves the
 existing conversation scope. Current Root composition already excludes this
 field; the reviewed correction concerns reusable facade compatibility.
+
+
+The fixed structural-validation capability now crosses the Python registry and
+shared router using ordinary readiness only. Context keeps both existing readiness
+policies. Share the private identity fence across the two families; generic history
+must never adopt either original owner. Each routing receiver must retain its own
+bounded immutable terminal snapshot before post-await publication checks, even
+when a lower original receiver can legally retire. Current authority still gates
+every cached read; neither data nor terminal status supplies physical completion.
+The unchanged passive Model codec is adapter-neutral, retaining its old exports
+and limits. This component does not qualify application/host/global/restart work.

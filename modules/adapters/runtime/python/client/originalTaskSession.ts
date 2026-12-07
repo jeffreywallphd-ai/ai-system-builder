@@ -9,6 +9,7 @@ import type {StartPythonRuntimeTaskRequest, StartPythonRuntimeTaskResult, Python
   CancelPythonRuntimeTaskResult} from "../../../../contracts/runtime";
 import {captureModelSourceRuntime} from "./modelSourceIdentity";
 import {capturePassiveModelData} from "./modelDownloadManifest";
+import {captureModelValidationPayload} from "../../modelTaskData";
 import {mapStartTaskRequest, mapStartTaskResponse, mapTaskStatusResponse, mapCancelTaskResponse} from "../protocol/pythonRuntimeHttpProtocol";
 
 export const ORIGINAL_CONVERSATION_CAPABILITY = "conversation-text-generation.original-completion-v1";
@@ -129,16 +130,10 @@ export function captureOriginalValidationTaskRequest(raw: StartPythonRuntimeTask
   const passive = capturePassiveModelData(raw);
   readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
   const request = capturePassiveModelData(mapStartTaskRequest(passive));
-  const payload = readStrictPassiveRecord(request.payload,
-    ["modelRecordId", "modelPath", "expectedLoRA", "expectedRecurrentAdditions", "validationStrictness"]);
-  const nonempty = (value: unknown): value is string => typeof value === "string" && !!value.trim() &&
-    value.length <= 2048 && !/[\u0000-\u001f\u007f]/.test(value);
+  captureModelValidationPayload(request.payload);
   if (request.taskType !== "validate-model" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
       [".", ".."].includes(request.requestId) || typeof request.metadata?.workspaceId !== "string" ||
-      !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128 ||
-      !nonempty(payload.modelRecordId) || !nonempty(payload.modelPath) ||
-      [payload.expectedLoRA, payload.expectedRecurrentAdditions].some(value => value !== undefined && typeof value !== "boolean") ||
-      payload.validationStrictness !== undefined && !["normal", "publish"].includes(payload.validationStrictness as string)) throw fail();
+      !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128) throw fail();
   return request;
 }
 
