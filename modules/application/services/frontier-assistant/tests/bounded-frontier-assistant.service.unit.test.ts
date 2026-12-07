@@ -81,6 +81,18 @@ test("initial input and every original tool result require a copied approved out
   assert.equal(f.inputs[1].kind, "tool-result"); assert.equal((f.inputs[1] as Extract<FrontierAssistantInput, {kind: "tool-result"}>).resultJson, '{"ok":true}');
 });
 
+test("outbound result origin comes from the original tool call and resets for a new user request", async () => {
+  const f = fixture(), origins: unknown[] = [];
+  f.outbound.projectInput = async (_context, input, _control, origin) => {origins.push(origin); return input;};
+  f.respond(async input => input.kind === "user" ? toolCall("original-id", "aisb_host_describe", '{ }') : message());
+  const session = f.create(); assert(session);
+  assert.equal((await session.submit("Inspect.", control())).kind, "message");
+  assert.deepEqual(origins, [undefined, {name: "aisb_host_describe", argumentsJson: '{ }'}]);
+  assert.ok(Object.isFrozen(origins[1]));
+  f.respond(async () => message()); assert.equal((await session.submit("Thanks.", control())).kind, "message");
+  assert.equal(origins[2], undefined);
+});
+
 test("denied initial transfer sends nothing and denied continuation never forwards the tool result", async () => {
   for (const denied of ["user", "tool-result"]) {
     const f = fixture(); f.respond(async () => toolCall()); f.project(async (_c, input) => input.kind === denied ? undefined : input);

@@ -10,6 +10,7 @@ import type {FrontierAssistantProviderPort, FrontierAssistantConversationDefinit
   FrontierAssistantReplyControl, FrontierAssistantSessionLimits, FrontierAssistantOutboundContext,
   FrontierAssistantOutboundProjectionPort, FrontierAssistantToolInvocationPort, FrontierAssistantSession,
   FrontierAssistantSessionOutcome, FrontierAssistantFailureCode} from "../../ports/frontier-assistant";
+import type {FrontierAssistantToolResultOrigin} from "../../ports/frontier-assistant/frontier-assistant-session.port";
 
 export const ASSISTANT_LOOP_CEILINGS = Object.freeze({contextBytes: 256 * 1024, userBytes: 32 * 1024,
   textBytes: 64 * 1024, argumentBytes: 16 * 1024, resultBytes: 128 * 1024, tools: 34,
@@ -151,6 +152,7 @@ export function createBoundedFrontierAssistantSession(options: {
         };
         const run = async (): Promise<FrontierAssistantSessionOutcome> => {
           pending++; let lease: DurableAutomationLease | undefined, unsafe = false, effectPending = false;
+          let origin: FrontierAssistantToolResultOrigin | undefined;
           let result: FrontierAssistantSessionOutcome = failure("not-dispatched");
           try {
             const capturedOwner = Object.freeze({...identity, isCurrent: live});
@@ -165,7 +167,7 @@ export function createBoundedFrontierAssistantSession(options: {
               lease = Object.freeze({call: originalLease.call.bind(originalLease), retire: originalLease.retire.bind(originalLease)});
               unsafe = false;
               while (live()) {
-                const projected = await project(context, input, {signal, isCurrent: live}); if (!live()) break;
+                const projected = await project(context, input, {signal, isCurrent: live}, origin); if (!live()) break;
                 if (!projected) {result = failure("not-dispatched"); break;}
                 const approved = copiedInput(projected, input);
                 if (calls >= limits.maximumProviderCalls || allocated + definition.maxOutputTokens > limits.maximumAllocatedOutputTokens) {
@@ -199,6 +201,7 @@ export function createBoundedFrontierAssistantSession(options: {
                 if (called.value.kind !== "reply") {unsafe = called.value.kind === "unconfirmed"; result = failure(unsafe ? "unconfirmed" : "not-dispatched"); break;}
                 input = copiedInput({kind: "tool-result", callId: outcome.call.id, resultJson: called.value.resultJson, isError: called.value.isError},
                   {kind: "tool-result", callId: outcome.call.id, resultJson: "{}", isError: called.value.isError});
+                origin = request;
               }
             }
           } catch {unsafe ||= effectPending; result = failure("failed", "assistant.invalid-response");}

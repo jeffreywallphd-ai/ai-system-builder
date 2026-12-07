@@ -513,3 +513,12 @@ Older provider cohorts require the newly exported private session port. Fixtures
 use synthetic outbound and invocation witnesses and execute no actual provider,
 model, app host or accuracy check. Concrete host projection, background/global
 binding and full Task10/parent qualification remain pending.
+
+## Assistant outbound approval checks
+
+The exact outbound-approval cohort adds original human decision, Core/SQLite
+transaction and loop-origin checks to every assistant-loop/provider/admission
+fixture. Strict NodeNext covers changed and retained type roots. Complete regular
+support files and exact scope are required; partial, mixed or broad requests keep
+normal routing. Synthetic provider/completion witnesses do not qualify actual
+Root key/filter/actor bindings, approval UI, global/background or real providers.

@@ -3470,3 +3470,12 @@ guards. Tests use synthetic provider/projector/completion owners with the real
 broker and durable state; no app host, actual provider, model, training or accuracy
 run occurs. Concrete host disclosure/key policy, original global/background
 integration, UI and parent qualification remain separate pending work.
+
+## Assistant outbound approval feature checks
+
+The exact outbound-approval cohort exercises both existing human approval modes
+and channels, original Core/SQLite transactions, copied disclosure scope, denied
+content and usage reservation. It retains all loop/provider/admission fixtures,
+strict NodeNext roots and support guards. No app host, provider request, model,
+accuracy or whole-product run occurs. Production key/filter/policy, approval UI,
+global/background integration and parent qualification remain pending.

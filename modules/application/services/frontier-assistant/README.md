@@ -20,7 +20,11 @@ authorize the captured recipient/key and current disclosure/spend grant, excludi
 secrets, system-private and unapproved source content. A read permission or tool
 reply grants no transfer authority. Returned inputs are copied and bounded; a
 projection cannot change a result's original call ID, kind or error state.
-The mandatory seam is not a qualified concrete projection implementation.
+The private structured approval adapter implements this seam with the original
+human decision service and owned metadata transactions. Its actual Root key,
+protected-content and actor bindings remain separately pending qualification.
+The loop passes the original tool name/arguments separately from result text;
+new user requests carry no tool origin. Data cannot supply that metadata.
 
 One original durable lease surrounds each written request and its serial provider
 and tool rounds. The original broker still validates schemas and checks actions,

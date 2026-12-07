@@ -7230,3 +7230,37 @@ bytes, allocated output tokens and time, including room for result continuation
 before tool effects. Fixed failures expose no exceptions or private bodies.
 These component checks leave host/global/background, concrete outbound policy,
 actual UI/provider and Task10/parent qualification pending.
+
+## Assistant outbound consent records
+
+The private structured projector uses the existing human decision use case and
+owned transactions in a separate transfer-consent namespace. Captured original
+context/recipient/key/actor identity and selected tool origin prevent a read or
+model-produced approval from authorizing external disclosure. Private workspace
+data can be deliberately authorized; public labels are not an authorization test.
+Original protected-content/key filtering and high-confidence credential checks
+exclude protected material. The exact production filter and actor/key lifetime
+must still qualify with the Root; this private seam alone cannot prove them.
+Screen raw text leaves and decoded schema/result/argument JSON with a bounded
+iterative descriptor-safe scan. Rescreen fixed context and the private original
+approved-input/origin references across waits and subsequent continuations.
+Escaped newlines/quotes/backslashes cannot bypass the original content filter;
+the bounded private references are never persisted or sent to the review UI.
+
+Pending digests and decision/usage metadata contain no prompts, results, tool
+arguments, instructions or keys. Review happens outside transactions, through
+the existing trusted human channels/modes. Final original policy, exact input,
+decision, scope, signal, expiry and acknowledged usage reservation gate dispatch.
+The projector rescreens protected content in its own continuation after the final
+allocation commit. Review acknowledgements also repeat original owner/human
+liveness after their awaited helper. Committed metadata can remain while outward
+input or a stale positive acknowledgement is denied; no refund/retry follows.
+Observe the captured native aborted state after the last caller/owner callback
+at publication; active callback cancellation cannot reuse an earlier live signal.
+Counters are conservative allocations, not billing evidence. Missing permission,
+foreign context/origin, concurrent projection, corrupt records, unknown commit,
+expiry and retired originals deny without retries or refunds. Instance revocation
+uses the original owner; another process cannot infer a live local fence from a
+saved status row. Existing record/time ceilings bound retention without deletion.
+Original action approvals, durable admission and background settlement remain
+separate. Core/SQLite fixtures grant no actual host/provider/UI or parent pass.

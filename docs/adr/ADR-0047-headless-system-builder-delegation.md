@@ -2595,3 +2595,32 @@ after awaited settlement observations. A known failure closes protocol continuit
 unknown work cannot automatically reopen or retry. Component fixtures do not
 qualify concrete host projection, exact key binding, global/background ownership,
 actual UI/provider service or the full Task10/parent outcome.
+
+## Private assistant disclosure approval
+
+Reuse the original human decision use case, revision states, whole-plan/each-change
+modes and app-popup/authenticated-chat channels for a distinct assistant outbound
+record family in the original owned StructuredDocumentStore. This is transfer
+permission, separate from every action or window-control grant. Bind the complete
+fixed context, original recipient/model/key revision and actor/workspace/host/client/
+automation. The loop supplies original tool origin separately from result text.
+The human can authorize messages and selected original tool results, including
+authorized private workspace content, within the declared limits.
+
+Persist metadata/digests only. Prepare an exact pending call, wait for trusted
+review outside the transaction, then atomically recheck policy/decision/input and
+reserve conservative call/output allocation before provider dispatch. A review
+callback return, successful read or tool result is not permission. Reuse the
+existing 15-minute review interval and 2048-record family bound. There is no
+refund, automatic retry or adoption of another instance's approval history.
+Unknown commits retire the projector. All instance decisions/revocation must use
+its original owner; this local component claims no distributed revocation proof.
+
+Require original current actor/key and protected-content capabilities; reject
+known credentials as well. Inspect actual string leaves and decoded schema,
+result and argument JSON; encoded envelopes cannot hide protected text. Recheck
+fixed context and bounded private approved-input history across waits and later
+continuations. No payload history is persisted. The private adapter does not discover secrets or
+replace original resource authorization. Core/SQLite component checks qualify
+this composition only. Actual Root key/filter/policy, global/background custody,
+public approval/drawer/host and real-provider integration remain pending.

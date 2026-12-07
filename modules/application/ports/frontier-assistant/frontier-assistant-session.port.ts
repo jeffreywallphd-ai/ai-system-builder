@@ -25,6 +25,11 @@ export interface FrontierAssistantOutboundContext extends FrontierAssistantOutbo
   readonly definition: FrontierAssistantConversationDefinition;
   readonly limits: FrontierAssistantSessionLimits;
 }
+/** Original loop metadata, not a claim embedded in model/tool text. */
+export interface FrontierAssistantToolResultOrigin {
+  readonly name: string;
+  readonly argumentsJson: string;
+}
 /** Original trusted application/host capability, never deserialized from chat.
  * The implementation must authorize the complete fixed context/history and each
  * exact input for this provider/model/key and approved disclosure/spend scope.
@@ -36,7 +41,7 @@ export interface FrontierAssistantOutboundProjectionPort {
   readonly binding: FrontierAssistantOutboundBinding;
   isCurrent(): boolean;
   projectInput(context: FrontierAssistantOutboundContext, input: FrontierAssistantInput,
-    control: HeadlessToolCallContext): Promise<FrontierAssistantInput | undefined>;
+    control: HeadlessToolCallContext, origin?: FrontierAssistantToolResultOrigin): Promise<FrontierAssistantInput | undefined>;
 }
 /** Inert original binding to the same broker plus its independent completion
  * owner. prepare starts no work. A broker/start/status reply is not settlement;
