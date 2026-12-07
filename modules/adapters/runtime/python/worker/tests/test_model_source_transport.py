@@ -1,4 +1,5 @@
 """Controlled public-DNS/TLS/sink faults. No actual provider, model or TLS qualification."""
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import ExitStack
 from email.message import Message
 from io import BytesIO
@@ -57,6 +58,176 @@ class ModelSourceTransportTests(unittest.TestCase):
 
     def session(self, **options):
         return transport.ModelSourceTransferSession(self.manifest, maximum_duration_seconds=options.pop("maximum_duration_seconds", 5), **options)
+
+    def test_retired_idle_observer_is_inert_permanent_and_denies_late_dispatch(self):
+        calls = []
+        session = self.session(is_current=lambda: calls.append("policy") or True)
+        self.assertFalse(session.is_settled())
+        session.retire(); self.assertTrue(session.is_settled())
+        for _ in range(3): session.retire(); self.assertTrue(session.is_settled())
+        self.assertEqual(calls, []); self.lookup.assert_not_called()
+        with self.assertRaises(transport.ModelSourceTransferError): session.transfer_file("config.json", lambda _: None)
+        self.assertTrue(session.is_settled()); self.assertEqual(calls, [])
+        self.lookup.assert_not_called(); self.assertFalse(transport._FILE_SLOT.locked())
+
+    def test_completed_transfer_needs_retirement_before_permanent_io_publication(self):
+        self.responses = [Response(self.data["config.json"])]
+        current = True
+        session = self.session(is_current=lambda: current)
+        session.transfer_file("config.json", lambda _: None)
+        self.assertFalse(session.is_settled())
+        session.retire(); self.assertTrue(session.is_settled()); current = False
+        count = self.lookup.call_count
+        for _ in range(3): self.assertTrue(session.is_settled())
+        self.assertEqual(self.lookup.call_count, count)
+        with self.assertRaises(transport.ModelSourceTransferError): session.transfer_file("tokenizer.json", lambda _: None)
+        self.assertTrue(session.is_settled())
+
+    def test_retirement_during_original_policy_handoff_cannot_dispatch_late(self):
+        observed = []
+        def policy():
+            session.retire(); observed.append(session.is_settled()); return True
+        session = self.session(is_current=policy)
+        with self.assertRaises(transport.ModelSourceTransferError): session.transfer_file("config.json", lambda _: None)
+        self.assertEqual(observed, [False]); self.assertTrue(session.is_settled())
+        self.lookup.assert_not_called(); self.assertEqual(self.connections, [])
+
+    def test_retired_held_sink_retains_io_until_its_original_transfer_returns(self):
+        self.responses = [Response(self.data["config.json"])]
+        session = self.session(); self.assertFalse(session.is_settled())
+        entered, released = Event(), Event(); errors = []
+        def sink(_chunk): entered.set(); released.wait(3)
+        def run():
+            try: session.transfer_file("config.json", sink)
+            except BaseException as error: errors.append(error)
+        owner = Thread(target=run); owner.start()
+        try:
+            self.assertTrue(entered.wait(1)); session.retire()
+            self.assertFalse(session.is_settled()); self.assertTrue(transport._FILE_SLOT.locked())
+        finally: released.set(); owner.join(3)
+        self.assertFalse(owner.is_alive()); self.assertEqual(len(errors), 1)
+        self.assertTrue(session.is_settled()); self.assertFalse(transport._FILE_SLOT.locked())
+
+    def test_timed_out_original_dns_is_not_retired_until_its_real_future_completes(self):
+        entered, released = Event(), Event(); calls = []
+        def resolve(host): calls.append(host); entered.set(); released.wait(3); return ("8.8.8.8",)
+        self.stack.enter_context(patch.object(transport, "_DNS_SLOT", Lock()))
+        self.lookup.side_effect = self.real_lookup
+        self.stack.enter_context(patch.object(transport, "_resolve_public", side_effect=resolve))
+        session = self.session(maximum_duration_seconds=1); self.assertFalse(session.is_settled())
+        try:
+            with self.assertRaises(transport.ModelSourceTransferError) as error: session.transfer_file("config.json", lambda _: None)
+            self.assertEqual(error.exception.reason, "timeout"); self.assertTrue(entered.is_set())
+            session.retire(); self.assertFalse(session.is_settled())
+            for _ in range(3): self.assertFalse(session.is_settled())
+            self.assertEqual(calls, ["huggingface.co"]); self.assertTrue(transport._DNS_SLOT.locked())
+        finally:
+            released.set()
+            until = time.monotonic() + 2
+            while not session.is_settled() and time.monotonic() < until: time.sleep(0.001)
+        self.assertTrue(session.is_settled()); self.assertFalse(transport._DNS_SLOT.locked())
+        self.assertEqual(self.connections, [])
+
+    def test_retirement_cannot_hide_an_original_pending_cancel_close(self):
+        self.responses = [Response(self.data["config.json"])]
+        session = self.session(); self.assertFalse(session.is_settled())
+        sink_entered, sink_release, cancel_entered, cancel_release = Event(), Event(), Event(), Event()
+        errors = []
+        def sink(_chunk): sink_entered.set(); sink_release.wait(3)
+        def run():
+            try: session.transfer_file("config.json", sink)
+            except BaseException as error: errors.append(error)
+        owner = Thread(target=run); owner.start(); cancel_owner = None
+        try:
+            self.assertTrue(sink_entered.wait(1)); connection = self.connections[0]; original = connection.abort
+            def held_abort():
+                if not cancel_entered.is_set(): cancel_entered.set(); cancel_release.wait(3)
+                original()
+            connection.abort = held_abort
+            cancel_owner = Thread(target=session.cancel); cancel_owner.start()
+            self.assertTrue(cancel_entered.wait(1)); session.retire(); sink_release.set(); owner.join(2)
+            self.assertFalse(owner.is_alive()); self.assertFalse(session.is_settled())
+        finally:
+            sink_release.set(); cancel_release.set(); owner.join(3)
+            if cancel_owner is not None: cancel_owner.join(3)
+        self.assertFalse(owner.is_alive()); self.assertFalse(cancel_owner.is_alive()); self.assertTrue(session.is_settled())
+
+    def test_ambiguous_dns_submit_keeps_original_work_and_slot_unconfirmed(self):
+        entered, released = Event(), Event()
+        def resolve(_host): entered.set(); released.wait(3); return ("8.8.8.8",)
+        class LostSubmitReply(ThreadPoolExecutor):
+            def submit(inner, *args, **kwargs):
+                super().submit(*args, **kwargs)
+                if not entered.wait(1): raise AssertionError("Original DNS must enter before lost reply")
+                raise RuntimeError("Synthetic exception after enqueue and actual dispatch")
+        executor = LostSubmitReply(max_workers=1)
+        self.stack.enter_context(patch.object(transport, "_DNS_SLOT", Lock()))
+        self.stack.enter_context(patch.object(transport, "_DNS_EXECUTOR", executor))
+        self.stack.enter_context(patch.object(transport, "_resolve_public", side_effect=resolve))
+        self.lookup.side_effect = self.real_lookup
+        session = self.session()
+        try:
+            with self.assertRaises(transport.ModelSourceTransferError): session.transfer_file("config.json", lambda _: None)
+            session.retire(); self.assertFalse(session.is_settled()); self.assertTrue(transport._DNS_SLOT.locked())
+        finally: released.set(); executor.shutdown(wait=True)
+        self.assertFalse(session.is_settled(), "Unknown submission cannot earn later implicit reset credit.")
+        self.assertTrue(transport._DNS_SLOT.locked())
+
+    def test_known_pre_submit_retirement_releases_only_its_unissued_reservation(self):
+        submitted = []
+        class NoSubmit:
+            def submit(inner, *_args): submitted.append(True); raise AssertionError("No late submission")
+        self.stack.enter_context(patch.object(transport, "_DNS_SLOT", Lock()))
+        self.stack.enter_context(patch.object(transport, "_DNS_EXECUTOR", NoSubmit()))
+        self.lookup.side_effect = self.real_lookup; session = self.session()
+        reserve = session._reserve_dns_submission
+        def retire_after_reservation():
+            value = reserve(); session.retire(); return value
+        with patch.object(session, "_reserve_dns_submission", side_effect=retire_after_reservation):
+            with self.assertRaises(transport.ModelSourceTransferError): session.transfer_file("config.json", lambda _: None)
+        self.assertEqual(submitted, []); self.assertFalse(transport._DNS_SLOT.locked()); self.assertTrue(session.is_settled())
+
+    def test_original_dns_completion_cannot_release_a_replaced_global_slot(self):
+        original_slot, replacement = Lock(), Lock(); replacement.acquire()
+        self.stack.enter_context(patch.object(transport, "_DNS_SLOT", original_slot))
+        self.stack.enter_context(patch.object(transport, "_resolve_public", return_value=("8.8.8.8",)))
+        self.lookup.side_effect = self.real_lookup; session = self.session()
+        reserve = session._reserve_dns_submission; self.responses = [Response(self.data["config.json"])]
+        def replace_after_reservation():
+            value = reserve(); transport._DNS_SLOT = replacement; return value
+        try:
+            with patch.object(session, "_reserve_dns_submission", side_effect=replace_after_reservation):
+                session.transfer_file("config.json", lambda _: None)
+            session.retire(); until = time.monotonic() + 1
+            while not session.is_settled() and time.monotonic() < until: time.sleep(0.001)
+            self.assertTrue(session.is_settled()); self.assertFalse(original_slot.locked()); self.assertTrue(replacement.locked())
+        finally: replacement.release()
+
+    def test_dns_callback_registration_failure_never_loses_original_submission(self):
+        original_callback = Future.add_done_callback
+        for appended in (False, True):
+            with self.subTest(appended_before_failure=appended), ExitStack() as scope:
+                entered, released = Event(), Event(); calls = []
+                def resolve(_host): entered.set(); released.wait(3); return ("8.8.8.8",)
+                def register(future, callback):
+                    calls.append(callback)
+                    self.assertTrue(entered.wait(1))
+                    if appended: original_callback(future, callback)
+                    raise RuntimeError("Synthetic callback registration failure")
+                executor = ThreadPoolExecutor(max_workers=1)
+                scope.enter_context(patch.object(transport, "_DNS_SLOT", Lock()))
+                scope.enter_context(patch.object(transport, "_DNS_EXECUTOR", executor))
+                scope.enter_context(patch.object(transport, "_resolve_public", side_effect=resolve))
+                scope.enter_context(patch.object(Future, "add_done_callback", register))
+                self.lookup.side_effect = self.real_lookup; session = self.session()
+                try:
+                    with self.assertRaises(transport.ModelSourceTransferError): session.transfer_file("config.json", lambda _: None)
+                    self.assertTrue(entered.wait(1)); session.retire()
+                    self.assertFalse(session.is_settled()); self.assertTrue(transport._DNS_SLOT.locked())
+                finally: released.set(); executor.shutdown(wait=True)
+                self.assertFalse(session.is_settled())
+                self.assertEqual(transport._DNS_SLOT.locked(), not appended,
+                    "Only a positively completed original callback may release its own global slot.")
 
     def test_fixed_selected_url_writes_exact_real_bytes_without_ambient_credentials(self):
         self.responses = [Response(self.data["model.safetensors"])]
@@ -151,9 +322,12 @@ class ModelSourceTransportTests(unittest.TestCase):
         original = self.responses[0].close
         def failed_close(): original(); raise OSError("Synthetic close was not acknowledged")
         self.responses[0].close = failed_close
-        with self.assertRaises(transport.ModelSourceTransferError) as error: self.session().transfer_file("config.json", lambda _: None)
+        session = self.session()
+        with self.assertRaises(transport.ModelSourceTransferError) as error: session.transfer_file("config.json", lambda _: None)
         self.assertEqual(error.exception.reason, "close_unconfirmed")
         self.assertIsNotNone(transport._RETAINED_CONNECTION)
+        session.retire(); self.assertFalse(session.is_settled())
+        for _ in range(3): self.assertFalse(session.is_settled())
         with self.assertRaises(transport.ModelSourceTransferError) as next_error: self.session().transfer_file("config.json", lambda _: None)
         self.assertEqual(next_error.exception.reason, "busy")
 

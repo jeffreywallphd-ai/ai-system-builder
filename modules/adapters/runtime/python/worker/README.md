@@ -2772,3 +2772,18 @@ storage guarantee; current application admission still governs every operation.
 The explicitly configured bounded-local original session has a separate optional output-delivery owner. Only the exact private prepare selector `outputDelivery: bounded-local-v1` enables it; omission preserves existing local behavior and strict Native configuration refuses it. After the fixed safe loader returns, the owner enumerates bounded known checkpoint/candidate files, computes actual size/SHA-256, rereads original file identity and sends the established one-frame-at-a-time receiver protocol. File descriptors close before file EOF; the final acknowledgement precedes task success. Cancellation, changed/link/unknown files, lost acknowledgements and unknown close cannot establish completion or retry credit. Known SDK auxiliary state is counted by the existing output postflight but never exported or loaded as model weights. Original parent worker/SDK/Job retirement, Node IO closure, current retained-file checks and separately approved Save still remain required. These focused fixtures use fresh synthetic files and inert loaders, with no model-quality scoring. Full training exports the full-model safe weight/configuration pair; LoRA and QLoRA export their adapter pair, including checkpoints. Wrong or mixed weight pairs are refused. The fixed validator reports `model_validation_diff.json` and `model_validation_report.md` remain bounded auxiliary task files; they are not imported as model weights or supplied as quality evidence.
 
 Private local training may record `model-training-execution-v1` in both candidate metadata and training-run JSON. Start is captured before output/model work; completion follows model training/serialization and monotonic duration is separate. A bounded scan of the already-used model parameters records only canonical device/precision labels, optional CPU count and already-loaded software versions. Unknown observations remain unrecorded and cannot fail or qualify training. No provider/runtime import, tensor read, host name, path, prompt, raw error, resource grant or quality score is added. These are pipeline facts, not worker/IO retirement. A reversed wall clock or an interval beyond the seven-day record bound omits the optional report without failing training; the bound grants no execution time. Strict protected workflow/default loader policy remains unchanged.
+
+Private source transport retirement closes future transfer admission without
+performing cancellation, IO or cleanup. It retains original submitted DNS Futures
+through timeout, tracks original transfer/cancel continuations and keeps unknown
+connection closes retained. `is_settled` reads a permanent cache only after that
+retirement and known closure of those original resources. The existing DNS/file
+slots, deadlines, origin/TLS/integrity checks and close behavior stay intact.
+Staging context exit retires its own transport; separate `io_settled` requires
+finished consumption, confirmed original file cleanup and cached network proof.
+File cleanup alone is insufficient. Native task/Future/protocol binding, Node
+reconciliation and actual global/host/restart qualification remain pending.
+Reserve the original observation before DNS submission, which can enqueue before
+raising. Unknown submission or callback-registration failure remains unconfirmed;
+only a known pre-submit denial can return an unissued reservation. The original
+completion callback releases its captured DNS slot and never a replacement.

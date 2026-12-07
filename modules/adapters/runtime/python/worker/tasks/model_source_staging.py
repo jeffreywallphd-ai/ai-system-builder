@@ -108,6 +108,13 @@ class _Staging:
             self.ancestors.append(_Directory(path, _identity(facts)))
         self.live()
 
+    @property
+    def io_settled(self) -> bool:
+        """Original cached transport proof AND finished staging, never cleanup alone."""
+        return (self.consumer_active is False and self.cleanup_confirmed is True and
+                not self.uncertain and all(record.descriptor is None and not record.close_uncertain for record in self.files) and
+                self.session.is_settled())
+
     def check_directories(self):
         for record in (*self.ancestors, *self.directories):
             facts = record.path.lstat()
@@ -308,6 +315,7 @@ def stage_model_source(manifest: ModelDownloadManifest, *, prepared_root: Path, 
         raise ModelSourceStagingError() from None
     finally:
         if owner is not None:
+            owner.session.retire()
             owner.consumer_active = False
             owner.cleanup_confirmed = owner.cleanup()
         if owner is None or owner.cleanup_confirmed:

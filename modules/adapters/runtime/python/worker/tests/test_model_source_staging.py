@@ -30,6 +30,7 @@ class ModelSourceStagingTests(unittest.TestCase):
         self.stack.enter_context(patch.object(staging, "_RETAINED_STAGING", None))
         self.stack.enter_context(patch.object(transport, "_FILE_SLOT", Lock()))
         self.stack.enter_context(patch.object(transport, "_RETAINED_CONNECTION", None))
+        self.real_lookup = transport._lookup_public
         self.stack.enter_context(patch.object(transport, "_lookup_public", return_value=("8.8.8.8",)))
         def connect(host, address, deadline):
             owner = self
@@ -47,6 +48,33 @@ class ModelSourceStagingTests(unittest.TestCase):
         return staging.stage_model_source(self.manifest, prepared_root=options.pop("prepared_root", self.root),
             maximum_payload_bytes=options.pop("maximum_payload_bytes", self.manifest.source.totalBytes),
             maximum_duration_seconds=options.pop("maximum_duration_seconds", 5), **options)
+
+    def test_io_proof_requires_original_transport_retirement_and_completed_staging_cleanup(self):
+        owners = []
+        with self.stage(capture_custodian=owners.append):
+            owner = owners[0]; self.assertFalse(owner.io_settled)
+        self.assertTrue(owner.cleanup_confirmed); self.assertTrue(owner.io_settled)
+        with patch.object(owner, "cleanup", side_effect=AssertionError("Observer cannot repeat cleanup")):
+            for _ in range(3): self.assertTrue(owner.io_settled)
+        self.unchanged()
+
+    def test_cleaned_files_do_not_prove_a_timed_out_original_dns_future_stopped(self):
+        entered, released = Event(), Event(); owners = []
+        def resolve(_host): entered.set(); released.wait(3); return ("8.8.8.8",)
+        self.stack.enter_context(patch.object(transport, "_DNS_SLOT", Lock()))
+        self.stack.enter_context(patch.object(transport, "_lookup_public", side_effect=self.real_lookup))
+        self.stack.enter_context(patch.object(transport, "_resolve_public", side_effect=resolve))
+        try:
+            with self.assertRaises(staging.ModelSourceStagingError):
+                with self.stage(maximum_duration_seconds=1, capture_custodian=owners.append): self.fail("No DNS timeout yield")
+            self.assertTrue(entered.is_set()); owner = owners[0]
+            self.assertTrue(owner.cleanup_confirmed); self.assertFalse(owner.io_settled)
+            self.assertFalse(staging._STAGING_SLOT.locked()); self.assertTrue(transport._DNS_SLOT.locked())
+        finally:
+            released.set(); until = time.monotonic() + 2
+            if owners:
+                while not owners[0].io_settled and time.monotonic() < until: time.sleep(0.001)
+        self.assertTrue(owners[0].io_settled); self.assertFalse(transport._DNS_SLOT.locked()); self.unchanged()
 
     def unchanged(self):
         self.assertEqual(list(self.root.iterdir()), [self.retained])
@@ -184,6 +212,7 @@ class ModelSourceStagingTests(unittest.TestCase):
         self.assertEqual(len(closed), 1)
         owner = staging._RETAINED_STAGING
         self.assertIsNotNone(owner); self.assertTrue(owner.files[0].close_uncertain)
+        self.assertFalse(owner.io_settled)
         self.assertTrue(owner.files[0].path.exists()); self.assertTrue(staging._STAGING_SLOT.locked())
         with self.assertRaises(staging.ModelSourceStagingError):
             with self.stage(): self.fail("No retry credit")

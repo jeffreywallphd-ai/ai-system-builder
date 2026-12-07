@@ -2709,3 +2709,17 @@ missing original DNS/connection closure; keep those outcomes unconfirmed. An
 observer starts no work or authority renewal. Capture exact methods/receivers
 without invoking active fields; legacy absence remains absence. Public contracts
 stay unchanged. Global admission, other models and native restart remain pending.
+
+Original source network retirement is private and separate from file cleanup.
+Retirement fences later transfers and starts no effects. Capture each submitted
+DNS Future before waiting; timeout retains it until original completion. Track
+original transfer/cancel continuations and uncertain connection closure before
+publishing a permanent cache. Staging requires both that cache and its original
+consumer/file cleanup. Observers read metadata only, without business renewal.
+Existing nonqueueing slots and unknown custody remain unchanged. Native task
+completion, private protocol/Node reconciliation and full host-global/restart
+qualification are separate pending work; no readiness Boolean is synthesized.
+Reserve the original observation before DNS submission, which can enqueue before
+raising. Unknown submission or callback-registration failure remains unconfirmed;
+only a known pre-submit denial can return an unissued reservation. The original
+completion callback releases its captured DNS slot and never a replacement.

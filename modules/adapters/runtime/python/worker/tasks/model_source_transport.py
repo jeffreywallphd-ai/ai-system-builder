@@ -1,7 +1,7 @@
 """Private fixed-source streaming. No paths, publication, credentials or approval authority."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from dataclasses import dataclass
 import hashlib
 import http.client
@@ -75,20 +75,47 @@ def _resolve_public(host: str) -> tuple[str, ...]:
     return tuple(addresses)
 
 
-def _lookup_public(host: str, deadline: float, fence: Callable[[], None]) -> tuple[str, ...]:
+@dataclass(frozen=True)
+class _OriginalDnsSubmission:
+    capture: Callable[[Future], None]
+    not_submitted: Callable[[], None]
+    unconfirmed: Callable[[], None]
+    completed: Callable[[Future], None]
+
+
+def _lookup_public(host: str, deadline: float, fence: Callable[[], None], *,
+                   reserve_original: Callable[[], _OriginalDnsSubmission] | None = None) -> tuple[str, ...]:
     global _DNS_EXECUTOR
     fence()
-    if not _DNS_SLOT.acquire(blocking=False):
+    slot = _DNS_SLOT
+    if not slot.acquire(blocking=False):
         raise ModelSourceTransferError("busy")
+    submission = None
     try:
         if _DNS_EXECUTOR is None:
             _DNS_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="model-source-dns")
-        def resolve_if_live():
-            fence()
-            return _resolve_public(host)
+        if reserve_original is not None:
+            submission = reserve_original()
+        fence()
+    except BaseException as error:
+        if submission is not None:
+            submission.not_submitted()
+        slot.release()
+        if isinstance(error, ModelSourceTransferError) or not isinstance(error, Exception):
+            raise
+        raise ModelSourceTransferError() from None
+    def resolve_if_live():
+        fence()
+        return _resolve_public(host)
+    try:
+        # submit can enqueue before raising. The original observation already
+        # exists; unknown submission must retain both it and the global slot.
         future = _DNS_EXECUTOR.submit(resolve_if_live)
-    except Exception:
-        _DNS_SLOT.release()
+    except BaseException as error:
+        if submission is not None:
+            submission.unconfirmed()
+        if not isinstance(error, Exception):
+            raise
         raise ModelSourceTransferError() from None
     def settled(result):
         try:
@@ -96,8 +123,19 @@ def _lookup_public(host: str, deadline: float, fence: Callable[[], None]) -> tup
         except BaseException:
             pass
         finally:
-            _DNS_SLOT.release()
-    future.add_done_callback(settled)
+            slot.release()
+            if submission is not None:
+                submission.completed(result)
+    try:
+        if submission is not None:
+            submission.capture(future)
+        future.add_done_callback(settled)
+    except BaseException as error:
+        if submission is not None:
+            submission.unconfirmed()
+        if not isinstance(error, Exception):
+            raise
+        raise ModelSourceTransferError() from None
     try:
         return future.result(timeout=max(0, deadline - time.monotonic()))
     except FutureTimeout:
@@ -199,22 +237,91 @@ class ModelSourceTransferSession:
         self._failed = Event()
         self._cancel_close_failed = Event()
         self._connection: _PinnedHttpsConnection | None = None
+        self._retired = Event()
+        self._io_lock = Lock()
+        self._active_transfers = 0
+        self._active_cancels = 0
+        self._dns_submissions: dict[object, Future | None] = {}
+        self._io_unknown = False
+        self._io_settled = False
+
+    def _publish_io_settlement(self):
+        with self._io_lock:
+            if (self._retired.is_set() and self._active_transfers == 0 and self._active_cancels == 0 and
+                    not self._dns_submissions and self._connection is None and not self._io_unknown and
+                    not self._cancel_close_failed.is_set()):
+                self._io_settled = True
+
+    def _reserve_dns_submission(self) -> _OriginalDnsSubmission:
+        token = object()
+        with self._io_lock:
+            if self._retired.is_set():
+                raise ModelSourceTransferError("not_current")
+            self._dns_submissions[token] = None
+        def unconfirmed():
+            with self._io_lock:
+                self._io_unknown = True
+        def not_submitted():
+            with self._io_lock:
+                if token in self._dns_submissions and self._dns_submissions[token] is None:
+                    del self._dns_submissions[token]
+                else:
+                    self._io_unknown = True
+            self._publish_io_settlement()
+        def capture(future):
+            try:
+                if type(future) is not Future:
+                    raise ModelSourceTransferError("failed")
+                with self._io_lock:
+                    if token not in self._dns_submissions or self._dns_submissions[token] is not None:
+                        raise ModelSourceTransferError("failed")
+                    self._dns_submissions[token] = future
+            except BaseException:
+                unconfirmed()
+                raise
+        def completed(result):
+            # Called only by the original Future callback AFTER its own captured
+            # global slot is released. Observation cannot retire a later slot.
+            with self._io_lock:
+                if token in self._dns_submissions and self._dns_submissions[token] is result and type(result) is Future:
+                    del self._dns_submissions[token]
+                else:
+                    self._io_unknown = True
+            self._publish_io_settlement()
+        return _OriginalDnsSubmission(capture, not_submitted, unconfirmed, completed)
+
+    def retire(self):
+        """Close admission only; never close/cancel/retry outstanding resources."""
+        self._retired.set()
+        self._publish_io_settlement()
+
+    def is_settled(self) -> bool:
+        """Permanent original cache only, without policy, IO or observation."""
+        with self._io_lock:
+            return self._io_settled
 
     def cancel(self):
-        self._cancelled.set()
-        connection = self._connection
-        if connection is not None:
-            try:
-                connection.abort()
-            except BaseException:
-                self._cancel_close_failed.set()
+        with self._io_lock:
+            self._active_cancels += 1
+        try:
+            self._cancelled.set()
+            connection = self._connection
+            if connection is not None:
+                try:
+                    connection.abort()
+                except BaseException:
+                    self._cancel_close_failed.set()
+        finally:
+            with self._io_lock:
+                self._active_cancels -= 1
+            self._publish_io_settlement()
 
     def assert_current(self) -> None:
         """Private composition fence; it adds no task or filesystem authority."""
         self._fence()
 
     def _fence(self):
-        if self._cancelled.is_set() or self._failed.is_set():
+        if self._retired.is_set() or self._cancelled.is_set() or self._failed.is_set():
             raise ModelSourceTransferError("not_current")
         if time.monotonic() >= self._deadline:
             raise ModelSourceTransferError("timeout")
@@ -224,7 +331,7 @@ class ModelSourceTransferSession:
                 allowed.close()
             if allowed is not True:
                 raise ModelSourceTransferError("not_current")
-            if self._cancelled.is_set() or self._failed.is_set():
+            if self._retired.is_set() or self._cancelled.is_set() or self._failed.is_set():
                 raise ModelSourceTransferError("not_current")
             if time.monotonic() >= self._deadline:
                 raise ModelSourceTransferError("timeout")
@@ -234,6 +341,18 @@ class ModelSourceTransferSession:
             raise ModelSourceTransferError("not_current") from None
 
     def transfer_file(self, name: str, write: Callable[[bytes], None]) -> ModelFileTransferReceipt:
+        with self._io_lock:
+            if self._retired.is_set():
+                raise ModelSourceTransferError("not_current")
+            self._active_transfers += 1
+        try:
+            return self._transfer_file(name, write)
+        finally:
+            with self._io_lock:
+                self._active_transfers -= 1
+            self._publish_io_settlement()
+
+    def _transfer_file(self, name: str, write: Callable[[bytes], None]) -> ModelFileTransferReceipt:
         global _RETAINED_CONNECTION
         self._fence()
         selected = next((item for item in self._manifest.source.files if item.path == name), None)
@@ -257,7 +376,7 @@ class ModelSourceTransferSession:
                 self._requests += 1
                 if self._requests > len(source.files) * (MAX_REDIRECTS + 1):
                     raise ModelSourceTransferError("request_limit")
-                addresses = _lookup_public(parsed.hostname, self._deadline, self._fence)
+                addresses = _lookup_public(parsed.hostname, self._deadline, self._fence, reserve_original=self._reserve_dns_submission)
                 self._fence()
                 connection = _PinnedHttpsConnection(parsed.hostname, addresses[0], self._deadline)
                 self._connection = connection

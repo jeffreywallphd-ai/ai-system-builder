@@ -1704,3 +1704,17 @@ does not prove original DNS/transport IO closure; its observer remains false.
 Permission/worker withdrawal cannot create proof or erase an established fact.
 The runtime adapter retains the original capability. No generic task lookup,
 provider qualification or host-wide admission activation is introduced.
+
+The private source worker's transport/staging owners now keep a separate
+original IO-retirement fact. Explicit retirement fences late calls before and
+after policy callbacks, but performs no cancel, close or retry. Only actual
+completion of its captured DNS Futures and original continuations, with no
+unknown retained connection, can publish the permanent transport cache. Staging
+also requires finished consumption and confirmed original file/descriptor
+cleanup. Observing either fact starts no IO or permission renewal. This does not
+expose a public protocol, qualify a whole native job or activate global admission;
+the accepted Node task still cannot infer empty-outcome settlement from cleanup.
+Reserve the original observation before DNS submission, which can enqueue before
+raising. Unknown submission or callback-registration failure remains unconfirmed;
+only a known pre-submit denial can return an unissued reservation. The original
+completion callback releases its captured DNS slot and never a replacement.

@@ -7361,3 +7361,20 @@ starts no IO/cleanup or data/registration/accounting authority. Task boundaries
 preserve original receivers/methods, deny active/proxy/invalid fields and retain
 legacy absence. Controlled source fixtures grant no host-global/native/restart or
 live-provider qualification. Every pre-existing paragraph is preserved as UTF-8.
+
+A failed source can have cleaned files while its original DNS Future is still
+running. The private transport records that exact Future before waiting and
+retains it through timeout. Original completion closes only that observation;
+it never retries DNS, cancels a job or releases another owner's slot. Retirement
+fences future dispatch, with a final check after original policy callbacks.
+Original transfer and cancellation continuations, retained connections and
+uncertain close facts prevent positive publication. The permanent observer reads
+only its cache under private metadata accounting. Staging additionally requires
+finished consumption and confirmed original file/descriptor cleanup. Keep all
+existing locks, limits, TLS/origin/integrity and historical data protections.
+Controlled local thread/socket/file tests qualify this component only; native
+task/protocol/Node/global/installed-host/restart and parent proof remain pending.
+Reserve the original observation before DNS submission, which can enqueue before
+raising. Unknown submission or callback-registration failure remains unconfirmed;
+only a known pre-submit denial can return an unissued reservation. The original
+completion callback releases its captured DNS slot and never a replacement.

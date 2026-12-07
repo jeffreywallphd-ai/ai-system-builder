@@ -3519,3 +3519,11 @@ and the actual server build covered. Exact source/support conditions guard
 focused selection; incomplete/broader requests retain normal coverage. These
 synthetic local bytes supply component evidence only, with global/host/restart
 and parent qualification pending. No model or accuracy test is repeated.
+
+Source IO-retirement feature checks exercise actual owned local test threads,
+held DNS completion, original callback fences, pending cancellation, uncertain
+close and independent staging cleanup. Complete original native source fixtures
+and related Node source clients remain covered. Keep loopback permissions and
+bounded diagnostics explicit, preserve failures and remove only fresh owned
+fixtures after original test shutdown. Component evidence grants no public
+protocol, native whole-job, global host or roadmap qualification.

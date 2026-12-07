@@ -577,3 +577,12 @@ server build remain required. Its automatic trigger is the new controller test;
 standalone shared-source routing stays unchanged. Partial, mixed, explicitly
 broad and missing/nonregular support retain normal coverage. No original guard
 assignment changes, and no provider/model/accuracy or whole-product run occurs.
+
+The exact source-IO retirement cohort runs complete original transport,
+staging, handoff, task and manifest worker fixtures plus related source client
+regressions. Local socket tests need Windows loopback access; a sandbox accept
+failure is retained as unavailable environment evidence and cannot count as a
+pass. Exact scope and complete regular support guard focused selection; partial,
+mixed or explicit broad requests retain normal coverage or fail closed when
+required profile configuration is unavailable. Preserve every original guard
+assignment. These fixtures run no provider, model or accuracy/full-product suite.
