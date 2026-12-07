@@ -3642,3 +3642,18 @@ file. Complete confined regular support is required for focused controller
 selection. Missing, partial, mixed or explicitly broad requests keep ordinary
 coverage. Generated synthetic file/ASGI tests run without model accuracy,
 download, inference, training, provider calls or a whole-product suite.
+
+The exact fixed validation-client cohort retains whole shared original
+Conversation/Context/client/legacy tests and adds fixed validation capture, HTTP,
+Foundation, original pending-frame and denied-result/native-pruning cases. It
+runs all three native families, strict related types and both affected host
+checks. Complete confined regular support is required for focused selection;
+missing/partial/mixed/explicitly broad scopes keep normal coverage. These are
+synthetic component checks, with no actual model, download, inference, training,
+accuracy, provider or whole-product run.
+
+The corrected validation-client cohort includes the full existing Managed
+conversation fixture, its validation-function/accessor exclusions and strict
+facade types. It preserves earlier rejected candidates and both independent
+RED/GREEN custody/purpose probes. No earlier passed receipt qualifies the
+corrected source without fresh verification and independent review.

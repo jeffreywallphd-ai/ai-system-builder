@@ -20,6 +20,7 @@ import path from "node:path";
 import type {ModelSourceTaskSession, CapturedModelSourceTask} from "./client/modelSourceTaskSession";
 import {captureOriginalConversationTaskRequest, type CapturedOriginalConversationTask} from "./client/originalConversationTaskSession";
 import {captureOriginalContextTaskRequest} from "./client/originalContextTaskSession";
+import {captureOriginalValidationTaskRequest} from "./client/originalValidationTaskSession";
 import type {GeneratedModelStoragePort} from "../../../application/ports/model";
 import type {CreatePythonRuntimeTaskRegistryAdapterOptions} from "./createPythonRuntimeTaskRegistryAdapter";
 import { normalizePythonRuntimeLoopbackBaseUrl, resolvePythonRuntimeLoopbackEndpoint } from "./config/pythonRuntimeEndpoint";
@@ -31,7 +32,7 @@ import type {
 } from "../../../contracts/runtime";
 
 import {
-  createPythonRuntimeHttpClient, OriginalConversationCapabilityUnavailable, OriginalContextCapabilityUnavailable,
+  createPythonRuntimeHttpClient, OriginalConversationCapabilityUnavailable, OriginalContextCapabilityUnavailable, OriginalValidationCapabilityUnavailable,
   resolveConfiguredModelCacheRoot,
   type CreatePythonRuntimeHttpClientOptions,
 } from "./client/createPythonRuntimeHttpClient";
@@ -150,7 +151,7 @@ export function createPythonRuntimeAdapterFoundation(
   });
   const trackedTasks = new Map<
     string,
-    { taskType: string; deadline: number; sourceReceiver?: ModelSourceRecipient; conversationOwner?: object; contextOwner?: object }
+    { taskType: string; deadline: number; sourceReceiver?: ModelSourceRecipient; conversationOwner?: object; contextOwner?: object; validationOwner?: object }
   >();
   // Original reservations survive worker exit, failed startup, and lost replies.
   // Their release is owned exclusively by permanent original session retirement.
@@ -270,7 +271,7 @@ export function createPythonRuntimeAdapterFoundation(
         }
         datasetAdmissions.clear();
         installedContextAdmissions.clear();
-        for (const [requestId, tracked] of trackedTasks) if (!tracked.sourceReceiver && !tracked.conversationOwner && !tracked.contextOwner) trackedTasks.delete(requestId);
+        for (const [requestId, tracked] of trackedTasks) if (!tracked.sourceReceiver && !tracked.conversationOwner && !tracked.contextOwner && !tracked.validationOwner) trackedTasks.delete(requestId);
         recoveryUncertain = false;
       }
       if (event.type === "health-ready") recoveryUncertain = false;
@@ -299,7 +300,7 @@ export function createPythonRuntimeAdapterFoundation(
     targetRequestId: string | undefined,
     targetStatus: "cancelled" | "failed",
   ) => {
-    if (trainingCustodyLive() || datasetAdmissions.size || [...trackedTasks.values()].some(value => value.sourceReceiver || value.conversationOwner || value.contextOwner)) return false;
+    if (trainingCustodyLive() || datasetAdmissions.size || [...trackedTasks.values()].some(value => value.sourceReceiver || value.conversationOwner || value.contextOwner || value.validationOwner)) return false;
     if (recoveryInFlight) return recoveryInFlight;
     if (recoveryUncertain) throw new Error("Python runtime recovery has not been confirmed.");
     const recoveringTasks = [...trackedTasks];
@@ -443,9 +444,10 @@ export function createPythonRuntimeAdapterFoundation(
 
   // This selector stays private. Only the two fixed port wrappers below expose it.
   const prepareOriginalTask = async (raw: StartPythonRuntimeTaskRequest,
-    admission: PythonConversationTaskAdmission, purpose: "conversation" | "context"): Promise<PreparedPythonConversationTask | undefined> => {
+    admission: PythonConversationTaskAdmission, purpose: "conversation" | "context" | "validation"): Promise<PreparedPythonConversationTask | undefined> => {
     const unavailable = () => new Error(`Original ${purpose} ownership is unavailable.`);
-    const request = purpose === "context" ? captureOriginalContextTaskRequest(raw) : captureOriginalConversationTaskRequest(raw);
+    const request = purpose === "context" ? captureOriginalContextTaskRequest(raw) : purpose === "validation" ? captureOriginalValidationTaskRequest(raw) : captureOriginalConversationTaskRequest(raw);
+    const hasUnusedHandoff = purpose !== "conversation";
     if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw unavailable();
     const fields = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
     if (Object.keys(fields).length !== 2 || typeof fields.assertCurrent !== "function" || typeof fields.assertAllowed !== "function" ||
@@ -454,12 +456,12 @@ export function createPythonRuntimeAdapterFoundation(
     // No start handle has escaped or been invoked on these refusal paths. This
     // permanent proof concerns this unissued model request, not worker/install
     // ownership. Return it only after the awaited preparation frames unwind.
-    const closedUnusedContext = (): PreparedPythonConversationTask => {
-      if (purpose !== "context") throw unavailable();
+    const closedUnusedTask = (): PreparedPythonConversationTask => {
+      if (!hasUnusedHandoff) throw unavailable();
       return Object.freeze({
         async start() {throw unavailable();}, async read() {throw unavailable();},
         async cancel() {return {requestId: request.requestId, taskType: request.taskType, status: "cancelled" as const,
-          cancelled: true, message: "Unissued Context preparation closed."};},
+          cancelled: true, message: purpose === "context" ? "Unissued Context preparation closed." : `Unissued ${purpose} preparation closed.`};},
         isSettled: () => true, refreshSettlement: async () => true, releaseUnused: () => true,
       });
     };
@@ -473,23 +475,23 @@ export function createPythonRuntimeAdapterFoundation(
     };
     if (!isWorkspaceId(request.metadata?.workspaceId)) throw unavailable();
     if (!hostAdmission || !ownedLaunch) {
-      if (purpose === "context") return closedUnusedContext();
+      if (hasUnusedHandoff) return closedUnusedTask();
       throw unavailable();
     }
     try {assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();}
-    catch (error) {if (purpose === "context") return closedUnusedContext(); throw error;}
+    catch (error) {if (hasUnusedHandoff) return closedUnusedTask(); throw error;}
     if (trackedTasks.has(request.requestId) || terminalOverrides.has(request.requestId) || datasetAdmissions.has(request.requestId) ||
         installedContextAdmissions.has(request.requestId) || trackedTasks.size >= maximumDatasetAdmissions) {
-      if (purpose === "context") return closedUnusedContext();
+      if (hasUnusedHandoff) return closedUnusedTask();
       throw unavailable();
     }
     const originalLaunch = ownedLaunch, owner = Object.freeze({});
-    const tracker: {taskType: string; deadline: number; contextOwner?: object; conversationOwner?: object} =
+    const tracker: {taskType: string; deadline: number; contextOwner?: object; conversationOwner?: object; validationOwner?: object} =
       {taskType: request.taskType, deadline: Date.now() + boundedTaskTimeout(request),
-      ...(purpose === "context" ? {contextOwner: owner} : {conversationOwner: owner})};
+      ...(purpose === "context" ? {contextOwner: owner} : purpose === "validation" ? {validationOwner: owner} : {conversationOwner: owner})};
     trackedTasks.set(request.requestId, tracker);
     const exact = () => trackedTasks.get(request.requestId) === tracker &&
-      (purpose === "context" ? tracker.contextOwner : tracker.conversationOwner) === owner;
+      (purpose === "context" ? tracker.contextOwner : purpose === "validation" ? tracker.validationOwner : tracker.conversationOwner) === owner;
     const effectFence = () => {
       if (!exact() || ownedLaunch !== originalLaunch) throw unavailable();
       assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();
@@ -506,17 +508,18 @@ export function createPythonRuntimeAdapterFoundation(
       await businessAllowed(); effectFence();
       const session = purpose === "context"
         ? await client.captureOriginalContextTaskSession!(effectFence)
+        : purpose === "validation" ? await client.captureOriginalValidationTaskSession!(effectFence)
         : await client.captureOriginalConversationTaskSession(effectFence);
       effectFence(); original = session.prepare(request); effectFence();
     } catch (error) {
       if (exact()) trackedTasks.delete(request.requestId);
       // Explicit known healthy older capability absence is the ONLY fallback.
-      if (purpose === "context" ? error instanceof OriginalContextCapabilityUnavailable : error instanceof OriginalConversationCapabilityUnavailable) {
+      if (purpose === "context" ? error instanceof OriginalContextCapabilityUnavailable : purpose === "validation" ? error instanceof OriginalValidationCapabilityUnavailable : error instanceof OriginalConversationCapabilityUnavailable) {
         try {effectFenceWithoutTracker();}
-        catch (denial) {if (purpose === "context") return closedUnusedContext(); throw denial;}
+        catch (denial) {if (hasUnusedHandoff) return closedUnusedTask(); throw denial;}
         return undefined;
       }
-      if (purpose === "context") return closedUnusedContext();
+      if (hasUnusedHandoff) return closedUnusedTask();
       throw unavailable();
     }
     function effectFenceWithoutTracker() {
@@ -528,6 +531,7 @@ export function createPythonRuntimeAdapterFoundation(
       cache = original.isSettled.bind(original), refresh = original.refreshSettlement.bind(original);
     let pending = 0, startAttempted = false, originalEntered = false, noEffect = false, closed = false, settled = false, cancelBeforeIssue = false;
     let businessTerminal = false;
+    let originalTerminalResult: PythonRuntimeTaskStatusResult | undefined;
     let refreshFlight: Promise<boolean> | undefined;
     const publish = () => {
       if (pending !== 0 || !exact()) return;
@@ -567,7 +571,17 @@ export function createPythonRuntimeAdapterFoundation(
         if (closed || !originalEntered) throw unavailable();
         pending++;
         try {
-          await businessAllowed(); const value = await read(); await businessAllowed(); effectFence();
+          await businessAllowed();
+          const observed = originalTerminalResult ?? await read();
+          if (!originalTerminalResult && ["succeeded", "failed", "cancelled"].includes(observed.status)) {
+            // The fixed lower client has already bounded and frozen nested
+            // payloads. Keep its mapped DTO privately before permission can
+            // withdraw at this publication boundary or native metadata prunes.
+            if (observed.error) Object.freeze(observed.error);
+            originalTerminalResult = Object.freeze(observed);
+          }
+          const value = originalTerminalResult ?? observed;
+          await businessAllowed(); effectFence();
           if (["succeeded", "failed", "cancelled"].includes(value.status)) businessTerminal = true;
           return value;
         }
@@ -603,11 +617,13 @@ export function createPythonRuntimeAdapterFoundation(
   const runtimePort: PythonRuntimePort = {
     prepareConversationTask: (raw, admission) => prepareOriginalTask(raw, admission, "conversation"),
     prepareContextTask: (raw, admission) => prepareOriginalTask(raw, admission, "context"),
+    prepareValidationTask: (raw, admission) => prepareOriginalTask(raw, admission, "validation"),
     startTask: request => startTask(request),
     startTaskWithoutInstalling: typeof supervisorInputs.verifyRuntimeEnvironment === "function"
       ? request => startTask(request, true) : undefined,
     readTaskStatus: async (requestId) => {
       if (trackedTasks.get(requestId)?.contextOwner) throw new Error("Use the captured original Context task to read its status.");
+      if (trackedTasks.get(requestId)?.validationOwner) throw new Error("Use the captured original validation task to read its status.");
       if (trackedTasks.get(requestId)?.conversationOwner) throw new Error("Use the captured original conversation to read its status.");
       if (trackedTasks.get(requestId)?.sourceReceiver) throw new Error("Use the captured model source job to read its status.");
       const override = terminalOverrides.get(requestId);
@@ -657,6 +673,7 @@ export function createPythonRuntimeAdapterFoundation(
     },
     cancelTask: async (requestId): Promise<CancelPythonRuntimeTaskResult> => {
       if (trackedTasks.get(requestId)?.contextOwner) throw new Error("Use the captured original Context task to request cancellation.");
+      if (trackedTasks.get(requestId)?.validationOwner) throw new Error("Use the captured original validation task to request cancellation.");
       if (trackedTasks.get(requestId)?.conversationOwner) throw new Error("Use the captured original conversation to request cancellation.");
       if (trackedTasks.get(requestId)?.sourceReceiver) throw new Error("Use the captured model source job to request cancellation.");
       const override = terminalOverrides.get(requestId);

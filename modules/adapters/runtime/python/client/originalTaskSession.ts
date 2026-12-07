@@ -8,10 +8,14 @@ import {MAX_USER_MESSAGE_LENGTH, MAX_ASSISTANT_RESPONSE_LENGTH} from "../../../.
 import type {StartPythonRuntimeTaskRequest, StartPythonRuntimeTaskResult, PythonRuntimeTaskStatusResult,
   CancelPythonRuntimeTaskResult} from "../../../../contracts/runtime";
 import {captureModelSourceRuntime} from "./modelSourceIdentity";
+import {capturePassiveModelData} from "./modelDownloadManifest";
 import {mapStartTaskRequest, mapStartTaskResponse, mapTaskStatusResponse, mapCancelTaskResponse} from "../protocol/pythonRuntimeHttpProtocol";
 
 export const ORIGINAL_CONVERSATION_CAPABILITY = "conversation-text-generation.original-completion-v1";
 export const ORIGINAL_CONTEXT_CAPABILITY = "context.original-completion-v1";
+export const ORIGINAL_VALIDATION_CAPABILITY = "validate-model.original-completion-v1";
+/** Existing passive Model DTO byte limit; no generic-data widening. */
+export const ORIGINAL_VALIDATION_DATA_BYTES = 256 * 1024;
 export const ORIGINAL_CONVERSATION_DATA_BYTES = 256 * 1024;
 export const ORIGINAL_CONTEXT_DATA_BYTES = CONTEXT_TASK_DATA_BYTES;
 const version = "original-conversation-completion-v1", taskType = "conversation-text-generation";
@@ -121,11 +125,28 @@ export function captureOriginalContextTaskRequest(raw: StartPythonRuntimeTaskReq
   return request;
 }
 
+export function captureOriginalValidationTaskRequest(raw: StartPythonRuntimeTaskRequest): StartPythonRuntimeTaskRequest {
+  const passive = capturePassiveModelData(raw);
+  readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
+  const request = capturePassiveModelData(mapStartTaskRequest(passive));
+  const payload = readStrictPassiveRecord(request.payload,
+    ["modelRecordId", "modelPath", "expectedLoRA", "expectedRecurrentAdditions", "validationStrictness"]);
+  const nonempty = (value: unknown): value is string => typeof value === "string" && !!value.trim() &&
+    value.length <= 2048 && !/[\u0000-\u001f\u007f]/.test(value);
+  if (request.taskType !== "validate-model" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
+      [".", ".."].includes(request.requestId) || typeof request.metadata?.workspaceId !== "string" ||
+      !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128 ||
+      !nonempty(payload.modelRecordId) || !nonempty(payload.modelPath) ||
+      [payload.expectedLoRA, payload.expectedRecurrentAdditions].some(value => value !== undefined && typeof value !== "boolean") ||
+      payload.validationStrictness !== undefined && !["normal", "publish"].includes(payload.validationStrictness as string)) throw fail();
+  return request;
+}
+
 function createOriginalSession(rawRuntime: Readonly<{runtimeId: string; workerStartedAt: string}>,
-  current: () => void, transport: Transport, purpose: "conversation" | "context",
+  current: () => void, transport: Transport, purpose: "conversation" | "context" | "validation",
   captureRequest: typeof captureOriginalConversationTaskRequest,
   captureData: <T>(input: T) => T): OriginalConversationTaskSession {
-  const version = purpose === "context" ? "original-context-completion-v1" : "original-conversation-completion-v1";
+  const version = purpose === "context" ? "original-context-completion-v1" : purpose === "validation" ? "original-validation-completion-v1" : "original-conversation-completion-v1";
   const runtime = captureModelSourceRuntime(rawRuntime);
   let prepared = false;
   return Object.freeze({prepare(raw: StartPythonRuntimeTaskRequest) {
@@ -254,4 +275,14 @@ export interface OriginalContextTaskSession {
 export function createOriginalContextTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
   current: () => void, transport: Transport): OriginalContextTaskSession {
   return createOriginalSession(runtime, current, transport, "context", captureOriginalContextTaskRequest, captureContextData);
+}
+
+/** Fixed validation factory; the shared purpose selector stays private. */
+export interface CapturedOriginalValidationTask extends CapturedOriginalConversationTask {}
+export interface OriginalValidationTaskSession {
+  prepare(request: StartPythonRuntimeTaskRequest): CapturedOriginalValidationTask;
+}
+export function createOriginalValidationTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
+  current: () => void, transport: Transport): OriginalValidationTaskSession {
+  return createOriginalSession(runtime, current, transport, "validation", captureOriginalValidationTaskRequest, capturePassiveModelData);
 }

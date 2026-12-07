@@ -329,3 +329,21 @@ it("Context preparation accessors cannot execute while creating a conversation-o
     isHostCurrent: () => true, stillAllowed: async () => true, startInstalledWorker: async () => {assert.fail("No startup.");}}));
   assert.equal(getters, 0);
 });
+
+it("the conversation-only facade does not forward original validation preparation", () => {
+  const f = preparedRuntimeBoundary();
+  f.original.prepareValidationTask = async () => {assert.fail("Validation is not a conversation capability.");};
+  const scoped = createManagedConversationRuntime({originalRuntime: f.original, organizationId: createOrganizationId("org.prepared"),
+    workspaceId: createWorkspaceId("workspace.prepared"), sessionId: "session.prepared", isCurrent: () => false,
+    isHostCurrent: () => false, stillAllowed: async () => false, startInstalledWorker: async () => {assert.fail("No startup.");}});
+  assert.equal(scoped.prepareValidationTask, undefined);
+});
+
+it("validation preparation accessors cannot execute while creating a conversation-only facade", () => {
+  const f = preparedRuntimeBoundary(); let getters = 0;
+  Object.defineProperty(f.original, "prepareValidationTask", {enumerable: true, get() {getters++; return async () => undefined;}});
+  assert.throws(() => createManagedConversationRuntime({originalRuntime: f.original, organizationId: createOrganizationId("org.prepared"),
+    workspaceId: createWorkspaceId("workspace.prepared"), sessionId: "session.prepared", isCurrent: () => false,
+    isHostCurrent: () => false, stillAllowed: async () => false, startInstalledWorker: async () => {assert.fail("No startup.");}}));
+  assert.equal(getters, 0);
+});

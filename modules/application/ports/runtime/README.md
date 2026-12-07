@@ -85,3 +85,16 @@ The registry consults that explicit original proof after a refused lower start,
 and rejects generic start replies naming any private Context owner before history
 mutation or publication. Independent failing regressions and the unaccepted r133
 review remain preserved; the corrected source has its own full qualification.
+
+## Original structural-validation task ownership
+
+`prepareValidationTask` is an optional fixed in-process Python capability using
+the same prepared-task contract. Snapshot the bounded registered-model request
+before awaits. Each handle permits one issue and only its own original control
+operations; absent/unknown support supplies no physical credit. Never serialize
+the admission or handle. Original physical cache, unused preparation and current
+business result permission remain separate. Its Foundation receiver keeps one
+bounded immutable terminal DTO before a post-await permission check. Every cached
+read must pass current authority again. Retaining data cannot prove completion
+or grant generic ID access. Registry/router/application/host/global/restart and
+parent qualification require their own evidence.

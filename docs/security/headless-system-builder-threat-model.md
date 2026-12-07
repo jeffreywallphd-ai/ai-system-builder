@@ -7664,3 +7664,32 @@ result/file/retry/permission or general process-retirement authority. Existing
 ordinary validation and protected result-parser semantics remain unchanged.
 Synthetic tests are component evidence only; Node/host/global/restart and
 parent qualification remain pending.
+
+### Validation client binding and denied-result custody
+
+Use only the fixed validation factory, original owned launch, captured receiver
+methods and bounded passive Model request. Reject accessors, proxies, unknown
+control fields, wrong purpose and changed original identity. Check admission
+after credential resolution and before dispatch; recheck original ownership
+after awaits. Lost acknowledgement never permits reissue or generic-ID adoption.
+Physical cache requires the original native proof and all original client frames
+to finish; returned/cached data, terminal status and a worker-stop assertion are
+not proof. Known unused handles cannot later issue a model task.
+
+Native metadata release requires actual private receipt, not necessarily final
+business publication. Preserve one bounded immutable terminal DTO in that
+original Foundation handle before its post-await permission check. Otherwise a
+withdrawn permission plus later legal native pruning can lose the result while
+leaving an owned tracker. Cached reads require the same current business fence;
+generic APIs receive no cache access, and error/nested payloads stay immutable.
+The independent failing pruning/regrant regression is retained with its passing
+correction. This fixes Foundation custody only. Registry/router handoff custody,
+application/host/global/restart and parent qualification remain pending.
+
+The reusable conversation-only facade refuses a validation accessor before
+object spread and explicitly omits that active capability. Two independent
+no-I/O regressions cover inherited function exposure and getter execution.
+Current server Root already uses a closed original runtime; this is not a
+claim of an existing public Root bypass. The earlier r146 candidate, passed
+checks and changes-requested review remain history; its corrected successor
+owns both affected facade paths and requires fresh whole-component checks.

@@ -1968,3 +1968,29 @@ post-await denial; they cannot infer non-dispatch from a generic entered-lower
 exception or null result. Only literal healthy undefined selects legacy support.
 Unissued model-request proof never retires installer or supervisor ownership.
 Lost actual dispatch remains unknown until original completion qualifies.
+
+## Fixed original structural-validation client
+
+The private validation wrapper reuses the original invocation session with its
+fixed native purpose. Model DTOs retain their existing passive byte/string
+limits; proxy/accessor/extra control fields are refused before awaits. HTTP
+capture binds the original owned process, receiver methods, healthy incarnation
+and capability, then checks original admission after token resolution and before
+dispatch. There is no public purpose/proof selector.
+
+The optional Python Foundation handle reserves a private validation identity,
+keeps pending original metadata/start/read/cancel/completion frames, and separates
+native physical proof from original result access and known non-dispatch.
+Generic ID read/cancel, worker stop and terminal status cannot settle/adopt it.
+A private immutable terminal DTO survives denied publication and legal native
+metadata pruning; every cached read still passes current authority. Nested data
+already has the fixed family's existing bounds and freeze. Cached data grants
+no physical proof or new cleanup right. Existing Conversation/Context behavior
+uses the same Foundation custody protection. Registry/router publication custody
+and actual application/host/global/restart qualification remain pending.
+
+The reusable Managed conversation-only facade explicitly excludes validation
+preparation and refuses its accessor before spreading the underlying runtime.
+The current server Root already supplies a closed conversation runtime. This
+correction protects the exported helper purpose contract without claiming a
+previously reachable public Root bypass or enabling validation there.

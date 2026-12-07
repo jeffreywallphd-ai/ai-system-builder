@@ -2933,3 +2933,23 @@ remain unknown. This component does not change runtime topology, model quality,
 dependencies, path authority or ordinary unsupported-profile business behavior.
 Native metadata release, business permission/results and whole worker retirement
 are separate. Node/application/host/global/restart qualification remains pending.
+
+### Fixed validation client and private Foundation result custody
+
+The original structural-validation capability reuses the existing internal
+prepared-task interface and fixed-purpose session implementation. No client JSON
+chooses purpose, completion providers or authority. Preserve generic Model data
+bounds and original owned-process/incarnation fencing. Known unused preparation
+is distinct from unknown model dispatch and unrelated installer/process owners.
+
+A native metadata hold may retire after the original private receiver receives
+a terminal DTO. That receiver must keep a bounded immutable snapshot before
+post-await business publication can fail. The Foundation stores one such
+snapshot in its original handle and checks current authority on every cached
+read. Data retention is not physical completion. Higher registry/router/app
+custody boundaries and whole host/global/restart qualification remain separate.
+
+The Managed conversation-only facade must not inherit the new validation
+capability or evaluate its accessor. Its explicit exclusion preserves the
+existing conversation scope. Current Root composition already excludes this
+field; the reviewed correction concerns reusable facade compatibility.

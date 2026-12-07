@@ -32,7 +32,13 @@ export interface PythonContextTaskAdmission extends PythonConversationTaskAdmiss
 /** Original Context model/resource completion, separate from approved result access. */
 export interface PreparedPythonContextTask extends PreparedPythonConversationTask {}
 
+/** Fixed structural-validation purpose, never supplied in client JSON. */
+export interface PythonValidationTaskAdmission extends PythonConversationTaskAdmission {}
+export interface PreparedPythonValidationTask extends PreparedPythonConversationTask {}
+
 export interface PythonRuntimePort {
+  prepareValidationTask?(request: StartPythonRuntimeTaskRequest, admission: PythonValidationTaskAdmission):
+    Promise<PreparedPythonValidationTask | undefined>;
   /** Missing/healthy legacy capability grants no physical completion credit. */
   prepareContextTask?(request: StartPythonRuntimeTaskRequest, admission: PythonContextTaskAdmission):
     Promise<PreparedPythonContextTask | undefined>;
