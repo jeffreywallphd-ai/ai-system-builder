@@ -881,3 +881,40 @@ Validate the complete exact test host/port/base-URL triple before app launch.
 The product's PID-derived default can select a Windows-denied port; direct
 checks reproduced admission refusal for both failed fixture ports. The fixture
 binding is not a repair or qualification of that separate product defect.
+
+## Original generation and artifact-operation completion
+
+The fixed optional Context preparation capabilities carry an original Python
+Future/process/request purpose through Foundation, registry and application
+consumers. Consumers capture actual methods/receivers before awaits, preserve
+ordinary versus installed-only preparation, and never replace a modern failure
+with generic-ID task discovery. Only known structural or confirmed healthy
+legacy absence retains the legacy route. A final consumer permission/current
+fence follows asynchronous legacy-capability discovery.
+
+Generation uses a stable original ID and reserves its owning reconciler before
+effects. Its initial model start keeps the original execution admission through
+pre-fetch. Only an exact accepted ACK permits subsequent business reads using
+the current matching actor/workspace read context; the consumed start cannot
+repeat, and result reads grant no Save or model authority. Original cancellation
+and physical refresh can continue without disclosing results after revocation.
+
+Business review/Save state is independent of physical completion. Original
+native cache and drained Node start/read/action/power continuations precede
+retirement. Requested fresh-stage cleanup must actually finish; unknown
+preparation/dispatch retains its exact staging. Model completion may leave a
+separate review-output owner. Power completion or terminal/cancel/host-stop
+assertions never supply native proof. Original stop callbacks require the
+permanent original cache and drained frames; only legacy routes keep the older
+stop-based policy. Artifact inspection/query uses the same original result versus
+physical distinction and retains its exact input until completion and cleanup.
+
+Original power/staging retirement failures remain independent of business
+validation and Save compensation. Preserve verified review and acknowledged
+saved bytes, retain the exact unfinished owner and retry only its outstanding
+retirement. Catching a callback or removal error cannot count as completion.
+
+These consumer components select original support when supplied. Default host
+routing, shared automation admission, other model families and native
+loading/parser/shutdown/restart qualification remain pending. Synthetic focused
+checks do not claim actual models, quality, GPU or whole-host qualification.

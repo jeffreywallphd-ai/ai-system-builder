@@ -704,3 +704,11 @@ Confirmed healthy legacy absence repeats the original allowed check and a final
 synchronous current check in the consumer continuation before fallback dispatch.
 An independently reproduced withdrawal between preparation and fallback is
 retained as failing history and covered by an executable regression.
+
+The exact original Context generation cohort adds whole ordinary/admitted
+generation, review/Save and headless task/saved read fixtures to the existing
+original native/client/Foundation/registry/artifact checks. New consumer tests
+cover deferred cleanup and power, accepted-result permission, pending frames,
+unknown replies and stop assertions. Complete confined support is required
+before controller narrowing; mixed/partial/explicit broad scopes retain normal
+coverage. Synthetic feature evidence grants no host/global or model-quality pass.

@@ -7587,3 +7587,27 @@ Confirmed healthy legacy absence repeats the original allowed check and a final
 synchronous current check in the consumer continuation before fallback dispatch.
 An independently reproduced withdrawal between preparation and fallback is
 retained as failing history and covered by an executable regression.
+
+### Original generation ownership across review and cleanup
+
+Threats include stale dispatch permission across preparation, using read rights
+to restart a model, adopting generic task IDs after a lost ACK, and deleting
+input or releasing power from terminal/stop status. The consumer captures fixed
+preparation and actual returned methods, retains original execution admission
+through initial dispatch, and changes only accepted-result reads to current
+matching actor/workspace authorization. The original start remains one-use.
+Legacy absence repeats the final consumer fence; modern errors never downgrade.
+
+Original native cache and drained pending start/read/action/power frames gate
+model retirement. Fresh staging requested for cleanup remains owned until
+actual removal; separate review output may remain after the model finishes.
+Unknown preparation/dispatch retains its original attempt without ID discovery.
+Positive original unused proof covers known non-dispatch only. Native metadata
+refresh/cancellation after revocation supplies no business output/Save right.
+Stop callbacks refuse unknown native completion, and power status never supplies
+physical proof. Failed power callbacks and fresh-stage removal retain their
+exact pending owner without reclassifying verified output or deleting saved
+business bytes. Reconciliation requires actual retirement success, and handles
+synchronous throws as well as rejected callbacks. Other model/global/host-routing and original shutdown/restart
+gaps remain unconfirmed; no old retained data or stronger storage authority is
+claimed.

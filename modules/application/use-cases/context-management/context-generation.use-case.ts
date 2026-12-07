@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import {types} from "node:util";
 import {
   lstat,
   mkdtemp,
@@ -35,6 +36,7 @@ import {
 import {
   createContractError,
   createFailureResult,
+  readStrictPassiveRecord,
   createSuccessResult,
   type ContractErrorCode,
   type ContractResult,
@@ -58,7 +60,8 @@ import type {
   ArtifactCatalogDeletePort,
   ArtifactCatalogReadPort,
 } from "../../ports/artifact-catalog";
-import type { RuntimeTaskRegistryPort } from "../../ports/runtime";
+import type { RuntimeTaskRegistryPort, PreparedRuntimeContextTask, RuntimeContextTaskAdmission } from "../../ports/runtime";
+import type {StartRuntimeTaskRequest, RuntimeTaskStatus} from "../../../contracts/runtime";
 import type { WorkspaceOperationAuthorizationPort } from "../../ports/security";
 import type {
   ArtifactObjectStoragePort,
@@ -95,7 +98,43 @@ interface PendingContextGeneration {
   readonly scope: ContextTaskScope;
 }
 
+interface OriginalContextGenerationOwner {
+  readonly requestId: string;
+  readonly scope: ContextTaskScope;
+  readonly attempt: ContextStartAttempt;
+  task?: PreparedRuntimeContextTask;
+  accepted: boolean;
+  knownLegacy: boolean;
+  readContext?: ApplicationRequestContext;
+  cleanupRequested: boolean;
+  cleanupFlight?: Promise<void>;
+  powerStatus?: RuntimeTaskStatus;
+  powerFinished: boolean;
+  powerFlight?: Promise<void>;
+}
+
+function capturePreparedContextGeneration(raw: PreparedRuntimeContextTask): PreparedRuntimeContextTask {
+  if (!raw || types.isProxy(raw)) throw new Error("Original Context ownership is unavailable.");
+  const fields = readStrictPassiveRecord(raw, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
+  if (Object.keys(fields).length !== 6 || Object.values(fields).some(value => typeof value !== "function" || types.isProxy(value)))
+    throw new Error("Original Context ownership is unavailable.");
+  const call = (key: string) => Reflect.apply(fields[key] as Function, raw, []);
+  const positive = (value: unknown) => {
+    if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+    return value === true;
+  };
+  return Object.freeze({start: async () => call("start"), read: async () => call("read"), cancel: async () => call("cancel"),
+    isSettled: () => positive(call("isSettled")), refreshSettlement: async () => await call("refreshSettlement") === true,
+    releaseUnused: () => positive(call("releaseUnused"))});
+}
+
 interface ContextStartAttempt {
+  preparationKey?: "prepareContextTask" | "prepareContextTaskWithoutInstalling";
+  preparationMethod?: RuntimeTaskRegistryPort["prepareContextTask"];
+  originalAdmission?: RuntimeContextTaskAdmission;
+  originalOwner?: OriginalContextGenerationOwner;
+  originalUnused?: boolean;
+  frameActive?: boolean;
   readonly admission?: ApprovedContextGenerationAdmission;
   lease?: OwnedTaskLease;
   leaseStarted: boolean;
@@ -380,6 +419,142 @@ function ownsScope(
 }
 
 export class ContextGenerationUseCase {
+  private readonly originalGenerations = new Map<string, OriginalContextGenerationOwner>();
+
+  private captureGenerationPreparation(attempt: ContextStartAttempt): void {
+    const key = attempt.admission ? "prepareContextTaskWithoutInstalling" : "prepareContextTask";
+    if (types.isProxy(this.runtime)) throw new Error("Original Context ownership is unavailable.");
+    const property = Object.getOwnPropertyDescriptor(this.runtime, key);
+    if (property && (!("value" in property) || property.value !== undefined &&
+        (typeof property.value !== "function" || types.isProxy(property.value))) || !property && key in this.runtime)
+      throw new Error("Original Context ownership is unavailable.");
+    attempt.preparationKey = key; attempt.preparationMethod = property?.value;
+  }
+
+  private async prepareGenerationOriginal(request: StartRuntimeTaskRequest, workspaceId: WorkspaceId,
+    context: ApplicationRequestContext | undefined, attempt: ContextStartAttempt): Promise<PreparedRuntimeContextTask | undefined> {
+    if (!attempt.preparationMethod) return undefined;
+    const requestId = request.requestId!;
+    const property = Object.getOwnPropertyDescriptor(this.runtime, attempt.preparationKey!);
+    if (!property || !("value" in property) || property.value !== attempt.preparationMethod || this.originalGenerations.has(requestId))
+      throw new Error("Original Context ownership is unavailable.");
+    const originalContext = Object.freeze({...context, workspaceId});
+    const owner: OriginalContextGenerationOwner = {requestId, scope: Object.freeze(scopeFromContext(workspaceId, originalContext)),
+      attempt, accepted: false, knownLegacy: false, cleanupRequested: false, powerFinished: false};
+    this.originalGenerations.set(requestId, owner); attempt.originalOwner = owner;
+    const current = () => {
+      if (owner.knownLegacy ? attempt.originalOwner !== undefined || attempt.originalUnused !== true ||
+          attempt.dispatchAttempted || this.originalGenerations.has(requestId) || this.scopes.has(requestId)
+        : this.originalGenerations.get(requestId) !== owner) throw new Error("Original Context ownership changed.");
+      this.taskReconciler!.assertAccepting();
+      if (!owner.accepted) {
+        if (attempt.admission && attempt.admission.isCurrent() !== true) throw new Error("Context generation permission changed.");
+      } else if (!owner.readContext || this.scopes.get(requestId) !== owner.scope || !ownsScope(owner.scope, owner.readContext))
+        throw new Error("Original Context read scope is unavailable.");
+    };
+    const admission = Object.freeze({assertCurrent: current, assertAllowed: async () => {
+      current();
+      const readContext = owner.readContext;
+      if (!owner.accepted && attempt.admission && !await approvedContextAdmissionCurrent(attempt.admission))
+        throw new Error("Context generation permission changed.");
+      const access = await this.resolveWorkspace(owner.accepted ? readContext : originalContext,
+        owner.accepted ? "context.read" : "context.generate", "artifact:read");
+      if (!access.ok || access.value.workspaceId !== workspaceId || owner.accepted && owner.readContext !== readContext)
+        throw new Error("Original Context permission is unavailable.");
+      current();
+    }});
+    attempt.originalAdmission = admission;
+    const returned = await Reflect.apply(attempt.preparationMethod, this.runtime, [request, admission]);
+    if (returned === undefined) {
+      // Explicit healthy legacy absence is not a modern-error fallback. Recheck
+      // in our continuation, then close only this known unissued association.
+      try {await admission.assertAllowed(); admission.assertCurrent();}
+      finally {
+        if (this.originalGenerations.get(requestId) === owner) this.originalGenerations.delete(requestId);
+        attempt.originalOwner = undefined; attempt.originalUnused = true; owner.knownLegacy = true;
+      }
+      return undefined;
+    }
+    owner.task = capturePreparedContextGeneration(returned);
+    return owner.task;
+  }
+
+  private async readGenerationTask(requestId: string, context?: ApplicationRequestContext): Promise<RuntimeTaskStatusRecord> {
+    const owner = this.originalGenerations.get(requestId);
+    if (!owner) return this.runtime.getTaskStatus(requestId);
+    if (!owner.task || !owner.accepted) throw new Error("Original Context result is unavailable.");
+    const currentContext = Object.freeze({...context, workspaceId: owner.scope.workspaceId});
+    owner.readContext = currentContext;
+    try {return await owner.task.read();}
+    finally {if (owner.readContext === currentContext) owner.readContext = undefined;}
+  }
+
+  private async cancelGenerationTask(requestId: string) {
+    const owner = this.originalGenerations.get(requestId);
+    if (!owner) return this.runtime.cancelTask(requestId);
+    if (!owner.task) throw new Error("Original Context cancellation is unavailable.");
+    return owner.task.cancel();
+  }
+
+  private async completeGenerationPower(requestId: string, status: RuntimeTaskStatus): Promise<void> {
+    const owner = this.originalGenerations.get(requestId);
+    if (!owner) return this.taskPower.completeTask(requestId, status);
+    owner.powerStatus = status;
+    if (owner.powerFinished || !owner.task || owner.task.isSettled() !== true || this.pendingPowerStarts.has(requestId)) return;
+    if (owner.powerFlight) return owner.powerFlight;
+    // Publish the flight before entering a callback, including one that throws
+    // synchronously. Retirement is independent of verified business results.
+    const operation = Promise.resolve().then(() => this.taskPower.completeTask(requestId, status))
+      .then(() => {owner.powerFinished = true;}, () => {
+        // Every joiner observes this same deferred retirement outcome. The
+        // false success flag retains ownership and drives the bounded retry.
+      });
+    owner.powerFlight = operation;
+    try {await operation;}
+    finally {if (owner.powerFlight === operation) owner.powerFlight = undefined;}
+  }
+
+  private originalGenerationFramesPending(owner: OriginalContextGenerationOwner): boolean {
+    return owner.attempt.frameActive === true || this.pendingPowerStarts.has(owner.requestId) ||
+      this.reads.has(owner.requestId) || this.actions.has(owner.requestId) || Boolean(owner.powerFlight) || Boolean(owner.cleanupFlight);
+  }
+
+  private async reconcileOriginalGeneration(owner: OriginalContextGenerationOwner, context?: ApplicationRequestContext): Promise<boolean> {
+    if (this.originalGenerationFramesPending(owner) || !owner.task) return false;
+    if (owner.accepted && !this.pending.has(owner.requestId) && !this.completed.has(owner.requestId))
+      await this.readOwned(owner.requestId, owner.scope.workspaceId, context);
+    if (this.originalGenerationFramesPending(owner)) return false;
+    await owner.task.refreshSettlement();
+    if (owner.task.isSettled() !== true || this.originalGenerationFramesPending(owner)) return false;
+    // "unknown" ends only the sleep blocker when result permission is absent;
+    // it neither asserts a business outcome nor supplies native completion.
+    if (!owner.powerFinished) await this.completeGenerationPower(owner.requestId, owner.powerStatus ?? "unknown");
+    if (this.originalGenerationFramesPending(owner)) return false;
+    if (!owner.powerFinished) throw new Error("Original Context power retirement remains pending.");
+    if (!owner.accepted) {
+      const directory = owner.attempt.runtimeDirectory;
+      if (directory) await rm(directory, {recursive: true, force: true});
+      if (owner.attempt.runtimeDirectory === directory) owner.attempt.runtimeDirectory = undefined;
+      this.uncertainStarts.delete(owner.attempt);
+      if (owner.attempt.admission && this.admittedStarts.get(owner.requestId) === owner.attempt) this.admittedStarts.delete(owner.requestId);
+      if (this.originalGenerations.get(owner.requestId) === owner) this.originalGenerations.delete(owner.requestId);
+      return true;
+    }
+    if (owner.cleanupRequested && this.originalGenerations.get(owner.requestId) === owner) {
+      await this.cleanup(owner.requestId);
+      if (this.originalGenerations.get(owner.requestId) === owner) throw new Error("Original Context staging cleanup remains pending.");
+    }
+    return !this.originalGenerationFramesPending(owner);
+  }
+
+  private closeUnusedGeneration(attempt: ContextStartAttempt): boolean {
+    const owner = attempt.originalOwner;
+    if (!owner?.task || owner.accepted || owner.task.releaseUnused() !== true) return false;
+    if (this.originalGenerations.get(owner.requestId) === owner) this.originalGenerations.delete(owner.requestId);
+    attempt.originalOwner = undefined; attempt.originalUnused = true; attempt.dispatchAttempted = false;
+    return true;
+  }
+
   private readonly actions = new Map<string, Promise<unknown>>();
   private async serialize<T>(requestId: string, operation: () => Promise<T>): Promise<T> {
     const previous = this.actions.get(requestId) ?? Promise.resolve();
@@ -473,7 +648,7 @@ export class ContextGenerationUseCase {
   }
 
   public async start(command: StartContextGenerationCommand, context?: ApplicationRequestContext): Promise<ContractResult<StartContextGenerationValue>> {
-    return this.runStartAttempt(command, context, {leaseStarted: false, retained: false, issued: false, dispatchAttempted: false});
+    return this.runStartAttempt(command, context ? {...context} : undefined, {leaseStarted: false, retained: false, issued: false, dispatchAttempted: false});
   }
 
   /** Internal capability only. The host must supply exact current one-use plan admission. */
@@ -503,14 +678,18 @@ export class ContextGenerationUseCase {
 
   private async runStartAttempt(command: StartContextGenerationCommand, context: ApplicationRequestContext | undefined,
     attempt: ContextStartAttempt): Promise<ContractResult<StartContextGenerationValue>> {
+    try {this.captureGenerationPreparation(attempt);}
+    catch {return this.startUnavailable(context);}
+    if (attempt.preparationMethod && !this.taskReconciler) return this.startUnavailable(context);
     const run = async (lease?: OwnedTaskLease) => {
-      attempt.lease = lease;
+      attempt.lease = lease; attempt.frameActive = true;
       try {
         if (attempt.admission && !await approvedContextAdmissionCurrent(attempt.admission))
           return createFailureResult(createContractError("forbidden", "Context generation permission changed."), context);
         return await this.startOwned(command, context, attempt);
       } catch {
-        if (attempt.dispatchAttempted || attempt.issued) this.retainUnconfirmedStart(attempt);
+        this.closeUnusedGeneration(attempt);
+        if (!attempt.originalUnused && (attempt.dispatchAttempted || attempt.issued || attempt.originalOwner)) this.retainUnconfirmedStart(attempt);
         return this.startUnavailable(context);
       } finally {
         if (!attempt.retained && attempt.runtimeDirectory) {
@@ -518,6 +697,7 @@ export class ContextGenerationUseCase {
           catch {this.retainUnconfirmedStart(attempt);}
         }
         if (!attempt.retained && attempt.admission) this.admittedStarts.delete(attempt.admission.taskId);
+        attempt.frameActive = false;
       }
     };
     try {
@@ -525,6 +705,7 @@ export class ContextGenerationUseCase {
       return this.taskReconciler ? await this.taskReconciler.withLease("python", run) : await run();
     } catch {return this.startUnavailable(context);}
     finally {
+      attempt.frameActive = false;
       if (!attempt.retained && attempt.admission) this.admittedStarts.delete(attempt.admission.taskId);
     }
   }
@@ -536,6 +717,30 @@ export class ContextGenerationUseCase {
     if (attempt.confirmedRequestId && attempt.leaseStarted) return;
     this.uncertainStarts.add(attempt);
     if (attempt.leaseStarted || !attempt.lease) return;
+    if (attempt.originalUnused) {
+      const cleanupUnused = async () => {
+        if (attempt.frameActive) return false;
+        const directory = attempt.runtimeDirectory;
+        if (directory) await rm(directory, {recursive: true, force: true});
+        if (attempt.runtimeDirectory === directory) attempt.runtimeDirectory = undefined;
+        this.uncertainStarts.delete(attempt);
+        if (attempt.admission && this.admittedStarts.get(attempt.admission.taskId) === attempt) this.admittedStarts.delete(attempt.admission.taskId);
+        return true;
+      };
+      attempt.lease.start(cleanupUnused, async () => undefined, async () => {
+        if (!await cleanupUnused()) throw new Error("Unissued Context cleanup remains pending.");
+      });
+      attempt.leaseStarted = true; return;
+    }
+    const original = attempt.originalOwner;
+    if (original) {
+      attempt.lease.start(() => this.reconcileOriginalGeneration(original), async () => {await original.task?.cancel();}, async () => {
+        if (this.originalGenerationFramesPending(original) || !original.task || original.task.isSettled() !== true)
+          throw new Error("Original Context completion remains pending.");
+        if (!await this.reconcileOriginalGeneration(original)) throw new Error("Original Context cleanup remains pending.");
+      });
+      attempt.leaseStarted = true; return;
+    }
     attempt.lease.start(async () => false, async () => undefined, async () => {
       if (attempt.runtimeDirectory) await rm(attempt.runtimeDirectory, {recursive: true, force: true});
       attempt.runtimeDirectory = undefined;
@@ -560,6 +765,12 @@ export class ContextGenerationUseCase {
       return workspace;
     }
     if (!attempt.admission && context?.requestId && this.issuedTaskIds.has(context.requestId)) return this.startUnavailable(context);
+    if (attempt.preparationMethod) {
+      attempt.requestedId = attempt.admission?.taskId ?? context?.requestId ?? randomUUID();
+      if (!/^[A-Za-z0-9._:-]{1,128}$/.test(attempt.requestedId) || [".", ".."].includes(attempt.requestedId) ||
+          this.originalGenerations.has(attempt.requestedId) || this.scopes.has(attempt.requestedId) ||
+          [...this.uncertainStarts].some(value => value.requestedId === attempt.requestedId)) return this.startUnavailable(context);
+    }
     let normalized: StartContextGenerationCommand;
     try {
       normalized = validateStartContextGenerationCommand(command);
@@ -637,8 +848,7 @@ export class ContextGenerationUseCase {
       // Acknowledged issuance is the admission point. Later withdrawal affects
       // replies/remaining steps, while this one owned effect retains its lease.
       this.taskReconciler?.assertAccepting();
-      attempt.requestedId = attempt.admission?.taskId ?? context?.requestId;
-      attempt.dispatchAttempted = true;
+      attempt.requestedId = attempt.requestedId ?? attempt.admission?.taskId ?? context?.requestId;
       const request = {
         requestId: attempt.requestedId,
         taskType: TaskType.CONTEXT_GENERATION,
@@ -652,7 +862,15 @@ export class ContextGenerationUseCase {
         },
       };
       let started;
-      if (attempt.admission) {
+      const original = attempt.preparationMethod
+        ? await this.prepareGenerationOriginal(request, workspace.value.workspaceId, context, attempt) : undefined;
+      if (!original && attempt.preparationMethod && attempt.originalAdmission) {
+        // The final current fence belongs to this consumer continuation.
+        await attempt.originalAdmission.assertAllowed(); attempt.originalAdmission.assertCurrent();
+      }
+      attempt.originalUnused = false; attempt.dispatchAttempted = true;
+      if (original) started = await original.start();
+      else if (attempt.admission) {
         const outcome = await this.runtime.startTaskWithoutInstalling!(request);
         if (outcome?.kind === "unavailable" && Object.keys(outcome).length === 1) {
           // The internal port proves no task POST. Issuance stays consumed, but
@@ -665,6 +883,7 @@ export class ContextGenerationUseCase {
         started = outcome.value;
       } else started = await this.runtime.startTask(request);
       if (typeof started.requestId !== "string" || !started.requestId.trim() ||
+          (original && (started.requestId !== attempt.requestedId || (started.status !== "queued" && started.status !== "running"))) ||
           (attempt.admission && (started.requestId !== attempt.admission.taskId || (started.status !== "queued" && started.status !== "running")))) {
         throw new Error("Context generation start response is incomplete.");
       }
@@ -679,19 +898,33 @@ export class ContextGenerationUseCase {
       this.sourceInputs.set(started.requestId, staged.value.sources);
       this.scopes.set(
         started.requestId,
-        scopeFromContext(workspace.value.workspaceId, context),
+        attempt.originalOwner?.scope ?? scopeFromContext(workspace.value.workspaceId, context),
       );
+      if (attempt.originalOwner) attempt.originalOwner.accepted = true;
       const ownedContext = { ...context, workspaceId: workspace.value.workspaceId };
       let finishPowerStart!: () => void;
       const powerStarted = new Promise<void>(resolve => {finishPowerStart = resolve;});
       this.pendingPowerStarts.set(started.requestId, powerStarted);
       try {
+        const originalOwner = attempt.originalOwner;
         lease?.start(async () => {
+          if (originalOwner) return this.reconcileOriginalGeneration(originalOwner, ownedContext);
           if (this.pendingPowerStarts.has(started.requestId)) return false;
           const result = await this.readOwned(started.requestId, workspace.value.workspaceId, ownedContext);
           return result.ok ? result.value.state !== "queued" && result.value.state !== "running" : !this.runtimeDirectories.has(started.requestId);
-        }, () => this.runtime.cancelTask(started.requestId), async () => {
+        }, () => this.cancelGenerationTask(started.requestId), async () => {
           await powerStarted;
+          if (originalOwner) {
+            if (this.originalGenerationFramesPending(originalOwner) || !originalOwner.task || originalOwner.task.isSettled() !== true)
+              throw new Error("Original Context completion remains pending.");
+            if (!this.pending.has(started.requestId) && !this.completed.has(started.requestId)) {
+              originalOwner.cleanupRequested = true;
+              this.completed.set(started.requestId, {requestId: started.requestId, state: "failed",
+                error: {code: "host_stopped", message: "The host stopped before context work completed.", retryable: false}});
+            }
+            if (!await this.reconcileOriginalGeneration(originalOwner, ownedContext)) throw new Error("Original Context cleanup remains pending.");
+            return;
+          }
           await this.taskPower.completeTask(started.requestId, "failed");
           if (!this.pending.has(started.requestId)) {
             await this.cleanup(started.requestId);
@@ -720,7 +953,8 @@ export class ContextGenerationUseCase {
     } catch {
       // A thrown/lost reply or later bookkeeping error does not prove that a
       // worker stopped. Only this attempt's owned lifecycle may retire staging.
-      if (attempt.dispatchAttempted || attempt.issued) this.retainUnconfirmedStart(attempt);
+      this.closeUnusedGeneration(attempt);
+        if (!attempt.originalUnused && (attempt.dispatchAttempted || attempt.issued || attempt.originalOwner)) this.retainUnconfirmedStart(attempt);
       return createFailureResult(
         createContractError(
           "internal",
@@ -892,7 +1126,7 @@ export class ContextGenerationUseCase {
     }
     let status: RuntimeTaskStatusRecord;
     try {
-      status = await this.runtime.getTaskStatus(requestId);
+      status = await this.readGenerationTask(requestId, context);
     } catch {
       // A transport failure is not terminal evidence. The worker may still own
       // the staged inputs, so retain its identity, directory and power lease.
@@ -975,7 +1209,7 @@ export class ContextGenerationUseCase {
           outputPath,
           scope,
         });
-        await this.taskPower.completeTask(requestId, "succeeded");
+        await this.completeGenerationPower(requestId, "succeeded");
         return createSuccessResult(
           {
             requestId,
@@ -988,7 +1222,7 @@ export class ContextGenerationUseCase {
         );
       }
       if (status.status === "failed" || status.status === "cancelled") {
-        await this.taskPower.completeTask(requestId, status.status);
+        await this.completeGenerationPower(requestId, status.status);
         await this.cleanup(requestId);
         const terminal: ContextGenerationStatus = {
           requestId,
@@ -1027,7 +1261,7 @@ export class ContextGenerationUseCase {
         context,
       );
     } catch {
-      await this.taskPower.completeTask(requestId, "failed");
+      await this.completeGenerationPower(requestId, "failed");
       await this.cleanup(requestId);
       this.completed.set(requestId, { requestId, state: "failed", error: { code: "invalid_runtime_result", message: "Context generation completion could not be verified.", retryable: false } });
       return createFailureResult(
@@ -1296,7 +1530,7 @@ export class ContextGenerationUseCase {
     if (!await this.finishSaveCleanup(requestId, context)) return this.saveCleanupUnavailable(context);
     let result: Awaited<ReturnType<RuntimeTaskRegistryPort["cancelTask"]>>;
     try {
-      result = await this.runtime.cancelTask(requestId);
+      result = await this.cancelGenerationTask(requestId);
       if (!result || result.requestId !== requestId || typeof result.cancelled !== "boolean" ||
           (result.status === "cancelled" && result.cancelled !== true))
         return createFailureResult(createContractError("unavailable", "Context generation cancellation could not be confirmed."), context);
@@ -1304,7 +1538,7 @@ export class ContextGenerationUseCase {
       return createFailureResult(createContractError("unavailable", "Context generation cancellation could not be confirmed."), context);
     }
     if (result.status === "cancelled") {
-      await this.taskPower.completeTask(requestId, "cancelled");
+      await this.completeGenerationPower(requestId, "cancelled");
       await this.cleanup(requestId);
       const cancelled: ContextGenerationStatus = {
         requestId,
@@ -1324,9 +1558,34 @@ export class ContextGenerationUseCase {
   }
 
   private async cleanup(requestId: string): Promise<void> {
+    const owner = this.originalGenerations.get(requestId);
+    if (owner) {
+      owner.cleanupRequested = true;
+      if (!owner.task || owner.task.isSettled() !== true || this.pendingPowerStarts.has(requestId)) return;
+      if (owner.cleanupFlight) return owner.cleanupFlight;
+      const operation = Promise.resolve().then(async () => {
+        await this.completeGenerationPower(requestId, owner.powerStatus ?? "unknown");
+        if (!owner.powerFinished) return;
+        await this.cleanupGenerationState(requestId, owner);
+      }).catch(() => {
+        // Sanitize the shared flight itself so concurrent joiners also retain
+        // business custody. Only actual cleanup removes the original owner.
+      });
+      owner.cleanupFlight = operation;
+      try {await operation;}
+      finally {if (owner.cleanupFlight === operation) owner.cleanupFlight = undefined;}
+      return;
+    }
+    await this.cleanupGenerationState(requestId);
+  }
+
+  private async cleanupGenerationState(requestId: string, owner?: OriginalContextGenerationOwner): Promise<void> {
+    if (owner && this.originalGenerations.get(requestId) !== owner) throw new Error("Original Context cleanup ownership changed.");
     const directory = this.runtimeDirectories.get(requestId);
     if (directory) await rm(directory, { recursive: true, force: true });
+    if (this.runtimeDirectories.get(requestId) !== directory) throw new Error("Original Context directory changed.");
     this.runtimeDirectories.delete(requestId);
+    if (owner && this.originalGenerations.get(requestId) === owner) this.originalGenerations.delete(requestId);
     this.commands.delete(requestId);
     this.sourceInputs.delete(requestId);
     this.pending.delete(requestId);

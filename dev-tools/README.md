@@ -3620,3 +3620,7 @@ Confirmed healthy legacy absence repeats the original allowed check and a final
 synchronous current check in the consumer continuation before fallback dispatch.
 An independently reproduced withdrawal between preparation and fallback is
 retained as failing history and covered by an executable regression.
+
+Original Context generation checks separate review/Save from native completion,
+track pending consumer/power/cleanup frames and preserve legacy behavior. They
+exercise fixed synthetic artifacts and require no model download or accuracy run.

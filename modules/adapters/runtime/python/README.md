@@ -1933,3 +1933,14 @@ Confirmed healthy legacy absence repeats the original allowed check and a final
 synchronous current check in the consumer continuation before fallback dispatch.
 An independently reproduced withdrawal between preparation and fallback is
 retained as failing history and covered by an executable regression.
+
+### Original generation consumer
+
+The generation use case captures original preparation and handles behind its
+scoped task maps, with one-use dispatch and separately authorized accepted-result
+reads. Native cache, pending Node/power frames, requested staging cleanup and
+review-output custody remain distinct. Original cancellation/metadata refresh
+never renews model-start, Save or result-read permission. Legacy absence has a
+consumer-continuation fence; modern errors remain retained without ID fallback.
+Context host router/global selection and native restart qualification are still
+pending; consumer component checks do not grant those passes.

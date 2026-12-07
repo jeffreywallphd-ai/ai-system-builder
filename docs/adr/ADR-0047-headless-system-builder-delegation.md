@@ -2885,3 +2885,16 @@ Confirmed healthy legacy absence repeats the original allowed check and a final
 synchronous current check in the consumer continuation before fallback dispatch.
 An independently reproduced withdrawal between preparation and fallback is
 retained as failing history and covered by an executable regression.
+
+### Original Context generation consumer
+
+Increment 10 Task 5 binds stable original preparation/handles through generation,
+scoped result review, power and requested fresh-stage cleanup. Start admission
+is not replaced by result-read permission until an exact accepted ACK, and the
+one-use handle cannot restart a model. Current matching read permission after
+acceptance preserves existing result access without renewing execution or Save.
+Native completion, Node continuations and review-output custody stay separate.
+Status, cancellation, power and host-stop assertions are never native proof.
+Original metadata observation and owned cleanup do not disclose revoked results.
+Legacy compatibility remains explicit. Default Context host/router/global and
+native restart qualification are not granted by this consumer checkpoint.

@@ -239,3 +239,38 @@ new query/save, source sharing or task adoption follows. Context shares only the
 selector and view IDs. Generation-task display retains its artifact-only policy
 and rejects query DTOs. Controlled feature checks leave physical and actual-host
 qualification separate. See the Context architecture and portable skill guide.
+
+## Original generation completion and review custody
+
+When the fixed original registry capability is available, generation captures it
+before awaits and requires an owned reconciler lease. Ordinary and admitted
+installed-only entry points remain separate. Stable original task IDs cannot
+replace an existing generation scope. Modern errors never downgrade; confirmed
+healthy legacy absence repeats allowed/current in the actual consumer
+continuation before fallback. The earlier stop-based retirement description
+applies only to legacy paths with no original physical witness.
+
+The original one-use start retains execution admission through its final dispatch
+fence. Only an exact accepted ACK changes result observation to current matching
+workspace/actor read permission. Each business read supplies its own transient
+request context; consumed or expired start-plan permission cannot authorize
+another model call. Original cancellation and physical metadata observation
+remain separate from permission to receive a result.
+
+Valid output may enter review or be explicitly saved while native work remains
+unconfirmed. Its original model, pending start/read/action/power frames and
+requested fresh-stage cleanup keep their lease. Terminal, cancelled or stopped
+status and power callbacks do not establish physical completion. Known unused
+proof permits only original non-dispatch cleanup. Unknown preparation/ACK keeps
+its exact new directory without task discovery. Native completion may release
+the model while retaining separate review-output custody. A qualified stop
+callback requires the original permanent cache and drained frames before
+retiring non-review staging; a stop assertion alone cannot do so.
+
+Generation and artifact-operation consumers select the capability when supplied.
+Power callback rejection or a fresh staging-removal failure retains the exact
+unfinished owner for bounded reconciliation. It does not invalidate verified
+review output or compensate an acknowledged Save. A retry can finish only the
+remaining retirement work; success is not inferred from catching the failure.
+Default host routing/global admission, other model families and original native
+loading/parser/shutdown/restart qualification remain separate pending work.
