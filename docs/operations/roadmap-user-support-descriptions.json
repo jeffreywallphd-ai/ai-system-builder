@@ -6758,6 +6758,94 @@
           "Tasks4 and6 remain open. These internal tests do not qualify the chat drawer, live providers or the complete roadmap. No model accuracy test was repeated."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ae23ae6d44e5533e3a6436c4fd1f296be9586e0e944b5d8450dde40b0f1d0d22",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "OpenAI connection code passed simulated streaming and tool-result tests. Another agent reviewed the code.",
+          "Later provider work kept the earlier protocol, tool, credential and settings tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "723aee2f83488dbbcf2c53735840f163e896e1e2141e9ba75aa87dbba6740cf9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Task 7 covers the OpenAI connection code. The agent must still connect and test the running app, its approvals and real provider access.",
+          "These tests did not call a provider or repeat model accuracy tests. They do not complete the increment. No user action is needed for the remaining coding work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6c97a23236abb8043686cf192785112216b73b640d0ff51e67dfedee8fa33142",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Anthropic connection code passed simulated streaming and tool-result tests. Another agent reviewed the code.",
+          "Later provider work kept the earlier protocol, tool, credential and settings tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7e5b2514b973fd13dafee6a54c3568cddba45a79072934f87e11394a93dd8ca5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Task 8 covers the Anthropic connection code. The agent must still connect and test the running app, its approvals and real provider access.",
+          "These tests did not call a provider or repeat model accuracy tests. They do not complete the increment. No user action is needed for the remaining coding work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a27158a0a6fc1e644240e9964acc800934652e965f1235a60290a0a556bb6d87",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Gemini connection code passed simulated streaming and tool-result tests. Another agent reviewed the code.",
+          "Later provider work kept the earlier protocol, tool, credential and settings tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "92d6809eb215c5e21ebd59aa253a39960adf76bcd192df2d16e0a634b9fdf5d4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Task 9 covers the Gemini connection code. The agent must still connect and test the running app, its approvals and real provider access.",
+          "These tests did not call a provider or repeat model accuracy tests. They do not complete the increment. No user action is needed for the remaining coding work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "160ee2c46e80a7c9634c2968a5181457269dea303590f3376dfc3f93a6a29bc4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal assistant loop now runs one request and its tool calls in order. It checks approved outgoing data before each model request and keeps uncertain work reserved.",
+          "Nineteen new tests checked approvals, changed keys and workspaces, limits, cancellation and late results. Earlier provider and ownership tests also passed. Another agent reviewed and checked the fixes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7a4fa327425bb2b570c190ff4c7384c059942828e7506ed08c833c844c10fa74",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect and test the real transfer approvals, credentials, running tasks and chat interface. Task 10 remains open. No user action is needed for this coding work.",
+          "The test stand-ins do not prove that the running app or real providers work. Hiding the drawer must not stop accepted work."
+        ]
+      }
     }
   ]
 }

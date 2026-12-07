@@ -1260,6 +1260,201 @@
       "limitations": [
         "Partial Tasks4/6 support only. Production host entrypoints and original headed/background runtime witnesses are not connected by this Work. Complete restart/shutdown recovery, chat/provider journeys and parent qualification remain pending. No model, provider, training or accuracy test ran; no task or criterion completion is supplied."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-openai-frontier-adapter-20261206-r101",
+      "work_criteria": [
+        "bounded-openai-provider-adapter"
+      ],
+      "receipt_digest": "1ba4fefaf5f8b2eb20c8e00084f1c1d65873083990d06d927a024489e7e18e15",
+      "review_digest": "3b53c058e8756657252f0431f0a68759f95e5e953c159df7ff97cc0c8c5aa33a",
+      "scope": "Reviewed private OpenAI Responses component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task7 OpenAI protocol component only. No actual OpenAI service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-openai-frontier-adapter-20261206-r101",
+      "work_criteria": [
+        "bounded-openai-provider-adapter"
+      ],
+      "receipt_digest": "1ba4fefaf5f8b2eb20c8e00084f1c1d65873083990d06d927a024489e7e18e15",
+      "review_digest": "3b53c058e8756657252f0431f0a68759f95e5e953c159df7ff97cc0c8c5aa33a",
+      "scope": "Reviewed private OpenAI Responses component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task7 OpenAI protocol component only. No actual OpenAI service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-openai-frontier-adapter-20261206-r101",
+      "work_criteria": [
+        "bounded-openai-provider-adapter"
+      ],
+      "receipt_digest": "1ba4fefaf5f8b2eb20c8e00084f1c1d65873083990d06d927a024489e7e18e15",
+      "review_digest": "3b53c058e8756657252f0431f0a68759f95e5e953c159df7ff97cc0c8c5aa33a",
+      "scope": "Reviewed private OpenAI Responses component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task7 OpenAI protocol component only. No actual OpenAI service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-anthropic-frontier-adapter-20261206-r102",
+      "work_criteria": [
+        "bounded-anthropic-provider-adapter"
+      ],
+      "receipt_digest": "633bc4445d17166a685e14dfc235221997b7d6efc32dd6f776d6d61563a8e398",
+      "review_digest": "c46682488146dea7c9e8dfd893393e5eec385555644cb68a0508a68d73811f38",
+      "scope": "Reviewed private Anthropic Messages component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task8 Anthropic protocol component only. No actual Anthropic service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-anthropic-frontier-adapter-20261206-r102",
+      "work_criteria": [
+        "bounded-anthropic-provider-adapter"
+      ],
+      "receipt_digest": "633bc4445d17166a685e14dfc235221997b7d6efc32dd6f776d6d61563a8e398",
+      "review_digest": "c46682488146dea7c9e8dfd893393e5eec385555644cb68a0508a68d73811f38",
+      "scope": "Reviewed private Anthropic Messages component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task8 Anthropic protocol component only. No actual Anthropic service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-anthropic-frontier-adapter-20261206-r102",
+      "work_criteria": [
+        "bounded-anthropic-provider-adapter"
+      ],
+      "receipt_digest": "633bc4445d17166a685e14dfc235221997b7d6efc32dd6f776d6d61563a8e398",
+      "review_digest": "c46682488146dea7c9e8dfd893393e5eec385555644cb68a0508a68d73811f38",
+      "scope": "Reviewed private Anthropic Messages component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task8 Anthropic protocol component only. No actual Anthropic service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-gemini-frontier-adapter-20261206-r103",
+      "work_criteria": [
+        "bounded-gemini-provider-adapter"
+      ],
+      "receipt_digest": "7f7789123c774d4eb21996f8bd2152677fb5345b496d1eafca8ca0cd50aa4b29",
+      "review_digest": "ea91c6d6e1ef439520b2e2108a428bd8d926376457f11129bfe23719e458fa07",
+      "scope": "Reviewed private Gemini Interactions component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task9 Gemini protocol component only. No actual Gemini service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-gemini-frontier-adapter-20261206-r103",
+      "work_criteria": [
+        "bounded-gemini-provider-adapter"
+      ],
+      "receipt_digest": "7f7789123c774d4eb21996f8bd2152677fb5345b496d1eafca8ca0cd50aa4b29",
+      "review_digest": "ea91c6d6e1ef439520b2e2108a428bd8d926376457f11129bfe23719e458fa07",
+      "scope": "Reviewed private Gemini Interactions component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task9 Gemini protocol component only. No actual Gemini service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-gemini-frontier-adapter-20261206-r103",
+      "work_criteria": [
+        "bounded-gemini-provider-adapter"
+      ],
+      "receipt_digest": "7f7789123c774d4eb21996f8bd2152677fb5345b496d1eafca8ca0cd50aa4b29",
+      "review_digest": "ea91c6d6e1ef439520b2e2108a428bd8d926376457f11129bfe23719e458fa07",
+      "scope": "Reviewed private Gemini Interactions component: bounded streams, one complete app-function suggestion, exact call/result correlation, private reasoning and original request/reader/listener custody. Later provider work retains earlier OpenAI/Anthropic/SSE, broker, credential and settings tests. Synthetic protocol evidence only; service and host gaps remain.",
+      "limitations": [
+        "Completed Task9 Gemini protocol component only. No actual Gemini service/account, production host/global/background admission, concrete transfer/spend projection/key binding, drawer/approval or parent qualification is supplied. Simulated protocol tests are not model accuracy, training or real-provider evidence; later host and separately authorized Task16 checks remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-bounded-assistant-loop-20261206-r104",
+      "work_criteria": [
+        "original-owner-bounded-assistant-loop"
+      ],
+      "receipt_digest": "1d672a58f30077f4d448ce04b8894f6b63d88c329f85ebd03565de10e1421563",
+      "review_digest": "1bed23ea555496246631b3b0e83838ba13b57b89402cb03a76ba35b8fe73f0ac",
+      "scope": "Reviewed private loop captures original scope/provider/key/grant methods, projects each prompt/result and serializes provider/broker calls under one durable lease. Independent completion, budgets, original promises and generation fences passed19new cases plus retained regressions, strict types and six gates. Review fixed native-signal setup and retained the16KiB broker argument limit.",
+      "limitations": [
+        "Partial Task10 component support only. Concrete host-owned disclosure/spend projection, exact original credential binding, actual broker/background/global admission integration, app transports/drawer/approvals, installed-host/live-provider and parent qualification remain pending. Synthetic projector/invocation witnesses are not real policy or runtime qualification. Drawer hide must detach presentation only, not Stop accepted work. No real provider, model, training or accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-bounded-assistant-loop-20261206-r104",
+      "work_criteria": [
+        "original-owner-bounded-assistant-loop"
+      ],
+      "receipt_digest": "1d672a58f30077f4d448ce04b8894f6b63d88c329f85ebd03565de10e1421563",
+      "review_digest": "1bed23ea555496246631b3b0e83838ba13b57b89402cb03a76ba35b8fe73f0ac",
+      "scope": "Reviewed private loop captures original scope/provider/key/grant methods, projects each prompt/result and serializes provider/broker calls under one durable lease. Independent completion, budgets, original promises and generation fences passed19new cases plus retained regressions, strict types and six gates. Review fixed native-signal setup and retained the16KiB broker argument limit.",
+      "limitations": [
+        "Partial Task10 component support only. Concrete host-owned disclosure/spend projection, exact original credential binding, actual broker/background/global admission integration, app transports/drawer/approvals, installed-host/live-provider and parent qualification remain pending. Synthetic projector/invocation witnesses are not real policy or runtime qualification. Drawer hide must detach presentation only, not Stop accepted work. No real provider, model, training or accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-bounded-assistant-loop-20261206-r104",
+      "work_criteria": [
+        "original-owner-bounded-assistant-loop"
+      ],
+      "receipt_digest": "1d672a58f30077f4d448ce04b8894f6b63d88c329f85ebd03565de10e1421563",
+      "review_digest": "1bed23ea555496246631b3b0e83838ba13b57b89402cb03a76ba35b8fe73f0ac",
+      "scope": "Reviewed private loop captures original scope/provider/key/grant methods, projects each prompt/result and serializes provider/broker calls under one durable lease. Independent completion, budgets, original promises and generation fences passed19new cases plus retained regressions, strict types and six gates. Review fixed native-signal setup and retained the16KiB broker argument limit.",
+      "limitations": [
+        "Partial Task10 component support only. Concrete host-owned disclosure/spend projection, exact original credential binding, actual broker/background/global admission integration, app transports/drawer/approvals, installed-host/live-provider and parent qualification remain pending. Synthetic projector/invocation witnesses are not real policy or runtime qualification. Drawer hide must detach presentation only, not Stop accepted work. No real provider, model, training or accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-bounded-assistant-loop-20261206-r104",
+      "work_criteria": [
+        "original-owner-bounded-assistant-loop"
+      ],
+      "receipt_digest": "1d672a58f30077f4d448ce04b8894f6b63d88c329f85ebd03565de10e1421563",
+      "review_digest": "1bed23ea555496246631b3b0e83838ba13b57b89402cb03a76ba35b8fe73f0ac",
+      "scope": "Reviewed private loop captures original scope/provider/key/grant methods, projects each prompt/result and serializes provider/broker calls under one durable lease. Independent completion, budgets, original promises and generation fences passed19new cases plus retained regressions, strict types and six gates. Review fixed native-signal setup and retained the16KiB broker argument limit.",
+      "limitations": [
+        "Partial Task10 component support only. Concrete host-owned disclosure/spend projection, exact original credential binding, actual broker/background/global admission integration, app transports/drawer/approvals, installed-host/live-provider and parent qualification remain pending. Synthetic projector/invocation witnesses are not real policy or runtime qualification. Drawer hide must detach presentation only, not Stop accepted work. No real provider, model, training or accuracy test ran."
+      ]
     }
   ]
 }
