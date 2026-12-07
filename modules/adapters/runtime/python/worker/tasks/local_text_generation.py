@@ -849,72 +849,47 @@ class LocalTextGenerator:
 def _standard_generation_devices(generator):
     if type(generator) not in (TransformersText2TextGenerator, TransformersCausalGenerator, TransformersChatGenerator):
         return None
+    from .model_device_completion import model_device_footprint
     try:
-        import torch
-        model = generator._pipeline.model if type(generator) is TransformersText2TextGenerator else generator._model
-        if not isinstance(model, torch.nn.Module):
-            return None
-        graph, tensors = [], []
-        for module in torch.nn.Module.modules(model):
-            if (len(graph) >= 65536 or getattr(module, "_hf_hook", None) is not None or
-                    getattr(module, "_forward_hooks", None) or getattr(module, "_forward_pre_hooks", None)):
-                return None
-            graph.append(id(module))
-        mapping = getattr(model, "hf_device_map", None)
-        if mapping is not None and type(mapping) is not dict:
-            return None
-        devices = [model.device] + (list(mapping.values()) if mapping else [])
-        for kind, entries in (("parameter", torch.nn.Module.named_parameters(model)), ("buffer", torch.nn.Module.named_buffers(model))):
-            for name, tensor in entries:
-                if (len(tensors) >= 65536 or type(name) is not str or len(name) > 1024 or
-                        not isinstance(tensor, torch.Tensor)):
-                    return None
-                devices.append(tensor.device)
-                tensors.append((kind, name, id(tensor), str(tensor.device)))
         if type(generator) is TransformersText2TextGenerator:
-            devices.extend((generator._pipeline.device, generator._pipeline._execution_device))
-        selected = set()
-        for raw in devices:
-            # No disk/meta/offload/unknown-backend fallback to CPU proof.
-            if type(raw) is int and raw >= 0:
-                device = torch.device("cuda", raw)
-            elif type(raw) is str or type(raw) is torch.device:
-                device = torch.device(raw)
-            else:
-                return None
-            if device.type == "cuda":
-                if device.index is None:
-                    return None
-            elif device.type != "cpu":
-                return None
-            selected.add((device.type, device.index))
-        return model, frozenset(selected), tuple(graph), tuple(tensors)
+            pipeline = generator._pipeline
+            return model_device_footprint(pipeline.model, (pipeline.device, pipeline._execution_device))
+        return model_device_footprint(generator._model)
     except Exception:
         return None
 
 
 def capture_standard_generation_completion(generator: LocalTextGenerator):
-    """Capture actual original CPU/CUDA placement before the blocking call.
-
-    This callback grants no result, unload or retry. Unknown implementations,
-    placement drift and failed synchronization cannot confirm closure. Persistent
-    cache residency is not active invocation work and is intentionally preserved.
-    """
+    """One original blocking call; known placement only, never unload or retry."""
+    from .model_device_completion import ModelDeviceCompletion
     before = _standard_generation_devices(generator)
+    observer = None
+    if before is not None:
+        placement = ()
+        if type(generator) is TransformersText2TextGenerator:
+            placement = (generator._pipeline.device, generator._pipeline._execution_device)
+        observer = ModelDeviceCompletion(before[0], placement=placement)
+    finished = confirmed = False
+    lock = Lock()
 
     def settle():
-        try:
-            after = _standard_generation_devices(generator)
-            if before is None or after is None or before[0] is not after[0] or before[1:] != after[1:]:
+        nonlocal generator, before, observer, finished, confirmed
+        with lock:
+            if finished:
+                return confirmed
+            try:
+                after = _standard_generation_devices(generator)
+                if before is None or after is None or before[0] is not after[0] or before[1:] != after[1:]:
+                    return False
+                confirmed = observer.finish() is True
+                final = _standard_generation_devices(generator)
+                confirmed = confirmed and final is not None and final[0] is before[0] and final[1:] == before[1:]
+                return confirmed
+            except Exception:
                 return False
-            import torch
-            for kind, index in sorted(before[1], key=str):
-                if kind == "cuda":
-                    torch.cuda.synchronize(index)
-            final = _standard_generation_devices(generator)
-            return final is not None and final[0] is before[0] and final[1:] == before[1:]
-        except Exception:
-            return False
+            finally:
+                generator = before = observer = None
+                finished = True
     return settle
 
 

@@ -636,3 +636,15 @@ behavior fixtures; neither substitutes for installed host qualification. All
 prior guard declarations remain unchanged. Exact scope plus complete regular
 support is required; partial/mixed/explicit broad work keeps ordinary coverage
 or fails closed. No model/provider/accuracy or whole-product test runs here.
+
+The exact Context backend resource cohort runs nine whole worker fixture modules:
+shared device and Context resource facts, generation/query/bounded validation,
+manual-pack integrity, local generation, original conversation and worker app.
+It includes a 45-second bounded child that closes a tiny real pinned local store
+and removes its fresh temporary tree. It does not load model weights or run
+accuracy/provider/installed-host/whole-product tests. Existing file-symlink tests
+may remain skipped when Windows lacks the required privilege; keep that gap.
+Exact scope and complete regular support are required for the focused controller.
+Partial, mixed or explicitly broad requests retain ordinary coverage or refuse.
+All earlier cohort guards are preserved. Component receipts grant no Task5 or
+parent qualification; Context original job/channel and app ownership follow.

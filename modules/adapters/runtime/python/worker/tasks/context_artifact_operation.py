@@ -20,6 +20,7 @@ from ..models import (
     ContextGenerationTaskRequest,
     ContextPackSettings,
 )
+from .context_resource_completion import ContextStoreResources, context_model_resource
 from .context_generation import (
     TOPICS_FRAMED_HEADER,
     MAX_TOPIC_SUMMARY_CHARACTERS,
@@ -562,7 +563,13 @@ def _validated_rag_table(
     database_path: Path,
     manifest: dict[str, Any],
     cancellation_check: Callable[[], None] = lambda: None,
+    *, resources: ContextStoreResources | None = None,
 ) -> tuple[Any, Any, list[dict[str, Any]], int]:
+    if resources is None:
+        # Compatibility for internal callers that retain the returned handles.
+        # Without the surrounding original operation they receive no proof.
+        resources = ContextStoreResources()
+        resources._unknown = True
     cancellation_check()
     lancedb, pa = _load_lancedb_modules()
     from pyarrow import compute as pc
@@ -578,12 +585,14 @@ def _validated_rag_table(
         raise ValueError("Context database embedding dimensions are invalid.")
     try:
         database = lancedb.connect(database_path)
+        resources.bind_connection(database)
         listing = database.list_tables()
         tables = getattr(listing, "tables", None)
         page_token = getattr(listing, "page_token", None)
         if tables != [RAG_TABLE_NAME] or page_token is not None:
             raise ValueError("Context database table set is invalid.")
         table = database.open_table(RAG_TABLE_NAME)
+        resources.bind_table(table)
         schema = table.schema
         expected_types = [
             pa.string(),
@@ -623,6 +632,7 @@ def _validated_rag_table(
     safe_rows: list[dict[str, Any]] = []
     try:
         reader = table.search().limit(count + 1).to_batches(batch_size=256)
+        resources.bind_reader(reader)
     except Exception as error:
         raise ValueError("Context database could not be read.") from error
     try:
@@ -699,7 +709,10 @@ def _validated_rag_table(
                 if len(safe_rows) > count:
                     raise ValueError("Context database chunk count is invalid.")
     finally:
-        reader.close()
+        if resources._reader is not None:
+            resources.close_reader()
+        else:
+            reader.close()
     if len(safe_rows) != count or seen_ordinals != set(range(count)):
         raise ValueError("Context database chunk order is invalid.")
     return database, table, safe_rows, dimensions
@@ -707,15 +720,19 @@ def _validated_rag_table(
 
 def _inspect_rag(path: Path, cancellation_check: Callable[[], None] = lambda: None) -> tuple[dict[str, Any], int]:
     with _materialized_rag(path) as (database_path, manifest):
-        database, table, rows, _dimensions = _validated_rag_table(
-            database_path, manifest, cancellation_check
-        )
-        count = len(rows)
-        del rows
-        del table
-        del database
-        gc.collect()
-        return manifest, count
+        resources = ContextStoreResources()
+        try:
+            with resources.operation():
+                database, table, rows, _dimensions = _validated_rag_table(
+                    database_path, manifest, cancellation_check, resources=resources
+                )
+                count = len(rows)
+                del rows, table, database
+            resources.close_for_result()
+            return manifest, count
+        finally:
+            resources.close()
+            gc.collect()
 
 
 def _parse_topics(
@@ -989,102 +1006,109 @@ def _query_rag(
     with _materialized_rag(path) as (database_path, manifest):
         database = None
         table = None
+        resources = ContextStoreResources()
         try:
-            database, table, rows, dimensions = _validated_rag_table(
-                database_path, manifest, cancellation_check
-            )
-            approved = payload.approvedEmbedding
-            if approved is not None and (
-                approved.provider != manifest["embedding"]["provider"]
-                or approved.modelId != manifest["embedding"]["modelId"]
-            ):
-                raise ValueError("The approved query model does not match this artifact.")
-            settings = ContextEmbeddingSettings.model_validate({
-                **manifest["embedding"],
-                **(approved.model_dump(exclude_none=True) if approved is not None else {}),
-                "batchSize": 1,
-                "device": payload.embeddingDevice or "cpu",
-            })
-            cancellation_check()
-            query_vectors = (embedding_provider or _embed_with_transformers)(
-                [query], settings
-            )
-            if (
-                len(query_vectors) != 1
-                or len(query_vectors[0]) != dimensions
-                or any(
-                    isinstance(value, bool)
-                    or not isinstance(value, (int, float))
-                    or not math.isfinite(float(value))
-                    for value in query_vectors[0]
+            with resources.operation():
+                database, table, rows, dimensions = _validated_rag_table(
+                    database_path, manifest, cancellation_check, resources=resources
                 )
-            ):
-                raise ValueError("Context query embedding is invalid.")
-            cancellation_check()
-            try:
-                result_rows = (
-                    table.search(
-                        [float(value) for value in query_vectors[0]],
-                        vector_column_name="vector",
-                        query_type="vector",
-                    )
-                    .distance_type("cosine")
-                    .bypass_vector_index()
-                    .select(
-                        [
-                            "id",
-                            "ordinal",
-                            "text",
-                            "citation_json",
-                            "_distance",
-                        ]
-                    )
-                    .limit(maximum_results)
-                    .to_arrow()
-                    .to_pylist()
-                )
-            except Exception as error:
-                raise ValueError("Context database query failed.") from error
-            by_id = {row["id"]: row for row in rows}
-            scored: list[tuple[float, int, dict[str, Any]]] = []
-            seen_result_ids: set[str] = set()
-            for row in result_rows:
-                cancellation_check()
-                chunk_id = row.get("id")
-                ordinal = row.get("ordinal")
-                text = row.get("text")
-                citation_json = row.get("citation_json")
-                distance = row.get("_distance")
-                stored = by_id.get(chunk_id)
-                if (
-                    not isinstance(chunk_id, str)
-                    or chunk_id in seen_result_ids
-                    or stored is None
-                    or ordinal != stored["ordinal"]
-                    or text != stored["text"]
-                    or citation_json != stored["citation_json"]
-                    or isinstance(distance, bool)
-                    or not isinstance(distance, (int, float))
-                    or not math.isfinite(float(distance))
+                approved = payload.approvedEmbedding
+                if approved is not None and (
+                    approved.provider != manifest["embedding"]["provider"]
+                    or approved.modelId != manifest["embedding"]["modelId"]
                 ):
-                    raise ValueError("Context retrieval result is invalid.")
-                score = max(-1.0, min(1.0, 1.0 - float(distance)))
-                scored.append(
-                    (
-                        score,
-                        ordinal,
-                        {
-                            "id": chunk_id,
-                            "excerpt": text[:MAX_EXCERPT_CHARACTERS],
-                            "score": score,
-                            "citation": stored["citation"],
-                        },
-                    )
+                    raise ValueError("The approved query model does not match this artifact.")
+                settings = ContextEmbeddingSettings.model_validate({
+                    **manifest["embedding"],
+                    **(approved.model_dump(exclude_none=True) if approved is not None else {}),
+                    "batchSize": 1,
+                    "device": payload.embeddingDevice or "cpu",
+                })
+                cancellation_check()
+                if embedding_provider is not None:
+                    context_model_resource()
+                query_vectors = (embedding_provider or _embed_with_transformers)(
+                    [query], settings
                 )
-                seen_result_ids.add(chunk_id)
-            scored.sort(key=lambda item: (-item[0], item[1]))
-            return [item for _score, _ordinal, item in scored]
+                if (
+                    len(query_vectors) != 1
+                    or len(query_vectors[0]) != dimensions
+                    or any(
+                        isinstance(value, bool)
+                        or not isinstance(value, (int, float))
+                        or not math.isfinite(float(value))
+                        for value in query_vectors[0]
+                    )
+                ):
+                    raise ValueError("Context query embedding is invalid.")
+                cancellation_check()
+                try:
+                    result_rows = (
+                        table.search(
+                            [float(value) for value in query_vectors[0]],
+                            vector_column_name="vector",
+                            query_type="vector",
+                        )
+                        .distance_type("cosine")
+                        .bypass_vector_index()
+                        .select(
+                            [
+                                "id",
+                                "ordinal",
+                                "text",
+                                "citation_json",
+                                "_distance",
+                            ]
+                        )
+                        .limit(maximum_results)
+                        .to_arrow()
+                        .to_pylist()
+                    )
+                except Exception as error:
+                    raise ValueError("Context database query failed.") from error
+                by_id = {row["id"]: row for row in rows}
+                scored: list[tuple[float, int, dict[str, Any]]] = []
+                seen_result_ids: set[str] = set()
+                for row in result_rows:
+                    cancellation_check()
+                    chunk_id = row.get("id")
+                    ordinal = row.get("ordinal")
+                    text = row.get("text")
+                    citation_json = row.get("citation_json")
+                    distance = row.get("_distance")
+                    stored = by_id.get(chunk_id)
+                    if (
+                        not isinstance(chunk_id, str)
+                        or chunk_id in seen_result_ids
+                        or stored is None
+                        or ordinal != stored["ordinal"]
+                        or text != stored["text"]
+                        or citation_json != stored["citation_json"]
+                        or isinstance(distance, bool)
+                        or not isinstance(distance, (int, float))
+                        or not math.isfinite(float(distance))
+                    ):
+                        raise ValueError("Context retrieval result is invalid.")
+                    score = max(-1.0, min(1.0, 1.0 - float(distance)))
+                    scored.append(
+                        (
+                            score,
+                            ordinal,
+                            {
+                                "id": chunk_id,
+                                "excerpt": text[:MAX_EXCERPT_CHARACTERS],
+                                "score": score,
+                                "citation": stored["citation"],
+                            },
+                        )
+                    )
+                    seen_result_ids.add(chunk_id)
+                scored.sort(key=lambda item: (-item[0], item[1]))
+                result = [item for _score, _ordinal, item in scored]
+            resources.close_for_result()
+            return result
         finally:
+            resources.close()
             if table is not None:
                 del table
             if database is not None:

@@ -2790,3 +2790,18 @@ and positive original unused preparation may close reservations; unknown issue
 cannot. Managed forwarding must explicitly retain scope and noninstalling
 startup. Global admission, other model owners and exact original worker/Job
 restart closure remain separately pending approved work.
+
+Context resource completion is a private fixed-purpose producer, not a payload
+proof callback. Reserve obligations before model/store effects; seal only after
+all original operations and cleanup have finished. Reuse the bounded Standard
+CPU/CUDA graph/device checks with original input placement, one-use completion
+and prompt release of observer references. Unknown setup or cleanup remains
+unknown; status, gc and cache eviction cannot confirm completion.
+
+For the existing pinned local LanceDB 0.34 adapter, capture exact newly opened
+wrapper/underlying handles and original close/is_open receivers. Finish original
+operations/readers, close table then connection, and verify original closure
+before packaging or completing a query. No path-based adoption, global loop
+shutdown or expanded deletion permission follows. Unsupported legacy behavior
+is compatible without proof. Native exact Context Future/channel, application
+ownership, other model families, global admission and restart remain pending.

@@ -3565,3 +3565,12 @@ does not permit model retry. Test current actor/receiver and original result
 boundaries as well as native/Node completion. Hidden consoles and existing
 reconciliation cadence remain in use. These focused fixtures and source builds
 grant no installed-app, global admission, restart or parent/full qualification.
+
+## Context resource feature evidence
+
+Use the focused original Context model/store fixtures while implementing this
+increment. Reserve original obligations before effects, qualify failure paths
+and close the actual original local store before packaging or materialization
+cleanup. Preserve unsupported and platform gaps. This evidence grants no native
+Context job/channel, application/global admission, restart or parent pass. No
+model download, accepted accuracy rerun or whole-product suite is part of it.

@@ -1810,3 +1810,14 @@ backend cleanup remains retained for the later original worker/Job/pipe observer
 and restart work; no per-turn worker termination or model-cache unload is added.
 Actual host-global admission, other families, installed app and parent/final
 qualification remain pending.
+
+## Context backend completion boundary
+
+The worker shares the original model graph/device observer with conversations,
+preserving the exact Standard generator admission filter and pipeline placement
+checks. Context adds fixed-purpose model/store resource facts, explicit pinned
+local SDK close completion and original reader ordering. A bounded child test
+creates a tiny local database, verifies close and removes only its fresh tree.
+No model weights or provider calls are needed. Unknown supplier or cleanup facts
+receive no physical credit. Native Context job/channel and application binding,
+other model families, global admission and restart remain separate pending work.

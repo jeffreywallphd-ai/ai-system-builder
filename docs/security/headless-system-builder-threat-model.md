@@ -7474,3 +7474,18 @@ exact original unused preparation after a withdrawn handoff or scoped start;
 positive unused closure cannot be inferred for ambiguous fetches. Dedicated
 regressions preserve all three reproduced review failures and fixes. Unknown
 original worker/Job/pipe retirement remains pending, not fabricated from events.
+
+Context model/store facts are private and fixed purpose: external inputs cannot
+submit proof functions. Reserve before constructors/effects; retain uncertainty
+after partial construction, unknown hooks/devices, changed graph/input identity,
+reader failure or SDK close failure. Seal after original finally paths. Completed
+facts retain no model/input graph; they do not unload persistent caches.
+
+Pinned local SDK cleanup uses the original newly created handles and method
+receivers, zero pending original operations, original reader close, table close,
+then connection close and strict final closed observations. A false flag or a
+different handle is not proof. Supported failure denies a successful archive or
+query. Existing staging/citation/vector/archive limits and deletion authority are
+unchanged. No global loop stop, remote store or path adoption is authorized.
+Focused synthetic and small real local SDK tests do not replace native exact
+Future/channel, Context host binding, global admission or crash/restart proof.

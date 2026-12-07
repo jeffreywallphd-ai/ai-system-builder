@@ -2842,3 +2842,28 @@ synchronization. Unknown placement/forward hooks deny proof. Existing causal
 input placement selects from that captured map/model device set. A replacement
 Future in mutable task metadata cannot become the cancellation target: compare
 it with the owner's privately captured original Future before and after cancel.
+
+## Original Context resource completion
+
+Context embedding and every local summary call reserve private resource facts
+before effects. Known original CPU/CUDA model graphs, tensors and inputs must
+match before/after completion and device synchronization. Observers finish once,
+keep only their result, and release model/input references before normal cleanup.
+Unknown construction, placement, hooks or synchronization remains unconfirmed.
+Persistent generator cache residency is allowed; gc/empty_cache is not proof.
+
+For pinned local LanceDB 0.34, capture the newly opened connection/table's exact
+underlying handles and original native close/is_open methods. Drain and close
+the original Arrow reader, finish the original synchronous operations, then close
+the table before its connection and verify both originals are closed. Close a
+supported build store before enumerating/packaging files, and a query/inspection
+store before removing its owned temporary materialization. A supported cleanup
+failure cannot produce a successful result. Unsupported legacy fixtures retain
+business compatibility without physical credit. No reopening, path adoption,
+global event-loop shutdown or new file deletion authority is introduced.
+
+The private sealed Context scope aggregates completed facts without retaining
+every batch. Nested unknown facts and partial construction cannot disappear.
+This component does not yet supply the native exact Future/token channel or
+Context application ownership. Those, other model families, global admission,
+unknown worker retirement and restart qualification remain pending.
