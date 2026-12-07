@@ -31223,7 +31223,38 @@ VALIDATION_ROUTING_TYPES = tuple(dict.fromkeys(VALIDATION_CLIENT_TYPES + (VALIDA
 VALIDATION_ROUTING_REQUIRED = tuple(dict.fromkeys(VALIDATION_ROUTING_SCOPE + VALIDATION_CLIENT_REQUIRED + VALIDATION_ROUTING_NODE_TESTS + VALIDATION_ROUTING_TYPES))
 VALIDATION_ROUTING_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_validation_routing', 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused')
 
+VALIDATION_APPLICATION_SCOPE = ('modules/application/use-cases/model/validate-model.use-case.ts', 'modules/application/use-cases/model/original-model-validation.ts', 'modules/application/use-cases/model/tests/original-model-validation.unit.test.ts', 'modules/application/use-cases/model/tests/validate-publish-model.use-case.unit.test.ts', 'modules/application/ports/model/model-registry.port.ts', 'modules/adapters/persistence/model/createLocalModelRegistryAdapter.ts', 'modules/adapters/persistence/model/tests/original-model-validation-record.unit.test.ts', 'modules/adapters/persistence/model/README.md', 'modules/application/use-cases/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_validation_application.py', 'dev-tools/README.md', 'modules/adapters/persistence/shared/document-record-persistence.ts', 'modules/adapters/persistence/shared/tests/document-record-mutation.unit.test.ts', 'modules/adapters/persistence/shared/README.md')
+VALIDATION_APPLICATION_WORKERS = VALIDATION_ROUTING_WORKERS
+VALIDATION_APPLICATION_NODE_TESTS = tuple(dict.fromkeys(VALIDATION_ROUTING_NODE_TESTS + (VALIDATION_APPLICATION_SCOPE[2], VALIDATION_APPLICATION_SCOPE[3], VALIDATION_APPLICATION_SCOPE[6], 'modules/adapters/persistence/model/tests/local-model-registry.adapter.unit.test.ts', 'modules/adapters/persistence/model/tests/model-registry-pagination.unit.test.ts', 'modules/adapters/persistence/shared/tests/document-record-mutation.unit.test.ts', 'modules/adapters/persistence/shared/tests/organization-context-structured-document-store.unit.test.ts', 'modules/adapters/persistence/shared/tests/in-memory-organization-isolation.unit.test.ts')))
+VALIDATION_APPLICATION_TYPES = tuple(dict.fromkeys(VALIDATION_ROUTING_TYPES + VALIDATION_APPLICATION_SCOPE[:7] + VALIDATION_APPLICATION_SCOPE[14:16]))
+VALIDATION_APPLICATION_REQUIRED = tuple(dict.fromkeys(VALIDATION_APPLICATION_SCOPE + VALIDATION_ROUTING_REQUIRED + VALIDATION_APPLICATION_NODE_TESTS + VALIDATION_APPLICATION_TYPES))
+VALIDATION_APPLICATION_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_validation_application',) + VALIDATION_ROUTING_CONTROLLERS
+
 PUBLISHED_FORM_CHECKS = {
+    "validation-application-worker-unit": {
+        "interpreter": "python", "automatic_sources": (VALIDATION_APPLICATION_SCOPE[12],),
+        "automatic_required_files": VALIDATION_APPLICATION_SCOPE[:16], "sources": VALIDATION_APPLICATION_SCOPE,
+        "command": ("-m", "unittest", "-v") + VALIDATION_APPLICATION_WORKERS, "timeout": 180,
+    },
+    "validation-application-node-regression": {
+        "companion_to": "validation-application-worker-unit", "sources": VALIDATION_APPLICATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + VALIDATION_APPLICATION_NODE_TESTS,
+        "timeout": 300,
+    },
+    "validation-application-types": {
+        "companion_to": "validation-application-worker-unit", "sources": VALIDATION_APPLICATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + VALIDATION_APPLICATION_TYPES,
+        "timeout": 180,
+    },
+    "validation-application-server-build": {
+        "companion_to": "validation-application-worker-unit", "sources": VALIDATION_APPLICATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "validation-application-desktop-types": {
+        "companion_to": "validation-application-worker-unit", "sources": VALIDATION_APPLICATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
     "validation-routing-worker-unit": {
         "interpreter": "python", "automatic_sources": (VALIDATION_ROUTING_SCOPE[14],),
         "automatic_required_files": VALIDATION_ROUTING_SCOPE, "sources": VALIDATION_ROUTING_SCOPE,
@@ -40779,6 +40810,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(VALIDATION_APPLICATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "validation-application-worker-unit", "validation-application-node-regression", "validation-application-types", "validation-application-server-build", "validation-application-desktop-types"}
+            and {"validation-application-worker-unit", "validation-application-node-regression", "validation-application-types", "validation-application-server-build", "validation-application-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, VALIDATION_APPLICATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "validation-application-worker-unit", "validation-application-node-regression", "validation-application-types", "validation-application-server-build", "validation-application-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["validation-application-node-regression", "validation-application-types", "validation-application-server-build", "validation-application-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *VALIDATION_APPLICATION_CONTROLLERS]
     if (set(paths) == set(VALIDATION_ROUTING_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "validation-routing-worker-unit", "validation-routing-node-regression", "validation-routing-types", "validation-routing-server-build", "validation-routing-desktop-types"}
             and {"validation-routing-worker-unit", "validation-routing-node-regression", "validation-routing-types", "validation-routing-server-build", "validation-routing-desktop-types"} <= selected_ids

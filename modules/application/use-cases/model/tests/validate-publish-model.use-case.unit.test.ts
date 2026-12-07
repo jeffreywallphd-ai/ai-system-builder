@@ -14,6 +14,13 @@ import { ValidateModelUseCase } from "../validate-model.use-case";
 import { PublishModelUseCase } from "../publish-model.use-case";
 
 describe("ValidateModelUseCase", () => {
+  it("refuses unowned task ids before generic runtime observation", async () => {
+    const getTaskStatus = testDouble.fn();
+    const useCase = new ValidateModelUseCase({modelRegistry: {} as never,
+      runtimeTaskRegistry: {getTaskStatus} as never});
+    await expect(useCase.read("unowned-validation")).rejects.toThrow("not found");
+    expect(getTaskStatus).not.toHaveBeenCalled();
+  });
   it("starts validation via runtime task registry", async () => {
     const startTask = testDouble
       .fn()

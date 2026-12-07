@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import {types} from "node:util";
 import type { Dirent } from "node:fs";
 import {
   mkdir,
@@ -25,20 +26,82 @@ import {
   type SaveModelReferenceResult,
   type UpdateModelRecordRequest,
   type UpdateModelRecordResult,
+  type ValidateModelResult,
 } from "../../../contracts/model";
 import { isWorkspaceId } from "../../../contracts/workspace";
 import type { WorkspaceId } from "../../../contracts/workspace";
-import type { ModelRegistryPort } from "../../../application/ports/model";
+import type { ModelRegistryPort, ApplyModelValidationResultRequest, ModelValidationPolicyContext } from "../../../application/ports/model";
+import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
 import {
   mutateDocumentRecord,
   readDocumentRecord,
   writeDocumentRecord,
   type StructuredDocumentStore,
+  type MutateDocumentRecordOptions,
+  type DocumentMutationPolicyReader,
 } from "../shared";
 
 interface ModelRegistryFileShape {
   models?: ModelInventoryRecord[];
   [key: string]: unknown;
+}
+
+const validationRevision = (record: ModelInventoryRecord) => "sha256:" + createHash("sha256")
+  .update(JSON.stringify(normalizeModelInventoryRecord(record))).digest("hex");
+const invalidValidation = () => new Error("The original model validation record is unavailable.");
+
+/** Fixed flat result DTO: never inspect a nested proxy or execute an accessor. */
+function captureValidationWrite(raw: ApplyModelValidationResultRequest): ApplyModelValidationResultRequest {
+  if (!raw || types.isProxy(raw)) throw invalidValidation();
+  const input = readStrictPassiveRecord(raw, ["workspaceId", "modelRecordId", "expectedRevision", "result", "control"]);
+  if (!isWorkspaceId(input.workspaceId) || typeof input.modelRecordId !== "string" || !input.modelRecordId.trim() ||
+      typeof input.expectedRevision !== "string" || !/^sha256:[a-f0-9]{64}$/.test(input.expectedRevision) ||
+      !input.result || typeof input.result !== "object" || types.isProxy(input.result)) throw invalidValidation();
+  const result = readStrictPassiveRecord(input.result, ["requestId", "modelRecordId", "status", "reportPath", "diffPath", "serializationFormat",
+    "shardCount", "detectedLoRA", "detectedRecurrentAdditions", "validatedAt", "validationStrictness", "tensorChecksCompleted", "warnings", "errors"]);
+  if (result.modelRecordId !== input.modelRecordId || !["unknown", "valid", "invalid", "warning"].includes(result.status as string)) throw invalidValidation();
+  for (const [key, value] of Object.entries(result)) {
+    if (value === undefined) continue;
+    if (key === "warnings" || key === "errors") {
+      if (!Array.isArray(value) || types.isProxy(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+          value.length > 100 || Reflect.ownKeys(value).length !== value.length + 1) throw invalidValidation();
+      const strings: string[] = [];
+      for (let i = 0; i < value.length; i++) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+        if (!descriptor || !("value" in descriptor) || !descriptor.enumerable || typeof descriptor.value !== "string" || descriptor.value.length > 1000)
+          throw invalidValidation();
+        strings.push(descriptor.value);
+      }
+      result[key] = strings;
+    } else if (["detectedLoRA", "detectedRecurrentAdditions", "tensorChecksCompleted"].includes(key)) {
+      if (typeof value !== "boolean") throw invalidValidation();
+    } else if (key === "shardCount") {
+      if (!Number.isSafeInteger(value) || (value as number) < 0) throw invalidValidation();
+    } else if (typeof value !== "string") throw invalidValidation();
+  }
+  for (const [key, role] of [["reportPath", "validation-report"], ["diffPath", "validation-diff"]]) {
+    if (result[key] !== undefined && !new RegExp("^" + role + ":[a-f0-9]{64}$").test(result[key] as string)) throw invalidValidation();
+  }
+  if (result.validationStrictness !== undefined && !["normal", "publish"].includes(result.validationStrictness as string)) throw invalidValidation();
+  if (!input.control || typeof input.control !== "object" || types.isProxy(input.control)) throw invalidValidation();
+  const fields = readStrictPassiveRecord(input.control, ["assertCurrent", "assertAllowed"]);
+  if (Object.keys(fields).length !== 2 || Object.values(fields).some(value => typeof value !== "function" || types.isProxy(value))) throw invalidValidation();
+  const receiver = input.control;
+  const current = () => {
+    const latest = readStrictPassiveRecord(receiver, ["assertCurrent", "assertAllowed"]);
+    if (latest.assertCurrent !== fields.assertCurrent || latest.assertAllowed !== fields.assertAllowed) throw invalidValidation();
+    const result = Reflect.apply(fields.assertCurrent as Function, receiver, []);
+    if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+    if (result !== undefined) throw invalidValidation();
+  };
+  const capturedControl = Object.freeze({assertCurrent: current, async assertAllowed(context?: ModelValidationPolicyContext) {
+    current(); const result = await Reflect.apply(fields.assertAllowed as Function, receiver, [context]); current();
+    if (result !== undefined) throw invalidValidation();
+  }});
+  // Keep executable original authority separate from the passive result snapshot.
+  const {control: _control, ...data} = input;
+  return {...copyBoundedPassiveData({...data, result}) as Omit<ApplyModelValidationResultRequest, "control">,
+    control: capturedControl};
 }
 
 type DirectoryEntry = Dirent<string>;
@@ -50,6 +113,8 @@ export interface LocalModelRegistryAdapterOptions {
   rootDirectory?: string;
   documents?: StructuredDocumentStore;
   now?: () => string;
+  /** Host-owned domain policy factory, bound only to the supplied readonly attempt. */
+  validationPolicyContext?: (reader: DocumentMutationPolicyReader, target: Readonly<{workspaceId: WorkspaceId; modelRecordId: string}>) => ModelValidationPolicyContext;
   discovery?: {
     enabled?: boolean;
     searchRoots?: SharedModelDiscoveryRootProvider;
@@ -82,9 +147,58 @@ function normalizeOptionalPath(value: string | undefined): string | undefined {
 export function createLocalModelRegistryAdapter(
   options: LocalModelRegistryAdapterOptions,
 ): ModelRegistryPort {
+  const policyProperty = Object.getOwnPropertyDescriptor(options, "validationPolicyContext");
+  if (policyProperty && (!("value" in policyProperty) || policyProperty.value !== undefined &&
+      (typeof policyProperty.value !== "function" || types.isProxy(policyProperty.value))) ||
+      !policyProperty && "validationPolicyContext" in options) throw invalidValidation();
+  const policyFactory = policyProperty?.value as LocalModelRegistryAdapterOptions["validationPolicyContext"];
+  const assertPolicyFactoryCurrent = () => {
+    const latest = Object.getOwnPropertyDescriptor(options, "validationPolicyContext");
+    if ((latest && !("value" in latest)) || latest?.value !== policyFactory) throw invalidValidation();
+  };
   const now = options.now ?? (() => new Date().toISOString());
   const discoveryEnabled = options.discovery?.enabled !== false;
   let registryWriteQueue: Promise<void> = Promise.resolve();
+
+  async function allowValidationWrite(request: ApplyModelValidationResultRequest, reader?: DocumentMutationPolicyReader): Promise<void> {
+    assertPolicyFactoryCurrent();
+    if (!reader || !policyFactory) {await request.control.assertAllowed(); return;}
+    const raw = Reflect.apply(policyFactory, options, [reader, Object.freeze({workspaceId: request.workspaceId, modelRecordId: request.modelRecordId})]);
+    if (!raw || types.isProxy(raw)) throw invalidValidation();
+    const fields = readStrictPassiveRecord(raw, ["workspaces", "authorization"]);
+    if (Object.keys(fields).length !== 2) throw invalidValidation();
+    let active = true; const pending = new Set<Promise<unknown>>();
+    const selectedMethod = (receiver: object, key: string): Function => {
+      let target: object | null = receiver;
+      for (let depth = 0; target && depth < 3; depth++) {
+        if (types.isProxy(target)) throw invalidValidation();
+        const descriptor = Object.getOwnPropertyDescriptor(target, key);
+        if (descriptor) {
+          if (!("value" in descriptor) || typeof descriptor.value !== "function" || types.isProxy(descriptor.value)) throw invalidValidation();
+          return descriptor.value;
+        }
+        target = Object.getPrototypeOf(target);
+      }
+      throw invalidValidation();
+    };
+    const bind = (receiver: object, key: string) => {
+      if (!receiver || typeof receiver !== "object") throw invalidValidation();
+      const original = selectedMethod(receiver, key);
+      return (...args: unknown[]) => {
+        const current = () => {if (!active || selectedMethod(receiver, key) !== original) throw invalidValidation(); request.control.assertCurrent();};
+        current();
+        const operation = Promise.resolve().then(async () => {current(); const result = await Reflect.apply(original, receiver, args); current(); return result;});
+        pending.add(operation); void operation.then(() => pending.delete(operation), () => pending.delete(operation)); return operation;
+      };
+    };
+    const context = Object.freeze({workspaces: Object.freeze({readWorkspace: bind(fields.workspaces as object, "readWorkspace")}),
+      authorization: Object.freeze({authorizeWorkspaceOperation: bind(fields.authorization as object, "authorizeWorkspaceOperation")})}) as ModelValidationPolicyContext;
+    try {await request.control.assertAllowed(context);}
+    finally {
+      const unfinished = [...pending]; active = false;
+      if (unfinished.length) {await Promise.allSettled(unfinished); throw invalidValidation();}
+    }
+  }
 
   async function readDocument(): Promise<ModelRegistryFileShape> {
     if (options.documents) {
@@ -200,6 +314,7 @@ export function createLocalModelRegistryAdapter(
       document: ModelRegistryFileShape;
       result: TResult;
     },
+    mutationOptions?: MutateDocumentRecordOptions,
   ): Promise<TResult> {
     if (options.documents) {
       return mutateDocumentRecord(
@@ -213,10 +328,18 @@ export function createLocalModelRegistryAdapter(
           const next = update(current);
           return { value: next.document, result: next.result };
         },
+        mutationOptions,
       );
     }
     let result!: TResult;
     const operation = registryWriteQueue.then(async () => {
+      if (mutationOptions?.authority) {
+        result = await mutateDocumentRecord({rootDirectory: dirname(options.filePath)}, basename(options.filePath),
+          {models: []} as ModelRegistryFileShape, current => {
+            const next = update(current); return {value: next.document, result: next.result};
+          }, mutationOptions);
+        return;
+      }
       const next = update(await readDocument());
       result = next.result;
       await writeDocumentNow(next.document);
@@ -436,6 +559,36 @@ export function createLocalModelRegistryAdapter(
   }
 
   return {
+    async readModelValidationSelection(workspaceId: WorkspaceId, modelRecordId: string) {
+      assertWorkspaceId(workspaceId);
+      if (typeof modelRecordId !== "string" || !modelRecordId.trim()) throw invalidValidation();
+      const document = await readDocument();
+      const raw = (document.models ?? []).find(record => record.workspaceId === workspaceId && record.modelRecordId === modelRecordId);
+      if (!raw) return undefined;
+      const model = normalizeModelInventoryRecord(raw);
+      return {model, revision: validationRevision(model)};
+    },
+    async applyValidationResultIfCurrent(raw: ApplyModelValidationResultRequest) {
+      const request = captureValidationWrite(raw), result = request.result;
+      const updatedAt = now();
+      const updated = await updateDocument<ModelInventoryRecord>(document => {
+        const index = (document.models ?? []).findIndex(record => record.workspaceId === request.workspaceId && record.modelRecordId === request.modelRecordId);
+        if (index < 0) throw invalidValidation();
+        const current = normalizeModelInventoryRecord(document.models![index]);
+        if (validationRevision(current) !== request.expectedRevision) throw invalidValidation();
+        const model = normalizeModelInventoryRecord({...current, updatedAt,
+          validationStatus: result.status, validationReportPath: result.reportPath,
+          serializationFormat: result.serializationFormat ?? current.serializationFormat,
+          lifecycleStatus: result.status === "valid" ? "validated" : result.status === "invalid" ? "invalid" : current.lifecycleStatus,
+          metadata: {...(current.metadata ?? {}), validationDiffRef: result.diffPath, validationWarnings: result.warnings,
+            validationErrors: result.errors, shardCount: result.shardCount, validatedAt: result.validatedAt,
+            validationStrictness: result.validationStrictness, tensorChecksCompleted: result.tensorChecksCompleted}});
+        const models = [...document.models!]; models[index] = model;
+        return {document: {...document, models}, result: model};
+      }, {authority: Object.freeze({assertCurrent: () => {assertPolicyFactoryCurrent(); request.control.assertCurrent();},
+        assertAllowed: (reader?: DocumentMutationPolicyReader) => allowValidationWrite(request, reader)})});
+      return {model: updated};
+    },
     async readRecordedModel(workspaceId: WorkspaceId, modelRecordId: string) {
       assertWorkspaceId(workspaceId);
       const document = await readDocument();

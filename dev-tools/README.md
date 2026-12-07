@@ -3667,3 +3667,20 @@ host build/type checks remain included. A focused controller requires the exact
 explicitly broad requests retain normal coverage. These focused component checks
 use synthetic data, with no actual model, provider, download, accuracy or full
 product suite.
+
+
+The exact original-validation application cohort retains whole prior original
+routing/client/native and passive Model coverage and adds complete application,
+Model registry, document mutation and organization-isolation suites. It includes
+strict affected roots, shared publication/commit types and both host compile
+checks. Focused selection requires all17 declared paths and complete regular
+support. Partial/mixed/missing or explicitly broad requests retain normal
+coverage. Earlier r150 draft/review regressions remain preserved. Synthetic
+checks include currentness after queued writes, actual rollback and denied file
+publication; no model, provider, download, accuracy or full-product suite runs.
+
+The application cohort also retains typed transaction-policy reader positives,
+permission changes queued ahead of Model mutation, expired/unfinished-reader
+refusal and original rollback cases. Preserve the old ambient-reader diagnostic
+as unsupported history; qualify the explicit readonly context protocol rather
+than moving authorization outside its owned transaction or weakening its fences.

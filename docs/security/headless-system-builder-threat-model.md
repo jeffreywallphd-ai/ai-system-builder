@@ -7707,3 +7707,36 @@ original frames, physical proof and unused proof remain distinct. The pure passi
 Model copier retains its previous bounds and compatibility exports. Synthetic
 routing/denial/custody tests grant no actual application, host, global automation,
 restart or parent qualification.
+
+
+Original validation application controls reserve before lower preparation and
+capture fixed methods/receivers, actor admission, workspace, request and selected
+Model revision. Unknown preparation or ACK retains the owner; original metadata
+and cancellation remain safe after business denial. Pending application frames
+and actual physical proof govern the reconciler, not status, stop or UI return.
+Private immutable terminal/write results survive denied publication. Unknown
+entered commits are memoized, not replayed. Unowned generic IDs are refused.
+
+The provisional r150 review reproduced delayed write/commit and admission-helper
+continuation gaps. Its draft, advisory and two failing probes remain preserved.
+The corrected owner carries original control through the queued Model mutation
+and existing shared file/owned-DB publication boundaries. Controls are executable
+internal capabilities, never document or client fields; methods/receivers are
+captured and checked without running accessors. Fresh business checks and local
+synchronous continuation fences precede effects; original owned commit or each
+file rename checks currentness again. A guarded DB write cannot fall back to an
+ordinary transaction. Missing provider/transaction-compatible authorization
+refuses the optional route. Legacy compatibility keeps business authority but
+never gains physical credit. Actual host binding, global admission, other model
+families, native resources/shutdown/restart and parent qualification remain pending.
+
+A further provisional r151 probe showed that an ambient same-store permission
+reader cannot run inside the original owned transaction. Preserve its RED
+advisory/probe; do not bypass isolation to make it pass. The corrected protocol
+supplies an expiring readonly transaction policy reader and a captured host
+factory that exposes only typed workspace read/authorization ports to the app.
+Both modern and legacy controls forward that context. Fresh stored-policy denial,
+returned-reader expiry, unfinished-read drain and unchanged original rollback
+checks are executable regression cases. A callback that ignores this context
+and reenters its outer store is explicitly unsupported, not qualified. Actual
+host binding must select the original actor/organization and transaction provider.

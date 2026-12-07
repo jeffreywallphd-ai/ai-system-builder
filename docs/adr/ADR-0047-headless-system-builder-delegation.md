@@ -2964,3 +2964,33 @@ when a lower original receiver can legally retire. Current authority still gates
 every cached read; neither data nor terminal status supplies physical completion.
 The unchanged passive Model codec is adapter-neutral, retaining its old exports
 and limits. This component does not qualify application/host/global/restart work.
+
+
+Optional original-validation application ownership uses the existing fixed
+runtime handle and reconciler. It reserves before preparation, keeps original
+pending frames and unknown effects, and separates physical completion from
+business result custody. The exact original terminal DTO survives denied
+publication. A returned Model write is cached before later denial; an entered
+unknown commit is never replayed. No-configuration behavior stays compatible.
+Healthy original absence can select ordinary legacy behavior with the same
+business admission and guarded selected-record writer, without physical credit.
+
+Result finalization compares an opaque revision of the whole normalized persisted
+Model record, not only its timestamp. The private executable authority is separate
+from passive result data. It reaches queued mutation and actual file publication
+or an existing original owned DB commit; an unfenced DB downgrade is refused.
+Caller continuations independently check synchronous currentness immediately
+before effects. Reuse existing document helpers; this adds no storage service,
+public writer, provider, topology, native effect or retry authority. The optional
+core stays uncomposed; actual host/UI/global/restart/other-family and parent
+qualification require their own evidence. Record revision is not file custody.
+
+Transaction-aware validation policy follows the existing frontier/delegated
+conversation owner-aware pattern. The adapter gives a captured host factory only
+attempt-local readonly transaction point reads. The factory produces existing
+typed workspace/authorization ports for the original application policy. Native
+store types stay in adapters/hosts. Readonly/domain capabilities expire after
+policy evaluation; unfinished operations are drained and refused before commit.
+Same-store authorization must use the supplied context, with no ambient reentry,
+externalized policy check, ordinary-transaction fallback or writable reader. This
+uncomposed core grants no actual host/global qualification.

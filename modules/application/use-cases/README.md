@@ -520,3 +520,34 @@ cadence, including physical-only observation when business reads are revoked.
 Generic success and refresh completion alone cannot retire that owner. Worker
 exit samples known cache only; missing local/native proof stays owned. Legacy
 business/status tracking remains compatible without claiming physical closure.
+
+## Optional original model validation
+
+`ValidateModelUseCase` can receive private `originalValidation` configuration.
+It is not composed by default. The original owner snapshots the request, exact
+persisted Model revision and fixed runtime preparation; reserves its reconciler
+lease before preparation; and retains unknown dispatch, original cancellation,
+pending continuations and separate physical/result custody. Terminal status or
+worker stop cannot release the lease. Background reconciliation can collect and
+save the result without a renderer poll. Every business read still checks current
+original authority; denied publication retains the immutable original result.
+
+A completed write is cached before later publication can fail. An entered unknown
+write is not replayed. The private writer compares the whole original Model record
+revision and carries the original authority to queued mutation, file publication
+or actual owned transaction commit. All actual effect continuations have their
+own synchronous currentness check. Known legacy absence preserves one ordinary
+dispatch with the original business admission and guarded revision writer; it
+grants no physical proof. No-configuration legacy behavior remains available.
+Missing private prerequisites refuse only the optional path. Unowned IDs never
+enter generic observation. Actual host/UI/global/restart and other-family work
+remain pending; synthetic core tests grant no parent qualification.
+
+For DB-backed result writes, the original `assertAllowed` can receive a
+`ModelValidationPolicyContext` containing typed workspace point-read and
+operation-authorization ports. Use those supplied ports inside a write attempt;
+use the original ordinary readers only when no transaction context is supplied.
+The application does not import a database API. Context and reader retention
+cannot grant later access. Positive modern/legacy tests use the actual readonly
+policy path; the old ambient-reader failure remains diagnostic history, not a
+passing or silently skipped authorization claim.

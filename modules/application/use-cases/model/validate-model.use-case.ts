@@ -5,13 +5,17 @@ import {
   type ValidateModelResult,
 } from "../../../contracts/model";
 import type { ModelRegistryPort } from "../../ports/model";
-import type { RuntimeTaskRegistryPort } from "../../ports/runtime";
+import type { RuntimeTaskRegistryPort, RuntimeValidationTaskAdmission } from "../../ports/runtime";
 import type { RuntimeCapabilityGuardService } from "../../services/runtime";
+import {captureModelValidationRequest, OriginalModelValidationTasks, type OriginalModelValidationOptions,
+  type ModelValidationCompletionControl} from "./original-model-validation";
 
 export class ValidateModelUseCase {
+  private readonly original?: OriginalModelValidationTasks;
   private readonly requestContext = new Map<
     string,
-    { request: ValidateModelRequest; modelRecordId: string }
+    { request: ValidateModelRequest; modelRecordId: string; admission?: RuntimeValidationTaskAdmission;
+      writeResult?: (result: ValidateModelResult) => Promise<void> }
   >();
   private readonly finalizedResults = new Map<string, ValidateModelResult>();
 
@@ -19,22 +23,42 @@ export class ValidateModelUseCase {
     private readonly dependencies: {
       runtimeTaskRegistry: RuntimeTaskRegistryPort;
       modelRegistry: ModelRegistryPort;
+      originalValidation?: OriginalModelValidationOptions;
       runtimeCapabilityGuard?: Pick<
         RuntimeCapabilityGuardService,
         "requireCapabilityReady"
       >;
     },
-  ) {}
+  ) {
+    if (dependencies.originalValidation) this.original = new OriginalModelValidationTasks(dependencies.originalValidation,
+      dependencies.modelRegistry, (record, request, revision, control) => this.resolveSucceeded(record, record.requestId,
+        {request, modelRecordId: request.modelRecordId, revision, control}),
+      () => dependencies.runtimeCapabilityGuard?.requireCapabilityReady("model-validation") ?? Promise.resolve(),
+      requestId => this.requestContext.has(requestId));
+  }
 
   public async execute(
     request: ValidateModelRequest,
   ): Promise<ValidateModelResult> {
+    let legacyAdmission: RuntimeValidationTaskAdmission | undefined;
+    let legacyWrite: ((result: ValidateModelResult) => Promise<void>) | undefined;
+    if (this.original) {
+      request = captureModelValidationRequest(request);
+      const started = await this.original.start(request);
+      if (started.kind === "original") return started.value;
+      legacyAdmission = started.admission;
+      legacyWrite = started.writeResult;
+    }
+    await this.assertAdmission(legacyAdmission);
+    legacyAdmission?.assertCurrent();
     if (!isWorkspaceId(request.workspaceId))
       throw new Error("Workspace id is required for model validation.");
     const model = await this.dependencies.modelRegistry.getModelRecord(
       request.workspaceId,
       request.modelRecordId,
     );
+    await this.assertAdmission(legacyAdmission);
+    legacyAdmission?.assertCurrent();
     if (!model) {
       throw new Error(`Model record '${request.modelRecordId}' was not found.`);
     }
@@ -54,6 +78,8 @@ export class ValidateModelUseCase {
     await this.dependencies.runtimeCapabilityGuard?.requireCapabilityReady(
       "model-validation",
     );
+    await this.assertAdmission(legacyAdmission);
+    legacyAdmission?.assertCurrent();
 
     const started = await this.dependencies.runtimeTaskRegistry.startTask({
       taskType: TaskType.MODEL_VALIDATION,
@@ -66,10 +92,14 @@ export class ValidateModelUseCase {
         validationStrictness: request.validationStrictness ?? "normal",
       },
     });
+    if (this.requestContext.has(started.requestId)) throw new Error("Model validation task ownership is unavailable.");
     this.requestContext.set(started.requestId, {
       request,
       modelRecordId: request.modelRecordId,
+      ...(legacyAdmission ? {admission: legacyAdmission} : {}),
+      ...(legacyWrite ? {writeResult: legacyWrite} : {}),
     });
+    await this.assertAdmission(legacyAdmission);
     return {
       modelRecordId: request.modelRecordId,
       status: "unknown",
@@ -78,6 +108,22 @@ export class ValidateModelUseCase {
   }
 
   public async read(requestId: string): Promise<ValidateModelResult> {
+    if (this.original?.has(requestId)) return this.original.read(requestId);
+    const context = this.requestContext.get(requestId);
+    if (!context) throw new Error("Model validation task was not found.");
+    await this.assertAdmission(context.admission);
+    context.admission?.assertCurrent();
+    const result = await this.readLegacy(requestId);
+    await this.assertAdmission(context.admission);
+    return result;
+  }
+
+  private async assertAdmission(admission?: RuntimeValidationTaskAdmission): Promise<void> {
+    if (!admission) return;
+    admission.assertCurrent(); await admission.assertAllowed(); admission.assertCurrent();
+  }
+
+  private async readLegacy(requestId: string): Promise<ValidateModelResult> {
     const cached = this.finalizedResults.get(requestId);
     if (cached) {
       return cached;
@@ -85,6 +131,8 @@ export class ValidateModelUseCase {
     const context = this.requestContext.get(requestId);
     const status =
       await this.dependencies.runtimeTaskRegistry.getTaskStatus(requestId);
+    await this.assertAdmission(context?.admission);
+    context?.admission?.assertCurrent();
     if (status.status === "running" || status.status === "queued") {
       return {
         modelRecordId: context?.modelRecordId ?? status.requestId,
@@ -110,13 +158,15 @@ export class ValidateModelUseCase {
   private async resolveSucceeded(
     statusRecord: RuntimeTaskRecord,
     requestId: string,
+    original?: {request: Readonly<ValidateModelRequest>; modelRecordId: string; revision: string; control: ModelValidationCompletionControl},
   ): Promise<ValidateModelResult> {
     if (!statusRecord.data || typeof statusRecord.data !== "object") {
       throw new Error(
         `Model validation runtime result missing for request '${statusRecord.requestId}'.`,
       );
     }
-    const context = this.requestContext.get(requestId);
+    const legacyContext = this.requestContext.get(requestId);
+    const context = original ?? legacyContext;
     const rawResult = statusRecord.data as Record<string, unknown>;
     const expectedModelRecordId = context?.modelRecordId;
     if (
@@ -199,6 +249,17 @@ export class ValidateModelUseCase {
       warnings: readStrings(rawResult.warnings),
       errors: readStrings(rawResult.errors),
     };
+    if (original) {
+      const finalized = {...result, requestId};
+      await original.control.writeResult(finalized);
+      return finalized;
+    }
+    if (legacyContext?.writeResult) {
+      const finalized = {...result, requestId};
+      await legacyContext.writeResult(finalized);
+      this.finalizedResults.set(requestId, finalized);
+      return finalized;
+    }
     const workspaceId =
       context?.request.workspaceId ?? statusRecord.workspaceId;
     if (!isWorkspaceId(workspaceId))
@@ -209,6 +270,8 @@ export class ValidateModelUseCase {
       workspaceId,
       result.modelRecordId,
     );
+    await this.assertAdmission(legacyContext?.admission);
+    legacyContext?.admission?.assertCurrent();
     if (!model) {
       throw new Error(`Model record '${result.modelRecordId}' was not found.`);
     }
