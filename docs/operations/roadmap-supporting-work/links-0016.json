@@ -255,6 +255,36 @@
       "limitations": [
         "Partial Task5 backend support only. Native exact Context Future/token/channel and application ownership, other model families, host-global admission, unknown original worker/Job/pipe closure, crash/restart and parent qualification remain pending. Injected embedding providers keep business compatibility without model proof. Two pre-existing Windows file-symlink tests remain unavailable without filesystem privilege. No model loading, download, accuracy/provider or whole-product test ran."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-job-completion-20261207-r129",
+      "work_criteria": [
+        "original-context-job-source-completion"
+      ],
+      "receipt_digest": "6dd56e74c7d3e389c52501bbbd4fd468f31079572452d74707ae7b05e4736ed5",
+      "review_digest": "5f81ab05ac9d10e3956b1ace762eff61a8bbb23e7c4164eefd3b3be53606a370",
+      "scope": "Native Context completion binds the exact submitted Future, task/suboperation, workspace, token, incarnation and sealed original resources. Original progress/cancel cannot touch successors. Generator source/resolver attempts and rich parser ownership remain unknown rather than borrowing model proof. Five focused gates and independent review passed.",
+      "limitations": [
+        "Partial Task5 native component only. Node/private client, Context foundation/application/host binding, other model families, global admission, unknown native source/parser/process/Job/pipe closure, crash/restart and parent qualification were not granted by this checkpoint. Two pre-existing Windows symlink tests remain unavailable without filesystem privilege. No model/download, accuracy/provider or whole-product test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-client-session-20261207-r130",
+      "work_criteria": [
+        "original-context-private-client-completion"
+      ],
+      "receipt_digest": "67063dfd2f6b2358b24d790f94328c661298fef50b04f9d0aec390a06c6beb19",
+      "review_digest": "479c73ae9c127a099bdb573e0a5fd620ef3216e9cbcbba6306ee86c580e37e62",
+      "scope": "Fixed original Context/conversation client factories share one private lifetime state machine. Original purpose/type/suboperation, process/method/effect fences, pending continuations and result holds preserve ownership. Existing large Context/Unicode/escaped input and chat response bounds are supported. Nine focused gates and independent review passed; reserved dot-segment task IDs now refuse before issue.",
+      "limitations": [
+        "Partial Task5 private transport only. Actual Context foundation/application/host selection, other model families, host-global admission, unconfirmed native loading/parser/process/Job/pipe closure, crash/restart and parent qualification remain pending. No model/download, accuracy/provider, installed-host or whole-product test ran. The staged whitespace check preserved one harmless empty EOF line with a one-command exclusion; its original warning is retained, and canonical gates/source/Git configuration were unchanged."
+      ]
     }
   ]
 }

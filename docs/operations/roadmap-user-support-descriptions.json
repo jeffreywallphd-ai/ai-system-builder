@@ -7110,6 +7110,46 @@
           "The agent must next connect these checks to the original Context background task and the app. Windows file-symlink checks still need a supported test environment. Accepted model accuracy results stay closed."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "61516175210c36c4f8626a7592edf99c2ce959fcfc868b42b6ce2e10a773d2a9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The runtime now checks the exact original Context task before it reports finished work. Tests cover cancellation, late updates and task identity changes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "abd2bc68d2e00ffb3cb3d7eaa91a705cc7c63d7de7524cec0b2a06f005534d2d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this component to the app. Model loading and some document readers remain unconfirmed. Accepted model accuracy results stay closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "203b109260f049bf640291740e6c6e0efd275e8c82fccc7a69ea24fe1dfd7479",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "On workers that support the new check, the private client now tracks the original Context task. Tests cover large entries, Unicode text, lost replies, cancelled reads and unsafe task names."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "41280253d5ad274ad2ae6af9e8644fece55bfad1c83239ca059608ca35943231",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect this client to the app\u2019s Context features. Shared automation limits, restart handling and final qualification remain pending. One harmless final blank line was retained to preserve the reviewed source."
+        ]
+      }
     }
   ]
 }
