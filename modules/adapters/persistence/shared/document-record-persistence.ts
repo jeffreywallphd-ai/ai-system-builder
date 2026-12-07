@@ -31,6 +31,8 @@ export interface MutateDocumentRecordOptions {
   readonly maximumAttempts?: number;
   /** Original internal authority only; never parsed from a document or client DTO. */
   readonly authority?: DocumentMutationAuthority;
+  /** Host-private record partition within an original platform-owned transaction. */
+  readonly documentOrganizationId?: NonNullable<StructuredDocumentStore["organizationId"]>;
 }
 
 export interface DocumentMutationAuthority {
@@ -211,6 +213,10 @@ export async function mutateDocumentRecord<T, TResult>(
 ): Promise<TResult> {
   const maximumAttempts = mutateOptions.maximumAttempts ?? 64;
   const authority = mutateOptions.authority === undefined ? undefined : captureAuthority(mutateOptions.authority);
+  const documentOrganizationId = mutateOptions.documentOrganizationId;
+  if (documentOrganizationId !== undefined && (!isOrganizationId(documentOrganizationId) || !authority ||
+      !options.documents || options.documents.organizationId !== undefined))
+    throw new Error("Original platform record partition is unavailable.");
   if (
     !Number.isInteger(maximumAttempts) ||
     maximumAttempts < 1 ||
@@ -267,7 +273,10 @@ export async function mutateDocumentRecord<T, TResult>(
     current();
     return Reflect.apply(owned, documents, [async (transaction: StructuredDocumentStore) => {
       current();
-      const selected = {...options, documents: transaction};
+      const recordStore = documentOrganizationId === undefined ? transaction : transaction.forOrganization(documentOrganizationId);
+      if (documentOrganizationId !== undefined && recordStore.organizationId !== documentOrganizationId)
+        throw new Error("Original record partition is unavailable.");
+      const selected = {...options, documents: recordStore};
       const record = await readDocumentRecord(selected, relativeFilePath, fallback);
       const policy = policyReader(transaction, current);
       try {await authority.allowed(policy.reader);}

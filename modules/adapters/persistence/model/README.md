@@ -86,3 +86,11 @@ A stored permission change queued ahead of the write is checked in that actual
 transaction. Host factories must bind the original actor/organization and target;
 the factory itself is not a permission grant. No ambient-store reentry or writable
 reader is provided. Actual Desktop/Managed composition remains unqualified.
+
+Desktop validation may supply a private `validationPlatform`: its original
+platform owner and the exact organization already selected by this registry.
+Only guarded validation writes use it. The whole-record comparison and update
+remain in that organization; policy point reads use the same root-owned attempt.
+Mismatched organization, substituted configuration and missing original owned
+transaction deny. Ordinary Model writes and file compatibility retain their
+existing placement. Actual Model execution and global admission remain separate.

@@ -543,3 +543,18 @@ original physical work remains owned. The adapter carries the same original
 effect fence through the final pre-fetch boundary and checks final result
 permission independently. This binding alone enables no assistant/global model
 admission and qualifies no whole-app journey or unknown native shutdown.
+
+## Original Model validation
+
+Desktop Root enables original Model validation when its original local identity,
+platform store, workspace policy and reconciler are available. Resolve the real
+lazy registry at first use; a lazy proxy cannot supply original method identity.
+The application retains its exact native handle and reconciles saved results in
+the background. Current active workspace and Model read/write permissions guard
+original effects and publication. The Root-owned transaction reads current
+organization/membership policy and writes only the exact registry organization.
+Readonly repository views refuse mutations, listing and transactions. Shutdown
+closes admission; terminal status and host stop never substitute for original
+physical proof. Missing host configuration preserves established legacy behavior;
+inconsistent configured owners deny. Focused synthetic composition evidence is
+not actual native/global/restart or parent qualification.

@@ -29,6 +29,7 @@ import {
   type ValidateModelResult,
 } from "../../../contracts/model";
 import { isWorkspaceId } from "../../../contracts/workspace";
+import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
 import type { WorkspaceId } from "../../../contracts/workspace";
 import type { ModelRegistryPort, ApplyModelValidationResultRequest, ModelValidationPolicyContext } from "../../../application/ports/model";
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
@@ -115,6 +116,8 @@ export interface LocalModelRegistryAdapterOptions {
   now?: () => string;
   /** Host-owned domain policy factory, bound only to the supplied readonly attempt. */
   validationPolicyContext?: (reader: DocumentMutationPolicyReader, target: Readonly<{workspaceId: WorkspaceId; modelRecordId: string}>) => ModelValidationPolicyContext;
+  /** Original platform owner for guarded validation only; ordinary records stay scoped. */
+  validationPlatform?: {readonly documents: StructuredDocumentStore; readonly organizationId: OrganizationId};
   discovery?: {
     enabled?: boolean;
     searchRoots?: SharedModelDiscoveryRootProvider;
@@ -147,6 +150,24 @@ function normalizeOptionalPath(value: string | undefined): string | undefined {
 export function createLocalModelRegistryAdapter(
   options: LocalModelRegistryAdapterOptions,
 ): ModelRegistryPort {
+  const platformProperty = Object.getOwnPropertyDescriptor(options, "validationPlatform");
+  if (platformProperty && !("value" in platformProperty) || !platformProperty && "validationPlatform" in options) throw invalidValidation();
+  const rawPlatform = platformProperty?.value;
+  const platformFields = rawPlatform === undefined ? undefined : readStrictPassiveRecord(rawPlatform, ["documents", "organizationId"]);
+  const platform = platformFields?.documents as StructuredDocumentStore | undefined;
+  const platformOrganization = platformFields?.organizationId;
+  const scopedDocuments = options.documents;
+  if (rawPlatform !== undefined && (!platform || types.isProxy(platform) || platform.organizationId !== undefined ||
+      !isOrganizationId(platformOrganization) || scopedDocuments?.organizationId !== platformOrganization)) throw invalidValidation();
+  const assertPlatformCurrent = () => {
+    const latest = Object.getOwnPropertyDescriptor(options, "validationPlatform");
+    if (latest && !("value" in latest) || latest?.value !== rawPlatform || options.documents !== scopedDocuments) throw invalidValidation();
+    if (rawPlatform !== undefined) {
+      const fields = readStrictPassiveRecord(rawPlatform, ["documents", "organizationId"]);
+      if (fields.documents !== platform || fields.organizationId !== platformOrganization ||
+          platform!.organizationId !== undefined || scopedDocuments?.organizationId !== platformOrganization) throw invalidValidation();
+    }
+  };
   const policyProperty = Object.getOwnPropertyDescriptor(options, "validationPolicyContext");
   if (policyProperty && (!("value" in policyProperty) || policyProperty.value !== undefined &&
       (typeof policyProperty.value !== "function" || types.isProxy(policyProperty.value))) ||
@@ -317,10 +338,12 @@ export function createLocalModelRegistryAdapter(
     mutationOptions?: MutateDocumentRecordOptions,
   ): Promise<TResult> {
     if (options.documents) {
+      const guardedPlatform = mutationOptions?.authority && platform;
+      if (guardedPlatform) assertPlatformCurrent();
       return mutateDocumentRecord(
         {
           rootDirectory: options.rootDirectory ?? dirname(options.filePath),
-          documents: options.documents,
+          documents: guardedPlatform || options.documents,
         },
         "model-registry/models.json",
         { models: [] } as ModelRegistryFileShape,
@@ -328,7 +351,7 @@ export function createLocalModelRegistryAdapter(
           const next = update(current);
           return { value: next.document, result: next.result };
         },
-        mutationOptions,
+        guardedPlatform ? {...mutationOptions, documentOrganizationId: platformOrganization as OrganizationId} : mutationOptions,
       );
     }
     let result!: TResult;
@@ -585,7 +608,7 @@ export function createLocalModelRegistryAdapter(
             validationStrictness: result.validationStrictness, tensorChecksCompleted: result.tensorChecksCompleted}});
         const models = [...document.models!]; models[index] = model;
         return {document: {...document, models}, result: model};
-      }, {authority: Object.freeze({assertCurrent: () => {assertPolicyFactoryCurrent(); request.control.assertCurrent();},
+      }, {authority: Object.freeze({assertCurrent: () => {assertPlatformCurrent(); assertPolicyFactoryCurrent(); request.control.assertCurrent();},
         assertAllowed: (reader?: DocumentMutationPolicyReader) => allowValidationWrite(request, reader)})});
       return {model: updated};
     },

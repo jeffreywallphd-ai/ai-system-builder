@@ -21,12 +21,14 @@ import {
   ResolveApprovedContextEmbeddingModelUseCase,
 } from "../../../application/use-cases";
 import { asyncLazyObject } from "./lazyProxy";
+import {composeDesktopModelValidation, type DesktopModelValidationConfiguration} from "./composeDesktopModelValidation";
 
 export interface ComposeDesktopModelFeatureOptions {
   taskReconciler?: import("../../../application/services/runtime/owned-task-reconciler.service").OwnedTaskReconcilerService;
   storageRootDirectory: string;
   now: () => string;
   documents?: StructuredDocumentStore;
+  validation?: DesktopModelValidationConfiguration;
   tokenProvider: () => string | undefined;
   readSharedModelStorageDirectory?: () => Promise<string | undefined>;
   getArtifacts: () => Promise<any>;
@@ -36,6 +38,10 @@ export interface ComposeDesktopModelFeatureOptions {
 }
 
 export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOptions): any {
+  if (options.validation && !options.taskReconciler) throw new Error("Original model validation lifecycle is unavailable.");
+  const validation = options.validation ? composeDesktopModelValidation({configuration: options.validation,
+    documents: options.documents, rootDirectory: options.storageRootDirectory, taskReconciler: options.taskReconciler!,
+    resolveTasks: async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry}) : undefined;
   const modelLocations = createLocalModelLocationAuthorityAdapter({
     rootDirectory: options.storageRootDirectory,
     documents: options.documents,
@@ -43,6 +49,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     revealPath: options.revealModelPath,
   });
   const modelRegistry = createLocalModelRegistryAdapter({
+    ...(validation ? {validationPolicyContext: validation.validationPolicyContext, validationPlatform: validation.validationPlatform} : {}),
     filePath: `${options.storageRootDirectory}/model-registry/models.json`,
     rootDirectory: options.storageRootDirectory,
     documents: options.documents,
@@ -106,7 +113,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       modelLocationRevealer: modelLocations,
     }),
     trainModelUseCase: new TrainModelUseCase({...trainingDependencies, generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({env: process.env})), modelPublisher}),
-    validateModelUseCase: new ValidateModelUseCase({ runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), modelRegistry, runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
+    validateModelUseCase: new ValidateModelUseCase({ ...(validation ? {originalValidation: validation.originalValidation} : {}), runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), modelRegistry, runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
     publishModelUseCase: new PublishModelUseCase({ modelRegistry, runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
   };
 }

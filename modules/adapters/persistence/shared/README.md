@@ -49,3 +49,10 @@ Unfinished reads are fenced, drained and rejected before mutation/commit, rather
 than freeing an owner with I/O still pending. A policy must use this supplied
 reader for same-store reads; an old closure that ignores it and uses its outer
 store remains safely unsupported. Its rejected diagnostic evidence is retained.
+
+An original platform-owned guarded mutation may select a fixed internal
+`documentOrganizationId`. The record read and write use that exact organization
+view; fresh readonly policy uses the original platform transaction. Invalid
+selectors, file-only storage, a scoped provider or absent authority deny this
+mode. Ordinary mutations retain their selected store. This capability is not
+parsed from client input and grants no root/write access to application policy.

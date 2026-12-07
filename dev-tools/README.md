@@ -3684,3 +3684,9 @@ permission changes queued ahead of Model mutation, expired/unfinished-reader
 refusal and original rollback cases. Preserve the old ambient-reader diagnostic
 as unsupported history; qualify the explicit readonly context protocol rather
 than moving authorization outside its owned transaction or weakening its fences.
+
+The fixed Desktop original-validation cohort preserves the complete preceding
+application/native/client/routing tests and adds actual Desktop composition,
+partitioned Root policy, denial and compatibility checks. Exact scope and regular
+support are required. Partial/mixed/explicit broad requests keep normal coverage.
+No model weights, accuracy, downloads or live provider calls are selected.

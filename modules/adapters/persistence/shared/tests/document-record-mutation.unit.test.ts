@@ -20,6 +20,23 @@ const authority = (current: () => boolean): DocumentMutationAuthority => ({
   assertCurrent() {if (!current()) throw new Error("Original authority withdrawn");}, async assertAllowed() {if (!current()) throw new Error("Original authority withdrawn");},
 });
 
+test("platform-owned guarded writes keep root policy reads separate from the exact organization record", async () => {
+  const root = createInMemoryStructuredDocumentStore(), org = createOrganizationId("org.record"), other = createOrganizationId("org.other");
+  await root.writeDocument("policy", "allowed", {allowed: true});
+  for (const documents of [root, root.forOrganization(org), root.forOrganization(other)]) await documents.writeDocument("guarded", "row.json", {value: 1});
+  const options = {authority: {assertCurrent() {}, async assertAllowed(reader?: DocumentMutationPolicyReader) {
+    assert.equal(reader!.organizationId, undefined); assert.equal((await reader!.readDocument<{allowed: boolean}>("policy", "allowed"))!.value.allowed, true);
+  }}, documentOrganizationId: org};
+  await mutateDocumentRecord({rootDirectory: ".", documents: root}, "guarded/row.json", {value: 0},
+    value => ({value: {value: value.value + 1}, result: undefined}), options);
+  assert.deepEqual((await root.forOrganization(org).readDocument("guarded", "row.json"))!.value, {value: 2});
+  for (const documents of [root, root.forOrganization(other)]) assert.deepEqual((await documents.readDocument("guarded", "row.json"))!.value, {value: 1});
+  for (const options of [{documentOrganizationId: org}, {authority: authority(() => true), documentOrganizationId: null as never}])
+    await assert.rejects(mutateDocumentRecord({rootDirectory: ".", documents: root}, "guarded/row.json", {}, value => ({value, result: undefined}), options));
+  await assert.rejects(mutateDocumentRecord({rootDirectory: ".", documents: root.forOrganization(org)}, "guarded/row.json", {},
+    value => ({value, result: undefined}), {authority: authority(() => true), documentOrganizationId: org}));
+});
+
 test("original policy partition selection rejects malformed identifiers before native dispatch", async () => {
   const documents = createInMemoryStructuredDocumentStore(), org = createOrganizationId("org.synthetic");
   const owned = documents.runInOwnedTransaction!; let selections = 0;

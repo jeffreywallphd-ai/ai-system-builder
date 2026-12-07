@@ -7740,3 +7740,15 @@ returned-reader expiry, unfinished-read drain and unchanged original rollback
 checks are executable regression cases. A callback that ignores this context
 and reenters its outer store is explicitly unsupported, not qualified. Actual
 host binding must select the original actor/organization and transaction provider.
+
+Desktop validation activation preserves original actor/workspace and exact saved
+Model revision through background result finalization. Recheck current stored
+organization and membership permissions within the actual root-owned mutation
+attempt, using point-read-only views; write only the configured matching
+organization partition. Reject malformed partitions, configuration substitution,
+missing original owned transactions and inactive/foreign workspaces. Legacy
+configuration supplies no original physical proof. Shutdown closes business
+admission while original private observation/cancel retain physical accounting.
+No new root capability, public DTO, provider transfer or Model-quality claim is
+created. Synthetic composition tests leave native/global/restart qualification
+explicitly pending.

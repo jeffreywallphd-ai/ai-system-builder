@@ -7,6 +7,30 @@ import {createLocalModelRegistryAdapter} from "../createLocalModelRegistryAdapte
 import {createInMemoryStructuredDocumentStore} from "../../shared";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import type {ApplyModelValidationResultRequest} from "../../../../application/ports/model";
+import {createOrganizationId} from "../../../../contracts/organization";
+
+test("guarded Model writes use original platform policy and the existing organization partition", async () => {
+  const root = createInMemoryStructuredDocumentStore(), organizationId = createOrganizationId("org.validation"), documents = root.forOrganization(organizationId);
+  await root.writeDocument("policy", "allow", {allowed: true});
+  const options = {filePath: "/synthetic/models.json", documents, discovery: {enabled: false},
+    validationPlatform: {documents: root, organizationId},
+    validationPolicyContext(reader: import("../../shared").DocumentMutationPolicyReader) {
+      assert.equal(reader.organizationId, undefined);
+      return {workspaces: {async readWorkspace() {return undefined;}}, authorization: {async authorizeWorkspaceOperation() {
+        if (!(await reader.readDocument<{allowed: boolean}>("policy", "allow"))!.value.allowed) throw new Error("Stored permission denied");
+      }}};
+    }};
+  const models = createLocalModelRegistryAdapter(options);
+  await models.registerDownloadedModel({workspaceId, modelRecordId: "model.1", source: "local", provider: "huggingface", artifactForm: "full-model", displayName: "Synthetic", localPath: "/synthetic/local"});
+  const selection = (await models.readModelValidationSelection!(workspaceId, "model.1"))!;
+  await models.applyValidationResultIfCurrent!({workspaceId, modelRecordId: "model.1", expectedRevision: selection.revision,
+    result: {modelRecordId: "model.1", status: "valid"}, control: {assertCurrent() {}, async assertAllowed(context) {
+      assert.ok(context); await context.authorization.authorizeWorkspaceOperation({workspace: {} as never, operation: "synthetic", requiredScopes: []});
+    }}});
+  assert.equal((await models.readRecordedModel!(workspaceId, "model.1"))!.validationStatus, "valid");
+  assert.equal(await root.readDocument("model-registry", "models.json"), undefined);
+  assert.throws(() => createLocalModelRegistryAdapter({...options, validationPlatform: {...options.validationPlatform, organizationId: createOrganizationId("org.foreign")}}));
+});
 
 const workspaceId = createWorkspaceId("workspace.validation"), foreign = createWorkspaceId("workspace.foreign");
 const control = Object.freeze({assertCurrent() {}, async assertAllowed() {}});

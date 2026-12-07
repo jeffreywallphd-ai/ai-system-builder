@@ -2994,3 +2994,14 @@ policy evaluation; unfinished operations are drained and refused before commit.
 Same-store authorization must use the supplied context, with no ambient reentry,
 externalized policy check, ordinary-transaction fallback or writable reader. This
 uncomposed core grants no actual host/global qualification.
+
+Desktop Model validation now composes the original validation application owner
+with its actual local actor, workspace policy, lazy runtime registry and existing
+background reconciler. Private guarded record finalization uses the original
+platform transaction for policy point reads and the explicitly matching
+organization view for Model CAS/update. This follows the accepted owner-aware
+conversation/frontier pattern without a new service or deployment boundary.
+Application policy receives typed readonly ports only. Inconsistent owner/scope
+configuration denies; ordinary unconfigured composition remains compatible.
+Native execution, global admission and other Model families still need their
+own evidence. Synthetic source checks cannot qualify those requirements.

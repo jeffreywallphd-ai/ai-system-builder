@@ -1044,6 +1044,10 @@ export function composeDesktopHost(
           return () => {
             const feature = module.composeDesktopModelFeature({
               taskReconciler,
+              validation: options.localIdentity && options.persistence?.documents && workspaceAuthorization ? {
+                identity: options.localIdentity, platform: options.persistence.documents,
+                workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
+              } : undefined,
               storageRootDirectory: registerOptions.storageRootDirectory,
               now,
               documents: organizationDocuments,

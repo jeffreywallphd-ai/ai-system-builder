@@ -31230,7 +31230,34 @@ VALIDATION_APPLICATION_TYPES = tuple(dict.fromkeys(VALIDATION_ROUTING_TYPES + VA
 VALIDATION_APPLICATION_REQUIRED = tuple(dict.fromkeys(VALIDATION_APPLICATION_SCOPE + VALIDATION_ROUTING_REQUIRED + VALIDATION_APPLICATION_NODE_TESTS + VALIDATION_APPLICATION_TYPES))
 VALIDATION_APPLICATION_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_validation_application',) + VALIDATION_ROUTING_CONTROLLERS
 
+DESKTOP_VALIDATION_SCOPE = ('modules/adapters/persistence/shared/document-record-persistence.ts', 'modules/adapters/persistence/shared/tests/document-record-mutation.unit.test.ts', 'modules/adapters/persistence/shared/README.md', 'modules/adapters/persistence/model/createLocalModelRegistryAdapter.ts', 'modules/adapters/persistence/model/tests/original-model-validation-record.unit.test.ts', 'modules/adapters/persistence/model/README.md', 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts', 'modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/desktop/composition/composeDesktopModelValidation.ts', 'modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts', 'modules/hosts/desktop/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_desktop_original_validation.py', 'dev-tools/README.md')
+DESKTOP_VALIDATION_NODE_TESTS = tuple(dict.fromkeys(VALIDATION_APPLICATION_NODE_TESTS + (DESKTOP_VALIDATION_SCOPE[9], 'modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts')))
+DESKTOP_VALIDATION_TYPES = tuple(dict.fromkeys(VALIDATION_APPLICATION_TYPES + DESKTOP_VALIDATION_SCOPE[6:10]))
+DESKTOP_VALIDATION_REQUIRED = tuple(dict.fromkeys(DESKTOP_VALIDATION_SCOPE + VALIDATION_APPLICATION_REQUIRED + DESKTOP_VALIDATION_NODE_TESTS + DESKTOP_VALIDATION_TYPES))
+DESKTOP_VALIDATION_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_desktop_original_validation',) + VALIDATION_APPLICATION_CONTROLLERS
+
 PUBLISHED_FORM_CHECKS = {
+    "desktop-validation-worker-unit": {
+        "interpreter": "python", "automatic_sources": (DESKTOP_VALIDATION_SCOPE[14],),
+        "automatic_required_files": DESKTOP_VALIDATION_SCOPE,
+        "sources": DESKTOP_VALIDATION_SCOPE, "command": ("-m", "unittest", "-v") + VALIDATION_APPLICATION_WORKERS, "timeout": 180,
+    },
+    "desktop-validation-node-regression": {
+        "companion_to": "desktop-validation-worker-unit",
+        "sources": DESKTOP_VALIDATION_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DESKTOP_VALIDATION_NODE_TESTS, "timeout": 300,
+    },
+    "desktop-validation-types": {
+        "companion_to": "desktop-validation-worker-unit",
+        "sources": DESKTOP_VALIDATION_SCOPE, "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + DESKTOP_VALIDATION_TYPES, "timeout": 180,
+    },
+    "desktop-validation-server-build": {
+        "companion_to": "desktop-validation-worker-unit",
+        "sources": DESKTOP_VALIDATION_SCOPE, "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "desktop-validation-desktop-types": {
+        "companion_to": "desktop-validation-worker-unit",
+        "sources": DESKTOP_VALIDATION_SCOPE, "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json'), "timeout": 180,
+    },
     "validation-application-worker-unit": {
         "interpreter": "python", "automatic_sources": (VALIDATION_APPLICATION_SCOPE[12],),
         "automatic_required_files": VALIDATION_APPLICATION_SCOPE[:16], "sources": VALIDATION_APPLICATION_SCOPE,
@@ -40810,6 +40837,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(DESKTOP_VALIDATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-validation-worker-unit", "desktop-validation-node-regression", "desktop-validation-types", "desktop-validation-server-build", "desktop-validation-desktop-types"}
+            and {"desktop-validation-worker-unit", "desktop-validation-node-regression", "desktop-validation-types", "desktop-validation-server-build", "desktop-validation-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, DESKTOP_VALIDATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "desktop-validation-worker-unit", "desktop-validation-node-regression", "desktop-validation-types", "desktop-validation-server-build", "desktop-validation-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["desktop-validation-node-regression", "desktop-validation-types", "desktop-validation-server-build", "desktop-validation-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DESKTOP_VALIDATION_CONTROLLERS]
     if (set(paths) == set(VALIDATION_APPLICATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "validation-application-worker-unit", "validation-application-node-regression", "validation-application-types", "validation-application-server-build", "validation-application-desktop-types"}
             and {"validation-application-worker-unit", "validation-application-node-regression", "validation-application-types", "validation-application-server-build", "validation-application-desktop-types"} <= selected_ids
