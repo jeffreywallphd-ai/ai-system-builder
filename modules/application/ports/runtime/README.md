@@ -62,3 +62,26 @@ one original start/read/cancel/cache/refresh handle. Only confirmed healthy
 legacy capability absence returns no handle. A modern failure never selects a
 fallback. Registry and application consumers must separately bind this handle;
 its presence alone changes no public Context path or global automation admission.
+
+## Private original Context registry handles
+
+`prepareContextTask` and `prepareContextTaskWithoutInstalling` carry one original
+Context owner through the task registry. The latter requires the existing
+verifier-backed installed-only runtime capability and its separate readiness
+callback; it never falls back to ordinary startup. Both capture a caller-supplied
+request ID and bounded passive Context data before admission or readiness awaits.
+Missing structural support supplies no proof. Only the original Python producer's
+confirmed healthy legacy absence returns no handle after preparation.
+
+The returned in-process handle maps original results to existing task DTOs. It is
+never reconstructed from generic history, listed, serialized or adopted by ID.
+Physical cache, original result access and unissued closure remain separate.
+Application consumers and host/global automation still require their own wiring.
+
+Known original non-dispatch now has an idempotent `releaseUnused` result. It
+requires the same closed/no-effect/settled capability and zero pending frames;
+positive physical cache, lost replies and unread results do not imply no-effect.
+The registry consults that explicit original proof after a refused lower start,
+and rejects generic start replies naming any private Context owner before history
+mutation or publication. Independent failing regressions and the unaccepted r133
+review remain preserved; the corrected source has its own full qualification.

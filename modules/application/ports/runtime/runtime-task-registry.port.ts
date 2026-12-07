@@ -13,7 +13,26 @@ export type InstalledRuntimeTaskStart =
   | { kind: "unavailable" }
   | { kind: "unconfirmed" };
 
+/** Original trusted business admission, never serialized or reconstructed from an ID. */
+export interface RuntimeContextTaskAdmission {
+  assertCurrent(): void;
+  assertAllowed(): Promise<void>;
+}
+/** One original Context operation; physical completion is separate from result access. */
+export interface PreparedRuntimeContextTask {
+  start(): Promise<StartRuntimeTaskResult>;
+  read(): Promise<RuntimeTaskStatusRecord>;
+  cancel(): Promise<CancelRuntimeTaskResult>;
+  isSettled(): boolean;
+  refreshSettlement(): Promise<boolean>;
+  releaseUnused(): boolean;
+}
+
 export interface RuntimeTaskRegistryPort {
+  /** Ordinary readiness policy; absent support supplies no completion proof. */
+  prepareContextTask?(request: StartRuntimeTaskRequest, admission: RuntimeContextTaskAdmission): Promise<PreparedRuntimeContextTask | undefined>;
+  /** Existing environment only, with no ordinary-readiness or install fallback. */
+  prepareContextTaskWithoutInstalling?(request: StartRuntimeTaskRequest, admission: RuntimeContextTaskAdmission): Promise<PreparedRuntimeContextTask | undefined>;
   startTask(request: StartRuntimeTaskRequest): Promise<StartRuntimeTaskResult>;
   /** Internal existing-environment capability, never a client install-policy flag. */
   startTaskWithoutInstalling?(request: StartRuntimeTaskRequest): Promise<InstalledRuntimeTaskStart>;

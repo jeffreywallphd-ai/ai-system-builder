@@ -513,6 +513,9 @@ export function createPythonRuntimeAdapterFoundation(
       if (settled && (noEffect || businessTerminal) && exact()) trackedTasks.delete(request.requestId);
     };
     const unused = () => {
+      // Repeat only this original proven non-issue; physical cache alone cannot
+      // prove non-dispatch, and no current/replacement tracker is mutated here.
+      if (closed && noEffect && settled && pending === 0) return true;
       if (closed || originalEntered || pending !== 0 || !exact()) return false;
       closed = true; noEffect = true; publish(); return settled;
     };

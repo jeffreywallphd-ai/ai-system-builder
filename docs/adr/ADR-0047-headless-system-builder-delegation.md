@@ -2850,3 +2850,22 @@ client's final dispatch fence. Existing conversation behavior remains covered by
 whole focused regressions. The Managed conversation facade omits the unrelated
 Context capability before exposing its scoped runtime. This component grants no
 Context registry/consumer selection, global admission, restart or parent pass.
+
+### Original Context registry mapping
+
+Increment 10 Task 5 carries the original private Foundation handle through the
+registry using distinct ordinary and installed-only preparation. Original
+associations are reserved before awaits, capacity bounded, and excluded from
+generic identity/history adoption. Existing generic DTO mapping is retained,
+while physical completion and original result custody remain separate. The
+installed-only entry requires the existing verifier-backed capability and never
+chooses ordinary readiness. This private component does not select Context
+application consumers, expose new host routes or qualify global admission.
+
+Known original non-dispatch now has an idempotent `releaseUnused` result. It
+requires the same closed/no-effect/settled capability and zero pending frames;
+positive physical cache, lost replies and unread results do not imply no-effect.
+The registry consults that explicit original proof after a refused lower start,
+and rejects generic start replies naming any private Context owner before history
+mutation or publication. Independent failing regressions and the unaccepted r133
+review remain preserved; the corrected source has its own full qualification.

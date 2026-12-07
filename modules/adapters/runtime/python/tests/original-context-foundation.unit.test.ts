@@ -80,6 +80,7 @@ test("preparation reserves the exact original identity before permission awaits,
   await assert.rejects(f.prepare(), /unavailable/);
   assert.equal(f.tasks.size, 0); held.release(); const task = await preparation;
   assert.equal(task.isSettled(), false); assert.equal(task.releaseUnused(), true); assert.equal(task.isSettled(), true);
+  assert.equal(task.releaseUnused(), true);
   await assert.rejects(task.start()); assert.equal(f.tasks.size, 0);
   assert.equal(f.facts().ordinary, 0); assert.equal(f.facts().launches, 1);
 });
@@ -98,6 +99,7 @@ test("physical completion preserves the original business result until its calle
   const f = await fixture(t), task = await f.prepare(); await task.start(); f.finish();
   assert.equal(await task.refreshSettlement(), true); assert.equal(task.isSettled(), true);
   assert.equal(f.calls.filter(c => c.path.endsWith("/completion") && c.body.release).length, 0);
+  assert.equal(task.releaseUnused(), false); // Preserve unread result custody.
   assert.equal((await task.read()).status, "succeeded");
   assert.equal(f.calls.filter(c => c.path.endsWith("/completion") && c.body.release).length, 1);
   assert.equal(task.isSettled(), true);
@@ -110,6 +112,7 @@ test("unknown issue keeps its original owner; later physical observation needs n
   await assert.rejects(f.foundation.runtimePort.startTask(command()), /already known/);
   f.deny(); await assert.rejects(task.read()); f.finish();
   assert.equal(await task.refreshSettlement(), true); assert.equal(task.isSettled(), true);
+  assert.equal(task.releaseUnused(), false); // A settled lost ACK is not proof of non-dispatch.
   assert.equal(f.calls.filter(c => c.path === "/tasks/start").length, 1);
   assert.equal(f.calls.filter(c => c.path.endsWith("/context/read")).length, 0);
 });
@@ -160,6 +163,7 @@ test("known final-fence no-dispatch denial releases the unused original tracker"
   // start frame's own preflight guards. No fetch or native job is entered.
   f.currentHook(() => {if (++checks === 4) f.deny();});
   await assert.rejects(task.start()); assert.equal(f.tasks.size, 0); assert.equal(task.isSettled(), true);
+  assert.equal(task.releaseUnused(), true); assert.equal(task.releaseUnused(), true);
   f.currentHook(undefined);
   await f.foundation.runtimePort.startTask(command()); assert.equal(f.tasks.size, 1);
 });

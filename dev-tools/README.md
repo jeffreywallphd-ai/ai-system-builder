@@ -3598,3 +3598,16 @@ Original Context Foundation checks use fixed-purpose synthetic tasks and whole
 related ownership fixtures. They cover generic adoption denial, pending original
 continuations, separate result custody, worker-exit uncertainty and the Managed
 conversation scope guard. No model, download or accuracy trial is included.
+
+Original Context registry checks cover both readiness policies, original
+receivers, large passive inputs, capacity, generic adoption denial, pending
+continuations, result custody and permission withdrawal. Existing registry and
+model-source fixtures remain whole. Actual model quality is not part of them.
+
+Known original non-dispatch now has an idempotent `releaseUnused` result. It
+requires the same closed/no-effect/settled capability and zero pending frames;
+positive physical cache, lost replies and unread results do not imply no-effect.
+The registry consults that explicit original proof after a refused lower start,
+and rejects generic start replies naming any private Context owner before history
+mutation or publication. Independent failing regressions and the unaccepted r133
+review remain preserved; the corrected source has its own full qualification.

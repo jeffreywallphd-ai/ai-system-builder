@@ -7545,3 +7545,26 @@ caller has not read its terminal result. The Managed conversation facade omits
 Context preparation and refuses its own accessor before spread. Unknown native
 loading/parser/shutdown remains unconfirmed; this private component does not
 select Context application consumers or qualify global admission/restart.
+
+### Original Context registry boundary
+
+Threats include readiness policy substitution, generic-ID adoption or history
+eviction of a private owner, mutation during readiness, and terminal/timeout
+status replacing actual completion. Fixed preparation entry points capture
+passive Context input and original admission/runtime/readiness receivers, reserve
+exact bounded associations before awaits, and use only the returned original
+capability. Installed-only preparation requires existing verifier-backed support
+and has no installer/ordinary fallback. Generic starts/observations deny private
+owners, including stale/cross-ID replies after an await. Registry pending
+continuations gate physical cache publication; original result custody remains
+separate. Unissued closure requires the original positive unused result, while
+unknown starts remain retained. This component grants no application/global or
+shutdown/restart pass; native loading/parser ownership gaps remain unconfirmed.
+
+Known original non-dispatch now has an idempotent `releaseUnused` result. It
+requires the same closed/no-effect/settled capability and zero pending frames;
+positive physical cache, lost replies and unread results do not imply no-effect.
+The registry consults that explicit original proof after a refused lower start,
+and rejects generic start replies naming any private Context owner before history
+mutation or publication. Independent failing regressions and the unaccepted r133
+review remain preserved; the corrected source has its own full qualification.

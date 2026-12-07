@@ -676,3 +676,18 @@ Foundation/client/Managed conversation regressions, strict types, server/Desktop
 wiring builds and focused controller checks. Mixed/partial scopes, explicit broad
 checks, or missing/nonregular required inputs keep the normal controller. This
 component cohort grants no application, global or roadmap qualification.
+
+The exact private Context registry cohort keeps whole native, original client/
+Foundation, Managed conversation, legacy registry and source-acquisition fixtures,
+strict types and both host wiring checks. A complete confined support set is
+required before focused controller selection; mixed, incomplete and explicit
+broad scopes retain normal coverage. This is component support, not parent
+qualification or authorization to run actual models.
+
+Known original non-dispatch now has an idempotent `releaseUnused` result. It
+requires the same closed/no-effect/settled capability and zero pending frames;
+positive physical cache, lost replies and unread results do not imply no-effect.
+The registry consults that explicit original proof after a refused lower start,
+and rejects generic start replies naming any private Context owner before history
+mutation or publication. Independent failing regressions and the unaccepted r133
+review remain preserved; the corrected source has its own full qualification.

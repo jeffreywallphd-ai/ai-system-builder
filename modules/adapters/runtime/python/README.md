@@ -1883,3 +1883,30 @@ cancellation and physical refresh retain only their original purpose.
 `releaseUnused` closes only unissued preparation; unknown dispatch stays retained.
 Context registry/application/host selection, global admission, unknown native
 source/parser/retirement and restart qualification remain pending.
+
+### Context registry continuation
+
+Private Context preparation reserves an exact association before permission and
+readiness IO. Separate ordinary/installed-only entry points capture their actual
+callbacks and original Python producer/receiver. The latter requires existing
+verifier-backed support and cannot install or select ordinary fallback. Requests
+use the Context-specific passive copier, preserving legal large Unicode/manual
+content; the legacy installed-start one-MiB copier is unchanged.
+
+Private owners count against the existing 256-admission capacity and stay outside
+replaceable task history. Generic/source/installed starts, generic reads and
+cancels cannot adopt them; post-await cross-ID results are denied. The registry
+wraps only its original prepared capability and gates cache publication on its
+own pending start/read/cancel/refresh continuations. Completed physical work
+cannot discard an unread terminal result. Unknown dispatch remains retained;
+original cancellation/refresh do not renew business access after revocation.
+Context application/host/global selection and unknown native source/parser/exit
+qualification remain pending. No actual models, downloads or accuracy tests run.
+
+Known original non-dispatch now has an idempotent `releaseUnused` result. It
+requires the same closed/no-effect/settled capability and zero pending frames;
+positive physical cache, lost replies and unread results do not imply no-effect.
+The registry consults that explicit original proof after a refused lower start,
+and rejects generic start replies naming any private Context owner before history
+mutation or publication. Independent failing regressions and the unaccepted r133
+review remain preserved; the corrected source has its own full qualification.
