@@ -7150,6 +7150,46 @@
           "The agent must connect this client to the app\u2019s Context features. Shared automation limits, restart handling and final qualification remain pending. One harmless final blank line was retained to preserve the reviewed source."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "19124124dd7d1e6998f095fae0db3881ee7339c18bf410a001a17d27065efc7d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent connected original Context task tracking to the Python runtime. Tests cover cancellation, lost replies, large text entries and worker exit."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "15f9f607b5e49e9f9f65a20ea2b2ee53df4ef7333abda890278bc8051fbfe01c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint covers the runtime layer. The agent must still connect the app\u2019s Context features and finish shared automation and restart checks. It does not complete the parent task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "028570081c1a760f344ff5382bdc49d168edca8f40a698ce9438c4c5eb1bf1db",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Context task handles now pass through the task registry. The installed-only path cannot install software. Tests also cover refused starts, lost replies, large entries and attempts to access a private task by its ID."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "89e5f39016e4a919cd1781f3fbf0ca4e8e94fc4f787e228b6ba590197347a6e5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the app\u2019s Context features to these handles. Shared automation limits, other background model tasks and final qualification remain pending. Earlier failed tests and reviews remain available."
+        ]
+      }
     }
   ]
 }

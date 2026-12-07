@@ -285,6 +285,36 @@
       "limitations": [
         "Partial Task5 private transport only. Actual Context foundation/application/host selection, other model families, host-global admission, unconfirmed native loading/parser/process/Job/pipe closure, crash/restart and parent qualification remain pending. No model/download, accuracy/provider, installed-host or whole-product test ran. The staged whitespace check preserved one harmless empty EOF line with a one-command exclusion; its original warning is retained, and canonical gates/source/Git configuration were unchanged."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-foundation-20261207-r132",
+      "work_criteria": [
+        "original-context-foundation-ownership"
+      ],
+      "receipt_digest": "c13b0245e2158c33ccd864ece25c88b2c2430333a5889335c5ee00cd9add1aea",
+      "review_digest": "c3111ade20ec59f08eb7840798c6731a78ec0d80178c696483ed857aded8e53f",
+      "scope": "Private fixed Context/conversation Foundation wrappers reserve original purpose-tagged ownership before permission IO, retain exact owned launch/pending continuations/result custody, and deny generic adoption/recovery/exit-based proof. Managed conversation explicitly omits Context preparation before spread. Nine focused gates and independent review passed.",
+      "limitations": [
+        "Partial Task5 Foundation support only. Context registry/application/host selection, other model families, global admission, unconfirmed native loading/parser/process/Job/pipe closure, restart and parent qualification were not granted. No actual model, download, accuracy/provider or whole-product test. The first receipt retained a TypeScript declaration failure; corrected exact source passed all nine gates."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-registry-correction-20261207-r134",
+      "work_criteria": [
+        "original-context-registry-corrected-ownership"
+      ],
+      "receipt_digest": "518745f81a3758e463315eb09164f5cd821e351b1a0b1ef132a88f1d4592e684",
+      "review_digest": "7f0e9e24f42fa2aacc881ff971656e0ad64d355586869e3fd97a83b908680b55",
+      "scope": "The private registry carries original Context handles through distinct ordinary/installed-only readiness, captures bounded requests and actual receivers, accounts exact capacity before awaits, and separates physical cache from original results. Explicit original unused proof retires known non-dispatch, while generic cross-ID replies cannot enter history. Independent RED/GREEN defects and prior rejected draft are retained.",
+      "limitations": [
+        "Partial Task5 registry/Foundation integration only. Actual Context application/host consumers, other model families, global admission, unconfirmed native source/parser/shutdown/restart and parent qualification remain pending. No actual models/downloads/accuracy/provider/full-product qualification. Predecessor r133 keeps its rejected canonical review and source/probes as history; this corrected successor does not grant a pass to the old candidate."
+      ]
     }
   ]
 }
