@@ -2903,3 +2903,24 @@ Current Context normalization does not select OCR. No provider, loader, file or
 cleanup authority is expanded. Node/client and Context application/host binding,
 global admission, unknown original worker retirement/restart and Task5/parent
 qualification remain pending; this is native component evidence only.
+
+## Original structural-validation completion
+
+The opt-in `validate-model.original-completion-v1` channel has its own fixed
+validation identity. Capture the original Future, token, workspace and worker
+incarnation before acknowledging start. Authenticated bounded operations at
+`/tasks/{id}/validation/{operation}` provide original read/cancel/completion.
+Only exact queued cancellation or the original finished Future plus the fixed
+validator's closed-resource scope supplies completion. Status/output, a cancel
+request or a worker-stop assertion cannot replace those facts. Release retires
+only the extra native metadata hold and grants no result, cleanup or retry right.
+
+The scope requires actual validator entry/exit; an empty or bypassed producer
+cannot qualify. Capture original text streams before reads/writes and confirm
+their close. The initial Safetensors resource profile is the installed 0.5.2
+native NumPy reader: release metadata slices and exception frames before its
+context exits. Unknown open/close or unsupported profiles keep proof unknown
+while ordinary validation remains compatible. This changes neither dependency
+versions nor runtime compatibility, accuracy or worker-retirement guarantees.
+The separate protected streaming-result parser remains SDK-independent.
+Node/application/host/global/restart and parent qualification remain pending.

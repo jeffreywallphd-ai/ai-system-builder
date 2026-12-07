@@ -7643,3 +7643,24 @@ that those resources stopped. Actual lost model POST/ACK and entered lower
 preparation without an original unused proof still retain their exact owners.
 Synthetic composed software tests grant no actual model, native shutdown,
 global admission, historical-data cleanup or parent pass.
+
+### Original structural-validation task custody
+
+A terminal row, cancelled presentation, returned model report or finished
+assistant turn cannot settle an original background validation job. The fixed
+validation channel requires its original issue token, workspace, request and
+worker incarnation, rechecks the original row/owner/Future after awaits, and
+retains its native row until explicit completion release. Generic read, cancel,
+update and duplicate start cannot adopt the private owner. Completion requests
+are duplicate-free closed metadata within 4096 bytes. Wrong/unknown bindings
+use fixed redacted errors. No request JSON supplies a completion callback.
+
+Actual fixed validator entry/exit and original resources are separate from the
+original Future. Reserve file obligations before effects, release metadata views
+and their error frames before reader close, and retain unknown open/close or
+unsupported library profiles. Empty/bypassed producers cannot provide proof.
+Original queued cancellation can establish no invocation. Completion grants no
+result/file/retry/permission or general process-retirement authority. Existing
+ordinary validation and protected result-parser semantics remain unchanged.
+Synthetic tests are component evidence only; Node/host/global/restart and
+parent qualification remain pending.

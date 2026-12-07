@@ -5,6 +5,7 @@ import hashlib
 import math
 import re
 import struct
+from io import TextIOWrapper
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -232,21 +233,54 @@ def _read_safetensors_shapes(file_obj: Any) -> tuple[set[str], dict[str, list[in
 
 
 def _read_safetensors_tensors(path: Path) -> tuple[set[str], dict[str, list[int]], str | None, str | None]:
+    from .original_validation_task import validation_file_resource
     safe_open = _safe_open_module()
     if safe_open is None:
         return set(), {}, "safetensors dependency is unavailable; tensor-level checks were skipped.", None
 
+    resource = validation_file_resource()
     try:
+        supported = False
+        if resource is not None:
+            import safetensors
+            supported = (safe_open is safetensors.safe_open and
+                safetensors.__version__ == "0.5.2" and type(safe_open) is type and
+                safe_open.__module__ == "builtins" and safe_open.__name__ == "safe_open")
         # Structural checks need only the supplier-validated header. The NumPy
         # reader avoids initializing Torch; no tensor/array is materialized.
         with safe_open(str(path), framework="numpy", device="cpu") as file_obj:
+            supported = supported and type(file_obj) is safe_open
             observations = _read_safetensors_shapes(file_obj)
+        if resource is not None:
+            resource.finish(supported)
         if observations is None:
             return set(), {}, None, "Safetensors weights could not be read or validated."
     except Exception:
         # Never publish native exceptions, paths or partially inspected tensors.
         return set(), {}, None, "Safetensors weights could not be read or validated."
     return *observations, None, None
+
+
+def _read_validation_text(path: Path) -> str:
+    from .original_validation_task import validation_file_resource
+    resource = validation_file_resource()
+    if resource is None:
+        return path.read_text(encoding="utf-8")
+    with path.open("r", encoding="utf-8") as stream:
+        value = stream.read()
+    resource.finish(type(stream) is TextIOWrapper and stream.closed is True)
+    return value
+
+
+def _write_validation_text(path: Path, value: str) -> None:
+    from .original_validation_task import validation_file_resource
+    resource = validation_file_resource()
+    if resource is None:
+        path.write_text(value, encoding="utf-8")
+        return
+    with path.open("w", encoding="utf-8") as stream:
+        stream.write(value)
+    resource.finish(type(stream) is TextIOWrapper and stream.closed is True)
 
 
 def _resolve_contained_shard(output_dir: Path, shard_name: str) -> Path:
@@ -289,7 +323,7 @@ def _read_safetensors_index(output_dir: Path) -> tuple[dict[str, str], list[str]
     try:
         if index_file.is_symlink() or index_file.stat().st_size > MAX_SAFETENSORS_INDEX_BYTES:
             return {}, [], "model.safetensors.index.json is not an approved regular index file."
-        data = json.loads(index_file.read_text(encoding="utf-8"))
+        data = json.loads(_read_validation_text(index_file))
     except Exception:
         return {}, [], "model.safetensors.index.json could not be parsed."
 
@@ -317,7 +351,7 @@ def _read_safetensors_index(output_dir: Path) -> tuple[dict[str, str], list[str]
     return normalized, missing, None
 
 
-def validate_model_output(
+def _validate_model_output(
     output_dir: Path,
     *,
     report_output_dir: Path | None = None,
@@ -343,7 +377,7 @@ def validate_model_output(
             diff_name = f"{output_dir.name or 'model'}_validation_diff.json"
             fallback_report = report_output_dir / report_name
             fallback_diff = report_output_dir / diff_name
-            fallback_diff.write_text(
+            _write_validation_text(fallback_diff,
                 json.dumps(
                     {
                         "errors": errors,
@@ -354,9 +388,8 @@ def validate_model_output(
                     indent=2,
                     ensure_ascii=False,
                 ),
-                encoding="utf-8",
             )
-            fallback_report.write_text(
+            _write_validation_text(fallback_report,
                 "\n".join([
                     "# Model Validation Report",
                     "",
@@ -366,7 +399,6 @@ def validate_model_output(
                     "## Errors",
                     *[f"- {error}" for error in errors],
                 ]),
-                encoding="utf-8",
             )
             report_path = str(fallback_report)
             diff_path = str(fallback_diff)
@@ -531,7 +563,7 @@ def validate_model_output(
     }
 
     diff_path = output_dir / "model_validation_diff.json"
-    diff_path.write_text(json.dumps(diff_report, indent=2, ensure_ascii=False), encoding="utf-8")
+    _write_validation_text(diff_path, json.dumps(diff_report, indent=2, ensure_ascii=False))
 
     markdown_lines = [
         "# Model Validation Report",
@@ -553,7 +585,7 @@ def validate_model_output(
         markdown_lines.extend([f"- {e}" for e in errors])
 
     report_path = output_dir / "model_validation_report.md"
-    report_path.write_text("\n".join(markdown_lines), encoding="utf-8")
+    _write_validation_text(report_path, "\n".join(markdown_lines))
 
     return {
         "status": status,
@@ -570,3 +602,22 @@ def validate_model_output(
         "validatedModelRef": "registered-model",
         "validatedAt": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def validate_model_output(
+    output_dir: Path,
+    *,
+    report_output_dir: Path | None = None,
+    expected_lora: bool = False,
+    expected_recurrent_additions: bool = False,
+    validation_strictness: str = "normal",
+    recurrent_key_patterns: tuple[str, ...] = RECURRENT_KEY_PATTERNS,
+    lora_key_patterns: tuple[str, ...] = LORA_KEY_PATTERNS,
+) -> dict[str, Any]:
+    # Keep the separate protected, stream-only result parser SDK-independent.
+    from .original_validation_task import validation_frame
+    with validation_frame():
+        return _validate_model_output(output_dir, report_output_dir=report_output_dir,
+            expected_lora=expected_lora, expected_recurrent_additions=expected_recurrent_additions,
+            validation_strictness=validation_strictness, recurrent_key_patterns=recurrent_key_patterns,
+            lora_key_patterns=lora_key_patterns)

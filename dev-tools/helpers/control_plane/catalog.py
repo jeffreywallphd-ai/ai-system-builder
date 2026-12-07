@@ -31206,7 +31206,18 @@ CONTEXT_UNUSED_HANDOFF_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_ROUTER_NODE_TEST
 CONTEXT_UNUSED_HANDOFF_TYPES = tuple(dict.fromkeys(CONTEXT_ROUTER_TYPES + ('modules/hosts/shared/composition/tests/original-context-unused-handoff.unit.test.ts',)))
 CONTEXT_UNUSED_HANDOFF_REQUIRED = tuple(dict.fromkeys(CONTEXT_UNUSED_HANDOFF_SCOPE + CONTEXT_UNUSED_HANDOFF_WORKER_PATHS + CONTEXT_UNUSED_HANDOFF_NODE_TESTS + CONTEXT_UNUSED_HANDOFF_TYPES + CONTEXT_ROUTER_REQUIRED))
 
+ORIGINAL_VALIDATION_NATIVE_SCOPE = ('modules/adapters/runtime/python/worker/tasks/original_validation_task.py', 'modules/adapters/runtime/python/worker/tasks/model_validation.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_original_validation_task.py', 'modules/adapters/runtime/python/worker/tests/test_model_validation.py', 'modules/adapters/runtime/python/worker/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_validation_native.py', 'dev-tools/README.md')
+ORIGINAL_VALIDATION_NATIVE_WORKERS = ('modules.adapters.runtime.python.worker.tests.test_original_validation_task', 'modules.adapters.runtime.python.worker.tests.test_original_context_task', 'modules.adapters.runtime.python.worker.tests.test_original_conversation_task')
+ORIGINAL_VALIDATION_NATIVE_REQUIRED = ('modules/adapters/runtime/python/worker/tasks/original_validation_task.py', 'modules/adapters/runtime/python/worker/tasks/model_validation.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_original_validation_task.py', 'modules/adapters/runtime/python/worker/tests/test_model_validation.py', 'modules/adapters/runtime/python/worker/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_validation_native.py', 'dev-tools/README.md', 'modules/adapters/runtime/python/worker/tests/test_original_context_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py', 'modules/adapters/runtime/python/worker/tasks/original_context_task.py', 'modules/adapters/runtime/python/worker/tasks/original_conversation_task.py', 'modules/adapters/runtime/python/worker/models.py', 'modules/adapters/runtime/python/worker/tasks/context_resource_completion.py', 'dev-tools/helpers/run_focused_checks.py', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/helpers/tests/test_control_plane_training_result_validation.py', 'modules/adapters/runtime/python/worker/tasks/approved_local_training_session.py', 'modules/adapters/runtime/python/worker/tests/test_approved_local_training_session.py', 'modules/adapters/runtime/python/worker/tasks/train_model.py', 'modules/adapters/runtime/python/worker/tests/test_train_model_task.py', 'modules/adapters/runtime/python/worker/native/windows_original_worker_launch.py', 'modules/adapters/runtime/python/worker/tests/test_native_training_model_graph.py', 'modules/adapters/runtime/python/worker/tests/fixtures/approved_training_staged_input.json', 'modules/adapters/runtime/python/worker/tests/fixtures/native_training_model_graph.json')
+
 PUBLISHED_FORM_CHECKS = {
+    "original-validation-native-unit": {
+        "interpreter": "python", "automatic_sources": (ORIGINAL_VALIDATION_NATIVE_SCOPE[9],),
+        "automatic_required_files": ORIGINAL_VALIDATION_NATIVE_REQUIRED[:16],
+        "sources": ORIGINAL_VALIDATION_NATIVE_SCOPE,
+        "command": ("-m", "unittest", "-v") + ORIGINAL_VALIDATION_NATIVE_WORKERS,
+        "timeout": 180,
+    },
     "context-unused-handoff-worker-unit": {
         "interpreter": "python", "automatic_sources": (CONTEXT_UNUSED_HANDOFF_SCOPE[13],), "automatic_coverage_sources": CONTEXT_UNUSED_HANDOFF_SCOPE[:2],
         # Bounded initial availability probe; the exact-cohort guard checks all
@@ -40709,6 +40720,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(ORIGINAL_VALIDATION_NATIVE_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "original-validation-native-unit", "headless-training-result-validation-unit"}
+            and {"original-validation-native-unit", "headless-training-result-validation-unit"} <= selected_ids
+            and _DeferredSupport(root, ORIGINAL_VALIDATION_NATIVE_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "original-validation-native-unit", "headless-training-result-validation-unit"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["original-validation-native-unit", "headless-training-result-validation-unit"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_original_validation_native",
+                "dev-tools.helpers.tests.test_control_plane_training_result_validation",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONTEXT_UNUSED_HANDOFF_SCOPE)
             and explicit_required <= {'architecture', 'context-unused-handoff-node-regression', 'documentation', 'context-unused-handoff-types', 'context-unused-handoff-desktop-types', 'context-unused-handoff-worker-unit', 'context-unused-handoff-server-build', 'agent-support'}
             and {'context-unused-handoff-node-regression', 'context-unused-handoff-types', 'context-unused-handoff-desktop-types', 'context-unused-handoff-worker-unit', 'context-unused-handoff-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_UNUSED_HANDOFF_REQUIRED)):

@@ -3635,3 +3635,10 @@ through shared routing and the private native client with synthetic HTTP/process
 fixtures. They distinguish proved non-dispatch from unknown handoffs and lost
 actual task POSTs. Existing native/client/consumer and legacy regressions stay
 selected; no model, accuracy, provider or whole-product test is included.
+
+The exact original-validation-native cohort runs whole validation, Conversation
+and Context native suites plus the complete structural/protected-result parser
+file. Complete confined regular support is required for focused controller
+selection. Missing, partial, mixed or explicitly broad requests keep ordinary
+coverage. Generated synthetic file/ASGI tests run without model accuracy,
+download, inference, training, provider calls or a whole-product suite.

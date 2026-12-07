@@ -2921,3 +2921,15 @@ entered handoffs and actual lost dispatch remain retained. This is no new
 public proof API, purpose, runtime topology or security/permission policy. It
 never settles unrelated installer/process owners or renews consumed approval.
 Whole global/other-family/native-restart and parent qualification stay pending.
+
+### Original structural model-validation ownership
+
+Increment 10 Task 5 adds a distinct private validation completion channel using
+the existing original Future lifetime core. Its fixed authenticated selection
+binds task, token, workspace and worker incarnation; callers cannot choose a
+proof provider. A non-vacuous scope inside the fixed structural validator records
+original text-stream and supported metadata-reader closure. Unknown resources
+remain unknown. This component does not change runtime topology, model quality,
+dependencies, path authority or ordinary unsupported-profile business behavior.
+Native metadata release, business permission/results and whole worker retirement
+are separate. Node/application/host/global/restart qualification remains pending.

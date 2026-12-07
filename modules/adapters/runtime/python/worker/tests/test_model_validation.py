@@ -721,3 +721,44 @@ print("metadata-only structural validation passed")
         capture_output=True, text=True, timeout=30, check=False, **options)
     assert completed.returncode == 0, completed.stderr
     assert completed.stdout.strip() == "metadata-only structural validation passed"
+
+
+def test_original_validation_scope_requires_actual_frame_and_closes_real_files(tmp_path):
+    from modules.adapters.runtime.python.worker.tasks.original_validation_task import validation_resource_scope
+    with validation_resource_scope() as empty:
+        pass
+    assert empty.confirmed is False
+    (tmp_path / "model.safetensors").write_bytes(_protected_result()["model.safetensors"])
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    with validation_resource_scope() as original:
+        result = validate_model_output(tmp_path)
+        assert original.confirmed is False
+    assert result["tensorChecksCompleted"] is True
+    assert original.confirmed is True
+    for name in ("model.safetensors", "model_validation_diff.json", "model_validation_report.md"):
+        (tmp_path / name).unlink()
+
+
+def test_failed_original_report_open_keeps_scope_unconfirmed(monkeypatch, tmp_path):
+    from modules.adapters.runtime.python.worker.tasks.original_validation_task import validation_resource_scope
+    actual = Path.open
+    def failing(path, *args, **kwargs):
+        if path.name.endswith("_validation_diff.json"):
+            raise OSError("synthetic report open failure")
+        return actual(path, *args, **kwargs)
+    monkeypatch.setattr(Path, "open", failing)
+    with validation_resource_scope() as original:
+        with pytest.raises(OSError, match="synthetic report open failure"):
+            validate_model_output(tmp_path / "missing", report_output_dir=tmp_path / "reports")
+    assert original.confirmed is False
+
+
+def test_unknown_reader_profile_keeps_business_validation_but_not_completion(monkeypatch, tmp_path):
+    from modules.adapters.runtime.python.worker.tasks.original_validation_task import validation_resource_scope
+    (tmp_path / "model.safetensors").write_bytes(b"synthetic-reader-fixture")
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    _mock_safe_open(monkeypatch, {"model.safetensors": {"layer.weight": [2]}})
+    with validation_resource_scope() as original:
+        result = validate_model_output(tmp_path)
+    assert result["tensorChecksCompleted"] is True
+    assert original.confirmed is False

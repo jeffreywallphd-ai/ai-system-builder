@@ -100,6 +100,11 @@ from .tasks.original_context_task import (
     CAPABILITY as CONTEXT_COMPLETION_CAPABILITY, ContextCompletionError,
     ContextCompletionSelection, OriginalContextTask, read_request as read_context_request,
 )
+from .tasks.original_validation_task import (
+    CAPABILITY as VALIDATION_COMPLETION_CAPABILITY, ValidationCompletionError,
+    ValidationCompletionSelection, OriginalValidationTask, read_request as read_validation_request,
+    validation_resource_scope,
+)
 from .tasks.context_resource_completion import context_resource_scope
 from .tasks.model_device_completion import OriginalGeneratorSetup
 
@@ -258,6 +263,11 @@ def _context_error(status_code=409):
         "code": "original_context_unconfirmed", "message": "The original Context operation could not be confirmed.", "retryable": False}})
 
 
+def _validation_error(status_code=409):
+    return JSONResponse(status_code=status_code, content={"error": {
+        "code": "original_validation_unconfirmed", "message": "The original validation operation could not be confirmed.", "retryable": False}})
+
+
 @app.exception_handler(RequestValidationError)
 async def sanitize_model_source_validation(request: Request, error: RequestValidationError):
     body = error.body
@@ -277,11 +287,13 @@ def _task_retains_custody(task) -> bool:
     training = task.get("_originalTrainingOwner")
     conversation = task.get("_originalConversationOwner")
     context = task.get("_originalContextOwner")
+    validation = task.get("_originalValidationOwner")
     return (task.get("status") in {"queued", "running"} or
             isinstance(owner, ModelSourceTaskOwner) and owner.retains_record or
             isinstance(training, OriginalTrainingSession) and training.retains_record or
             isinstance(conversation, OriginalConversationTask) and conversation.retains_record or
-            type(context) is OriginalContextTask and context.retains_record)
+            type(context) is OriginalContextTask and context.retains_record or
+            type(validation) is OriginalValidationTask and validation.retains_record)
 
 
 def _task_execution_active(task) -> bool:
@@ -365,7 +377,8 @@ def _update_task(request_id: str, **updates: Any) -> None:
         # Legacy ID-only continuations cannot write a private successor record.
         if (isinstance(task.get("_modelSourceOwner"), ModelSourceTaskOwner) or isinstance(task.get("_originalTrainingOwner"), OriginalTrainingSession) or
                 isinstance(task.get("_originalConversationOwner"), OriginalConversationTask) or
-                type(task.get("_originalContextOwner")) is OriginalContextTask):
+                type(task.get("_originalContextOwner")) is OriginalContextTask or
+                type(task.get("_originalValidationOwner")) is OriginalValidationTask):
             return
         task.update(updates)
         task["updatedAt"] = _now_iso()
@@ -736,9 +749,22 @@ def _ensure_model_download_data(
 
 
 def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult:
-    conversation_selection = context_selection = None
+    conversation_selection = context_selection = validation_selection = None
     if "originalCompletion" in request.model_fields_set:
-        if request.taskType in {"generate-context-artifact", "context-artifact-operation"}:
+        if request.taskType == "validate-model":
+            try:
+                validation_selection = ValidationCompletionSelection.model_validate(request.originalCompletion)
+                payload = ValidateModelTaskRequest.model_validate(request.payload)
+                workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
+                if (type(workspace) is not str or not 1 <= len(workspace) <= 128 or
+                        validation_selection.runtimeId != RUNTIME_ID or validation_selection.workerStartedAt != WORKER_STARTED_AT):
+                    raise ValidationCompletionError()
+                request = StartPythonRuntimeTaskRequest(requestId=request.requestId, taskType=request.taskType,
+                    payload=payload.model_dump(mode="json", exclude_none=True), metadata=_safe_task_metadata(request.metadata),
+                    timeoutMs=request.timeoutMs, originalCompletion=validation_selection.model_dump(mode="json"))
+            except Exception:
+                raise ValidationCompletionError() from None
+        elif request.taskType in {"generate-context-artifact", "context-artifact-operation"}:
             try:
                 context_selection = ContextCompletionSelection.model_validate(request.originalCompletion)
                 payload_type = ContextGenerationTaskRequest if request.taskType == "generate-context-artifact" else ContextArtifactOperationTaskRequest
@@ -784,7 +810,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         existing = TASK_REGISTRY.get(request.requestId)
         if existing and (_task_retains_custody(existing) or isinstance(existing.get("_modelSourceOwner"), ModelSourceTaskOwner) or
                          isinstance(existing.get("_originalConversationOwner"), OriginalConversationTask) or
-                         type(existing.get("_originalContextOwner")) is OriginalContextTask):
+                         type(existing.get("_originalContextOwner")) is OriginalContextTask or
+                         type(existing.get("_originalValidationOwner")) is OriginalValidationTask):
             raise RuntimeError("Runtime task request identifier is already active.")
         active_count = sum(
             1
@@ -815,9 +842,15 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             context = OriginalContextTask(original_id, workspace, context_selection)
             record["_originalContextOwner"] = context
             record["_originalContextIncarnation"] = incarnation
+        if validation_selection is not None:
+            validation = OriginalValidationTask(original_id, workspace, validation_selection)
+            record["_originalValidationOwner"] = validation
+            record["_originalValidationIncarnation"] = incarnation
         TASK_REGISTRY[request.requestId] = record
 
     def record_is_current_locked():
+        if validation_selection is not None:
+            return _validation_record_current_locked(record, validation)
         if context_selection is not None:
             return _context_record_current_locked(record, context)
         if selection is not None:
@@ -842,7 +875,15 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         try:
             if not publish(status="running"):
                 return
-            if context_selection is not None:
+            if validation_selection is not None:
+                validation.enter()
+                resources = None
+                try:
+                    with validation_resource_scope() as resources:
+                        data = _run_task(request)
+                finally:
+                    validation.backend_finished(resources is not None and resources.confirmed is True)
+            elif context_selection is not None:
                 context.enter()
                 resources = None
                 try:
@@ -925,11 +966,16 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             # Bind the returned original job before publishing metadata/ACK.
             # Completion callbacks must run outside the task-registry lock.
             owner.bind_original_future(future)
+        elif validation_selection is not None:
+            validation.bind_original_future(future)
         elif context_selection is not None:
             context.bind_original_future(future)
         elif conversation_selection is not None:
             conversation.bind_original_future(future)
     except Exception:
+        if validation_selection is not None:
+            validation.issue_unconfirmed()
+            raise ValidationCompletionError() from None
         if context_selection is not None:
             context.issue_unconfirmed()
             raise ContextCompletionError() from None
@@ -1213,6 +1259,7 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
         "conversation-text-generation",
         CONVERSATION_COMPLETION_CAPABILITY,
         CONTEXT_COMPLETION_CAPABILITY,
+        VALIDATION_COMPLETION_CAPABILITY,
     ]
     decoder_available = get_constrained_json_decoder_runtime_status().available
     if decoder_available:
@@ -1237,6 +1284,8 @@ def start_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTask
         return _start_async_task(request)
     except ModelSourceTaskError:
         return _model_source_error(400)
+    except ValidationCompletionError:
+        return _validation_error(400)
     except ContextCompletionError:
         return _context_error(400)
     except ConversationCompletionError:
@@ -1347,6 +1396,59 @@ async def original_context_operation(request_id: str, operation: str, request: R
             return result
     except ConversationCompletionError:
         return _context_error()
+
+
+def _validation_record_current_locked(record, owner, *, require_future=False):
+    current = (type(owner) is OriginalValidationTask and TASK_REGISTRY.get(owner.request_id) is record and
+        record.get("_originalValidationOwner") is owner and
+        record.get("_originalValidationIncarnation") == (RUNTIME_ID, WORKER_STARTED_AT))
+    if not current or not require_future:
+        return current
+    try:
+        return record.get("future") is owner.original_future
+    except ConversationCompletionError:
+        return False
+
+
+@app.post("/tasks/{request_id}/validation/{operation}")
+async def original_validation_operation(request_id: str, operation: str, request: Request):
+    if operation not in {"completion", "read", "cancel"}:
+        return _validation_error(404)
+    try:
+        incoming = await read_validation_request(request)
+        if (incoming.requestId != request_id or incoming.runtimeId != RUNTIME_ID or
+                incoming.workerStartedAt != WORKER_STARTED_AT or operation != "completion" and incoming.release):
+            raise ValidationCompletionError()
+        with TASK_REGISTRY_LOCK:
+            record = TASK_REGISTRY.get(request_id)
+            owner = record.get("_originalValidationOwner") if record is not None else None
+            if not _validation_record_current_locked(record, owner, require_future=True) or not owner.matches(incoming):
+                raise ValidationCompletionError()
+            original_future = owner.original_future
+            if operation == "read":
+                return _build_task_status_result(record)
+        if operation == "cancel":
+            cancelled = Future.cancel(original_future) is True
+            with TASK_REGISTRY_LOCK:
+                if not _validation_record_current_locked(record, owner, require_future=True):
+                    raise ValidationCompletionError()
+                if cancelled:
+                    record.update(status="cancelled", completedAt=_now_iso(), updatedAt=_now_iso())
+                elif record.get("status") in {"queued", "running"}:
+                    record.update(cancellationRequested=True, updatedAt=_now_iso())
+                return CancelPythonRuntimeTaskResult(requestId=request_id, taskType=record["taskType"], status=record["status"],
+                    cancelled=cancelled, message="Queued Validation task cancelled." if cancelled else "Validation task is still owned.",
+                    metadata={"runtimeId": RUNTIME_ID})
+        result = await run_in_threadpool(owner.completion, incoming)
+        with TASK_REGISTRY_LOCK:
+            if not _validation_record_current_locked(record, owner, require_future=True):
+                raise ValidationCompletionError()
+            if incoming.release and result["settled"] is True:
+                owner.release(incoming)
+                result = {**result, "released": True}
+            return result
+    except ConversationCompletionError:
+        return _validation_error()
 
 
 def _model_source_task_owner(request_id):
@@ -1497,7 +1599,8 @@ def read_task_status(request_id: str) -> PythonRuntimeTaskStatusResult:
         return PythonRuntimeTaskStatusResult(requestId=request_id, status="unknown", metadata={"runtimeId": RUNTIME_ID})
     if isinstance(record.get("_originalTrainingOwner"), OriginalTrainingSession):
         raise HTTPException(status_code=409, detail="original-training-session-required")
-    if (type(record.get("_originalContextOwner")) is OriginalContextTask or
+    if ((type(record.get("_originalContextOwner")) is OriginalContextTask or
+             type(record.get("_originalValidationOwner")) is OriginalValidationTask) or
             type(record.get("_originalConversationOwner")) is OriginalConversationTask):
         raise HTTPException(status_code=409, detail="original-task-bound-read-required")
     return _build_task_status_result(record)
@@ -1519,6 +1622,8 @@ def cancel_task(request_id: str) -> CancelPythonRuntimeTaskResult:
         raise HTTPException(status_code=409, detail="original-conversation-bound-cancellation-required")
     if type(record.get("_originalContextOwner")) is OriginalContextTask:
         raise HTTPException(status_code=409, detail="original-context-bound-cancellation-required")
+    if type(record.get("_originalValidationOwner")) is OriginalValidationTask:
+        raise HTTPException(status_code=409, detail="original-validation-bound-cancellation-required")
     future = record.get("future")
     if record["status"] == "queued" and isinstance(future, Future) and future.cancel():
         owner = record.get("_modelSourceOwner")
