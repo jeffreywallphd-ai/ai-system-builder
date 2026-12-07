@@ -135,6 +135,51 @@
       "limitations": [
         "Partial trusted-background-model-settlement support only. Actual global/host entry-point binding, other model-task observers and restart/physical qualification remain pending. Observing completion starts no IO or permission renewal, and grants no result/Save or retained-byte-release authority. Preserve r113 failure and every correction/handoff record. No model, download or accuracy run occurred."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-model-download-settlement-20261207-r118",
+      "work_criteria": [
+        "original-download-settlement-observation"
+      ],
+      "receipt_digest": "c6eca133db4625e9cc455b335a6fdb9a4ea13d3fd5445e3c0beb04f2313877e7",
+      "review_digest": "3abb2e9b7b7359809306b8e50060b0ac94c5e57dc8a68bcb8ec4e7115aeeda06",
+      "scope": "The original download keeps a private permanent completion observer through runtime/application capture, preserving original method receivers. Legacy handles and normal download behavior remain covered. Focused original source fixtures, strict types, actual server build and independent review passed.",
+      "limitations": [
+        "Partial background-settlement support only. Empty failed/cancelled receiver cleanup cannot prove original network completion. Native completion/protocol, Node reconciliation, other model owners, global/host/restart and parent qualification remain pending. No model/provider/accuracy run occurred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-network-retirement-20261207-r119",
+      "work_criteria": [
+        "original-source-network-retirement"
+      ],
+      "receipt_digest": "ba7b05d4414f7a4766fc44734374137704979c6e94577cd6015bd49e5551a565",
+      "review_digest": "c0d89062cce4740b414c961eb8c477ed88baec7f157b67a7a867fe73e832ac66",
+      "scope": "Original source transport and staging now keep independent IO-retirement proof. Timed-out DNS, active transfer/cancel continuations and unknown connection/submission retain custody. Only known original closure can publish the permanent cache. Five complete native classes, five related Node files and independent review passed.",
+      "limitations": [
+        "Partial background-settlement support only. This private transport/staging component changes no public protocol or pruning policy. Native whole-job binding, Node reconciliation, other model owners and global/host/restart/parent qualification remain pending. Earlier failures and uncertain-resource evidence are retained. No model/provider/accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-model-download-job-completion-20261207-r120",
+      "work_criteria": [
+        "original-source-job-completion"
+      ],
+      "receipt_digest": "190c80da73bc179b69f87ce8458d79861ea6f1766f898e61aaade7eefa34874f",
+      "review_digest": "536878f85bea8a6ce0bd21110392a822326f4da2789cff56011f1f6f8c0b5cb0",
+      "scope": "The private source task now binds its exact submitted Future before start acknowledgement. Physical proof also requires original staging IO and finished ACK continuations; unknown submit/registration and terminal status grant none. Complete native source classes, related Node files and independent review passed, preserving the original pre-wait identity fence.",
+      "limitations": [
+        "Partial background-settlement support only. Private proof grants no result, receiver-file or cleanup authority. Existing wire and pruning are unchanged; public native retention/protocol, original Node reconciliation, other model owners, global/host/restart and every parent criterion remain pending. Preserve the earlier lock-order test failure and correction. No model/provider/accuracy test ran."
+      ]
     }
   ]
 }

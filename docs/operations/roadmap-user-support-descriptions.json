@@ -6950,6 +6950,66 @@
           "The agent must still connect this signal to host-wide automation and cover the other model tasks and restart paths. This is completed implementation support, not completion of the whole background-task requirement."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fba5d50d717a58d59273b2e075e030c27e48aaba32c56445f404eb5eda71c19f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Downloads now preserve the original completion signal through the runtime and application task owners. Tests passed for old task handles, permission changes and normal download behavior."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2dbe0cf5fa9f7eb32d3f7508bff45fa534a856b2779c6bcabd73db008c0c8402",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect the native worker proof and host-wide automation. Cleaning failed download files alone does not prove that its network work has stopped."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3b81c1a94dc25d5c063d90b2fbdc56e9d959aa5c957a5b00f70baebbaf841776",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The download transport now tracks its own network work after a timeout. It reports completion only after that work and its file cleanup have finished. Tests covered waiting, cancellation and uncertain network closure."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "fe22ffa60c26ffe2e2c0e32e6958593af6a085aa3dfc69230c40e645687c1d1d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this proof to the complete download task and the running app. These tests used small local test files and controlled network substitutes."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d8aa4dba074df3c3bef54f9542b730d859cff495d78e4fe129c9f5a6115ccd91",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The native download task now checks that its original download job, network work and acknowledgement handling have finished. The tests also verify that a success message alone cannot mark the job as finished."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "06694f4eb6b73c0b1de85efb158a89e3d015c5105673493b151e33819a6eb437",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this private proof to the Node client and host-wide automation. This checkpoint does not complete the whole background-task requirement."
+        ]
+      }
     }
   ]
 }
