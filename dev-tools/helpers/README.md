@@ -548,3 +548,16 @@ pin, overrides only the exact reviewed catalog/MTS types and adds the passive
 DTO pin. All five sources are checked regardless of changed-path intersection.
 Actual legacy/delta plans test every owner drift and missing new support; the
 original24 fixtures and original strict roots are never pruned.
+
+## Composed assistant controller feature checks
+
+The exact nine-path controller cohort keeps all original credential, provider,
+consent, loop, broker and admission fixtures plus the new integrated controller
+and finite forwarding proof. Strict Bundler/NodeNext roots and the unchanged
+CommonJS server build remain required. Complete batched support includes the
+current metadata part. Partial, mixed, explicit broad or missing/nonregular
+support retains normal routing. All original guard assignments stay unchanged.
+These controlled fixtures contact no provider and run no model/accuracy or
+whole-product suite. Actual Root/UI/global/background/provider qualification is
+separate. New checks are registered inside the claimed implementation before
+current-candidate verification; a planning-only acceptance cannot supply a pass.

@@ -465,3 +465,52 @@ finite `show-system-evidence` selector from the actual delivered command. It
 correlates source, build, publication and fixed report data, then rechecks every
 observed Model/Artifact read right before private return. A missing resource
 authorizer denies those bodies. Complete contents never enter broker context.
+
+## Private composed frontier assistant
+
+`composeFrontierAssistantController` connects the original scoped credential
+capture, fixed OpenAI/Anthropic/Gemini adapter, concrete outbound approval and
+application loop to the same supplied broker, invocation-completion and durable
+admission owners. Construction performs no IO. Explicit preparation reads the
+original selected key only; it writes no approval, starts no provider/action and
+acquires no automation. Each private session returns the exact original review
+target/port for existing trusted decisions. Callback completion is not approval.
+
+Snapshot the closed configuration before the key wait. Tool schemas use the
+existing256KiB aggregate assistant context ceiling, not the generic DTO copier
+2048-character string ceiling. Bound every flat primitive/array and reject
+accessors/proxies before copying; original projector/session validation remains.
+The shared general-purpose copier and every existing contract limit stay intact.
+Combine selected-key protection with the required broader original content
+policy; missing/changed/asynchronous/failed authority denies. Native lifetime,
+owner/method identity and key currentness are rechecked across waits. Preparation
+is serialized through the original pending key read; late completion cannot
+revive a cancelled lifetime. The credential owner retains its32-capture bound.
+
+Explicit Stop closes the original loop and retires its key capture. It supplies
+no background/transport settlement, quota refund, fresh retry or secure erasure.
+Keep the original session for its settlement observation. Hiding a future drawer
+only detaches presentation. Every terminal non-message result retires the key
+automatically while retaining the original session/custody. Reject a concurrent
+submission as busy without stopping the first call. An admission-busy result of
+the sole original call ends that protocol and retires its own key. Check primitive
+byte ceilings before serialization and charge encoded tools incrementally before
+publishing the bounded context. Protocol closure must retire private captures;
+ordinary Settings and independently accepted task custody stay with their owners.
+
+The same-file private session boundary captures the original receiver/methods
+and each exact submission control inside its guarded lifetime. Recheck original
+host/key and caller currentness, method identity and native cancellation after
+the wrapper await, last before final text publication. A stale final reply stays
+private. Observing the original settled work requires its original observer and
+unchanged lifetime accounting, not live business permission. Malformed controls
+cannot leave the submission flag occupied.
+
+Focused integration uses the actual three provider decoders, finite broker,
+credential wrapper, original review use case and durable state with synthetic
+HTTP/completion witnesses. Both approval modes/channels, original denial, key
+changes, protected data, immutable context, cancellation and uncertain custody
+are covered. Actual production Root actor/workspace/resource/filter bindings,
+global/background selection, public transports/drawer, installed hosts, live
+providers and parent qualification remain pending. Rollback disables selection
+of this private composer and preserves original data, grants and uncertain work.

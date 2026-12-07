@@ -3494,3 +3494,13 @@ candidate with every original credential gate and all original SDK fixtures
 and NodeNext roots. The new type proof extends, rather than replaces, coverage. The added finite type proof cannot replace
 the server build. Full inherited-source review and explicit owned-path checkpoint
 remain necessary; the failed predecessor and actual parent gaps stay visible.
+
+## Composed assistant controller feature verification
+
+The scoped controller program runs original key/settings, provider, consent,
+loop/broker and durable-admission regressions with bounded synthetic integration.
+It retains strict host/provider compilation and the actual server build. Exact
+source scope and complete support guard narrowing; broad or incomplete requests
+keep normal controller coverage. The unchanged original authority/settlement
+owners must qualify before public host selection. No real provider transfer,
+model run, accuracy rerun or whole-product test is included.

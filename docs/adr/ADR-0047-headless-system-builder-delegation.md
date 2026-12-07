@@ -2663,3 +2663,31 @@ importing that ESM runtime into the CommonJS server's compilation graph. This
 repairs the existing dependency boundary without changing the server format,
 dependencies, schemas, decoders, TLS, limits or authorization. Exact type checks,
 original SDK/catalog regressions and unchanged server build remain required.
+
+## Private frontier controller composition
+
+The approved I10 integration composes original scoped credentials, fixed provider
+adapters, structured outbound consent and the framework-neutral application loop
+in shared host composition. Constructor/preparation are inert with respect to
+provider/action dispatch, approval writes and automation acquisition. Explicit
+preparation may read the original authorized selected key and copies the exact
+bounded configuration before that wait. Source/transfer approval and business
+authority remain separate. The required original broader protected-content
+policy supplements selected-key filtering and fails closed through waits.
+
+Original private review targets, trusted modes/channels, broker, invocation
+completion and durable admission owners are reused. No new executor, fallback,
+provider URL, storage policy, secret readback or generic settlement proof is
+introduced. Stop retires the private key/session while original accepted-task
+custody and uncertainty remain; drawer hiding is presentation only.
+
+The configuration snapshot supports legitimate large tool schemas within the
+existing assistant ceilings without weakening the general-purpose DTO copier.
+Controlled protocol integration is not actual Root/global/background/UI/live-
+provider or parent qualification; those owning tasks remain pending.
+
+Original terminal non-message outcomes retire the private key without dropping
+the original session or granting settlement. A concurrent busy reply cannot close
+the active submission; admission-busy on the sole original call is terminal.
+Enforce existing primitive byte ceilings before encoding and the aggregate bound
+incrementally, so oversized text cannot allocate an unbounded serialized context.

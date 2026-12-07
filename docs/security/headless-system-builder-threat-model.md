@@ -7298,3 +7298,43 @@ does not move transport or permission ownership. Preserve the original MTS
 runtime, schemas, TLS, destinations and limits. Type-equivalence, unchanged emitted
 catalog/forwarder JavaScript and existing SDK tests guard against widening or
 accidental effects while the unchanged CommonJS server build must pass.
+
+## Private composed assistant control
+
+Security-relevant integration protects original provider keys, approved source
+transfer, current tenant/actor identity, trusted review provenance and accepted
+backend custody. Capture only the original selected key and an immutable bounded
+configuration before waits. Fixed factories and endpoints reuse original header
+credentials, decoders, request limits and reader ownership. No model text selects
+a transport, executor, destination, key resolver or permission.
+
+The required original broader content policy and selected-key predicate both
+must permit each projection. Unknown/asynchronous/changed policy, native abort,
+owner or method replacement, key removal/change and unsuccessful exact decisions
+deny before subsequent effects. Keep constructor/preparation free of dispatch,
+approval writes and admission acquisition. Serialize pending preparation and
+observe original reads; never turn a late response into a fresh owner.
+
+Use the same original review use case, finite broker, invocation witness and
+durable admission. A start reply or Stop cannot settle a background model. Test
+withheld completion and late HTTP so uncertain ownership stays occupied. Trusted
+popup/chat approval fixtures use both modes and keep denied app actions denied.
+Tool-schema copying has assistant-specific bounds; generic DTO limits remain.
+
+Synthetic provider/completion witnesses qualify this private composition only.
+Actual production Root resource/filter/actor wiring, global/background custody,
+public transport/drawer and controlled host/provider qualification remain pending.
+Rollback disables this composer without erasing keys, grants or accepted work.
+
+Terminal input/consent/protocol/admission failures retire their own private key
+capture automatically. Retain original unsettled custody; never release another
+owner or stop the active call because a second submission reports busy. Primitive
+name/description/schema byte checks precede encoding; encoded context capacity is
+charged incrementally. Repeated denials cannot exhaust retired key captures.
+
+The private session boundary repeats captured host/key/caller/method/native-abort
+checks in its own final continuation, before publishing text. Suppress withdrawn
+results without changing original custody. Original settlement observation stays
+available after business revocation and never substitutes a currentness callback
+for the original completion witness. Guard control capture and flag release on
+all failure paths.
