@@ -10,6 +10,30 @@ const request = () => ({requestId: "conversation-original-1", taskType: "convers
   metadata: {workspaceId: "workspace.1"}, timeoutMs: 1000});
 const deferred = () => {let release!: () => void; const promise = new Promise<void>(r => {release = r;}); return {promise, release};};
 
+test("owned conversation framing preserves legal multibyte and escaped responses above 64 KiB", async () => {
+  for (const text of ["界".repeat(24_000), "\0".repeat(24_000)]) {
+    const f = fixture(), task = await f.prepare(); await task.start();
+    f.hook((path, body) => path.endsWith("/read") ? Response.json({requestId: body.requestId,
+      taskType: "conversation-text-generation", status: "succeeded", data: {assistantResponseText: text},
+      metadata: {runtimeId: runtime.runtimeId, workspaceId: body.workspaceId}}) : undefined);
+    assert.ok(Buffer.byteLength(JSON.stringify({assistantResponseText: text}), "utf8") > 64 * 1024);
+    assert.deepEqual((await task.read()).data, {assistantResponseText: text});
+    f.finish(); assert.equal(await task.refreshSettlement(), true); assert.equal(task.isSettled(), true);
+  }
+});
+
+test("reserved dot segments refuse before issue while normal dotted conversation IDs stay reachable", async () => {
+  for (const requestId of [".", ".."]) {
+    const f = fixture(), session = await f.client.captureOriginalConversationTaskSession();
+    assert.throws(() => session.prepare({...request(), requestId}));
+    assert.equal(f.calls.filter(call => call.path === "/tasks/start").length, 0);
+  }
+  const f = fixture(), session = await f.client.captureOriginalConversationTaskSession();
+  const task = session.prepare({...request(), requestId: "normal..conversation.1"});
+  assert.equal((await task.start()).kind, "accepted"); f.finish(); assert.equal(await task.refreshSettlement(), true);
+  assert.ok(f.calls.some(call => call.path === "/tasks/normal..conversation.1/conversation/completion"));
+});
+
 function fixture(options: {owned?: boolean; healthy?: boolean; capability?: boolean; foreignRuntime?: boolean} = {}) {
   const calls: {path: string; body: any}[] = [];
   let active = true, nativeDone = false, lostStart = false, lostRelease = false;

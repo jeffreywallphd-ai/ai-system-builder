@@ -34,10 +34,14 @@ import {types} from "node:util";
 import {MODEL_SOURCE_SESSION_CAPABILITY, MODEL_SOURCE_COMPLETION_CAPABILITY, createCapturedModelSourceTaskSession, type ModelSourceTaskSession} from "./modelSourceTaskSession";
 import {ORIGINAL_TRAINING_CAPABILITY, captureTrainingProfile, type OriginalTrainingChannel,
   type OriginalTrainingProfile} from "./approvedTrainingTaskSession";
-import {ORIGINAL_CONVERSATION_CAPABILITY, createOriginalConversationTaskSession,
+import {ORIGINAL_CONVERSATION_CAPABILITY, ORIGINAL_CONVERSATION_DATA_BYTES, createOriginalConversationTaskSession,
   type OriginalConversationTaskSession} from "./originalConversationTaskSession";
+import {ORIGINAL_CONTEXT_CAPABILITY, ORIGINAL_CONTEXT_DATA_BYTES, createOriginalContextTaskSession,
+  type OriginalContextTaskSession} from "./originalContextTaskSession";
 
 export interface PythonRuntimeHttpClient {
+  /** Optional for legacy structural adapters; the current factory implements it. */
+  captureOriginalContextTaskSession?(beforeStart?: () => void): Promise<OriginalContextTaskSession>;
   captureOriginalConversationTaskSession(beforeStart?: () => void): Promise<OriginalConversationTaskSession>;
   captureOriginalTrainingChannel(profile: OriginalTrainingProfile,
     retirementProtocol?: "original-exit-ready-v1"): Promise<OriginalTrainingChannel>;
@@ -80,6 +84,10 @@ export interface PythonRuntimeHttpClient {
 /** Explicit pre-issue compatibility outcome; every other failure stays closed. */
 export class OriginalConversationCapabilityUnavailable extends Error {
   public constructor() {super("The owned runtime does not support original conversation completion.");}
+}
+
+export class OriginalContextCapabilityUnavailable extends Error {
+  public constructor() {super("The owned runtime does not support original Context completion.");}
 }
 
 export interface CreatePythonRuntimeHttpClientOptions {
@@ -498,7 +506,47 @@ export function createPythonRuntimeHttpClient(
             if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
             if (result !== undefined || typeof onDispatch !== "function") throw new Error("Original generation admission is unavailable.");
             current(); onDispatch();
-          } : undefined);
+          } : undefined, ORIGINAL_CONVERSATION_DATA_BYTES);
+        result.assertOwnedProcess(); current();
+        return {ok: result.response.ok, payload: result.payload};
+      });
+    },
+    async captureOriginalContextTaskSession(beforeStart) {
+      if (beforeStart !== undefined && (typeof beforeStart !== "function" || types.isProxy(beforeStart)))
+        throw new Error("Original Context admission is unavailable.");
+      if (!captureOwnership) throw new Error("Original Context process ownership is unavailable.");
+      const receiver = this;
+      const healthDescriptor = Object.getOwnPropertyDescriptor(receiver, "getHealthStatus");
+      const capabilitiesDescriptor = Object.getOwnPropertyDescriptor(receiver, "getCapabilities");
+      if (!healthDescriptor || !("value" in healthDescriptor) || typeof healthDescriptor.value !== "function" || types.isProxy(healthDescriptor.value) ||
+          !capabilitiesDescriptor || !("value" in capabilitiesDescriptor) || typeof capabilitiesDescriptor.value !== "function" || types.isProxy(capabilitiesDescriptor.value))
+        throw new Error("Original Context runtime methods are unavailable.");
+      const healthMethod = healthDescriptor.value as () => Promise<PythonRuntimeHealthCheckResult>;
+      const capabilitiesMethod = capabilitiesDescriptor.value as () => Promise<PythonRuntimeCapabilitiesResult>;
+      const original = captureOwnership();
+      if (typeof original !== "function" || types.isProxy(original)) throw new Error("Original Context process ownership is unavailable.");
+      const current = () => {
+        const value: unknown = original();
+        if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+        if (value !== undefined) throw new Error("Original Context process ownership is unavailable.");
+      };
+      current(); const health = await healthMethod.call(receiver); current();
+      if (!health.healthy || health.status.status !== "ready") throw new Error("Original Context runtime is unavailable.");
+      const runtime = captureModelSourceRuntime({runtimeId: health.status.runtimeId, workerStartedAt: health.status.workerStartedAt});
+      const capabilities = await capabilitiesMethod.call(receiver); current();
+      if (capabilities.runtimeId !== runtime.runtimeId) throw new Error("Original Context runtime is unavailable.");
+      if (!capabilities.capabilities.includes(ORIGINAL_CONTEXT_CAPABILITY)) throw new OriginalContextCapabilityUnavailable();
+      return createOriginalContextTaskSession(runtime, current, async (endpoint, body, onDispatch) => {
+        if (endpoint !== "/tasks/start" && !/^\/tasks\/[A-Za-z0-9._:-]{1,128}\/context\/(?:read|cancel|completion)$/.test(endpoint))
+          throw new Error("Original Context operation is unavailable.");
+        const result = await authenticatedFetch(endpoint, endpoint === "/tasks/start" ? endpoint : "/tasks/:requestId/context/:operation",
+          {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)}, current,
+          endpoint === "/tasks/start" ? () => {
+            current(); const result: unknown = beforeStart?.();
+            if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+            if (result !== undefined || typeof onDispatch !== "function") throw new Error("Original Context admission is unavailable.");
+            current(); onDispatch();
+          } : undefined, endpoint.endsWith("/read") ? ORIGINAL_CONTEXT_DATA_BYTES : 4096);
         result.assertOwnedProcess(); current();
         return {ok: result.response.ok, payload: result.payload};
       });

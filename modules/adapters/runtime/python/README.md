@@ -1836,3 +1836,32 @@ later model graph or cache key cannot erase source/resolver work. Fresh loads an
 rich parser ownership without explicit original closure remain unconfirmed while
 legacy business behavior is preserved. No loading/provider behavior, dependency,
 OCR selection or resource policy changes. Global/restart/parent proof is pending.
+
+## Private original Context client
+
+The private Node client now captures the original Context channel. Fixed
+conversation and Context factories share a nonexported lifetime state machine;
+compatibility import paths and conversation behavior stay in place. There is no
+exported configurable purpose/proof factory. Context binds native task type and
+suboperation alongside token/workspace/incarnation. Preserve one prepare/issue,
+unknown ACKs, original pending reads/cancel/refresh/release, terminal-result hold
+and permanent cache-only physical observation. Status/cancellation is not proof.
+
+Capture exact original health/capability method receivers and owned launch before
+startup awaits. Only a healthy current exact worker lacking capability reports
+typed pre-issue unavailability. Modern failure cannot downgrade or repeat. The
+original actor fence still runs after token preparation immediately before fetch.
+Context request/result capture preserves existing count/manual200k/aggregate1M
+and query limits inside the existing8MiB package-entry budget, accounting for
+JSON syntax, escaping and UTF8 before full serialization. Refuse proxies,
+accessors, serialization hooks, cycles, excessive nodes/arrays/depth and strings.
+Native Context metadata stays4096bytes; only business reads get the larger frame.
+
+Owned conversation response framing uses its existing256KiB passive ceiling so
+legal24k CJK/escaped responses work. Global64KiB and generic Model/conversation
+semantic limits stay unchanged. Unknown native loading/parser/retirement facts
+stay unknown. Context foundation/application/host binding, global admission,
+restart, Task5 and parent qualification remain pending.
+
+Reject the two reserved URL dot-segment task IDs before dispatch. Ordinary IDs
+that contain dots remain valid; an original issued task must keep its exact route.

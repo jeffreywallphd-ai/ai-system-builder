@@ -31156,7 +31156,37 @@ ORIGINAL_CONTEXT_COMPLETION_WORKERS = ('modules.adapters.runtime.python.worker.t
 ORIGINAL_CONTEXT_COMPLETION_WORKER_PATHS = ('modules/adapters/runtime/python/worker/tests/test_model_device_completion.py', 'modules/adapters/runtime/python/worker/tests/test_context_resource_completion.py', 'modules/adapters/runtime/python/worker/tests/test_context_generation.py', 'modules/adapters/runtime/python/worker/tests/test_context_artifact_operation.py', 'modules/adapters/runtime/python/worker/tests/test_context_bounded_validation.py', 'modules/adapters/runtime/python/worker/tests/test_context_manual_pack_integrity.py', 'modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py', 'modules/adapters/runtime/python/worker/tests/test_worker_app.py', 'modules/adapters/runtime/python/worker/tests/test_original_context_task.py', 'modules/adapters/runtime/python/worker/tests/test_model_source_task.py', 'modules/adapters/runtime/python/worker/tests/test_approved_local_training_session.py')
 ORIGINAL_CONTEXT_COMPLETION_REQUIRED = tuple(dict.fromkeys(ORIGINAL_CONTEXT_COMPLETION_SCOPE + ORIGINAL_CONTEXT_COMPLETION_WORKER_PATHS + ('dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json') + ('modules/adapters/runtime/python/worker/tasks/original_conversation_task.py', 'modules/adapters/runtime/python/worker/tasks/context_resource_completion.py', 'modules/adapters/runtime/python/worker/tasks/context_artifact_operation.py', 'modules/adapters/runtime/python/worker/models.py', 'dev-tools/helpers/tests/test_control_plane_context_backend_resources.py', 'dev-tools/helpers/tests/test_control_plane_original_conversation_integration.py', 'dev-tools/helpers/tests/test_control_plane_original_conversation_completion.py', 'dev-tools/helpers/tests/test_control_plane_headless_model_manifest.py', 'dev-tools/helpers/tests/test_control_plane_headless_model_source_application.py')))
 
+
+CONTEXT_CLIENT_SCOPE = ('modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/client/originalConversationTaskSession.ts', 'modules/adapters/runtime/python/client/originalContextTaskSession.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/tests/original-context-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-context-http-client.unit.test.ts', 'modules/adapters/runtime/python/tests/original-conversation-task-session.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_context_client.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+CONTEXT_CLIENT_WORKERS = ('modules.adapters.runtime.python.worker.tests.test_original_context_task', 'modules.adapters.runtime.python.worker.tests.test_original_conversation_task')
+CONTEXT_CLIENT_WORKER_PATHS = ('modules/adapters/runtime/python/worker/tests/test_original_context_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py')
+CONTEXT_CLIENT_NODE_TESTS = tuple(dict.fromkeys(CONVERSATION_INTEGRATION_NODE_TESTS + ('modules/adapters/runtime/python/tests/original-context-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-context-http-client.unit.test.ts')))
+CONTEXT_CLIENT_TYPES = tuple(dict.fromkeys(CONVERSATION_INTEGRATION_TYPES + ('modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/client/originalConversationTaskSession.ts', 'modules/adapters/runtime/python/client/originalContextTaskSession.ts', 'modules/adapters/runtime/python/tests/original-context-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-context-http-client.unit.test.ts')))
+CONTEXT_CLIENT_REQUIRED = tuple(dict.fromkeys(CONTEXT_CLIENT_SCOPE + CONTEXT_CLIENT_WORKER_PATHS + CONTEXT_CLIENT_NODE_TESTS + CONTEXT_CLIENT_TYPES + CONVERSATION_INTEGRATION_REQUIRED + ORIGINAL_CONTEXT_COMPLETION_REQUIRED + ('modules/contracts/context-management/context-limits.ts',)))
+
 PUBLISHED_FORM_CHECKS = {
+    "context-client-worker-unit": {
+        "interpreter": "python", "automatic_sources": (CONTEXT_CLIENT_SCOPE[11],), "automatic_coverage_sources": CONTEXT_CLIENT_SCOPE[:7],
+        "automatic_required_files": CONTEXT_CLIENT_WORKER_PATHS + CONTEXT_CLIENT_NODE_TESTS, "sources": CONTEXT_CLIENT_SCOPE,
+        "command": ("-m", "unittest", "-v") + CONTEXT_CLIENT_WORKERS, "timeout": 180,
+    },
+    "context-client-node-regression": {
+        "companion_to": "context-client-worker-unit", "sources": CONTEXT_CLIENT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_CLIENT_NODE_TESTS, "timeout": 300,
+    },
+    "context-client-types": {
+        "companion_to": "context-client-worker-unit", "sources": CONTEXT_CLIENT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_CLIENT_TYPES, "timeout": 180,
+    },
+    "context-client-server-build": {
+        "companion_to": "context-client-worker-unit", "sources": CONTEXT_CLIENT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "context-client-desktop-types": {
+        "companion_to": "context-client-worker-unit", "sources": CONTEXT_CLIENT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
     "original-context-worker-unit": {
         "interpreter": "python", "automatic_sources": (ORIGINAL_CONTEXT_COMPLETION_SCOPE[14],),
         "automatic_coverage_sources": ORIGINAL_CONTEXT_COMPLETION_SCOPE[:9],
@@ -40493,6 +40523,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(CONTEXT_CLIENT_SCOPE)
+            and explicit_required <= {'architecture', 'context-client-node-regression', 'documentation', 'context-client-types', 'context-client-desktop-types', 'context-client-worker-unit', 'context-client-server-build', 'agent-support'}
+            and {'context-client-node-regression', 'context-client-types', 'context-client-desktop-types', 'context-client-worker-unit', 'context-client-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_CLIENT_REQUIRED)):
+        reference_checks = set(explicit_required) | {'context-client-node-regression', 'control-plane', 'context-client-types', 'context-client-worker-unit', 'architecture', 'documentation', 'context-client-desktop-types', 'context-client-server-build', 'agent-support'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['context-client-node-regression', 'context-client-types', 'context-client-server-build', 'context-client-desktop-types']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration','dev-tools.helpers.tests.test_control_plane_original_conversation_completion','dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement','dev-tools.helpers.tests.test_control_plane_source_completion_protocol','dev-tools.helpers.tests.test_control_plane_headless_model_manifest','dev-tools.helpers.tests.test_control_plane_headless_model_source_application','dev-tools.helpers.tests.test_control_plane_download_settlement','dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(ORIGINAL_CONTEXT_COMPLETION_SCOPE)
             and explicit_required <= {'documentation', 'agent-support', 'architecture', 'original-context-worker-unit'}
             and 'original-context-worker-unit' in selected_ids

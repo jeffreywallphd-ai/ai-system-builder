@@ -2823,3 +2823,20 @@ work stays unknown before effects until original close is qualified. Preserve
 business behavior; no loader/provider or OCR expansion is made. Node/client,
 Context application/host, global admission, unknown retirement/restart and parent
 qualification remain pending separately.
+
+Share original Node session lifetime bookkeeping behind fixed conversation and
+Context factories only; do not expose a purpose/proof-configurable factory to
+callers. Bind Context task/suboperation with its native token/workspace/incarnation
+before issue. Preserve one prepare/start, positive undispatched marker, uncertain
+ACK ownership, all original pending continuations, terminal-result hold and paired
+cache/refresh observation. Physical completion does not renew business rights.
+
+Capture original runtime methods/receivers and process before health/capability
+awaits. Typed absence is allowed only for a healthy owned exact worker missing
+the capability before issue; modern errors never downgrade/repeat. Retain the
+original post-token/pre-fetch actor fence. Context uses existing semantic limits
+inside its8MiB package-entry budget with bounded passive JSON/UTF8 escape-aware
+capture; native metadata remains4096bytes. Only owned conversation responses use
+their existing256KiB passive ceiling, preserving global/default and other policy.
+This private client does not select Context foundation/application/global owners
+or qualify unknown loading/parser/process/restart/Task5/parent work.

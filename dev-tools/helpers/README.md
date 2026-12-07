@@ -659,3 +659,14 @@ checks preserve all prior guards; partial/mixed/missing/nonregular/explicit broa
 requests retain normal checks or refuse. No model weights, accuracy/provider,
 installed-host or whole-product suite is selected. Component receipts grant no
 Task5, native source closure, app/global/restart or parent qualification.
+
+The exact private Context client cohort keeps two whole native protocol modules,
+fourteen whole Node fixture files, fifteen strict source/test roots, server build
+and Desktop source types. It conserves conversation/source/foundation/reconciler/
+Managed/protocol behavior while testing fixed Context purpose, pending/lost-ACK
+ownership, method receivers, large manual/multibyte/escaped content and narrow
+metadata-reader limits. All earlier guards stay unchanged. Exact complete regular
+support is required; partial/mixed/missing/nonregular/explicit broad requests keep
+ordinary coverage or refuse. These are feature fixtures and source builds only:
+no model weights/download, accepted accuracy rerun, provider, installed-host or
+whole-product test. No Context app/global/restart/Task5/parent pass follows.

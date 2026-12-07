@@ -3583,3 +3583,13 @@ Keep unknown loading/parser ownership, earlier evidence and existing source/file
 limits intact. These focused synthetic and small local SDK fixtures grant no
 Context client/app/global admission, restart or parent qualification. No model
 download or accepted accuracy rerun belongs to this component check.
+
+## Original Context private client feature evidence
+
+Keep fixed-purpose private ownership and conversation compatibility in the same
+focused client check. Exercise existing large Context/manual and chat text limits
+with Unicode and JSON escapes, original process/method/effect fences, pending
+continuations and uncertain replies. Preserve actual native source/parser gaps.
+The existing bounded Context business envelope does not widen native metadata or
+generic Model/default limits. App/global/restart and parent qualification still
+follow separately; no model/provider/accuracy or whole-product run belongs here.

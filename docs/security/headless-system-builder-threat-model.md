@@ -7507,3 +7507,27 @@ and Parquet readers before existing calls. Current Context passes no OCR provide
 Fresh loads may remain physically unknown without losing their business result.
 No new retry, path adoption, file deletion, supplier or worker-stop authority is
 introduced. Node/application/global/retirement/restart/parent proof still follows.
+
+Private Context client capture has fixed purpose/type/suboperation/version and
+exact original token/workspace/incarnation. A nonexported shared state machine
+does not expose a configurable proof/purpose API. One issue, marker-only no-effect,
+sticky unknown ACKs, pending continuations and terminal-result holds conserve
+ownership. Original native proof plus zero pending original work establishes only
+physical cache; metadata release and business permission remain separate.
+
+Original process, health/capability functions and receivers are captured before
+awaits. A healthy owned exact worker missing capability is the only typed
+pre-issue absence. Malformed/foreign/current-process/auth/modern decoding errors
+must fail closed rather than downgrade. Preserve the original post-token effect
+fence. Context-only passive JSON capture accounts for actual escaping/syntax/UTF8
+within existing8MiB and semantic limits, and rejects proxy/accessor/cycle/hooks or
+excess nodes/arrays/depth. Metadata frame remains4096bytes. Owned conversation
+responses use their already reviewed256KiB ceiling for legal multibyte/escaped
+text; global64KiB and generic Model/conversation content guards are not widened.
+Denial/error retains original transport-reader cleanup and ownership. No source,
+provider, dependency, actor/file, runtime admission or retry authority is added.
+Foundation/application/global/unknown native source/parser/restart/parent proof
+remains pending; private client fixtures do not grant Task5 completion.
+
+Reject the two reserved URL dot-segment task IDs before dispatch. Ordinary IDs
+that contain dots remain valid; an original issued task must keep its exact route.
