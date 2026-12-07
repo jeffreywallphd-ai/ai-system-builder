@@ -465,6 +465,36 @@
       "limitations": [
         "Partial Task5 Desktop activation only. Global admission, other Model families, actual native loading/shutdown/restart and parent qualification remain pending. Source tests use synthetic metadata and task handles; no real model, accuracy, download, provider or whole-product qualification is asserted."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-download-unknown-start-custody-20261207-r154",
+      "work_criteria": [
+        "ordinary-download-unknown-start-custody"
+      ],
+      "receipt_digest": "ca38712c0c4579664b830404412259fb233e4eac1bce17331788e186127d73c1",
+      "review_digest": "feceb5cd18ed0463c6d111400a8e9b4005050bce7f8644e26f705caaacd96dc7",
+      "scope": "Ordinary download starts register reserved observation before dispatch. Lost, malformed or colliding start replies retain unresolved custody without discovery, wrong-task Cancel, retry or host-stop credit. Proven unused lifecycle denial releases; a late unique reply preserves earlier shutdown Cancel intent.",
+      "limitations": [
+        "Partial Task5 ordinary application custody correction only. Acknowledged legacy terminal status remains outside original physical qualification. The new native tracking component is separate; client/registry/application activation, other families, global admission, native/shutdown/restart and parent qualification remain pending. No actual transfer or Model-quality evidence is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-model-download-monitor-20261207-r156",
+      "work_criteria": [
+        "native-original-model-download"
+      ],
+      "receipt_digest": "5102797a4d8ebb229dba684e5bd71632220fb597dd5fd8bb93dec59ea9d92ea0",
+      "review_digest": "dc6a233999e42a2307261efb12e8272a9b12ddc46df4566d5f73b856185abd6c",
+      "scope": "The optional native ordinary-download component binds the original record, invocation/Future, captured synchronous backend and every original cache-progress monitor. Completion requires actual job and standard-thread exit. Fixed private reads/Cancel/completion deny wrong identity, source crossover, ID/Future/record replacement and unknown effects; the original timed join remains unchanged.",
+      "limitations": [
+        "Partial Task5 optional native component, not yet connected to ordinary app clients. Synthetic real-helper/worker tests and the unchanged independent monitor probe qualify these mechanics only. Preserve unaccepted r155, its advisory/RED history and all earlier failures. Client/registry/application/host activation, other families, global admission, actual transfer/shutdown/restart and parent qualification remain pending. No file-byte custody, Model compatibility, accuracy or provider qualification is granted."
+      ]
     }
   ]
 }

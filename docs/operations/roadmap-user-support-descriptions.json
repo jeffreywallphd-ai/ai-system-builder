@@ -7393,6 +7393,46 @@
           "The agent must still finish shared automation controls and native qualification. No action is needed from the user for this remaining implementation work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "33b631a89de594e5d467d163a8526bdfdd68f3d700a25c230185338a453c58f3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app keeps an unconfirmed download tracked when its start reply is lost or has a wrong or reused task ID. A later valid reply can receive the shutdown Cancel request that was already made."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a0fa1b3bbfd684e3fa64554fbc8c8b8eb75a7cafbebabe3f3bb12b7b8b05581d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect the new native tracking and finish shared automation and host checks. Existing legacy status checks do not prove that all native work has stopped."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6273e28f584457daa53f45452e94c9ff2712528107471bc1de5a99546ad0e7ce",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The new optional runtime component keeps a download unsettled until its original job and cache-progress thread have ended. Tests confirm that a timed wait and a completed status cannot replace actual thread exit. The app still needs to connect to this component."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2ba1898aa4895ad1ba34f9a1373b6af7a6abb5aaeaa47375c969d4f1052bf5d4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the client and app, then finish shared automation and native host checks. No action is needed from the user for this remaining coding work."
+        ]
+      }
     }
   ]
 }
