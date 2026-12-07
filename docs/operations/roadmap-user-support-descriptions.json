@@ -7353,6 +7353,46 @@
           "The agent must still connect this routing to the app and finish shared automation and restart controls. No parent task is marked complete."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1b76a3778b262ed584ba9cd94c70527d7fcd8056622e7e2cfa61e65e27f2aec1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tested original-task code keeps the final file-check result and updates the saved Model record only if that record is unchanged. Tests cover changed permissions, concurrent edits and incomplete writes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bacce1ad247e1b0cccbc5b70dc0801d286f981e597a142d03bf8873d4f3d5bbc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish shared automation controls, other model operations and native qualification. This component does not complete the parent task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b3972078c9c2ca8ddcff94afe541be522a39d11d3a573ac90682ba8023ff76b0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "For runtimes with the new task tracking, the desktop Model check saves its result in the background. The page does not need to poll for these results. Tests verify that withdrawn access, archived workspaces and shutdown cannot grant a result write or a false completion."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "241b57b4946fbcd8b5f52405e89fdeda3ec65d67e189a1f82dc1f047408d92cb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish shared automation controls and native qualification. No action is needed from the user for this remaining implementation work."
+        ]
+      }
     }
   ]
 }

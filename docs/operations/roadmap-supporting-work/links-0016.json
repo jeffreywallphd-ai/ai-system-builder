@@ -435,6 +435,36 @@
       "limitations": [
         "Partial Task5 registry/router component only. Actual application/host consumers, other model families, global admission, native loading/shutdown/restart and parent qualification remain pending. The earlier compiler failure is retained; the corrected source has its own nine passed gates and accepted review. No actual model, provider, accuracy or whole-product qualification is supplied."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-validation-application-correction-20261207-r151",
+      "work_criteria": [
+        "original-validation-application-owner"
+      ],
+      "receipt_digest": "5d3464fe698d16ce8605a390dd6d6a61a83047e027e73edac21fccb52a03a3ed",
+      "review_digest": "045b6df21dc9af40eef862ce06b754b143dda8699719e740b15165a506d52436",
+      "scope": "Original validation application ownership retains exact actor, Model revision, immutable terminal custody and physical/result separation. Background reconciliation finalizes once through guarded file publication or an owned transaction and typed readonly policy; unknown writes are not replayed.",
+      "limitations": [
+        "Partial Task5 application component. Actual Desktop activation is separately reviewed in r152. Global admission, other Model families, native loading/shutdown/restart and parent qualification remain pending. All earlier advisory and failed evidence is retained; ambient callbacks that ignore the supplied transaction policy context remain unsupported. No model accuracy or external provider qualification is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-desktop-original-validation-20261207-r152",
+      "work_criteria": [
+        "desktop-original-validation-host"
+      ],
+      "receipt_digest": "36e8afa74469f4dea9c14c7ada2762d2f662d454381df03c1b9d36d653a3d125",
+      "review_digest": "d8c935db0a1d636593e18af900d67ce6a2fda62b381dfd6143c1d1be7554633d",
+      "scope": "Desktop now composes original validation with its actual lazy runtime registry, background reconciler, local identity and current workspace/Model policy. Guarded Model writes use the original platform transaction for readonly policy and the matching organization record partition. Focused actual composition and existing host regressions pass.",
+      "limitations": [
+        "Partial Task5 Desktop activation only. Global admission, other Model families, actual native loading/shutdown/restart and parent qualification remain pending. Source tests use synthetic metadata and task handles; no real model, accuracy, download, provider or whole-product qualification is asserted."
+      ]
     }
   ]
 }
