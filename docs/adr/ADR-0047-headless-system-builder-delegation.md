@@ -2567,3 +2567,31 @@ without actions, partial history or automatic continuation. A status update alon
 cannot settle work. Optional final steps must agree with original assembled
 continuity, and absent optional resource-type metadata cannot remove identity
 checks. Only the exact named done sentinel may supply the private end marker.
+
+## Private bounded assistant application loop
+
+Application orchestration consumes only the normalized provider, finite broker,
+durable admission and original outbound/invocation ports. Capture exact original
+lineage, provider/model, key/grant revisions, passive request definitions and
+methods. A required trusted host/application projector authorizes the complete
+fixed context and each prompt or exact tool-result continuation for current
+disclosure/spend scope. Read access and model output cannot grant that scope.
+The projector excludes secrets, system-private and unapproved source data; its
+concrete host binding remains separately qualified. Input projections cannot
+change original call identity/error state or add tools, instructions or authority.
+
+Hold one original durable lease across serial provider and original broker calls.
+The tool capability supplies its independent original background/I/O settlement;
+start replies, status rows, outward cancellation and drawer state cannot replace
+it. Unknown acquisition/completion preserves custody. Only known idle ownership
+retires. Bound calls, steps, context/output bytes, allocated output tokens and
+per-turn time; reserve continuation capacity before a tool effect. Allocation is
+conservative, not provider billing evidence. Original provider history limits stay.
+
+Stop returns without abandoning original promises. Close fences presentation and
+requests original cancellation, without freeing uncertain ownership. Repeat
+identity/method fences after authority callbacks, and generation/pending fences
+after awaited settlement observations. A known failure closes protocol continuity;
+unknown work cannot automatically reopen or retry. Component fixtures do not
+qualify concrete host projection, exact key binding, global/background ownership,
+actual UI/provider service or the full Task10/parent outcome.

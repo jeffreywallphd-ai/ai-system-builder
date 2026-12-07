@@ -7202,3 +7202,31 @@ history; status updates and continuation tokens supply no completion or retry
 authority. Optional final steps must agree with original streamed continuity.
 Only the exact named done sentinel creates the private completion marker; JSON
 surrogates, data-only markers and mismatched names are refused.
+
+## Private assistant loop ownership and outbound projection
+
+The application loop captures original actor/client/organization/workspace/host/
+automation identity, provider/model, opaque key/grant revisions and original
+methods. Passive copied definitions must match the original finite broker. Repeat
+identity/method checks after authority callbacks; callback mutation cannot move
+the request to another owner or reopen a closed session.
+
+A mandatory trusted projector authorizes the complete fixed context and each
+exact input for the current recipient, key and disclosure/spend scope. It must
+exclude secrets, system-private and unapproved source content; neither a read nor
+a successful tool result grants transfer authority. A returned projection cannot
+replace call identity/error state, add tools/instructions or approve an effect.
+Concrete host projector/key bindings remain pending; a fake projector in component
+tests is not evidence that real disclosure policy has qualified.
+
+Original durable admission serializes provider and original broker invocations.
+Only separate original completion witnesses can establish worker/transport/I/O
+settlement. Unknown acquisition, asynchronous preparation, unresolved invocation
+or failed proof retains custody. No tool/start/status reply, timeout, close or UI
+event supplies cleanup or retry credit. Original promises remain observed after
+outward cancellation; only known idle leases retire. A previous generation's
+awaited proof cannot certify another active turn. Bounds apply to calls, steps,
+bytes, allocated output tokens and time, including room for result continuation
+before tool effects. Fixed failures expose no exceptions or private bodies.
+These component checks leave host/global/background, concrete outbound policy,
+actual UI/provider and Task10/parent qualification pending.

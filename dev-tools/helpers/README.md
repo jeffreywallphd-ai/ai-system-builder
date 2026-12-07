@@ -501,3 +501,15 @@ and all support batches are required; partial, mixed, broad, missing or nonregul
 requests retain normal controller coverage. Older cohorts require the newly
 index-exported Gemini source. Protocol support grants no production, actual provider
 service, parent qualification or authority to repeat model accuracy checks.
+
+## Bounded assistant-loop checks
+
+The exact assistant-loop cohort runs its application fixtures with all three
+provider protocols, the original broker/credential/settings files and durable
+admission/state regressions. Strict NodeNext includes all changed and previous
+selected type roots. All source/support files must be regular and present; mixed,
+partial, missing, nonregular or explicitly broad requests retain normal routing.
+Older provider cohorts require the newly exported private session port. Fixtures
+use synthetic outbound and invocation witnesses and execute no actual provider,
+model, app host or accuracy check. Concrete host projection, background/global
+binding and full Task10/parent qualification remain pending.

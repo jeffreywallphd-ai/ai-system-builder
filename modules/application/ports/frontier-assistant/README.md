@@ -37,3 +37,22 @@ Gemini retains private ordered Interactions steps and original function ID/name
 for stateless result replay. Public inputs remain provider-neutral. The adapter
 does not execute tools, infer token-stop reasons from usage, or expose thought
 signatures. Synthetic protocol evidence does not qualify actual provider service.
+
+## Private application sessions
+
+The session port adds bounded written-request orchestration without provider or
+transport types. The outbound binding holds original lineage, provider/model and
+opaque credential/grant revisions. Its mandatory host-owned projector sees the
+fixed context and each exact input; source reads and tool results cannot authorize
+external disclosure. A concrete projector must deny secrets, system-private and
+unapproved source content before production use. The port itself supplies no pass.
+
+The tool-invocation port prepares only the same original broker invocation and
+independent completion observer. Preparation is synchronous and inert. Background
+workers and original transport/reader cleanup cannot be inferred from returned
+values. Durable admission remains separate. Session limits bound calls, steps,
+allocated output tokens and duration; allocation is not measured billing.
+Close fences presentation and requests cancellation without declaring settlement.
+Original generation/pending checks surround awaited cleanup observations.
+Concrete projection, host/key binding, original background/global owners and
+actual UI/provider checks remain pending after component tests.

@@ -3460,3 +3460,13 @@ actions, framing, identity, key filtering and shared original lifecycle. Exact
 source/support guards retain broader routing when scope differs. No actual provider,
 app host, model, training or accuracy run occurs. Production/global/background,
 shared turn owner, UI and real-provider qualification remain pending.
+
+## Bounded assistant-loop feature checks
+
+The fixed assistant-loop cohort combines new application ownership/projection
+fixtures with every provider/broker/credential/settings regression and original
+durable admission/state checks. It retains strict NodeNext and complete support
+guards. Tests use synthetic provider/projector/completion owners with the real
+broker and durable state; no app host, actual provider, model, training or accuracy
+run occurs. Concrete host disclosure/key policy, original global/background
+integration, UI and parent qualification remain separate pending work.

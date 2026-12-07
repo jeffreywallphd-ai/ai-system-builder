@@ -1,0 +1,232 @@
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {normalizeAssistantModelSelection} from "../../../contracts/settings";
+import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
+import {isOrganizationId} from "../../../contracts/organization";
+import {isWorkspaceId} from "../../../contracts/workspace";
+import type {HeadlessAutomationOwner, DurableAutomationAdmissionPort, DurableAutomationLease} from "../../ports/headless-automation";
+import type {HeadlessToolBrokerPort, HeadlessToolDescription, HeadlessToolCallContext} from "../../ports/headless-tools";
+import type {FrontierAssistantProviderPort, FrontierAssistantConversationDefinition, FrontierAssistantInput,
+  FrontierAssistantReplyControl, FrontierAssistantSessionLimits, FrontierAssistantOutboundContext,
+  FrontierAssistantOutboundProjectionPort, FrontierAssistantToolInvocationPort, FrontierAssistantSession,
+  FrontierAssistantSessionOutcome, FrontierAssistantFailureCode} from "../../ports/frontier-assistant";
+
+export const ASSISTANT_LOOP_CEILINGS = Object.freeze({contextBytes: 256 * 1024, userBytes: 32 * 1024,
+  textBytes: 64 * 1024, argumentBytes: 16 * 1024, resultBytes: 128 * 1024, tools: 34,
+  providerCalls: 32, toolSteps: 31, allocatedOutputTokens: 32 * 8192, outputTokensPerCall: 8192, turnMs: 180_000});
+const identityKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
+const invalid = () => new Error("Assistant request is unavailable.");
+const bytes = (value: string) => Buffer.byteLength(value, "utf8");
+const text = (value: unknown, limit: number, empty = false): value is string => typeof value === "string" &&
+  (empty || value.length > 0) && value.length <= limit && bytes(value) <= limit;
+const opaque = (value: unknown): value is string => text(value, 512) && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value);
+function passive(value: unknown, fields: readonly string[]) {
+  if (types.isProxy(value)) throw invalid(); return readStrictPassiveRecord(value, fields);
+}
+function synchronousTrue(read: () => unknown) {
+  try {const result = read(); if (types.isPromise(result)) {void Promise.prototype.then.call(result, undefined, () => {}); return false;}
+    return result === true;} catch {return false;}
+}
+const failure = (kind: "not-dispatched" | "failed" | "unconfirmed", code: FrontierAssistantFailureCode = "assistant.unavailable"):
+  FrontierAssistantSessionOutcome => Object.freeze({kind, code});
+function integer(value: unknown, minimum: number, maximum: number): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= minimum && value <= maximum;
+}
+function copyTools(value: unknown): readonly HeadlessToolDescription[] {
+  if (types.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      value.length > ASSISTANT_LOOP_CEILINGS.tools || Reflect.ownKeys(value).length !== value.length + 1) throw invalid();
+  const tools: HeadlessToolDescription[] = [], names = new Set<string>();
+  for (let at = 0; at < value.length; at++) {
+    const entry = Object.getOwnPropertyDescriptor(value, String(at));
+    if (!entry || !("value" in entry) || !entry.enumerable) throw invalid();
+    const tool = passive(entry.value, ["name", "description", "inputSchemaJson", "annotations"]);
+    if (!text(tool.name, 70) || !/^aisb_[a-z_]{1,64}$/.test(tool.name) || names.has(tool.name) ||
+        !text(tool.description, ASSISTANT_LOOP_CEILINGS.userBytes) || !text(tool.inputSchemaJson, ASSISTANT_LOOP_CEILINGS.contextBytes)) throw invalid();
+    const flags = passive(tool.annotations, ["readOnlyHint", "destructiveHint", "openWorldHint", "idempotentHint"]);
+    if (Object.values(flags).some(v => typeof v !== "boolean")) throw invalid();
+    names.add(tool.name); tools.push(Object.freeze({name: tool.name, description: tool.description,
+      inputSchemaJson: tool.inputSchemaJson, annotations: Object.freeze(flags)}));
+  }
+  return Object.freeze(tools);
+}
+function copiedInput(raw: unknown, expected?: FrontierAssistantInput): FrontierAssistantInput {
+  const value = passive(raw, ["kind", "text", "callId", "resultJson", "isError"]);
+  if (value.kind === "user" && Object.keys(value).length === 2 && text(value.text, ASSISTANT_LOOP_CEILINGS.userBytes) && (!expected || expected.kind === "user"))
+    return Object.freeze({kind: "user", text: value.text});
+  if (value.kind === "tool-result" && Object.keys(value).length === 4 && expected?.kind === "tool-result" &&
+      value.callId === expected.callId && value.isError === expected.isError && text(value.resultJson, ASSISTANT_LOOP_CEILINGS.resultBytes)) {
+    JSON.parse(value.resultJson); return Object.freeze({kind: "tool-result", callId: expected.callId, resultJson: value.resultJson, isError: expected.isError});
+  }
+  throw invalid();
+}
+
+/** Private application orchestration. Hosts must qualify the supplied original
+ * outbound/broker/background owners before selecting this in production. */
+export function createBoundedFrontierAssistantSession(options: {
+  readonly owner: HeadlessAutomationOwner; readonly provider: FrontierAssistantProviderPort;
+  readonly definition: FrontierAssistantConversationDefinition; readonly broker: HeadlessToolBrokerPort;
+  readonly outbound: FrontierAssistantOutboundProjectionPort; readonly tools: FrontierAssistantToolInvocationPort;
+  readonly admission: DurableAutomationAdmissionPort; readonly limits: FrontierAssistantSessionLimits;
+}): FrontierAssistantSession | undefined {
+  try {
+    const Controller = AbortController, combine = AbortSignal.any?.bind(AbortSignal);
+    const signalAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
+    if (!combine || !signalAborted) return;
+    const {owner, provider, broker, outbound, tools, admission} = options;
+    const ownerCurrentMethod = owner.isCurrent, grantCurrentMethod = outbound.isCurrent, projectMethod = outbound.projectInput,
+      prepareMethod = tools.prepare, acquireMethod = admission.acquire, listMethod = broker.listTools, createMethod = provider.createConversation;
+    const ownerCurrent = ownerCurrentMethod.bind(owner), grantCurrent = grantCurrentMethod.bind(outbound), project = projectMethod.bind(outbound),
+      prepare = prepareMethod.bind(tools), acquire = acquireMethod.bind(admission), list = listMethod.bind(broker), create = createMethod.bind(provider);
+    const identity = Object.freeze({hostIncarnationId: owner.hostIncarnationId, organizationId: owner.organizationId, workspaceId: owner.workspaceId,
+      principalId: owner.principalId, registeredClientId: owner.registeredClientId, automationId: owner.automationId});
+    if (!isHeadlessHostIncarnationId(identity.hostIncarnationId) || !isHeadlessHostIncarnationId(identity.automationId) ||
+        !isOrganizationId(identity.organizationId) || !isWorkspaceId(identity.workspaceId) || !opaque(identity.principalId) || !opaque(identity.registeredClientId)) return;
+    const binding = outbound.binding, originalBindingOwner = binding.owner;
+    const raw = passive(options.definition, ["modelId", "instructions", "tools", "maxOutputTokens", "timeoutMs"]);
+    const selected = normalizeAssistantModelSelection({provider: provider.provider, modelId: raw.modelId});
+    if (!selected || binding.provider !== selected.provider || binding.modelId !== selected.modelId ||
+        !identityKeys.every(key => originalBindingOwner[key] === identity[key]) || !opaque(binding.credentialRevision) || !opaque(binding.grantRevision)) return;
+    const available = copyTools(list());
+    const descriptions = copyTools(raw.tools), byName = new Map(available.map(tool => [tool.name, JSON.stringify(tool)]));
+    if (descriptions.some(tool => byName.get(tool.name) !== JSON.stringify(tool)) || !text(raw.instructions, ASSISTANT_LOOP_CEILINGS.userBytes) ||
+        !integer(raw.maxOutputTokens, 1, ASSISTANT_LOOP_CEILINGS.outputTokensPerCall) || !integer(raw.timeoutMs, 1000, ASSISTANT_LOOP_CEILINGS.turnMs)) return;
+    const definition = Object.freeze({modelId: selected.modelId, instructions: raw.instructions, tools: descriptions,
+      maxOutputTokens: raw.maxOutputTokens, timeoutMs: raw.timeoutMs});
+    const l = passive(options.limits, ["maximumProviderCalls", "maximumToolSteps", "maximumAllocatedOutputTokens", "maximumTurnDurationMs"]);
+    if (!integer(l.maximumProviderCalls, 1, ASSISTANT_LOOP_CEILINGS.providerCalls) || !integer(l.maximumToolSteps, 0, ASSISTANT_LOOP_CEILINGS.toolSteps) ||
+        !integer(l.maximumAllocatedOutputTokens, definition.maxOutputTokens, ASSISTANT_LOOP_CEILINGS.allocatedOutputTokens) ||
+        !integer(l.maximumTurnDurationMs, 1000, ASSISTANT_LOOP_CEILINGS.turnMs) || definition.timeoutMs > l.maximumTurnDurationMs) return;
+    const limits = Object.freeze(l) as unknown as FrontierAssistantSessionLimits;
+    const context: FrontierAssistantOutboundContext = Object.freeze({owner: identity, provider: selected.provider,
+      modelId: selected.modelId, credentialRevision: binding.credentialRevision, grantRevision: binding.grantRevision, definition, limits});
+    if (bytes(JSON.stringify(context)) > ASSISTANT_LOOP_CEILINGS.contextBytes) return;
+    let phase: "idle" | "busy" | "closed" | "uncertain" = "idle", uncertain = false, pending = 0, calls = 0, steps = 0, allocated = 0, generation = 0;
+    const closed = () => phase === "closed";
+    let active: AbortController | undefined;
+    const current = () => {
+      try {const same = () => phase !== "closed" && phase !== "uncertain" && owner.isCurrent === ownerCurrentMethod &&
+        identityKeys.every(key => owner[key] === identity[key] && originalBindingOwner[key] === identity[key]) &&
+        provider.provider === selected.provider && provider.createConversation === createMethod && broker.listTools === listMethod &&
+        outbound.binding === binding && binding.owner === originalBindingOwner && binding.provider === context.provider && binding.modelId === context.modelId &&
+        binding.credentialRevision === context.credentialRevision && binding.grantRevision === context.grantRevision &&
+        outbound.isCurrent === grantCurrentMethod && outbound.projectInput === projectMethod && tools.prepare === prepareMethod && admission.acquire === acquireMethod;
+        return same() && synchronousTrue(ownerCurrent) && synchronousTrue(grantCurrent) && same(); } catch {return false;}
+    };
+    if (!current()) return;
+    const conversation = create(definition, current); if (!conversation || !current()) return;
+    const reply = conversation.reply.bind(conversation), observeProvider = conversation.isSettled.bind(conversation), closeProvider = conversation.close.bind(conversation);
+    const allowedNames = new Set(descriptions.map(tool => tool.name));
+    const stop = () => {phase = "closed"; generation++; active?.abort(); try {closeProvider();} catch {uncertain = true;}};
+    return Object.freeze({
+      async submit(value: string, control: FrontierAssistantReplyControl): Promise<FrontierAssistantSessionOutcome> {
+        if (phase === "busy") return failure("not-dispatched", "assistant.busy");
+        if (phase === "uncertain") return failure("unconfirmed");
+        if (phase === "closed") return failure("not-dispatched");
+        // Reserve the session before any caller callback can reenter it.
+        phase = "busy"; generation++;
+        let input: FrontierAssistantInput, caller: () => boolean, notify: ((text: string) => void) | undefined, external: AbortSignal;
+        try {
+          input = copiedInput({kind: "user", text: value}); caller = control.isCurrent.bind(control); notify = control.onText?.bind(control); external = control.signal;
+          if (!current() || !synchronousTrue(caller) || signalAborted.call(external) === true) {stop(); return failure("not-dispatched");}
+        } catch {stop(); return failure("not-dispatched", "assistant.invalid-request");}
+        let own: AbortController, signal: AbortSignal;
+        try {own = new Controller(); signal = combine([external, own.signal]); signalAborted.call(signal); active = own;}
+        catch {stop(); return failure("not-dispatched", "assistant.invalid-request");}
+        const live = () => current() && synchronousTrue(caller) && !signal.aborted;
+        let interrupt!: (value: FrontierAssistantSessionOutcome) => void;
+        const interrupted = new Promise<FrontierAssistantSessionOutcome>(resolve => {interrupt = resolve;});
+        const onAbort = () => {uncertain = true; if (!closed()) phase = "uncertain"; interrupt(failure("unconfirmed"));};
+        let timer: ReturnType<typeof setTimeout>;
+        try {signal.addEventListener("abort", onAbort, {once: true}); timer = setTimeout(() => own.abort(), limits.maximumTurnDurationMs);}
+        catch {
+          try {signal.removeEventListener("abort", onAbort);} catch {uncertain = true;}
+          stop(); return failure(uncertain ? "unconfirmed" : "not-dispatched", "assistant.invalid-request");
+        }
+        let outputBytes = 0;
+        const onText = (part: string) => {
+          if (!live() || !text(part, ASSISTANT_LOOP_CEILINGS.textBytes, true) || (outputBytes += bytes(part)) > ASSISTANT_LOOP_CEILINGS.textBytes) throw invalid();
+          const returned: unknown = notify?.(part);
+          if (types.isPromise(returned)) {void Promise.prototype.then.call(returned, undefined, () => {}); throw invalid();}
+          if (!live()) throw invalid();
+        };
+        const run = async (): Promise<FrontierAssistantSessionOutcome> => {
+          pending++; let lease: DurableAutomationLease | undefined, unsafe = false, effectPending = false;
+          let result: FrontierAssistantSessionOutcome = failure("not-dispatched");
+          try {
+            const capturedOwner = Object.freeze({...identity, isCurrent: live});
+            unsafe = true;
+            const admitted = await acquire(capturedOwner);
+            if (admitted.kind !== "admitted") {
+              unsafe = admitted.kind === "unconfirmed";
+              result = failure(unsafe ? "unconfirmed" : "not-dispatched", admitted.kind === "busy" ? "assistant.busy" : "assistant.unavailable");
+            } else {
+              const originalLease = admitted.lease;
+              unsafe = true;
+              lease = Object.freeze({call: originalLease.call.bind(originalLease), retire: originalLease.retire.bind(originalLease)});
+              unsafe = false;
+              while (live()) {
+                const projected = await project(context, input, {signal, isCurrent: live}); if (!live()) break;
+                if (!projected) {result = failure("not-dispatched"); break;}
+                const approved = copiedInput(projected, input);
+                if (calls >= limits.maximumProviderCalls || allocated + definition.maxOutputTokens > limits.maximumAllocatedOutputTokens) {
+                  result = failure("failed", "assistant.limit"); break;
+                }
+                calls++; allocated += definition.maxOutputTokens;
+                effectPending = true;
+                const response = await lease.call({invoke: () => reply(approved, {signal, isCurrent: live, onText}), isSettled: observeProvider}, signal);
+                effectPending = false;
+                if (response.kind !== "settled") {unsafe = response.kind !== "not-dispatched"; result = failure(unsafe ? "unconfirmed" : "not-dispatched"); break;}
+                if (!live()) break;
+                const outcome = response.value;
+                if (outcome.kind !== "tool-call") {unsafe = outcome.kind === "unconfirmed"; result = outcome; break;}
+                if (!text(outcome.text, ASSISTANT_LOOP_CEILINGS.textBytes, true) || !text(outcome.call.id, 2048) ||
+                    !allowedNames.has(outcome.call.name) || !text(outcome.call.argumentsJson, ASSISTANT_LOOP_CEILINGS.argumentBytes)) throw invalid();
+                const argumentsValue: unknown = JSON.parse(outcome.call.argumentsJson);
+                if (!argumentsValue || typeof argumentsValue !== "object" || Array.isArray(argumentsValue)) throw invalid();
+                if (steps >= limits.maximumToolSteps || calls >= limits.maximumProviderCalls ||
+                    allocated + definition.maxOutputTokens > limits.maximumAllocatedOutputTokens) {result = failure("failed", "assistant.limit"); break;}
+                steps++;
+                const request = Object.freeze({name: outcome.call.name, argumentsJson: outcome.call.argumentsJson});
+                const toolControl: HeadlessToolCallContext = Object.freeze({signal, isCurrent: live});
+                const invocation = prepare(request, toolControl);
+                if (types.isPromise(invocation)) {void Promise.prototype.then.call(invocation, undefined, () => {}); unsafe = true; throw invalid();}
+                if (!invocation || !live()) break;
+                effectPending = true;
+                const called = await lease.call({invoke: invocation.invoke.bind(invocation), isSettled: invocation.isSettled.bind(invocation)}, signal);
+                effectPending = false;
+                if (called.kind !== "settled") {unsafe = called.kind !== "not-dispatched"; result = failure(unsafe ? "unconfirmed" : "not-dispatched"); break;}
+                if (!live()) break;
+                if (called.value.kind !== "reply") {unsafe = called.value.kind === "unconfirmed"; result = failure(unsafe ? "unconfirmed" : "not-dispatched"); break;}
+                input = copiedInput({kind: "tool-result", callId: outcome.call.id, resultJson: called.value.resultJson, isError: called.value.isError},
+                  {kind: "tool-result", callId: outcome.call.id, resultJson: "{}", isError: called.value.isError});
+              }
+            }
+          } catch {unsafe ||= effectPending; result = failure("failed", "assistant.invalid-response");}
+          finally {
+            if (lease && !unsafe) {try {if (await lease.retire() !== "retired") unsafe = true;} catch {unsafe = true;}}
+            if (unsafe) uncertain = true;
+            pending--;
+          }
+          return uncertain ? failure("unconfirmed") : result;
+        };
+        const original = run(); void original.catch(() => {});
+        let result: FrontierAssistantSessionOutcome;
+        try {result = await Promise.race([original, interrupted]);}
+        catch {uncertain = true; result = failure("unconfirmed");}
+        finally {clearTimeout(timer); signal.removeEventListener("abort", onAbort); if (active === own) active = undefined;}
+        if (uncertain || pending !== 0) {uncertain = true; if (!closed()) phase = "uncertain"; return failure("unconfirmed");}
+        if (!live()) {stop(); return failure("not-dispatched");}
+        if (result.kind === "message" && text(result.text, ASSISTANT_LOOP_CEILINGS.textBytes, true)) {phase = "idle"; return Object.freeze({kind: "message", text: result.text});}
+        stop(); return result.kind === "message" ? failure("failed", "assistant.invalid-response") : result;
+      },
+      async isSettled() {
+        const originalGeneration = generation;
+        try {if (uncertain || pending !== 0) return false;
+          const confirmed = await observeProvider();
+          return confirmed === true && !uncertain && pending === 0 && generation === originalGeneration;
+        } catch {return false;}
+      },
+      close: stop,
+    });
+  } catch {return;}
+}

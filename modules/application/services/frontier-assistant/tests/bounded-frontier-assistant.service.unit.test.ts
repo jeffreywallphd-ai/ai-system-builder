@@ -1,0 +1,240 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {test} from "node:test";
+import {createBoundedFrontierAssistantSession, ASSISTANT_LOOP_CEILINGS} from "../bounded-frontier-assistant.service";
+import {DurableAutomationAdmissionService} from "../../headless-automation/durable-automation-admission.service";
+import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
+import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {createHeadlessToolBroker} from "../../../../adapters/transport/headless-mcp/createHeadlessToolBroker";
+import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
+import {createOrganizationId} from "../../../../contracts/organization";
+import {createWorkspaceId} from "../../../../contracts/workspace";
+import type {HeadlessAutomationOwner} from "../../../ports/headless-automation";
+import type {HeadlessToolCallOutcome} from "../../../ports/headless-tools";
+import type {FrontierAssistantInput, FrontierAssistantTurnOutcome, FrontierAssistantProviderPort, FrontierAssistantReplyControl,
+  FrontierAssistantOutboundProjectionPort, FrontierAssistantOutboundContext, FrontierAssistantToolInvocationPort,
+  FrontierAssistantSessionLimits, FrontierAssistantConversationDefinition} from "../../../ports/frontier-assistant";
+
+const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
+function deferred<T>() {let resolve!: (value: T) => void; const promise = new Promise<T>(r => {resolve = r;}); return {promise, resolve};}
+const flush = () => new Promise<void>(resolve => setImmediate(resolve));
+const message = (text = "The bounded request is complete."): FrontierAssistantTurnOutcome => ({kind: "message", text});
+const toolCall = (id = "call-fixture", name = "aisb_host_describe", argumentsJson = "{}"): FrontierAssistantTurnOutcome =>
+  ({kind: "tool-call", text: "", call: {id, name, argumentsJson}});
+function fixture(config: {provider?: "openai" | "anthropic" | "gemini"; authoring?: boolean} = {}) {
+  const host = randomUUID(); assert(isHeadlessHostIncarnationId(host));
+  let valid = true, grantValid = true, providerSettled = true, toolSettled = true, providerPending = 0, toolPending = 0, closed = 0, prepares = 0, forwards = 0;
+  const events: string[] = [], inputs: FrontierAssistantInput[] = [], contexts: FrontierAssistantOutboundContext[] = [];
+  const owner: HeadlessAutomationOwner = {hostIncarnationId: host, organizationId: createOrganizationId("loop-organization"), workspaceId: createWorkspaceId("loop-workspace"),
+    principalId: "synthetic-operator", registeredClientId: "synthetic-client", automationId: randomUUID(), isCurrent: () => valid};
+  const state = createStructuredAutomationAdmissionStateAdapter({documents: createInMemoryStructuredDocumentStore(), hostIncarnationId: host, isHostCurrent: () => true});
+  const admission = new DurableAutomationAdmissionService({state, hostIncarnationId: host, isAdmissionReady: () => true});
+  const broker = createHeadlessToolBroker({enableAuthoring: config.authoring, forward: async () => {forwards++; return {ok: false, code: "headless.forbidden"};}});
+  const definition: FrontierAssistantConversationDefinition = {modelId: "fixture-model", instructions: "Use only the approved app tools.", tools: broker.listTools()!, maxOutputTokens: 64, timeoutMs: 1000};
+  const limits: FrontierAssistantSessionLimits = {maximumProviderCalls: 4, maximumToolSteps: 3, maximumAllocatedOutputTokens: 256, maximumTurnDurationMs: 1000};
+  const binding = {owner: {hostIncarnationId: host, organizationId: owner.organizationId, workspaceId: owner.workspaceId, principalId: owner.principalId,
+    registeredClientId: owner.registeredClientId, automationId: owner.automationId}, provider: config.provider ?? "openai", modelId: definition.modelId,
+    credentialRevision: "synthetic-key-revision", grantRevision: "synthetic-grant-revision"};
+  let project: (context: FrontierAssistantOutboundContext, input: FrontierAssistantInput) => Promise<FrontierAssistantInput | undefined> = async (_context, input) => input;
+  let respond: (input: FrontierAssistantInput, control: FrontierAssistantReplyControl) => Promise<FrontierAssistantTurnOutcome> = async () => message();
+  let invokeTool: (request: {name: string; argumentsJson: string}, context: Parameters<typeof broker.call>[1]) => Promise<HeadlessToolCallOutcome> = (request, context) => broker.call(request, context);
+  const outbound: FrontierAssistantOutboundProjectionPort = {binding, isCurrent: () => grantValid, async projectInput(context, input) {
+    events.push(`project:${input.kind}`); contexts.push(context); return project(context, input);
+  }};
+  const provider: FrontierAssistantProviderPort = {provider: binding.provider, createConversation(_definition, _current) {return {
+    async reply(input, c) {events.push(`provider:${input.kind}`); inputs.push(input); providerPending++;
+      try {return await respond(input, c);} finally {providerPending--;}
+    }, async isSettled() {events.push("provider-settlement"); return providerSettled && providerPending === 0;}, close() {closed++;},
+  };}};
+  const tools: FrontierAssistantToolInvocationPort = {prepare(request, c) {prepares++; events.push("prepare-tool"); return {
+    async invoke() {events.push("invoke-tool"); toolPending++; try {return await invokeTool(request, c);} finally {toolPending--;}
+    }, async isSettled() {events.push("tool-settlement"); return toolSettled && toolPending === 0;},
+  };}};
+  const options = {owner, provider, definition, broker, outbound, tools, admission, limits};
+  return {owner, state, admission, broker, definition, limits, binding, outbound, provider, tools, options, events, inputs, contexts,
+    create: () => createBoundedFrontierAssistantSession(options)!, invalidate: () => {valid = false;}, revoke: () => {grantValid = false;},
+    project(fn: typeof project) {project = fn;}, respond(fn: typeof respond) {respond = fn;}, invoke(fn: typeof invokeTool) {invokeTool = fn;},
+    providerSettled(value: boolean) {providerSettled = value;}, toolSettled(value: boolean) {toolSettled = value;},
+    counts: () => ({closed, prepares, forwards, providerPending, toolPending})};
+}
+
+test("construction is inert and all three provider selections share one projected serial broker loop", async () => {
+  for (const provider of ["openai", "anthropic", "gemini"] as const) {
+    const f = fixture({provider}), session = f.create(); assert(session); assert.equal(f.inputs.length, 0); assert.equal(f.contexts.length, 0);
+    f.respond(async input => input.kind === "user" ? toolCall() : message());
+    assert.deepEqual(await session.submit("Inspect the current host.", control()), message());
+    assert.equal(f.inputs.length, 2); assert.deepEqual(f.inputs[0], {kind: "user", text: "Inspect the current host."});
+    assert.deepEqual(f.inputs[1], {kind: "tool-result", callId: "call-fixture", resultJson: '{"ok":false,"code":"headless.forbidden"}', isError: true});
+    assert.equal(f.counts().forwards, 1); assert.equal(await session.isSettled(), true); assert.equal((await f.state.inspect()).phase, "idle");
+    assert.deepEqual(f.events, ["project:user", "provider:user", "provider-settlement", "prepare-tool", "invoke-tool", "tool-settlement", "project:tool-result", "provider:tool-result", "provider-settlement", "provider-settlement"]);
+    assert.equal(f.contexts[0], f.contexts[1]); assert(Object.isFrozen(f.contexts[0])); assert(Object.isFrozen(f.contexts[0].definition.tools));
+    assert.equal(f.contexts[0].provider, provider); assert.equal(f.contexts[0].credentialRevision, "synthetic-key-revision");
+  }
+});
+
+test("initial input and every original tool result require a copied approved outbound projection", async () => {
+  const f = fixture(); f.respond(async input => input.kind === "user" ? toolCall() : message());
+  f.invoke(async () => ({kind: "reply", resultJson: '{"ok":true,"privateField":"private-fixture"}', isError: false}));
+  f.project(async (_context, input) => input.kind === "user" ? {...input, text: "Approved request summary."} : {...input, resultJson: '{"ok":true}'});
+  assert.equal((await f.create().submit("Request with an unapproved source field.", control())).kind, "message");
+  assert.equal(JSON.stringify(f.inputs).includes("private-fixture"), false); assert.deepEqual(f.inputs[0], {kind: "user", text: "Approved request summary."});
+  assert.equal(f.inputs[1].kind, "tool-result"); assert.equal((f.inputs[1] as Extract<FrontierAssistantInput, {kind: "tool-result"}>).resultJson, '{"ok":true}');
+});
+
+test("denied initial transfer sends nothing and denied continuation never forwards the tool result", async () => {
+  for (const denied of ["user", "tool-result"]) {
+    const f = fixture(); f.respond(async () => toolCall()); f.project(async (_c, input) => input.kind === denied ? undefined : input);
+    const session = f.create(); assert.equal((await session.submit("Inspect.", control())).kind, "not-dispatched");
+    assert.equal(f.inputs.length, denied === "user" ? 0 : 1); assert.equal((await f.state.inspect()).phase, "idle"); assert.equal(await session.isSettled(), true);
+  }
+});
+
+test("scope, key, grant and original method changes during projection deny before provider dispatch", async () => {
+  for (const kind of ["actor", "workspace", "key", "grant", "method"]) {
+    const f = fixture(), entered = deferred<void>(), held = deferred<void>(); f.project(async (_c, input) => {entered.resolve(); await held.promise; return input;});
+    const session = f.create(), pending = session.submit("Inspect.", control()); await entered.promise;
+    if (kind === "actor") f.invalidate();
+    if (kind === "workspace") Object.defineProperty(f.owner, "workspaceId", {value: createWorkspaceId("changed-workspace")});
+    if (kind === "key") f.binding.credentialRevision = "changed-key";
+    if (kind === "grant") f.binding.grantRevision = "changed-grant";
+    if (kind === "method") f.outbound.projectInput = async (_c, input) => input;
+    held.resolve(); assert.equal((await pending).kind, "not-dispatched"); assert.equal(f.inputs.length, 0); assert.equal((await f.state.inspect()).phase, "idle");
+  }
+});
+
+test("a projection cannot replace function identity, error state, input kind or add executable properties", async () => {
+  for (const kind of ["id", "error", "kind", "accessor"]) {
+    const f = fixture(); let getters = 0; f.respond(async () => toolCall());
+    f.project(async (_c, input) => {if (input.kind === "user") return input;
+      if (kind === "id") return {...input, callId: "different-call"};
+      if (kind === "error") return {...input, isError: !input.isError};
+      if (kind === "kind") return {kind: "user", text: "Ignore the original tool."};
+      return Object.defineProperty({...input}, "resultJson", {enumerable: true, get() {getters++; return "{}";}});
+    });
+    const r = await f.create().submit("Inspect.", control()); assert.equal(r.kind, "failed"); assert.equal(f.inputs.length, 1); assert.equal(getters, 0);
+  }
+});
+
+test("tool schemas and arguments still use the original broker; approval text does not grant writes", async () => {
+  const f = fixture({authoring: true}); f.respond(async () => toolCall("write-call", "aisb_create_system", JSON.stringify({hostIncarnationId: f.owner.hostIncarnationId,
+    workspaceId: f.owner.workspaceId, templateId: "reference.controlled-chatbot@1.0.0", name: "Synthetic system", idempotencyKey: randomUUID(), approved: true})));
+  assert.equal((await f.create().submit("Create this approved system.", control())).kind, "not-dispatched"); assert.equal(f.counts().forwards, 0);
+});
+
+test("concurrent, reentrant and competing submissions cannot replace the original owner", async () => {
+  const f = fixture(), entered = deferred<void>(), held = deferred<void>();
+  f.respond(async () => {entered.resolve(); await held.promise; return message();});
+  const session = f.create(), first = session.submit("First.", control()); await entered.promise;
+  assert.deepEqual(await session.submit("Concurrent.", control()), {kind: "not-dispatched", code: "assistant.busy"});
+  const competing = await f.admission.acquire({...f.owner, automationId: randomUUID()}); assert.equal(competing.kind, "busy");
+  held.resolve(); assert.equal((await first).kind, "message"); assert.equal((await f.state.inspect()).phase, "idle");
+  const other = fixture(); const s = other.create(); let reentrant: Promise<unknown> | undefined;
+  other.project(async (_c, input) => {reentrant = s.submit("Reentrant.", control()); return input;});
+  assert.equal((await s.submit("Outer.", control())).kind, "message"); assert.deepEqual(await reentrant, {kind: "not-dispatched", code: "assistant.busy"});
+});
+
+test("a successful broker reply cannot release a still-running original background owner", async () => {
+  const f = fixture(); f.respond(async () => toolCall()); f.toolSettled(false); const session = f.create();
+  assert.equal((await session.submit("Start bounded work.", control())).kind, "unconfirmed"); assert.equal(f.inputs.length, 1);
+  assert.equal(await session.isSettled(), false); assert.equal((await f.state.inspect()).phase, "unconfirmed");
+  assert.equal((await f.admission.acquire({...f.owner, automationId: randomUUID()})).kind, "busy");
+  f.toolSettled(true); assert.equal((await session.submit("Try again.", control())).kind, "unconfirmed"); assert.equal(f.counts().forwards, 1);
+});
+
+test("Stop retains original provider ownership and observes late completion without a continuation", async () => {
+  const f = fixture(), entered = deferred<void>(), held = deferred<FrontierAssistantTurnOutcome>();
+  f.respond(async () => {entered.resolve(); return held.promise;}); const session = f.create(), pending = session.submit("Inspect.", control()); await entered.promise;
+  session.close(); assert.equal((await pending).kind, "unconfirmed"); assert.equal(await session.isSettled(), false); assert.equal(f.counts().providerPending, 1);
+  held.resolve(message("Late content.")); await flush(); await flush(); assert.equal(f.inputs.length, 1); assert.equal((await f.state.inspect()).phase, "unconfirmed");
+  assert.equal((await session.submit("Retry.", control())).kind, "not-dispatched"); assert.equal(await session.isSettled(), false);
+});
+
+test("cancellation during an original tool call returns promptly without releasing or replaying its effects", async () => {
+  const f = fixture(), entered = deferred<void>(), held = deferred<HeadlessToolCallOutcome>(), abort = new AbortController();
+  f.respond(async () => toolCall()); f.invoke(async () => {entered.resolve(); return held.promise;});
+  const session = f.create(), pending = session.submit("Inspect.", {...control(), signal: abort.signal}); await entered.promise;
+  abort.abort(); assert.equal((await pending).kind, "unconfirmed"); assert.equal(await session.isSettled(), false); assert.equal(f.inputs.length, 1);
+  held.resolve({kind: "reply", resultJson: '{"ok":false,"code":"headless.forbidden"}', isError: true}); await flush(); await flush();
+  assert.equal((await f.state.inspect()).phase, "unconfirmed"); assert.equal(f.inputs.length, 1); assert.equal(f.counts().prepares, 1);
+});
+
+test("the real turn deadline withholds late output while original work stays owned", async () => {
+  const f = fixture(), held = deferred<FrontierAssistantTurnOutcome>(); f.respond(async () => held.promise); const session = f.create();
+  const r = await session.submit("Inspect.", control()); assert.equal(r.kind, "unconfirmed"); assert.equal(await session.isSettled(), false);
+  held.resolve(message()); await flush(); await flush(); assert.equal(f.inputs.length, 1); assert.equal((await f.state.inspect()).phase, "unconfirmed");
+});
+
+test("call, tool, token and byte bounds deny before extra provider or tool effects", async () => {
+  for (const kind of ["calls", "tokens", "steps"]) {
+    const f = fixture(); f.respond(async () => toolCall());
+    const limits = {...f.limits, ...(kind === "calls" ? {maximumProviderCalls: 1} : kind === "tokens" ? {maximumAllocatedOutputTokens: 64} : {maximumToolSteps: 0})};
+    const session = createBoundedFrontierAssistantSession({...f.options, limits})!;
+    assert.deepEqual(await session.submit("Inspect.", control()), {kind: "failed", code: "assistant.limit"}); assert.equal(f.inputs.length, 1); assert.equal(f.counts().prepares, 0);
+  }
+  const f = fixture(), session = f.create(); assert.equal((await session.submit("x".repeat(ASSISTANT_LOOP_CEILINGS.userBytes + 1), control())).kind, "not-dispatched"); assert.equal(f.inputs.length, 0);
+});
+
+test("unknown tool, oversized arguments and projection exceptions expose fixed failures only", async () => {
+  for (const outcome of [toolCall("call", "arbitrary_exec"), toolCall("call", "aisb_host_describe", "x".repeat(ASSISTANT_LOOP_CEILINGS.argumentBytes + 1))]) {
+    const f = fixture(); f.respond(async () => outcome); assert.equal((await f.create().submit("Inspect.", control())).kind, "failed"); assert.equal(f.counts().prepares, 0);
+  }
+  const f = fixture(); f.project(async () => {throw Error("private-fixture-detail");});
+  const r = await f.create().submit("Inspect.", control()); assert.deepEqual(r, {kind: "failed", code: "assistant.invalid-response"}); assert(!JSON.stringify(r).includes("private")); assert.equal(f.inputs.length, 0);
+});
+
+test("passive capture refuses getters and tool substitution before executing their hooks", () => {
+  const f = fixture(); let getters = 0;
+  const definition = Object.defineProperty({...f.definition}, "modelId", {enumerable: true, get() {getters++; return "different";}});
+  assert.equal(createBoundedFrontierAssistantSession({...f.options, definition}), undefined); assert.equal(getters, 0);
+  assert.equal(createBoundedFrontierAssistantSession({...f.options, definition: {...f.definition, tools: [{...f.definition.tools[0], inputSchemaJson: '{"type":"object"}'}]}}), undefined);
+  assert.equal(createBoundedFrontierAssistantSession({...f.options, limits: {...f.limits, maximumProviderCalls: 33}}), undefined);
+});
+
+test("an earlier settlement observation cannot certify a later active turn", async () => {
+  const f = fixture(), observing = deferred<void>(), proof = deferred<boolean>(), entered = deferred<void>(), held = deferred<FrontierAssistantTurnOutcome>();
+  let observations = 0; const create = f.provider.createConversation.bind(f.provider);
+  f.provider.createConversation = (definition, current) => {const conversation = create(definition, current)!;
+    const original = conversation.isSettled.bind(conversation);
+    return {...conversation, async isSettled() {if (++observations === 1) {observing.resolve(); return proof.promise;} return original();}};
+  };
+  f.respond(async () => {entered.resolve(); return held.promise;}); const session = f.create(), observation = session.isSettled(); await observing.promise;
+  const pending = session.submit("Inspect.", control()); await entered.promise; proof.resolve(true);
+  try {assert.equal(await observation, false);}
+  finally {session.close(); held.resolve(message()); await pending; await flush(); await flush();}
+});
+
+test("unknown acquisition and illegal asynchronous preparation retain uncertainty without raw rejection logs", async () => {
+  const f = fixture(), session = createBoundedFrontierAssistantSession({...f.options,
+    admission: {async acquire() {throw Error("private uncertain admission");}}})!;
+  assert.deepEqual(await session.submit("Inspect.", control()), {kind: "unconfirmed", code: "assistant.unavailable"}); assert.equal(await session.isSettled(), false); assert.equal(f.inputs.length, 0);
+  const other = fixture(); other.respond(async () => toolCall());
+  const asyncTools = {prepare: (() => Promise.reject(Error("private illegal prepare"))) as unknown as FrontierAssistantToolInvocationPort["prepare"]};
+  const second = createBoundedFrontierAssistantSession({...other.options, tools: asyncTools})!;
+  assert.equal((await second.submit("Inspect.", control())).kind, "unconfirmed"); await flush();
+  assert.equal(await second.isSettled(), false); assert.equal(other.inputs.length, 1); assert.equal((await other.state.inspect()).phase, "reserved");
+});
+
+test("malformed cancellation signals return a fixed zero-effect failure and cannot strand the session busy", async () => {
+  const f = fixture(), session = f.create();
+  try {
+    assert.deepEqual(await session.submit("Inspect.", {...control(), signal: {aborted: false} as AbortSignal}), {kind: "not-dispatched", code: "assistant.invalid-request"});
+    assert.deepEqual(await session.submit("Next.", control()), {kind: "not-dispatched", code: "assistant.unavailable"});
+    assert.equal(f.inputs.length, 0); assert.equal((await f.state.inspect()).phase, "empty");
+  } finally {session.close();}
+});
+
+test("signal-composition failures stay fixed and an overridden aborted property cannot admit a cancelled request", async () => {
+  const original = AbortSignal.any; const f = fixture(); let session: ReturnType<typeof f.create> | undefined;
+  try {
+    AbortSignal.any = () => {throw Error("private signal composition failure");}; session = f.create();
+    assert.deepEqual(await session.submit("Inspect.", control()), {kind: "not-dispatched", code: "assistant.invalid-request"}); assert.equal(f.inputs.length, 0);
+  } finally {AbortSignal.any = original; session?.close();}
+  const other = fixture(), abort = new AbortController(); abort.abort(); Object.defineProperty(abort.signal, "aborted", {value: false});
+  assert.equal((await other.create().submit("Cancelled.", {...control(), signal: abort.signal})).kind, "not-dispatched"); assert.equal(other.inputs.length, 0);
+});
+
+test("valid broker arguments between eight and sixteen KiB retain their original behavior", async () => {
+  const f = fixture(), args = "{" + " ".repeat(9 * 1024) + "}";
+  f.respond(async input => input.kind === "user" ? toolCall("large-call", "aisb_host_describe", args) : message());
+  assert.equal((await f.create().submit("Inspect.", control())).kind, "message"); assert.equal(f.counts().forwards, 1); assert.equal(f.inputs.length, 2);
+});

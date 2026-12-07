@@ -1,0 +1,57 @@
+# Bounded frontier assistant loop
+
+> AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
+
+`createBoundedFrontierAssistantSession` is private application orchestration. It
+selects no SDK, provider endpoint, transport, credential store or runtime. A host
+must supply its original normalized provider, finite broker, durable admission,
+approved outbound projection and original tool-invocation/completion owner.
+Construction is inert. Production has not selected this component yet.
+
+The session captures exact host/actor/client/organization/workspace/automation
+lineage, provider/model, opaque key/grant revisions, original methods and copied
+passive definitions. Tools must match the original broker's descriptions. Data
+cannot add tools, destinations, instructions, execution functions or permissions.
+Currentness repeats identity/method checks after the original authority callbacks.
+
+Before the initial prompt and every tool-result continuation, the original
+outbound projector receives the full fixed context and exact input. It must
+authorize the captured recipient/key and current disclosure/spend grant, excluding
+secrets, system-private and unapproved source content. A read permission or tool
+reply grants no transfer authority. Returned inputs are copied and bounded; a
+projection cannot change a result's original call ID, kind or error state.
+The mandatory seam is not a qualified concrete projection implementation.
+
+One original durable lease surrounds each written request and its serial provider
+and tool rounds. The original broker still validates schemas and checks actions,
+approval, revisions and window consent. Tool preparation is inert and supplies
+the original invocation plus independent original settlement witness. A successful
+start/tool/status reply does not prove a background model or its I/O has stopped.
+Uncertain acquisition, failed completion or illegal asynchronous preparation keeps
+custody. There is no hidden retry, provider fallback or unknown-history adoption.
+
+Host-selected session limits bound total provider calls (at most 32), tool steps
+(31) and allocated output tokens (262144). Each request allocates its configured
+1–8192 output-token ceiling; unused tokens are not inferred from text or refunded.
+This is a conservative allocation bound, not a measured bill or spending approval.
+Per-turn deadlines are 1000–180000 ms. Context is at most 256 KiB, user text and
+instructions 32 KiB, output text 64 KiB, tool arguments 16 KiB (the broker's existing
+input ceiling) and projected results 128 KiB. Existing provider history bounds
+also remain. Reserve room for a result continuation before any tool effect.
+
+Stop/deadline returns promptly while the original promise stays observed. Explicit
+protocol closure fences the session and requests original provider cancellation; it never retires
+unknown work. Only known idle original leases retire. A failure closes protocol
+continuity; an uncertain session cannot silently reopen. Original settlement
+observations repeat pending/generation fences after their await, so an old proof
+cannot certify a later turn. No public text or result is released after revocation.
+Hiding the drawer must only detach presentation; it must not call protocol close
+or Stop and cannot end accepted backend work. Malformed signals and failed native
+signal setup return a fixed failure before admission; no raw rejection or stuck
+busy state is published. Native signal state is checked, not an overridden field.
+
+Tests use synthetic provider/projector owners, the real finite broker and real
+durable/in-memory state components. They prove loop orchestration, not concrete
+host disclosure policy, actual provider calls, global/background model integration
+or installed UI behavior. Those remain pending under Tasks 4–6, 10–16. No model,
+training, accuracy, dependency installation or whole-product suite runs here.
