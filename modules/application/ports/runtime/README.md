@@ -52,3 +52,13 @@ admission after token preparation; physical observation and original cancellatio
 do not renew business permission. The permanent cache means original native and
 Node work finished, not that a result was approved. Unknown cleanup remains
 retained until separately qualified original shutdown/restart proof exists.
+
+## Original Context foundation ownership
+
+`PythonRuntimePort.prepareContextTask` is an optional private in-process
+capability. It captures an existing owned-ready worker and trusted original
+admission; preparation does not start or install a worker or a model. It returns
+one original start/read/cancel/cache/refresh handle. Only confirmed healthy
+legacy capability absence returns no handle. A modern failure never selects a
+fallback. Registry and application consumers must separately bind this handle;
+its presence alone changes no public Context path or global automation admission.

@@ -670,3 +670,9 @@ support is required; partial/mixed/missing/nonregular/explicit broad requests ke
 ordinary coverage or refuse. These are feature fixtures and source builds only:
 no model weights/download, accepted accuracy rerun, provider, installed-host or
 whole-product test. No Context app/global/restart/Task5/parent pass follows.
+
+The exact original Context Foundation cohort runs whole native protocol and Node
+Foundation/client/Managed conversation regressions, strict types, server/Desktop
+wiring builds and focused controller checks. Mixed/partial scopes, explicit broad
+checks, or missing/nonregular required inputs keep the normal controller. This
+component cohort grants no application, global or roadmap qualification.

@@ -2840,3 +2840,13 @@ capture; native metadata remains4096bytes. Only owned conversation responses use
 their existing256KiB passive ceiling, preserving global/default and other policy.
 This private client does not select Context foundation/application/global owners
 or qualify unknown loading/parser/process/restart/Task5/parent work.
+
+### Original Context foundation continuation
+
+Approved increment 10 Task 5 extends the original prepared-operation lifetime to
+Context through fixed internal wrappers. The Foundation reserves exact ownership
+before permission awaits and binds the original owned-ready launch through the
+client's final dispatch fence. Existing conversation behavior remains covered by
+whole focused regressions. The Managed conversation facade omits the unrelated
+Context capability before exposing its scoped runtime. This component grants no
+Context registry/consumer selection, global admission, restart or parent pass.

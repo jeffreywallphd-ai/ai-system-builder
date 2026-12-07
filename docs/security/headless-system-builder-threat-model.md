@@ -7531,3 +7531,17 @@ remains pending; private client fixtures do not grant Task5 completion.
 
 Reject the two reserved URL dot-segment task IDs before dispatch. Ordinary IDs
 that contain dots remain valid; an original issued task must keep its exact route.
+
+### Context Foundation ownership and scope
+
+Threats include generic-ID adoption, owner loss after worker exit or lost ACK,
+permission withdrawal during dispatch, and accidental Context capability exposure
+through a conversation-only runtime spread. Fixed wrappers capture bounded passive
+requests and original admission methods, reserve an exact tagged owner before
+awaits, and carry the original launch/actor fence through pre-fetch. Private
+owners survive exit and deny generic read/cancel/recovery; status and stop are not
+physical proof. Result custody outlives physical cache when the original business
+caller has not read its terminal result. The Managed conversation facade omits
+Context preparation and refuses its own accessor before spread. Unknown native
+loading/parser/shutdown remains unconfirmed; this private component does not
+select Context application consumers or qualify global admission/restart.

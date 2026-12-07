@@ -31164,7 +31164,38 @@ CONTEXT_CLIENT_NODE_TESTS = tuple(dict.fromkeys(CONVERSATION_INTEGRATION_NODE_TE
 CONTEXT_CLIENT_TYPES = tuple(dict.fromkeys(CONVERSATION_INTEGRATION_TYPES + ('modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/client/originalConversationTaskSession.ts', 'modules/adapters/runtime/python/client/originalContextTaskSession.ts', 'modules/adapters/runtime/python/tests/original-context-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-context-http-client.unit.test.ts')))
 CONTEXT_CLIENT_REQUIRED = tuple(dict.fromkeys(CONTEXT_CLIENT_SCOPE + CONTEXT_CLIENT_WORKER_PATHS + CONTEXT_CLIENT_NODE_TESTS + CONTEXT_CLIENT_TYPES + CONVERSATION_INTEGRATION_REQUIRED + ORIGINAL_CONTEXT_COMPLETION_REQUIRED + ('modules/contracts/context-management/context-limits.ts',)))
 
+CONTEXT_FOUNDATION_SCOPE = ('modules/application/ports/runtime/python-runtime.port.ts', 'modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts', 'modules/adapters/runtime/python/tests/original-context-foundation.unit.test.ts', 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts', 'modules/application/ports/runtime/README.md', 'modules/adapters/runtime/python/README.md', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_context_foundation.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+CONTEXT_FOUNDATION_WORKERS = CONTEXT_CLIENT_WORKERS
+CONTEXT_FOUNDATION_WORKER_PATHS = CONTEXT_CLIENT_WORKER_PATHS
+CONTEXT_FOUNDATION_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_CLIENT_NODE_TESTS + ('modules/adapters/runtime/python/tests/original-context-foundation.unit.test.ts', 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts')))
+CONTEXT_FOUNDATION_TYPES = tuple(dict.fromkeys(CONTEXT_CLIENT_TYPES + ('modules/application/ports/runtime/python-runtime.port.ts', 'modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts', 'modules/adapters/runtime/python/tests/original-context-foundation.unit.test.ts', 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts')))
+CONTEXT_FOUNDATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_FOUNDATION_SCOPE + CONTEXT_FOUNDATION_WORKER_PATHS + CONTEXT_FOUNDATION_NODE_TESTS + CONTEXT_FOUNDATION_TYPES + CONTEXT_CLIENT_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "context-foundation-worker-unit": {
+        "interpreter": "python", "automatic_sources": (CONTEXT_FOUNDATION_SCOPE[11],), "automatic_coverage_sources": CONTEXT_FOUNDATION_SCOPE[:5],
+        # Bounded initial availability probe; the exact-cohort guard checks all
+        # required files in fresh batches before any controller narrowing.
+        "automatic_required_files": (CONTEXT_FOUNDATION_WORKER_PATHS + CONTEXT_FOUNDATION_NODE_TESTS)[:16], "sources": CONTEXT_FOUNDATION_SCOPE,
+        "command": ("-m", "unittest", "-v") + CONTEXT_FOUNDATION_WORKERS, "timeout": 180,
+    },
+    "context-foundation-node-regression": {
+        "companion_to": "context-foundation-worker-unit", "sources": CONTEXT_FOUNDATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_FOUNDATION_NODE_TESTS, "timeout": 300,
+    },
+    "context-foundation-types": {
+        "companion_to": "context-foundation-worker-unit", "sources": CONTEXT_FOUNDATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_FOUNDATION_TYPES, "timeout": 180,
+    },
+    "context-foundation-server-build": {
+        "companion_to": "context-foundation-worker-unit", "sources": CONTEXT_FOUNDATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "context-foundation-desktop-types": {
+        "companion_to": "context-foundation-worker-unit", "sources": CONTEXT_FOUNDATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
     "context-client-worker-unit": {
         "interpreter": "python", "automatic_sources": (CONTEXT_CLIENT_SCOPE[11],), "automatic_coverage_sources": CONTEXT_CLIENT_SCOPE[:7],
         "automatic_required_files": CONTEXT_CLIENT_WORKER_PATHS + CONTEXT_CLIENT_NODE_TESTS, "sources": CONTEXT_CLIENT_SCOPE,
@@ -40523,6 +40554,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(CONTEXT_FOUNDATION_SCOPE)
+            and explicit_required <= {'architecture', 'context-foundation-node-regression', 'documentation', 'context-foundation-types', 'context-foundation-desktop-types', 'context-foundation-worker-unit', 'context-foundation-server-build', 'agent-support'}
+            and {'context-foundation-node-regression', 'context-foundation-types', 'context-foundation-desktop-types', 'context-foundation-worker-unit', 'context-foundation-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_FOUNDATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {'context-foundation-node-regression', 'control-plane', 'context-foundation-types', 'context-foundation-worker-unit', 'architecture', 'documentation', 'context-foundation-desktop-types', 'context-foundation-server-build', 'agent-support'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['context-foundation-node-regression', 'context-foundation-types', 'context-foundation-server-build', 'context-foundation-desktop-types']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration','dev-tools.helpers.tests.test_control_plane_original_conversation_completion','dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement','dev-tools.helpers.tests.test_control_plane_source_completion_protocol','dev-tools.helpers.tests.test_control_plane_headless_model_manifest','dev-tools.helpers.tests.test_control_plane_headless_model_source_application','dev-tools.helpers.tests.test_control_plane_download_settlement','dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(CONTEXT_CLIENT_SCOPE)
             and explicit_required <= {'architecture', 'context-client-node-regression', 'documentation', 'context-client-types', 'context-client-desktop-types', 'context-client-worker-unit', 'context-client-server-build', 'agent-support'}
             and {'context-client-node-regression', 'context-client-types', 'context-client-desktop-types', 'context-client-worker-unit', 'context-client-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_CLIENT_REQUIRED)):

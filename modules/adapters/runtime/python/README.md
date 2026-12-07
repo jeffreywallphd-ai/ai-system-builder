@@ -1865,3 +1865,21 @@ restart, Task5 and parent qualification remain pending.
 
 Reject the two reserved URL dot-segment task IDs before dispatch. Ordinary IDs
 that contain dots remain valid; an original issued task must keep its exact route.
+
+### Original Context foundation handle
+
+The Python foundation shares one private lifetime implementation behind fixed
+conversation and Context preparation methods. Context captures its larger bounded
+passive request before admission awaits, and reserves its exact purpose-tagged
+owner before permission IO. The original owned launch and actor checks reach the
+client's final pre-fetch fence. Generic task read/cancel, duplicate starts and
+automatic recovery cannot adopt or discard this owner. Worker exit, terminal
+status and stop assertions do not confirm physical completion.
+
+Pending original start/read/cancel/refresh continuations prevent the first
+physical cache publication. Actual model completion and terminal result custody
+remain separate. Permission withdrawal denies new business access, while original
+cancellation and physical refresh retain only their original purpose.
+`releaseUnused` closes only unissued preparation; unknown dispatch stays retained.
+Context registry/application/host selection, global admission, unknown native
+source/parser/retirement and restart qualification remain pending.

@@ -3593,3 +3593,8 @@ continuations and uncertain replies. Preserve actual native source/parser gaps.
 The existing bounded Context business envelope does not widen native metadata or
 generic Model/default limits. App/global/restart and parent qualification still
 follow separately; no model/provider/accuracy or whole-product run belongs here.
+
+Original Context Foundation checks use fixed-purpose synthetic tasks and whole
+related ownership fixtures. They cover generic adoption denial, pending original
+continuations, separate result custody, worker-exit uncertainty and the Managed
+conversation scope guard. No model, download or accuracy trial is included.

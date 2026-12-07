@@ -27,7 +27,15 @@ export interface PreparedPythonConversationTask {
   releaseUnused(): boolean;
 }
 
+/** Fixed Context purpose; supplied only through trusted in-process composition. */
+export interface PythonContextTaskAdmission extends PythonConversationTaskAdmission {}
+/** Original Context model/resource completion, separate from approved result access. */
+export interface PreparedPythonContextTask extends PreparedPythonConversationTask {}
+
 export interface PythonRuntimePort {
+  /** Missing/healthy legacy capability grants no physical completion credit. */
+  prepareContextTask?(request: StartPythonRuntimeTaskRequest, admission: PythonContextTaskAdmission):
+    Promise<PreparedPythonContextTask | undefined>;
   /** Undefined denotes explicit legacy support only, with no physical credit. */
   prepareConversationTask?(request: StartPythonRuntimeTaskRequest, admission: PythonConversationTaskAdmission):
     Promise<PreparedPythonConversationTask | undefined>;

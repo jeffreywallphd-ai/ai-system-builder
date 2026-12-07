@@ -599,3 +599,10 @@ withdrawn. A scoped start denial may close unissued preparation; unknown dispatc
 cannot. Retained physical refresh/cancellation stays original and grants no
 renewed business read or model action. Whole host/global/restart qualification
 remains separate.
+
+### Fixed conversation runtime purpose
+
+The Managed conversation facade explicitly omits `prepareContextTask`. An own
+Context preparation accessor is refused before object spread can evaluate it.
+A newly available Foundation capability therefore cannot silently broaden the
+conversation scope; Context host integration requires its own scoped composition.

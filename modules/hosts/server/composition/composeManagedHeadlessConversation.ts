@@ -280,7 +280,11 @@ export function createManagedConversationRuntime(options: {
       (typeof preparedProperty.value !== "function" || types.isProxy(preparedProperty.value))) ||
       !preparedProperty && "prepareConversationTask" in runtime) throw unavailable();
   const prepare = preparedProperty?.value?.bind(runtime) as PythonRuntimePort["prepareConversationTask"];
+  // Refuse the unrelated new active field before spread could invoke a getter.
+  const contextProperty = Object.getOwnPropertyDescriptor(runtime, "prepareContextTask");
+  if (contextProperty && !("value" in contextProperty)) throw unavailable();
   return { ...runtime,
+    prepareContextTask: undefined,
     prepareConversationTask: prepare ? async (input, admission) => {
       // Never inherit a spread preparation method that bypasses this scope.
       const captured = captureOriginalConversationTaskRequest(input), metadata = captured.metadata!;
