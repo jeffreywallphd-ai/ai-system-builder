@@ -7070,6 +7070,46 @@
           "The agent must still connect this check to normal Desktop and server conversations. Unsupported cleanup stays unconfirmed. These tests did not load a model or repeat accuracy tests."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2d89b7e73e0055a4f27e708c076b2e179738ad1ecb0e7ca76b32b44ff6052899",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "When the worker supports the new completion check, normal Desktop and server conversations keep their original background task until its work has finished. Tests cover permission changes, timeouts, lost replies and results that still need to be read."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3835a36be8483793591f7b068274bf89ace4c08c9ca961f01fc7853619e7586a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect all model operations to the shared automation limit and finish restart handling. These tests do not complete the roadmap requirement."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e7ace36d999d855f7fced37bc20c16d5f38ac022bcde31f4b2350d0f39a22937",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Context now checks that its original model and database work has finished. Tests include a real small local database, building and querying an archive, cleanup failures and an operation that arrives during database closure."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f1b2632854b7eba35779ddb2994305f4531fc3c7d7c33dd838b458b7b94ef84f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must next connect these checks to the original Context background task and the app. Windows file-symlink checks still need a supported test environment. Accepted model accuracy results stay closed."
+        ]
+      }
     }
   ]
 }

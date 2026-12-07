@@ -225,6 +225,36 @@
       "limitations": [
         "Private local conversation support only. Ordinary Desktop/server/application and global admission binding, other model owners, crash/restart and parent qualification remain pending. Unknown setup, execution hooks, devices or cleanup retain ownership. Existing long conversation text limits and original Future cancellation are preserved. No model loading/download, accuracy/provider or whole-product test ran."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-conversation-host-integration-20261207-r126",
+      "work_criteria": [
+        "original-conversation-headed-owner-integration"
+      ],
+      "receipt_digest": "75532133a393f460965d264d34301710299449fd05922de51b31f49710ddfd49",
+      "review_digest": "ff0715cf71fb71064e0c815fe6a4c10273cc143c918dbf548f6d7609bc874a59",
+      "scope": "Original conversation handles now cross application/foundation and ordinary Desktop, server, published and scoped adapters with the existing reconciler. Original effect/result permissions, zero pending continuations and positive no-dispatch cleanup preserve business and physical custody separately. Nine focused gates and independent review passed.",
+      "limitations": [
+        "Partial Task5 conversation integration support only. Actual host-global admission, other model families, Context native job/channel/application binding, uncertain original worker/Job/pipe closure, crash/restart and parent qualification remain pending. Root-selection source contracts and composed adapter/reconciler fixtures do not constitute installed-app qualification. No model/provider/accuracy or whole-product test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-context-original-backend-resources-20261207-r127",
+      "work_criteria": [
+        "original-context-backend-resource-completion"
+      ],
+      "receipt_digest": "011e700a06c961decff88221673407dd682ca2e9a5b7209b0abb68f762b8a4cc",
+      "review_digest": "d0d297ab7293afc48df32824e389be845ff140416a2822e7026ebd8146db0db0",
+      "scope": "Context uses fixed-purpose original model/input/device and local database resource facts. Original CPU/CUDA synchronization, final embedding cleanup, reader/table/connection close order and atomic closing admission preserve uncertainty on failure. Five focused gates and independent review passed; three reproduced review findings were fixed.",
+      "limitations": [
+        "Partial Task5 backend support only. Native exact Context Future/token/channel and application ownership, other model families, host-global admission, unknown original worker/Job/pipe closure, crash/restart and parent qualification remain pending. Injected embedding providers keep business compatibility without model proof. Two pre-existing Windows file-symlink tests remain unavailable without filesystem privilege. No model loading, download, accuracy/provider or whole-product test ran."
+      ]
     }
   ]
 }
