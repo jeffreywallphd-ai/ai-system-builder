@@ -38,7 +38,7 @@ import {ORIGINAL_CONVERSATION_CAPABILITY, createOriginalConversationTaskSession,
   type OriginalConversationTaskSession} from "./originalConversationTaskSession";
 
 export interface PythonRuntimeHttpClient {
-  captureOriginalConversationTaskSession(): Promise<OriginalConversationTaskSession>;
+  captureOriginalConversationTaskSession(beforeStart?: () => void): Promise<OriginalConversationTaskSession>;
   captureOriginalTrainingChannel(profile: OriginalTrainingProfile,
     retirementProtocol?: "original-exit-ready-v1"): Promise<OriginalTrainingChannel>;
   /** Private read-only metadata session; requires an already captured owned launch. */
@@ -75,6 +75,11 @@ export interface PythonRuntimeHttpClient {
   ): Promise<StartPythonRuntimeTaskResult>;
   readTaskStatus(requestId: string): Promise<PythonRuntimeTaskStatusResult>;
   cancelTask(requestId: string): Promise<CancelPythonRuntimeTaskResult>;
+}
+
+/** Explicit pre-issue compatibility outcome; every other failure stays closed. */
+export class OriginalConversationCapabilityUnavailable extends Error {
+  public constructor() {super("The owned runtime does not support original conversation completion.");}
 }
 
 export interface CreatePythonRuntimeHttpClientOptions {
@@ -467,7 +472,9 @@ export function createPythonRuntimeHttpClient(
         return result.payload;
       }});
     },
-    async captureOriginalConversationTaskSession() {
+    async captureOriginalConversationTaskSession(beforeStart) {
+      if (beforeStart !== undefined && (typeof beforeStart !== "function" || types.isProxy(beforeStart)))
+        throw new Error("Original generation admission is unavailable.");
       if (!captureOwnership) throw new Error("Original generation process ownership is unavailable.");
       const original = captureOwnership();
       if (typeof original !== "function") throw new Error("Original generation process ownership is unavailable.");
@@ -480,11 +487,18 @@ export function createPythonRuntimeHttpClient(
       if (!health.healthy || health.status.status !== "ready") throw new Error("Original generation runtime is unavailable.");
       const runtime = captureModelSourceRuntime({runtimeId: health.status.runtimeId, workerStartedAt: health.status.workerStartedAt});
       const capabilities = await this.getCapabilities(); current();
-      if (capabilities.runtimeId !== runtime.runtimeId || !capabilities.capabilities.includes(ORIGINAL_CONVERSATION_CAPABILITY))
+      if (capabilities.runtimeId !== runtime.runtimeId)
         throw new Error("Original generation runtime is unavailable.");
-      return createOriginalConversationTaskSession(runtime, current, async (endpoint, body) => {
+      if (!capabilities.capabilities.includes(ORIGINAL_CONVERSATION_CAPABILITY)) throw new OriginalConversationCapabilityUnavailable();
+      return createOriginalConversationTaskSession(runtime, current, async (endpoint, body, onDispatch) => {
         const result = await authenticatedFetch(endpoint, endpoint === "/tasks/start" ? endpoint : "/tasks/:requestId/conversation/:operation",
-          {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)}, current);
+          {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)}, current,
+          endpoint === "/tasks/start" ? () => {
+            current(); const result: unknown = beforeStart?.();
+            if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+            if (result !== undefined || typeof onDispatch !== "function") throw new Error("Original generation admission is unavailable.");
+            current(); onDispatch();
+          } : undefined);
         result.assertOwnedProcess(); current();
         return {ok: result.response.ok, payload: result.payload};
       });

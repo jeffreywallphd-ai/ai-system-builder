@@ -2914,7 +2914,7 @@ export function composeServerHost(
           invocationPort:
             createPythonConversationalTextGenerationInvocationAdapter(
               pythonRuntimeFoundation.runtimePort,
-              modelRegistry,
+              modelRegistry, {taskReconciler},
             ),
           hostCapabilities: {
             submitTurn: "supported",
@@ -2989,7 +2989,16 @@ export function composeServerHost(
         const startInstalled = runtimeOwner.startTaskWithoutInstalling!.bind(runtimeOwner);
         const startInstalledWorker = pythonRuntimeFoundation.supervisor.startWithoutInstalling!.bind(pythonRuntimeFoundation.supervisor);
         const unavailableConversationOperation = async (): Promise<never> => { throw new Error("This runtime operation is unavailable to approved conversations."); };
+        const originalPreparation = Object.getOwnPropertyDescriptor(runtimeOwner, "prepareConversationTask");
+        if (originalPreparation && (!("value" in originalPreparation) || originalPreparation.value !== undefined && typeof originalPreparation.value !== "function"))
+          throw new Error("Original conversation preparation is unavailable.");
+        const prepareOriginalConversation = originalPreparation?.value?.bind(runtimeOwner) as typeof runtimeOwner.prepareConversationTask;
         const originalRuntime: import("../../../application/ports/runtime").PythonRuntimePort = {
+          prepareConversationTask: prepareOriginalConversation ? async (...args: Parameters<NonNullable<typeof prepareOriginalConversation>>) => {
+            if (hostRetired) throw new Error("The original conversation host is retired.");
+            taskReconciler.assertAccepting();
+            return prepareOriginalConversation(...args);
+          } : undefined,
           async startTask(request) {
             if (hostRetired) throw new Error("The original conversation host is retired.");
             taskReconciler.assertAccepting();
@@ -3031,7 +3040,7 @@ export function composeServerHost(
               assetCompositionPlanRepository: createLocalAssetCompositionPlanRepositoryAdapter(ownedOptions),
               adapterCatalog: createPythonConversationalRuntimeAdapterCatalog(),
               runtimeGuard: createPythonConversationalRuntimeGuard(scopedRuntime),
-              invocationPort: createPythonConversationalTextGenerationInvocationAdapter(scopedRuntime, models),
+              invocationPort: createPythonConversationalTextGenerationInvocationAdapter(scopedRuntime, models, {taskReconciler}),
               hostCapabilities: { submitTurn: "supported", cancelTurn: "unsupported", retryTurn: "unsupported", streaming: false },
               now: options.now,
             });

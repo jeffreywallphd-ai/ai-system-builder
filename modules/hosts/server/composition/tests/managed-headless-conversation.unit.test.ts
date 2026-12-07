@@ -11,7 +11,7 @@ import { isHeadlessHostIncarnationId } from "../../../../contracts/headless";
 import type { OrganizationRequestContext } from "../../../../contracts/organization";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import { composeManagedHeadlessConversation, createManagedConversationRuntime, resolveManagedConversationEnablement } from "../composeManagedHeadlessConversation";
-import type { PythonRuntimePort } from "../../../../application/ports/runtime";
+import type { PythonRuntimePort, PythonConversationTaskAdmission, PreparedPythonConversationTask } from "../../../../application/ports/runtime";
 import { createOrganizationId } from "../../../../contracts/organization";
 
 const forbidden = { ok: false, code: "headless.forbidden" };
@@ -239,4 +239,75 @@ it("the original runtime boundary rejects foreign task and scope data before any
     { ...f.command, metadata: { ...f.command.metadata, conversationSessionId: "foreign-session" } }])
     await assert.rejects(f.runtime.startTask(command), /scope is unavailable/);
   assert.equal(f.facts().starts, 0); assert.equal(f.facts().workerStarts, 0);
+});
+
+function preparedRuntimeBoundary() {
+  const organizationId = createOrganizationId("org.prepared"), workspaceId = createWorkspaceId("workspace.prepared");
+  let live = true, workerStarts = 0, starts = 0, preparations = 0, unused = 0;
+  let retained: PythonConversationTaskAdmission | undefined;
+  let onStartup: (() => void) | undefined;
+  let afterPreparation: (() => void) | undefined;
+  const command = {requestId: "prepared.original", taskType: "conversation-text-generation", payload: {messages: []},
+    metadata: {workspaceId, conversationSessionId: "session.prepared", operation: "conversation.turn.invoke"}};
+  const denied = async (): Promise<never> => {assert.fail("No legacy or alternative operation.");};
+  const cap: PreparedPythonConversationTask = {
+    async start() {assert.equal(this, cap); retained!.assertCurrent(); starts++;
+      return {requestId: command.requestId, taskType: command.taskType, status: "running", accepted: true};},
+    read: denied, cancel: denied, isSettled() {assert.equal(this, cap); return true;},
+    async refreshSettlement() {assert.equal(this, cap); return true;}, releaseUnused() {assert.equal(this, cap); unused++; return starts === 0;},
+  };
+  const original: PythonRuntimePort = {startTask: denied, readTaskStatus: denied, cancelTask: denied, getHealthStatus: denied,
+    getCapabilities: denied, ensureModelDownloaded: denied, resolveModelDownloadTaskResult: denied, getModelStatus: denied, unloadModels: denied,
+    async prepareConversationTask(input, admission) {
+      assert.equal(this, original); preparations++; assert.equal(input.metadata?.organizationId, organizationId);
+      retained = admission; afterPreparation?.(); return cap;
+    }};
+  const scoped = createManagedConversationRuntime({originalRuntime: original, organizationId, workspaceId, sessionId: "session.prepared",
+    isCurrent: () => live, isHostCurrent: () => true, stillAllowed: async () => live,
+    startInstalledWorker: async () => {workerStarts++; onStartup?.();}});
+  const admission = Object.freeze({assertCurrent() {if (!live) throw new Error("Retired.");}, async assertAllowed() {if (!live) throw new Error("Denied.");}});
+  return {scoped, original, command, admission, retire() {live = false;}, onStartup(value: typeof onStartup) {onStartup = value;},
+    afterPreparation(value: typeof afterPreparation) {afterPreparation = value;}, unused: () => unused,
+    facts: () => ({workerStarts, starts, preparations})};
+}
+
+it("original prepared conversations explicitly retain scope, installed-only startup and original receivers", async () => {
+  const f = preparedRuntimeBoundary(); const task = await f.scoped.prepareConversationTask!(f.command, f.admission); assert.ok(task);
+  await task.start(); assert.equal(task.isSettled(), true); assert.equal(await task.refreshSettlement(), true);
+  assert.deepEqual(f.facts(), {workerStarts: 1, starts: 1, preparations: 1});
+});
+
+it("foreign prepared conversation scope is refused before startup or original preparation", async () => {
+  const f = preparedRuntimeBoundary();
+  for (const input of [{...f.command, taskType: "train-model"},
+    {...f.command, metadata: {...f.command.metadata, workspaceId: "foreign"}},
+    {...f.command, metadata: {...f.command.metadata, conversationSessionId: "foreign"}},
+    {...f.command, metadata: {...f.command.metadata, organizationId: "foreign"}},
+    {...f.command, metadata: {...f.command.metadata, operation: "foreign"}}])
+    await assert.rejects(f.scoped.prepareConversationTask!(input, f.admission));
+  assert.deepEqual(f.facts(), {workerStarts: 0, starts: 0, preparations: 0});
+});
+
+it("withdrawal during installed startup cannot enter preparation, and later withdrawal cannot start a prepared task", async () => {
+  const early = preparedRuntimeBoundary(); early.onStartup(() => early.retire());
+  await assert.rejects(early.scoped.prepareConversationTask!(early.command, early.admission));
+  assert.equal(early.facts().preparations, 0); assert.equal(early.facts().starts, 0);
+  const late = preparedRuntimeBoundary(); const task = await late.scoped.prepareConversationTask!(late.command, late.admission); assert.ok(task);
+  late.retire(); await assert.rejects(task.start()); assert.equal(late.facts().starts, 0);
+  assert.equal(await task.refreshSettlement(), true); assert.equal(task.isSettled(), true);
+});
+
+it("a new preparation getter cannot bypass the scoped runtime or execute through object spread", () => {
+  const f = preparedRuntimeBoundary(); let getters = 0;
+  Object.defineProperty(f.original, "prepareConversationTask", {get() {getters++; throw new Error("Never evaluate.");}});
+  assert.throws(() => createManagedConversationRuntime({originalRuntime: f.original, organizationId: createOrganizationId("org.prepared"),
+    workspaceId: createWorkspaceId("workspace.prepared"), sessionId: "session.prepared", isCurrent: () => true,
+    isHostCurrent: () => true, stillAllowed: async () => true, startInstalledWorker: async () => {assert.fail("No worker start.");}}));
+  assert.equal(getters, 0);
+});
+
+it("a withdrawn Managed preparation handoff closes only its exact returned unissued capability", async () => {
+  const f = preparedRuntimeBoundary(); f.afterPreparation(() => queueMicrotask(() => f.retire()));
+  await assert.rejects(f.scoped.prepareConversationTask!(f.command, f.admission));
+  assert.equal(f.facts().starts, 0); assert.equal(f.unused(), 1);
 });

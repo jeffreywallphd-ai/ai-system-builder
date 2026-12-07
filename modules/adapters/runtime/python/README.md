@@ -1783,3 +1783,30 @@ same 256 KiB aggregate, node/depth/array/record bounds and passive descriptor
 checks. The generic Model metadata copier retains its original limits. Neither
 accessors, proxies, serialization hooks nor malformed reply identities execute
 or substitute for the original binding.
+
+## Current conversation application integration
+
+The original conversation channel now crosses the application port and the
+actual foundation. This supersedes the earlier private-component pending note
+for this normal conversation binding only. Capture passive request and original
+admission before awaits, reserve the existing exact task tracker before health
+or policy waits, and preserve it across lost issue replies and worker exit.
+Generic status/cancel and sibling recovery cannot adopt or remove that private
+owner. Track pending original start/read/cancel/refresh continuations; physical
+cache publication is permanent and independent of later business permission.
+
+Physical completion must not discard an unread result. Keep the original native
+row until its terminal data reaches the original receiver, and keep the exact
+foundation tracker until both physical proof and an authorized terminal read
+(or positive no-effect closure). Unknown start acceptance cannot adopt the result.
+The HTTP start fence runs after token-provider callbacks, immediately before
+fetch. Only its trusted pre-fetch marker distinguishes known no-dispatch from an
+uncertain fetch. Explicit no-dispatch closes the exact unused tracker; marker-
+entered failure never retries. Strict capture fails closed; only explicit owned
+healthy older capability absence permits ordinary legacy execution without proof.
+
+Neither worker exit nor a general stop/status event is this proof. Unknown
+backend cleanup remains retained for the later original worker/Job/pipe observer
+and restart work; no per-turn worker termination or model-cache unload is added.
+Actual host-global admission, other families, installed app and parent/final
+qualification remain pending.

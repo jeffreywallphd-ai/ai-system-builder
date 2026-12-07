@@ -11,7 +11,26 @@ import {
 import type { CompletedModelDownload } from "../model";
 import type {ModelDownloadSource} from "../../../contracts/model";
 
+/** Trusted in-process business admission. Physical observation never renews it. */
+export interface PythonConversationTaskAdmission {
+  assertCurrent(): void;
+  assertAllowed(): Promise<void>;
+}
+/** One original operation, captured before dispatch; never serialize or adopt by ID. */
+export interface PreparedPythonConversationTask {
+  start(): Promise<StartPythonRuntimeTaskResult>;
+  read(): Promise<PythonRuntimeTaskStatusResult>;
+  cancel(): Promise<CancelPythonRuntimeTaskResult>;
+  isSettled(): boolean;
+  refreshSettlement(): Promise<boolean>;
+  /** Close only genuinely unissued preparation, without IO or cancellation. */
+  releaseUnused(): boolean;
+}
+
 export interface PythonRuntimePort {
+  /** Undefined denotes explicit legacy support only, with no physical credit. */
+  prepareConversationTask?(request: StartPythonRuntimeTaskRequest, admission: PythonConversationTaskAdmission):
+    Promise<PreparedPythonConversationTask | undefined>;
   startTask(request: StartPythonRuntimeTaskRequest): Promise<StartPythonRuntimeTaskResult>;
   /** Internal Context start preserving noninstalling policy through owned recovery. */
   startTaskWithoutInstalling?(request: StartPythonRuntimeTaskRequest): Promise<StartPythonRuntimeTaskResult>;

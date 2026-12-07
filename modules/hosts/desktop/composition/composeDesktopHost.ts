@@ -1545,7 +1545,7 @@ export function composeDesktopHost(
                         modelRecordId,
                       ),
                     ),
-                },
+                }, {taskReconciler},
               ).invokeConversationTurn(request);
             },
           },
@@ -1587,7 +1587,7 @@ export function composeDesktopHost(
                             modelRecordId,
                           ),
                         ),
-                    },
+                    }, {taskReconciler},
                   ).invokeConversationTurn(request);
                 },
               },

@@ -533,3 +533,13 @@ SQLite runtime databases. Raw reserved-definition conflicts remain denied.
 Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
 qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
 final roadmap qualification retain their separate owning tasks.
+
+## Original Desktop conversation lifetime
+
+Ordinary and published conversation factories use the same existing host
+reconciler. Supported prepared Python tasks register their original observer
+before model dispatch. A timed-out invocation or revoked result can return while
+original physical work remains owned. The adapter carries the same original
+effect fence through the final pre-fetch boundary and checks final result
+permission independently. This binding alone enables no assistant/global model
+admission and qualifies no whole-app journey or unknown native shutdown.

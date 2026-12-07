@@ -1,4 +1,4 @@
-import type { PythonRuntimePort } from "../../../application/ports/runtime";
+import type { PythonRuntimePort, PythonConversationTaskAdmission, PreparedPythonConversationTask } from "../../../application/ports/runtime";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { isWorkspaceId } from "../../../contracts/workspace";
@@ -18,6 +18,7 @@ import type {ApprovedLocalModelTrainingPort, ApprovedLocalTrainingDefinition, Bo
 import type {ApplicationRequestContext} from "../../../application/ports/application-request-context";
 import path from "node:path";
 import type {ModelSourceTaskSession, CapturedModelSourceTask} from "./client/modelSourceTaskSession";
+import {captureOriginalConversationTaskRequest, type CapturedOriginalConversationTask} from "./client/originalConversationTaskSession";
 import type {GeneratedModelStoragePort} from "../../../application/ports/model";
 import type {CreatePythonRuntimeTaskRegistryAdapterOptions} from "./createPythonRuntimeTaskRegistryAdapter";
 import { normalizePythonRuntimeLoopbackBaseUrl, resolvePythonRuntimeLoopbackEndpoint } from "./config/pythonRuntimeEndpoint";
@@ -29,7 +30,7 @@ import type {
 } from "../../../contracts/runtime";
 
 import {
-  createPythonRuntimeHttpClient,
+  createPythonRuntimeHttpClient, OriginalConversationCapabilityUnavailable,
   resolveConfiguredModelCacheRoot,
   type CreatePythonRuntimeHttpClientOptions,
 } from "./client/createPythonRuntimeHttpClient";
@@ -148,7 +149,7 @@ export function createPythonRuntimeAdapterFoundation(
   });
   const trackedTasks = new Map<
     string,
-    { taskType: string; deadline: number; sourceReceiver?: ModelSourceRecipient }
+    { taskType: string; deadline: number; sourceReceiver?: ModelSourceRecipient; conversationOwner?: object }
   >();
   // Original reservations survive worker exit, failed startup, and lost replies.
   // Their release is owned exclusively by permanent original session retirement.
@@ -268,7 +269,7 @@ export function createPythonRuntimeAdapterFoundation(
         }
         datasetAdmissions.clear();
         installedContextAdmissions.clear();
-        for (const [requestId, tracked] of trackedTasks) if (!tracked.sourceReceiver) trackedTasks.delete(requestId);
+        for (const [requestId, tracked] of trackedTasks) if (!tracked.sourceReceiver && !tracked.conversationOwner) trackedTasks.delete(requestId);
         recoveryUncertain = false;
       }
       if (event.type === "health-ready") recoveryUncertain = false;
@@ -297,7 +298,7 @@ export function createPythonRuntimeAdapterFoundation(
     targetRequestId: string | undefined,
     targetStatus: "cancelled" | "failed",
   ) => {
-    if (trainingCustodyLive() || datasetAdmissions.size || [...trackedTasks.values()].some(value => value.sourceReceiver)) return false;
+    if (trainingCustodyLive() || datasetAdmissions.size || [...trackedTasks.values()].some(value => value.sourceReceiver || value.conversationOwner)) return false;
     if (recoveryInFlight) return recoveryInFlight;
     if (recoveryUncertain) throw new Error("Python runtime recovery has not been confirmed.");
     const recoveringTasks = [...trackedTasks];
@@ -439,11 +440,137 @@ export function createPythonRuntimeAdapterFoundation(
       }
   };
 
+  const prepareConversationTask = async (raw: StartPythonRuntimeTaskRequest,
+    admission: PythonConversationTaskAdmission): Promise<PreparedPythonConversationTask | undefined> => {
+    const unavailable = () => new Error("Original conversation ownership is unavailable.");
+    const request = captureOriginalConversationTaskRequest(raw);
+    if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw unavailable();
+    const fields = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+    if (Object.keys(fields).length !== 2 || typeof fields.assertCurrent !== "function" || typeof fields.assertAllowed !== "function" ||
+        types.isProxy(fields.assertCurrent) || types.isProxy(fields.assertAllowed)) throw unavailable();
+    const currentMethod = fields.assertCurrent, allowedMethod = fields.assertAllowed;
+    const businessCurrent = () => {
+      const latest = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+      if (latest.assertCurrent !== currentMethod || latest.assertAllowed !== allowedMethod) throw unavailable();
+      const result: unknown = Reflect.apply(currentMethod, admission, []);
+      if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+      if (result !== undefined) throw unavailable();
+    };
+    if (!hostAdmission || !ownedLaunch || !isWorkspaceId(request.metadata?.workspaceId)) throw unavailable();
+    assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();
+    if (trackedTasks.has(request.requestId) || terminalOverrides.has(request.requestId) || datasetAdmissions.has(request.requestId) ||
+        installedContextAdmissions.has(request.requestId) || trackedTasks.size >= maximumDatasetAdmissions) throw unavailable();
+    const originalLaunch = ownedLaunch, owner = Object.freeze({});
+    const tracker = {taskType: request.taskType, deadline: Date.now() + boundedTaskTimeout(request), conversationOwner: owner};
+    trackedTasks.set(request.requestId, tracker);
+    const exact = () => trackedTasks.get(request.requestId) === tracker && tracker.conversationOwner === owner;
+    const effectFence = () => {
+      if (!exact() || ownedLaunch !== originalLaunch) throw unavailable();
+      assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();
+      if (!exact() || ownedLaunch !== originalLaunch) throw unavailable();
+    };
+    const businessAllowed = async () => {
+      effectFence();
+      const result: unknown = await Reflect.apply(allowedMethod, admission, []);
+      if (result !== undefined) throw unavailable();
+      effectFence();
+    };
+    let original: CapturedOriginalConversationTask;
+    try {
+      await businessAllowed(); effectFence();
+      const session = await client.captureOriginalConversationTaskSession(effectFence);
+      effectFence(); original = session.prepare(request); effectFence();
+    } catch (error) {
+      if (exact()) trackedTasks.delete(request.requestId);
+      // Explicit known healthy older capability absence is the ONLY fallback.
+      if (error instanceof OriginalConversationCapabilityUnavailable) {effectFenceWithoutTracker(); return undefined;}
+      throw unavailable();
+    }
+    function effectFenceWithoutTracker() {
+      if (ownedLaunch !== originalLaunch) throw unavailable();
+      assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();
+      if (ownedLaunch !== originalLaunch) throw unavailable();
+    }
+    const start = original.start.bind(original), read = original.read.bind(original), cancel = original.cancel.bind(original),
+      cache = original.isSettled.bind(original), refresh = original.refreshSettlement.bind(original);
+    let pending = 0, startAttempted = false, originalEntered = false, noEffect = false, closed = false, settled = false, cancelBeforeIssue = false;
+    let businessTerminal = false;
+    let refreshFlight: Promise<boolean> | undefined;
+    const publish = () => {
+      if (pending !== 0 || !exact()) return;
+      if (!settled && (noEffect || cache() === true) && exact() && pending === 0) settled = true;
+      // Physical completion cannot discard the original result before its
+      // business caller observes it. This is separate from the model cache.
+      if (settled && (noEffect || businessTerminal) && exact()) trackedTasks.delete(request.requestId);
+    };
+    const unused = () => {
+      if (closed || originalEntered || pending !== 0 || !exact()) return false;
+      closed = true; noEffect = true; publish(); return settled;
+    };
+    return Object.freeze({
+      async start() {
+        if (closed || startAttempted) throw unavailable();
+        startAttempted = true; pending++;
+        try {
+          await businessAllowed(); effectFence();
+          if (cancelBeforeIssue) throw unavailable();
+          originalEntered = true;
+          const result = await start();
+          if (result.kind === "not-dispatched") {closed = true; noEffect = true;}
+          if (result.kind !== "accepted") throw unavailable();
+          // Acceptance survives later permission withdrawal; business publication
+          // still requires its own original post-await fence in the caller.
+          return result.value;
+        } finally {
+          pending--;
+          if (!originalEntered) {closed = true; noEffect = true;}
+          publish();
+        }
+      },
+      async read() {
+        if (closed || !originalEntered) throw unavailable();
+        pending++;
+        try {
+          await businessAllowed(); const value = await read(); await businessAllowed(); effectFence();
+          if (["succeeded", "failed", "cancelled"].includes(value.status)) businessTerminal = true;
+          return value;
+        }
+        finally {pending--; publish();}
+      },
+      async cancel() {
+        if (closed) throw unavailable();
+        if (!originalEntered) {
+          cancelBeforeIssue = true;
+          const released = unused();
+          return {requestId: request.requestId, taskType: request.taskType, status: released ? "cancelled" as const : "running" as const,
+            cancelled: released, message: released ? "Unissued conversation preparation closed." : "Waiting for original preparation to finish."};
+        }
+        pending++;
+        try {return await cancel();} finally {pending--; publish();}
+      },
+      isSettled: () => settled,
+      refreshSettlement() {
+        if (settled) return Promise.resolve(true);
+        if (refreshFlight) return refreshFlight;
+        pending++;
+        refreshFlight = Promise.resolve().then(async () => {
+          try {if (originalEntered) await refresh();}
+          finally {pending--; refreshFlight = undefined; publish();}
+          return settled;
+        });
+        return refreshFlight;
+      },
+      releaseUnused: unused,
+    });
+  };
+
   const runtimePort: PythonRuntimePort = {
+    prepareConversationTask,
     startTask: request => startTask(request),
     startTaskWithoutInstalling: typeof supervisorInputs.verifyRuntimeEnvironment === "function"
       ? request => startTask(request, true) : undefined,
     readTaskStatus: async (requestId) => {
+      if (trackedTasks.get(requestId)?.conversationOwner) throw new Error("Use the captured original conversation to read its status.");
       if (trackedTasks.get(requestId)?.sourceReceiver) throw new Error("Use the captured model source job to read its status.");
       const override = terminalOverrides.get(requestId);
       if (override) return override;
@@ -491,6 +618,7 @@ export function createPythonRuntimeAdapterFoundation(
       return status;
     },
     cancelTask: async (requestId): Promise<CancelPythonRuntimeTaskResult> => {
+      if (trackedTasks.get(requestId)?.conversationOwner) throw new Error("Use the captured original conversation to request cancellation.");
       if (trackedTasks.get(requestId)?.sourceReceiver) throw new Error("Use the captured model source job to request cancellation.");
       const override = terminalOverrides.get(requestId);
       if (override) {

@@ -79,3 +79,16 @@ Diagnostics I/O is best effort and cannot replace setup success or failure.
 Shared temporary storage ownership/ACLs, link-safe publication, retention and
 supported-platform qualification remain pending. Minimal content is not a claim
 that the default diagnostic file is privately stored or integrity protected.
+
+## Conversation ownership in the app
+
+The Python conversation adapter selects original prepared tasks when the port
+and the existing host reconciler are configured. Reserve the lease before
+preparation and register original refresh/cache/cancel callbacks before POST.
+Acceptance, logical terminal result, timeout and cancelled intent cannot release
+physical ownership. Recheck business permission in the adapter's own result
+continuation. Physical metadata remains observable after business withdrawal.
+Positive unused preparation or original permanent cache can retire observation;
+an ambiguous fetch cannot. Explicit legacy support remains functional without
+physical credit; required-proof composition refuses a legacy downgrade. Global
+automation admission, other model families and restart qualification are pending.

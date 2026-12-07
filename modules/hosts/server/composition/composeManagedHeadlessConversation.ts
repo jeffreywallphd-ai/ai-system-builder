@@ -1,4 +1,6 @@
 import type { PythonRuntimePort } from "../../../application/ports/runtime";
+import {types} from "node:util";
+import {captureOriginalConversationTaskRequest} from "../../../adapters/runtime/python/client/originalConversationTaskSession";
 import { createStructuredOrganizationRepositories } from "../../../adapters/persistence/organization";
 import type { StructuredDocumentStore } from "../../../adapters/persistence/shared";
 import { createStructuredHeadlessTurnReservation } from "../../../adapters/persistence/system-builder/createStructuredHeadlessTurnReservation";
@@ -265,6 +267,7 @@ export function createManagedConversationRuntime(options: {
 }): PythonRuntimePort {
   const { organizationId, workspaceId, sessionId } = options;
   const runtime = options.originalRuntime;
+  if (types.isProxy(runtime)) throw new Error("Original conversation runtime scope is unavailable.");
   const start = runtime.startTask.bind(runtime), health = runtime.getHealthStatus.bind(runtime);
   const startWorker = options.startInstalledWorker.bind(options);
   const host = options.isHostCurrent.bind(options), request = options.isCurrent.bind(options);
@@ -272,7 +275,75 @@ export function createManagedConversationRuntime(options: {
   const current = () => isHeadlessReadCurrent(host) && isHeadlessReadCurrent(request);
   const allowed = async () => current() && await policy() === true && current();
   const unavailable = () => new Error("Original conversation runtime scope is unavailable.");
+  const preparedProperty = types.isProxy(runtime) ? undefined : Object.getOwnPropertyDescriptor(runtime, "prepareConversationTask");
+  if (types.isProxy(runtime) || preparedProperty && (!("value" in preparedProperty) || preparedProperty.value !== undefined &&
+      (typeof preparedProperty.value !== "function" || types.isProxy(preparedProperty.value))) ||
+      !preparedProperty && "prepareConversationTask" in runtime) throw unavailable();
+  const prepare = preparedProperty?.value?.bind(runtime) as PythonRuntimePort["prepareConversationTask"];
   return { ...runtime,
+    prepareConversationTask: prepare ? async (input, admission) => {
+      // Never inherit a spread preparation method that bypasses this scope.
+      const captured = captureOriginalConversationTaskRequest(input), metadata = captured.metadata!;
+      if (metadata.workspaceId !== workspaceId || metadata.conversationSessionId !== sessionId || metadata.operation !== "conversation.turn.invoke" ||
+          metadata.organizationId !== undefined && metadata.organizationId !== organizationId ||
+          !admission || typeof admission !== "object" || types.isProxy(admission)) throw unavailable();
+      const fields = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+      if (Object.keys(fields).length !== 2 || typeof fields.assertCurrent !== "function" || typeof fields.assertAllowed !== "function" ||
+          types.isProxy(fields.assertCurrent) || types.isProxy(fields.assertAllowed)) throw unavailable();
+      const callerCurrent = fields.assertCurrent.bind(admission), callerAllowed = fields.assertAllowed.bind(admission);
+      const scoped = Object.freeze({
+        assertCurrent() {
+          if (!current()) throw unavailable();
+          const latest = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+          if (latest.assertCurrent !== fields.assertCurrent || latest.assertAllowed !== fields.assertAllowed) throw unavailable();
+          const value: unknown = callerCurrent();
+          if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+          if (value !== undefined || !current()) throw unavailable();
+        },
+        async assertAllowed() {
+          scoped.assertCurrent(); if (!await allowed() || !current()) throw unavailable();
+          if (await callerAllowed() !== undefined) throw unavailable();
+          scoped.assertCurrent();
+        },
+      });
+      await scoped.assertAllowed(); scoped.assertCurrent();
+      await startWorker();
+      await scoped.assertAllowed(); scoped.assertCurrent();
+      const original = await prepare({...captured, metadata: {...metadata, organizationId}}, scoped);
+      try {await scoped.assertAllowed(); scoped.assertCurrent();}
+      catch {
+        // Preparation starts no model. Close only this original unissued
+        // capability; malformed or uncertain producers grant no cleanup proof.
+        try {
+          if (original && !types.isProxy(original)) {
+            const unused = Object.getOwnPropertyDescriptor(original, "releaseUnused");
+            if (unused && "value" in unused && typeof unused.value === "function" && !types.isProxy(unused.value)) {
+              const value: unknown = Reflect.apply(unused.value, original, []);
+              if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+            }
+          }
+        } catch { /* Original preparation remains retained when closure is unknown. */ }
+        throw unavailable();
+      }
+      if (!original) return undefined; // Explicit old capability absence, no proof.
+      if (types.isProxy(original)) throw unavailable();
+      const methods = readStrictPassiveRecord(original, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
+      if (Object.keys(methods).length !== 6 || Object.values(methods).some(value => typeof value !== "function" || types.isProxy(value))) throw unavailable();
+      const bind = (key: string) => (...args: unknown[]) => Reflect.apply(methods[key] as Function, original, args);
+      const originalStart = bind("start"), read = bind("read"), cancel = bind("cancel"), cache = bind("isSettled"),
+        refresh = bind("refreshSettlement"), unused = bind("releaseUnused");
+      return Object.freeze({
+        async start() {await scoped.assertAllowed(); scoped.assertCurrent(); return originalStart();},
+        read: async () => read(), cancel: async () => cancel(),
+        isSettled: () => {
+          const value = cache(); if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {}); return value === true;
+        },
+        refreshSettlement: async () => await refresh() === true,
+        releaseUnused: () => {
+          const value = unused(); if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {}); return value === true;
+        },
+      });
+    } : undefined,
     async getHealthStatus() {
       if (!await allowed() || !current()) throw unavailable();
       await startWorker();

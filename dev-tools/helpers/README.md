@@ -623,3 +623,16 @@ real executor and authenticated ASGI ownership with synthetic backends. No model
 is loaded or downloaded and no accuracy/provider test runs. Focused routing needs
 the exact scope and all regular support files. Partial/mixed/explicit broad
 requests retain ordinary routing or fail closed. Existing guards stay unchanged.
+
+## Focused conversation integration checks
+
+The exact conversation integration cohort runs the complete native conversation
+fixture module, twelve whole related Node fixture files, eleven strict source/
+test roots, server build and Desktop source type check. It covers foundation,
+ordinary/published root selection, actual adapter/reconciler composition and
+Managed scope, actor withdrawal, timeouts, unknown ACKs, result custody and
+positive no-effect cleanup. Root-selection source contracts complement composed
+behavior fixtures; neither substitutes for installed host qualification. All
+prior guard declarations remain unchanged. Exact scope plus complete regular
+support is required; partial/mixed/explicit broad work keeps ordinary coverage
+or fails closed. No model/provider/accuracy or whole-product test runs here.

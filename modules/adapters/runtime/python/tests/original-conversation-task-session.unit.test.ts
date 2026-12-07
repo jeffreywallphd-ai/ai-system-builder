@@ -109,11 +109,27 @@ test("original launch withdrawal and foreign proof cannot earn first physical cr
   }
 });
 
-test("known native fact survives lost release ACK, without retry, data read or business permission", async () => {
-  const f = fixture(), task = await f.prepare(); await task.start(); f.finish(); f.loseRelease();
+test("known native fact survives lost release ACK without model retry or renewed business permission", async () => {
+  const f = fixture(), task = await f.prepare(); await task.start(); await task.read(); f.finish(); f.loseRelease();
   assert.equal(await task.refreshSettlement(), true); assert.equal(task.isSettled(), true);
   assert.deepEqual(f.calls.filter(c => !["/health", "/capabilities"].includes(c.path)).map(c => c.path),
-    ["/tasks/start", "/tasks/conversation-original-1/conversation/completion", "/tasks/conversation-original-1/conversation/completion"]);
+    ["/tasks/start", "/tasks/conversation-original-1/conversation/read", "/tasks/conversation-original-1/conversation/completion", "/tasks/conversation-original-1/conversation/completion"]);
+});
+
+test("the original actor fence runs after token preparation and before the one fetch", async () => {
+  const f = fixture(); let actor = true, fences = 0;
+  const session = await f.client.captureOriginalConversationTaskSession(() => {fences++; if (!actor) throw new Error("Actor retired.");});
+  const task = session.prepare(request());
+  f.credentialHook(() => {actor = false;});
+  assert.equal((await task.start()).kind, "not-dispatched"); assert.equal(fences, 1); assert.equal(task.isSettled(), true);
+  assert.equal(f.calls.filter(c => c.path === "/tasks/start").length, 0); await assert.rejects(task.start());
+});
+
+test("original physical completion retains its native result until the private receiver observes terminal data", async () => {
+  const f = fixture(), task = await f.prepare(); await task.start(); f.finish();
+  assert.equal(await task.refreshSettlement(), true); assert.equal(task.isSettled(), true);
+  assert.equal(f.calls.filter(c => c.path.endsWith("/completion") && c.body.release).length, 0);
+  await task.read(); assert.equal(f.calls.filter(c => c.path.endsWith("/completion") && c.body.release).length, 1);
 });
 
 test("passive malformed requests reject getters, proxies, extra capabilities and wrong family before dispatch", async () => {
@@ -127,8 +143,8 @@ test("passive malformed requests reject getters, proxies, extra capabilities and
 
 test("token-provider revocation before start dispatch cannot launch work", async () => {
   const f = fixture(), task = await f.prepare(); f.credentialHook(() => f.retire());
-  assert.equal((await task.start()).kind, "unconfirmed");
-  assert.equal(f.calls.filter(c => c.path === "/tasks/start").length, 0); assert.equal(task.isSettled(), false);
+  assert.equal((await task.start()).kind, "not-dispatched");
+  assert.equal(f.calls.filter(c => c.path === "/tasks/start").length, 0); assert.equal(task.isSettled(), true);
 });
 
 test("stale business replies do not substitute foreign request, family or workspace", async () => {

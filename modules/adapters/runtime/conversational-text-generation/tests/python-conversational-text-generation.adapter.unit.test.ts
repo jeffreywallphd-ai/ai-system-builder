@@ -11,6 +11,7 @@ import {
   createPythonConversationalTextGenerationInvocationAdapter,
 } from "../python-conversational-text-generation.adapter";
 import { PYTHON_RUNTIME_TASK_TIMEOUTS } from "../../python/pythonRuntimeTaskTimeoutPolicy";
+import {OwnedTaskReconcilerService} from "../../../../application/services/runtime/owned-task-reconciler.service";
 
 const source: ApprovedConversationalInvocationSource = {
   workspaceId: "workspace.1",
@@ -27,6 +28,52 @@ const runtime: ConversationalInvocationRuntimeReference = {
   runtimeReferenceId: source.runtimeReferenceId,
   selectedModelRecordId: "model.chat.local",
 };
+
+function originalRegistry() {
+  return {listModels: async () => ({models: []}), getModelRecord: async () => ({workspaceId: source.workspaceId,
+    modelRecordId: runtime.selectedModelRecordId, displayName: "Synthetic model", source: "local", lifecycleStatus: "validated",
+    artifactForm: "full-model", provider: "huggingface", modelId: "fixture/model", taskTags: ["chat"],
+    validationStatus: "valid", createdAt: "2026-12-07T00:00:00.000Z"} as never)};
+}
+const originalRequest = () => ({source, runtime, context: {contextKind: "protected-conversational-invocation" as const,
+  source, runtime, userTurnContent: "Synthetic input"}});
+
+test("required original proof cannot silently downgrade an absent or explicit legacy capability", async t => {
+  for (const explicit of [false, true]) {
+    const reconciler = new OwnedTaskReconcilerService(); t.after(() => reconciler.stopObservation()); let starts = 0;
+    const port = {startTask: async () => {starts++; throw new Error("No fallback model dispatch.");},
+      ...(explicit ? {prepareConversationTask: async () => undefined} : {})};
+    const adapter = createPythonConversationalTextGenerationInvocationAdapter(port as never, originalRegistry(),
+      {taskReconciler: reconciler, requirePhysicalSettlement: true});
+    assert.equal((await adapter.invokeConversationTurn(originalRequest())).status, "unavailable");
+    assert.equal(starts, 0); assert.equal(reconciler.status.pending, 0);
+  }
+});
+
+test("explicit older support preserves ordinary execution without claiming physical observation", async t => {
+  const reconciler = new OwnedTaskReconcilerService(); t.after(() => reconciler.stopObservation()); let starts = 0;
+  const adapter = createPythonConversationalTextGenerationInvocationAdapter({prepareConversationTask: async () => undefined,
+    startTask: async () => {starts++; return {};}, readTaskStatus: async () => ({status: "succeeded", data: {assistantResponseText: "Synthetic legacy result"}}),
+  } as never, originalRegistry(), {taskReconciler: reconciler});
+  assert.equal((await adapter.invokeConversationTurn(originalRequest())).status, "completed");
+  assert.equal(starts, 1); assert.equal(reconciler.status.pending, 0);
+});
+
+test("a preparation accessor is rejected without invocation or legacy fallback", async () => {
+  let effects = 0;
+  const port = {get prepareConversationTask() {effects++; throw new Error("Do not evaluate.");},
+    async startTask() {effects++; throw new Error("No fallback.");}};
+  const adapter = createPythonConversationalTextGenerationInvocationAdapter(port as never, originalRegistry());
+  assert.equal((await adapter.invokeConversationTurn(originalRequest())).status, "unavailable"); assert.equal(effects, 0);
+});
+
+test("replacing an original approval method during its await cannot authorize model dispatch", async () => {
+  let starts = 0;
+  const fence = {async check() {fence.isCurrent = () => true; return true;}, isCurrent: () => true};
+  const adapter = createPythonConversationalTextGenerationInvocationAdapter({startTask: async () => {starts++; return {};}} as never, originalRegistry());
+  assert.equal((await adapter.invokeConversationTurn({...originalRequest(), dispatchFence: fence})).status, "blocked");
+  assert.equal(starts, 0);
+});
 
 test("catalog resolves only python-sidecar text-generation runtime", async () => {
   const catalog = createPythonConversationalRuntimeAdapterCatalog();

@@ -3556,3 +3556,12 @@ continuations. Preserve prior failures and use hidden consoles. Unknown setup,
 devices or cleanup remain unknown, without model retry. Feature tests grant no
 global/host/restart/parent or whole-product qualification. Clean only fresh owned
 test fixtures after shutdown.
+
+## Original conversation feature evidence
+
+Use focused original lifetime fixtures while this increment is implemented.
+Preserve unknown dispatch and all earlier failures; positively unissued cleanup
+does not permit model retry. Test current actor/receiver and original result
+boundaries as well as native/Node completion. Hidden consoles and existing
+reconciliation cadence remain in use. These focused fixtures and source builds
+grant no installed-app, global admission, restart or parent/full qualification.

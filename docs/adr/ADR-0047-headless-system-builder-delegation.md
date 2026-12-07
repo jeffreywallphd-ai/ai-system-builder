@@ -2776,3 +2776,17 @@ reply without repeating the operation or adopting a result. Node continuation
 closure and a permanent physical cache remain separate from actor permission.
 This component does not select global host admission or qualify other model
 families, restart, headed entry points or parent acceptance.
+
+### Original conversation app binding
+
+Use one optional application-owned prepared conversation task through the
+foundation and the existing ordinary/published/scoped adapters. Reserve original
+tracker and host reconciliation before dispatch. Carry exact original business
+admission to the post-token pre-fetch boundary, while keeping physical metadata
+independent of business revocation. Preserve explicit legacy compatibility
+without physical credit; selected modern errors cannot downgrade or repeat.
+Separate model completion from original unread result custody. Known no-fetch
+and positive original unused preparation may close reservations; unknown issue
+cannot. Managed forwarding must explicitly retain scope and noninstalling
+startup. Global admission, other model owners and exact original worker/Job
+restart closure remain separately pending approved work.

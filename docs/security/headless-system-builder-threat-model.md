@@ -7453,3 +7453,24 @@ captured Future, never a mutable row replacement. Conversation text uses its own
 existing limits without widening generic Model metadata. Independent review
 findings for secondary CUDA placement, long valid chat text and foreign-Future
 cancellation have dedicated negative regressions and preserved failing evidence.
+
+### Original conversation application custody
+
+Model acceptance/status/outcome, timeout, generic cancel and worker stop events
+cannot release physical ownership. Original trackers survive unknown dispatch
+and process exit; unrelated status/recovery cannot delete or kill them. Bind one
+prepared capability and its receivers before issue, observe its original cache
+and refresh through the existing reconciler, and require all original pending
+continuations to end before first cache publication. Do not discard original
+native/Node result custody merely because model work finished.
+
+The original actor fence runs after token preparation and before fetch. Only a
+trusted marker at that boundary can prove no fetch; once entered, uncertainty
+stays owned with no model retry. Managed wrappers explicitly retain organization,
+workspace, session, operation and installed-only admission across preparation and
+start. Capture passive fields/methods and independently recheck final result
+permission. Denial messages reveal no prompt or supplier detail. Close only an
+exact original unused preparation after a withdrawn handoff or scoped start;
+positive unused closure cannot be inferred for ambiguous fetches. Dedicated
+regressions preserve all three reproduced review failures and fixes. Unknown
+original worker/Job/pipe retirement remains pending, not fabricated from events.

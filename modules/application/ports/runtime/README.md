@@ -40,3 +40,15 @@ restriction in the owned worker's automatic recovery; the generic registry must
 not substitute ordinary Python start. A foundation without an explicit verifier
 or bound host admission refuses this path. Only trusted host composition binds
 the one-use admission callback; it is not a serialized client permission.
+
+## Original conversation task ownership
+
+`prepareConversationTask` is an optional in-process capability. Preparation
+starts no model. It captures the request/admission and returns one original
+start/read/cancel/cache/refresh owner. An explicit healthy older worker may
+return no capability; that supplies no physical credit. `releaseUnused` closes
+only proven unissued preparation. Initial model dispatch repeats the original
+admission after token preparation; physical observation and original cancellation
+do not renew business permission. The permanent cache means original native and
+Node work finished, not that a result was approved. Unknown cleanup remains
+retained until separately qualified original shutdown/restart proof exists.

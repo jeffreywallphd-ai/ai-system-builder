@@ -585,3 +585,17 @@ SQLite runtime databases. Raw reserved-definition conflicts remain denied.
 Managed Core/SQLite publication is controlled test evidence, not PostgreSQL/RLS
 qualification. Saved-window display, installed Desktop/PostgreSQL journeys and
 final roadmap qualification retain their separate owning tasks.
+
+## Original server conversation lifetime
+
+Ordinary and approved scoped conversation factories use the same existing host
+reconciler. Explicitly forward prepared-task support through the original server
+runtime; never inherit a spread method that bypasses scope. Managed preparation
+and its start preserve the original organization, workspace, session, operation,
+current actor and installed-only startup. Capture requests/methods/receivers
+before awaits and carry that admission into the final post-token dispatch fence.
+Close only the exact returned unused capability if a preparation handoff is
+withdrawn. A scoped start denial may close unissued preparation; unknown dispatch
+cannot. Retained physical refresh/cancellation stays original and grants no
+renewed business read or model action. Whole host/global/restart qualification
+remains separate.

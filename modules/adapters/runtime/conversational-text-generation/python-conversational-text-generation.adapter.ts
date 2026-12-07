@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import type {PreparedPythonConversationTask, PythonConversationTaskAdmission} from "../../../application/ports/runtime";
+import type {OwnedTaskReconcilerService} from "../../../application/services/runtime/owned-task-reconciler.service";
 import type {
   ConversationTurnInvocationOutcome,
   ConversationTurnInvocationPort,
@@ -35,87 +39,131 @@ function toMessages(
   return out;
 }
 
+/** Original task capability only. Never accept data/status as settlement. */
+function capturePreparedConversation(raw: PreparedPythonConversationTask): PreparedPythonConversationTask {
+  if (!raw || typeof raw !== "object" || types.isProxy(raw)) throw new Error("Original conversation task is unavailable.");
+  const fields = readStrictPassiveRecord(raw, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
+  if (Object.keys(fields).length !== 6 || Object.values(fields).some(value => typeof value !== "function" || types.isProxy(value)))
+    throw new Error("Original conversation task is unavailable.");
+  const bind = (name: string) => (...args: unknown[]) => Reflect.apply(fields[name] as Function, raw, args);
+  const start = bind("start"), read = bind("read"), cancel = bind("cancel"), refresh = bind("refreshSettlement"),
+    cache = bind("isSettled"), unused = bind("releaseUnused");
+  const boolean = (operation: () => unknown) => {
+    const result = operation();
+    if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+    return result === true;
+  };
+  return Object.freeze({start: async () => start(), read: async () => read(), cancel: async () => cancel(),
+    refreshSettlement: async () => await refresh() === true, isSettled: () => boolean(cache), releaseUnused: () => boolean(unused)});
+}
+
 export function createPythonConversationalTextGenerationInvocationAdapter(
   runtimePort: PythonRuntimePort,
   modelRegistry: Pick<ModelRegistryPort, "getModelRecord" | "listModels">,
+  options: {readonly taskReconciler?: OwnedTaskReconcilerService; readonly requirePhysicalSettlement?: boolean} = {},
 ): ConversationTurnInvocationPort {
   const modelAuthority = new SystemBuilderModelAuthorityService(modelRegistry);
+  const property = types.isProxy(runtimePort) ? undefined : Object.getOwnPropertyDescriptor(runtimePort, "prepareConversationTask");
+  const invalidPreparation = types.isProxy(runtimePort) || !!property && (!("value" in property) ||
+    property.value !== undefined && (typeof property.value !== "function" || types.isProxy(property.value))) ||
+    !property && "prepareConversationTask" in runtimePort;
+  const originalPrepare = !invalidPreparation ? property?.value as PythonRuntimePort["prepareConversationTask"] : undefined;
+  const prepare = originalPrepare?.bind(runtimePort);
+  const reconciler = options.taskReconciler, requirePhysical = options.requirePhysicalSettlement === true;
   return {
-    async invokeConversationTurn(
-      request,
-    ): Promise<ConversationTurnInvocationOutcome> {
-      const { dispatchFence } = request;
-      if (
-        request.runtime.runtimeId !== "python-sidecar" ||
-        request.runtime.capabilityKind !== "text-generation"
-      )
-        return { status: "unsupported" };
+    async invokeConversationTurn(request): Promise<ConversationTurnInvocationOutcome> {
+      if (request.runtime.runtimeId !== "python-sidecar" || request.runtime.capabilityKind !== "text-generation") return {status: "unsupported"};
+      if (invalidPreparation || requirePhysical && (!prepare || !reconciler)) return {status: "unavailable"};
       let modelBinding;
-      try {
-        modelBinding = createSystemBuilderModelBinding(
-          request.runtime.selectedModelRecordId,
-        );
-      } catch {
-        return { status: "blocked" };
-      }
+      try {modelBinding = createSystemBuilderModelBinding(request.runtime.selectedModelRecordId);}
+      catch {return {status: "blocked"};}
       const requestId = `conversation-text-generation-${randomUUID()}`;
+      let lease: ReturnType<OwnedTaskReconcilerService["reserve"]> | undefined;
+      let task: PreparedPythonConversationTask | undefined, observing = false;
       try {
-        const resolution = await modelAuthority.resolve(
-          createWorkspaceId(request.source.workspaceId),
-          modelBinding,
-        );
-        if (resolution.status !== "ready") return { status: "blocked" };
-        const runtimeModel = await resolveRuntimeModel(
-          modelAuthority,
-          modelRegistry,
-          createWorkspaceId(request.source.workspaceId),
-          resolution.record,
-        );
-        if (!runtimeModel) return { status: "blocked" };
-        if (dispatchFence && (!await dispatchFence.check() || !dispatchFence.isCurrent()))
-          return { status: "blocked" };
-        await runtimePort.startTask({
-          requestId,
-          taskType: "conversation-text-generation",
-          timeoutMs: PYTHON_RUNTIME_TASK_TIMEOUTS.short,
-          payload: {
-            messages: toMessages(request),
-            generation: request.context.generation,
-            selectedModelId: runtimeModel.selectedModelId,
-            ...(runtimeModel.baseModelId
-              ? { baseModelId: runtimeModel.baseModelId }
-              : {}),
-            ...(runtimeModel.adapterRevision
-              ? { adapterRevision: runtimeModel.adapterRevision }
-              : {}),
+        const fence = request.dispatchFence;
+        let check: (() => Promise<boolean>) | undefined, current: (() => boolean) | undefined;
+        let originalCheck: Function | undefined, originalCurrent: Function | undefined;
+        if (fence) {
+          if (types.isProxy(fence)) return {status: "blocked"};
+          const fields = readStrictPassiveRecord(fence, ["check", "isCurrent"]);
+          if (Object.keys(fields).length !== 2 || typeof fields.check !== "function" || typeof fields.isCurrent !== "function" ||
+              types.isProxy(fields.check) || types.isProxy(fields.isCurrent)) return {status: "blocked"};
+          originalCheck = fields.check; originalCurrent = fields.isCurrent;
+          check = fields.check.bind(fence); current = fields.isCurrent.bind(fence);
+        }
+        const admission: PythonConversationTaskAdmission = Object.freeze({
+          assertCurrent() {
+            reconciler?.assertAccepting();
+            if (prepare) {
+              const latest = Object.getOwnPropertyDescriptor(runtimePort, "prepareConversationTask");
+              if (!latest || !("value" in latest) || latest.value !== originalPrepare) throw new Error("Original conversation admission changed.");
+            }
+            if (fence) {
+              const latest = readStrictPassiveRecord(fence, ["check", "isCurrent"]);
+              if (latest.check !== originalCheck || latest.isCurrent !== originalCurrent) throw new Error("Original conversation admission changed.");
+              const result: unknown = current!();
+              if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+              if (result !== true) throw new Error("Original conversation admission changed.");
+              const after = readStrictPassiveRecord(fence, ["check", "isCurrent"]);
+              if (after.check !== originalCheck || after.isCurrent !== originalCurrent) throw new Error("Original conversation admission changed.");
+            }
           },
-          metadata: {
-            operation: "conversation.turn.invoke",
-            workspaceId: request.source.workspaceId,
-            conversationSessionId: request.source.conversationSessionId,
+          async assertAllowed() {
+            admission.assertCurrent();
+            if (check && await check() !== true) throw new Error("Original conversation permission was withdrawn.");
+            admission.assertCurrent();
           },
         });
+        const resolution = await modelAuthority.resolve(createWorkspaceId(request.source.workspaceId), modelBinding);
+        if (resolution.status !== "ready") return {status: "blocked"};
+        const runtimeModel = await resolveRuntimeModel(modelAuthority, modelRegistry, createWorkspaceId(request.source.workspaceId), resolution.record);
+        if (!runtimeModel) return {status: "blocked"};
+        try {await admission.assertAllowed(); admission.assertCurrent();} catch {return {status: "blocked"};}
+        const command = {requestId, taskType: "conversation-text-generation", timeoutMs: PYTHON_RUNTIME_TASK_TIMEOUTS.short,
+          payload: {messages: toMessages(request), generation: request.context.generation, selectedModelId: runtimeModel.selectedModelId,
+            ...(runtimeModel.baseModelId ? {baseModelId: runtimeModel.baseModelId} : {}),
+            ...(runtimeModel.adapterRevision ? {adapterRevision: runtimeModel.adapterRevision} : {})},
+          metadata: {operation: "conversation.turn.invoke", workspaceId: request.source.workspaceId, conversationSessionId: request.source.conversationSessionId}};
+        if (prepare && reconciler) {
+          lease = reconciler.reserve();
+          const original = await prepare(command, admission);
+          if (original) {
+            task = capturePreparedConversation(original);
+            const captured = task;
+            lease.start(async () => {await captured.refreshSettlement(); return captured.isSettled() === true;}, () => captured.cancel(),
+              async () => {if (captured.isSettled() !== true) throw new Error("Original conversation physical completion remains pending.");});
+            observing = true;
+          } else {
+            lease.release(); lease = undefined;
+            if (requirePhysical) return {status: "unavailable"};
+          }
+        }
+        try {await admission.assertAllowed(); admission.assertCurrent();} catch {return {status: "blocked"};}
+        if (task) await task.start(); else await runtimePort.startTask(command);
         const deadline = Date.now() + PYTHON_RUNTIME_TASK_TIMEOUTS.short;
         while (Date.now() < deadline) {
-          const status = await runtimePort.readTaskStatus(requestId);
+          const status = task ? await task.read() : await runtimePort.readTaskStatus(requestId);
+          // Recheck in this caller continuation; the callee's last check was
+          // before the awaited handoff and cannot authorize publication here.
+          admission.assertCurrent();
           if (status.status === "succeeded") {
-            const text =
-              typeof (status.data as any)?.assistantResponseText === "string"
-                ? (status.data as any).assistantResponseText.trim()
-                : "";
-            if (!text) return { status: "failed", code: "validation" };
-            if (text.length > 8_000)
-              return { status: "failed", code: "validation" };
-            return { status: "completed", assistantResponseText: text };
+            await admission.assertAllowed(); admission.assertCurrent();
+            const text = typeof (status.data as any)?.assistantResponseText === "string" ? (status.data as any).assistantResponseText.trim() : "";
+            if (!text || text.length > 8_000) return {status: "failed", code: "validation"};
+            admission.assertCurrent(); return {status: "completed", assistantResponseText: text};
           }
-          if (status.status === "failed")
-            return { status: "failed", code: "runtime-error" };
-          if (status.status === "cancelled") return { status: "cancelled" };
-          await new Promise((resolve) => setTimeout(resolve, 50));
+          if (status.status === "failed") return {status: "failed", code: "runtime-error"};
+          if (status.status === "cancelled") return {status: "cancelled"};
+          await new Promise(resolve => setTimeout(resolve, 50));
         }
-        return { status: "timed-out" };
-      } catch {
-        return { status: "failed", code: "internal" };
+        return {status: "timed-out"};
+      } catch {return {status: "failed", code: "internal"};}
+      finally {
+        try {
+          if (lease && !observing) lease.release(); // Preparation starts no model.
+          else if (lease && task && (task.releaseUnused() === true || task.isSettled() === true)) lease.release();
+        } catch { /* Failed cleanup retains the original lease; no release claim. */ }
       }
     },
   };

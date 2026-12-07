@@ -53,11 +53,12 @@ function captureConversationData<T>(input: T): T {
   };
   return visit(input, 0) as T;
 }
-type Transport = (endpoint: string, body: unknown) => Promise<{ok: boolean; payload: unknown}>;
+/** onDispatch is called only by the trusted post-token, pre-fetch boundary. */
+type Transport = (endpoint: string, body: unknown, onDispatch?: () => void) => Promise<{ok: boolean; payload: unknown}>;
 export interface CapturedOriginalConversationTask {
   readonly requestId: string;
   readonly workspaceId: string;
-  start(): Promise<{kind: "accepted"; value: StartPythonRuntimeTaskResult} | {kind: "unconfirmed"}>;
+  start(): Promise<{kind: "accepted"; value: StartPythonRuntimeTaskResult} | {kind: "not-dispatched" | "unconfirmed"}>;
   read(): Promise<PythonRuntimeTaskStatusResult>;
   cancel(): Promise<CancelPythonRuntimeTaskResult>;
   /** Cache only. No business permission, IO, cleanup or dispatch. */
@@ -68,29 +69,36 @@ export interface OriginalConversationTaskSession {
   prepare(request: StartPythonRuntimeTaskRequest): CapturedOriginalConversationTask;
 }
 
+/** Passive capture before host permission, startup or health awaits. */
+export function captureOriginalConversationTaskRequest(raw: StartPythonRuntimeTaskRequest): StartPythonRuntimeTaskRequest {
+  const passive = captureConversationData(raw);
+  readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
+  const request = captureConversationData(mapStartTaskRequest(passive));
+  if (request.taskType !== taskType || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
+      typeof request.metadata?.workspaceId !== "string" || !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128) throw fail();
+  return request;
+}
+
 export function createOriginalConversationTaskSession(rawRuntime: Readonly<{runtimeId: string; workerStartedAt: string}>,
   current: () => void, transport: Transport): OriginalConversationTaskSession {
   const runtime = captureModelSourceRuntime(rawRuntime);
   let prepared = false;
   return Object.freeze({prepare(raw: StartPythonRuntimeTaskRequest) {
     if (prepared) throw fail();
-    const passive = captureConversationData(raw);
-    readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
-    const request = captureConversationData(mapStartTaskRequest(passive));
-    const workspaceId = request.metadata?.workspaceId;
-    if (request.taskType !== taskType || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
-        typeof workspaceId !== "string" || !workspaceId.length || workspaceId.length > 128) throw fail();
+    const request = captureOriginalConversationTaskRequest(raw);
+    const workspaceId = request.metadata!.workspaceId as string;
     prepared = true;
     current();
     const selection = Object.freeze({version, token: randomUUID(), ...runtime});
     const issue = captureConversationData({...request, originalCompletion: selection});
     const binding = Object.freeze({...selection, requestId: request.requestId, workspaceId});
     const endpoint = "/tasks/" + request.requestId + "/conversation/";
-    let phase: "prepared" | "issuing" | "accepted" | "unconfirmed" = "prepared";
-    let pending = 0, nativeSettled = false, settled = false, refreshFlight: Promise<boolean> | undefined;
-    const publish = () => {if (nativeSettled && pending === 0 && phase !== "prepared" && phase !== "issuing") settled = true;};
-    const send = async (path: string, body: unknown) => {
-      current(); const reply = await transport(path, body); current();
+    let phase: "prepared" | "issuing" | "accepted" | "unconfirmed" | "not-dispatched" = "prepared";
+    let pending = 0, nativeSettled = false, neverDispatched = false, settled = false, refreshFlight: Promise<boolean> | undefined;
+    let terminalObserved = false, completionReleased = false, releaseFlight: Promise<void> | undefined;
+    const publish = () => {if ((nativeSettled || neverDispatched) && pending === 0 && phase !== "prepared" && phase !== "issuing") settled = true;};
+    const send = async (path: string, body: unknown, onDispatch?: () => void) => {
+      current(); const reply = await transport(path, body, onDispatch); current();
       if (!reply.ok) throw fail();
       return captureConversationData(reply.payload);
     };
@@ -105,18 +113,42 @@ export function createOriginalConversationTaskSession(rawRuntime: Readonly<{runt
           typeof proof.settled !== "boolean" || typeof proof.released !== "boolean" || proof.released && !proof.settled) throw fail();
       return {settled: proof.settled, released: proof.released};
     };
+    const releaseCompletion = () => {
+      if (!nativeSettled || !terminalObserved || completionReleased) return Promise.resolve();
+      if (releaseFlight) return releaseFlight;
+      // Keep the original native row until its terminal result reaches this
+      // private receiver; model completion alone grants no result disposal.
+      releaseFlight = Promise.resolve().then(async () => {
+        try {
+          const value = completion(await send(endpoint + "completion", {...binding, release: true}));
+          if (!value.settled || !value.released) throw fail();
+          completionReleased = true;
+        } catch { /* A lost metadata ACK retains custody, never repeats a model. */ }
+        finally {releaseFlight = undefined;}
+      });
+      return releaseFlight;
+    };
     // One prepare and one issue. An uncertain issue can only observe its own
     // pre-dispatch token; it cannot repeat or adopt a task by ID/status.
     return Object.freeze({requestId: request.requestId, workspaceId,
       async start() {
         if (phase !== "prepared") throw fail();
         phase = "issuing"; pending++;
+        let dispatched = false;
         try {
-          const reply = await send("/tasks/start", issue); current();
+          const reply = await send("/tasks/start", issue, () => {
+            if (dispatched) throw fail();
+            dispatched = true;
+          }); current();
+          if (!dispatched) throw fail();
           const value = mapStartTaskResponse(reply); identity(value, true, true); current();
           phase = "accepted";
           return {kind: "accepted" as const, value};
-        } catch {phase = "unconfirmed"; return {kind: "unconfirmed" as const};}
+        } catch {
+          phase = dispatched ? "unconfirmed" : "not-dispatched";
+          neverDispatched = !dispatched;
+          return {kind: phase};
+        }
         finally {pending--; publish();}
       },
       async read() {
@@ -124,7 +156,9 @@ export function createOriginalConversationTaskSession(rawRuntime: Readonly<{runt
         pending++;
         try {
           const reply = await send(endpoint + "read", {...binding, release: false}); current();
-          const value = mapTaskStatusResponse(reply); identity(value, true, true); current(); return value;
+          const value = mapTaskStatusResponse(reply); identity(value, true, true); current();
+          if (["succeeded", "failed", "cancelled"].includes(value.status)) terminalObserved = true;
+          await releaseCompletion(); current(); return value;
         } catch {throw fail();} finally {pending--; publish();}
       },
       async cancel() {
@@ -148,12 +182,8 @@ export function createOriginalConversationTaskSession(rawRuntime: Readonly<{runt
             const proof = completion(raw); current();
             if (!proof.settled) return false;
             nativeSettled = true;
-            if (!proof.released) {
-              try {
-                const released = completion(await send(endpoint + "completion", {...binding, release: true}));
-                if (!released.settled || !released.released) throw fail();
-              } catch { /* Known physical fact survives a lost metadata release ACK. */ }
-            }
+            completionReleased = proof.released;
+            await releaseCompletion();
             return true;
           } catch {throw fail();}
           finally {pending--; refreshFlight = undefined; publish();}
