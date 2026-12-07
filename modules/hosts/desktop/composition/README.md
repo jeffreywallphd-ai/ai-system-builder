@@ -11,6 +11,11 @@ and its definition list; Settings mutations and masked reads retain the original
 use cases and IPC authority. The current protected adapter qualifies Windows
 account storage, not a separate protected service or cross-platform vault.
 
+The returned secret port also supplies the private shared assistant credential
+capture owner. It rereads the original protected key before provider use and
+retires matching captures before Settings replacement/clear. No key enters
+IPC/status/ordinary settings. This does not activate the assistant controller.
+
 Production selects the existing application data root supplied by Desktop main;
 it does not require a settings-file path because normal settings use SQLite.
 File-only callers may use their explicit settings directory with the same

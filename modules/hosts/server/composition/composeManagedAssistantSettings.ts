@@ -7,6 +7,8 @@ import {createProtectedOrganizationAssistantCredentialStore} from "../../../adap
 import {createStructuredOrganizationAssistantPreferencesAdapter} from "../../../adapters/persistence/settings";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {ASSISTANT_PROVIDERS, normalizeApplicationSettingKey} from "../../../contracts/settings";
+import {composeAssistantCredentialOwner} from "../../shared/composition/composeAssistantCredentialOwner";
+import {isOrganizationId} from "../../../contracts/organization";
 
 /** No global fallback; called only with the host's explicit Managed authority. */
 export function composeManagedAssistantSettings(options: {
@@ -18,8 +20,9 @@ export function composeManagedAssistantSettings(options: {
   readonly rootDirectory: string;
   readonly now?: () => string;
 }) {
+  const contextOwner = options.organizationContext;
   const preferences = createStructuredOrganizationAssistantPreferencesAdapter(options.documents, options.now);
-  const credentials = new ManageOrganizationProviderCredentialService({organizationContext: options.organizationContext,
+  const credentials = new ManageOrganizationProviderCredentialService({organizationContext: contextOwner,
     authorizer: options.authorizer, credentials: createProtectedOrganizationAssistantCredentialStore(join(options.rootDirectory, "secrets", "assistant-credentials")),
     now: options.now});
   const protectedSecrets = createProviderCredentialApplicationSecretsAdapter(credentials, {providers: ASSISTANT_PROVIDERS});
@@ -27,13 +30,20 @@ export function composeManagedAssistantSettings(options: {
   const legacy: ApplicationSecretsPort = Object.freeze({setSecret: legacySecrets.setSecret.bind(legacySecrets), getSecret: legacySecrets.getSecret.bind(legacySecrets),
     clearSecret: legacySecrets.clearSecret.bind(legacySecrets), hasSecret: legacySecrets.hasSecret.bind(legacySecrets)});
   const selected = (key: string) => normalizeApplicationSettingKey(key).startsWith("assistant.") ? protectedSecrets : legacy;
-  const secrets: ApplicationSecretsPort = {
+  const contextMethod = contextOwner.getCurrentOrganizationContext;
+  const originalContext = contextMethod.bind(contextOwner);
+  const secrets = composeAssistantCredentialOwner({
     async setSecret(key, value) {await selected(key).setSecret(key, value);},
     async getSecret(key) {return selected(key).getSecret(key);},
     async hasSecret(key) {return selected(key).hasSecret(key);},
     async clearSecret(key) {await selected(key).clearSecret(key);},
-  };
+  }, {currentScope: () => {
+    if (options.organizationContext !== contextOwner || contextOwner.getCurrentOrganizationContext !== contextMethod) return;
+    const current = originalContext();
+    if (options.organizationContext !== contextOwner || contextOwner.getCurrentOrganizationContext !== contextMethod) return;
+    return current && isOrganizationId(current.organizationId) ? current.organizationId : undefined;
+  }});
   const settings = new ManageOrganizationAssistantSettingsService({legacy: options.legacySettings, preferences,
-    organizationContext: options.organizationContext, authorizer: options.authorizer});
+    organizationContext: contextOwner, authorizer: options.authorizer});
   return {settings, secrets};
 }

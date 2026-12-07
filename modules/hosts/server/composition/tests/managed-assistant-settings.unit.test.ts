@@ -21,6 +21,40 @@ async function directory() {
   const parent = await realpath(tmpdir()), path = await realpath(await mkdtemp(join(parent, "managed-assistant-settings-")));
   const info = await lstat(path, {bigint: true}); owned.push({path, parent, dev: info.dev, ino: info.ino}); return path;
 }
+
+it("captures original Managed credentials with per-organization mutation retirement and use authorization", native, async () => {
+  const root = await directory(), documents = createInMemoryStructuredDocumentStore();
+  let context: OrganizationRequestContext = {organizationId: a, principalId: "principal-owner", requestId: "capture-request"};
+  const operations: string[] = [];
+  const selected = composeManagedAssistantSettings({legacySettings: createLocalApplicationSettingsAdapter({filePath: join(root, "settings.json"), documents}),
+    legacySecrets: createInMemorySecretsAdapter(), organizationContext: {getCurrentOrganizationContext: () => context},
+    authorizer: {execute: async request => {operations.push(request.operation);}}, documents, rootDirectory: root});
+  const control = {signal: new AbortController().signal, isCurrent: () => true};
+  await selected.secrets.setSecret(keys.openai, "synthetic-organization-a");
+  const first = await selected.secrets.captureAssistantCredential("openai", control); assert.ok(first);
+  assert.equal(await first.resolveCredentialForUse(), "synthetic-organization-a");
+  context = {...context, organizationId: b}; await selected.secrets.setSecret(keys.openai, "synthetic-organization-b");
+  const second = await selected.secrets.captureAssistantCredential("openai", control); assert.ok(second);
+  await selected.secrets.clearSecret(keys.openai); assert.equal(second.isCurrent(), false);
+  context = {...context, organizationId: a}; assert.equal(first.isCurrent(), true);
+  assert.equal(await first.resolveCredentialForUse(), "synthetic-organization-a");
+  await selected.secrets.clearSecret(keys.openai); assert.equal(first.isCurrent(), false);
+  assert.ok(operations.filter(operation => operation === "provider-credential.openai.use").length >= 4);
+});
+
+it("rejects captured Managed context getter replacement before borrowing another organization key", native, async () => {
+  const root = await directory(), documents = createInMemoryStructuredDocumentStore();
+  let current: OrganizationRequestContext = {organizationId: a, principalId: "principal-owner", requestId: "context-getter-test"};
+  const organizationContext = {getCurrentOrganizationContext: () => current};
+  const selected = composeManagedAssistantSettings({legacySettings: createLocalApplicationSettingsAdapter({filePath: join(root, "settings.json"), documents}),
+    legacySecrets: createInMemorySecretsAdapter(), organizationContext, authorizer: {execute: async () => undefined}, documents, rootDirectory: root});
+  await selected.secrets.setSecret(keys.openai, "synthetic-original-a"); current = {...current, organizationId: b};
+  await selected.secrets.setSecret(keys.openai, "synthetic-original-b"); current = {...current, organizationId: a};
+  const control = {signal: new AbortController().signal, isCurrent: () => true}, before = await selected.secrets.captureAssistantCredential("openai", control); assert.ok(before);
+  organizationContext.getCurrentOrganizationContext = () => ({...current, organizationId: b});
+  assert.equal(before.isCurrent(), false); assert.equal(await selected.secrets.captureAssistantCredential("openai", control), undefined);
+  assert.equal(await before.resolveCredentialForUse(), undefined); before.close();
+});
 afterEach(async () => {
   for (const host of hosts) {await host.closeRuntimeDatabases(); hosts.delete(host);}
   for (const owner of owned) {

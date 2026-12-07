@@ -1,5 +1,17 @@
 # Headless tools over MCP
 
+## Plain catalog type boundary
+
+`headlessCatalogForwarding.ts` contains only the original finite passive request,
+result and forwarding function types. The catalog imports these directly, so
+the CommonJS server compiler does not traverse the ESM-only SDK forwarder just
+to derive a type. The original MTS factory shares the types and preserves its
+legacy plan-request type export. It retains all runtime decoders, TLS/socket
+ownership, destinations, hard limits, cancellation and unknown-write behavior.
+No tool, schema or permission changes. Exact Desktop/Managed type compatibility,
+original SDK/catalog/stdio/TLS fixtures and the unchanged server build qualify
+this boundary. The broker still supplies no authority of its own.
+
 ## Approved Form design commands
 
 Approved design preparation and plan tools accept `add-supporting-asset`,

@@ -15,6 +15,9 @@ import organization from "../../../contracts/organization/index.js";
 import loopback from "../headless-loopback/index.js";
 import managedWindow from "../../../contracts/headless/managed-headless-window.js";
 import {HEADLESS_TOOL_RESULT_BYTES} from "./headlessToolCatalogLimits.js";
+import type {HeadlessPlanReviewForwardRequest, HeadlessCatalogForwardRequest as ForwardRequest,
+  HeadlessCatalogForwardResult as ForwardResult} from "./headlessCatalogForwarding.js";
+export type {HeadlessPlanReviewForwardRequest} from "./headlessCatalogForwarding.js";
 
 const { HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, isDesktopHeadlessEndpoint, isDesktopHeadlessFingerprint, isHeadlessHostIncarnationId } = headless;
 const { SYSTEM_BUILDER_TEMPLATE_IDS, isSystemBuilderSystemId, isSystemBuilderStatus, normalizeSystemBuilderRevisionId } = systemBuilder;
@@ -151,17 +154,9 @@ type ReadResult = { ok: true; operation: HeadlessReadRequest["operation"]; value
 const unavailable: ReadResult = { ok: false, code: deadlineCode };
 
 type AuthoringRequest = HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest;
-export type HeadlessPlanReviewForwardRequest = HeadlessPlanReviewAgentRequest & { readonly version: typeof HEADLESS_CONTRACT_VERSION };
-type ForwardRequest = HeadlessReadRequest | AuthoringRequest | HeadlessApprovedTurnRequest | HeadlessWindowRequest |
-  HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest | HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest |
-  HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest;
 const unknownWrite: HeadlessAuthoringWireResult = { ok: false, code: "headless.operation-unconfirmed" };
 const unknownTurn = { ok: false, code: "headless.operation-unconfirmed" } as const;
 export const MANAGED_HEADLESS_READS = ["host.describe", "templates.list", "systems.read", "plan.capabilities"] as const;
-type ForwardResult = ReadResult | HeadlessAuthoringWireResult | HeadlessApprovedTurnResult | HeadlessWindowResult |
-  HeadlessModelTaskCancellationResult | HeadlessTrainingCancellationResult | HeadlessSystemBuildCancellationResult | HeadlessSystemTestTaskResult |
-  HeadlessPlanReviewAgentResult | HeadlessPlanStepResult | HeadlessLocalFileImportResult | HeadlessProviderFileImportResult;
-
 export function createManagedHeadlessMcpReadForwarder(configuration: {
   readonly httpsOrigin?: string;
   readonly credential?: string;

@@ -12,12 +12,11 @@ import * as workspace from "../../../contracts/workspace/index.js";
 import * as asset from "../../../contracts/asset/index.js";
 import * as assetImplementation from "../../../contracts/asset-implementation/index.js";
 import type { WorkspaceId } from "../../../contracts/workspace/index.js";
-import type { createHeadlessMcpReadForwarder,
-  HeadlessPlanReviewForwardRequest } from "./createHeadlessMcpReadForwarder.mjs";
+import type {HeadlessCatalogForward, HeadlessPlanReviewForwardRequest} from "./headlessCatalogForwarding.js";
 
 
 /** Private adapter seam. Hosts supply the original authority-enforcing forwarder. */
-export type HeadlessCatalogForward = NonNullable<ReturnType<typeof createHeadlessMcpReadForwarder>>;
+export type {HeadlessCatalogForward} from "./headlessCatalogForwarding.js";
 export interface HeadlessToolCatalogOptions {
   readonly managed?: boolean;
   readonly enablePlanReview?: boolean;

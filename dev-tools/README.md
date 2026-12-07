@@ -3479,3 +3479,18 @@ content and usage reservation. It retains all loop/provider/admission fixtures,
 strict NodeNext roots and support guards. No app host, provider request, model,
 accuracy or whole-product run occurs. Production key/filter/policy, approval UI,
 global/background integration and parent qualification remain pending.
+
+## Assistant credential-owner feature checks
+
+The exact credential-owner cohort combines focused key-capture/race tests with
+original protected Settings, outbound approval, provider and admission fixtures,
+strict types and the server build. Fresh native test directories are verified and
+cleaned after original handles close. These checks add no provider calls, models
+or accuracy reruns; controller/UI/global/background and parent qualification stay
+pending until their actual host bindings qualify.
+
+An exact broker type-compatibility delta can qualify the inherited credential
+candidate with every original credential gate and all original SDK fixtures
+and NodeNext roots. The new type proof extends, rather than replaces, coverage. The added finite type proof cannot replace
+the server build. Full inherited-source review and explicit owned-path checkpoint
+remain necessary; the failed predecessor and actual parent gaps stay visible.

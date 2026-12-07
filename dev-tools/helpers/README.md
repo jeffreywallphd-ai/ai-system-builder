@@ -522,3 +522,29 @@ fixture. Strict NodeNext covers changed and retained type roots. Complete regula
 support files and exact scope are required; partial, mixed or broad requests keep
 normal routing. Synthetic provider/completion witnesses do not qualify actual
 Root key/filter/actor bindings, approval UI, global/background or real providers.
+
+## Assistant credential-owner checks
+
+The exact credential-owner cohort keeps all outbound/loop/provider/admission
+fixtures and original Desktop/Managed protected Settings consumers. It adds
+capture/currentness/mutation tests, strict host types and the server build.
+Native fixtures use synthetic keys in fresh owned directories with existing
+verified cleanup. Complete support guards retain broader routing for partial,
+mixed or explicit broad requests. No provider/model/accuracy or whole-product run.
+
+The exact inherited-candidate broker compatibility delta retains all credential
+checks plus every original SDK unit, compatibility and strict-type
+root. The new type proof also joins the original compatibility/type programs. It adds the finite forwarding type proof to the unit/NodeNext roots.
+Every adopted source remains subject to full candidate review and explicit owned
+checkpoint paths. Partial, mixed, missing or broad requests retain normal routing.
+The failed predecessor is preserved; passing only its seven positive gates cannot
+qualify a successor or replace the actual CommonJS server build.
+The narrow exception also requires the exact passive DTO/catalog/MTS source
+guards. A different source, missing support or explicit broad check keeps normal
+coverage. Existing guard assignments and all original SDK programs are retained.
+
+The type-only compatibility alternative retains every original bootstrap/stdio
+pin, overrides only the exact reviewed catalog/MTS types and adds the passive
+DTO pin. All five sources are checked regardless of changed-path intersection.
+Actual legacy/delta plans test every owner drift and missing new support; the
+original24 fixtures and original strict roots are never pruned.

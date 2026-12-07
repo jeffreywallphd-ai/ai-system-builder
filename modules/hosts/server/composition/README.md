@@ -9,6 +9,14 @@ all other secret operations retain their original HF/replay-key owners. Keys do
 not enter the ordinary settings record. Defaults are one exact provider/model
 pair in the active organization partition.
 
+Its secret port selects the shared private credential capture owner with the
+original organization context. Each captured provider use repeats the original
+credential service's authorization/read; replacement or removal cannot silently
+switch an existing grant to another key. Settings mutations retire only matching
+organization/provider captures. Controller and UI activation remain separate.
+The scope reader fences the exact original context owner and getter before and
+after each observation; replacement cannot borrow a different organization's key.
+
 The Root enables this feature only on the supported Windows protection profile,
 with current organization authority, the explicit organization document facade,
 and an unassigned root store supporting original owned transactions. Missing

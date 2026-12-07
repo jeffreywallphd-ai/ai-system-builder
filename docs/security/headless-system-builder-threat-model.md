@@ -7264,3 +7264,37 @@ uses the original owner; another process cannot infer a live local fence from a
 saved status row. Existing record/time ceilings bound retention without deletion.
 Original action approvals, durable admission and background settlement remain
 separate. Core/SQLite fixtures grant no actual host/provider/UI or parent pass.
+
+## Original assistant key captures
+
+Existing Desktop/Managed assistant settings select the same private capture
+wrapper over original protected stores. It exposes no key field in metadata or
+status; raw resolution stays inside the original provider-header owner. Managed
+captures reread through original organization credential-use authorization.
+Exact scope/provider, original methods and host/session callbacks/native signal
+fence reads and results. Key replacement/removal denies reuse; it cannot switch
+recipient authority to a newly saved key. Matching Settings mutations retire
+captures before their wait, while unrelated organizations/providers remain intact.
+The matching mutation fence lasts through every overlapping original write/clear,
+including failures, with final retirement under its captured scope. Track32
+markers; additional pending writes temporarily fence new captures, without
+blocking Settings or unrelated existing owners. Capture rejects a replaced
+Managed context owner/getter, preventing disagreement with original credential
+authorization. Observe and deny rejected native scope promises without executing
+thenables or leaking their exceptions.
+
+Keep at most32 live captures and32 pending original reads. Retiring/closing a key
+capability drops references but does not cancel/adopt/delete original backend
+work, settle provider I/O or grant retries. Late original reads remain observed.
+The original protected account/storage boundary and persisted format stay intact;
+no new key store, secret-storage policy, approval or replay-key mechanism is added.
+Selected-key filtering is not a general private-data classifier. Actual Root
+session/resource/protected-data policy, global/background, public controller/UI/
+transport/provider and parent qualification remain pending.
+
+Shared forwarding types remain finite passive unions in an SDK-independent
+adapter module. This removes a type-only ESM edge from server compilation; it
+does not move transport or permission ownership. Preserve the original MTS
+runtime, schemas, TLS, destinations and limits. Type-equivalence, unchanged emitted
+catalog/forwarder JavaScript and existing SDK tests guard against widening or
+accidental effects while the unchanged CommonJS server build must pass.

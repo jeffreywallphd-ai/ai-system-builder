@@ -14,6 +14,20 @@ import type {ApplicationSecretsPort} from "../../../../application/ports/setting
 
 const hosts = new Set<DesktopHostComposition>();
 const owned: {path: string; parent: string; dev: bigint; ino: bigint}[] = [];
+
+it("captures the original protected Desktop key and retires it on Settings replacement/clear", {skip: process.platform !== "win32", timeout: 90_000}, async () => {
+  const parent = await realpath(tmpdir()), path = await realpath(await mkdtemp(join(parent, "desktop-assistant-capture-")));
+  const info = await lstat(path, {bigint: true}); owned.push({path, parent, dev: info.dev, ino: info.ino});
+  const legacy: ApplicationSecretsPort = {async setSecret() {}, async getSecret() {return undefined;}, async hasSecret() {return false;}, async clearSecret() {}};
+  const port = composeDesktopAssistantSecrets(legacy, undefined, path), control = {signal: new AbortController().signal, isCurrent: () => true};
+  await port.setSecret(keys.openai, "synthetic-desktop-original");
+  const first = await port.captureAssistantCredential("openai", control); assert.ok(first);
+  assert.equal(await first.resolveCredentialForUse(), "synthetic-desktop-original"); assert.ok(!JSON.stringify(first).includes("synthetic-desktop-original"));
+  await port.setSecret(keys.openai, "synthetic-desktop-replacement"); assert.equal(first.isCurrent(), false);
+  assert.equal(await first.resolveCredentialForUse(), undefined);
+  const next = await port.captureAssistantCredential("openai", control); assert.ok(next); assert.notEqual(next.credentialRevision, first.credentialRevision);
+  await port.clearSecret(keys.openai); assert.equal(next.isCurrent(), false); assert.equal(await port.captureAssistantCredential("openai", control), undefined);
+});
 afterEach(async () => {
   for (const host of hosts) {await host.shutdownBackgroundTasks(); hosts.delete(host);}
   for (const owner of owned) {

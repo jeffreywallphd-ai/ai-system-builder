@@ -420,6 +420,44 @@ byte ceiling; report views use their existing64KiB limit and independent current
 artifact-read authority. No feature initialization, public window action,
 private app endpoint or native renderer is activated by these composers.
 
+## Original assistant credential captures
+
+`composeAssistantCredentialOwner` wraps the original protected application secret
+port. Desktop supplies its fixed local scope; Managed supplies the original
+organization context. Settings methods retain the original routing, authorization,
+storage, masked reads and errors. No new store, provider credential, replay key
+or permission is created. Known assistant-key set/clear retires only matching
+scope/provider captures before awaiting the original mutation; failed mutations
+remain conservative. Other providers, organizations and legacy keys stay separate.
+Matching captures/use remain fenced until every overlapping mutation settles.
+Retire again at completion/failure under the captured original scope. Track at
+most32 mutation markers; while extra original writes are pending, a scalar count
+fences new captures without capacity-gating Settings or unrelated existing owners.
+Managed also fences its original context getter identity before/after invoking
+it, so the wrapper cannot use one organization while its resolver uses another.
+
+An internal capture reads through the original authorized resolver and binds an
+opaque process-local revision, selected provider, exact configured scope and
+original host/session currentness/native signal. It has no serializable key field.
+Every provider-use resolution rereads the original key and refuses replacement,
+removal, lost authority, changed methods or scope. A late original read stays
+observed and cannot revive a retired capture. Native cancellation is sampled
+after active scope/currentness callbacks. Capture/revalidation cannot reenter.
+
+At most32 live captures and32 pending original reads are retained. Capacity denies
+new captures only; ordinary Settings methods are not capacity-gated. Explicit
+close/retirement releases key-capability references, not original pending reads,
+provider/runtime settlement, accepted backend work or retry authority. JavaScript
+string release is not a secure-erasure claim. The private selected-key content
+predicate complements the outbound projector's broader original protected-data
+policy; it is not a general secret classifier or permission to read other keys.
+
+Both existing assistant-settings compositions select this wrapper. Native tests
+use fresh owned directories and synthetic keys, then verify shutdown and cleanup.
+Actual assistant controller, original host/workspace lifetime, broader resource/
+protected-content policy, global/background admission, UI/transport/provider and
+parent qualification remain pending. No model or accuracy test runs here.
+
 The readonly artifact projection also carries a private synchronous owner-currentness check. The application captures it and rechecks the raw read/authorization identities after all final source and policy awaits; a stable projection cannot hide a late owner replacement.
 
 The delivered adapter now accepts the original current System intents or the

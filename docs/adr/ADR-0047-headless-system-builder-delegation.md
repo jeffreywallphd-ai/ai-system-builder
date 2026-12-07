@@ -2624,3 +2624,42 @@ continuations. No payload history is persisted. The private adapter does not dis
 replace original resource authorization. Core/SQLite component checks qualify
 this composition only. Actual Root key/filter/policy, global/background custody,
 public approval/drawer/host and real-provider integration remain pending.
+
+## Original protected credential ownership for the assistant
+
+Both existing assistant-settings compositions select one shared private wrapper
+over their original protected secret ports. Managed uses original organization
+context and credential authorization; Desktop retains its fixed local placement.
+Keep Settings methods, masking, unrelated keys and persisted formats unchanged.
+An internal capture binds the selected provider/key, opaque revision, configured
+scope and original host/session lifetime. Reread through the original authorized
+resolver before every provider use; key replacement/removal denies rather than
+selecting a different key. Matching Settings set/clear retires captures before
+the original mutation wait, including conservatively failed mutations. Other
+organizations/providers remain separate. Native signal and original method/scope
+fences repeat after active callbacks and awaited reads.
+Fence the same captured Managed context owner/getter used by credential policy;
+method/owner replacement cannot combine two organization lineages. Matching
+captures/use stay unavailable throughout overlapping key mutations, including
+failure, with final retirement under the original captured scope. Bound mutation
+markers to32; excess original writes remain allowed but fence new captures until
+their tracking overflow settles. A rejected native scope promise is observed and
+denied rather than producing an unhandled rejection or scope.
+
+Bound live captures/pending reads to32 each. Explicit close releases only private
+key capability references, never accepted tasks, runtime settlement or retry
+authority. No new secret/approval/replay store or public key method is introduced.
+The selected-key filter complements, and cannot replace, broader original
+protected-content/resource policy. Synthetic and native fresh-owned store checks
+qualify this wrapper only; actual controller, host/workspace lifetime, global/
+background, transport/drawer/provider and parent qualification remain pending.
+
+### SDK-independent broker forwarding types
+
+The plain shared catalog imports exact passive forwarding unions from its own
+TypeScript adapter contract. The original ESM MCP forwarder shares these types
+and preserves its prior plan-request type export. Do not derive catalog types by
+importing that ESM runtime into the CommonJS server's compilation graph. This
+repairs the existing dependency boundary without changing the server format,
+dependencies, schemas, decoders, TLS, limits or authorization. Exact type checks,
+original SDK/catalog regressions and unchanged server build remain required.
