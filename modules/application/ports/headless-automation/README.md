@@ -58,3 +58,12 @@ read/cancel/result/Save still require their original current controls. Both
 closed training retention facades capture the method and its original receiver;
 no public task DTO, lookup or status provides an alternative. Other background
 owners, actual host admission and restart qualification remain separate.
+
+The approved source-download task optionally exposes a private `isSettled`
+observer. It reads only permanent original successful sender/receiver proof after
+tracked local acquisition operations/handles close. Neither terminal status nor
+cancellation ACK is proof. Retiring an empty failed/cancelled receiver does not
+prove original DNS/transport closure; that observation stays false without a
+distinct original proof. Capture preserves original receivers and invokes no IO
+or permission renewal. No result/registration right follows. Global host binding,
+other model owners and native/restart qualification remain separate.

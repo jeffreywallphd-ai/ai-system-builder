@@ -636,11 +636,17 @@ function captureSourceAdmission(raw: ApprovedModelDownloadAdmission): ApprovedMo
 
 function captureSourceTask(raw: ApprovedModelSourceDownloadTask, source: ApprovedModelSourceDownloadRequest): ApprovedModelSourceDownloadTask {
   if (!raw || types.isProxy(raw)) throw new Error("The original source result owner is unavailable.");
-  const task = readStrictPassiveRecord(raw, ["requestId", "workspaceId", "modelId", "revision", "manifestDigest", "read", "cancel", "readCompleted"]);
-  if (Object.keys(task).length !== 8 || task.requestId !== source.requestId || task.workspaceId !== source.workspaceId ||
+  const task = readStrictPassiveRecord(raw, ["requestId", "workspaceId", "modelId", "revision", "manifestDigest", "read", "cancel", "readCompleted", "isSettled"]);
+  const hasSettlement = Object.prototype.hasOwnProperty.call(task, "isSettled");
+  if (Object.keys(task).length !== (hasSettlement ? 9 : 8) || task.requestId !== source.requestId || task.workspaceId !== source.workspaceId ||
       task.modelId !== source.sourceManifest.source.modelId || task.revision !== source.sourceManifest.source.revision ||
       task.manifestDigest !== source.sourceManifest.manifestDigest ||
-      [task.read, task.cancel, task.readCompleted].some(value => typeof value !== "function" || types.isProxy(value)))
+      [task.read, task.cancel, task.readCompleted, ...(hasSettlement ? [task.isSettled] : [])].some(value => typeof value !== "function" || types.isProxy(value)))
     throw new Error("The original source result owner is unavailable.");
-  return Object.freeze({...task}) as unknown as ApprovedModelSourceDownloadTask;
+  // Capture the original methods once. A closed passive copy is not their owner.
+  const read = task.read as ApprovedModelSourceDownloadTask["read"], cancel = task.cancel as ApprovedModelSourceDownloadTask["cancel"],
+    readCompleted = task.readCompleted as ApprovedModelSourceDownloadTask["readCompleted"],
+    isSettled = task.isSettled as ApprovedModelSourceDownloadTask["isSettled"];
+  return Object.freeze({...task, read: () => Reflect.apply(read, raw, []), cancel: () => Reflect.apply(cancel, raw, []),
+    readCompleted: () => Reflect.apply(readCompleted, raw, []), ...(isSettled ? {isSettled: () => Reflect.apply(isSettled, raw, [])} : {})}) as ApprovedModelSourceDownloadTask;
 }

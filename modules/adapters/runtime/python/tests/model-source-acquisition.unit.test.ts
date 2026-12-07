@@ -179,6 +179,77 @@ test("source Task starts without import, then persists exact bytes and settles b
   assert.deepEqual(await readdir(path.join(f.cacheRoot, ".aisb-model-source-transfers")), []);
 });
 
+test("original download settlement observation is inert until its sender and receiver actually retire", async t => {
+  const f = await fixture(t), started = await f.registry.startApprovedModelSource(f.request, f.control);
+  assert.equal(started.kind, "accepted"); if (started.kind !== "accepted") assert.fail();
+  const observe = (started.task as typeof started.task & {isSettled?(): Promise<boolean>}).isSettled;
+  assert.equal(typeof observe, "function");
+  const before = f.counts(), calls = f.calls.length;
+  for (let i = 0; i < 3; i++) assert.equal(await observe!(), false);
+  assert.deepEqual(f.counts(), before); assert.equal(f.calls.length, calls);
+  assert.equal((await f.readSourceTask()).status, "succeeded");
+  assert.equal(await observe!(), true); const after = f.counts(), afterCalls = f.calls.length;
+  f.deny(); f.retire(); f.worker(false);
+  for (let i = 0; i < 3; i++) assert.equal(await observe!(), true);
+  assert.deepEqual(f.counts(), after); assert.equal(f.calls.length, afterCalls);
+});
+
+test("original download settlement waits for the original final acknowledgement and local continuation", async t => {
+  const f = await fixture(t); let entered!: () => void, release!: () => void;
+  const enteredAck = new Promise<void>(resolve => entered = resolve), held = new Promise<void>(resolve => release = resolve);
+  f.finalAck(async () => {entered(); await held;});
+  const started = await f.registry.startApprovedModelSource(f.request, f.control);
+  assert.equal(started.kind, "accepted"); if (started.kind !== "accepted") assert.fail();
+  const observe = (started.task as typeof started.task & {isSettled?(): Promise<boolean>}).isSettled;
+  assert.equal(typeof observe, "function");
+  const pending = f.readSourceTask();
+  try {
+    await enteredAck; assert.equal(await observe!(), false);
+    f.deny(); assert.equal(await observe!(), false);
+  } finally {release(); await pending;}
+  assert.equal(await observe!(), true, "Confirmed old physical proof survives denied completion disclosure.");
+  assert.equal(await f.readSourceCompletion(), undefined);
+  const before = f.calls.length; assert.equal(await observe!(), true); assert.equal(f.calls.length, before);
+});
+
+for (const variant of ["business", "host", "worker"] as const) {
+  test(`withdrawn ${variant} cannot manufacture original download settlement`, async t => {
+    const f = await fixture(t), started = await f.registry.startApprovedModelSource(f.request, f.control);
+    assert.equal(started.kind, "accepted"); if (started.kind !== "accepted") assert.fail();
+    const observe = (started.task as typeof started.task & {isSettled?(): Promise<boolean>}).isSettled;
+    assert.equal(typeof observe, "function");
+    if (variant === "business") f.deny(); else if (variant === "host") f.retire(); else f.worker(false);
+    assert.equal((await f.readSourceTask()).status, "unknown");
+    const before = f.calls.length; assert.equal(await observe!(), false); assert.equal(f.calls.length, before);
+  });
+}
+
+for (const variant of ["cancelled", "failed"] as const) {
+  test(`original empty ${variant} receiver retirement cannot invent sender transport settlement`, async t => {
+    const f = await fixture(t, true), started = await f.registry.startApprovedModelSource(f.request, f.control);
+    assert.equal(started.kind, "accepted"); if (started.kind !== "accepted") assert.fail();
+    const observe = (started.task as typeof started.task & {isSettled?(): Promise<boolean>}).isSettled;
+    assert.equal(typeof observe, "function"); assert.equal(await observe!(), false);
+    if (variant === "cancelled") await f.cancelSourceTask(); else {f.failEmpty(); await f.readSourceTask();}
+    assert.equal(await observe!(), false, "An empty terminal receiver supplies no original DNS/connection closure proof.");
+    const calls = f.calls.length; f.deny(); f.retire(); f.worker(false);
+    assert.equal(await observe!(), false); assert.equal(f.calls.length, calls); assert.equal(f.counts().stores, 0);
+    assert.deepEqual(await readdir(path.join(f.cacheRoot, ".aisb-model-source-transfers")), []);
+  });
+}
+
+test("a lost original settlement acknowledgement supplies no proof until its saved acknowledgement is observed", async t => {
+  const f = await fixture(t), started = await f.registry.startApprovedModelSource(f.request, f.control);
+  assert.equal(started.kind, "accepted"); if (started.kind !== "accepted") assert.fail();
+  const observe = (started.task as typeof started.task & {isSettled?(): Promise<boolean>}).isSettled;
+  assert.equal(typeof observe, "function"); f.dropSettled();
+  assert.equal((await f.readSourceTask()).status, "running"); assert.equal(await observe!(), false);
+  const before = f.counts(), calls = f.calls.length;
+  assert.equal(await observe!(), false); assert.deepEqual(f.counts(), before); assert.equal(f.calls.length, calls);
+  assert.equal((await f.readSourceTask()).status, "succeeded"); assert.equal(await observe!(), true);
+  assert.equal(f.counts().stores, 1); assert.equal(f.counts().cleanupEffects, 1); assert.equal(f.counts().settlementEffects, 1);
+});
+
 test("lost reads and both ACK replies resume only captured observation without repeated download, store or cleanup", async t => {
   for (const variant of ["read", "observed", "settled"]) {
     const f = await fixture(t); await f.registry.startApprovedModelSource(f.request, f.control);

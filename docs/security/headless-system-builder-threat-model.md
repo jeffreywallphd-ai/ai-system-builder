@@ -7349,3 +7349,15 @@ grants no fallback. Revoked business permission does not hide old physical proof
 and observing it grants no data/Save rights or retained-byte release. Focused
 held/false/unknown, revocation, permanence, receiver and legacy fixtures qualify
 this component only; installed-host/global/restart evidence stays pending.
+
+Source-download settlement observation is private and cache-only. The original
+successful sender/receiver protocol supplies initial proof. Retiring an empty
+failed/cancelled receiver does not prove original DNS/transport IO stopped;
+observe false unless distinct original closure is established. A public terminal
+status or cancellation ACK cannot supply that proof. Pending original read/cancel
+continuations and tracked handles prevent the first positive publication. Proof
+is permanent after establishment even on policy/worker withdrawal. Observation
+starts no IO/cleanup or data/registration/accounting authority. Task boundaries
+preserve original receivers/methods, deny active/proxy/invalid fields and retain
+legacy absence. Controlled source fixtures grant no host-global/native/restart or
+live-provider qualification. Every pre-existing paragraph is preserved as UTF-8.

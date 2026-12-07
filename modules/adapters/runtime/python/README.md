@@ -1694,3 +1694,13 @@ recovery, task ownership, status tracking and exit retirement reuse the original
 Foundation. No ordinary start, dependency setup, model download or fallback is
 introduced. Conversation model loading still uses the existing installed/local
 model guard. Software fixtures are not real worker/resource/cleanup evidence.
+
+Approved source acquisition publishes a private permanent settlement fact only
+after its original successful sender/receiver protocol confirms closure, and
+tracked local files, directories and pending read/cancel continuations close.
+`isSettled` reads that cache only; it never polls status, performs cleanup or
+rechecks business authority. Empty receiver retirement on failure/cancellation
+does not prove original DNS/transport IO closure; its observer remains false.
+Permission/worker withdrawal cannot create proof or erase an established fact.
+The runtime adapter retains the original capability. No generic task lookup,
+provider qualification or host-wide admission activation is introduced.

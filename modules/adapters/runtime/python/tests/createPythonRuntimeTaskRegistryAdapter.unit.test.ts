@@ -144,7 +144,7 @@ describe("createPythonRuntimeTaskRegistryAdapter", () => {
       getModelStatus: testDouble.fn(),
       unloadModels: testDouble.fn(),
     };
-    const ensureRuntimeReady = testDouble.fn(async () => {
+    const ensureRuntimeReady = testDouble.fn(async (_request: import("../../../../contracts/runtime").StartRuntimeTaskRequest) => {
       callOrder.push("ensureRuntimeReady");
     });
     const adapter = createPythonRuntimeTaskRegistryAdapter(runtimePort, {
@@ -940,6 +940,7 @@ describe("createPythonRuntimeTaskRegistryAdapter", () => {
     };
     const adapter = createPythonRuntimeTaskRegistryAdapter(runtimePort);
     const record = await adapter.getTaskStatus("req-1");
+    if ("recordType" in record) throw new Error("Expected the actual running chunk task.");
     expect(record.progress).toMatchObject({
       message: "Processing chunk 2/8...",
       current: 2,
@@ -974,6 +975,7 @@ describe("createPythonRuntimeTaskRegistryAdapter", () => {
     };
     const adapter = createPythonRuntimeTaskRegistryAdapter(runtimePort);
     const record = await adapter.getTaskStatus("req-train");
+    if ("recordType" in record) throw new Error("Expected the actual running training task.");
     expect(record.progress).toMatchObject({
       message: "Epoch [0]/[1], Batch [0]/[59]",
     });

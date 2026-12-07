@@ -2700,3 +2700,12 @@ Physical observation survives business revocation; data/control/result/Save and
 retained-output accounting remain separate. No public DTO or generic task query
 exposes settlement. This component support does not activate host-wide admission
 or qualify other background owners and restart recovery.
+
+Approved model-source downloads expose an optional private cached settlement
+capability through their original runtime/application task handles. Publish the
+permanent fact only after original successful sender/receiver proof and tracked
+local IO/continuations close. Empty terminal receiver retirement cannot replace
+missing original DNS/connection closure; keep those outcomes unconfirmed. An
+observer starts no work or authority renewal. Capture exact methods/receivers
+without invoking active fields; legacy absence remains absence. Public contracts
+stay unchanged. Global admission, other models and native restart remain pending.

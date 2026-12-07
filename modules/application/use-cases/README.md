@@ -502,3 +502,11 @@ or inspect status, files or policy. False/unknown original proof remains false.
 Old physical proof can be observed after revocation without allowing data,
 cancellation, result review or Save. The flag does not release retained-output
 accounting or qualify global model admission.
+
+The original approved source-download task capture preserves optional private
+settlement observation as well as each original read/cancel/completion method's
+receiver. Legacy eight-field tasks remain valid with no observer fallback;
+invalid active/new fields deny before invocation. Capturing invokes nothing.
+The completion observer grants no data, registration, business permission or
+retained-byte-release authority, and never enters a public activity DTO. Existing
+fresh caller/actor/resource controls and separate registration approval remain.

@@ -33,6 +33,11 @@ export interface ApprovedModelSourceDownloadTask {
   readonly cancel: () => Promise<CancelRuntimeTaskResult>;
   /** Cached original completion only; never discovers or advances a different task. */
   readonly readCompleted: () => Promise<CompletedModelDownload | undefined>;
+  /** Private cache-only original sender/receiver/IO settlement, not status or
+   * cancellation acknowledgement. Calling it performs no IO, observation,
+   * cleanup or permission renewal. Missing/non-true proof grants no fallback,
+   * result/registration rights or authority to release retained file accounting. */
+  readonly isSettled?: () => Promise<boolean>;
 }
 
 /** Historical selected-byte completion only; never current file or save authority. */

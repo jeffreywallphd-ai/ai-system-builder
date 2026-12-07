@@ -75,6 +75,48 @@ async function succeedSource(f: ReturnType<typeof fixture>, admission = f.admiss
   assert.equal(f.reconciler.status.pending, 0);
 }
 
+for (const withObserver of [false, true]) {
+  test(`original source task preserves original receivers with ${withObserver ? "private settlement" : "legacy controls"}`, async t => {
+    const f = fixture(t); let reads = 0, cancels = 0, observations = 0;
+    const original = {requestId: taskId, workspaceId, modelId, revision, manifestDigest: f.sourceRequest.sourceManifest.manifestDigest,
+      async read() {assert.equal(this, original); reads++; return {...f.records.get(taskId)!};},
+      async cancel() {assert.equal(this, original); cancels++; return {requestId: taskId, status: "running" as const, cancelled: false};},
+      async readCompleted() {assert.equal(this, original); return undefined;},
+      ...(withObserver ? {async isSettled() {assert.equal(this, original); observations++; return false;}} : {})};
+    f.dispatch(async () => ({kind: "accepted", value: {requestId: taskId, status: "running"}, task: original}));
+    assert.equal((await f.useCase.startApprovedSource(f.request, f.admission, f.authority)).kind, "accepted");
+    assert.equal(observations, 0);
+    original.read = async () => {assert.fail("Replacement task read must not run.");};
+    original.cancel = async () => {assert.fail("Replacement task cancel must not run.");};
+    const result = await f.useCase.readApprovedSource({workspaceId, requestId: taskId}, f.sourceRequest.sourceManifest.manifestDigest, f.authority);
+    assert.equal(result.activity.status, "running");
+    assert.equal("isSettled" in result, false); assert.equal("isSettled" in result.activity, false);
+    await f.useCase.cancelApprovedSource({workspaceId, requestId: taskId}, f.sourceRequest.sourceManifest.manifestDigest, f.authority);
+    assert.ok(reads > 0); assert.equal(cancels, 1); assert.equal(observations, 0);
+    const before = reads;
+    await assert.rejects(f.useCase.readApprovedSource({workspaceId, requestId: taskId}, f.sourceRequest.sourceManifest.manifestDigest,
+      {...f.authority, principalId: "principal.other"}));
+    assert.equal(reads, before);
+  });
+}
+
+for (const variant of ["accessor", "non-function", "proxy"] as const) {
+  test(`source task rejects invalid settlement ${variant} without invoking it or repeating dispatch`, async t => {
+    const f = fixture(t); let hooks = 0;
+    f.dispatch(async () => {
+      const task = {requestId: taskId, workspaceId, modelId, revision, manifestDigest: f.sourceRequest.sourceManifest.manifestDigest,
+        async read() {return {...f.records.get(taskId)!};}, async cancel() {return {requestId: taskId, status: "running", cancelled: false};},
+        async readCompleted() {return undefined;}};
+      if (variant === "accessor") Object.defineProperty(task, "isSettled", {enumerable: true, get() {hooks++; throw Error("No getter.");}});
+      else Object.defineProperty(task, "isSettled", {enumerable: true, value: variant === "non-function" ? true : new Proxy(async () => true, {apply() {hooks++; throw Error("No proxy.");}})});
+      return {kind: "accepted", value: {requestId: taskId, status: "running"}, task};
+    });
+    assert.equal((await f.useCase.startApprovedSource(f.request, f.admission, f.authority)).kind, "unconfirmed");
+    assert.equal(hooks, 0); assert.equal(f.counts().starts, 1);
+    await f.useCase.startApprovedSource(f.request, f.admission, f.authority); assert.equal(f.counts().starts, 1);
+  });
+}
+
 test("cached source review returns detached finite historical verification without paths, refresh, save or retirement", async t => {
   for (const fromCache of [false, true]) {
     const f = fixture(t); await succeedSource(f); f.completed({...completionFor(f), fromCache});

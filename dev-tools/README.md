@@ -3511,3 +3511,11 @@ strict type checking and the actual server build. Exact scope/support controls
 focused selection; incomplete or broader requests keep normal coverage. These
 synthetic worker/IO witnesses do not qualify installed-host/global/background
 activation or restart recovery and run no model or accuracy test.
+
+Download settlement feature checks exercise original sender/receiver custody,
+pending operations, revocation, permanent proof, legacy handles and original
+method receivers. Keep ordinary download behavior, strict affected compilation
+and the actual server build covered. Exact source/support conditions guard
+focused selection; incomplete/broader requests retain normal coverage. These
+synthetic local bytes supply component evidence only, with global/host/restart
+and parent qualification pending. No model or accuracy test is repeated.

@@ -44,6 +44,8 @@ export function captureModelSourceControl(raw: ApprovedModelSourceDownloadContro
 }
 export interface ModelSourceAcquisition {
   readonly retainsCustody: boolean;
+  /** Cached original proof only. It never drives observation or cleanup. */
+  isSettled(): boolean;
   peek(): RuntimeTaskRecord;
   start(): Promise<InstalledRuntimeTaskStart>;
   read(): Promise<RuntimeTaskRecord>;
@@ -67,9 +69,15 @@ export function createModelSourceAcquisition(options: {
   let observedReceipt: ModelSourceTaskStatus["receipt"], ackAttempted = false, senderClean = false;
   let stored: CompletedModelDownload | undefined, receiverRetired = false;
   let failure = false, physicalSettled = false, completionDenied = false;
+  let settlementObserved = false;
   const queuedAt = new Date().toISOString(); let updatedAt = queuedAt;
   // Unknown closes retain actual resources with this original owner; no retry.
   const files = new Set<FileHandle>(), directories = new Set<Dir>();
+  const publishSettlement = () => {
+    // Publish once, only after the original native proof AND local IO settle.
+    // Later cached metadata reads or permission loss cannot undo that fact.
+    if (physicalSettled && !flight && !cancellation && files.size === 0 && directories.size === 0) settlementObserved = true;
+  };
   const current = () => {
     const result: unknown = control.isCurrent();
     if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
@@ -164,6 +172,8 @@ export function createModelSourceAcquisition(options: {
     if (observedReceipt && !isDeepStrictEqual(observed.receipt, observedReceipt)) throw fail();
     if (["prepared", "running"].includes(observed.phase)) return record();
     if (["failed", "cancelled"].includes(observed.phase) && !observed.cleanupPending && !observed.startAcknowledgementUnconfirmed) {
+      // Receiver retirement does not prove the original DNS/transport IO closed.
+      // Preserve operational cleanup, but do not manufacture settlement capacity.
       await task.retireEmptyReceiver(); current(); released = true; terminal = true;
       status = observed.phase === "cancelled" ? "cancelled" : "failed"; failure = status === "failed"; return record();
     }
@@ -213,6 +223,7 @@ export function createModelSourceAcquisition(options: {
     received = request.sourceManifest.source.totalBytes; updatedAt = new Date().toISOString(); return record();
   }
   const owner: ModelSourceAcquisition = Object.freeze({get retainsCustody() {return !released;},
+    isSettled: () => settlementObserved,
     peek: record,
     async start(): Promise<InstalledRuntimeTaskStart> {
       if (issued) return {kind: "unavailable"}; issued = true;
@@ -235,7 +246,7 @@ export function createModelSourceAcquisition(options: {
       if (cancellation) return record();
       if (flight) return flight;
       const operation = advance().catch(() => {uncertain(); return record();}); flight = operation;
-      try {return await operation;} finally {if (flight === operation) flight = undefined;}
+      try {return await operation;} finally {if (flight === operation) flight = undefined; publishSettlement();}
     },
     async cancel() {
       if (cancellation) return cancellation;
@@ -249,7 +260,7 @@ export function createModelSourceAcquisition(options: {
         } catch {uncertain(); return {cancelled: false, record: record()};}
       })();
       cancellation = operation;
-      try {return await operation;} finally {if (cancellation === operation) cancellation = undefined;}
+      try {return await operation;} finally {if (cancellation === operation) cancellation = undefined; publishSettlement();}
     },
     completed() {return completion ? {...completion} : undefined;},
   });

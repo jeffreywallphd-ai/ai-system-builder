@@ -569,3 +569,11 @@ the unchanged server build remain required. Partial, mixed, explicitly broad or
 missing/nonregular support keeps normal routing. No original guard assignment
 changes. Synthetic session proof is not physical/global/parent qualification;
 no model, accuracy test, download or whole-product run is included.
+
+The exact download-settlement cohort retains complete acquisition, source
+admission, original runtime/ordinary download, source-session/recipient/identity,
+manifest and host execution fixtures. Strict affected roots and the actual
+server build remain required. Its automatic trigger is the new controller test;
+standalone shared-source routing stays unchanged. Partial, mixed, explicitly
+broad and missing/nonregular support retain normal coverage. No original guard
+assignment changes, and no provider/model/accuracy or whole-product run occurs.
