@@ -2734,3 +2734,17 @@ access or effects; keep the established fact permanent. Generic status, cleanup
 alone and unknown submission are insufficient. Existing wire/pruning is preserved;
 the native retention handshake, Node reconciliation and global/host qualification
 are distinct pending integrations.
+
+The private source completion protocol is additive and explicitly selected
+by trusted composition. It requires a distinct native capability and captures
+its opaque token and runtime incarnation before the original issue. Opted-in
+records retain an extra hold until exact original physical proof and explicit
+release. That hold supplements original source/receiver custody. Check physical
+proof outside registry locks, then use exact row/owner/incarnation CAS for cached
+metadata release only. Node separates passive cached proof from single-flight
+physical observation, without business renewal. A lost release reply cannot
+manufacture or erase known original proof, adopt a task or authorize a retry.
+Default/legacy capture remains compatible; full acquisition/local-receiver,
+global/host/restart and parent qualification are distinct pending work.
+
+Completion publication uses final handoff fences: the native handler rechecks exact original row/owner/incarnation after its final await for reads and releases; Node rechecks original process ownership after the initial metadata await and decoding before first proof credit. Preserve known physical proof across later release-acknowledgement loss.

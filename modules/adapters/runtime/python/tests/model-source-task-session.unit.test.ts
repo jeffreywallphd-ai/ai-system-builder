@@ -9,7 +9,7 @@ import {createPythonRuntimeHttpClient} from "../client/createPythonRuntimeHttpCl
 import {MODEL_SOURCE_IDENTITY_CAPABILITY, MODEL_SOURCE_IDENTITY_VERSION, modelSourceIdentityMac,
   type ModelSourceIdentityProof, type RuntimeFilesystemIdentity} from "../client/modelSourceIdentity";
 import {ModelSourceRecipient, prepareModelSourceRecipient} from "../client/modelSourceRecipient";
-import {MODEL_SOURCE_SESSION_CAPABILITY} from "../client/modelSourceTaskSession";
+import {MODEL_SOURCE_SESSION_CAPABILITY, MODEL_SOURCE_COMPLETION_CAPABILITY, createCapturedModelSourceTaskSession} from "../client/modelSourceTaskSession";
 
 const taskId = "11111111-1111-4111-8111-111111111111", workspaceId = "33333333-3333-4333-8333-333333333333";
 const runtime = {runtimeId: "synthetic-source-session", workerStartedAt: "2026-11-19T00:00:00+00:00"};
@@ -26,7 +26,7 @@ function selection() {
     {provider: "huggingface", modelId: "fixture/model", revision: "a".repeat(40)});
   return {source, manifestDigest: hash(source)};
 }
-type FixtureOptions = {owned?: boolean; healthy?: boolean; missing?: string; capabilityRuntime?: string};
+type FixtureOptions = {owned?: boolean; healthy?: boolean; missing?: string; capabilityRuntime?: string; completion?: boolean};
 async function fixture(t: TestContext, options: FixtureOptions = {}) {
   const boundary = await realpath(tmpdir()), base = await mkdtemp(path.join(boundary, "source-session-"));
   const original = await lstat(base, {bigint: true}), cacheRoot = path.join(base, "cache"); await mkdir(cacheRoot);
@@ -51,7 +51,7 @@ async function fixture(t: TestContext, options: FixtureOptions = {}) {
       if (endpoint === "/health") return Response.json({healthy: options.healthy !== false,
         status: {status: options.healthy === false ? "error" : "ready", ...runtime}});
       if (endpoint === "/capabilities") return Response.json({runtimeId: options.capabilityRuntime ?? runtime.runtimeId,
-        capabilities: capabilities.filter(value => value !== options.missing)});
+        capabilities: [...capabilities, ...(options.completion ? [MODEL_SOURCE_COMPLETION_CAPABILITY] : [])].filter(value => value !== options.missing)});
       if (endpoint === "/models/source-identity") {
         const namespace = path.join(cacheRoot, ".aisb-model-source-transfers"), root = path.join(namespace, body.acquisitionId);
         const facts = async (filename: string) => {
@@ -73,18 +73,156 @@ async function fixture(t: TestContext, options: FixtureOptions = {}) {
     binding: binding(), receivedBytes: phase === "prepared" || phase === "cancelled" ? 0 : 3, totalBytes: 6});
   const accepted = () => ({requestId: taskId, taskType: "ensure-model-download", accepted: true, status: "queued",
     startedAt: runtime.workerStartedAt, updatedAt: runtime.workerStartedAt, metadata: {runtimeId: runtime.runtimeId, workspaceId}});
-  const capture = async () => {
-    const session = await client.captureModelSourceTaskSession();
+  const capture = async (completion = options.completion ?? false) => {
+    const session = await client.captureModelSourceTaskSession(completion ? "original-completion-v1" : undefined);
     owner = await prepareModelSourceRecipient({cacheRoot, taskId, manifest: selected, maximumDurationSeconds: 10,
       allowedOrigins: ["https://huggingface.co"], identityProbe: session.identityProbe, isCurrent: () => current && receiverCurrent,
       isBusinessAllowed: () => policyHook ? policyHook() : Promise.resolve(allowed), captureCustodian(value) {owner = value;}});
     return {session, owner};
   };
-  return {client, calls, selected, capture, binding, status, accepted,
+  return {client, calls, selected, capture, binding, status, accepted, cacheRoot,
     answer(value: typeof answer) {answer = value;}, retire() {current = false;}, deny() {allowed = false;},
     retireReceiver() {receiverCurrent = false;}, credentialHook(value: typeof credentialHook) {credentialHook = value;},
     holdPolicy(value: typeof policyHook) {policyHook = value;}};
 }
+
+function completionProof(body: any, settled = true, released = body.release === true) {
+  return {version: body.version, binding: body.binding, completionToken: body.completionToken,
+    runtimeId: body.runtimeId, workerStartedAt: body.workerStartedAt, settled, released};
+}
+
+test("completion selection is explicit and cannot silently downgrade a missing native capability", async t => {
+  const missing = await fixture(t);
+  await assert.rejects(missing.capture(true));
+  assert.ok(missing.calls.every(call => ["/health", "/capabilities"].includes(call.endpoint)));
+  const invalid = await fixture(t);
+  await assert.rejects(invalid.client.captureModelSourceTaskSession("other" as never));
+  assert.equal(invalid.calls.length, 0);
+  const f = await fixture(t, {completion: true}), {session, owner} = await f.capture(false);
+  f.answer((endpoint, body) => {
+    assert.equal(endpoint, "/tasks/start");
+    assert.equal(body.payload.sourceTransfer.completionToken, undefined);
+    return Response.json(f.accepted());
+  });
+  const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+  assert.equal(result.task.isCompletionSettled, undefined); assert.equal(result.task.observeCompletion, undefined);
+});
+
+test("original completion is bound before issue, separate from status and observed without business renewal", async t => {
+  const f = await fixture(t, {completion: true}), {session, owner} = await f.capture();
+  let token: string | undefined, settled = false; const binding = f.binding();
+  f.answer((endpoint, body) => {
+    if (endpoint === "/tasks/start") {
+      token = body.payload.sourceTransfer.completionToken;
+      assert.match(token!, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+      assert.equal(body.payload.sourceTransfer.maximumDurationSeconds, 10);
+      assert.deepEqual(body.payload.sourceTransfer.allowedOrigins, ["https://huggingface.co"]);
+      return Response.json(f.accepted());
+    }
+    assert.equal(endpoint, "/tasks/" + taskId + "/model-source/completion");
+    assert.deepEqual(body.binding, binding); assert.equal(body.completionToken, token);
+    assert.equal(body.runtimeId, runtime.runtimeId); assert.equal(body.workerStartedAt, runtime.workerStartedAt);
+    return Response.json(completionProof(body, settled));
+  });
+  const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+  const task = result.task; const before = f.calls.length;
+  for (let i = 0; i < 4; i++) assert.equal(task.isCompletionSettled!(), false);
+  assert.equal(f.calls.length, before);
+  assert.equal(await task.observeCompletion!(), false); assert.equal(task.isCompletionSettled!(), false);
+  settled = true; f.deny(); f.retireReceiver();
+  assert.equal(await task.observeCompletion!(), true); assert.equal(task.isCompletionSettled!(), true);
+  const closed = f.calls.length; f.retire();
+  for (let i = 0; i < 3; i++) {assert.equal(task.isCompletionSettled!(), true); assert.equal(await task.observeCompletion!(), true);}
+  assert.equal(f.calls.length, closed);
+});
+
+test("completion refresh is single-flight before reentrant callbacks and remains pending through release", async t => {
+  const f = await fixture(t, {completion: true}), {session, owner} = await f.capture();
+  let entered!: () => void, finish!: () => void;
+  const atRelease = new Promise<void>(resolve => {entered = resolve;}), released = new Promise<void>(resolve => {finish = resolve;});
+  f.answer(async (endpoint, body) => {
+    if (endpoint === "/tasks/start") return Response.json(f.accepted());
+    assert.ok(endpoint.endsWith("/completion"));
+    if (body.release) {entered(); await released;}
+    return Response.json(completionProof(body));
+  });
+  const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+  const task = result.task; let nested: Promise<boolean> | undefined;
+  f.credentialHook(() => {nested ??= task.observeCompletion!();});
+  const pending = task.observeCompletion!(), other = task.observeCompletion!();
+  try {
+    await atRelease; assert.equal(pending, other); assert.equal(nested, pending);
+    assert.equal(task.isCompletionSettled!(), false);
+    assert.equal(f.calls.filter(call => call.endpoint.endsWith("/completion")).length, 2);
+  } finally {finish();}
+  assert.equal(await pending, true); assert.equal(await other, true);
+  assert.equal(task.isCompletionSettled!(), true); f.credentialHook(undefined);
+});
+
+test("lost release acknowledgement preserves only the already observed original physical proof", async t => {
+  const f = await fixture(t, {completion: true}), {session, owner} = await f.capture();
+  f.answer((endpoint, body) => endpoint === "/tasks/start" ? Response.json(f.accepted()) :
+    body.release ? Response.json({error: "synthetic lost release"}, {status: 404}) : Response.json(completionProof(body)));
+  const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+  assert.equal(await result.task.observeCompletion!(), true); assert.equal(result.task.isCompletionSettled!(), true);
+  const before = f.calls.length;
+  assert.equal(await result.task.observeCompletion!(), true); assert.equal(f.calls.length, before);
+  assert.equal(f.calls.filter(call => call.endpoint.endsWith("/completion")).length, 2);
+});
+
+test("malformed foreign or terminal-looking completion data never supplies original proof", async t => {
+  const f = await fixture(t, {completion: true}), {session, owner} = await f.capture(); let patch: any = {};
+  f.answer((endpoint, body) => endpoint === "/tasks/start" ? Response.json(f.accepted()) :
+    Response.json({...completionProof(body), ...patch}));
+  const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+  const task = result.task;
+  for (const value of [{version: "other"}, {runtimeId: "foreign"}, {workerStartedAt: "2020-01-01T00:00:00+00:00"},
+    {completionToken: taskId}, {settled: "true"}, {released: "true"}, {settled: false, released: true}, {extra: "protected-marker"},
+    ...Object.keys(f.binding()).map(key => ({binding: {...f.binding(), [key]: "foreign"}}))]) {
+    patch = value; await assert.rejects(task.observeCompletion!()); assert.equal(task.isCompletionSettled!(), false);
+  }
+  assert.ok(f.calls.filter(call => call.endpoint.endsWith("/completion")).every(call => call.body.release === false));
+});
+
+test("completion rejects oversized bodies and changed owned processes before publishing proof", async t => {
+  for (const variant of ["oversized", "withdrawn"]) {
+    const f = await fixture(t, {completion: true}), {session, owner} = await f.capture(); let cancelled = 0;
+    f.answer((endpoint, body) => {
+      if (endpoint === "/tasks/start") return Response.json(f.accepted());
+      if (variant === "oversized") return new Response(new ReadableStream({start(controller) {controller.enqueue(new Uint8Array(65537));}, cancel() {cancelled++;}}));
+      return new Response(new ReadableStream({start(controller) {controller.enqueue(Buffer.from(JSON.stringify(completionProof(body)))); f.retire(); controller.close();}}));
+    });
+    const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+    await assert.rejects(result.task.observeCompletion!()); assert.equal(result.task.isCompletionSettled!(), false);
+    if (variant === "oversized") assert.equal(cancelled, 1);
+    assert.ok(f.calls.filter(call => call.endpoint.endsWith("/completion")).every(call => call.body.release === false));
+  }
+});
+
+test("first completion credit rechecks ownership after the guarded request resolves", async t => {
+  const f = await fixture(t, {completion: true}), original = await f.client.captureModelSourceIdentityProbe();
+  let retireAtHandoff = false;
+  const probe = Object.freeze({...original, assertCurrent() {
+    original.assertCurrent();
+    if (retireAtHandoff) {retireAtHandoff = false; queueMicrotask(() => f.retire());}
+  }});
+  const session = createCapturedModelSourceTaskSession(probe, async (endpoint, init) => {
+    if (endpoint === "/tasks/start") return {ok: true, payload: f.accepted()};
+    assert.ok(endpoint.endsWith("/completion"));
+    const body = JSON.parse(String(init.body));
+    // The final request guard sees the original owner, then queues withdrawal
+    // before the observer continuation can first credit its returned proof.
+    retireAtHandoff = true;
+    return {ok: true, payload: completionProof(body, true, true)};
+  }, true);
+  let retained: ModelSourceRecipient | undefined;
+  const owner = await prepareModelSourceRecipient({cacheRoot: f.cacheRoot, taskId, manifest: f.selected,
+    maximumDurationSeconds: 10, allowedOrigins: ["https://huggingface.co"], identityProbe: probe,
+    isCurrent: () => true, isBusinessAllowed: async () => true, captureCustodian(value) {retained = value;}});
+  assert.equal(owner, retained);
+  const result = await session.start(owner, workspaceId); if (result.kind !== "accepted") assert.fail();
+  await assert.rejects(result.task.observeCompletion!()); assert.equal(result.task.isCompletionSettled!(), false);
+});
 
 test("private source session requires the already-owned healthy worker and every exact capability", async t => {
   const variations: FixtureOptions[] = [{owned: false}, {healthy: false}, {capabilityRuntime: "foreign"}, ...capabilities.map(missing => ({missing}))];

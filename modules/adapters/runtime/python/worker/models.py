@@ -163,6 +163,9 @@ class ModelSourceTransferSelection(_Strict):
     roots: ModelSourcePreparedRoots
     maximumDurationSeconds: Annotated[StrictInt, Field(ge=1, le=3600)]
     allowedOrigins: tuple[str, ...]
+    # Private original-issue binding, not business permission. Legacy callers
+    # omit it and retain their existing wire/retention behavior.
+    completionToken: str | None = Field(default=None, pattern=_SOURCE_UUID)
 
     @field_validator("allowedOrigins", mode="before")
     @classmethod
@@ -182,6 +185,25 @@ class ModelSourceTransferSelection(_Strict):
         if len(set(selected)) != len(selected) or "https://huggingface.co" not in selected:
             raise ValueError("Invalid model transfer destinations.")
         return tuple(selected)
+
+
+class ModelSourceTaskBinding(_Strict):
+    version: Literal["model-source-task-binding-v1"]
+    taskId: str = Field(pattern=_SOURCE_UUID)
+    acquisitionId: str = Field(pattern=_SOURCE_UUID)
+    handoffId: str = Field(pattern=_SOURCE_UUID)
+    modelId: str = Field(min_length=1, max_length=193)
+    revision: str = Field(pattern=r"^[a-f0-9]{40}$")
+    manifestDigest: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
+
+
+class ModelSourceCompletionRequest(_Strict):
+    version: Literal["model-source-completion-v1"]
+    binding: ModelSourceTaskBinding
+    completionToken: str = Field(pattern=_SOURCE_UUID)
+    runtimeId: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+    workerStartedAt: str = Field(min_length=20, max_length=48)
+    release: StrictBool
 
 
 class ModelSourceAcknowledgement(_Strict):

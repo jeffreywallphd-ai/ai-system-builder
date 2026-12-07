@@ -3533,3 +3533,11 @@ original staging IO and original ACK lifetime from status reports. Preserve
 earlier failures; verify the identity fence before and after waits. Use controlled
 small owned local files/threads only, with hidden consoles. This component grants
 no public protocol, retention, receiver, global-host or parent qualification.
+
+Original source-completion feature checks include native and Node protocol
+boundaries, actual original job/ACK lifetimes and loss of a release reply. Keep
+the native physical fact separate from original receiver custody and shared
+worker-process exit. Default client capture remains legacy until the acquisition
+driver is composed and qualified. Focused protocol/type/build/gate evidence
+grants no global/host/restart or parent completion. Tests use small owned local
+fixtures, clean up after original test shutdown and preserve prior failures.

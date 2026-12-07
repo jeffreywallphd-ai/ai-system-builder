@@ -24,6 +24,7 @@ ACQUISITION = "44444444-4444-4444-8444-444444444444"
 HANDOFF = "22222222-2222-4222-8222-222222222222"
 WORKSPACE = "33333333-3333-4333-8333-333333333333"
 AUTH = "synthetic-model-source-runtime"
+COMPLETION = "77777777-7777-4777-8777-777777777777"
 
 
 class ModelSourceTaskTests(unittest.TestCase):
@@ -105,6 +106,165 @@ class ModelSourceTaskTests(unittest.TestCase):
 
     def new_owner(self):
         return source.ModelSourceTaskOwner(TASK, source.captured_selection(self.payload), record_current=lambda: True)
+
+    def start_with_completion(self):
+        payload = json.loads(json.dumps(self.payload))
+        payload["sourceTransfer"]["completionToken"] = COMPLETION
+        return self.start(payload)
+
+    def completion_body(self, release=False):
+        return {"version": "model-source-completion-v1", "binding": self.private_status()["binding"],
+            "completionToken": COMPLETION, "runtimeId": worker.RUNTIME_ID,
+            "workerStartedAt": worker.WORKER_STARTED_AT, "release": release}
+
+    def completion_reply(self, release=False, body=None):
+        return self.client.post("/tasks/" + TASK + "/model-source/completion",
+            json=self.completion_body(release) if body is None else body)
+
+    def test_completion_release_never_replaces_original_receiver_custody(self):
+        self.assertIn(source.COMPLETION_CAPABILITY, worker.capabilities().capabilities)
+        self.assertEqual(self.start_with_completion().status_code, 200); result = self.finished()
+        owner = self.owner(); self.assertFalse(self.completion_reply().json()["settled"])
+        self.assertNotIn(COMPLETION, json.dumps(result) + json.dumps(self.private_status()))
+        self.assertEqual(self.acknowledge().json()["phase"], "acknowledged")
+        proof = self.completion_reply().json()
+        self.assertTrue(proof["settled"]); self.assertFalse(proof["released"])
+        with self.assertRaises(source.ModelSourceTaskError):
+            owner._release_completion(source.ModelSourceCompletionRequest.model_validate(self.completion_body()))
+        self.assertFalse(owner._completion_released)
+        self.assertTrue(self.completion_reply(True).json()["released"])
+        self.assertTrue(owner.retains_record)  # Receiver ACK custody is independent.
+        self.assertTrue(self.private_status()["receiverSettlementPending"])
+        with patch.object(worker, "TASK_MAX_RETAINED", 0):
+            with worker.TASK_REGISTRY_LOCK: worker._prune_terminal_tasks_locked()
+        self.assertIs(worker.TASK_REGISTRY[TASK]["_modelSourceOwner"], owner)
+        self.complete(); self.assertFalse(owner.retains_record)
+        self.assertTrue(self.completion_reply(True).json()["settled"])  # Idempotent metadata only.
+        with patch.object(worker, "TASK_MAX_RETAINED", 0):
+            with worker.TASK_REGISTRY_LOCK: worker._prune_terminal_tasks_locked()
+        self.assertNotIn(TASK, worker.TASK_REGISTRY)
+
+    def test_completion_hold_keeps_a_released_task_until_its_original_job_finishes(self):
+        produced, released = Event(), Event(); real = source.ModelSourceTaskOwner.execute
+        def held(owner):
+            value = real(owner); produced.set(); released.wait(4); return value
+        with patch.object(source.ModelSourceTaskOwner, "execute", held):
+            self.start_with_completion(); self.assertTrue(produced.wait(2))
+            owner = self.owner(); future = worker.TASK_REGISTRY[TASK]["future"]
+            try:
+                self.complete(); self.assertTrue(owner._custodian.io_settled)
+                worker.TASK_REGISTRY[TASK]["status"] = "succeeded"
+                pending = self.completion_reply(True).json()
+                self.assertFalse(pending["settled"]); self.assertFalse(pending["released"])
+                with patch.object(worker, "TASK_MAX_RETAINED", 0):
+                    with worker.TASK_REGISTRY_LOCK: worker._prune_terminal_tasks_locked()
+                self.assertTrue(owner.retains_record); self.assertIn(TASK, worker.TASK_REGISTRY)
+            finally:
+                released.set(); future.result(timeout=4)
+        self.assertTrue(self.completion_reply().json()["settled"])
+        self.assertTrue(owner.retains_record)  # A read is not a release.
+        self.assertTrue(self.completion_reply(True).json()["released"])
+        self.assertFalse(owner.retains_record)
+
+    def test_completion_of_queued_cancel_is_retained_until_exact_release(self):
+        entered, released = Event(), Event()
+        blocker = self.executor.submit(lambda: (entered.set(), released.wait(4)))
+        self.assertTrue(entered.wait(1))
+        try:
+            self.start_with_completion(); body = self.completion_body()
+            cancelled = self.client.post("/tasks/" + TASK + "/model-source/cancel", json=body["binding"])
+            self.assertTrue(cancelled.json()["cancelled"])
+            self.assertTrue(self.completion_reply().json()["settled"])
+            self.assertTrue(self.owner().retains_record)
+            self.assertTrue(self.completion_reply(True).json()["released"])
+            self.assertFalse(self.owner().retains_record)
+        finally:
+            released.set(); blocker.result(timeout=4)
+        self.assertEqual(self.fixture.requests, [])
+
+    def test_completion_never_credits_unknown_submit_without_original_future(self):
+        executor = self.executor; futures = []
+        class UnconfirmedSubmit:
+            def submit(_self, callback):
+                futures.append(executor.submit(callback))
+                raise RuntimeError("synthetic lost submit reply")
+        with patch.object(worker, "TASK_EXECUTOR", UnconfirmedSubmit()):
+            self.assertEqual(self.start_with_completion().status_code, 400)
+        futures[0].result(timeout=4); self.complete(); owner = self.owner()
+        result = self.completion_reply(True).json()
+        self.assertFalse(result["settled"]); self.assertFalse(result["released"])
+        self.assertTrue(owner.retains_record); self.assertFalse(owner.io_settled)
+        with patch.object(worker, "TASK_MAX_RETAINED", 0):
+            with worker.TASK_REGISTRY_LOCK: worker._prune_terminal_tasks_locked()
+        self.assertIn(TASK, worker.TASK_REGISTRY)
+
+    def test_completion_requests_are_authenticated_closed_bounded_and_exactly_bound(self):
+        self.start_with_completion(); self.finished(); self.complete(); owner = self.owner()
+        body = self.completion_body(); target = "/tasks/" + TASK + "/model-source/completion"
+        self.assertEqual(self.client.post(target, json=body, headers={"Authorization": "Bearer wrong"}).status_code, 401)
+        for bad in [{**body, "extra": "protected-marker"}, {**body, "release": "true"},
+                    {**body, "binding": {**body["binding"], "extra": True}}]:
+            response = self.client.post(target, json=bad)
+            self.assertEqual(response.status_code, 400); self.assertNotIn("protected-marker", response.text)
+        duplicate = json.dumps(body)[:-1] + ',"release":true}'
+        self.assertEqual(self.client.post(target, content=duplicate).status_code, 400)
+        self.assertEqual(self.client.post(target, content=iter([b" " * 4096, b"x"])).status_code, 400)
+        for key, value in [("completionToken", HANDOFF), ("runtimeId", "foreign-runtime"),
+                           ("workerStartedAt", "2020-01-01T00:00:00+00:00")]:
+            self.assertEqual(self.completion_reply(body={**body, key: value, "release": True}).status_code, 409)
+        for key, value in [("taskId", HANDOFF), ("acquisitionId", HANDOFF), ("handoffId", TASK),
+                           ("modelId", "fixture/other"), ("revision", "f" * 40), ("manifestDigest", "sha256:" + "f" * 64)]:
+            self.assertEqual(self.completion_reply(body={**body, "binding": {**body["binding"], key: value}, "release": True}).status_code, 409)
+        self.assertFalse(owner._completion_released); self.assertTrue(owner.retains_record)
+        self.assertTrue(self.completion_reply(True).json()["released"])
+
+    def test_completion_release_cannot_mutate_a_replacement_record_after_original_observation(self):
+        self.start_with_completion(); self.finished(); self.complete(); owner = self.owner()
+        body = self.completion_body(True); original = worker.TASK_REGISTRY[TASK]
+        replacement = worker._create_task_record(TASK, "ensure-model-download"); saved = dict(replacement)
+        real = owner.completion
+        def replaced(incoming):
+            result = real(incoming); worker.TASK_REGISTRY[TASK] = replacement; return result
+        try:
+            with patch.object(owner, "completion", replaced):
+                self.assertEqual(self.completion_reply(body=body).status_code, 409)
+            self.assertEqual(replacement, saved); self.assertFalse(owner._completion_released)
+        finally:
+            worker.TASK_REGISTRY[TASK] = original
+        self.assertTrue(self.completion_reply(True).json()["released"])
+
+    def test_completion_read_rechecks_original_row_after_its_last_await(self):
+        self.start_with_completion(); self.finished(); self.complete(); owner = self.owner()
+        body = self.completion_body(); original = worker.TASK_REGISTRY[TASK]
+        replacement = worker._create_task_record(TASK, "ensure-model-download"); saved = dict(replacement)
+        real = owner.completion
+        def replaced(incoming):
+            result = real(incoming); worker.TASK_REGISTRY[TASK] = replacement; return result
+        try:
+            with patch.object(owner, "completion", replaced):
+                self.assertEqual(self.completion_reply(body=body).status_code, 409)
+            self.assertEqual(replacement, saved); self.assertFalse(owner._completion_released)
+        finally:
+            worker.TASK_REGISTRY[TASK] = original
+        self.assertTrue(self.completion_reply(True).json()["released"])
+
+    def test_completion_observation_has_no_business_result_or_cleanup_effects(self):
+        self.start_with_completion(); self.finished(); self.complete(); owner = self.owner()
+        body = self.completion_body()
+        with patch.object(owner, "_current", side_effect=AssertionError("No business renewal")), \
+                patch.object(owner, "generic_result", side_effect=AssertionError("No result disclosure")), \
+                patch.object(owner, "_finish_context", side_effect=AssertionError("No cleanup")), \
+                patch.object(owner._custodian, "live", side_effect=AssertionError("No file IO")), \
+                patch.object(Future, "done", side_effect=AssertionError("Original cache only")):
+            response = self.completion_reply(body=body)
+        self.assertEqual(response.status_code, 200); self.assertTrue(response.json()["settled"])
+        self.assertEqual(set(response.json()), {"version", "binding", "completionToken", "runtimeId", "workerStartedAt", "settled", "released"})
+        self.assertTrue(self.completion_reply(True).json()["released"])
+
+    def test_legacy_source_has_no_completion_proof_or_extra_record_hold(self):
+        self.start(); self.finished(); self.complete()
+        self.assertFalse(self.owner().retains_record)
+        self.assertEqual(self.completion_reply().status_code, 409)
 
     def test_original_job_done_and_reported_success_do_not_prove_staging_completion(self):
         self.start(); result = self.finished(); owner = self.owner()

@@ -7391,3 +7391,21 @@ cancellation and closed execute admission grants no proof. Read only physical
 metadata after revocation; grant no data, receiver-file or cleanup rights. Current
 protocol/pruning is unchanged; full native/Node/global/host/restart and parent
 qualification remain pending.
+
+Do not confuse a reused task ID or terminal status with original native
+completion. The additive private protocol binds a pre-dispatch random token,
+full immutable source binding and owned runtime incarnation under existing
+launch authentication and strict request/response byte bounds. Reject unknown
+fields, duplicate keys, invalid booleans and foreign bindings. The native read
+uses only original physical metadata; exact registry CAS may release an extra
+completion hold only from cached positive proof. Original receiver custody
+remains independent, and no files, results or business permissions are granted.
+Unknown issue/registration or pending job/IO keeps the opted-in record. Node
+reserves observation before callbacks, performs only single-flight metadata
+reads/release, and publishes its permanent cache after that continuation ends.
+Lost release acknowledgement is not missing physical proof or new authority.
+Default capture stays legacy until its acquisition driver qualifies; explicitly
+selected mode requires the capability and cannot silently downgrade. Keep all
+existing transfer, receiver, storage and uncertain-state guards.
+
+An owner can change between an asynchronous helper return and the caller continuation. Final native read/release publication therefore rechecks exact row, owner and incarnation, and the original Node observer rechecks process ownership after its initial await and decoding before first proof credit. Reproduced native row-replacement and Node microtask-withdrawal races fail before these fences and pass afterward. This does not invalidate an already known physical fact when a later release reply is lost.

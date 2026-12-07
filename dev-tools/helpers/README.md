@@ -594,3 +594,13 @@ foreign capability refusal and physical observation after revocation. Complete
 regular support and exact scope guard focused routing; partial/mixed/explicit
 broad requests keep ordinary coverage or fail closed. All existing guard maps
 remain unchanged. These are feature checks, with no model or accuracy rerun.
+
+The exact source-completion protocol cohort runs seven complete native
+source/app/task-lifecycle classes, seven whole related Node files, strict client
+and test types, and the server build. It also checks authentication, exact
+bindings, bounds, pending original jobs/ACKs/DNS, opt-in retention/release,
+unknown issue, observer reentrancy and legacy compatibility. Full regular support
+and exact scope guard selection; partial/mixed/explicit broad requests keep
+normal coverage or fail closed. Every original guard map remains unchanged.
+Use loopback access for isolated native fixtures and preserve environment
+failures. No model/provider/accuracy or whole-product suite is involved.

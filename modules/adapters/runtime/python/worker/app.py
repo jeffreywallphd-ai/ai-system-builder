@@ -80,9 +80,10 @@ from .tasks.approved_local_training_session import (
 from .tasks import original_training_session_exit as _training_exit_ready
 from .tasks.model_source_task import (
     CAPABILITY as MODEL_SOURCE_TASK_CAPABILITY, SESSION_CAPABILITY as MODEL_SOURCE_SESSION_CAPABILITY,
+    COMPLETION_CAPABILITY as MODEL_SOURCE_COMPLETION_CAPABILITY,
     ModelSourceTaskError, ModelSourceTaskOwner,
     captured_selection as capture_model_source_selection, has_source_transfer,
-    read_acknowledgement as read_model_source_acknowledgement, read_source_binding,
+    read_acknowledgement as read_model_source_acknowledgement, read_source_binding, read_source_completion,
     valid_task_id as valid_model_source_task_id,
 )
 from .tasks.model_source_identity import (
@@ -1077,6 +1078,7 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
         "ensure-model-download.source-manifest-v1",
         MODEL_SOURCE_TASK_CAPABILITY,
         MODEL_SOURCE_SESSION_CAPABILITY,
+        MODEL_SOURCE_COMPLETION_CAPABILITY,
         MODEL_SOURCE_IDENTITY_CAPABILITY,
         "model-status",
         "unload-model",
@@ -1171,6 +1173,41 @@ async def acknowledge_model_source(request_id: str, request: Request):
         # Registry locks are released before hashes, links or context cleanup.
         from starlette.concurrency import run_in_threadpool
         return await run_in_threadpool(owner.acknowledge, incoming)
+    except ModelSourceTaskError:
+        return _model_source_error(409)
+
+
+@app.post("/tasks/{request_id}/model-source/completion")
+async def read_model_source_completion(request_id: str, request: Request):
+    try:
+        incoming = await read_source_completion(request)
+    except ModelSourceTaskError:
+        return _model_source_error(400)
+    runtime_id, started_at = RUNTIME_ID, WORKER_STARTED_AT
+    if (incoming.binding.taskId != request_id or incoming.runtimeId != runtime_id or
+            incoming.workerStartedAt != started_at):
+        return _model_source_error(409)
+    with TASK_REGISTRY_LOCK:
+        record = TASK_REGISTRY.get(request_id)
+        owner = record.get("_modelSourceOwner") if record is not None else None
+    if not isinstance(owner, ModelSourceTaskOwner):
+        return _model_source_error(404)
+    try:
+        from starlette.concurrency import run_in_threadpool
+        result = await run_in_threadpool(owner.completion, incoming)
+        if incoming.release and result["settled"] is True:
+            # Physical proof was read outside the registry lock. Retire only
+            # the completion hold of this exact original row and incarnation.
+            with TASK_REGISTRY_LOCK:
+                if not _source_record_current_locked(record, owner):
+                    return _model_source_error(409)
+                owner._release_completion(incoming)
+            result = await run_in_threadpool(owner.completion, incoming)
+        with TASK_REGISTRY_LOCK:
+            if (not _source_record_current_locked(record, owner) or
+                    RUNTIME_ID != runtime_id or WORKER_STARTED_AT != started_at):
+                return _model_source_error(409)
+            return result
     except ModelSourceTaskError:
         return _model_source_error(409)
 

@@ -11,7 +11,7 @@ from threading import Lock
 from typing import Callable
 from uuid import UUID
 
-from ..models import EnsureModelDownloadRequest, ModelSourceAcknowledgement
+from ..models import EnsureModelDownloadRequest, ModelSourceAcknowledgement, ModelSourceCompletionRequest
 from .model_source_handoff import ModelSourceHandoff, ModelSourceHandoffReceipt, capture_model_source_recipient
 from .model_source_staging import stage_model_source
 from .local_text_generation import _resolve_huggingface_cache_root, _require_plain_cache_directory, _parse_huggingface_max_model_bytes
@@ -19,6 +19,7 @@ from .local_text_generation import _resolve_huggingface_cache_root, _require_pla
 NAMESPACE = ".aisb-model-source-transfers"
 CAPABILITY = "ensure-model-download.source-transfer-v1"
 SESSION_CAPABILITY = "ensure-model-download.source-session-v1"
+COMPLETION_CAPABILITY = "ensure-model-download.source-completion-v1"
 ACK_BODY_LIMIT = 4096
 
 
@@ -126,6 +127,23 @@ async def read_source_binding(request):
         raise ModelSourceTaskError() from None
 
 
+async def read_source_completion(request) -> ModelSourceCompletionRequest:
+    """Closed physical-metadata request; duplicates and overflow deny early."""
+    try:
+        size = request.headers.get("content-length")
+        if size is not None and (not size.isdigit() or len(size) > 10 or int(size) > ACK_BODY_LIMIT):
+            raise ModelSourceTaskError()
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(chunk) > ACK_BODY_LIMIT - len(body):
+                raise ModelSourceTaskError()
+            body.extend(chunk)
+        raw = json.loads(bytes(body).decode("utf-8"), object_pairs_hook=_unique_object)
+        return ModelSourceCompletionRequest.model_validate(raw)
+    except Exception:
+        raise ModelSourceTaskError() from None
+
+
 @dataclass(frozen=True)
 class _State:
     phase: str
@@ -160,6 +178,8 @@ class ModelSourceTaskOwner:
         self._original_job_cancelled = False
         self._active_acknowledgements = 0
         self._io_settled = False
+        self._completion_token = self.selection.sourceTransfer.completionToken
+        self._completion_released = False
 
     def bind_original_future(self, future: Future):
         """Trusted submit continuation only; never discover a job by record ID."""
@@ -216,7 +236,31 @@ class ModelSourceTaskOwner:
     @property
     def retains_record(self) -> bool:
         # Immutable pointer snapshot: never call IO/policy while registry holds its lock.
-        return self._state.retain_record
+        return self._state.retain_record or (self._completion_token is not None and not self._completion_released)
+
+    def completion(self, incoming: ModelSourceCompletionRequest):
+        """Original physical fact only; release retires no files or receiver work."""
+        _strict(self._record_current)
+        binding = incoming.binding.model_dump(mode="json")
+        if self._completion_token is None or incoming.completionToken != self._completion_token or binding != self._binding_snapshot():
+            raise ModelSourceTaskError()
+        # This private observer must never run under the task-registry lock.
+        settled = self.io_settled
+        _strict(self._record_current)
+        released = self._completion_released
+        _strict(self._record_current)
+        return {"version": "model-source-completion-v1", "binding": binding,
+            "completionToken": self._completion_token, "runtimeId": incoming.runtimeId,
+            "workerStartedAt": incoming.workerStartedAt, "settled": settled, "released": released}
+
+    def _release_completion(self, incoming: ModelSourceCompletionRequest):
+        """Exact original registry CAS calls this metadata-only mutation."""
+        with self._control:
+            if (incoming.release is not True or not self._io_settled or self._completion_token is None or
+                    incoming.completionToken != self._completion_token or
+                    incoming.binding.model_dump(mode="json") != self._binding_snapshot()):
+                raise ModelSourceTaskError()
+            self._completion_released = True
 
     def _current(self, *, business=False):
         _strict(self._record_current)
@@ -347,14 +391,19 @@ class ModelSourceTaskOwner:
         written = self._custodian.written if self._custodian is not None else 0
         received = written if type(written) is int and 0 <= written <= manifest.source.totalBytes else None
         return {"requestId": self.task_id, "phase": state.phase, "cleanupPending": state.cleanup_pending,
-            "binding": {"version": "model-source-task-binding-v1", "taskId": self.task_id,
-                "acquisitionId": transfer.acquisitionId, "handoffId": transfer.handoffId,
-                "modelId": self.selection.modelId, "revision": self.selection.revision, "manifestDigest": manifest.manifestDigest},
+            "binding": self._binding_snapshot(),
             "receivedBytes": received, "totalBytes": manifest.source.totalBytes,
             "receiverSettlementPending": state.phase == "acknowledged",
             "startAcknowledgementUnconfirmed": self._start_ack_unconfirmed,
             **({"errorCode": state.error_code} if state.error_code else {}),
             **({"receipt": asdict(state.receipt)} if state.receipt is not None else {})}
+
+    def _binding_snapshot(self):
+        transfer = self.selection.sourceTransfer
+        return {"version": "model-source-task-binding-v1", "taskId": self.task_id,
+            "acquisitionId": transfer.acquisitionId, "handoffId": transfer.handoffId,
+            "modelId": self.selection.modelId, "revision": self.selection.revision,
+            "manifestDigest": self.selection.sourceManifest.manifestDigest}
 
     def matches_binding(self, value):
         _strict(self._record_current)

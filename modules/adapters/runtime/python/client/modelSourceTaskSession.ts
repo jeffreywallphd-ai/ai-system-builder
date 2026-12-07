@@ -1,10 +1,13 @@
 /** Private owned transport, not original actor/plan permission or Model storage. */
 import {readStrictPassiveRecord} from "../../../../contracts/shared";
+import {randomUUID} from "node:crypto";
 import {capturePassiveModelData} from "./modelDownloadManifest";
 import {ModelSourceRecipient, type CapturedModelSourceBinding} from "./modelSourceRecipient";
 import type {ModelSourceIdentityProbe} from "./modelSourceIdentity";
 
 export const MODEL_SOURCE_SESSION_CAPABILITY = "ensure-model-download.source-session-v1";
+export const MODEL_SOURCE_COMPLETION_CAPABILITY = "ensure-model-download.source-completion-v1";
+const COMPLETION_VERSION = "model-source-completion-v1";
 const fail = () => new Error("The original model download job could not be confirmed.");
 type SourcePhase = "prepared" | "running" | "awaiting-receiver" | "acknowledging" | "acknowledged" | "released" | "failed" | "uncertain" | "cancelled";
 export interface ModelSourceTaskStatus {
@@ -22,6 +25,10 @@ export interface CapturedModelSourceTask {
   cancel(): Promise<{readonly cancelled: boolean; readonly source: ModelSourceTaskStatus}>;
   /** Only this captured job can establish a positively terminal empty receiver. */
   retireEmptyReceiver(): Promise<void>;
+  /** Optional original native fact only; it grants no receiver/data rights. */
+  isCompletionSettled?(): boolean;
+  /** Separate single-flight physical-metadata observation, never model dispatch. */
+  observeCompletion?(): Promise<boolean>;
 }
 export interface ModelSourceTaskSession {
   readonly identityProbe: ModelSourceIdentityProbe;
@@ -72,8 +79,13 @@ function acceptedStart(raw: unknown, binding: CapturedModelSourceBinding, worksp
 }
 
 /** Only the trusted HTTP client's already-owned capability capture composes this. */
-export function createCapturedModelSourceTaskSession(identityProbe: ModelSourceIdentityProbe, transport: Transport): ModelSourceTaskSession {
+export function createCapturedModelSourceTaskSession(identityProbe: ModelSourceIdentityProbe, transport: Transport,
+  completionProtocol = false): ModelSourceTaskSession {
   const current = identityProbe.assertCurrent;
+  if (typeof completionProtocol !== "boolean") throw fail();
+  current();
+  const runtime = Object.freeze({runtimeId: identityProbe.runtimeId, workerStartedAt: identityProbe.workerStartedAt});
+  current();
   const request = async (endpoint: string, body?: unknown, assertReceiver?: () => void) => {
     current(); assertReceiver?.();
     const result = await transport(endpoint, {method: body === undefined ? "GET" : "POST",
@@ -83,15 +95,65 @@ export function createCapturedModelSourceTaskSession(identityProbe: ModelSourceI
   return Object.freeze({identityProbe, async start(receiver: unknown, workspaceId: string) {
     current();
     const binding = ModelSourceRecipient.capturedBinding(receiver);
-    const issue = await ModelSourceRecipient.takeTaskRequest(receiver, workspaceId, identityProbe); current();
+    const completionToken = completionProtocol ? randomUUID() : undefined;
+    const originalIssue = await ModelSourceRecipient.takeTaskRequest(receiver, workspaceId, identityProbe); current();
+    const issue = completionToken ? capturePassiveModelData({...originalIssue, payload: {...originalIssue.payload,
+      sourceTransfer: {...originalIssue.payload.sourceTransfer, completionToken}}}) : originalIssue;
     let reply;
     try {reply = await ModelSourceRecipient.dispatchTaskRequest(receiver, guard => request("/tasks/start", issue, guard));}
     catch {return {kind: "unconfirmed" as const};}
-    if (!reply.ok || !acceptedStart(reply.payload, binding, workspaceId, identityProbe.runtimeId)) return {kind: "unconfirmed" as const};
+    if (!reply.ok || !acceptedStart(reply.payload, binding, workspaceId, runtime.runtimeId)) return {kind: "unconfirmed" as const};
     const bytes = issue.payload.sourceManifest.source.totalBytes, files = issue.payload.sourceManifest.source.files.length;
     const base = "/tasks/" + binding.taskId + "/model-source";
     const parse = (raw: unknown) => sourceStatus(raw, binding, bytes, files);
+    let completionSettled = false, completionFlight: Promise<boolean> | undefined;
+    const completionBody = (release: boolean) => Object.freeze({version: COMPLETION_VERSION, binding, completionToken, ...runtime, release});
+    const parseCompletion = (raw: unknown) => {
+      const value = readStrictPassiveRecord(capturePassiveModelData(raw),
+        ["version", "binding", "completionToken", "runtimeId", "workerStartedAt", "settled", "released"]);
+      sameBinding(value.binding, binding);
+      if (Object.keys(value).length !== 7 || value.version !== COMPLETION_VERSION || value.completionToken !== completionToken ||
+          value.runtimeId !== runtime.runtimeId || value.workerStartedAt !== runtime.workerStartedAt ||
+          typeof value.settled !== "boolean" || typeof value.released !== "boolean" || value.released && !value.settled) throw fail();
+      return {settled: value.settled, released: value.released};
+    };
+    const observeCompletion = (): Promise<boolean> => {
+      if (completionSettled) return Promise.resolve(true);
+      if (completionFlight) return completionFlight;
+      // Reserve before any original ownership callback or transport can reenter.
+      const operation = Promise.resolve().then(async () => {
+        let originalProof = false;
+        try {
+          const reply = await request(base + "/completion", completionBody(false));
+          current(); // The helper's last check precedes this awaited handoff.
+          if (!reply.ok) throw fail();
+          const proof = parseCompletion(reply.payload);
+          current();
+          if (!proof.settled) return false;
+          originalProof = true;
+          if (!proof.released) {
+            try {
+              const release = await request(base + "/completion", completionBody(true));
+              if (!release.ok) throw fail();
+              const observed = parseCompletion(release.payload);
+              if (!observed.settled || !observed.released) throw fail();
+            } catch {
+              // Retain the known original physical fact. A lost release reply
+              // supplies no extra proof, adoption, retry or receiver authority.
+            }
+          }
+          return true;
+        } catch {throw fail();}
+        finally {
+          completionFlight = undefined;
+          if (originalProof) completionSettled = true;
+        }
+      });
+      completionFlight = operation;
+      return operation;
+    };
     const task: CapturedModelSourceTask = Object.freeze({requestId: binding.taskId, workspaceId, binding,
+      ...(completionToken ? {isCompletionSettled: () => completionSettled, observeCompletion} : {}),
       async retireEmptyReceiver() {
         current(); const reply = await request(base); if (!reply.ok) throw fail();
         const terminal = parse(reply.payload);

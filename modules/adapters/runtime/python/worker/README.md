@@ -2798,3 +2798,18 @@ Future and closed execute admission. The fact is permanent and independent of
 current business permission. It grants no result, receiver-file or cleanup rights.
 Existing routes, status payloads and pruning policy are unchanged. Public/native
 retention handshake, Node reconciliation and host/global closure remain pending.
+
+The additive `ensure-model-download.source-completion-v1` capability supports
+an optional per-issue `completionToken` in the private transfer selection. Keep
+the token out of generic/private status and logs. The closed authenticated
+completion endpoint binds it to the exact task/acquisition/handoff/model/pin/
+manifest and runtime incarnation. It exposes only original physical metadata.
+Read physical proof outside registry locks; exact original row/owner/incarnation
+CAS can then release only the additional completion-record hold, using cached
+proof and immutable binding. Original receiver/source custody remains ORed with
+that hold. Unknown submit/registration or pending job/IO grants no proof. Release
+is idempotent metadata only, never file cleanup or result authority. Legacy
+no-token requests keep their wire/pruning behavior. Native proof covers the
+download job, not exit of the shared Python worker process.
+
+After the final completion-thread handoff, both read and release responses recheck the exact original row, owner and runtime incarnation before publication. Completion release additionally requires an explicit true request; an observation never retires its hold.

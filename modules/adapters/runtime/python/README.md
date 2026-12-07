@@ -1727,3 +1727,17 @@ or callback registration stays unconfirmed; replacement/foreign capabilities
 cannot replace the original. This source component changes no public protocol or
 retention policy and does not qualify receiver work, host/global admission or
 restart. Those integrations remain pending.
+
+Native source completion now has an additive exact-bound private metadata
+channel. The trusted client must explicitly select `original-completion-v1` and
+the owned worker must advertise it; selected mode cannot downgrade. Default
+capture stays legacy until acquisition/local-receiver composition qualifies, so
+existing downloads do not acquire an unobserved native retention hold. Capture
+capability choice, random per-issue token and runtime incarnation before dispatch.
+The original task offers a cache-only permanent native fact and a separate
+single-flight metadata refresh with no business renewal or receiver access.
+Known physical proof remains distinct from a lost release acknowledgement;
+absence, malformed replies and changed owned processes supply no proof. This
+does not qualify whole acquisition, receiver work, global admission or restart.
+
+The original Node observer rechecks owned-process currentness after the guarded request resolves and after strict decoding, before first crediting physical proof. A helper check before an awaited handoff is insufficient. Known original proof still remains permanent across a later lost release acknowledgement.

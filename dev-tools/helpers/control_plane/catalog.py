@@ -31114,7 +31114,33 @@ SOURCE_TASK_WORKERS = SOURCE_IO_WORKERS
 SOURCE_TASK_NODE_TESTS = SOURCE_IO_NODE_TESTS
 SOURCE_TASK_REQUIRED = tuple(dict.fromkeys(SOURCE_TASK_SCOPE + SOURCE_IO_REQUIRED))
 
+
+SOURCE_COMPLETION_SCOPE = ('modules/adapters/runtime/python/worker/models.py', 'modules/adapters/runtime/python/worker/tasks/model_source_task.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_model_source_task.py', 'modules/adapters/runtime/python/client/modelSourceTaskSession.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/tests/model-source-task-session.unit.test.ts', 'modules/adapters/runtime/python/worker/README.md', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_source_completion_protocol.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+SOURCE_COMPLETION_WORKERS = SOURCE_TASK_WORKERS + ('modules.adapters.runtime.python.worker.tests.test_worker_app.WorkerAppTests', 'modules.adapters.runtime.python.worker.tests.test_task_lifecycle.TaskLifecycleTests')
+SOURCE_COMPLETION_WORKER_PATHS = SOURCE_IO_WORKER_PATHS + ('modules/adapters/runtime/python/worker/tests/test_worker_app.py', 'modules/adapters/runtime/python/worker/tests/test_task_lifecycle.py')
+SOURCE_COMPLETION_NODE_TESTS = SOURCE_TASK_NODE_TESTS + ('modules/adapters/runtime/python/tests/model-source-identity-client.unit.test.ts', 'modules/adapters/runtime/python/tests/approved-training-runtime-session.unit.test.ts')
+SOURCE_COMPLETION_TYPES = ('modules/adapters/runtime/python/client/modelSourceTaskSession.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/tests/model-source-task-session.unit.test.ts')
+SOURCE_COMPLETION_REQUIRED = tuple(dict.fromkeys(SOURCE_COMPLETION_SCOPE + SOURCE_TASK_REQUIRED + SOURCE_COMPLETION_WORKER_PATHS + SOURCE_COMPLETION_NODE_TESTS + SOURCE_COMPLETION_TYPES + ('apps/server/tsconfig.json','node_modules/typescript/bin/tsc')))
+
 PUBLISHED_FORM_CHECKS = {
+    "source-completion-worker-unit": {
+        "interpreter": "python", "automatic_sources": (SOURCE_COMPLETION_SCOPE[12],), "automatic_coverage_sources": SOURCE_COMPLETION_SCOPE[:4],
+        "automatic_required_files": SOURCE_COMPLETION_WORKER_PATHS + SOURCE_COMPLETION_NODE_TESTS, "sources": SOURCE_COMPLETION_SCOPE,
+        "command": ("-m", "unittest", "-v") + SOURCE_COMPLETION_WORKERS, "timeout": 240,
+    },
+    "source-completion-node-regression": {
+        "companion_to": "source-completion-worker-unit", "sources": SOURCE_COMPLETION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + SOURCE_COMPLETION_NODE_TESTS, "timeout": 240,
+    },
+    "source-completion-types": {
+        "companion_to": "source-completion-worker-unit", "sources": SOURCE_COMPLETION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + SOURCE_COMPLETION_TYPES, "timeout": 180,
+    },
+    "source-completion-server-build": {
+        "companion_to": "source-completion-worker-unit", "sources": SOURCE_COMPLETION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
     "source-task-worker-unit": {
         "interpreter": "python", "automatic_sources": (SOURCE_TASK_SCOPE[8],), "automatic_coverage_sources": SOURCE_TASK_SCOPE[:3],
         "automatic_required_files": SOURCE_IO_WORKER_PATHS + SOURCE_TASK_NODE_TESTS, "sources": SOURCE_TASK_SCOPE,
@@ -40363,6 +40389,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(SOURCE_COMPLETION_SCOPE)
+            and explicit_required <= {'documentation', 'agent-support', 'architecture', 'source-completion-worker-unit', 'source-completion-node-regression', 'source-completion-types', 'source-completion-server-build'}
+            and {'source-completion-worker-unit', 'source-completion-node-regression', 'source-completion-types', 'source-completion-server-build'} <= selected_ids
+            and _DeferredSupport(root, SOURCE_COMPLETION_REQUIRED)):
+        reference_checks = set(explicit_required) | {'documentation', 'agent-support', 'architecture', 'control-plane', 'source-completion-worker-unit', 'source-completion-node-regression', 'source-completion-types', 'source-completion-server-build'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['source-completion-worker-unit'] if name.endswith('.py') else ['source-completion-node-regression', 'source-completion-types', 'source-completion-server-build']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol','dev-tools.helpers.tests.test_control_plane_source_task_settlement','dev-tools.helpers.tests.test_control_plane_source_io_retirement','dev-tools.helpers.tests.test_control_plane_headless_model_manifest','dev-tools.helpers.tests.test_control_plane_headless_model_source_application','dev-tools.helpers.tests.test_control_plane_model_source_inspection','dev-tools.helpers.tests.test_control_plane_download_settlement','dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(SOURCE_TASK_SCOPE)
             and explicit_required <= {'source-task-worker-unit', 'documentation', 'agent-support', 'architecture', 'source-task-node-regression'}
             and {'source-task-worker-unit', 'source-task-node-regression'} <= selected_ids
