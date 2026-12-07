@@ -7313,6 +7313,46 @@
           "The agent must still connect this runtime component to the app and finish shared automation and restart controls. Completed component tests do not complete the parent task."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7bc65a406ab55fc7d517ab8764be69fe83897156f5e51969643964eeb54b8d3f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app runtime can keep the final model file-check result even when access is withdrawn during the check. Tests also verify that conversation-only code cannot start a validation task."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "906d170fd85e032fffbf594341842c56f5a2d178221ee8123ace7df9c7dd6ac3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect validation to the app and finish the shared automation controls and host checks. This component does not complete the parent task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d2da71e458e8512ead7dd98c3aac12ab17124a521fe2ef44bb995b2182cbd96a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared runtime routes model file checks through the original task handle. Tests cover lost replies, changed access, pending operations and results that must remain available."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3b8b5b65529e2115f39a754a60cea73410c9a3130c6886b2129b4973ffbcc76d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this routing to the app and finish shared automation and restart controls. No parent task is marked complete."
+        ]
+      }
     }
   ]
 }

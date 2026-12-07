@@ -405,6 +405,36 @@
       "limitations": [
         "Native Task5 component only. Node/private-client, registry/router, actual application/host binding, other families, global admission, native shutdown/restart and parent qualification remain pending. The supported reader profile is Safetensors0.5.2 NumPy; unknown profiles retain ownership without changing ordinary validation output. Synthetic ASGI/metadata checks do not load models or repeat accuracy tests."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-validation-correction-20261207-r147",
+      "work_criteria": [
+        "original-validation-corrected-client-foundation"
+      ],
+      "receipt_digest": "901f51469bdf768abaa9e44f59c4d1a419e5db1f18e296b6b7a067191a32ec6d",
+      "review_digest": "d0cae85c95252e63abd4749cce64fd3c67b00f5de464cff6e42a9360b110d3d1",
+      "scope": "Fixed validation client/Foundation binds original process, identity, methods and current admission; bounded immutable terminal custody survives denied publication and native retirement. The Managed conversation facade excludes validation preparation and refuses its accessor. Prior rejected candidate remains preserved.",
+      "limitations": [
+        "Partial Task5 client/Foundation component only. Registry/router is separately qualified by r148; actual application/host ownership, other families, global admission, native resource/shutdown/restart and parent qualification remain pending. Synthetic tests do not supply live model, provider or accuracy evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-validation-routing-20261207-r148",
+      "work_criteria": [
+        "original-validation-registry-router"
+      ],
+      "receipt_digest": "2ed22b09fbf64184fb8199719a4c7470a65b49b36b4405e803930f2406d43816",
+      "review_digest": "e555433068e665ea30837ee4dc8f6e6e185a5a007d1e432cce5123482a17672b",
+      "scope": "Original validation now crosses Python registry and shared routing with captured methods, exact workspace/identity, shared private-ID barriers and fresh authority. Each receiver retains immutable terminal data before denied publication. Context readiness policies and unchanged Model copier exports/bounds remain compatible.",
+      "limitations": [
+        "Partial Task5 registry/router component only. Actual application/host consumers, other model families, global admission, native loading/shutdown/restart and parent qualification remain pending. The earlier compiler failure is retained; the corrected source has its own nine passed gates and accepted review. No actual model, provider, accuracy or whole-product qualification is supplied."
+      ]
     }
   ]
 }
