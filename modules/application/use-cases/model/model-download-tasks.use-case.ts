@@ -77,7 +77,18 @@ export class ModelDownloadTasksUseCase {
     const normalized = structuredClone(normalizeDownloadModelRequest(request));
     const owner = captureAuthority(authority);
     const lease = this.dependencies.taskReconciler?.reserve();
+    let dispatchEntered = false, cancellationRequested = false;
+    const observer: {reconcile?: () => Promise<boolean>; cancel?: () => Promise<unknown>; stopped?: () => Promise<void>} = {};
     try {
+      // Register before dispatch: a lost ACK must not orphan accepted native work.
+      lease?.start(async () => observer.reconcile ? observer.reconcile() : false,
+        async () => {cancellationRequested = true; await observer.cancel?.();},
+        async () => {
+          if (!observer.stopped) throw new Error("The original download start remains unconfirmed.");
+          await observer.stopped();
+        });
+      this.dependencies.taskReconciler?.assertAccepting();
+      dispatchEntered = true;
       const started = await this.dependencies.runtimeTaskRegistry.startTask({
         workspaceId: normalized.workspaceId,
         taskType: TaskType.MODEL_DOWNLOAD,
@@ -92,6 +103,8 @@ export class ModelDownloadTasksUseCase {
         },
       });
       const requestId = started.requestId;
+      if (normalizeModelDownloadTaskIdentity({workspaceId: normalized.workspaceId!, requestId}).requestId !== requestId)
+        throw new Error("The model download task could not be admitted.");
       if (this.descriptors.has(requestId) || this.observedOwners.has(requestId)) {
         // An unexpected duplicate grants no authority to replace or cancel the existing task.
         throw new Error("The model download task could not be admitted.");
@@ -113,14 +126,14 @@ export class ModelDownloadTasksUseCase {
           settled = true;
           releaseObserver();
         };
-        try {
-          lease.start(async () => {
+        observer.reconcile = async () => {
             if (settled || this.observedOwners.get(requestId) !== descriptor) return true;
             const record = await this.dependencies.runtimeTaskRegistry.getTaskStatus(requestId);
             const terminal = !("recordType" in record) && record.requestId === requestId && record.workspaceId === normalized.workspaceId && record.taskType === TaskType.MODEL_DOWNLOAD && ["succeeded", "failed", "cancelled"].includes(record.status);
             if (terminal) settleObserver();
             return terminal;
-          }, async () => {
+          };
+        observer.cancel = async () => {
             if (settled || this.observedOwners.get(requestId) !== descriptor) return;
             pendingCancels++;
             try {
@@ -129,12 +142,11 @@ export class ModelDownloadTasksUseCase {
               pendingCancels--;
               releaseObserver();
             }
-          }, async () => { settleObserver(); });
-        } catch (error) {
-          settleObserver();
-          this.descriptors.delete(requestId);
-          throw error;
-        }
+          };
+        observer.stopped = async () => { settleObserver(); };
+        // Shutdown may request Cancel while the original start reply is pending.
+        // Apply that existing intent only after the unique owner is acknowledged.
+        if (cancellationRequested) void observer.cancel().catch(() => undefined);
       }
       this.pruneDescriptors();
       return {
@@ -148,7 +160,7 @@ export class ModelDownloadTasksUseCase {
           updatedAt: startedAt,
         },
       };
-    } catch (error) { lease?.release(); throw error; }
+    } catch (error) { if (!dispatchEntered) lease?.release(); throw error; }
   }
 
   public async startApprovedSource(rawRequest: StartModelDownloadTaskRequest, rawAdmission: ApprovedModelDownloadAdmission,

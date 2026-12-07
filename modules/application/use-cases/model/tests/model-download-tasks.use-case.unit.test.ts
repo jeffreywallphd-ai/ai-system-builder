@@ -20,6 +20,57 @@ import { OwnedTaskReconcilerService } from "../../../services/runtime/owned-task
 
 describe("ModelDownloadTasksUseCase", () => {
   const workspaceId = createWorkspaceId("workspace.downloads");
+  it("retains unknown entered download starts without generic discovery, Cancel or host-stop credit", async () => {
+    const reconciler = new OwnedTaskReconcilerService(), f = createFixture(reconciler);
+    f.registry.startTask = testDouble.fn(async () => {throw new Error("Start reply lost");});
+    await expect(f.useCase.start({workspaceId, provider: "huggingface", modelId: "org/model"})).rejects.toThrow("Start reply lost");
+    expect(reconciler.status.pending).toBe(1);
+    await reconciler.reconcileNow(); await reconciler.cancelAndReconcile(); await reconciler.settleAfterRuntimeStop(["python"]);
+    expect(reconciler.status.pending).toBe(1);
+    expect(f.registry.startTask).toHaveBeenCalledTimes(1);
+    expect(f.registry.getTaskStatus).not.toHaveBeenCalled(); expect(f.registry.cancelTask).not.toHaveBeenCalled(); expect(f.registry.listTasks).not.toHaveBeenCalled();
+    reconciler.stopObservation();
+  });
+
+  it("a colliding download reply cannot replace or cancel the acknowledged original owner", async () => {
+    const reconciler = new OwnedTaskReconcilerService(), f = createFixture(reconciler);
+    await f.useCase.start({workspaceId, provider: "huggingface", modelId: "org/original"});
+    await expect(f.useCase.start({workspaceId, provider: "huggingface", modelId: "org/replacement"})).rejects.toThrow("could not be admitted");
+    expect(reconciler.status.pending).toBe(2);
+    expect((await f.useCase.read({workspaceId, requestId: "download-1"})).activity.modelId).toBe("org/original");
+    await reconciler.cancelAndReconcile(); expect(f.registry.cancelTask).toHaveBeenCalledTimes(1);
+    await reconciler.settleAfterRuntimeStop(["python"]); expect(reconciler.status.pending).toBe(1);
+    reconciler.stopObservation();
+  });
+
+  it("malformed download acknowledgment retains custody rather than installing a changed identifier", async () => {
+    for (const requestId of ["", " download-1", "bad/id"]) {
+      const reconciler = new OwnedTaskReconcilerService(), f = createFixture(reconciler);
+      f.registry.startTask = testDouble.fn(async () => ({requestId, status: "running"}));
+      await expect(f.useCase.start({workspaceId, provider: "huggingface", modelId: "org/model"})).rejects.toThrow();
+      await reconciler.reconcileNow(); await reconciler.settleAfterRuntimeStop(["python"]);
+      expect(reconciler.status.pending).toBe(1); expect(f.registry.getTaskStatus).not.toHaveBeenCalled(); expect(f.registry.cancelTask).not.toHaveBeenCalled();
+      reconciler.stopObservation();
+    }
+  });
+
+  it("a lifecycle closure before dispatch releases only the unused lease", async () => {
+    const reconciler = new OwnedTaskReconcilerService(), f = createFixture(reconciler), reserve = reconciler.reserve.bind(reconciler);
+    reconciler.reserve = runtime => {const lease = reserve(runtime); reconciler.stopAccepting(); return lease;};
+    await expect(f.useCase.start({workspaceId, provider: "huggingface", modelId: "org/model"})).rejects.toThrow("unavailable");
+    expect(reconciler.status.pending).toBe(0); expect(f.registry.startTask).not.toHaveBeenCalled();
+  });
+
+  it("a late unique acknowledgment preserves an earlier shutdown Cancel intent", async () => {
+    const reconciler = new OwnedTaskReconcilerService(), f = createFixture(reconciler), held = hold<{requestId: string; status: "queued"}>();
+    f.registry.startTask = testDouble.fn(() => held.result);
+    const starting = f.useCase.start({workspaceId, provider: "huggingface", modelId: "org/model"});
+    await reconciler.cancelAndReconcile(); expect(f.registry.cancelTask).not.toHaveBeenCalled(); expect(reconciler.status.pending).toBe(1);
+    held.resolve({requestId: "download-1", status: "queued"}); await starting;
+    await new Promise<void>(done => setImmediate(done));
+    expect(f.registry.cancelTask).toHaveBeenCalledTimes(1); expect(f.registry.cancelTask).toHaveBeenCalledWith("download-1");
+    expect(reconciler.status.pending).toBe(1); reconciler.stopObservation();
+  });
   it("keeps the exact start revision and refuses missing or changed completion confirmation before registration", async () => {
     const revision = "a".repeat(40);
     for (const observed of [undefined, "b".repeat(40), revision]) {

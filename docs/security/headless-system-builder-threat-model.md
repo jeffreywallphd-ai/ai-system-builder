@@ -7752,3 +7752,12 @@ admission while original private observation/cancel retain physical accounting.
 No new root capability, public DTO, provider transfer or Model-quality claim is
 created. Synthetic composition tests leave native/global/restart qualification
 explicitly pending.
+
+For ordinary Model downloads, an entered start may have effects even when its
+reply is lost. Install the original reserved observer before dispatch and retain
+unknown custody on error, malformed identity or collision. Never discover or
+cancel an unrelated task to fill the missing acknowledgment. Generic status and
+a host-stop callback cannot settle the unacknowledged slot. Only a proven unused
+pre-entry denial releases it. A late unique reply retains a shutdown Cancel
+request. The acknowledged legacy branch still lacks original native physical
+proof; this correction does not qualify it or enable shared automation admission.

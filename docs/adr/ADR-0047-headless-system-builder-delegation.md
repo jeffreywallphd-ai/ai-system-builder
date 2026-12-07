@@ -3005,3 +3005,11 @@ Application policy receives typed readonly ports only. Inconsistent owner/scope
 configuration denies; ordinary unconfigured composition remains compatible.
 Native execution, global admission and other Model families still need their
 own evidence. Synthetic source checks cannot qualify those requirements.
+
+The ordinary Model download entry also reserves observation before dispatch.
+A thrown/unknown start or colliding acknowledgment cannot release that custody
+or adopt another task. No generic lookup or host-stop notification settles an
+unacknowledged operation. A unique late acknowledgment can receive the original
+shutdown Cancel intent. The established acknowledged legacy observer remains
+compatible and supplies no new original physical proof. This local correction
+adds no retry, native capability, durable restart or global admission authority.

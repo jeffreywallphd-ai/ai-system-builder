@@ -551,3 +551,12 @@ The application does not import a database API. Context and reader retention
 cannot grant later access. Positive modern/legacy tests use the actual readonly
 policy path; the old ambient-reader failure remains diagnostic history, not a
 passing or silently skipped authorization claim.
+
+Ordinary Model download starts install their reserved observer before entering
+the runtime. An entered start with a lost, malformed or colliding acknowledgment
+retains unresolved custody without generic discovery, wrong-task Cancel, retry
+or host-stop credit. A pre-dispatch lifecycle denial releases only its unused
+lease. A late unique acknowledgment applies an already requested shutdown Cancel
+to that exact owner. Acknowledged legacy observation remains compatible; its
+terminal status is not original physical-completion proof. Native ownership and
+shared automation admission remain separate pending requirements.
