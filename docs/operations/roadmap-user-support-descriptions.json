@@ -7433,6 +7433,46 @@
           "The agent must connect the client and app, then finish shared automation and native host checks. No action is needed from the user for this remaining coding work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b7673409eb58d102395715ddb9228d05e389f8548cd22b634dc5df80838cbc6c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The new runtime client keeps the original download and result tracked while replies or permissions change. Tests cover lost replies, changed input, private status checks and separation from approved source transfers. The ordinary app still needs to use this path."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4d98a2bd4b7239364b421234a62d7a1ae74527ab03499809f005894498813794",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the ordinary app and finish shared automation and host checks. No user action is needed for that coding work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4f77fb6a9fc29c1e56f17203d0e7108d2c97aad6bc67ce463687536e552b37aa",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The new registry and router can keep using the same download handle and safely return its matching saved-model information. A model folder path stays private. Tests cover permission changes and result reads that are still pending. The ordinary app still needs to connect to this component."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "de5be22146fdeca213f7cfda749c6cde2984122cfd50f340f3bb3afe3b5b67b9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the ordinary app, then finish shared automation and host checks. No action is needed from the user for the remaining coding work."
+        ]
+      }
     }
   ]
 }

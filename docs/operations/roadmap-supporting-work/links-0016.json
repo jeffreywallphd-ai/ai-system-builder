@@ -495,6 +495,36 @@
       "limitations": [
         "Partial Task5 optional native component, not yet connected to ordinary app clients. Synthetic real-helper/worker tests and the unchanged independent monitor probe qualify these mechanics only. Preserve unaccepted r155, its advisory/RED history and all earlier failures. Client/registry/application/host activation, other families, global admission, actual transfer/shutdown/restart and parent qualification remain pending. No file-byte custody, Model compatibility, accuracy or provider qualification is granted."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-client-20261207-r158",
+      "work_criteria": [
+        "original-download-client"
+      ],
+      "receipt_digest": "3841206243bfa8bf54b567da9a68b23e3264d11c9e87da8106c19546da2b1b5f",
+      "review_digest": "dc53ce78e7a5f45ead177d66990a7e01d18e69e06e380774adee7fb0872e10db",
+      "scope": "Fixed ordinary-download client/Foundation captures passive input, original worker incarnation, private token and same-owner observation. It reserves before permission awaits, retains unknown starts/unread terminal results and rejects generic task access and source crossover; only healthy explicit absence selects legacy.",
+      "limitations": [
+        "Partial Task5 optional client/Foundation component only. No registry, ordinary application or host activation is granted by this checkpoint. Synthetic native/transport tests qualify software mechanics; global admission, other families, actual host/transfer/shutdown/restart and parent qualification remain pending. No model download, compatibility, accuracy or provider evidence is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-routing-20261207-r159",
+      "work_criteria": [
+        "original-download-routing"
+      ],
+      "receipt_digest": "37cb3ed3bd12e4efae65f5bc480c18ce5d3689d7e271d8510030c2f392c3917d",
+      "review_digest": "2c456ec92df21370865e27dbabcefbedc6ddd263b57880e181502caa7763bd65",
+      "scope": "Optional fixed registry/router forwards the original ordinary-download owner and a private completed-result receiver. Native Model/revision identity is checked before the captured cache-root resolver; matching frozen local-path metadata remains outside generic status/list/completion. Pending or denied result publication preserves original custody.",
+      "limitations": [
+        "Partial Task5 registry/router/private-result component only. Synthetic tests qualify fixed identity, permission, lost ACK, unread-result and private path boundaries, not ordinary application/host activation. Other families, global admission, actual host/native transfer, shutdown/restart and parent qualification remain pending. No source-transfer, publication, retry, cleanup, Model compatibility or accuracy authority is granted."
+      ]
     }
   ]
 }
