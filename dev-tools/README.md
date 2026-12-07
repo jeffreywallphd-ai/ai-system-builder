@@ -3527,3 +3527,9 @@ and related Node source clients remain covered. Keep loopback permissions and
 bounded diagnostics explicit, preserve failures and remove only fresh owned
 fixtures after original test shutdown. Component evidence grants no public
 protocol, native whole-job, global host or roadmap qualification.
+
+Source-job completion feature tests distinguish original worker Future,
+original staging IO and original ACK lifetime from status reports. Preserve
+earlier failures; verify the identity fence before and after waits. Use controlled
+small owned local files/threads only, with hidden consoles. This component grants
+no public protocol, retention, receiver, global-host or parent qualification.

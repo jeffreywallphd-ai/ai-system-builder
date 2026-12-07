@@ -31108,7 +31108,22 @@ OPENAI_FRONTIER_REQUIRED += ('modules/adapters/transport/headless-mcp/headlessCa
 HEADLESS_SHARED_CATALOG_REQUIRED += ('modules/adapters/transport/headless-mcp/headlessCatalogForwarding.ts',
     'modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts')
 
+
+SOURCE_TASK_SCOPE = ('modules/adapters/runtime/python/worker/tasks/model_source_task.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_model_source_task.py', 'modules/adapters/runtime/python/worker/README.md', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_source_task_settlement.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+SOURCE_TASK_WORKERS = SOURCE_IO_WORKERS
+SOURCE_TASK_NODE_TESTS = SOURCE_IO_NODE_TESTS
+SOURCE_TASK_REQUIRED = tuple(dict.fromkeys(SOURCE_TASK_SCOPE + SOURCE_IO_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "source-task-worker-unit": {
+        "interpreter": "python", "automatic_sources": (SOURCE_TASK_SCOPE[8],), "automatic_coverage_sources": SOURCE_TASK_SCOPE[:3],
+        "automatic_required_files": SOURCE_IO_WORKER_PATHS + SOURCE_TASK_NODE_TESTS, "sources": SOURCE_TASK_SCOPE,
+        "command": ("-m", "unittest", "-v") + SOURCE_TASK_WORKERS, "timeout": 180,
+    },
+    "source-task-node-regression": {
+        "companion_to": "source-task-worker-unit", "sources": SOURCE_TASK_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + SOURCE_TASK_NODE_TESTS, "timeout": 180,
+    },
     "source-io-worker-unit": {
         "interpreter": "python", "automatic_sources": (SOURCE_IO_SCOPE[9],), "automatic_coverage_sources": SOURCE_IO_SCOPE[:4],
         "automatic_required_files": SOURCE_IO_WORKER_PATHS + SOURCE_IO_NODE_TESTS, "sources": SOURCE_IO_SCOPE,
@@ -40348,6 +40363,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(SOURCE_TASK_SCOPE)
+            and explicit_required <= {'source-task-worker-unit', 'documentation', 'agent-support', 'architecture', 'source-task-node-regression'}
+            and {'source-task-worker-unit', 'source-task-node-regression'} <= selected_ids
+            and _DeferredSupport(root, SOURCE_TASK_REQUIRED)):
+        reference_checks = set(explicit_required) | {'source-task-worker-unit', 'documentation', 'agent-support', 'architecture', 'source-task-node-regression', 'control-plane'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['source-task-worker-unit', 'source-task-node-regression']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_source_task_settlement', 'dev-tools.helpers.tests.test_control_plane_source_io_retirement', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_model_source_inspection', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(SOURCE_IO_SCOPE)
             and explicit_required <= {'source-io-worker-unit', 'documentation', 'agent-support', 'architecture', 'source-io-node-regression'}
             and {'source-io-node-regression', 'source-io-worker-unit'} <= selected_ids

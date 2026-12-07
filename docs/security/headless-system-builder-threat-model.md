@@ -7378,3 +7378,16 @@ Reserve the original observation before DNS submission, which can enqueue before
 raising. Unknown submission or callback-registration failure remains unconfirmed;
 only a known pre-submit denial can return an unissued reservation. The original
 completion callback releases its captured DNS slot and never a replacement.
+
+A succeeded source status can precede actual native job completion or sender
+cleanup. Bind the exact original stdlib Future after submit, before metadata or
+start acknowledgement, and retain identity through original completion. No
+registry/owner lock may surround callback registration. Unknown submit and
+registration remain unconfirmed, including a callback appended before a throw.
+Private physical proof also requires original staging IO and no active original
+ACK. Preserve the pre-wait identity check and repeat it after waiting; resource
+accounting grants no task authority. Cancelled status without actual captured job
+cancellation and closed execute admission grants no proof. Read only physical
+metadata after revocation; grant no data, receiver-file or cleanup rights. Current
+protocol/pruning is unchanged; full native/Node/global/host/restart and parent
+qualification remain pending.

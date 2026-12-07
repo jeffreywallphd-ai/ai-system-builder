@@ -2723,3 +2723,14 @@ Reserve the original observation before DNS submission, which can enqueue before
 raising. Unknown submission or callback-registration failure remains unconfirmed;
 only a known pre-submit denial can return an unissued reservation. The original
 completion callback releases its captured DNS slot and never a replacement.
+
+The original private source owner binds its concrete returned Future once,
+before metadata/start acknowledgement. Register original completion outside
+registry/owner locks and retain ambiguous registration. Physical completion
+requires that job, original staging IO and finished ACK continuations. Queued
+cancellation requires both the captured cancelled job and closed execute
+admission. Observe only original metadata, without business renewal, result
+access or effects; keep the established fact permanent. Generic status, cleanup
+alone and unknown submission are insufficient. Existing wire/pruning is preserved;
+the native retention handshake, Node reconciliation and global/host qualification
+are distinct pending integrations.

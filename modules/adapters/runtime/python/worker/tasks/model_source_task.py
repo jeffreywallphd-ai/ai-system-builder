@@ -1,6 +1,7 @@
 """Private retained task custody. Host authentication is not actor/Model approval."""
 from __future__ import annotations
 
+from concurrent.futures import Future
 from dataclasses import asdict, dataclass
 import inspect
 import json
@@ -153,6 +154,64 @@ class ModelSourceTaskOwner:
         self._receiver_observed = False
         self._prepared = None
         self._start_ack_unconfirmed = False
+        self._original_future = None
+        self._future_binding = "unbound"
+        self._original_job_done = False
+        self._original_job_cancelled = False
+        self._active_acknowledgements = 0
+        self._io_settled = False
+
+    def bind_original_future(self, future: Future):
+        """Trusted submit continuation only; never discover a job by record ID."""
+        if type(future) is not Future:
+            raise ModelSourceTaskError()
+        with self._control:
+            if self._future_binding != "unbound":
+                raise ModelSourceTaskError()
+            self._original_future = future
+            self._future_binding = "binding"
+
+        def original_done(completed):
+            # No registry/policy/IO call, even for synchronous registration on a
+            # completed Future. Use the original stdlib methods, not instance hooks.
+            if completed is not future or Future.done(future) is not True:
+                return
+            cancelled = Future.cancelled(future) is True
+            with self._control:
+                if self._original_future is future:
+                    self._original_job_done = True
+                    self._original_job_cancelled = cancelled
+
+        try:
+            # Registration may invoke original_done immediately. Never hold the
+            # owner or registry lock here; an uncertain registration stays owned.
+            Future.add_done_callback(future, original_done)
+        except Exception:
+            with self._control:
+                self._future_binding = "unconfirmed"
+            raise ModelSourceTaskError() from None
+        with self._control:
+            self._future_binding = "bound"
+
+    @property
+    def io_settled(self) -> bool:
+        """Private permanent physical fact; no currentness, IO or result access."""
+        with self._control:
+            if self._io_settled:
+                return True
+            if (self._future_binding != "bound" or not self._original_job_done or
+                    self._active_acknowledgements != 0):
+                return False
+            if self._original_job_cancelled:
+                closed = (self._state.phase == "cancelled" and self._context is None and
+                          self._custodian is None)
+            else:
+                closed = (self._custodian is not None and
+                          (not self._context_entered or self._context_finished) and
+                          self._custodian.io_settled is True)
+            if closed:
+                self._io_settled = True
+            return self._io_settled
 
     @property
     def retains_record(self) -> bool:
@@ -308,6 +367,21 @@ class ModelSourceTaskOwner:
         return value
 
     def acknowledge(self, incoming: ModelSourceAcknowledgement):
+        # Preserve the original pre-wait identity fence. _acknowledge repeats
+        # it after waiting; the physical counter itself grants no task authority.
+        try:
+            _strict(self._record_current)
+        except Exception:
+            raise ModelSourceTaskError() from None
+        with self._control:
+            self._active_acknowledgements += 1
+        try:
+            return self._acknowledge(incoming)
+        finally:
+            with self._control:
+                self._active_acknowledgements -= 1
+
+    def _acknowledge(self, incoming: ModelSourceAcknowledgement):
         try:
             copied = ModelSourceAcknowledgement.model_validate(incoming.model_dump(mode="json"))
             _strict(self._record_current)

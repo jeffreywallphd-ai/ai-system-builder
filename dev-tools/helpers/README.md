@@ -586,3 +586,11 @@ pass. Exact scope and complete regular support guard focused selection; partial,
 mixed or explicit broad requests retain normal coverage or fail closed when
 required profile configuration is unavailable. Preserve every original guard
 assignment. These fixtures run no provider, model or accuracy/full-product suite.
+
+The exact private source-task completion cohort keeps complete native
+transport/staging/handoff/task/manifest classes and whole related Node files.
+Tests cover original job/ACK/DNS lifetimes, callback-registration ambiguity,
+foreign capability refusal and physical observation after revocation. Complete
+regular support and exact scope guard focused routing; partial/mixed/explicit
+broad requests keep ordinary coverage or fail closed. All existing guard maps
+remain unchanged. These are feature checks, with no model or accuracy rerun.

@@ -1718,3 +1718,12 @@ Reserve the original observation before DNS submission, which can enqueue before
 raising. Unknown submission or callback-registration failure remains unconfirmed;
 only a known pre-submit denial can return an unissued reservation. The original
 completion callback releases its captured DNS slot and never a replacement.
+
+Original source-job completion is now privately bound to the actual captured
+Future, independently of generic task status. Stage cleanup and sender ACK
+completion are also required. An old owner's physical observer needs no business
+renewal, file access, registry lookup, cancellation or cleanup. Unknown submission
+or callback registration stays unconfirmed; replacement/foreign capabilities
+cannot replace the original. This source component changes no public protocol or
+retention policy and does not qualify receiver work, host/global admission or
+restart. Those integrations remain pending.

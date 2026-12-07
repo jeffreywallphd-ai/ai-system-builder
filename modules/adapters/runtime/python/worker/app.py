@@ -805,6 +805,10 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
 
     try:
         future = TASK_EXECUTOR.submit(task_wrapper)
+        if selection is not None:
+            # Bind the returned original job before publishing metadata/ACK.
+            # Completion callbacks must run outside the task-registry lock.
+            owner.bind_original_future(future)
     except Exception:
         if selection is not None:
             owner.issue_unconfirmed()

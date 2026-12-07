@@ -2787,3 +2787,14 @@ Reserve the original observation before DNS submission, which can enqueue before
 raising. Unknown submission or callback-registration failure remains unconfirmed;
 only a known pre-submit denial can return an unissued reservation. The original
 completion callback releases its captured DNS slot and never a replacement.
+
+The private source task captures the exact original stdlib Future after submit
+and before metadata/start acknowledgement. Its completion callback uses no
+registry, IO or policy and registers outside owner/registry locks. Unknown submit
+or callback registration cannot supply physical proof. Private `io_settled`
+requires that original job, finished original staging IO and no active original
+ACK continuation; queued cancellation additionally requires the actual cancelled
+Future and closed execute admission. The fact is permanent and independent of
+current business permission. It grants no result, receiver-file or cleanup rights.
+Existing routes, status payloads and pruning policy are unchanged. Public/native
+retention handshake, Node reconciliation and host/global closure remain pending.

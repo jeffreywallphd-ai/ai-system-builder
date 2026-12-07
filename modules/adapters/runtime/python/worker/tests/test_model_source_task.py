@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 import time
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 import unittest
 from unittest.mock import patch
 
@@ -17,6 +17,7 @@ from modules.adapters.runtime.python.worker.models import StartPythonRuntimeTask
 from modules.adapters.runtime.python.worker.tasks import model_source_task as source
 from modules.adapters.runtime.python.worker.tasks import model_source_handoff as handoff
 from modules.adapters.runtime.python.worker.tasks import model_source_staging as staging
+from modules.adapters.runtime.python.worker.tasks import model_source_transport as transport
 
 TASK = "11111111-1111-4111-8111-111111111111"
 ACQUISITION = "44444444-4444-4444-8444-444444444444"
@@ -101,6 +102,136 @@ class ModelSourceTaskTests(unittest.TestCase):
     def complete(self):
         self.assertEqual(self.acknowledge().json()["phase"], "acknowledged")
         self.assertEqual(self.acknowledge(self.ack_body("receiver-settled")).json()["phase"], "released")
+
+    def new_owner(self):
+        return source.ModelSourceTaskOwner(TASK, source.captured_selection(self.payload), record_current=lambda: True)
+
+    def test_original_job_done_and_reported_success_do_not_prove_staging_completion(self):
+        self.start(); result = self.finished(); owner = self.owner()
+        self.assertEqual(result["status"], "succeeded")
+        self.assertTrue(Future.done(worker.TASK_REGISTRY[TASK]["future"]))
+        self.assertFalse(owner.io_settled); self.assertFalse(owner._custodian.io_settled)
+        self.assertEqual(self.acknowledge().json()["phase"], "acknowledged")
+        self.assertTrue(owner.io_settled)
+        self.assertTrue(self.private_status()["receiverSettlementPending"])
+        self.assertNotIn("io_settled", self.private_status())
+        self.complete()
+
+    def test_finished_stage_and_terminal_status_cannot_hide_original_running_job(self):
+        produced, released = Event(), Event(); real = source.ModelSourceTaskOwner.execute
+        def held(owner):
+            value = real(owner); produced.set(); released.wait(4); return value
+        with patch.object(source.ModelSourceTaskOwner, "execute", held):
+            self.start(); self.assertTrue(produced.wait(2)); owner = self.owner()
+            future = worker.TASK_REGISTRY[TASK]["future"]
+            try:
+                self.complete(); self.assertTrue(owner._custodian.io_settled)
+                worker.TASK_REGISTRY[TASK]["status"] = "succeeded"
+                self.assertFalse(owner.io_settled); self.assertFalse(Future.done(future))
+            finally:
+                released.set(); future.result(timeout=4)
+        self.assertTrue(owner.io_settled)
+
+    def test_finished_stage_does_not_hide_an_original_acknowledgement_continuation(self):
+        self.start(); self.finished(); owner = self.owner(); body = self.ack_body()
+        finished, released = Event(), Event(); replies = []; errors = []; real = owner._finish_context
+        def held():
+            real(); finished.set(); released.wait(4)
+        def acknowledge():
+            try: replies.append(self.acknowledge(body))
+            except Exception as error: errors.append(error)
+        with patch.object(owner, "_finish_context", held):
+            caller = Thread(target=acknowledge); caller.start()
+            try:
+                self.assertTrue(finished.wait(2)); self.assertTrue(owner._custodian.io_settled)
+                self.assertFalse(owner.io_settled)
+            finally:
+                released.set(); caller.join(4)
+        self.assertFalse(caller.is_alive()); self.assertEqual(errors, [])
+        self.assertEqual(replies[0].json()["phase"], "acknowledged")
+        self.assertTrue(owner.io_settled); self.complete()
+
+    def test_cancelled_status_requires_the_captured_cancelled_job_and_closed_admission(self):
+        owner = self.new_owner(); owner.cancel_before_start()
+        self.assertFalse(owner.io_settled)
+        future = Future(); owner.bind_original_future(future)
+        self.assertFalse(owner.io_settled); self.assertTrue(future.cancel())
+        self.assertTrue(owner.io_settled)
+        with self.assertRaises(source.ModelSourceTaskError): owner.execute()
+        self.assertIsNone(owner._context); self.assertEqual(self.fixture.requests, [])
+        other = self.new_owner(); job = Future(); other.bind_original_future(job)
+        job.set_result(None)
+        other.cancel_before_start()
+        self.assertFalse(other.io_settled)  # Generic done is not original cancellation proof.
+
+    def test_binding_rejects_foreign_capabilities_and_preserves_original_permanent_proof(self):
+        owner = self.new_owner(); calls = []
+        class Foreign(Future):
+            def add_done_callback(self, callback): calls.append(callback)
+        for invalid in [None, object(), {"done": True}, Foreign()]:
+            with self.assertRaises(source.ModelSourceTaskError): owner.bind_original_future(invalid)
+            self.assertFalse(owner.io_settled)
+        self.assertEqual(calls, [])
+        job = Future(); self.assertTrue(job.cancel()); owner.cancel_before_start()
+        # Synchronous registration must not touch the registry or renew policy.
+        with worker.TASK_REGISTRY_LOCK:
+            owner.bind_original_future(job)
+        self.assertTrue(owner.io_settled)
+        for invalid in [job, Future()]:
+            with self.assertRaises(source.ModelSourceTaskError): owner.bind_original_future(invalid)
+            self.assertTrue(owner.io_settled)
+        self.assertIs(owner._original_future, job)
+
+    def test_uncertain_callback_registration_never_credits_later_completion(self):
+        real = Future.add_done_callback
+        for appended in [False, True]:
+            with self.subTest(appended=appended):
+                owner = self.new_owner(); job = Future(); owner.cancel_before_start()
+                def uncertain(original, callback):
+                    if appended: real(original, callback)
+                    raise RuntimeError("synthetic registration failure")
+                with patch.object(Future, "add_done_callback", uncertain):
+                    with self.assertRaises(source.ModelSourceTaskError): owner.bind_original_future(job)
+                self.assertTrue(job.cancel()); self.assertFalse(owner.io_settled)
+                self.assertIs(owner._original_future, job)
+                with self.assertRaises(source.ModelSourceTaskError): owner.bind_original_future(Future())
+                self.assertFalse(owner.io_settled)
+
+    def test_private_physical_observation_never_renews_policy_or_touches_io_after_revocation(self):
+        self.start(); self.finished(); self.complete(); owner = self.owner()
+        original = worker.TASK_REGISTRY[TASK]
+        replacement = worker._create_task_record(TASK, "ensure-model-download")
+        saved = dict(replacement); worker.TASK_REGISTRY[TASK] = replacement
+        try:
+            with patch.object(owner, "_record_current", side_effect=AssertionError("No business renewal")), \
+                    patch.object(owner, "_finish_context", side_effect=AssertionError("No cleanup")), \
+                    patch.object(Future, "add_done_callback", side_effect=AssertionError("No new observation")), \
+                    patch.object(Future, "done", side_effect=AssertionError("Cache only")), \
+                    patch.object(owner._custodian, "live", side_effect=AssertionError("No file IO")):
+                for _ in range(3): self.assertTrue(owner.io_settled)
+            self.assertEqual(replacement, saved)
+        finally:
+            worker.TASK_REGISTRY[TASK] = original
+
+    def test_original_job_done_and_file_cleanup_retain_timed_out_dns_until_actual_completion(self):
+        entered, released = Event(), Event(); owner = None
+        def resolve(_host): entered.set(); released.wait(4); return ("8.8.8.8",)
+        payload = json.loads(json.dumps(self.payload)); payload["sourceTransfer"]["maximumDurationSeconds"] = 1
+        self.stack.enter_context(patch.object(transport, "_DNS_SLOT", Lock()))
+        self.stack.enter_context(patch.object(transport, "_lookup_public", side_effect=self.fixture.real_lookup))
+        self.stack.enter_context(patch.object(transport, "_resolve_public", side_effect=resolve))
+        try:
+            self.start(payload); result = self.finished(); owner = self.owner()
+            self.assertTrue(entered.is_set()); self.assertEqual(result["status"], "failed")
+            self.assertTrue(owner._custodian.cleanup_confirmed)
+            self.assertTrue(Future.done(worker.TASK_REGISTRY[TASK]["future"]))
+            self.assertFalse(owner.io_settled); self.assertTrue(transport._DNS_SLOT.locked())
+        finally:
+            released.set(); until = time.monotonic() + 3
+            if owner is not None:
+                while not owner.io_settled and time.monotonic() < until: time.sleep(0.001)
+        self.assertIsNotNone(owner); self.assertTrue(owner.io_settled)
+        self.assertFalse(transport._DNS_SLOT.locked()); self.assertEqual(self.fixture.requests, [])
 
     def test_real_async_transfer_ack_and_receiver_settlement_keep_distinct_custody(self):
         with patch.object(worker, "ensure_generation_model_downloaded") as ordinary:
@@ -203,6 +334,7 @@ class ModelSourceTaskTests(unittest.TestCase):
             released.set(); blocker.result(timeout=3)
         self.assertEqual(self.private_status()["phase"], "cancelled")
         self.assertFalse(self.owner().retains_record); self.assertIsNone(self.owner()._custodian)
+        self.assertTrue(self.owner().io_settled)
         self.assertEqual(self.fixture.requests, []); self.assertEqual(list(self.sender.iterdir()), [])
 
     def test_pending_and_acknowledged_records_cannot_be_pruned_replaced_or_unloaded(self):
@@ -443,6 +575,7 @@ class ModelSourceTaskTests(unittest.TestCase):
             self.assertTrue(status["startAcknowledgementUnconfirmed"])
             self.assertFalse(status["cleanupPending"])
             self.assertTrue(self.owner().retains_record)
+            self.assertFalse(self.owner().io_settled)
             with self.assertRaisesRegex(RuntimeError, "already active"):
                 worker._start_async_task(StartPythonRuntimeTaskRequest(requestId=TASK,
                     taskType="ensure-model-download", payload=self.payload))
@@ -468,6 +601,7 @@ class ModelSourceTaskTests(unittest.TestCase):
         self.assertTrue(staging._STAGING_SLOT.locked()); self.assertTrue(self.owner().retains_record)
         self.assertEqual({p.name: p.read_bytes() for p in self.snapshot.iterdir()}, self.fixture.data)
         self.complete()
+        self.assertFalse(self.owner().io_settled)  # No returned original Future was captured.
         self.assertFalse(staging._STAGING_SLOT.locked()); self.assertEqual(worker._active_task_count(), 0)
 
     def test_late_task_result_cannot_publish_status_or_data_into_a_successor(self):
