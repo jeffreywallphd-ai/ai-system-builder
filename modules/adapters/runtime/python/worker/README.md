@@ -504,6 +504,12 @@ invalid or empty shard index. Native read failures use fixed messages and discar
 partial tensor observations. A missing reader dependency remains a warning in
 normal validation and an error for publication; it is distinct from corrupt data.
 Reports retain the opaque registered-model reference and omit the model path.
+Shape inspection uses Safetensors' `get_slice().get_shape()` metadata interface
+with its NumPy reader. It does not construct tensors or arrays or initialize
+PyTorch. Each slice is released before its reader closes, including failures.
+The existing parser still checks file lengths and tensor offsets. These are
+structural checks, not numerical accuracy or model/device execution checks;
+they do not establish a measured memory or startup-time improvement.
 
 Optional token-constrained JSON generation uses exact, conditionally installed
 pins in `requirements.txt`: Outlines `1.3.2`, Outlines Core `0.2.14`,

@@ -213,26 +213,40 @@ def _safe_open_module() -> Any | None:
         return None
 
 
+def _read_safetensors_shapes(file_obj: Any) -> tuple[set[str], dict[str, list[int]]] | None:
+    keys: set[str] = set()
+    shapes: dict[str, list[int]] = {}
+    try:
+        for key in file_obj.keys():
+            view = file_obj.get_slice(key)
+            try:
+                shapes[key] = [int(dimension) for dimension in view.get_shape()]
+            finally:
+                del view
+            keys.add(key)
+        return keys, shapes
+    except Exception:
+        # End the exception frame before the reader closes: a backend traceback
+        # can itself retain a slice even after our local reference is deleted.
+        return None
+
+
 def _read_safetensors_tensors(path: Path) -> tuple[set[str], dict[str, list[int]], str | None, str | None]:
     safe_open = _safe_open_module()
     if safe_open is None:
         return set(), {}, "safetensors dependency is unavailable; tensor-level checks were skipped.", None
 
-    keys: set[str] = set()
-    shapes: dict[str, list[int]] = {}
     try:
-        with safe_open(str(path), framework="pt", device="cpu") as file_obj:
-            for key in file_obj.keys():
-                tensor = file_obj.get_tensor(key)
-                shape = getattr(tensor, "shape", None)
-                if shape is None:
-                    raise ValueError("Tensor shape is unavailable.")
-                shapes[key] = [int(dimension) for dimension in shape]
-                keys.add(key)
+        # Structural checks need only the supplier-validated header. The NumPy
+        # reader avoids initializing Torch; no tensor/array is materialized.
+        with safe_open(str(path), framework="numpy", device="cpu") as file_obj:
+            observations = _read_safetensors_shapes(file_obj)
+        if observations is None:
+            return set(), {}, None, "Safetensors weights could not be read or validated."
     except Exception:
         # Never publish native exceptions, paths or partially inspected tensors.
         return set(), {}, None, "Safetensors weights could not be read or validated."
-    return keys, shapes, None, None
+    return *observations, None, None
 
 
 def _resolve_contained_shard(output_dir: Path, shard_name: str) -> Path:

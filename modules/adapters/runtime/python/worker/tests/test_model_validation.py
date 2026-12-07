@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 import hashlib
 import struct
+import os
+import subprocess
+import sys
+import weakref
 from pathlib import Path
 
 import pytest
@@ -265,12 +269,18 @@ class _FakeSafeTensorReader:
     def keys(self):
         return list(self._tensor_shapes.keys())
 
-    def get_tensor(self, key: str):
-        class _FakeTensor:
+    def get_slice(self, key: str):
+        class _FakeSlice:
             def __init__(self, shape: list[int]):
-                self.shape = shape
+                self._shape = shape
 
-        return _FakeTensor(self._tensor_shapes[key])
+            def get_shape(self):
+                return self._shape
+
+        return _FakeSlice(self._tensor_shapes[key])
+
+    def get_tensor(self, key: str):
+        raise AssertionError("Structural validation must not materialize tensors.")
 
 
 def _mock_safe_open(monkeypatch, by_file: dict[str, dict[str, list[int]]]) -> None:
@@ -518,7 +528,7 @@ def test_corrupt_tensor_files_return_sanitized_invalid_result(tmp_path, strictne
         assert "invalid tensor header" not in text
 
 
-@pytest.mark.parametrize("failure", ["open", "keys", "tensor", "shape"])
+@pytest.mark.parametrize("failure", ["open", "keys", "slice", "shape"])
 @pytest.mark.parametrize("strictness", ["normal", "publish"])
 def test_tensor_reader_failures_discard_partial_observations(monkeypatch, tmp_path, failure, strictness):
     secret = "PRIVATE_READER_ERROR_DO_NOT_DISCLOSE"
@@ -527,13 +537,13 @@ def test_tensor_reader_failures_discard_partial_observations(monkeypatch, tmp_pa
             if failure == "keys":
                 raise RuntimeError(secret)
             return ["first", "broken"]
-        def get_tensor(self, key):
+        def get_slice(self, key):
             if key == "broken":
-                if failure == "tensor":
+                if failure == "slice":
                     raise RuntimeError(secret)
                 if failure == "shape":
-                    return type("BadShape", (), {"shape": [secret]})()
-            return super().get_tensor(key)
+                    return type("BadShape", (), {"get_shape": lambda self: [secret]})()
+            return super().get_slice(key)
     def open_reader(*args, **kwargs):
         if failure == "open":
             raise RuntimeError(secret)
@@ -614,3 +624,100 @@ def test_missing_reader_dependency_remains_warning_for_normal_validation(monkeyp
     assert result["status"] == "warning"
     assert result["tensorChecksCompleted"] is False
     assert not result["errors"]
+
+
+@pytest.mark.parametrize("fail_shape", [False, True])
+def test_metadata_views_close_before_original_reader_exit(monkeypatch, tmp_path, fail_shape):
+    views = []
+    exits = []
+
+    class Slice:
+        def get_shape(self):
+            if fail_shape:
+                raise RuntimeError("PRIVATE_SHAPE_ERROR")
+            # Logical dimensions only; constructing this tensor would be huge.
+            return [2**40, 3]
+
+    class Reader(_FakeSafeTensorReader):
+        def get_slice(self, key):
+            assert all(ref() is None for ref in views)
+            view = Slice()
+            views.append(weakref.ref(view))
+            return view
+
+        def __exit__(self, exc_type, exc, tb):
+            exits.append(all(ref() is None for ref in views))
+            return False
+
+    def open_reader(path, *, framework, device):
+        assert framework == "numpy" and device == "cpu"
+        return Reader({"first": [], "second": []})
+
+    monkeypatch.setattr(validation_module, "_safe_open_module", lambda: open_reader)
+    keys, shapes, warning, error = validation_module._read_safetensors_tensors(tmp_path / "fixture")
+    assert exits == [True]
+    assert all(ref() is None for ref in views)
+    assert warning is None
+    if fail_shape:
+        assert keys == set() and shapes == {}
+        assert error == "Safetensors weights could not be read or validated."
+    else:
+        assert keys == {"first", "second"}
+        assert shapes == {"first": [2**40, 3], "second": [2**40, 3]}
+        assert error is None
+
+
+@pytest.mark.parametrize("damage", ["header", "payload", "offset", "extra-bytes"])
+@pytest.mark.parametrize("strictness", ["normal", "publish"])
+def test_real_metadata_parser_rejects_invalid_lengths_and_offsets(tmp_path, damage, strictness):
+    blob = _protected_result()["model.safetensors"]
+    if damage == "header":
+        blob = blob[:9]
+    elif damage == "payload":
+        blob = blob[:-1]
+    elif damage == "offset":
+        blob = _protected_result(tensor={"dtype": "F32", "shape": [2], "data_offsets": [1, 9]})["model.safetensors"]
+    else:
+        blob += b"x"
+    (tmp_path / "model.safetensors").write_bytes(blob)
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    result = validate_model_output(tmp_path, validation_strictness=strictness)
+    diff = json.loads((tmp_path / "model_validation_diff.json").read_text(encoding="utf-8"))
+    assert result["status"] == "invalid"
+    assert result["tensorChecksCompleted"] is False
+    assert diff["tensorShapeSummary"] == {} and diff["tensorCount"] == 0
+    expected_errors = ["Safetensors weights could not be read or validated."]
+    if strictness == "publish":
+        expected_errors.append("Tensor-level safetensors checks are required for publish-bound validation.")
+    assert result["errors"] == expected_errors
+    assert str(tmp_path) not in json.dumps(result["errors"])
+
+
+def test_real_metadata_validation_does_not_import_torch(tmp_path):
+    (tmp_path / "model.safetensors").write_bytes(_protected_result()["model.safetensors"])
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "tokenizer.json").write_text("{}", encoding="utf-8")
+    root = Path(__file__).resolve().parents[6]
+    script = '''
+import importlib.abc, json, sys
+from pathlib import Path
+class NoTorch(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "torch" or fullname.startswith("torch."):
+            raise AssertionError("Tensor backend import is forbidden")
+sys.meta_path.insert(0, NoTorch())
+sys.path.insert(0, sys.argv[1])
+from modules.adapters.runtime.python.worker.tasks.model_validation import validate_model_output
+result = validate_model_output(Path(sys.argv[2]), validation_strictness="publish")
+diff = json.loads((Path(sys.argv[2]) / "model_validation_diff.json").read_text(encoding="utf-8"))
+assert result["status"] == "valid", result["errors"]
+assert result["tensorChecksCompleted"] is True
+assert diff["tensorShapeSummary"] == {"layer.weight": [2]}
+assert not any(name == "torch" or name.startswith("torch.") for name in sys.modules)
+print("metadata-only structural validation passed")
+'''
+    options = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+    completed = subprocess.run([sys.executable, "-I", "-B", "-c", script, str(root), str(tmp_path)],
+        capture_output=True, text=True, timeout=30, check=False, **options)
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout.strip() == "metadata-only structural validation passed"
