@@ -360,6 +360,51 @@
       "limitations": [
         "Partial Task5 shared-router component support only. Whole host/global admission, other model families, uncertain native loading/parser/shutdown/restart and parent qualification remain pending. Unknown entered preparation/ACK retains ownership. Synthetic capabilities, actual registry/router composition and host builds do not qualify real models, GPU or whole-host UI behavior. Earlier r138 remains a failed, unqualified draft; its exact source, type failure and independent RED probes are preserved in the reviewed corrected successor."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-context-unused-handoff-20261207-r142",
+      "work_criteria": [
+        "original-context-proven-unused-preparation"
+      ],
+      "receipt_digest": "b6d2909240bb2975936e4ec22d7026d3fa9579c939e3e776e9d9c3eae4439d4f",
+      "review_digest": "8e921af72f23a9072e75c9604a1d2f6a3a5a134c41753a727745b7c5b72b526a",
+      "scope": "Actual original Context preparation carries permanent known-unused proof through registry/router/application. Refused unused requests clean only fresh staged inputs and their leases; unknown entered handoffs and lost model dispatch stay retained. Original installer/process ownership, consumed approval history and legacy behavior remain separate.",
+      "limitations": [
+        "Partial Task5 Context refusal/cleanup component only. Other model families, end-to-end host/global admission, uncertain native resource/shutdown/restart and parent qualification remain pending. No model, provider, download, accuracy or whole-product evidence is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-structural-model-metadata-20261207-r143",
+      "work_criteria": [
+        "structural-model-metadata-reader"
+      ],
+      "receipt_digest": "49c24fa3c74c19441c37c16f57db5a1dd5ff58fe88f5093fd073e5f06801afdf",
+      "review_digest": "418184f9de21bc7a7489e37dce2943dc1cd15ad73282969b4d303ce5ea2a90ab",
+      "scope": "Structural Safetensors validation reads shapes from NumPy metadata views without constructing tensors or importing Torch. Original slices and error frames end before reader close. Real synthetic malformed-length/offset checks and the full focused parser/result cohorts pass. No model accuracy or measured speed/memory claim.",
+      "limitations": [
+        "Structural-validation resource prerequisite only. Original native job binding, Node/application/host/global/restart and parent qualification require their own evidence. Metadata checks do not prove numerical correctness, actual model/device compatibility or a measured memory/startup reduction. One pre-existing symlink fixture remains unavailable on this host."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-validation-native-20261207-r144",
+      "work_criteria": [
+        "original-validation-native-lifetime"
+      ],
+      "receipt_digest": "2192a9df37930382877c4eaa3be55d14179a6b3d0869f4ce126dc4db4f1feaf9",
+      "review_digest": "893440cb7b48c1e1cd4b287b9063a86c2311182c0dd32c6f3cc77eacf6b941a5",
+      "scope": "Native original-validation binds exact token/workspace/incarnation and Future. The original validator frame, supported metadata reader and text streams must finish/close. Fixed authenticated read/cancel/completion rejects generic adoption, malformed metadata and replacement owners/Futures. Unsupported profiles and unknown IO stay unconfirmed; ordinary validation remains compatible.",
+      "limitations": [
+        "Native Task5 component only. Node/private-client, registry/router, actual application/host binding, other families, global admission, native shutdown/restart and parent qualification remain pending. The supported reader profile is Safetensors0.5.2 NumPy; unknown profiles retain ownership without changing ordinary validation output. Synthetic ASGI/metadata checks do not load models or repeat accuracy tests."
+      ]
     }
   ]
 }

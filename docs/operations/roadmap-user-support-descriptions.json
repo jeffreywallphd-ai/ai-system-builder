@@ -7253,6 +7253,66 @@
           "The agent must still test the complete host path and finish shared automation controls. This component does not complete the parent task or replace final qualification."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fdd1850f8c9b42dffc524e472a5fbb3ca13a40f2732a00c3180a6185b6df4857",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "For current runtimes, refused Context requests can remove their new temporary files when the app proves that no model task started. Tests also check lost replies and tasks whose state is uncertain."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c7389253901af19bda48a36c8bd2cb592a63c9d1c7ad4605b5ce56df8be37346",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish the shared automation controls, other model operations and complete host checks. These component tests do not complete the parent task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7cfd8b4a8ce0f346b9b982adde83c54e59e22261201e53574f3026089662a081",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Model file checks now read shape metadata without starting PyTorch or creating tensors. Tests cover damaged files, error privacy and file closure."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0c7eb4fe5d0cfd3a44f8cbe2efabb720212f4afe56aa3e707e50e0b5a24dac5b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These checks do not measure model accuracy, execution compatibility or memory savings. The agent must still qualify task ownership and the complete app path."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c29b48a1590d7d637f7ac2447a67e5636d3b47de23b63c6eb1dbd51aae830b5c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The runtime now checks the original validation job and its file operations before reporting that work has finished. Tests cover changed job records, wrong access details, failed file operations and cancelled queued jobs."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "82e6077f2c54fa95a48ddc2d9ce95427db8d7632928f37f07e77291bff76a936",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this runtime component to the app and finish shared automation and restart controls. Completed component tests do not complete the parent task."
+        ]
+      }
     }
   ]
 }
