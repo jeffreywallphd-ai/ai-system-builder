@@ -6890,6 +6890,66 @@
           "These checks used synthetic keys and local provider simulations. They did not repeat accuracy tests, contact a provider or complete the increment."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "cbd674703f07a404fccc3a26157d4ea15e2c22dcddadf0361cf3d43f3c63e85d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The assistant controller now reuses protected keys, provider adapters, permissions and existing approval records. Tests passed for the supported provider protocols and cancellation."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bc247090b7ac35197df82181889955eac279861f75e5cdea74483db1f96d865f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect and test the running app, chat drawer and background tasks. These checks used local simulations, with no provider call or model accuracy test."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "976ccb2773b075b2e75cbb843ef8ad1f8ce31f07020650cadfb895ba702fedff",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The bounded assistant application task is complete. Its provider, key, approval, tool, cancellation and custody tests passed and received an independent review."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bafb486ec50f2776132b872f962965c556db10dbda0690711697d92208c02192",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect and test host-wide automation, background tasks, the public app interfaces and the chat drawer. The increment is still in progress."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6d77607e6cf64a149d6d3413744621371879694e70aaf0dcc9301cd47a5267c3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training now keeps its original completion signal through both private task owners. Reading this signal does not start work or grant access to training results. Tests passed for waiting, failed proof, cancelled permissions and old task handles."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "6cb325078ffa946ad69e52dd1fa24a121f139a9d5370478f74abe1541274402b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this signal to host-wide automation and cover the other model tasks and restart paths. This is completed implementation support, not completion of the whole background-task requirement."
+        ]
+      }
     }
   ]
 }

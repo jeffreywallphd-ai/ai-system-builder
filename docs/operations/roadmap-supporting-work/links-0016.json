@@ -45,6 +45,96 @@
       "limitations": [
         "Partial Task10 support only. Actual shared assistant controller, Root actor/workspace and broader protected-content/resource policy, global/background admission, public transports/drawer, installed-host/live-provider and parent qualification remain pending. Native credential fixtures use synthetic keys. No provider request, model download, training, accuracy rerun or whole-product suite ran. Prior failed evidence stays unchanged."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-composed-frontier-assistant-controller-20261206-r111",
+      "work_criteria": [
+        "original-composed-assistant-controller"
+      ],
+      "receipt_digest": "e2ea12f5c1359ea32e2309e7a0226dfe6085ee6320b103c1b7f6fca64359e6ef",
+      "review_digest": "0276176f8dd1531fdb33b1c151f8956fad4fd13baf80dc5c983f9bfef3a4c111",
+      "scope": "The private assistant controller combines the original protected key, fixed provider adapters, exact outbound approval, finite broker and bounded application loop. It preserves cancellation, current permissions and original unsettled task custody. Focused integration, strict host/provider types, actual server build and independent review passed.",
+      "limitations": [
+        "Component support only. Actual public host/resource-policy binding, global/background ownership, restart recovery, transports/drawer, installed hosts and authorized live providers remain pending. Synthetic HTTP/completion witnesses do not supply those passes. No model or accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-composed-frontier-assistant-controller-20261206-r111",
+      "work_criteria": [
+        "original-composed-assistant-controller"
+      ],
+      "receipt_digest": "e2ea12f5c1359ea32e2309e7a0226dfe6085ee6320b103c1b7f6fca64359e6ef",
+      "review_digest": "0276176f8dd1531fdb33b1c151f8956fad4fd13baf80dc5c983f9bfef3a4c111",
+      "scope": "The private assistant controller combines the original protected key, fixed provider adapters, exact outbound approval, finite broker and bounded application loop. It preserves cancellation, current permissions and original unsettled task custody. Focused integration, strict host/provider types, actual server build and independent review passed.",
+      "limitations": [
+        "Component support only. Actual public host/resource-policy binding, global/background ownership, restart recovery, transports/drawer, installed hosts and authorized live providers remain pending. Synthetic HTTP/completion witnesses do not supply those passes. No model or accuracy test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-assistant-orchestration-qualification-20261206-r112",
+      "work_criteria": [
+        "qualified-assistant-application-orchestration"
+      ],
+      "receipt_digest": "d3d812edb1fd718eec77851d33d7d8d60879b93b35d52fba614510c24ab060bb",
+      "review_digest": "c0355299c2c514282f02929585c36a93db64a943ab7ec2b1e74fc722f266fa0a",
+      "scope": "The exact bounded-shared-assistant-turn-owner task was freshly qualified and recorded complete through its governed event. Original credential, provider, consent, finite broker, loop, custody and controller fixtures, strict host/provider types and actual server build passed and received independent review.",
+      "limitations": [
+        "This completes only the application-orchestration task. Actual public host/resource-policy binding, global/background/restart ownership, transports/drawer, installed hosts, live-provider qualification and parent criteria remain pending. Task numbers in old r112 prose are superseded by exact canonical task identifiers."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-assistant-orchestration-qualification-20261206-r112",
+      "work_criteria": [
+        "qualified-assistant-application-orchestration"
+      ],
+      "receipt_digest": "d3d812edb1fd718eec77851d33d7d8d60879b93b35d52fba614510c24ab060bb",
+      "review_digest": "c0355299c2c514282f02929585c36a93db64a943ab7ec2b1e74fc722f266fa0a",
+      "scope": "The exact bounded-shared-assistant-turn-owner task was freshly qualified and recorded complete through its governed event. Original credential, provider, consent, finite broker, loop, custody and controller fixtures, strict host/provider types and actual server build passed and received independent review.",
+      "limitations": [
+        "This completes only the application-orchestration task. Actual public host/resource-policy binding, global/background/restart ownership, transports/drawer, installed hosts, live-provider qualification and parent criteria remain pending. Task numbers in old r112 prose are superseded by exact canonical task identifiers."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-training-settlement-owned-qualification-20261207-r116",
+      "work_criteria": [
+        "original-training-settlement-observation"
+      ],
+      "receipt_digest": "c8bcd819d82a3994303422fa62b8bc5d5e6811912207b22405dab5d83a95e4fd",
+      "review_digest": "e052805b50a2f1880e94ef68a323d8fb414fd2079ba68dbf4f2490a476a9fa10",
+      "scope": "Accepted training now exposes only its cached original permanent worker/IO settlement, with the original method and receiver preserved through both private retention layers. Held/false/unknown proof, revoked permissions, legacy compatibility and Save remain covered. Ten focused fixture files, strict types, server build and controller gates passed independent review.",
+      "limitations": [
+        "Partial trusted-background-model-settlement support only. Actual global/host entry-point binding, other model-task observers and restart/physical qualification remain pending. Observing completion starts no IO or permission renewal, and grants no result/Save or retained-byte-release authority. Preserve r113 failure and every correction/handoff record. No model, download or accuracy run occurred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-training-settlement-owned-qualification-20261207-r116",
+      "work_criteria": [
+        "original-training-settlement-observation"
+      ],
+      "receipt_digest": "c8bcd819d82a3994303422fa62b8bc5d5e6811912207b22405dab5d83a95e4fd",
+      "review_digest": "e052805b50a2f1880e94ef68a323d8fb414fd2079ba68dbf4f2490a476a9fa10",
+      "scope": "Accepted training now exposes only its cached original permanent worker/IO settlement, with the original method and receiver preserved through both private retention layers. Held/false/unknown proof, revoked permissions, legacy compatibility and Save remain covered. Ten focused fixture files, strict types, server build and controller gates passed independent review.",
+      "limitations": [
+        "Partial trusted-background-model-settlement support only. Actual global/host entry-point binding, other model-task observers and restart/physical qualification remain pending. Observing completion starts no IO or permission renewal, and grants no result/Save or retained-byte-release authority. Preserve r113 failure and every correction/handoff record. No model, download or accuracy run occurred."
+      ]
     }
   ]
 }
