@@ -180,6 +180,51 @@
       "limitations": [
         "Partial background-settlement support only. Private proof grants no result, receiver-file or cleanup authority. Existing wire and pruning are unchanged; public native retention/protocol, original Node reconciliation, other model owners, global/host/restart and every parent criterion remain pending. Preserve the earlier lock-order test failure and correction. No model/provider/accuracy test ran."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-source-completion-protocol-20261207-r122",
+      "work_criteria": [
+        "bound-original-source-completion-protocol"
+      ],
+      "receipt_digest": "32bc505bd91e1f562feb764602f53a482b5f964ea79e6b6f8b0bb206d78400d7",
+      "review_digest": "0ba044b9d80646e1947d8a3eb097a196cdc9b05c700f953f9289607df5a80e03",
+      "scope": "An opt-in original download completion channel binds the exact private issue token, request, source and worker incarnation. It observes only original native job/IO proof, with final owner checks after awaits; release retires only its extra metadata hold. Eight focused gates and independent review passed.",
+      "limitations": [
+        "Private original-download protocol support only. Application/local IO composition, other model owners, normal headed/global host binding, crash/restart and parent qualification were not granted by this checkpoint. No model/provider/accuracy test ran. Existing source, receiver, byte/hash, auth and cleanup boundaries remain intact."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-source-acquisition-settlement-20261207-r123",
+      "work_criteria": [
+        "original-source-acquisition-physical-settlement"
+      ],
+      "receipt_digest": "f370541df78feb14394bd95e6822305df801f9d72d5b63bd811645548bb62096",
+      "review_digest": "06e2c6876d8e7ddf27005a19076f8a910aa41df7f63d10074c8adbe7d3631510",
+      "scope": "Original download acquisition combines native job/IO completion, confirmed local receiver/file closure and zero pending original continuations. Existing reconciliation and exact foundation tracker release use paired passive cache/metadata refresh. Supported protocol negotiation preserves legacy results without inventing physical proof. Eight gates and independent review passed.",
+      "limitations": [
+        "Partial Task5 integration support only. Actual normal headed and host-global admission, other model owners, crash/restart and parent qualification remain pending. Modern logical terminal status and a successful refresh are not original physical proof. Known local cleanup never reopens after business permission withdrawal. No model/provider/accuracy or whole-product test ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-conversation-completion-20261207-r124",
+      "work_criteria": [
+        "original-conversation-job-backend-completion"
+      ],
+      "receipt_digest": "64ae89ccc527fe73560d581602c83cd6a2a89590fd312acd6c0ab9a79aba5d93",
+      "review_digest": "e844aba93c94c70dd4970b61f88f776683fe5b2ac099c196009b4d5dd52068c5",
+      "scope": "The original conversation job has an opt-in exact native Future/backend completion channel and one-use private client handle. Actual original model graph/tensor/device completion and pending Node continuations gate proof; status, timeout and cancellation do not. Eight gates and independent review passed; three reproduced review findings were corrected.",
+      "limitations": [
+        "Private local conversation support only. Ordinary Desktop/server/application and global admission binding, other model owners, crash/restart and parent qualification remain pending. Unknown setup, execution hooks, devices or cleanup retain ownership. Existing long conversation text limits and original Future cancellation are preserved. No model loading/download, accuracy/provider or whole-product test ran."
+      ]
     }
   ]
 }

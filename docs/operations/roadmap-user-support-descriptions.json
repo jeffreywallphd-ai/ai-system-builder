@@ -7010,6 +7010,66 @@
           "The agent must still connect this private proof to the Node client and host-wide automation. This checkpoint does not complete the whole background-task requirement."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "46579d84c26ecfbd00b7414674e2705b432fdaf85d67a854cce4835d927df73c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The native download now has a private completion check tied to the original job. Tests verify that a late reply cannot release a different job."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "753bd71faad4fb5ce9706c5a91192bb447a6cabc4d3fee36f163872f5d7efe40",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint alone does not connect the check to the whole app. It does not complete the roadmap requirement."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6427bacb5a4d44094399ab482f51981f9cafe4160725cbf529265da496897656",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The download checks now combine the original native job with the app\u2019s local file work. Tests cover overlapping reads and acknowledgements, permission changes and older compatible task handles."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9d3d77bc528f2b83ea13011e77182e4ace832e4aad9f83f155454ed2fdecf572",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect all normal app entry points and other model operations to the shared automation owner. Restart handling and final qualification remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "566e35bb4a528c430f2298fbf90a4ad7e3e71465dfe3cb404b47f676930516fb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The conversation check now waits for the original Python job and its CPU or GPU work. Tests also cover long chat text, cancellation and a reply that arrives after the original task changes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d735ab7e3fe6023638b7036425a06309120557076b28904ce175fd803af82b74",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this check to normal Desktop and server conversations. Unsupported cleanup stays unconfirmed. These tests did not load a model or repeat accuracy tests."
+        ]
+      }
     }
   ]
 }
