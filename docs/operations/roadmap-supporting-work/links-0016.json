@@ -1,0 +1,50 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "provider-keys-and-default",
+      "work_id": "headless-credential-broker-server-compatibility-20261206-r109",
+      "work_criteria": [
+        "original-credential-and-broker-compatibility"
+      ],
+      "receipt_digest": "8b5e5a15d68cc1e32f4bc88858fb1b94aa222b88ef3adef6ac57f6192de876fb",
+      "review_digest": "4a5ed1b18be2269d13ec4f1614c991ba75a6b85313f38b387fd16bafeaa68463",
+      "scope": "Reviewed original credential captures preserve protected Desktop/Managed Settings and tenant authorization, recheck the selected key and fence replacement, removal, cancellation and pending writes. Exact shared broker types restore the unchanged CommonJS server build without runtime changes. All original SDK fixtures, strict types and focused denial checks passed.",
+      "limitations": [
+        "Partial Task10 support only. Actual shared assistant controller, Root actor/workspace and broader protected-content/resource policy, global/background admission, public transports/drawer, installed-host/live-provider and parent qualification remain pending. Native credential fixtures use synthetic keys. No provider request, model download, training, accuracy rerun or whole-product suite ran. Prior failed evidence stays unchanged."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-credential-broker-server-compatibility-20261206-r109",
+      "work_criteria": [
+        "original-credential-and-broker-compatibility"
+      ],
+      "receipt_digest": "8b5e5a15d68cc1e32f4bc88858fb1b94aa222b88ef3adef6ac57f6192de876fb",
+      "review_digest": "4a5ed1b18be2269d13ec4f1614c991ba75a6b85313f38b387fd16bafeaa68463",
+      "scope": "Reviewed original credential captures preserve protected Desktop/Managed Settings and tenant authorization, recheck the selected key and fence replacement, removal, cancellation and pending writes. Exact shared broker types restore the unchanged CommonJS server build without runtime changes. All original SDK fixtures, strict types and focused denial checks passed.",
+      "limitations": [
+        "Partial Task10 support only. Actual shared assistant controller, Root actor/workspace and broader protected-content/resource policy, global/background admission, public transports/drawer, installed-host/live-provider and parent qualification remain pending. Native credential fixtures use synthetic keys. No provider request, model download, training, accuracy rerun or whole-product suite ran. Prior failed evidence stays unchanged."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-credential-broker-server-compatibility-20261206-r109",
+      "work_criteria": [
+        "original-credential-and-broker-compatibility"
+      ],
+      "receipt_digest": "8b5e5a15d68cc1e32f4bc88858fb1b94aa222b88ef3adef6ac57f6192de876fb",
+      "review_digest": "4a5ed1b18be2269d13ec4f1614c991ba75a6b85313f38b387fd16bafeaa68463",
+      "scope": "Reviewed original credential captures preserve protected Desktop/Managed Settings and tenant authorization, recheck the selected key and fence replacement, removal, cancellation and pending writes. Exact shared broker types restore the unchanged CommonJS server build without runtime changes. All original SDK fixtures, strict types and focused denial checks passed.",
+      "limitations": [
+        "Partial Task10 support only. Actual shared assistant controller, Root actor/workspace and broader protected-content/resource policy, global/background admission, public transports/drawer, installed-host/live-provider and parent qualification remain pending. Native credential fixtures use synthetic keys. No provider request, model download, training, accuracy rerun or whole-product suite ran. Prior failed evidence stays unchanged."
+      ]
+    }
+  ]
+}

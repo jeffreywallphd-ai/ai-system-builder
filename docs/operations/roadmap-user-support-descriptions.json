@@ -6868,6 +6868,28 @@
           "These tests used simulated providers and completion signals. They did not call a provider, repeat model accuracy tests or complete the increment."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "923c180cbebb6a886e9bca07aaf18d4690a2f302f1990d581a1df1984da8ed17",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tested internal code can keep a session tied to its original provider key and organization. It rejects keys that were changed or removed.",
+          "Tests passed for protected Desktop and server storage, cancellation, key changes and the server build. Connecting this code to assistant requests is still pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "98420e21b41d2ab5f3a81c5617edea05fe7b4a2badece01d1be810bcdbee199d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect and test the assistant controller, permissions, running tasks and chat drawer. Task 10 remains open. No user action is needed for this coding work.",
+          "These checks used synthetic keys and local provider simulations. They did not repeat accuracy tests, contact a provider or complete the increment."
+        ]
+      }
     }
   ]
 }
