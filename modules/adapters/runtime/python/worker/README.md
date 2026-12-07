@@ -2924,3 +2924,34 @@ while ordinary validation remains compatible. This changes neither dependency
 versions nor runtime compatibility, accuracy or worker-retirement guarantees.
 The separate protected streaming-result parser remains SDK-independent.
 Node/application/host/global/restart and parent qualification remain pending.
+
+## Original ordinary-download completion
+
+The fixed `ensure-model-download.original-completion-v1` capability binds a
+validated ordinary request, original record, runtime/incarnation/token/workspace,
+captured synchronous download function and original native Future. Its private
+`download/read`, `download/cancel` and `download/completion` operations retain
+exact record/Future identity. No ID-only route can access or cancel this owner.
+Source-transfer/manifest crossover is refused; approved-source semantics remain
+separate. Normal requests without the selector keep their established behavior.
+
+A scoped backend frame confirms only a normal return from the captured download
+function with the expected native availability type and Model identity. Missing,
+failed, changed, foreign or asynchronous completion stays unconfirmed. Original
+job exit is required separately. The same original scope also reserves every
+standard cache-progress Thread before its captured start. A successful start and
+actual original thread exit are required; a stop Event, one-second join timeout
+or callback return is insufficient. The existing stop/wait policy is unchanged.
+Physical metadata can later confirm that same thread after it exits. A sealed
+frame cannot create or restart a monitor, and unsupported/ambiguous start stays
+unknown. Thread observation runs outside owner and registry locks. Queued original Future cancellation proves no
+backend entry; running Cancel or a terminal status cannot do so. Failed submit
+binding retains its record and cannot be adopted from shared status. Release is
+separate and idempotent after actual original completion. This is invocation
+completion, not current file-byte custody, Model compatibility or accuracy.
+
+The current SDK pin is0.31.4. Its synchronous snapshot download completes its
+file loop or blocking thread map before returning a path. See the
+[pinned implementation](https://github.com/huggingface/huggingface_hub/blob/v0.31.4/src/huggingface_hub/_snapshot_download.py).
+Synthetic native job/channel tests do not qualify an actual external transfer,
+client/host composition, global admission, restart or parent acceptance.

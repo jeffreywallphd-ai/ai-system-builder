@@ -376,7 +376,12 @@ def _start_snapshot_cache_progress_monitor(
             emit_if_changed()
 
     thread = Thread(target=monitor, name="hf-cache-progress", daemon=True)
-    thread.start()
+    from .original_model_download_task import register_model_download_monitor
+    original_monitor = register_model_download_monitor(thread)
+    if original_monitor is None:
+        thread.start()
+    else:
+        original_monitor.start()
 
     def stop() -> None:
         stop_event.set()

@@ -3013,3 +3013,24 @@ unacknowledged operation. A unique late acknowledgment can receive the original
 shutdown Cancel intent. The established acknowledged legacy observer remains
 compatible and supplies no new original physical proof. This local correction
 adds no retry, native capability, durable restart or global admission authority.
+
+Ordinary Model downloads gain a distinct fixed native original-completion
+capability. Reuse the original Future mechanics while retaining a separate
+ordinary purpose, exact record and captured synchronous backend frame. Never
+borrow approved-source identity or treat a status row as physical completion.
+Wrong record/Future, token/workspace/incarnation and failed/unknown backend facts
+refuse completion. Queued original cancellation and running cancellation remain
+distinct. Unselected legacy requests remain unchanged. This adds no download
+authority, retry, process, dependency or public app action. SDK invocation
+completion is not file-byte custody or Model readiness; consumers, actual host
+evidence and global/restart/parent qualification remain pending.
+
+The original ordinary-download scope also tracks the repository-owned cache
+progress monitor. Reserve its exact standard Thread before captured start and
+require successful start plus actual original thread exit after the sealed frame
+and original Future complete. A stop Event, join timeout or callback cannot
+supply that fact. Metadata can observe later exit without new work or longer
+waits. Failed/unsupported/ambiguous start stays unknown; sealed resources cannot
+start again. The established one-second stop join and unselected behavior remain
+unchanged. This corrects r155 independent evidence without upgrading SDK return
+into a claim that repository-owned continuations have already ended.

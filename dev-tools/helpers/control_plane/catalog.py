@@ -31236,7 +31236,22 @@ DESKTOP_VALIDATION_TYPES = tuple(dict.fromkeys(VALIDATION_APPLICATION_TYPES + DE
 DESKTOP_VALIDATION_REQUIRED = tuple(dict.fromkeys(DESKTOP_VALIDATION_SCOPE + VALIDATION_APPLICATION_REQUIRED + DESKTOP_VALIDATION_NODE_TESTS + DESKTOP_VALIDATION_TYPES))
 DESKTOP_VALIDATION_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_desktop_original_validation',) + VALIDATION_APPLICATION_CONTROLLERS
 
+ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE = ('modules/adapters/runtime/python/worker/tasks/original_model_download_task.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_original_model_download_task.py', 'modules/adapters/runtime/python/worker/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_model_download_native.py', 'dev-tools/README.md', 'modules/adapters/runtime/python/worker/tasks/local_text_generation.py')
+ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS = ORIGINAL_VALIDATION_NATIVE_WORKERS + ('modules.adapters.runtime.python.worker.tests.test_original_model_download_task', 'modules.adapters.runtime.python.worker.tests.test_model_source_task', 'modules.adapters.runtime.python.worker.tests.test_model_download_revision', 'modules.adapters.runtime.python.worker.tests.test_model_download_manifest')
+ORIGINAL_MODEL_DOWNLOAD_PROGRESS_CHECKS = ('modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_model_download_passes_checkpoint_patterns_and_emits_structured_progress', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_structured_snapshot_tqdm_reports_byte_progress', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_structured_huggingface_file_progress_bridges_http_byte_progress', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_snapshot_cache_progress_monitor_reports_observed_bytes', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_snapshot_progress_rejects_declared_downloads_above_the_byte_budget', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_download_progress_and_events_do_not_disclose_model_ids_paths_or_raw_errors')
+ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED = tuple(dict.fromkeys(ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE + ORIGINAL_VALIDATION_NATIVE_REQUIRED + tuple(name.replace(".", "/") + ".py" for name in ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS) + ('modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'dev-tools/config/contributor-check-profiles.json')))
+
 PUBLISHED_FORM_CHECKS = {
+    "original-model-download-native-unit": {
+        "interpreter": "python", "automatic_sources": (ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE[7],),
+        "automatic_required_files": ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED[:16], "sources": ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE,
+        "command": ("-m", "unittest", "-v") + ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS + ORIGINAL_MODEL_DOWNLOAD_PROGRESS_CHECKS, "timeout": 180,
+    },
+    "original-model-download-validation-regression": {
+        "interpreter": "python", "companion_to": "original-model-download-native-unit", "sources": ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE,
+        "command": ("dev-tools/helpers/run_focused_checks.py", "--regression-test", "modules/adapters/runtime/python/worker/tests/test_model_validation.py"),
+        "timeout": 180,
+    },
     "desktop-validation-worker-unit": {
         "interpreter": "python", "automatic_sources": (DESKTOP_VALIDATION_SCOPE[14],),
         "automatic_required_files": DESKTOP_VALIDATION_SCOPE,
@@ -40888,6 +40903,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused']
+    if (set(paths) == set(ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "original-model-download-native-unit", "original-model-download-validation-regression"}
+            and {"original-model-download-native-unit", "original-model-download-validation-regression"} <= selected_ids
+            and _DeferredSupport(root, ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "original-model-download-native-unit", "original-model-download-validation-regression"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["original-model-download-native-unit", "original-model-download-validation-regression"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_original_model_download_native",
+                "dev-tools.helpers.tests.test_control_plane_original_validation_native",
+                "dev-tools.helpers.tests.test_control_plane_training_result_validation",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(ORIGINAL_VALIDATION_NATIVE_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "original-validation-native-unit", "headless-training-result-validation-unit"}
             and {"original-validation-native-unit", "headless-training-result-validation-unit"} <= selected_ids

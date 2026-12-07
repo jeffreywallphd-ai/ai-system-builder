@@ -7761,3 +7761,27 @@ a host-stop callback cannot settle the unacknowledged slot. Only a proven unused
 pre-entry denial releases it. A late unique reply retains a shutdown Cancel
 request. The acknowledged legacy branch still lacks original native physical
 proof; this correction does not qualify it or enable shared automation admission.
+
+The ordinary-download native owner binds only its original record/Future and
+validated ordinary purpose plus runtime, incarnation, workspace and private token.
+A copied/replaced row, foreign Future, reused ID, wrong selector or source-transfer
+crossover cannot supply authority. ID-only status/Cancel cannot enter this owner.
+Capture the existing synchronous backend before queueing; its scoped frame and
+expected native availability/Model identity must complete normally. Failed,
+missing, substituted, foreign or pending asynchronous returns remain unknown.
+Original job exit is independently required. Preserve records after ambiguous
+submit and never infer cleanup from terminal status or a running Cancel reply.
+The pinned trusted SDK invocation boundary grants no OS storage isolation, byte
+custody, compatibility or accuracy assertion. Source/ordinary transfer policy,
+credentials, dependencies, resource limits and unselected behavior are unchanged.
+Synthetic checks leave actual client/host/global/restart qualification pending.
+
+Retain every original cache-progress monitor as a distinct native obligation.
+A real monitor can remain inside a file-stat continuation after its one-second
+join and the download Future return. Capture the standard Thread before start,
+retain uncertain issuance, and use captured native thread metadata only after
+successful start and sealed original work. A stop flag or timed join grants no
+physical credit. Require actual original exit and deny late starts/restarts;
+observe outside owner/registry locks. The unchanged real-helper synthetic probe
+and durable held-thread/late-exit regression preserve the original failure and
+prove the correction without reading user cache files or transferring models.

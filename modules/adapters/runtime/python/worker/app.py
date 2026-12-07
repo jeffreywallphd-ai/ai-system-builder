@@ -49,6 +49,7 @@ from .tasks.example_generation import ensure_generation_model_downloaded
 from .tasks.constrained_json_decoder import get_constrained_json_decoder_runtime_status
 from .generation_capacity import read_local_accelerator_memory_bytes
 from .tasks.local_text_generation import (
+    GenerationModelAvailability,
     GenerationModelDownloadRevisionError,
     describe_loaded_generation_models,
     ensure_generation_adapter_is_available,
@@ -104,6 +105,11 @@ from .tasks.original_validation_task import (
     CAPABILITY as VALIDATION_COMPLETION_CAPABILITY, ValidationCompletionError,
     ValidationCompletionSelection, OriginalValidationTask, read_request as read_validation_request,
     validation_resource_scope,
+)
+from .tasks.original_model_download_task import (
+    CAPABILITY as MODEL_DOWNLOAD_COMPLETION_CAPABILITY, ModelDownloadCompletionError,
+    ModelDownloadCompletionSelection, OriginalModelDownloadTask, read_request as read_model_download_request,
+    model_download_resource_scope, model_download_frame,
 )
 from .tasks.context_resource_completion import context_resource_scope
 from .tasks.model_device_completion import OriginalGeneratorSetup
@@ -268,6 +274,13 @@ def _validation_error(status_code=409):
         "code": "original_validation_unconfirmed", "message": "The original validation operation could not be confirmed.", "retryable": False}})
 
 
+def _model_download_completion_error(status_code=409):
+    return JSONResponse(status_code=status_code, content={"error": {
+        "code": "original_model_download_unconfirmed", "message": "The original Model download operation could not be confirmed.", "retryable": False}})
+
+
+
+
 @app.exception_handler(RequestValidationError)
 async def sanitize_model_source_validation(request: Request, error: RequestValidationError):
     body = error.body
@@ -288,12 +301,14 @@ def _task_retains_custody(task) -> bool:
     conversation = task.get("_originalConversationOwner")
     context = task.get("_originalContextOwner")
     validation = task.get("_originalValidationOwner")
+    download = task.get("_originalModelDownloadOwner")
     return (task.get("status") in {"queued", "running"} or
             isinstance(owner, ModelSourceTaskOwner) and owner.retains_record or
             isinstance(training, OriginalTrainingSession) and training.retains_record or
             isinstance(conversation, OriginalConversationTask) and conversation.retains_record or
             type(context) is OriginalContextTask and context.retains_record or
-            type(validation) is OriginalValidationTask and validation.retains_record)
+            type(validation) is OriginalValidationTask and validation.retains_record or
+            type(download) is OriginalModelDownloadTask and download.retains_record)
 
 
 def _task_execution_active(task) -> bool:
@@ -378,7 +393,8 @@ def _update_task(request_id: str, **updates: Any) -> None:
         if (isinstance(task.get("_modelSourceOwner"), ModelSourceTaskOwner) or isinstance(task.get("_originalTrainingOwner"), OriginalTrainingSession) or
                 isinstance(task.get("_originalConversationOwner"), OriginalConversationTask) or
                 type(task.get("_originalContextOwner")) is OriginalContextTask or
-                type(task.get("_originalValidationOwner")) is OriginalValidationTask):
+                type(task.get("_originalValidationOwner")) is OriginalValidationTask or
+                type(task.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask):
             return
         task.update(updates)
         task["updatedAt"] = _now_iso()
@@ -715,17 +731,21 @@ def _ensure_model_download_data(
         raise ModelSourceTaskError()
     provider, model_id, revision = request.provider, request.modelId, request.revision
     source_manifest = request.sourceManifest.model_dump(mode="json") if request.sourceManifest is not None else None
-    availability = ensure_generation_model_downloaded(
-        LocalModelConfig(provider=provider, modelId=model_id),
-        on_progress=on_progress,
-        download_context={
-            "inferenceMode": request.inferenceMode,
-            "taskTags": request.taskTags,
-            "artifactForm": request.artifactForm,
-            **({"revision": revision} if revision is not None else {}),
-            **({"sourceManifest": source_manifest} if source_manifest is not None else {}),
-        },
-    )
+    with model_download_frame(ensure_generation_model_downloaded) as original_frame:
+        availability = ensure_generation_model_downloaded(
+            LocalModelConfig(provider=provider, modelId=model_id),
+            on_progress=on_progress,
+            download_context={
+                "inferenceMode": request.inferenceMode,
+                "taskTags": request.taskTags,
+                "artifactForm": request.artifactForm,
+                **({"revision": revision} if revision is not None else {}),
+                **({"sourceManifest": source_manifest} if source_manifest is not None else {}),
+            },
+        )
+        if original_frame and (type(availability) is not GenerationModelAvailability or
+                availability.provider != provider or availability.model_id != model_id):
+            raise ModelDownloadCompletionError()
     if revision is not None and getattr(availability, "revision", None) != revision:
         raise GenerationModelDownloadRevisionError("Pinned model download revision could not be confirmed.")
     if source_manifest is not None and getattr(availability, "verified_manifest_digest", None) != source_manifest["manifestDigest"]:
@@ -749,9 +769,26 @@ def _ensure_model_download_data(
 
 
 def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult:
-    conversation_selection = context_selection = validation_selection = None
+    conversation_selection = context_selection = validation_selection = download_selection = None
     if "originalCompletion" in request.model_fields_set:
-        if request.taskType == "validate-model":
+        if request.taskType == "ensure-model-download":
+            try:
+                download_selection = ModelDownloadCompletionSelection.model_validate(request.originalCompletion)
+                if type(request.payload) is not dict or any(key in request.payload for key in ("sourceTransfer", "sourceManifest")):
+                    raise ModelDownloadCompletionError()
+                download_payload = EnsureModelDownloadRequest.model_validate(request.payload)
+                workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
+                if (type(workspace) is not str or not 1 <= len(workspace) <= 128 or
+                        download_selection.runtimeId != RUNTIME_ID or download_selection.workerStartedAt != WORKER_STARTED_AT):
+                    raise ModelDownloadCompletionError()
+                download_backend = ensure_generation_model_downloaded
+                download_operation = _ensure_model_download_data
+                request = StartPythonRuntimeTaskRequest(requestId=request.requestId, taskType=request.taskType,
+                    payload=download_payload.model_dump(mode="json", exclude_none=True), metadata=_safe_task_metadata(request.metadata),
+                    timeoutMs=request.timeoutMs, originalCompletion=download_selection.model_dump(mode="json"))
+            except Exception:
+                raise ModelDownloadCompletionError() from None
+        elif request.taskType == "validate-model":
             try:
                 validation_selection = ValidationCompletionSelection.model_validate(request.originalCompletion)
                 payload = ValidateModelTaskRequest.model_validate(request.payload)
@@ -811,7 +848,10 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         if existing and (_task_retains_custody(existing) or isinstance(existing.get("_modelSourceOwner"), ModelSourceTaskOwner) or
                          isinstance(existing.get("_originalConversationOwner"), OriginalConversationTask) or
                          type(existing.get("_originalContextOwner")) is OriginalContextTask or
-                         type(existing.get("_originalValidationOwner")) is OriginalValidationTask):
+                         type(existing.get("_originalValidationOwner")) is OriginalValidationTask or
+                         type(existing.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask):
+            if download_selection is not None:
+                raise ModelDownloadCompletionError()
             raise RuntimeError("Runtime task request identifier is already active.")
         active_count = sum(
             1
@@ -842,6 +882,10 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             context = OriginalContextTask(original_id, workspace, context_selection)
             record["_originalContextOwner"] = context
             record["_originalContextIncarnation"] = incarnation
+        if download_selection is not None:
+            download = OriginalModelDownloadTask(original_id, workspace, download_selection, record)
+            record["_originalModelDownloadOwner"] = download
+            record["_originalModelDownloadIncarnation"] = incarnation
         if validation_selection is not None:
             validation = OriginalValidationTask(original_id, workspace, validation_selection)
             record["_originalValidationOwner"] = validation
@@ -849,6 +893,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         TASK_REGISTRY[request.requestId] = record
 
     def record_is_current_locked():
+        if download_selection is not None:
+            return _model_download_record_current_locked(record, download)
         if validation_selection is not None:
             return _validation_record_current_locked(record, validation)
         if context_selection is not None:
@@ -875,7 +921,16 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         try:
             if not publish(status="running"):
                 return
-            if validation_selection is not None:
+            if download_selection is not None:
+                download.enter()
+                resources = None
+                try:
+                    with model_download_resource_scope(download_backend) as resources:
+                        download.bind_resources(resources)
+                        data = download_operation(download_payload, on_progress=lambda value: publish(progress=value))
+                finally:
+                    download.backend_finished(resources is not None and resources.confirmed is True)
+            elif validation_selection is not None:
                 validation.enter()
                 resources = None
                 try:
@@ -966,6 +1021,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             # Bind the returned original job before publishing metadata/ACK.
             # Completion callbacks must run outside the task-registry lock.
             owner.bind_original_future(future)
+        elif download_selection is not None:
+            download.bind_original_future(future)
         elif validation_selection is not None:
             validation.bind_original_future(future)
         elif context_selection is not None:
@@ -973,6 +1030,9 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         elif conversation_selection is not None:
             conversation.bind_original_future(future)
     except Exception:
+        if download_selection is not None:
+            download.issue_unconfirmed()
+            raise ModelDownloadCompletionError() from None
         if validation_selection is not None:
             validation.issue_unconfirmed()
             raise ValidationCompletionError() from None
@@ -1260,6 +1320,7 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
         CONVERSATION_COMPLETION_CAPABILITY,
         CONTEXT_COMPLETION_CAPABILITY,
         VALIDATION_COMPLETION_CAPABILITY,
+        MODEL_DOWNLOAD_COMPLETION_CAPABILITY,
     ]
     decoder_available = get_constrained_json_decoder_runtime_status().available
     if decoder_available:
@@ -1284,6 +1345,8 @@ def start_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTask
         return _start_async_task(request)
     except ModelSourceTaskError:
         return _model_source_error(400)
+    except ModelDownloadCompletionError:
+        return _model_download_completion_error(400)
     except ValidationCompletionError:
         return _validation_error(400)
     except ContextCompletionError:
@@ -1451,6 +1514,59 @@ async def original_validation_operation(request_id: str, operation: str, request
         return _validation_error()
 
 
+def _model_download_record_current_locked(record, owner, *, require_future=False):
+    current = (type(owner) is OriginalModelDownloadTask and owner.owns_record(record) and TASK_REGISTRY.get(owner.request_id) is record and
+        record.get("_originalModelDownloadOwner") is owner and
+        record.get("_originalModelDownloadIncarnation") == (RUNTIME_ID, WORKER_STARTED_AT))
+    if not current or not require_future:
+        return current
+    try:
+        return record.get("future") is owner.original_future
+    except ConversationCompletionError:
+        return False
+
+
+@app.post("/tasks/{request_id}/download/{operation}")
+async def original_model_download_operation(request_id: str, operation: str, request: Request):
+    if operation not in {"completion", "read", "cancel"}:
+        return _model_download_completion_error(404)
+    try:
+        incoming = await read_model_download_request(request)
+        if (incoming.requestId != request_id or incoming.runtimeId != RUNTIME_ID or
+                incoming.workerStartedAt != WORKER_STARTED_AT or operation != "completion" and incoming.release):
+            raise ModelDownloadCompletionError()
+        with TASK_REGISTRY_LOCK:
+            record = TASK_REGISTRY.get(request_id)
+            owner = record.get("_originalModelDownloadOwner") if record is not None else None
+            if not _model_download_record_current_locked(record, owner, require_future=True) or not owner.matches(incoming):
+                raise ModelDownloadCompletionError()
+            original_future = owner.original_future
+            if operation == "read":
+                return _build_task_status_result(record)
+        if operation == "cancel":
+            cancelled = Future.cancel(original_future) is True
+            with TASK_REGISTRY_LOCK:
+                if not _model_download_record_current_locked(record, owner, require_future=True):
+                    raise ModelDownloadCompletionError()
+                if cancelled:
+                    record.update(status="cancelled", completedAt=_now_iso(), updatedAt=_now_iso())
+                elif record.get("status") in {"queued", "running"}:
+                    record.update(cancellationRequested=True, updatedAt=_now_iso())
+                return CancelPythonRuntimeTaskResult(requestId=request_id, taskType=record["taskType"], status=record["status"],
+                    cancelled=cancelled, message="Queued Model download task cancelled." if cancelled else "Model download task is still owned.",
+                    metadata={"runtimeId": RUNTIME_ID})
+        result = await run_in_threadpool(owner.completion, incoming)
+        with TASK_REGISTRY_LOCK:
+            if not _model_download_record_current_locked(record, owner, require_future=True):
+                raise ModelDownloadCompletionError()
+            if incoming.release and result["settled"] is True:
+                owner.release(incoming)
+                result = {**result, "released": True}
+            return result
+    except ConversationCompletionError:
+        return _model_download_completion_error()
+
+
 def _model_source_task_owner(request_id):
     if not valid_model_source_task_id(request_id):
         return None
@@ -1600,7 +1716,8 @@ def read_task_status(request_id: str) -> PythonRuntimeTaskStatusResult:
     if isinstance(record.get("_originalTrainingOwner"), OriginalTrainingSession):
         raise HTTPException(status_code=409, detail="original-training-session-required")
     if ((type(record.get("_originalContextOwner")) is OriginalContextTask or
-             type(record.get("_originalValidationOwner")) is OriginalValidationTask) or
+             type(record.get("_originalValidationOwner")) is OriginalValidationTask or
+             type(record.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask) or
             type(record.get("_originalConversationOwner")) is OriginalConversationTask):
         raise HTTPException(status_code=409, detail="original-task-bound-read-required")
     return _build_task_status_result(record)
@@ -1624,6 +1741,8 @@ def cancel_task(request_id: str) -> CancelPythonRuntimeTaskResult:
         raise HTTPException(status_code=409, detail="original-context-bound-cancellation-required")
     if type(record.get("_originalValidationOwner")) is OriginalValidationTask:
         raise HTTPException(status_code=409, detail="original-validation-bound-cancellation-required")
+    if type(record.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask:
+        raise HTTPException(status_code=409, detail="original-model-download-bound-cancellation-required")
     future = record.get("future")
     if record["status"] == "queued" and isinstance(future, Future) and future.cancel():
         owner = record.get("_modelSourceOwner")

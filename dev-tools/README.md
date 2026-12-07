@@ -3690,3 +3690,16 @@ application/native/client/routing tests and adds actual Desktop composition,
 partitioned Root policy, denial and compatibility checks. Exact scope and regular
 support are required. Partial/mixed/explicit broad requests keep normal coverage.
 No model weights, accuracy, downloads or live provider calls are selected.
+
+The exact ordinary-download native cohort adds the complete new job/channel
+file and existing source-download, revision and manifest tests to all three
+earlier original native families. It keeps the whole related Model parser and
+training-result checks and prior controller guards. Exact scope and regular
+support are required; partial, mixed, missing-support and explicit broad requests
+retain normal coverage. No actual transfer, model weights or accuracy run follows.
+
+That ordinary-download cohort also retains six existing focused progress, byte
+budget and redaction checks when the monitor helper changes. Its regular support
+includes the original complete test module; no full Model-quality or product
+suite is selected. The native resource tests exercise real owned monitor threads,
+held file-stat continuations and later exit; all synthetic threads are joined.
