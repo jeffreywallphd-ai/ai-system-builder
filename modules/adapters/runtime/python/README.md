@@ -2008,3 +2008,25 @@ checks, including for Context, so lower retirement cannot lose denied results.
 The pure passive Model copier moved unchanged to `../modelTaskData.ts`; its old
 exports and fixed bounds remain compatible. Application/host/global/restart and
 parent qualification require separate evidence; these are component checks.
+
+## Fixed original ordinary-download client
+
+Trusted in-process callers can prepare one ordinary `ensure-model-download`
+operation through `prepareModelDownloadTask`. The fixed private session captures
+the original owned worker incarnation, token, request and workspace before issue.
+It accepts only bounded passive ordinary Model data. Source manifests, transfer
+selectors and caller-supplied completion selectors cannot enter this family.
+
+Preparation, start and result reads require current host and business admission.
+The original cancellation and metadata-only settlement paths remain available
+for owned cleanup after business permission changes. Both retain the same captured
+process and owner. Settlement includes the original progress-monitor exit. A terminal status, cancellation reply, lost start ACK or worker shutdown
+cannot supply physical completion. The original terminal result remains private
+until its authorized caller receives it. Generic task-ID operations cannot adopt
+the prepared operation. Only explicit healthy older capability absence returns
+the legacy selection; unknown preparation failures return a permanently unissued
+handle. The conversation-only Managed facade excludes this unrelated capability.
+
+This component does not enable registry, ordinary application or host consumers,
+global admission, restart recovery, approved-source transfer or parent qualification.
+Focused inert transport/native tests provide software evidence, not a real download.

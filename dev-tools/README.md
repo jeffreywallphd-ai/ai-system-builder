@@ -3703,3 +3703,11 @@ budget and redaction checks when the monitor helper changes. Its regular support
 includes the original complete test module; no full Model-quality or product
 suite is selected. The native resource tests exercise real owned monitor threads,
 held file-stat continuations and later exit; all synthetic threads are joined.
+
+The exact `DOWNLOAD_CLIENT_SCOPE` cohort adds whole ordinary-download
+session/HTTP/Foundation files to existing original/legacy/source runtime and
+Managed conversation regressions, native original download/monitor/progress tests,
+strict types and related host builds. Existing guard cohorts remain unchanged.
+Only the complete exact source set with regular support files can narrow the
+controller. Partial, mixed, unsupported or explicit broad requests retain normal
+coverage. These checks neither download a Model nor establish host qualification.

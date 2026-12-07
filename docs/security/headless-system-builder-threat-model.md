@@ -7785,3 +7785,19 @@ physical credit. Require actual original exit and deny late starts/restarts;
 observe outside owner/registry locks. The unchanged real-helper synthetic probe
 and durable held-thread/late-exit regression preserve the original failure and
 prove the correction without reading user cache files or transferring models.
+
+### Original ordinary-download client boundary
+
+The fixed download session rejects active objects, unknown fields and source
+manifest/transfer crossover before awaits. It captures the original owned worker,
+private token and passive request. Foundation reserves the exact task ID before
+permission awaits and retains original result custody separately from native
+physical completion. Generic status/cancel and lifecycle recovery cannot acquire
+that owner. Unknown start acknowledgements cannot issue another operation.
+Only explicit healthy capability absence permits legacy selection. Refused
+preparation proves only its own non-issue, never worker or installer retirement.
+The Managed conversation facade excludes the new preparation before spreading
+runtime properties, so an unrelated accessor cannot run or leak that capability.
+No new transfer, file, permission, cleanup or retry authority is granted. Native
+host execution, registry/application activation, global admission and parent
+qualification remain pending; the focused tests use inert IO.

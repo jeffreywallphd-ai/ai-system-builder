@@ -31241,7 +31241,37 @@ ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS = ORIGINAL_VALIDATION_NATIVE_WORKERS + ('
 ORIGINAL_MODEL_DOWNLOAD_PROGRESS_CHECKS = ('modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_model_download_passes_checkpoint_patterns_and_emits_structured_progress', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_structured_snapshot_tqdm_reports_byte_progress', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_structured_huggingface_file_progress_bridges_http_byte_progress', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_snapshot_cache_progress_monitor_reports_observed_bytes', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_snapshot_progress_rejects_declared_downloads_above_the_byte_budget', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation.LocalTextGenerationTests.test_download_progress_and_events_do_not_disclose_model_ids_paths_or_raw_errors')
 ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED = tuple(dict.fromkeys(ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE + ORIGINAL_VALIDATION_NATIVE_REQUIRED + tuple(name.replace(".", "/") + ".py" for name in ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS) + ('modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'dev-tools/config/contributor-check-profiles.json')))
 
+
+DOWNLOAD_CLIENT_SCOPE = ('modules/application/ports/runtime/python-runtime.port.ts', 'modules/application/ports/runtime/README.md', 'modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/client/originalModelDownloadTaskSession.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/adapters/runtime/python/tests/original-download-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-download-http-client.unit.test.ts', 'modules/adapters/runtime/python/tests/original-download-foundation.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_client.py', 'dev-tools/README.md', 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts', 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts')
+DOWNLOAD_CLIENT_WORKERS = ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS
+DOWNLOAD_CLIENT_NODE_TESTS = tuple(dict.fromkeys(VALIDATION_CLIENT_NODE_TESTS + (DOWNLOAD_CLIENT_SCOPE[6], DOWNLOAD_CLIENT_SCOPE[7], DOWNLOAD_CLIENT_SCOPE[8], 'modules/adapters/runtime/python/tests/model-download-manifest.unit.test.ts')))
+DOWNLOAD_CLIENT_TYPES = tuple(dict.fromkeys(VALIDATION_CLIENT_TYPES + (DOWNLOAD_CLIENT_SCOPE[3], DOWNLOAD_CLIENT_SCOPE[6], DOWNLOAD_CLIENT_SCOPE[7], DOWNLOAD_CLIENT_SCOPE[8])))
+DOWNLOAD_CLIENT_REQUIRED = tuple(dict.fromkeys(DOWNLOAD_CLIENT_SCOPE + VALIDATION_CLIENT_REQUIRED + ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED + DOWNLOAD_CLIENT_NODE_TESTS + DOWNLOAD_CLIENT_TYPES))
+DOWNLOAD_CLIENT_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_download_client', 'dev-tools.helpers.tests.test_control_plane_original_model_download_native', 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused')
+
 PUBLISHED_FORM_CHECKS = {
+    "download-client-worker-unit": {
+        "interpreter": "python", "automatic_sources": (DOWNLOAD_CLIENT_SCOPE[13],),
+        "automatic_required_files": DOWNLOAD_CLIENT_SCOPE[:16], "sources": DOWNLOAD_CLIENT_SCOPE,
+        "command": ("-m", "unittest", "-v") + DOWNLOAD_CLIENT_WORKERS + ORIGINAL_MODEL_DOWNLOAD_PROGRESS_CHECKS, "timeout": 180,
+    },
+    "download-client-node-regression": {
+        "companion_to": "download-client-worker-unit", "sources": DOWNLOAD_CLIENT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DOWNLOAD_CLIENT_NODE_TESTS, "timeout": 300,
+    },
+    "download-client-types": {
+        "companion_to": "download-client-worker-unit", "sources": DOWNLOAD_CLIENT_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + DOWNLOAD_CLIENT_TYPES, "timeout": 180,
+    },
+    "download-client-server-build": {
+        "companion_to": "download-client-worker-unit", "sources": DOWNLOAD_CLIENT_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "download-client-desktop-types": {
+        "companion_to": "download-client-worker-unit", "sources": DOWNLOAD_CLIENT_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
     "original-model-download-native-unit": {
         "interpreter": "python", "automatic_sources": (ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE[7],),
         "automatic_required_files": ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED[:16], "sources": ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE,
@@ -40903,6 +40933,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused']
+    if (set(paths) == set(DOWNLOAD_CLIENT_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "download-client-worker-unit", "download-client-node-regression", "download-client-types", "download-client-server-build", "download-client-desktop-types"}
+            and {"download-client-worker-unit", "download-client-node-regression", "download-client-types", "download-client-server-build", "download-client-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, DOWNLOAD_CLIENT_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "download-client-worker-unit", "download-client-node-regression", "download-client-types", "download-client-server-build", "download-client-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["download-client-node-regression", "download-client-types", "download-client-server-build", "download-client-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DOWNLOAD_CLIENT_CONTROLLERS]
     if (set(paths) == set(ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "original-model-download-native-unit", "original-model-download-validation-regression"}
             and {"original-model-download-native-unit", "original-model-download-validation-regression"} <= selected_ids

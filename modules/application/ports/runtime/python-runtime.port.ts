@@ -36,7 +36,13 @@ export interface PreparedPythonContextTask extends PreparedPythonConversationTas
 export interface PythonValidationTaskAdmission extends PythonConversationTaskAdmission {}
 export interface PreparedPythonValidationTask extends PreparedPythonConversationTask {}
 
+/** Fixed ordinary-download purpose; approved source transfer remains a separate owner. */
+export interface PythonModelDownloadTaskAdmission extends PythonConversationTaskAdmission {}
+export interface PreparedPythonModelDownloadTask extends PreparedPythonConversationTask {}
+
 export interface PythonRuntimePort {
+  prepareModelDownloadTask?(request: StartPythonRuntimeTaskRequest, admission: PythonModelDownloadTaskAdmission):
+    Promise<PreparedPythonModelDownloadTask | undefined>;
   prepareValidationTask?(request: StartPythonRuntimeTaskRequest, admission: PythonValidationTaskAdmission):
     Promise<PreparedPythonValidationTask | undefined>;
   /** Missing/healthy legacy capability grants no physical completion credit. */

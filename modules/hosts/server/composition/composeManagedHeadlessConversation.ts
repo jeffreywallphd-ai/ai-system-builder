@@ -285,7 +285,10 @@ export function createManagedConversationRuntime(options: {
   if (contextProperty && !("value" in contextProperty)) throw unavailable();
   const validationProperty = Object.getOwnPropertyDescriptor(runtime, "prepareValidationTask");
   if (validationProperty && !("value" in validationProperty)) throw unavailable();
+  const downloadProperty = Object.getOwnPropertyDescriptor(runtime, "prepareModelDownloadTask");
+  if (downloadProperty && !("value" in downloadProperty)) throw unavailable();
   return { ...runtime,
+    prepareModelDownloadTask: undefined,
     prepareContextTask: undefined,
     prepareValidationTask: undefined,
     prepareConversationTask: prepare ? async (input, admission) => {

@@ -10,11 +10,14 @@ import type {StartPythonRuntimeTaskRequest, StartPythonRuntimeTaskResult, Python
 import {captureModelSourceRuntime} from "./modelSourceIdentity";
 import {capturePassiveModelData} from "./modelDownloadManifest";
 import {captureModelValidationPayload} from "../../modelTaskData";
+import {normalizeModelDownloadRevision} from "../../../../contracts/model";
 import {mapStartTaskRequest, mapStartTaskResponse, mapTaskStatusResponse, mapCancelTaskResponse} from "../protocol/pythonRuntimeHttpProtocol";
 
 export const ORIGINAL_CONVERSATION_CAPABILITY = "conversation-text-generation.original-completion-v1";
 export const ORIGINAL_CONTEXT_CAPABILITY = "context.original-completion-v1";
 export const ORIGINAL_VALIDATION_CAPABILITY = "validate-model.original-completion-v1";
+export const ORIGINAL_MODEL_DOWNLOAD_CAPABILITY = "ensure-model-download.original-completion-v1";
+export const ORIGINAL_MODEL_DOWNLOAD_DATA_BYTES = 256 * 1024;
 /** Existing passive Model DTO byte limit; no generic-data widening. */
 export const ORIGINAL_VALIDATION_DATA_BYTES = 256 * 1024;
 export const ORIGINAL_CONVERSATION_DATA_BYTES = 256 * 1024;
@@ -137,11 +140,29 @@ export function captureOriginalValidationTaskRequest(raw: StartPythonRuntimeTask
   return request;
 }
 
+/** Ordinary downloads only; approved source transfer uses its own captured family. */
+export function captureOriginalModelDownloadTaskRequest(raw: StartPythonRuntimeTaskRequest): StartPythonRuntimeTaskRequest {
+  const passive = capturePassiveModelData(raw);
+  readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
+  const request = capturePassiveModelData(mapStartTaskRequest(passive));
+  const payload = readStrictPassiveRecord(request.payload,
+    ["provider", "modelId", "revision", "inferenceMode", "taskTags", "artifactForm"]);
+  const text = (value: unknown): value is string => typeof value === "string" && !!value.trim() &&
+    value.length <= 2048 && !/[\u0000-\u001f\u007f]/.test(value);
+  if (request.taskType !== "ensure-model-download" || payload.provider !== "transformers" || !text(payload.modelId) ||
+      !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) || [".", ".."].includes(request.requestId) ||
+      typeof request.metadata?.workspaceId !== "string" || !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128 ||
+      [payload.inferenceMode, payload.artifactForm].some(value => value !== undefined && !text(value)) ||
+      payload.taskTags !== undefined && (!Array.isArray(payload.taskTags) || payload.taskTags.length > 1024 || !payload.taskTags.every(text))) throw fail();
+  normalizeModelDownloadRevision(payload.revision);
+  return request;
+}
+
 function createOriginalSession(rawRuntime: Readonly<{runtimeId: string; workerStartedAt: string}>,
-  current: () => void, transport: Transport, purpose: "conversation" | "context" | "validation",
+  current: () => void, transport: Transport, purpose: "conversation" | "context" | "validation" | "download",
   captureRequest: typeof captureOriginalConversationTaskRequest,
   captureData: <T>(input: T) => T): OriginalConversationTaskSession {
-  const version = purpose === "context" ? "original-context-completion-v1" : purpose === "validation" ? "original-validation-completion-v1" : "original-conversation-completion-v1";
+  const version = purpose === "download" ? "original-model-download-completion-v1" : purpose === "context" ? "original-context-completion-v1" : purpose === "validation" ? "original-validation-completion-v1" : "original-conversation-completion-v1";
   const runtime = captureModelSourceRuntime(rawRuntime);
   let prepared = false;
   return Object.freeze({prepare(raw: StartPythonRuntimeTaskRequest) {
@@ -280,4 +301,14 @@ export interface OriginalValidationTaskSession {
 export function createOriginalValidationTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
   current: () => void, transport: Transport): OriginalValidationTaskSession {
   return createOriginalSession(runtime, current, transport, "validation", captureOriginalValidationTaskRequest, capturePassiveModelData);
+}
+
+/** Fixed ordinary-download factory; no source-selection or public purpose switch. */
+export interface CapturedOriginalModelDownloadTask extends CapturedOriginalConversationTask {}
+export interface OriginalModelDownloadTaskSession {
+  prepare(request: StartPythonRuntimeTaskRequest): CapturedOriginalModelDownloadTask;
+}
+export function createOriginalModelDownloadTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
+  current: () => void, transport: Transport): OriginalModelDownloadTaskSession {
+  return createOriginalSession(runtime, current, transport, "download", captureOriginalModelDownloadTaskRequest, capturePassiveModelData);
 }

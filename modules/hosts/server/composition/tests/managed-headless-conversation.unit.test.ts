@@ -347,3 +347,21 @@ it("validation preparation accessors cannot execute while creating a conversatio
     isHostCurrent: () => false, stillAllowed: async () => false, startInstalledWorker: async () => {assert.fail("No startup.");}}));
   assert.equal(getters, 0);
 });
+
+it("the conversation-only facade does not forward original ordinary download preparation", () => {
+  const f = preparedRuntimeBoundary();
+  f.original.prepareModelDownloadTask = async () => {assert.fail("Download is not a conversation capability.");};
+  const scoped = createManagedConversationRuntime({originalRuntime: f.original, organizationId: createOrganizationId("org.prepared"),
+    workspaceId: createWorkspaceId("workspace.prepared"), sessionId: "session.prepared", isCurrent: () => false,
+    isHostCurrent: () => false, stillAllowed: async () => false, startInstalledWorker: async () => {assert.fail("No startup.");}});
+  assert.equal(scoped.prepareModelDownloadTask, undefined);
+});
+
+it("ordinary download preparation accessors cannot execute while creating a conversation-only facade", () => {
+  const f = preparedRuntimeBoundary(); let getters = 0;
+  Object.defineProperty(f.original, "prepareModelDownloadTask", {enumerable: true, get() {getters++; return async () => undefined;}});
+  assert.throws(() => createManagedConversationRuntime({originalRuntime: f.original, organizationId: createOrganizationId("org.prepared"),
+    workspaceId: createWorkspaceId("workspace.prepared"), sessionId: "session.prepared", isCurrent: () => false,
+    isHostCurrent: () => false, stillAllowed: async () => false, startInstalledWorker: async () => {assert.fail("No startup.");}}));
+  assert.equal(getters, 0);
+});
