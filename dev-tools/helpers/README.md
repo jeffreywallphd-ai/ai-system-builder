@@ -691,3 +691,16 @@ The registry consults that explicit original proof after a refused lower start,
 and rejects generic start replies naming any private Context owner before history
 mutation or publication. Independent failing regressions and the unaccepted r133
 review remain preserved; the corrected source has its own full qualification.
+
+The exact original Context artifact-operation cohort keeps whole native, client,
+Foundation, registry, model-source and legacy artifact consumer fixtures with
+strict types and host wiring checks. New regressions exercise original staged
+input retention, lost replies, delayed cleanup, actor withdrawal, cancellation
+and stop assertions. Required support remains confined and complete before
+narrowing; mixed/partial/broad scopes retain normal coverage. These are synthetic
+feature checks and grant no parent or actual model qualification.
+
+Confirmed healthy legacy absence repeats the original allowed check and a final
+synchronous current check in the consumer continuation before fallback dispatch.
+An independently reproduced withdrawal between preparation and fallback is
+retained as failing history and covered by an executable regression.

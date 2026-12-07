@@ -5,7 +5,7 @@ import { isAbsolute, join } from "node:path";
 import {types} from "node:util";
 
 import type { AdmittedContextQueryResult, ApprovedContextQueryAdmission, ContextArtifactRuntimePort } from "../../../../application/ports/context-management";
-import type { RuntimeTaskRegistryPort } from "../../../../application/ports/runtime";
+import type { RuntimeTaskRegistryPort, PreparedRuntimeContextTask } from "../../../../application/ports/runtime";
 import type {
   OwnedTaskLease,
   OwnedTaskReconcilerService,
@@ -210,6 +210,15 @@ async function runOperation(
   // Read the actual view length, not an overridable property/iterator. Hash and
   // write this same private snapshot across every asynchronous operation.
   const input = { ...providedInput };
+  const preparationKey = admitted ? "prepareContextTaskWithoutInstalling" : "prepareContextTask";
+  if (types.isProxy(registry)) throw new Error("Original Context ownership is unavailable.");
+  const preparation = Object.getOwnPropertyDescriptor(registry, preparationKey);
+  if (preparation && (!("value" in preparation) || preparation.value !== undefined &&
+      (typeof preparation.value !== "function" || types.isProxy(preparation.value))) || !preparation && preparationKey in registry)
+    throw new Error("Original Context ownership is unavailable.");
+  const prepareOriginal = preparation?.value as RuntimeTaskRegistryPort["prepareContextTask"];
+  let original: PreparedRuntimeContextTask | undefined;
+  let originalSelected = Boolean(prepareOriginal), preparationEntered = false;
   let content = admitted?.content ?? snapshotBytes(input.content);
   if (
     !DIGEST_PATTERN.test(input.digest) ||
@@ -244,7 +253,7 @@ async function runOperation(
     }
   };
   const readOwnedStatus = async (): Promise<RuntimeTaskRecord | undefined> => {
-    const status = await registry.getTaskStatus(requestId);
+    const status = original ? await original.read() : await registry.getTaskStatus(requestId);
     if (!status || typeof status !== "object" || "recordType" in status ||
         status.requestId !== requestId || status.workspaceId !== workspaceId ||
         status.taskType !== TaskType.CONTEXT_RETRIEVAL ||
@@ -252,6 +261,14 @@ async function runOperation(
     return status;
   };
   const reconcile = async () => {
+    if (originalSelected) {
+      // Result status, cancellation and host stop never stand in for the
+      // original native/Node completion. Continue original metadata only.
+      if (!original) return false;
+      await original.refreshSettlement();
+      if (original.isSettled() !== true) return false;
+      await cleanup(); return true;
+    }
     if ((dispatchAttempted || issueUnconfirmed) && !terminal) {
       // A lost/mismatched start reply never grants authority to discover/adopt
       // a task. Only the owning host's successful Python stop settles it.
@@ -284,7 +301,6 @@ async function runOperation(
       if (proof.isCurrent() !== true || await proof.stillAllowed() !== true || proof.isCurrent() !== true) throw new Error();
       reconciler.assertAccepting();
     }
-    dispatchAttempted = true;
     const request = {
       requestId,
       workspaceId: input.workspaceId as never,
@@ -316,12 +332,38 @@ async function runOperation(
       metadata: { operation: "context-artifact-operation" },
     };
     let started;
-    if (admitted) {
+    if (prepareOriginal) {
+      const latest = Object.getOwnPropertyDescriptor(registry, preparationKey);
+      if (!latest || !("value" in latest) || latest.value !== prepareOriginal) throw new Error();
+      preparationEntered = true;
+      const admission = Object.freeze({
+        assertCurrent() {
+          reconciler.assertAccepting();
+          if (admitted && admitted.admission.isCurrent() !== true) throw new Error();
+        },
+        async assertAllowed() {
+          admission.assertCurrent();
+          if (admitted && await admitted.admission.stillAllowed() !== true) throw new Error();
+          admission.assertCurrent();
+        },
+      });
+      const returned = await Reflect.apply(prepareOriginal, registry, [request, admission]);
+      if (returned === undefined) {
+        originalSelected = false; // Explicit healthy legacy absence only.
+        // Recheck in this consumer's continuation before the legacy effect;
+        // completed lower preparation does not carry permission across awaits.
+        await admission.assertAllowed(); admission.assertCurrent();
+      }
+      else original = captureOriginalContextOperation(returned);
+    }
+    if (original) {dispatchAttempted = true; started = await original.start();}
+    else if (admitted) {
+      dispatchAttempted = true;
       const response = readStrictPassiveRecord(await registry.startTaskWithoutInstalling!(request), ["kind", "value"]);
       if (response.kind === "unavailable" && !("value" in response)) {dispatchAttempted = false; throw new Error();}
       if (response.kind !== "accepted") throw new Error();
       started = readStrictPassiveRecord(response.value, ["requestId", "status"]);
-    } else started = await registry.startTask(request);
+    } else {dispatchAttempted = true; started = await registry.startTask(request);}
     if (!started || started.requestId !== requestId ||
         (admitted ? started.status !== "queued" && started.status !== "running"
           : started.status !== undefined && started.status !== "queued" && started.status !== "running")) throw new Error();
@@ -352,20 +394,49 @@ async function runOperation(
     // Cancellation is a request, not terminal proof. Keep the input until a
     // separately validated status or successful owned worker stop confirms it.
     failure = "Context artifact operation timed out.";
-    try { await registry.cancelTask(requestId); } catch { /* Retain ownership. */ }
+    try { if (original) await original.cancel(); else if (!originalSelected) await registry.cancelTask(requestId); } catch { /* Retain ownership. */ }
     throw new Error();
   } catch {
     throw new Error(failure);
   } finally {
     if (admitted) {releaseAdmittedBytes(admitted, input); content = EMPTY_BYTES;}
-    if ((!dispatchAttempted && !issueUnconfirmed) || terminal) {
+    let originalRetired = false;
+    if (original) {
+      try {
+        if (original.releaseUnused() === true) {dispatchAttempted = false; originalRetired = true;}
+        else {await original.refreshSettlement(); originalRetired = original.isSettled() === true;}
+      } catch { /* Preserve original uncertainty and input; never use generic ID recovery. */ }
+    }
+    const noPreparationOrDispatch = !dispatchAttempted && !preparationEntered && !issueUnconfirmed;
+    if (noPreparationOrDispatch || (originalSelected ? originalRetired : (!dispatchAttempted && !issueUnconfirmed) || terminal)) {
       try { await cleanup(); } catch { /* Retry through the existing owner. */ }
     }
     if (admitted) Object.assign(admitted.state, {dispatchAttempted, issueUnconfirmed, acknowledged, terminal, cleanupPending: workingDirectory !== undefined});
     if (workingDirectory) lease.start(reconcile, async () => {
-      if (acknowledged && !terminal) await registry.cancelTask(requestId);
-    }, cleanup);
+      if (original) await original.cancel();
+      else if (!originalSelected && acknowledged && !terminal) await registry.cancelTask(requestId);
+    }, async () => {
+      if (originalSelected && (!original || original.isSettled() !== true))
+        throw new Error("Original Context completion remains pending.");
+      await cleanup();
+    });
   }
+}
+
+/** Capture only this returned original in-process capability and its receivers. */
+function captureOriginalContextOperation(raw: PreparedRuntimeContextTask): PreparedRuntimeContextTask {
+  if (!raw || types.isProxy(raw)) throw new Error("Original Context ownership is unavailable.");
+  const fields = readStrictPassiveRecord(raw, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
+  if (Object.keys(fields).length !== 6 || Object.values(fields).some(value => typeof value !== "function" || types.isProxy(value)))
+    throw new Error("Original Context ownership is unavailable.");
+  const call = (key: string) => Reflect.apply(fields[key] as Function, raw, []);
+  const positive = (value: unknown) => {
+    if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+    return value === true;
+  };
+  return Object.freeze({start: async () => call("start"), read: async () => call("read"), cancel: async () => call("cancel"),
+    isSettled: () => positive(call("isSettled")), refreshSettlement: async () => await call("refreshSettlement") === true,
+    releaseUnused: () => positive(call("releaseUnused"))});
 }
 
 function validateSourceInspection(

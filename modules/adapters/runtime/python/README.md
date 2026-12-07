@@ -1910,3 +1910,26 @@ The registry consults that explicit original proof after a refused lower start,
 and rejects generic start replies naming any private Context owner before history
 mutation or publication. Independent failing regressions and the unaccepted r133
 review remain preserved; the corrected source has its own full qualification.
+
+### Original Context artifact operations
+
+Artifact inspection/query captures its fixed original registry preparation method
+before asynchronous work and selects ordinary or installed-only readiness
+explicitly. Modern preparation/start failure never falls back to generic task
+APIs. Legacy structural/confirmed healthy capability absence preserves existing
+behavior without granting physical credit. Current admitted issue, accept and
+actor/permission checks remain in force.
+
+Original result delivery and resource retirement are separate: a valid result may
+return while its original native work still retains fresh staged input. Its lease
+uses original metadata refresh and cache, not terminal status, timeout, cancelled
+state or a host-stop assertion. Input cleanup must actually finish before the
+lease and delayed admitted cleanup notification retire. Only original positive
+unused proof closes known non-dispatch. Unknown preparation/dispatch retains its
+exact input and owner; no ID discovery or native-shutdown claim is added.
+Context-generation and global/other-model/restart qualification remain pending.
+
+Confirmed healthy legacy absence repeats the original allowed check and a final
+synchronous current check in the consumer continuation before fallback dispatch.
+An independently reproduced withdrawal between preparation and fallback is
+retained as failing history and covered by an executable regression.

@@ -7568,3 +7568,22 @@ The registry consults that explicit original proof after a refused lower start,
 and rejects generic start replies naming any private Context owner before history
 mutation or publication. Independent failing regressions and the unaccepted r133
 review remain preserved; the corrected source has its own full qualification.
+
+### Context operation staging retirement
+
+Threats include retiring an input on terminal status while native work still
+uses it, generic-ID adoption after lost replies, and treating host stop as native
+proof. The artifact adapter captures fixed preparation/original methods and
+receivers before effects, preserves admitted actor/permission/issue/accept
+checks, and never downgrades modern failures. Original metadata refresh and
+positive cache gate actual fresh-input cleanup; completed result custody remains
+separate. Explicit unused proof handles known non-dispatch. Lost replies and
+unknown preparation retain original staging and never use ID discovery. A
+host-stop callback refuses cleanup while original physical completion is
+unconfirmed. No old retained files, new storage authority or restart proof is
+introduced; native loading/parser/shutdown gaps remain unconfirmed.
+
+Confirmed healthy legacy absence repeats the original allowed check and a final
+synchronous current check in the consumer continuation before fallback dispatch.
+An independently reproduced withdrawal between preparation and fallback is
+retained as failing history and covered by an executable regression.

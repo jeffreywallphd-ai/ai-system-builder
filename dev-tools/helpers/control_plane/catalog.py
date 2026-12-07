@@ -31178,7 +31178,38 @@ CONTEXT_REGISTRY_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_FOUNDATION_NODE_TESTS 
 CONTEXT_REGISTRY_TYPES = tuple(dict.fromkeys(CONTEXT_FOUNDATION_TYPES + ('modules/application/ports/runtime/runtime-task-registry.port.ts', 'modules/adapters/runtime/python/createPythonRuntimeTaskRegistryAdapter.ts', 'modules/adapters/runtime/python/tests/original-context-registry.unit.test.ts')))
 CONTEXT_REGISTRY_REQUIRED = tuple(dict.fromkeys(CONTEXT_REGISTRY_SCOPE + CONTEXT_REGISTRY_WORKER_PATHS + CONTEXT_REGISTRY_NODE_TESTS + CONTEXT_REGISTRY_TYPES + CONTEXT_FOUNDATION_REQUIRED))
 
+CONTEXT_OPERATION_SCOPE = ('modules/adapters/runtime/python/context-management/createPythonContextArtifactRuntimeAdapter.ts', 'modules/adapters/runtime/python/context-management/tests/original-context-operation-completion.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_context_operation.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
+CONTEXT_OPERATION_WORKERS = CONTEXT_REGISTRY_WORKERS
+CONTEXT_OPERATION_WORKER_PATHS = CONTEXT_REGISTRY_WORKER_PATHS
+CONTEXT_OPERATION_NODE_TESTS = tuple(dict.fromkeys(CONTEXT_REGISTRY_NODE_TESTS + ('modules/adapters/runtime/python/context-management/tests/original-context-operation-completion.unit.test.ts', 'modules/adapters/runtime/python/context-management/tests/createPythonContextArtifactRuntimeAdapter.unit.test.ts')))
+CONTEXT_OPERATION_TYPES = tuple(dict.fromkeys(CONTEXT_REGISTRY_TYPES + ('modules/adapters/runtime/python/context-management/createPythonContextArtifactRuntimeAdapter.ts', 'modules/adapters/runtime/python/context-management/tests/original-context-operation-completion.unit.test.ts')))
+CONTEXT_OPERATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_OPERATION_SCOPE + CONTEXT_OPERATION_WORKER_PATHS + CONTEXT_OPERATION_NODE_TESTS + CONTEXT_OPERATION_TYPES + CONTEXT_REGISTRY_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "context-operation-worker-unit": {
+        "interpreter": "python", "automatic_sources": (CONTEXT_OPERATION_SCOPE[6],), "automatic_coverage_sources": CONTEXT_OPERATION_SCOPE[:2],
+        # Bounded initial availability probe; the exact-cohort guard checks all
+        # required files in fresh batches before any controller narrowing.
+        "automatic_required_files": (CONTEXT_OPERATION_WORKER_PATHS + CONTEXT_OPERATION_NODE_TESTS)[:16], "sources": CONTEXT_OPERATION_SCOPE,
+        "command": ("-m", "unittest", "-v") + CONTEXT_OPERATION_WORKERS, "timeout": 180,
+    },
+    "context-operation-node-regression": {
+        "companion_to": "context-operation-worker-unit", "sources": CONTEXT_OPERATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_OPERATION_NODE_TESTS, "timeout": 300,
+    },
+    "context-operation-types": {
+        "companion_to": "context-operation-worker-unit", "sources": CONTEXT_OPERATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_TYPES, "timeout": 180,
+    },
+    "context-operation-server-build": {
+        "companion_to": "context-operation-worker-unit", "sources": CONTEXT_OPERATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "context-operation-desktop-types": {
+        "companion_to": "context-operation-worker-unit", "sources": CONTEXT_OPERATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
     "context-registry-worker-unit": {
         "interpreter": "python", "automatic_sources": (CONTEXT_REGISTRY_SCOPE[8],), "automatic_coverage_sources": CONTEXT_REGISTRY_SCOPE[:3],
         # Bounded initial availability probe; the exact-cohort guard checks all
@@ -40585,6 +40616,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         units["argv"] = units["argv"] + [MANAGED_CONTINUITY_SCOPE[2], *MANAGED_CONTINUITY_REQUIRED[-3:]]
         types = next(check for check in selected if check["id"] == "headless-managed-system-workflow-types")
         types["argv"] = types["argv"] + [p for p in MANAGED_CONTINUITY_SCOPE[:3] if p not in types["argv"]]
+    if (set(paths) == set(CONTEXT_OPERATION_SCOPE)
+            and explicit_required <= {'architecture', 'context-operation-node-regression', 'documentation', 'context-operation-types', 'context-operation-desktop-types', 'context-operation-worker-unit', 'context-operation-server-build', 'agent-support'}
+            and {'context-operation-node-regression', 'context-operation-types', 'context-operation-desktop-types', 'context-operation-worker-unit', 'context-operation-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_OPERATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {'context-operation-node-regression', 'control-plane', 'context-operation-types', 'context-operation-worker-unit', 'architecture', 'documentation', 'context-operation-desktop-types', 'context-operation-server-build', 'agent-support'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ['context-operation-node-regression', 'context-operation-types', 'context-operation-server-build', 'context-operation-desktop-types']
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration','dev-tools.helpers.tests.test_control_plane_original_conversation_completion','dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement','dev-tools.helpers.tests.test_control_plane_source_completion_protocol','dev-tools.helpers.tests.test_control_plane_headless_model_manifest','dev-tools.helpers.tests.test_control_plane_headless_model_source_application','dev-tools.helpers.tests.test_control_plane_download_settlement','dev-tools.helpers.tests.test_control_plane_focused']
     if (set(paths) == set(CONTEXT_REGISTRY_SCOPE)
             and explicit_required <= {'architecture', 'context-registry-node-regression', 'documentation', 'context-registry-types', 'context-registry-desktop-types', 'context-registry-worker-unit', 'context-registry-server-build', 'agent-support'}
             and {'context-registry-node-regression', 'context-registry-types', 'context-registry-desktop-types', 'context-registry-worker-unit', 'context-registry-server-build'} <= selected_ids and _DeferredSupport(root, CONTEXT_REGISTRY_REQUIRED)):

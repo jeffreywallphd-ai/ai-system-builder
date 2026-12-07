@@ -3611,3 +3611,12 @@ The registry consults that explicit original proof after a refused lower start,
 and rejects generic start replies naming any private Context owner before history
 mutation or publication. Independent failing regressions and the unaccepted r133
 review remain preserved; the corrected source has its own full qualification.
+
+Original Context operation checks distinguish valid result delivery from actual
+model completion and staged-input cleanup. Legacy artifact behavior and original
+protocol/registry regressions remain whole; no model accuracy run is included.
+
+Confirmed healthy legacy absence repeats the original allowed check and a final
+synchronous current check in the consumer continuation before fallback dispatch.
+An independently reproduced withdrawal between preparation and fallback is
+retained as failing history and covered by an executable regression.

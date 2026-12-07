@@ -2869,3 +2869,19 @@ The registry consults that explicit original proof after a refused lower start,
 and rejects generic start replies naming any private Context owner before history
 mutation or publication. Independent failing regressions and the unaccepted r133
 review remain preserved; the corrected source has its own full qualification.
+
+### Context artifact consumer selection
+
+Increment 10 Task 5 selects original prepared handles in artifact inspection and
+query consumers, while preserving their separate ordinary and installed-only
+policies. Captured original methods carry actor/issue/accept identity through
+actual staging and reconciliation. Result availability does not retire the model
+or input lease; original physical completion and actual fresh-input cleanup are
+required. Legacy compatibility supplies no physical proof. Context-generation,
+other model/global admission and native shutdown/restart qualification are not
+granted by this consumer component.
+
+Confirmed healthy legacy absence repeats the original allowed check and a final
+synchronous current check in the consumer continuation before fallback dispatch.
+An independently reproduced withdrawal between preparation and fallback is
+retained as failing history and covered by an executable regression.
