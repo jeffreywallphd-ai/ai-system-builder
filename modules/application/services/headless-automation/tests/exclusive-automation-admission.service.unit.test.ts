@@ -22,6 +22,87 @@ function admitted(value: HeadlessAutomationAdmissionResult): HeadlessAutomationL
 function deferred<T>() {let resolve!: (value: T) => void; const promise = new Promise<T>(done => {resolve = done;}); return {promise, resolve};}
 const settled = {invoke: async () => "synthetic-result", isSettled: async () => true};
 
+test("only the closed original background call can prove retirement, without resuming business", async () => {
+  const {service, owner} = fixture(); let complete = false, valid = true, effects = 0, reads = 0, replacements = 0;
+  const lease = admitted(service.tryAcquire({...owner, isCurrent: () => valid}));
+  const entered = deferred<void>(), held = deferred<void>();
+  const invocation = {async invoke() {effects++; entered.resolve(); await held.promise; return "private-result";},
+    async isSettled() {assert.equal(this, invocation); reads++; return complete;}};
+  assert.equal(await lease.observeOriginalSettlement(), false);
+  const running = lease.call(invocation, signal()); await entered.promise;
+  assert.equal(await lease.observeOriginalSettlement(), false); assert.equal(reads, 0); held.resolve();
+  assert.deepEqual(await running, {kind: "unconfirmed"});
+  invocation.isSettled = async () => {replacements++; return true;};
+  assert.equal(await lease.observeOriginalSettlement(), false); assert.equal(lease.retire(), false);
+  valid = false; complete = true;
+  assert.equal(await lease.observeOriginalSettlement(), true); const count = reads;
+  assert.equal(await lease.observeOriginalSettlement(), true); assert.equal(reads, count);
+  assert.deepEqual(await lease.call(settled, signal()), {kind: "unconfirmed"});
+  assert.equal(effects, 1); assert.equal(replacements, 0); assert.equal(lease.retire(), true);
+  const next = admitted(service.tryAcquire(owner));
+  assert.equal(await lease.observeOriginalSettlement(), false); assert.equal(lease.retire(), false);
+  assert.equal(service.inspect().phase, "reserved"); assert.equal(next.retire(), true);
+});
+
+test("concurrent original observations coalesce without early retirement", async () => {
+  const {service, owner} = fixture(), lease = admitted(service.tryAcquire(owner));
+  const entered = deferred<void>(), held = deferred<void>(); let polling = false, reads = 0;
+  await lease.call({async invoke() {}, async isSettled() {
+    if (!polling) return false;
+    reads++;
+    entered.resolve(); await held.promise; return true;
+  }}, signal());
+  polling = true; const first = lease.observeOriginalSettlement(); await entered.promise;
+  const second = lease.observeOriginalSettlement(); assert.equal(lease.retire(), false);
+  assert.deepEqual(await lease.call(settled, signal()), {kind: "unconfirmed"});
+  held.resolve(); assert.deepEqual(await Promise.all([first, second]), [true, true]);
+  assert.equal(reads, 1); assert.equal(lease.retire(), true);
+});
+
+test("direct original observation reentry denies even if its source ignores the negative result", async () => {
+  const {service, owner} = fixture(), lease = admitted(service.tryAcquire(owner)); let polling = false;
+  await lease.call({async invoke() {}, async isSettled() {
+    if (!polling) return false;
+    assert.equal(await lease.observeOriginalSettlement(), false); return true;
+  }}, signal());
+  polling = true; assert.equal(await lease.observeOriginalSettlement(), false);
+  assert.equal(await lease.observeOriginalSettlement(), false); assert.equal(lease.retire(), false);
+  assert.deepEqual(service.tryAcquire(owner), {kind: "busy"});
+});
+
+test("malformed original settlement cannot execute then hooks or supply retirement proof", async () => {
+  for (const mode of ["boolean", "string", "thenable", "own-then", "constructor", "throw", "reject"] as const) {
+    const {service, owner} = fixture(), lease = admitted(service.tryAcquire(owner)); let hooks = 0, effects = 0;
+    const observer = () => {
+      if (mode === "throw") throw Error("private-observer-detail");
+      if (mode === "reject") return Promise.reject(Error("private-observer-detail"));
+      if (mode === "boolean") return true;
+      if (mode === "string") return Promise.resolve("true");
+      if (mode === "thenable") return {then(resolve: (value: boolean) => void) {hooks++; resolve(true);}};
+      const value = Promise.resolve(true);
+      if (mode === "own-then") Object.defineProperty(value, "then", {value() {hooks++;}});
+      else Object.defineProperty(value, "constructor", {get() {hooks++; return Promise;}});
+      return value;
+    };
+    const result = await lease.call({async invoke() {effects++; return "private-result";},
+      isSettled: observer as () => Promise<boolean>}, signal());
+    assert.deepEqual(result, {kind: "unconfirmed"}, mode);
+    assert.equal(await lease.observeOriginalSettlement(), false, mode); assert.equal(lease.retire(), false, mode);
+    assert.equal(effects, 1); assert.equal(hooks, 0); assert.deepEqual(service.tryAcquire(owner), {kind: "busy"});
+    assert(!JSON.stringify(result).includes("private"));
+  }
+});
+
+test("original completion after cancellation does not resume or redeliver the cancelled call", async () => {
+  const {service, owner} = fixture(), lease = admitted(service.tryAcquire(owner)), abort = new AbortController(); let effects = 0;
+  const result = await lease.call({async invoke() {effects++; abort.abort(); return "private-result";},
+    async isSettled() {return true;}}, abort.signal);
+  assert.deepEqual(result, {kind: "unconfirmed"}); assert.equal(lease.retire(), false);
+  assert.equal(await lease.observeOriginalSettlement(), true);
+  assert.deepEqual(await lease.call(settled, signal()), {kind: "unconfirmed"}); assert.equal(effects, 1);
+  assert.equal(lease.retire(), true);
+});
+
 test("one exact owner, one call, sequential use and retirement cannot affect a later owner", async () => {
   const {service, owner} = fixture(), lease = admitted(service.tryAcquire(owner));
   assert(Object.isFrozen(lease)); assert.equal(service.inspect().phase, "reserved");

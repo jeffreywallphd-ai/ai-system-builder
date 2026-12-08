@@ -1,5 +1,11 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact original-local retirement delta reuses admission lifecycle tests and
+strict types. Its related checks include the durable coordinator and state
+adapter. The complete required support set remains mandatory; partial, mixed,
+missing-file and explicitly broad changes retain the normal controller. These
+checks do not qualify durable retirement, native work, Root selection or a parent.
+
 The exact original-model invocation cohort runs original Promise/registration
 and scoped broker tests, actual Core/SQLite training-book/private-host flows,
 related original training/control/Save and admission/assistant regressions,

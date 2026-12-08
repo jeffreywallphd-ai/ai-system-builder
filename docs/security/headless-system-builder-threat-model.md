@@ -1,5 +1,19 @@
 # Headless System Builder threat model
 
+## Original local retirement observation
+
+Security impact: retirement can admit the next model call, so only the original
+lease's closed invocation and retained original completion observer can prove it.
+No status row, reply, abort or elapsed time is proof. Preserve method receiver,
+validate native Promise constructor/species without active hooks and require a
+literal true result. Coalesce outside observations and reject direct self-wait.
+Pending or failed observation keeps the slot occupied. Confirmed retirement may
+finish after business revocation, but cannot resume business calls, redeliver
+results, cancel or clean up runtime work. A later lease is inaccessible to the
+old capability. This private component grants no durable recovery, Root selection,
+native/restart, Task5 or parent qualification. Use inert original callbacks only;
+model downloads and accepted accuracy checks are outside this work.
+
 ## Original tool-invocation completion frame
 
 The host-private frame retains only original completion capabilities. It never

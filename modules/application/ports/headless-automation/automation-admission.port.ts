@@ -21,6 +21,9 @@ export type HeadlessAutomationCallOutcome<T> =
 /** Opaque process-local capability, not a transferable lease ID or permission grant. */
 export interface HeadlessAutomationLease {
   call<T>(invocation: HeadlessAutomationInvocation<T>, signal: AbortSignal): Promise<HeadlessAutomationCallOutcome<T>>;
+  /** Observe only this closed original call, with no business effect or result
+   * delivery. True permits retirement, never resumption of an uncertain lease. */
+  observeOriginalSettlement(): Promise<boolean>;
   /** Only this already quiescent lease can retire. Uncertain calls cannot retire. */
   retire(): boolean;
 }

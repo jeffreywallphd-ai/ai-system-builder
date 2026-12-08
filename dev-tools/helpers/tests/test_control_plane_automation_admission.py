@@ -20,10 +20,20 @@ class AutomationAdmissionRoutingTests(unittest.TestCase):
         checks=selected()
         self.assertEqual(set(checks),{*REQUIRED,"control-plane","headless-automation-admission-unit","headless-automation-admission-types"})
         self.assertEqual(checks["headless-automation-admission-unit"]["argv"],["node","--import","tsx","--test","--test-concurrency=1","--",*catalog.AUTOMATION_ADMISSION_TESTS])
-        self.assertEqual(len(catalog.AUTOMATION_ADMISSION_TESTS),4)
+        self.assertEqual(len(catalog.AUTOMATION_ADMISSION_TESTS),6)
         for name in catalog.AUTOMATION_ADMISSION_TYPES:self.assertIn(name,checks["headless-automation-admission-types"]["argv"])
         self.assertIn("--strict",checks["headless-automation-admission-types"]["argv"])
         self.assertIn(CONTROLLER,checks["control-plane"]["argv"])
+
+    def test_original_local_retirement_delta_reuses_complete_related_checks(self):
+        scope=list(catalog.ORIGINAL_LOCAL_RETIREMENT_SCOPE)
+        checks=selected(scope)
+        self.assertEqual(len(scope),10)
+        self.assertEqual(set(checks),{*REQUIRED,"control-plane","headless-automation-admission-unit","headless-automation-admission-types"})
+        self.assertIn(CONTROLLER,checks["control-plane"]["argv"])
+        for name in catalog.AUTOMATION_ADMISSION_TESTS:self.assertIn(name,checks["headless-automation-admission-unit"]["argv"])
+        for paths,required in [(scope[:-1],REQUIRED),(scope+["apps/server/src/server.ts"],REQUIRED),(scope,REQUIRED+["focused-tests"])]:
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",selected(paths,required)["control-plane"]["argv"])
 
     def test_unknown_partial_and_explicit_broad_keep_normal_controller(self):
         scope=list(catalog.AUTOMATION_ADMISSION_SCOPE)

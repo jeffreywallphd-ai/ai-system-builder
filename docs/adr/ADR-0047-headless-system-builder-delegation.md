@@ -1,5 +1,19 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Original local retirement after background completion
+
+Extend only the private local lease with explicit original-settlement observation.
+Capture the original observer and receiver before invocation. Until that original
+call frame closes, later observation returns false. Validate the native Promise
+without invoking constructor/then hooks and require literal true. Concurrent
+outside observers share one check; direct reentry cannot wait on itself. A
+confirmed permanent fact permits retirement even after business cancellation or
+revocation, but never resumes the uncertain lease or returns its old result.
+Missing, pending, malformed or failed proof retains custody. There is no timer,
+retry, adoption, new cleanup, public reset or permission grant. A retired lease
+cannot observe or retire a later owner. Durable metadata, production Root and
+host-wide/native/restart qualification are separate pending work.
+
 ## Original per-broker-call completion accounting
 
 Reuse the existing tool-invocation port around the same original finite broker.

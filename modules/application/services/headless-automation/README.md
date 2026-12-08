@@ -13,7 +13,17 @@ Invocation and original settlement methods are captured once. The service waits
 for the original invocation and its separate completion check. Failure, cancellation,
 identity/currentness loss or uncertain completion keeps the slot unconfirmed and
 withholds the result. There is no implicit timeout release or automatic retry.
-Retirement requires the same reserved lease, with no active or uncertain call.
+Ordinary retirement requires the same reserved lease with no active call.
+
+An uncertain local lease can explicitly observe its original completion later.
+Retain the original receiver/method before invocation, close the original call
+frame before observation and attach only to a safely validated native Promise.
+Require literal true. Coalesce outside observers; direct observation reentry
+returns false instead of waiting on itself. A positive permanent fact permits
+retirement only. The lease remains unconfirmed for every business call and never
+redelivers its old result. Unknown or failed proof retains capacity; an old lease
+cannot retire or observe a later owner. No polling, runtime cleanup, timeout,
+reset, adoption, metadata resolution or production activation is supplied here.
 
 This service starts no runtime, provider, host, timer or scheduler and stores no
 durable state. It does not replace `OwnedTaskReconcilerService`, original model

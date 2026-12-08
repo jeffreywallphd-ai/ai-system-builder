@@ -1,3 +1,5 @@
+import {AsyncLocalStorage} from "node:async_hooks";
+import {types} from "node:util";
 import {isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "../../../contracts/headless";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
@@ -12,7 +14,27 @@ const unconfirmed = Object.freeze({kind: "unconfirmed"} as const);
 const identityKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId",
   "registeredClientId", "automationId"] as const;
 type Identity = Readonly<Pick<HeadlessAutomationOwner, typeof identityKeys[number]>>;
-interface Slot {phase: Exclude<HeadlessAutomationPhase, "idle">; readonly current: () => boolean}
+interface OriginalCall {readonly observe: () => unknown; closed: boolean; confirmed: boolean; fault: boolean;
+  retirementReady: boolean; observation?: Promise<boolean>}
+interface Slot {phase: Exclude<HeadlessAutomationPhase, "idle">; readonly current: () => boolean; original?: OriginalCall}
+const NativePromise = Promise, nativeThen = Promise.prototype.then;
+const nativeSpecies = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
+function observeOriginal(read: () => unknown): Promise<boolean> {
+  return new NativePromise(resolve => {
+    try {
+      const value = read();
+      if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== NativePromise.prototype) return resolve(false);
+      const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(NativePromise.prototype, "constructor"),
+        species = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
+      if (own && (!("value" in own) || own.value !== undefined && own.value !== NativePromise) ||
+          !inherited || !("value" in inherited) || inherited.value !== NativePromise || !species ||
+          species.get !== nativeSpecies?.get || species.set !== nativeSpecies?.set || species.value !== nativeSpecies?.value) return resolve(false);
+      const attached = Reflect.apply(nativeThen, value, [(result: unknown) => resolve(result === true), () => resolve(false)]);
+      if (Object.getOwnPropertyDescriptor(value, "then")) resolve(false);
+      void attached;
+    } catch {resolve(false);}
+  });
+}
 const opaque = (v: unknown): v is string => typeof v === "string" && !!v.length && v.length <= 512 &&
   v.trim() === v && !/[\u0000-\u001f\u007f]/.test(v);
 
@@ -23,6 +45,7 @@ export class ExclusiveAutomationAdmissionService implements HeadlessAutomationAd
   private slot?: Slot;
   private readonly host: HeadlessHostIncarnationId;
   private readonly ready: () => boolean;
+  private readonly observing = new AsyncLocalStorage<OriginalCall>();
   public constructor(options: {readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly isAdmissionReady: () => boolean}) {
     const {hostIncarnationId, isAdmissionReady} = options;
@@ -61,13 +84,34 @@ export class ExclusiveAutomationAdmissionService implements HeadlessAutomationAd
     this.slot = slot;
     const lease: HeadlessAutomationLease = Object.freeze({
       call: <T>(invocation: HeadlessAutomationInvocation<T>, signal: AbortSignal) => this.call(slot, invocation, signal),
+      observeOriginalSettlement: () => this.observeSettlement(slot),
       retire: () => {
-        if (this.slot !== slot || slot.phase !== "reserved") return false;
+        if (this.slot !== slot || slot.phase !== "reserved" &&
+            !(slot.phase === "unconfirmed" && slot.original?.closed && slot.original.retirementReady)) return false;
         this.slot = undefined;
         return true;
       },
     });
     return Object.freeze({kind: "admitted", lease});
+  }
+
+  private async observeSettlement(slot: Slot): Promise<boolean> {
+    if (this.slot !== slot || slot.phase !== "unconfirmed") return false;
+    const original = slot.original;
+    if (!original?.closed || original.fault) return false;
+    if (original.retirementReady) return true;
+    if (original.observation) {
+      if (this.observing.getStore() === original) {original.fault = true; return false;}
+      return original.observation;
+    }
+    const pending = NativePromise.resolve().then(() => this.observing.run(original,
+      () => original.confirmed ? NativePromise.resolve(true) : observeOriginal(original.observe)));
+    original.observation = pending.then(positive => {
+      original.observation = undefined;
+      if (positive !== true || original.fault || this.slot !== slot || slot.original !== original || slot.phase !== "unconfirmed" || !original.closed) return false;
+      original.confirmed = original.retirementReady = true; return true;
+    });
+    return original.observation;
   }
 
   private async call<T>(slot: Slot, invocation: HeadlessAutomationInvocation<T>, signal: AbortSignal): Promise<HeadlessAutomationCallOutcome<T>> {
@@ -86,11 +130,14 @@ export class ExclusiveAutomationAdmissionService implements HeadlessAutomationAd
     if (this.slot !== slot) return notDispatched;
     if (slot.phase !== "reserved") return slot.phase === "unconfirmed" ? unconfirmed : busy;
     slot.phase = "calling";
+    const original: OriginalCall = {observe: settled, closed: false, confirmed: false, retirementReady: false, fault: false};
+    slot.original = original;
     try {
       const value = await invoke();
       const continued = this.ready() && slot.current() && !signal.aborted;
       // This is safe original settlement observation, not another business effect.
-      const confirmed = await settled();
+      const confirmed = await observeOriginal(original.observe);
+      original.confirmed = confirmed;
       if (confirmed !== true || !continued || !this.ready() || !slot.current() || signal.aborted) {
         slot.phase = "unconfirmed";
         return unconfirmed;
@@ -100,6 +147,6 @@ export class ExclusiveAutomationAdmissionService implements HeadlessAutomationAd
     } catch {
       slot.phase = "unconfirmed";
       return unconfirmed;
-    }
+    } finally {original.closed = true;}
   }
 }

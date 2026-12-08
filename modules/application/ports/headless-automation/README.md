@@ -28,6 +28,13 @@ by production hosts. Durable restore, exact headed/background task ownership,
 host entry-point enforcement and assistant wiring must qualify before activation.
 Its required host readiness gate must not return true before those prerequisites.
 
+The local lease's private `observeOriginalSettlement` observes only its original
+closed call. A strict confirmed original fact permits retirement, including after
+business revocation or cancellation. It never makes the uncertain lease callable,
+redelivers a result or starts cleanup. Pending, absent or malformed facts keep
+capacity owned. This local capability does not resolve durable metadata or
+reconstruct custody after restart.
+
 ## Durable state port
 
 `AutomationAdmissionStatePort` describes fixed phase/revision observations and
