@@ -570,6 +570,66 @@
       "limitations": [
         "Reviewed optional application connection only. Default host activation, direct imperative downloads, other families, global admission, actual native host/transfer and shutdown/restart qualification remain pending. Synthetic feature tests cover controls and metadata, not real model downloads, accuracy or parent closure. Known legacy compatibility grants no original native completion proof."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-desktop-original-download-20261207-r165",
+      "work_criteria": [
+        "desktop-original-download"
+      ],
+      "receipt_digest": "671e3fde2b31293efe91c1224f6156ca8f203409e52f3c473509ea8cefb2e6ca",
+      "review_digest": "f81bc7d8d3bedeba4973281ed09343fe4052d26575bbecbb0fee9230d08bfa1a",
+      "scope": "Configured Desktop queued downloads use the original task owner and trusted local actor. Fresh stored workspace/member policy, guarded registration and a post-lazy legacy admission fence govern ordinary controls. Paths stay out of task views.",
+      "limitations": [
+        "Reviewed Desktop queued component at its recorded source. Later imperative activation is separately linked. Synthetic tasks and metadata do not qualify actual model transfer/native resources, Managed, other task families, shared global admission, shutdown/restart or Task5/parent closure."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-desktop-legacy-validation-20261207-r166",
+      "work_criteria": [
+        "desktop-legacy-validation-admission"
+      ],
+      "receipt_digest": "8eee22f11acad83ab1abcef7f50a4e54abe3d0133f09960e3763168267006be7",
+      "review_digest": "db32972ef62e3fc84ab9048ff0cad948e2c46d48aa370c5f24fed7bb6142329c",
+      "scope": "The fixed Desktop legacy validation entry checks current local identity, active workspace and stored Model policy after actual lazy runtime lookup, then invokes the captured start method with its original receiver. An entered reply survives later outward denial; no new native proof is claimed.",
+      "limitations": [
+        "Reviewed legacy validation admission component only. Existing prepared validation and guarded metadata behavior remain. Synthetic denial/regression evidence does not qualify direct imperative/Managed/other-family/global/native/restart or Task5/parent closure; later Desktop imperative activation is separately linked."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-imperative-download-20261207-r167",
+      "work_criteria": [
+        "original-imperative-download"
+      ],
+      "receipt_digest": "ee46d5f8bcebed823689e8c0bf8f72ddf965967f3085ca054be8a54e0a3822f5",
+      "review_digest": "bfccd4c061f14926cd749ccee219b274f4dbb5401a5bd5187c0543a6571e807c",
+      "scope": "An optional imperative facade reuses the same original download owner, guarded one-write registration and privately cached full acknowledged Model/completion. Redacted task views, bounded caller wait/cancel, sticky unknown writes and active-result history pins remain separate from native settlement. Cached legacy results survive runtime history retirement.",
+      "limitations": [
+        "Reviewed optional application component only. Actual Desktop wiring is linked separately. No Managed or other-family/global/native/restart or Task5/parent qualification. Inert regression fixtures exercise requests, permissions, writes, timeouts and result retention; no real model downloads or accuracy checks were run."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-desktop-imperative-download-20261207-r168",
+      "work_criteria": [
+        "desktop-imperative-download"
+      ],
+      "receipt_digest": "de9de26d2dae74f15302f1a78db8367b2472d35cb1574b009abb8151c4f8449e",
+      "review_digest": "af7724bc628b9ae93818188a1ae18d4928bdcf92993884b93b0598fc7889cddb",
+      "scope": "Configured Desktop imperative downloads now use the same queued owner and guarded Model registry. The method is bound and sealed to actual local identity; current workspace/member policy governs issue and saving. Root keeps the existing 12-hour caller timeout/two-second poll, lazy startup and authorized response compatibility.",
+      "limitations": [
+        "Reviewed actual Desktop feature connection with inert composition/IPC, permission, compatibility and policy tests. Unconfigured behavior is preserved. Managed, other families, global admission and actual native/restart/whole-host or Task5/parent qualification remain pending. No model download or accuracy evidence is supplied."
+      ]
     }
   ]
 }

@@ -7533,6 +7533,86 @@
           "The agent must activate the host connection and finish the remaining automation and host checks. No user action is needed for that coding work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d7587d34d61d5d8580cd078a914f8f2f0f5cc709cce167454ea8d8898d967444",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop download controls use the original task owner. Tests cover current permissions, saving results and a permission change while startup is loading."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2d291b129594ac973d244d5c08f6e62e3fbc41d469b59317310fb5ba3bf17c07",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the remaining server, model-task and shared automation checks. These tests do not show a real model download or complete the parent task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b62a2ce768090e843125ba71f46f73df8c1455920f374c1aab3ea153fcd06991",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Desktop model validation checks permission again after loading its task service. Tests show that a revoked user cannot start validation through that older entry point."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "05ca638e4b192f9655e9ac0880b3cffeb43f12026527f9ebf7297a099d65e9cd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the remaining task ownership and shared automation checks. This component does not complete the parent task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b6756aebe0916243793e8fb9ff29ca2f6b9dec3b689828bf2a083977c2dc6e72",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The new optional download path uses the existing task owner and preserves the full result expected by the older API. Tests also verify that a saved result is still returned after old task history is removed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ada3a076801d16c2d8b91d78ec128d07e6e62adb34af470272e4e174568fd922",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the remaining host and shared automation connections. Native resource qualification and parent completion remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6d75c5748e0d234ed575bae4853ea732e260a3ab2bad88ed5b9a551e0e575736",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop download API now uses the same task owner as the download controls. Tests cover its response, current permissions, older runtime compatibility and the unchanged timeout."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "89e159505489ec686fa779a353b3bcda78875dde07e195dbd561e3961ec8988c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the server and other model-task connections, then qualify the shared controls. This Desktop connection does not complete the parent task."
+        ]
+      }
     }
   ]
 }
