@@ -3849,3 +3849,13 @@ mixed and explicitly broader scopes preserve normal controller coverage.
 Controlled SDK fixtures test exact receivers/calls/returns, background profiles,
 replacement, failure and reference release. No actual model, training, accuracy,
 provider, UI or full-product qualification is run or granted.
+
+### Exact ordinary training source-call checks
+
+The complete ten-file source-call seam preserves the existing synthetic training
+engine regression and 600-second limit. Twelve related worker test entries and
+nine focused controller modules retain earlier original/device/driver coverage.
+Every regular support file is required; partial, mixed or explicitly broader
+scopes keep normal controller coverage. Tests use inert SDK/source fixtures and
+actual helper flow, with no downloads, models, accuracy or full-product run.
+They qualify only the optional source-call component, not its parent task.

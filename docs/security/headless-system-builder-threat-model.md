@@ -8063,3 +8063,27 @@ Class pins alone do not prove instance dispatch. Every finite callback event,
 handler dispatch and sampler method must resolve to its original bound function
 and receiver on the actual owned instance. Instance shadows or dynamic lookup
 cannot qualify, including methods inherited by standard and custom callbacks.
+
+### Ordinary training source-call observation
+
+Security impact: relevant to premature retirement after a loader return. Reserve
+one finite four-call sequence on the original thread before imports or supplier
+effects. Bind the existing pinned SDK functions/receivers, local selections and
+eager result types at actual return, and recheck SDK bindings at exit. Bind the
+actual split mapper function and receiver before the original map, as the
+dictionary wrapper delegates to each split. Bound inspections to two canonical
+splits, 1,024 paths per split and 32,768 characters per reference. Remote model factories
+can start deferred conversion; redirected adapter/custom/async/unknown profiles
+receive no fact. Reentry, foreign threads, replacement, missing calls and failures
+remain unconfirmed. Observations never rewrite arguments, retry a call, grant
+path authority or change ordinary/reviewed recipes. Probe references are released.
+Completed return facts are historical; later ordinary PEFT injection is not
+redirected source loading and cannot erase valid past source facts. An adapter,
+redirect or custom result present at the actual loader return stays unconfirmed.
+
+Residual scope: `source_confirmed` covers supported source-call execution only.
+It does not prove source bytes, mutation protection, device/Trainer/output/file
+or final cleanup, original Future settlement, Save, native/host/global/restart
+or parent qualification. Controlled SDK and helper-flow fixtures are not actual
+model, transfer, hardware or quality tests. The ordinary backend remains inactive
+for new completion capability use until its separate obligations are composed.

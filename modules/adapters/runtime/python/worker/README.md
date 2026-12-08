@@ -3018,3 +3018,34 @@ original Future proof, worker retirement, Save, capability or host activation.
 Controlled SDK and orchestration tests are not actual model/hardware/vendor
 qualification and run no accuracy checks. Whole-backend and parent acceptance
 remain pending.
+
+### Original ordinary source calls
+
+An optional `ordinary_training_source_scope` observes the existing dataset,
+tokenizer, model and dataset-map calls in order. The exact original pinned SDK
+functions and receivers are bound before calls. Local selections and eager
+results are validated at each actual return; SDK bindings remain fixed through
+scope exit. Both the dictionary mapper and each original split mapper are
+checked before delegation. The supported observation uses Datasets5.0.1 local built-in
+JSON/CSV/Parquet loading and single-process mapping, plus Transformers4.51.3
+standard local model/tokenizer factories. Redirected adapters, remote models,
+custom formatting/types, replaced operations, failed, incomplete, nested or
+foreign-thread observations remain unconfirmed. Operations still run exactly
+once with their existing arguments; this observation does not restrict recipes.
+Each dataset observation has one or two canonical splits, at most 1,024 paths
+per split and 32,768 characters per reference. Larger observations remain
+unconfirmed without changing the operation. Completed return facts are
+historical: later ordinary LoRA injection cannot reinterpret them as adapter
+loading. Only the loaded dictionary is retained until its original map call;
+model/tokenizer results are not retained by the observer. The scope releases
+its remaining SDK references and freezes only
+`source_confirmed` after exit. Without a scope, it invokes the existing operation
+without importing or probing the SDK.
+
+The pinned [model loader](https://github.com/huggingface/transformers/blob/v4.51.3/src/transformers/modeling_utils.py)
+can start a conversion thread for some remote checkpoints. A general factory
+return is therefore insufficient. The pinned [dataset loader](https://github.com/huggingface/datasets/blob/5.0.1/src/datasets/load.py)
+prepares eager datasets before return and disables multiprocessing by default.
+This source-call observation is not source-byte custody or a mutation fence,
+device/Trainer/output/file/final cleanup, original Future or whole-job proof.
+It activates no worker capability, application path or parent acceptance.

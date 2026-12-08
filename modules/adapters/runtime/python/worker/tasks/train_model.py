@@ -31,6 +31,7 @@ from .model_serialization import DEFAULT_MAX_SHARD_SIZE, save_adapter_pretrained
 from .model_validation import validate_model_output, validate_protected_training_output_chunks
 from .ordinary_training_device import reserve_ordinary_training_device, finish_ordinary_training_device
 from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
+from .ordinary_training_source import observe_ordinary_training_source
 from .original_training_output_delivery import (capture_original_output_delivery,original_output_delivery_matches,
     begin_original_output_delivery, tee_original_output_delivery, finish_original_output_delivery,
     abort_original_output_delivery)
@@ -1548,7 +1549,7 @@ def _load_dataset(payload: TrainModelTaskRequest, *, local_dataset_refs=None, _p
     # JSON Lines uses Datasets' built-in local JSON reader, not a Hub dataset.
     builder = "json" if dataset_format == "jsonl" else dataset_format
     _check_protected_use(_protected_use,payload)  # Imports and callbacks grant no renewed authority.
-    loaded = load_dataset(builder, data_files=dataset_dict)
+    loaded = observe_ordinary_training_source("dataset-load", load_dataset, builder, data_files=dataset_dict)
     _check_protected_use(_protected_use,payload)
     if len(loaded["train"]) == 0:
         raise ValueError("Training dataset is empty; refusing to train.")
@@ -1636,7 +1637,9 @@ def _load_transformers_objects(
     # Failure must propagate; retrying ordinary loading would weaken this policy.
     local_kwargs = {"local_files_only": True, "trust_remote_code": False, "token": False} if local_files_only else {}
     _check_protected_use(_protected_use)
-    tokenizer = AutoTokenizer.from_pretrained(base_model_ref, use_fast=True, **local_kwargs)
+    tokenizer = (AutoTokenizer.from_pretrained(base_model_ref, use_fast=True, **local_kwargs)
+        if _protected_use is not None else observe_ordinary_training_source(
+            "tokenizer-load", AutoTokenizer.from_pretrained, base_model_ref, use_fast=True, **local_kwargs))
     _check_protected_use(_protected_use)
     if tokenizer.pad_token is None:
         if tokenizer.eos_token is not None:
@@ -1653,7 +1656,9 @@ def _load_transformers_objects(
         _local_training_model_reference(base_model_ref)
         model_kwargs.update(local_kwargs, use_safetensors=True, weights_only=True)
     _check_protected_use(_protected_use)
-    model = AutoModelForCausalLM.from_pretrained(base_model_ref, **model_kwargs)
+    model = (AutoModelForCausalLM.from_pretrained(base_model_ref, **model_kwargs)
+        if _protected_use is not None else observe_ordinary_training_source(
+            "model-load", AutoModelForCausalLM.from_pretrained, base_model_ref, **model_kwargs))
     _check_protected_use(_protected_use)
     _synchronize_model_token_embeddings(model, tokenizer,
         **({"_protected_use":_protected_use} if _protected_use is not None else {}))
@@ -1959,7 +1964,7 @@ def _tokenize_dataset(
     columns = train_split.column_names
     _check_protected_use(_protected_use)
     if private_splits is None:
-        result = dataset.map(tokenize, batched=True, remove_columns=columns)
+        result = observe_ordinary_training_source("dataset-map", dataset.map, tokenize, batched=True, remove_columns=columns)
     else:
         mapped = {}
         for name, split, _, size in mapping_splits:

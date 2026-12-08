@@ -31262,6 +31262,11 @@ ORDINARY_TRAINING_DRIVER_WORKERS = ("modules.adapters.runtime.python.worker.test
 ORDINARY_TRAINING_DRIVER_CONTROLLERS = ("dev-tools.helpers.tests.test_control_plane_ordinary_training_driver",) + ORDINARY_TRAINING_DEVICE_CONTROLLERS
 ORDINARY_TRAINING_DRIVER_REQUIRED = tuple(dict.fromkeys(ORDINARY_TRAINING_DRIVER_SCOPE + ORDINARY_TRAINING_DEVICE_REQUIRED))
 
+ORDINARY_TRAINING_SOURCE_SCOPE = ('modules/adapters/runtime/python/worker/tasks/train_model.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_train_model_task.py', 'modules/adapters/runtime/python/worker/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_ordinary_training_source.py', 'dev-tools/README.md')
+ORDINARY_TRAINING_SOURCE_WORKERS = ("modules.adapters.runtime.python.worker.tests.test_ordinary_training_source",) + ORDINARY_TRAINING_DRIVER_WORKERS
+ORDINARY_TRAINING_SOURCE_CONTROLLERS = ("dev-tools.helpers.tests.test_control_plane_ordinary_training_source",) + ORDINARY_TRAINING_DRIVER_CONTROLLERS
+ORDINARY_TRAINING_SOURCE_REQUIRED = tuple(dict.fromkeys(ORDINARY_TRAINING_SOURCE_SCOPE + ORDINARY_TRAINING_DRIVER_REQUIRED))
+
 DOWNLOAD_CLIENT_SCOPE = ('modules/application/ports/runtime/python-runtime.port.ts', 'modules/application/ports/runtime/README.md', 'modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/client/originalModelDownloadTaskSession.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/adapters/runtime/python/tests/original-download-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-download-http-client.unit.test.ts', 'modules/adapters/runtime/python/tests/original-download-foundation.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_client.py', 'dev-tools/README.md', 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts', 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts')
 DOWNLOAD_CLIENT_WORKERS = ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS
 DOWNLOAD_CLIENT_NODE_TESTS = tuple(dict.fromkeys(VALIDATION_CLIENT_NODE_TESTS + (DOWNLOAD_CLIENT_SCOPE[6], DOWNLOAD_CLIENT_SCOPE[7], DOWNLOAD_CLIENT_SCOPE[8], 'modules/adapters/runtime/python/tests/model-download-manifest.unit.test.ts')))
@@ -31556,6 +31561,14 @@ PUBLISHED_FORM_CHECKS = {
     "download-client-desktop-types": {
         "companion_to": "download-client-worker-unit", "sources": DOWNLOAD_CLIENT_SCOPE,
         "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
+    "ordinary-training-source-unit": {
+        "interpreter": "python", "automatic_sources": (ORDINARY_TRAINING_SOURCE_SCOPE[8],),
+        "automatic_required_files": ORDINARY_TRAINING_SOURCE_SCOPE,
+        "sources": ORDINARY_TRAINING_SOURCE_SCOPE,
+        "command": ("-m", "unittest", "-v") + ORDINARY_TRAINING_SOURCE_WORKERS,
+        "timeout": 180,
     },
 
     "ordinary-training-driver-unit": {
@@ -41394,6 +41407,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DOWNLOAD_CLIENT_CONTROLLERS]
+    if (set(paths) == set(ORDINARY_TRAINING_SOURCE_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "ordinary-training-source-unit", "model-training-worker-unit"}
+            and {"ordinary-training-source-unit", "model-training-worker-unit"} <= selected_ids
+            and _DeferredSupport(root, ORDINARY_TRAINING_SOURCE_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "ordinary-training-source-unit", "model-training-worker-unit"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["ordinary-training-source-unit", "model-training-worker-unit"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORDINARY_TRAINING_SOURCE_CONTROLLERS]
     if (set(paths) == set(ORDINARY_TRAINING_DRIVER_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "ordinary-training-driver-unit", "model-training-worker-unit"}
             and {"ordinary-training-driver-unit", "model-training-worker-unit"} <= selected_ids

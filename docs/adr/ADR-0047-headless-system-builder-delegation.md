@@ -3296,3 +3296,17 @@ default and reviewed calls retain their existing behavior. `driver_confirmed`
 is independent of the device fact and does not qualify loader/source/file/final
 cleanup, the original Future, worker retirement, Save or application/host use.
 See the worker README for pinned supplier references and controlled-test limits.
+
+### Ordinary training source-call fact
+
+An optional original-thread observer binds the four existing SDK source calls
+and eager results in order. A known local standard model/tokenizer and local
+single-process dataset profile can supply `source_confirmed`; unsupported,
+remote, redirected, custom, changed or incomplete observations cannot. All
+recipes and operation arguments remain unchanged. The scope drops references
+on exit. Return eligibility is recorded at the actual source return; later
+ordinary adapter injection does not reinterpret the loader's history. Both
+dictionary and split mapper identity are checked before delegation. This is a
+source-call fact only, not source byte custody, a mutation
+fence, device/driver/output/file/final cleanup, original Future or whole-backend
+settlement. No capability, application/host path or parent acceptance is added.

@@ -4019,3 +4019,33 @@ def test_ordinary_original_driver_observes_actual_orchestration_without_changing
     assert scope.driver_confirmed is (mode == "standard")
     assert module.calls == ([] if mode == "progress-error" else ["train" if mode == "standard" else "changed"])
     assert len(events) == 1
+
+
+@pytest.mark.parametrize("apply_adapter", [False, True])
+def test_ordinary_source_scope_observes_actual_dataset_model_and_tokenization_helpers(monkeypatch, tmp_path, apply_adapter):
+    from modules.adapters.runtime.python.worker.tests.test_ordinary_training_source import fixture
+    from modules.adapters.runtime.python.worker.tasks import ordinary_training_source as sources
+
+    sdk = fixture()
+    monkeypatch.setitem(sys.modules, sdk.__name__, sdk)
+    monkeypatch.setitem(sys.modules, "datasets", SimpleNamespace(load_dataset=sdk.load_dataset))
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(
+        AutoTokenizer=sdk.AutoTokenizer, AutoModelForCausalLM=sdk.AutoModel))
+    monkeypatch.setattr(sources, "_sdk", sdk.sdk)
+    payload = _request(tmp_path, method="full-finetune")
+    with sources.ordinary_training_source_scope() as scope:
+        dataset, validation = train_model_module._load_dataset(payload)
+        model, tokenizer = train_model_module._load_transformers_objects(str(tmp_path), "full-finetune", {})
+        mapped = train_model_module._tokenize_dataset(dataset, tokenizer, 8)
+        assert validation is None and type(mapped) is sdk.DatasetDict
+        assert sdk.calls == list(sources._ORDER)
+        assert scope.source_confirmed is False
+        if apply_adapter:
+            def inject(model, config):
+                model.peft_config = {"default": config}
+                return SimpleNamespace(base_model=model)
+            monkeypatch.setitem(sys.modules, "peft", SimpleNamespace(LoraConfig=lambda **options: options,
+                TaskType=SimpleNamespace(CAUSAL_LM="CAUSAL_LM"), get_peft_model=inject))
+            adapter = train_model_module._apply_lora(model, payload)
+            assert adapter.base_model is model
+    assert scope.source_confirmed is True
