@@ -8153,6 +8153,46 @@
           "The agent still needs to connect all model operations to app-wide admission and verify native and restart behavior. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2522a6279cd8471cb020c3ed5f8f737150560bb33a68623a0347428c331112c3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Context queries and inspections retain their original job and temporary input files. Completion waits for the original job, active controls and required file cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3d8153dd9db7112ed526a0e62d272d4da27ef47a0a0863850625880722adb4d4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish app-wide admission wiring and native/restart checks. You do not need to take action."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "69acf68c1c6386a9fd357298d47a8b14f171e83981e882d96e1c368370ac2979",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Model validation can be prepared safely before admission without starting work. It then runs the same original validator once and keeps track of that job until its original completion is confirmed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "74d82259d798e2b13cdf9df930d98119e35be0bf7eb76f43a2fb400546d2f7cc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish app-wide admission wiring and native/restart checks. You do not need to take action."
+        ]
+      }
     }
   ]
 }
