@@ -1,3 +1,4 @@
+import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
 import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
   composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemOperationDispatch} from "../../shared/composition/headlessSystemOperationDispatch";
@@ -108,6 +109,7 @@ const ragScopes = [...filePlanScopes, "model:read"] as const;
 const queryScopes = [...planScopes, "artifact:read", "model:read"] as const;
 
 export function composeManagedHeadlessPlanReview(options: {
+  readonly originalModelInvocationCapture?: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation">;
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly platform: StructuredDocumentStore;
   readonly rootDirectory: string;
@@ -226,6 +228,7 @@ export function composeManagedHeadlessPlanReview(options: {
   const trainingHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isModelHostCurrent");
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent
     ? createOriginalHeadlessTrainingTaskOwner() : undefined;
+  const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
   const allowTrainingSave = options.allowModelTrainingSave === true && trainingTasks !== undefined;
   const isModelHostCurrent = options.isModelHostCurrent;
   const getModelDownloadStart = platform.publishWithStableReads && typeof isModelHostCurrent === "function" ? options.getModelDownloadStart : undefined;
@@ -880,11 +883,15 @@ export function composeManagedHeadlessPlanReview(options: {
         }
         if (prepared.kind === "model-training") {
           if (!trainingTasks || !trainingAccess || !getModelTrainingStart || !getModelTrainingReaders || !trainingHostCurrent) return {result: forbidden};
-          return trainingTasks.runPrepared({prepared, request, context: scope,
+          const run: OriginalTrainingRunOptions = {prepared, request, context: scope,
             canUse: async () => current() && await trainingAccess.authorizeCurrent() && current(),
             isHostCurrent: trainingHostCurrent, resolveStart: () => getModelTrainingStart(scope), getReaders: getModelTrainingReaders,
             stillBusinessAllowed: composeOwnedHeadlessTrainingBusinessPolicy({documents: platform, rootDirectory, placement, target,
-              isHostCurrent: trainingHostCurrent})});
+              isHostCurrent: trainingHostCurrent})};
+          if (!retainTrainingInvocation) return trainingTasks.runPrepared(run);
+          const invocation = trainingTasks.prepareInvocation(run);
+          if (!invocation || !retainTrainingInvocation(invocation)) return {result: unconfirmed};
+          return invocation.invoke();
         }
         if (prepared.kind === "model-reference") {
           if (!downloadAccess || !peekModelReferenceSave) return {result: forbidden};

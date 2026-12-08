@@ -1,5 +1,35 @@
 # Headless System Builder threat model
 
+## Original tool-invocation completion frame
+
+The host-private frame retains only original completion capabilities. It never
+discovers task IDs, selects another executor or grants business/resource access.
+Capture broker/control and async-source methods/receivers before effects; keep
+primitive request snapshots and native cancellation. Registration must precede
+producer entry and obey the existing combined 256-owner bound without eviction.
+Close it before observing completion. Known pending facts may be observed again;
+malformed/replaced/unknown original facts cannot become completion credit.
+Observe original native promises without constructor/then hooks, require literal
+Boolean outcomes and recheck async identities after native callbacks and before
+publishing/caching a positive result. Singleflight must distinguish original
+reentrancy and concurrent outside observation. Retain immutable ancestry plus
+bounded active wait edges to reject transitive cycles, even when observations
+begin independently or cross composed scopes. Clear edges after each wait;
+acyclic shared observers still coalesce. A timer never supplies completion proof.
+Physical history is independent
+of later role withdrawal and never grants result delivery, Save or new effects.
+
+The background-work fence is a private prohibition for fixed metadata-only code.
+It cannot be selected by model text, read-only hints, response data or a public
+flag. All possible background producers must be bound and refuse failed
+registration before Root can use it; otherwise empty completion stays unknown.
+Reject model/invocation registration under that fence and after frame closure.
+Source facts alone cannot retire global/durable admission or infer worker exit.
+The optional Desktop/Managed training capture keeps exact original task custody;
+bad or changed configuration cannot fall back to direct execution. Defaults are
+unchanged. Controlled local evidence supplies no all-producer, Root, native,
+restart, Task5 or parent pass. Preserve prior failures and pending obligations.
+
 ## Original normal-training completion retention
 
 The optional private normal-training retention callback is host configuration,

@@ -1,5 +1,34 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Original per-broker-call completion accounting
+
+Reuse the existing tool-invocation port around the same original finite broker.
+A private async-local frame binds original native witnesses and exact async
+training invocation methods/receivers before producers issue work. This context
+is completion custody only; original business/actor/resource authorization and
+the original broker remain separate. Reuse the original completion group and
+its 256-owner ceiling. Registration closes with the original invocation frame.
+Safe original native-Promise observation, strict Boolean facts, singleflight and
+post-callback source identity checks precede any positive cached completion.
+An empty group, public reply, status, cancellation acknowledgement or tool hint
+cannot supply proof. A malformed or unknown source remains retained.
+
+A private background-work fence prohibits all registered background producers;
+it grants nothing. Select it only inside a fixed metadata-only dispatcher after
+every possible background producer is bound and refuses false registration.
+That prohibition plus the closed original frame, or local proof the broker was
+never entered, may establish empty completion. Do not infer this mode from model
+arguments or read-only annotations. All-producer/Root qualification remains due.
+
+Desktop/Managed plan-review composition optionally prepares, retains and invokes
+the original training task-book capability instead of losing its owner after a
+start reply. Configuration is original and fixed before waits; rejection cannot
+downgrade to direct execution. No selection preserves defaults. Extract the
+existing native Promise guards unchanged for reuse, preserving Save observation.
+Component tests use the real broker, Core/SQLite book and both private composers
+with inert runtime. Global capacity retirement, durable restart, real native
+execution and Task5/parent qualification remain separate.
+
 ## Original normal-training completion registration
 
 Extend the existing private normal-training options with optional synchronous

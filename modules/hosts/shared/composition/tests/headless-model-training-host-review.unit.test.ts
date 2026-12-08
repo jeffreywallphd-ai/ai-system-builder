@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import {composeOriginalModelInvocationScope, type OriginalModelInvocationCapture} from "../originalModelInvocationScope";
+import {createHeadlessToolBroker} from "../../../../adapters/transport/headless-mcp/createHeadlessToolBroker";
+import type {HeadlessCatalogForward} from "../../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
 import {createHash, randomUUID} from "node:crypto";
 import type {BigIntStats} from "node:fs";
 import {lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile} from "node:fs/promises";
@@ -198,6 +201,7 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
       ...(resourcePolicy ? {trainingResourcePolicy: resourcePolicy} : {}), ...extension});
   }
   const execution = {starts: 0, reads: 0, cancels: 0, resolutions: 0, readerFactories: 0,
+    settled: false, settlementReads: 0,
     completionEnabled: false, completionReads: 0, onCompletion: undefined as (() => Promise<void>) | undefined,
     candidateEnabled: false, candidateReads: 0, onCandidate: undefined as (() => Promise<void>) | undefined,
     saveEnabled: false, saveBinds: 0, saveWrites: 0, saveDiscards: 0,
@@ -293,6 +297,7 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite", stepCount: 1 
         }}) : undefined;
       return {kind: "accepted", value: {runId: admission.requestId, status: "running"},
         task: {requestId: admission.requestId, workspaceId,
+          async isSettled() {execution.settlementReads++; return execution.settled;},
           async read(control) {assert.equal(transactionDepth, 0); assert.ok(control.isCurrent() && await control.stillAllowed()); execution.reads++; await execution.onRead?.(); return summary();},
           async cancel(control) {assert.equal(transactionDepth, 0); assert.ok(control.isCurrent() && await control.stillAllowed()); execution.cancels++; await execution.onCancel?.(); execution.currentState = "cancelled"; return summary();},
           ...(execution.completionEnabled ? {async reviewCompletion(control: ApprovedLocalTrainingControl): Promise<ApprovedLocalTrainingCompletionReview> {
@@ -630,10 +635,12 @@ test(`${storage}/${host}: proposal captures the original metadata factory and re
   assert.equal(await readStructuredHeadlessTrainingPlanReview(g.documents, g.target, async () => true), undefined);
 });
 
-async function executableTrainingHost(t: TestContext, storage: "Core" | "SQLite", host: "Desktop" | "Managed", enableSave = false) {
+async function executableTrainingHost(t: TestContext, storage: "Core" | "SQLite", host: "Desktop" | "Managed", enableSave = false,
+  capture?: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation">) {
   const f = await fixture(t, storage, 1, false, true), current = () => f.state.current;
-  const desktop = host === "Desktop" ? f.desktop(true, {...f.executionOptions, allowModelTrainingSave: enableSave}) : undefined;
-  const managed = host === "Managed" ? f.managed(true, true, {...f.executionOptions, allowModelTrainingSave: enableSave}) : undefined;
+  const custody = capture === undefined ? {} : {originalModelInvocationCapture: capture};
+  const desktop = host === "Desktop" ? f.desktop(true, {...f.executionOptions, ...custody, allowModelTrainingSave: enableSave}) : undefined;
+  const managed = host === "Managed" ? f.managed(true, true, {...f.executionOptions, ...custody, allowModelTrainingSave: enableSave}) : undefined;
   const submitted = desktop ? await desktop.owner.execute(f.submit, f.grant, async () => f.grant)
     : await managed!.owner(f.submit, f.registration, current);
   assert.ok(submitted.ok, JSON.stringify(submitted));
@@ -1403,3 +1410,44 @@ for (const storage of ["Core", "SQLite"] as const) test(storage + "/Managed: ori
     assert.equal(await opened.publishIfCurrent(() => true), true);
   }
 });
+
+
+for (const storage of ["Core", "SQLite"] as const) for (const host of ["Desktop", "Managed"] as const) {
+  test(`${storage}/${host}: original broker scope retains training before native owner resolution`, async t => {
+    let forward: HeadlessCatalogForward | undefined, registrations = 0;
+    const broker = createHeadlessToolBroker({enablePlanReview: true, async forward(request, signal) {
+      assert.ok(forward); return forward(request, signal);
+    }});
+    const scope = composeOriginalModelInvocationScope(broker);
+    const capture: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation"> = {retainOriginalInvocation(invocation) {
+      assert.equal(this, capture); registrations++;
+      assert.equal(f.execution.resolutions + f.execution.starts + f.execution.readerFactories, 0);
+      return scope.retainOriginalInvocation(invocation);
+    }};
+    const f = await executableTrainingHost(t, storage, host, false, capture);
+    forward = async request => {assert.deepEqual(request, f.step); return (await f.run()).result;};
+    const original = scope.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(f.step.input)},
+      {signal: new AbortController().signal, isCurrent: () => f.state.current}); assert.ok(original);
+    assert.equal(registrations + f.execution.starts, 0);
+    const result = await original.invoke(); assert.equal(result.kind, "reply");
+    assert.equal(registrations, 1); assert.equal(f.execution.starts, 1);
+    assert.equal(await original.isSettled(), false);
+    f.state.current = false; f.execution.settled = true;
+    const reads = f.execution.reads, resolutions = f.execution.resolutions;
+    assert.equal(await original.isSettled(), true);
+    assert.equal(f.execution.reads, reads); assert.equal(f.execution.resolutions, resolutions);
+  });
+
+  test(`${storage}/${host}: rejected or changed original registration cannot fall back to direct training`, async t => {
+    for (const mode of ["deny", "changed", "getter"] as const) await t.test(mode, async t => {
+      let originalCalls = 0, replacementCalls = 0, getters = 0;
+      const capture = {retainOriginalInvocation() {originalCalls++; return mode !== "deny";}};
+      if (mode === "getter") Object.defineProperty(capture, "retainOriginalInvocation", {get() {getters++; return () => true;}});
+      const f = await executableTrainingHost(t, storage, host, false, capture);
+      if (mode === "changed") capture.retainOriginalInvocation = () => {replacementCalls++; return true;};
+      const outcome = await f.run(); assert.equal(outcome.result.ok, false);
+      assert.equal(originalCalls, mode === "deny" ? 1 : 0); assert.equal(replacementCalls + getters, 0);
+      assert.equal(f.execution.starts + f.execution.resolutions + f.execution.readerFactories, 0);
+    });
+  });
+}

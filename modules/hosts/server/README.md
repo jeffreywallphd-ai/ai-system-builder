@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Managed Headless training can optionally use `originalModelInvocationCapture`
+to retain the exact original task-book invocation before resolving its native
+owner/readers. The same current actor, stable tenant placement, original task
+and approved runner remain authoritative. Malformed/changed or rejected
+registration denies before invocation without direct-runner fallback. Absent
+selection preserves the current path. This private accounting does not activate
+Root/global admission, retire uncertain work or qualify native/restart behavior.
+
 Private browser System contents reuse the original authenticated document and
 delivered queue. The System and Asset read methods share the original in-flight
 and policy-read limits. Original scoped point readers retain current actor,

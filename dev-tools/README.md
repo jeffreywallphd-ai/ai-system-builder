@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact original-model invocation cohort runs original Promise/registration
+and scoped broker tests, actual Core/SQLite training-book/private-host flows,
+related original training/control/Save and admission/assistant regressions,
+focused strict types and both host builds. Its closed required-source guard
+keeps partial, mixed, broad or missing-support changes on the normal controller.
+It performs no model download, accuracy or full-system run and grants no Root,
+global retirement/restart, native, Task5 or parent qualification.
+
 Completed control-plane archives have a user-approved 64 MiB aggregate allowance.
 Individual files and journals remain capped at 8 MiB; at most 1,024 archive objects
 are admitted. The exact capacity-only check profile runs lossless history above

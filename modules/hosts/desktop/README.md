@@ -2,6 +2,14 @@
 
 ## Original normal training
 
+Private Headless plan-review composition also accepts optional
+`originalModelInvocationCapture`. It prepares the same original task-book
+invocation, registers it before resolving the native owner/readers, then invokes
+that exact runner once. Rejection or changed/active configuration cannot select
+the direct runner as a fallback. Absent selection preserves existing behavior.
+This opt-in supplies completion accounting only. It grants no Root activation,
+global admission/retirement, native execution or roadmap qualification.
+
 The private validation configuration can supply
 `retainOriginalTrainingSettlement` for normal text training. Capture its original
 method and receiver during composition and check them immediately around

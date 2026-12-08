@@ -1,5 +1,36 @@
 # Shared host composition
 
+`composeOriginalModelInvocationScope` wraps the same original finite broker in
+the existing tool-invocation port. Its async-local frame carries completion
+accounting only, never actor/workspace permission or another executor. Retain
+original native group witnesses and exact original async invocation receivers
+before producer entry; bound the combined group to the existing 256-owner limit.
+Close registration when the original broker frame exits. Reply/status data and
+an empty group supply no completion proof. Observe only original cache methods,
+with safe native-Promise attachment, strict Boolean results, singleflight and
+last-source identity checks after all callbacks. Retain uncertainty on malformed,
+changed, open or missing sources. Immutable observation ancestry and bounded
+active wait edges reject direct, transitive and concurrent completion cycles,
+including across composed scopes. Independent observers still share one check;
+remove wait edges when each check returns. No timer can establish completion.
+
+The private `fenceBackgroundWork` is a prohibition for a fixed metadata-only
+dispatcher. Every supported producer of work that may outlive the broker must
+be bound and must refuse entry after false registration before this fence may
+be selected. It forbids both model and other original-invocation registration;
+it is not a model label, tool annotation, public reply or permission grant.
+Only that fenced closed frame or locally never-entered broker work proves empty
+completion. Default unfenced missing-source work remains unknown.
+
+Desktop and Managed training can optionally retain the original task-book
+invocation before invoking the unchanged runner. Capture original configuration
+identity before waits; malformed/changed selection denies without direct-path
+fallback. No selection preserves the old path. `originalHeadlessPromise` reuses
+the existing constructor/species/original-then validation for training, Save
+rejection observation and invocation accounting without caller hooks. Actual
+Root selection, all-producer coverage, shared retirement/restart, native and
+Task5/parent qualification remain pending; a fact alone cannot retire a lease.
+
 ## Current System-test progress
 
 Live task reads have an explicit `publishCurrentTask` callback. It captures and

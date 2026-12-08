@@ -1,5 +1,6 @@
 /** Private original-task controls. No Root, worker or generic task fallback. */
 import {isDeepStrictEqual, types} from "node:util";
+import {isOriginalNativePromise, observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import {createHash} from "node:crypto";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {readStructuredOwnedTrainingPlanTask, readStructuredOwnedTrainingPlanTaskByPlan,
@@ -98,25 +99,10 @@ function optionalRead(owner: ApprovedLocalTrainingTask, key: "reviewCompletion" 
   }
   return undefined;
 }
-const OriginalPromise = Promise, originalThen = Promise.prototype.then;
-const originalSpecies = Object.getOwnPropertyDescriptor(Promise, Symbol.species);
-function isOriginalNativePromise(value: unknown): value is Promise<unknown> {
-  try {
-    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== OriginalPromise.prototype) return false;
-    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(OriginalPromise.prototype, "constructor"),
-      species = Object.getOwnPropertyDescriptor(OriginalPromise, Symbol.species);
-    return !(own && (!("value" in own) || own.value !== undefined && own.value !== OriginalPromise) ||
-      !inherited || !("value" in inherited) || inherited.value !== OriginalPromise || !species ||
-      species.get !== originalSpecies?.get || species.set !== originalSpecies?.set || species.value !== originalSpecies?.value);
-  } catch {return false;}
-}
 /** Observe only an ordinary native rejection, without invoking supplied hooks.
  * An unsupported return stays retained and can never earn retry/cleanup credit. */
 export function observeMalformedOriginalTrainingSaveReturn(value: unknown): unknown {
-  try {
-    if (!isOriginalNativePromise(value)) return;
-    return Reflect.apply(originalThen, value, [() => undefined, () => undefined]);
-  } catch {return;}
+  return observeOriginalHeadlessPromise(value, () => undefined, () => undefined);
 }
 function completion(raw: unknown, taskId: string, workspaceId: string, proposalDigest: string): ApprovedLocalTrainingCompletionReview {
   const full = (value: unknown, fields: readonly string[]) => {
@@ -319,7 +305,7 @@ export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maxim
             const pending: unknown = Reflect.apply(method, task, []);
             if (!isOriginalNativePromise(pending)) {uncertain = true; return false;}
             const tracked = new Promise<{ok: true; value: unknown} | {ok: false}>(resolve => {
-              void Reflect.apply(originalThen, pending, [(value: unknown) => resolve({ok: true, value}), () => resolve({ok: false})]);
+              if (!observeOriginalHeadlessPromise(pending, value => resolve({ok: true, value}), () => resolve({ok: false}))) resolve({ok: false});
             });
             if (Object.getOwnPropertyDescriptor(pending, "then")) uncertain = true;
             const value = await tracked;

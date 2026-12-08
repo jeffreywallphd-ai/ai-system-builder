@@ -1,3 +1,4 @@
+import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
 import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
   composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemOperationDispatch} from "../../shared/composition/headlessSystemOperationDispatch";
@@ -108,6 +109,7 @@ type TrainingCompletionControl = (...args: Parameters<TrainingTaskControl>) => P
 type TrainingCandidateControl = (...args: Parameters<TrainingTaskControl>) => Promise<OriginalTrainingCandidateQueryResult>;
 
 export function composeDesktopHeadlessPlanReview(options: {
+  readonly originalModelInvocationCapture?: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation">;
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly identity: LocalIdentityProfile;
   readonly platform: StructuredDocumentStore;
@@ -223,6 +225,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   const getModelTrainingStart = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["resolveStart"]>(options, "getModelTrainingStart");
   const getModelTrainingReaders = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["getReaders"]>(options, "getModelTrainingReaders");
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders ? createOriginalHeadlessTrainingTaskOwner() : undefined;
+  const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
   const allowTrainingSave = options.allowModelTrainingSave === true && trainingTasks !== undefined;
   const peekModelReferenceSave = options.peekModelReferenceSave;
   if (platform.organizationId !== undefined || !platform.runInOwnedTransaction)
@@ -623,10 +626,14 @@ export function composeDesktopHeadlessPlanReview(options: {
       }
       if (prepared.kind === "model-training") {
         if (!trainingTasks || !getModelTrainingStart || !getModelTrainingReaders) return {result: forbidden};
-        return trainingTasks.runPrepared({prepared, request, context: scope, canUse: () => canUse(false, false, "training"),
+        const run: OriginalTrainingRunOptions = {prepared, request, context: scope, canUse: () => canUse(false, false, "training"),
           isHostCurrent: isOpen, resolveStart: getModelTrainingStart, getReaders: getModelTrainingReaders,
           stillBusinessAllowed: composeOwnedHeadlessTrainingBusinessPolicy({documents: platform, rootDirectory,
-            placement: createTenantPlacementConfig({mode: "dedicated", organizationId}), target: {hostIncarnationId, fingerprint, scope}, isHostCurrent: isOpen})});
+            placement: createTenantPlacementConfig({mode: "dedicated", organizationId}), target: {hostIncarnationId, fingerprint, scope}, isHostCurrent: isOpen})};
+        if (!retainTrainingInvocation) return trainingTasks.runPrepared(run);
+        const invocation = trainingTasks.prepareInvocation(run);
+        if (!invocation || !retainTrainingInvocation(invocation)) return {result: unconfirmed};
+        return invocation.invoke();
       }
       if (prepared.kind === "model-reference") {
         if (!peekModelReferenceSave) return {result: forbidden};

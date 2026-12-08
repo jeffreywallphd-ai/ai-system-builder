@@ -1,0 +1,253 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import test from "node:test";
+import {createHeadlessToolBroker} from "../../../../adapters/transport/headless-mcp/createHeadlessToolBroker";
+import type {HeadlessToolBrokerPort, HeadlessToolCallContext} from "../../../../application/ports/headless-tools";
+import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
+import {ExclusiveAutomationAdmissionService} from "../../../../application/services/headless-automation/exclusive-automation-admission.service";
+import {composeOriginalModelInvocationScope, captureOriginalTrainingInvocationRegistration} from "../originalModelInvocationScope";
+import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions} from "../headlessModelTrainingTasks";
+import type {ApprovedLocalTrainingTask} from "../../../../application/ports/model";
+import {fixture as trainingFixture} from "./headless-model-training-fixture";
+
+const request = {name: "aisb_host_describe", argumentsJson: "{}"};
+const forbidden = {ok: false, code: "headless.forbidden"} as const;
+const control = (): HeadlessToolCallContext => ({signal: new AbortController().signal, isCurrent: () => true});
+const gate = () => {let release!: () => void; const promise = new Promise<void>(resolve => {release = resolve;}); return {promise, release};};
+type Scope = ReturnType<typeof composeOriginalModelInvocationScope>;
+
+function setup(forward: (scope: Scope) => Promise<void> = async () => {}) {
+  let scope!: Scope, calls = 0;
+  const broker = createHeadlessToolBroker({async forward() {calls++; await forward(scope); return forbidden;}});
+  scope = composeOriginalModelInvocationScope(broker);
+  return {scope, broker, calls: () => calls};
+}
+
+test("transitive observation cycles deny without awaiting their own pending frame", async () => {
+  for (const count of [2, 3]) for (const concurrent of [false, true]) {
+    const originals: HeadlessAutomationInvocation<unknown>[] = []; let calls = 0;
+    const f = setup(async scope => {
+      assert.equal(scope.retainOriginalInvocation(originals[(++calls) % count]), true);
+    });
+    for (let index = 0; index < count; index++) {
+      const original = f.scope.tools.prepare(request, control()); assert.ok(original); originals.push(original);
+    }
+    for (const original of originals) await original.invoke();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const observation = concurrent ? Promise.all(originals.map(original => original.isSettled())) : originals[0].isSettled();
+      const result = await Promise.race([observation, new Promise<"timed-out">(resolve => {
+        timer = setTimeout(() => resolve("timed-out"), 1000);
+      })]);
+      assert.deepEqual(result, concurrent ? originals.map(() => false) : false,
+        `${count}-frame cycle must deny without deadlock, concurrent=${concurrent}`);
+      for (const original of originals) assert.equal(await original.isSettled(), false);
+      assert.equal(calls, count);
+    } finally {clearTimeout(timer);}
+  }
+});
+
+test("preparation is inert and only a private background-work prohibition proves an empty closed frame", async () => {
+  const entered = gate(), held = gate();
+  const f = setup(async scope => {assert.equal(scope.fenceBackgroundWork(), true); entered.release(); await held.promise;});
+  const original = f.scope.tools.prepare(request, control()); assert.ok(original);
+  assert.equal(f.calls(), 0); assert.equal(await original.isSettled(), false);
+  const running = original.invoke(); await entered.promise;
+  assert.equal(await original.isSettled(), false); held.release(); assert.equal((await running).kind, "reply");
+  assert.equal(await original.isSettled(), true); await assert.rejects(original.invoke()); assert.equal(f.calls(), 1);
+  assert.equal(f.scope.retainOriginalModel({isSettled: () => true}), false);
+});
+
+test("observation cycles across separately composed scopes also deny", async () => {
+  let first!: HeadlessAutomationInvocation<unknown>, second!: HeadlessAutomationInvocation<unknown>;
+  const left = setup(async scope => {assert.equal(scope.retainOriginalInvocation(second), true);});
+  const right = setup(async scope => {assert.equal(scope.retainOriginalInvocation(first), true);});
+  first = left.scope.tools.prepare(request, control())!; second = right.scope.tools.prepare(request, control())!;
+  assert.ok(first && second); await first.invoke(); await second.invoke();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    assert.deepEqual(await Promise.race([Promise.all([first.isSettled(), second.isSettled()]), new Promise(resolve => {
+      timer = setTimeout(() => resolve("timed-out"), 1000);
+    })]), [false, false]);
+  } finally {clearTimeout(timer);}
+});
+
+test("shared acyclic nested observers coalesce without mistaking independent roots for a cycle", async () => {
+  const entered = gate(), held = gate(); let reads = 0;
+  const leafFixture = setup(async scope => {scope.retainOriginalInvocation({async invoke() {}, async isSettled() {
+    reads++; entered.release(); await held.promise; return true;
+  }});});
+  const leaf = leafFixture.scope.tools.prepare(request, control()); assert.ok(leaf); await leaf.invoke();
+  const parentFixture = setup(async scope => {scope.retainOriginalInvocation({async invoke() {}, async isSettled() {
+    return (await Promise.all([leaf.isSettled(), leaf.isSettled()])).every(value => value === true);
+  }});});
+  const parent = parentFixture.scope.tools.prepare(request, control()); assert.ok(parent); await parent.invoke();
+  const first = leaf.isSettled(), second = parent.isSettled(); await entered.promise; held.release();
+  assert.deepEqual(await Promise.all([first, second]), [true, true]); assert.equal(reads, 1);
+  assert.equal(await parent.isSettled(), true);
+});
+
+test("a broker reply, including an error reply, never supplies missing model completion", async () => {
+  const f = setup(), original = f.scope.tools.prepare(request, control()); assert.ok(original);
+  const reply = await original.invoke(); assert.equal(reply.kind, "reply");
+  assert.equal(await original.isSettled(), false); assert.equal(f.calls(), 1);
+});
+
+test("native original cache survives a tool reply and role withdrawal without more broker IO", async () => {
+  let settled = false, observations = 0, current = true;
+  const witness = {isSettled() {assert.equal(this, witness); observations++; return settled;}};
+  const f = setup(async scope => {assert.equal(scope.retainOriginalModel(witness), true);});
+  const active = {signal: new AbortController().signal, isCurrent() {assert.equal(this, active); return current;}};
+  const original = f.scope.tools.prepare(request, active); assert.ok(original);
+  await original.invoke(); assert.equal(await original.isSettled(), false);
+  current = false; settled = true; assert.equal(await original.isSettled(), true);
+  const count = observations; assert.equal(await original.isSettled(), true);
+  assert.equal(observations, count); assert.equal(f.calls(), 1);
+});
+
+test("background-work prohibition denies a producer before its simulated native entry", async () => {
+  let starts = 0;
+  const f = setup(async scope => {
+    assert.equal(scope.fenceBackgroundWork(), true);
+    if (scope.retainOriginalModel({isSettled: () => true})) starts++;
+    const source = {async invoke() {starts++; return undefined;}, async isSettled() {return true;}};
+    if (scope.retainOriginalInvocation(source)) await source.invoke();
+  });
+  const original = f.scope.tools.prepare(request, control()); assert.ok(original);
+  await original.invoke(); assert.equal(starts, 0); assert.equal(await original.isSettled(), true);
+});
+
+test("original async source is observed once concurrently with its exact receiver", async () => {
+  const entered = gate(), held = gate(); let observations = 0, starts = 0;
+  const source = {async invoke() {assert.equal(this, source); starts++;},
+    async isSettled() {assert.equal(this, source); observations++; entered.release(); await held.promise; return true;}};
+  const f = setup(async scope => {assert.equal(scope.retainOriginalInvocation(source), true); assert.equal(starts, 0); await source.invoke();});
+  const original = f.scope.tools.prepare(request, control()); assert.ok(original); await original.invoke();
+  const first = original.isSettled(); await entered.promise; const second = original.isSettled();
+  assert.equal(observations, 1); held.release(); assert.deepEqual(await Promise.all([first, second]), [true, true]);
+  assert.equal(starts, 1); assert.equal(observations, 1);
+});
+
+test("a later native callback cannot replace an earlier async original and earn completion", async () => {
+  const source = {async invoke() {}, async isSettled() {return true;}};
+  const f = setup(async scope => {
+    assert.equal(scope.retainOriginalInvocation(source), true);
+    assert.equal(scope.retainOriginalModel({isSettled() {source.isSettled = async () => false; return true;}}), true);
+  });
+  const original = f.scope.tools.prepare(request, control()); assert.ok(original); await original.invoke();
+  assert.equal(await original.isSettled(), false); assert.equal(await original.isSettled(), false);
+});
+
+test("an observer scheduled in the original call is concurrent rather than reentrant", async t => {
+  const trigger = gate(), entered = gate(), held = gate();
+  t.after(() => {trigger.release(); held.release();});
+  let original!: HeadlessAutomationInvocation<unknown>, scheduled: Promise<boolean> | undefined, observations = 0;
+  const source = {async invoke() {}, async isSettled() {observations++; entered.release(); await held.promise; return true;}};
+  const f = setup(async scope => {
+    assert.equal(scope.retainOriginalInvocation(source), true);
+    scheduled = trigger.promise.then(() => original.isSettled());
+  });
+  original = f.scope.tools.prepare(request, control())!; await original.invoke();
+  const outside = original.isSettled(); await entered.promise;
+  trigger.release(); await Promise.resolve(); await Promise.resolve(); held.release();
+  assert.ok(scheduled); assert.deepEqual(await Promise.all([outside, scheduled]), [true, true]);
+  assert.equal(observations, 1);
+});
+
+test("reentrant async observation cannot deadlock its own completion", async () => {
+  let original!: HeadlessAutomationInvocation<unknown>;
+  const source = {async invoke() {}, async isSettled() {return await original.isSettled();}};
+  const f = setup(async scope => {assert.equal(scope.retainOriginalInvocation(source), true);});
+  original = f.scope.tools.prepare(request, control())!; await original.invoke();
+  assert.equal(await original.isSettled(), false);
+});
+
+test("malformed async facts cannot run then/constructor hooks or earn completion", async t => {
+  for (const kind of ["thenable", "constructor", "then", "string", "rejection", "boolean"] as const) await t.test(kind, async () => {
+    let hooks = 0;
+    const source = {async invoke() {}, isSettled: (() => {
+      if (kind === "boolean") return true;
+      if (kind === "thenable") return Object.defineProperty({}, "then", {get() {hooks++; return () => {};}});
+      if (kind === "rejection") return Promise.reject(new Error("Synthetic observation failure."));
+      const value = Promise.resolve(kind === "string" ? "true" : true);
+      if (kind === "constructor") Object.defineProperty(value, "constructor", {get() {hooks++; return Promise;}});
+      if (kind === "then") Object.defineProperty(value, "then", {get() {hooks++; return () => {};}});
+      return value;
+    }) as unknown as () => Promise<boolean>};
+    const f = setup(async scope => {assert.equal(scope.retainOriginalInvocation(source), true);});
+    const original = f.scope.tools.prepare(request, control()); assert.ok(original); await original.invoke();
+    assert.equal(await original.isSettled(), false); assert.equal(hooks, 0);
+  });
+});
+
+test("captured input cannot be retargeted; changed controls or broker methods deny before dispatch", async () => {
+  const f = setup(async scope => {scope.fenceBackgroundWork();});
+  const input = {...request}, active = control(); const original = f.scope.tools.prepare(input, active); assert.ok(original);
+  input.name = "arbitrary.exec"; input.argumentsJson = "{";
+  assert.equal((await original.invoke()).kind, "reply"); assert.equal(await original.isSettled(), true);
+  const other = f.scope.tools.prepare(request, active); assert.ok(other);
+  Object.defineProperty(active, "isCurrent", {value: () => true}); assert.equal((await other.invoke()).kind, "not-dispatched");
+  assert.equal(await other.isSettled(), true); assert.equal(f.calls(), 1);
+});
+
+test("late and overflow registration never authorize more original producers", async () => {
+  let late!: () => boolean, denied = 0;
+  const f = setup(async scope => {
+    const source = {isSettled: () => true};
+    assert.equal(scope.retainOriginalModel(source), true); assert.equal(scope.retainOriginalModel(source), true);
+    for (let i = 1; i < 256; i++) assert.equal(scope.retainOriginalModel({isSettled: () => true}), true);
+    if (!scope.retainOriginalInvocation({async invoke() {}, async isSettled() {return true;}})) denied++;
+    late = () => scope.retainOriginalModel({isSettled: () => true});
+  });
+  const original = f.scope.tools.prepare(request, control()); assert.ok(original); await original.invoke();
+  assert.equal(denied, 1); assert.equal(late(), false); assert.equal(await original.isSettled(), false);
+});
+
+test("registration option preserves absence and denies active/malformed/changed selection", () => {
+  assert.equal(captureOriginalTrainingInvocationRegistration({}), undefined); let hooks = 0;
+  const getter = Object.defineProperty({}, "originalModelInvocationCapture", {get() {hooks++; return {};}});
+  const original = {async invoke() {}, async isSettled() {return true;}};
+  assert.equal(captureOriginalTrainingInvocationRegistration(getter)?.(original), false);
+  assert.equal(hooks, 0);
+  const receiver = {retainOriginalInvocation(value: unknown) {assert.equal(this, receiver); return value === original;}};
+  const options = {originalModelInvocationCapture: receiver}, retained = captureOriginalTrainingInvocationRegistration(options);
+  assert.equal(retained?.(original), true); receiver.retainOriginalInvocation = () => true;
+  assert.equal(retained?.(original), false);
+  for (const value of [null, {}, {retainOriginalInvocation: async () => true}])
+    assert.equal(captureOriginalTrainingInvocationRegistration({originalModelInvocationCapture: value})?.(original), false);
+});
+
+for (const engine of ["Core", "SQLite"] as const) test(engine + " actual broker retains the original approved training job after its start reply", async t => {
+  const f = await trainingFixture(t, engine), book = createOriginalHeadlessTrainingTaskOwner();
+  const {retainTask: _retain, ...options} = await f.makeOptions(); let settled = false, observations = 0;
+  const run: OriginalTrainingRunOptions = {...options, async resolveStart() {
+    const start = await options.resolveStart(); assert.ok(start);
+    return async (...args) => {
+      const value = await start(...args); if (value.kind !== "accepted") return value;
+      const task: ApprovedLocalTrainingTask = {...value.task, async isSettled() {assert.equal(this, task); observations++; return settled;}};
+      return {...value, task};
+    };
+  }};
+  let scope!: Scope;
+  const broker = createHeadlessToolBroker({enablePlanReview: true, async forward(request) {
+    assert.deepEqual(request, run.request);
+    const training = book.prepareInvocation(run); assert.ok(training);
+    assert.equal(scope.retainOriginalInvocation(training), true); return (await training.invoke()).result;
+  }});
+  scope = composeOriginalModelInvocationScope(broker);
+  const active = control();
+  const original = scope.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(run.request.input)}, active); assert.ok(original);
+  const admission = new ExclusiveAutomationAdmissionService({hostIncarnationId: f.host, isAdmissionReady: () => true});
+  const owner = {...f.scope, hostIncarnationId: f.host, automationId: randomUUID(), isCurrent: () => true};
+  const accepted = admission.tryAcquire(owner); assert.equal(accepted.kind, "admitted");
+  assert.equal(f.state.starts, 0);
+  assert.equal((await accepted.lease.call(original, active.signal)).kind, "unconfirmed"); assert.equal(f.state.starts, 1);
+  assert.equal(admission.tryAcquire({...owner, automationId: randomUUID()}).kind, "busy");
+  assert.equal(accepted.lease.retire(), false);
+  f.state.allowed = f.state.business = f.state.current = f.state.host = false; settled = true;
+  const gets = f.state.gets, reads = f.state.reads;
+  assert.equal(await original.isSettled(), true); assert.equal(observations, 2);
+  assert.equal(f.state.gets, gets); assert.equal(f.state.reads, reads); assert.equal(f.state.starts, 1);
+  // A component fact alone grants no retirement of the original admission.
+  assert.equal(accepted.lease.retire(), false);
+});

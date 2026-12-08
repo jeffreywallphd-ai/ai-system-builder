@@ -31401,7 +31401,77 @@ MANAGED_ORIGINAL_DOWNLOAD_TYPES = DOWNLOAD_OWNER_REGISTRY_TYPES + ('modules/host
 MANAGED_ORIGINAL_DOWNLOAD_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_managed_original_download',) + DOWNLOAD_OWNER_REGISTRY_CONTROLLERS
 MANAGED_ORIGINAL_DOWNLOAD_REQUIRED = tuple(dict.fromkeys(MANAGED_ORIGINAL_DOWNLOAD_SCOPE + DOWNLOAD_OWNER_REGISTRY_REQUIRED + MANAGED_ORIGINAL_DOWNLOAD_NODE_TESTS + MANAGED_ORIGINAL_DOWNLOAD_PUBLIC_TESTS + MANAGED_ORIGINAL_DOWNLOAD_TYPES + ('dev-tools/helpers/run_vitest_checks.mjs', 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts', 'modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts')))
 
+
+# Required by the original training profile after the shared Promise extraction.
+TRAINING_INVOCATION_REQUIRED += (
+    "modules/hosts/shared/composition/originalHeadlessPromise.ts",
+    "modules/hosts/shared/composition/tests/original-headless-promise.unit.test.ts",
+    "modules/hosts/shared/composition/originalModelInvocationScope.ts",
+    "modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts",
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts",
+    "modules/adapters/transport/headless-mcp/headlessToolCatalogLimits.ts",
+)
+
+ORIGINAL_MODEL_INVOCATION_SCOPE = (
+    'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+    'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+    'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+    'modules/hosts/shared/composition/tests/original-headless-promise.unit.test.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+    'modules/hosts/shared/composition/README.md',
+    'modules/hosts/desktop/README.md',
+    'modules/hosts/server/README.md',
+    'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_original_model_invocation_scope.py',
+    'dev-tools/README.md',
+)
+ORIGINAL_MODEL_INVOCATION_NODE_TESTS = tuple(dict.fromkeys(('modules/hosts/shared/composition/tests/original-headless-promise.unit.test.ts', 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts', 'modules/application/use-cases/model/tests/original-ordinary-training-application.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts') + TRAINING_INVOCATION_NODE_TESTS))
+ORIGINAL_MODEL_INVOCATION_TYPES = (
+    'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+    'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+    'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+    'modules/hosts/shared/composition/tests/original-headless-promise.unit.test.ts',
+    'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+    'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+    'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+)
+ORIGINAL_MODEL_INVOCATION_CONTROLLERS = (
+    'dev-tools.helpers.tests.test_control_plane_original_model_invocation_scope',
+    'dev-tools.helpers.tests.test_control_plane_training_invocation',
+    'dev-tools.helpers.tests.test_control_plane_original_model_settlement_group',
+    'dev-tools.helpers.tests.test_control_plane_training_settlement',
+    'dev-tools.helpers.tests.test_control_plane_headless_training_tasks',
+    'dev-tools.helpers.tests.test_control_plane_headless_training_save',
+)
+ORIGINAL_MODEL_INVOCATION_REQUIRED = tuple(dict.fromkeys(ORIGINAL_MODEL_INVOCATION_SCOPE + TRAINING_INVOCATION_REQUIRED + ORIGINAL_MODEL_INVOCATION_NODE_TESTS + ORIGINAL_MODEL_INVOCATION_TYPES))
+
 PUBLISHED_FORM_CHECKS = {
+    "original-model-invocation-node": {
+        "automatic_sources": (ORIGINAL_MODEL_INVOCATION_SCOPE[0],), "automatic_required_files": ORIGINAL_MODEL_INVOCATION_SCOPE,
+        "sources": ORIGINAL_MODEL_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + ORIGINAL_MODEL_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "original-model-invocation-types": {
+        "companion_to": "original-model-invocation-node", "sources": ORIGINAL_MODEL_INVOCATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + ORIGINAL_MODEL_INVOCATION_TYPES, "timeout": 180,
+    },
+    "original-model-invocation-server-build": {
+        "companion_to": "original-model-invocation-node", "sources": ORIGINAL_MODEL_INVOCATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "original-model-invocation-desktop-types": {
+        "companion_to": "original-model-invocation-node", "sources": ORIGINAL_MODEL_INVOCATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
+
     "managed-original-download-unit": {
         "automatic_sources": (MANAGED_ORIGINAL_DOWNLOAD_SCOPE[12],), "automatic_required_files": MANAGED_ORIGINAL_DOWNLOAD_SCOPE,
         "sources": MANAGED_ORIGINAL_DOWNLOAD_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + MANAGED_ORIGINAL_DOWNLOAD_NODE_TESTS,
@@ -42309,6 +42379,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 '-s', 'dev-tools/helpers/tests', '-p', 'test_control_plane*.py']
             for name in ARCHIVE_ALLOWANCE_CONTROLLERS:
                 controller['argv'] += ['-k', name.rsplit('.', 1)[-1] + '.']
+    if (set(paths) == set(ORIGINAL_MODEL_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "original-model-invocation-node", "original-model-invocation-types", "original-model-invocation-server-build", "original-model-invocation-desktop-types"}
+            and {"original-model-invocation-node", "original-model-invocation-types", "original-model-invocation-server-build", "original-model-invocation-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, ORIGINAL_MODEL_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "original-model-invocation-node", "original-model-invocation-types", "original-model-invocation-server-build", "original-model-invocation-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["original-model-invocation-node", "original-model-invocation-types", "original-model-invocation-server-build", "original-model-invocation-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORIGINAL_MODEL_INVOCATION_CONTROLLERS]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",
