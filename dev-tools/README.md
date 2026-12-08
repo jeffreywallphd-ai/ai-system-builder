@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact `NORMAL_VALIDATION_INVOCATION_SCOPE` runs original private invocation,
+ordinary/default validation, actual Desktop composition and cached completion
+group fixtures with strict changed/related types. Complete regular support is
+required. Partial/mixed scope, missing support and explicit broad gates retain
+ordinary checks. Inert native tasks and in-memory Model/store tests grant no
+normal-host/Root/global/native/restart or parent qualification.
+
 The exact `CONTEXT_OPERATION_RETENTION_SCOPE` selects original normal/admitted
 Context-operation lifetime, ordinary adapter, native registry and owned cleanup
 fixtures. Strict changed/related types and focused controller checks accompany

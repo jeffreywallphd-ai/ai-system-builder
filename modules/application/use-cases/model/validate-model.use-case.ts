@@ -9,6 +9,9 @@ import type { RuntimeTaskRegistryPort, RuntimeValidationTaskAdmission } from "..
 import type { RuntimeCapabilityGuardService } from "../../services/runtime";
 import {captureModelValidationRequest, OriginalModelValidationTasks, type OriginalModelValidationOptions,
   type ModelValidationCompletionControl} from "./original-model-validation";
+import {types} from "node:util";
+import {originalModelMethod, originalModelPositive, originalModelServiceMethod} from "./original-model-task-support";
+import type {HeadlessAutomationInvocation, OriginalModelSettlementWitness} from "../../ports/headless-automation";
 
 export class ValidateModelUseCase {
   private readonly original?: OriginalModelValidationTasks;
@@ -40,12 +43,79 @@ export class ValidateModelUseCase {
   public async execute(
     request: ValidateModelRequest,
   ): Promise<ValidateModelResult> {
+    return this.executeCaptured(request);
+  }
+
+  /** Inert private admission seam. The original owner attaches before any wait;
+   * preparation neither looks up a Model nor reserves or starts runtime work. */
+  public prepareOriginalValidationInvocation(raw: ValidateModelRequest): HeadlessAutomationInvocation<ValidateModelResult> | undefined {
+    const unavailable = () => new Error("Original validation invocation is unavailable.");
+    try {
+      const data = (owner: object, key: string): unknown => {
+        if (!owner || types.isProxy(owner)) throw unavailable();
+        const property = Object.getOwnPropertyDescriptor(owner, key);
+        if (property && !("value" in property) || !property && key in owner) throw unavailable();
+        return property?.value;
+      };
+      const original = data(this, "original") as OriginalModelValidationTasks | undefined;
+      if (!original) return;
+      const dependencies = data(this, "dependencies") as typeof this.dependencies;
+      const keys = ["runtimeTaskRegistry", "modelRegistry", "originalValidation", "runtimeCapabilityGuard"];
+      const bindings = keys.map(key => ({key, value: data(dependencies, key)}));
+      const options = data(dependencies, "originalValidation") as OriginalModelValidationOptions;
+      const callbacks = ["resolveTasks", "prepareAdmission", "createId", "retainSettlement"].map(key => ({key,
+        value: originalModelMethod(options as unknown as Record<string, Function>, key, unavailable)}));
+      const runner = originalModelServiceMethod(this, "executeCaptured", unavailable), start = originalModelServiceMethod(original, "start", unavailable);
+      const request = captureModelValidationRequest(raw);
+      const current = () => data(this, "original") === original && data(this, "dependencies") === dependencies &&
+        bindings.every(binding => data(dependencies, binding.key) === binding.value) &&
+        callbacks.every(callback => originalModelMethod(options as unknown as Record<string, Function>, callback.key, unavailable) === callback.value) &&
+        originalModelServiceMethod(this, "executeCaptured", unavailable) === runner && originalModelServiceMethod(original, "start", unavailable) === start;
+      let invoked = false, closed = false, unused = false, fault = false, confirmed = false, observing = false;
+      let source: {receiver: OriginalModelSettlementWitness; cache: Function} | undefined;
+      const attach = (witness: OriginalModelSettlementWitness) => {
+        if (source || closed) {fault = true; throw unavailable();}
+        source = {receiver: witness, cache: originalModelMethod(witness, "isSettled", unavailable)!};
+        if (!source.cache || types.isAsyncFunction(source.cache)) {fault = true; throw unavailable();}
+      };
+      return Object.freeze({invoke: async () => {
+        if (invoked) throw unavailable(); invoked = true;
+        let entered = false;
+        try {
+          if (!current()) throw unavailable();
+          entered = true; const result: ValidateModelResult = await Reflect.apply(runner, this, [request, attach]);
+          if (!current()) throw unavailable();
+          return result;
+        } catch (error) {if (!entered) unused = true; throw error;}
+        finally {closed = true;}
+      }, isSettled: async () => {
+        if (confirmed) return true;
+        if (!invoked || !closed || fault) return false;
+        if (observing) {fault = true; return false;}
+        if (unused) {confirmed = true; return true;}
+        if (!source) return false;
+        observing = true;
+        try {
+          if (originalModelMethod(source.receiver, "isSettled", unavailable) !== source.cache) {fault = true; return false;}
+          const value: unknown = Reflect.apply(source.cache, source.receiver, []);
+          if (typeof value !== "boolean") {fault = true; originalModelPositive(() => value); return false;}
+          if (value && !fault && closed && originalModelMethod(source.receiver, "isSettled", unavailable) === source.cache) confirmed = true;
+          return confirmed;
+        } catch {fault = true; return false;}
+        finally {observing = false;}
+      }});
+    } catch {return;}
+  }
+
+  private async executeCaptured(request: ValidateModelRequest,
+    attachOriginalOwner?: (witness: OriginalModelSettlementWitness) => void): Promise<ValidateModelResult> {
     let legacyAdmission: RuntimeValidationTaskAdmission | undefined;
     let legacyWrite: ((result: ValidateModelResult) => Promise<void>) | undefined;
     if (this.original) {
       request = captureModelValidationRequest(request);
-      const started = await this.original.start(request);
+      const started = await this.original.start(request, attachOriginalOwner);
       if (started.kind === "original") return started.value;
+      if (attachOriginalOwner) throw new Error("Original validation invocation is unavailable.");
       legacyAdmission = started.admission;
       legacyWrite = started.writeResult;
     }

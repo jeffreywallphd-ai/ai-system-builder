@@ -1,5 +1,14 @@
 # Application Use Cases
 
+`ValidateModelUseCase.prepareOriginalValidationInvocation` prepares an inert,
+one-use private invocation on the existing validator. It detaches the bounded
+request and fixes original method/dependency references before admission waits.
+The actual original owner attaches its pure cached witness before its first
+policy wait. Observation requires the outer invocation closed; missing or bad
+sources stay unknown. Private invocation refuses generic legacy fallback, while
+ordinary `execute` and original result/actor policy remain unchanged. This seam
+does not activate normal-host/global admission or qualify native/restart behavior.
+
 Normal training can use the private synchronous `retainSettlement` callback to
 retain a frozen, cache-only original completion witness before preparing its
 native task. The callback grants no permission, result access or cleanup action.

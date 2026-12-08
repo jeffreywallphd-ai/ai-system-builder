@@ -182,7 +182,7 @@ export class OriginalModelValidationTasks {
       await write;
     }};
   }
-  public async start(raw: ValidateModelRequest): Promise<OriginalModelValidationStart> {
+  public async start(raw: ValidateModelRequest, attachOriginalOwner?: (witness: OriginalModelSettlementWitness) => void): Promise<OriginalModelValidationStart> {
     const request = captureModelValidationRequest(raw);
     const apply = method(this.models, "applyValidationResultIfCurrent");
     if (!this.resolveTasks || !this.prepareAdmission || !this.readSelection || !apply ||
@@ -198,9 +198,13 @@ export class OriginalModelValidationTasks {
       issued: false, unused: false, physical: false, observing: false, retentionUncertain: false, apply};
     this.owners.set(requestId, owner);
     try {
+      const witness: OriginalModelSettlementWitness = Object.freeze({isSettled: () => owner.physical});
+      if (attachOriginalOwner) {
+        const attached: unknown = attachOriginalOwner(witness);
+        if (attached !== undefined) {owner.retentionUncertain = true; positive(() => attached); throw unavailable();}
+      }
       this.current(owner);
       if (this.retainSettlement) {
-        const witness: OriginalModelSettlementWitness = Object.freeze({isSettled: () => owner.physical});
         let retained: unknown;
         try {retained = Reflect.apply(this.retainSettlement, this.options, [witness]);}
         catch {owner.retentionUncertain = true; throw unavailable();}

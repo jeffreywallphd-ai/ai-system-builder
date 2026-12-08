@@ -1,5 +1,16 @@
 # Headless System Builder threat model
 
+Normal validation's private prepared invocation protects original model capacity
+across admission waits. Preparation is passive and starts no Model lookup,
+reconciler, policy callback or native work. Pin the detached request and original
+runner/configuration identities. The same runner attaches only its actual
+original owner cache before admission awaits. First completion requires the
+outer invocation closed and its exact original physical fact. Missing, duplicate,
+malformed or replaced sources and unknown entered execution stay pending.
+Private invocation cannot enter generic legacy validation. Physical history
+grants no result access or other business authority. Defaults remain unchanged;
+normal-host/Root/global/native/restart and parent qualification remain separate.
+
 Context-operation lifetime retention protects model capacity and temporary input
 custody. A result can precede native termination and owned file cleanup. Register
 the exact original operation before staging; require a fixed synchronous callback

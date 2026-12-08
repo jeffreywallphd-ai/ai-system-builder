@@ -110,6 +110,18 @@ cannot establish completion. Strict registration and callback identity prevent
 configured fallback; default callers retain current behavior. This seam changes
 no model or actor authority and is not Root/global/restart qualification.
 
+## Original normal-validation invocation
+
+Normal validation also prepares an inert, private, one-use invocation using the
+existing invocation port and validator runner. Detach the passive request and
+pin original methods and dependency identities before waits. Attach the actual
+original owner cache before admission awaits; observe its captured receiver only
+after the outer invocation closes. Locally fenced nonentry can settle, but
+entered execution without an exact source remains unknown. Reject duplicate,
+changed or malformed sources and private legacy fallback. Default validation,
+original actor/result controls and cached physical history remain separate.
+Normal-host/global/Root/native/restart and parent qualification remain pending.
+
 ## Original normal-training completion registration
 
 Extend the existing private normal-training options with optional synchronous

@@ -31546,7 +31546,26 @@ CONTEXT_OPERATION_RETENTION_NODE_TESTS = (CONTEXT_OPERATION_RETENTION_SCOPE[1],
 CONTEXT_OPERATION_RETENTION_TYPES = (CONTEXT_OPERATION_RETENTION_SCOPE[0], CONTEXT_OPERATION_RETENTION_SCOPE[1], CONTEXT_OPERATION_RETENTION_NODE_TESTS[1])
 CONTEXT_OPERATION_RETENTION_REQUIRED = tuple(dict.fromkeys(CONTEXT_OPERATION_RETENTION_SCOPE + CONTEXT_OPERATION_RETENTION_NODE_TESTS + CONTEXT_OPERATION_RETENTION_TYPES + CONTEXT_OPERATION_REQUIRED))
 
+NORMAL_VALIDATION_INVOCATION_SCOPE = ('modules/application/use-cases/model/validate-model.use-case.ts', 'modules/application/use-cases/model/original-model-validation.ts', 'modules/application/use-cases/model/tests/original-model-validation-invocation.unit.test.ts', 'modules/application/use-cases/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_normal_validation_invocation.py', 'dev-tools/README.md')
+NORMAL_VALIDATION_INVOCATION_NODE_TESTS = (NORMAL_VALIDATION_INVOCATION_SCOPE[2],
+    "modules/application/use-cases/model/tests/original-model-validation.unit.test.ts",
+    "modules/application/use-cases/model/tests/validate-publish-model.use-case.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts",
+    "modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts")
+NORMAL_VALIDATION_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in NORMAL_VALIDATION_INVOCATION_SCOPE if name.endswith(".ts")) + (NORMAL_VALIDATION_INVOCATION_NODE_TESTS[1], NORMAL_VALIDATION_INVOCATION_NODE_TESTS[3])))
+NORMAL_VALIDATION_INVOCATION_REQUIRED = tuple(dict.fromkeys(NORMAL_VALIDATION_INVOCATION_SCOPE + NORMAL_VALIDATION_INVOCATION_NODE_TESTS + NORMAL_VALIDATION_INVOCATION_TYPES + VALIDATION_RETENTION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "normal-validation-invocation-node": {
+        "automatic_sources": (NORMAL_VALIDATION_INVOCATION_SCOPE[0], NORMAL_VALIDATION_INVOCATION_SCOPE[1]),
+        "automatic_coverage_sources": NORMAL_VALIDATION_INVOCATION_SCOPE, "automatic_required_files": NORMAL_VALIDATION_INVOCATION_SCOPE,
+        "sources": NORMAL_VALIDATION_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + NORMAL_VALIDATION_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "normal-validation-invocation-types": {
+        "companion_to": "normal-validation-invocation-node", "sources": NORMAL_VALIDATION_INVOCATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_VALIDATION_INVOCATION_TYPES, "timeout": 180,
+    },
     "context-operation-retention-node": {
         "automatic_sources": (CONTEXT_OPERATION_RETENTION_SCOPE[0],),
         "automatic_coverage_sources": CONTEXT_OPERATION_RETENTION_SCOPE, "automatic_required_files": CONTEXT_OPERATION_RETENTION_SCOPE,
@@ -42568,6 +42587,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(NORMAL_VALIDATION_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "normal-validation-invocation-node", "normal-validation-invocation-types"}
+            and {"normal-validation-invocation-node", "normal-validation-invocation-types"} <= selected_ids
+            and _DeferredSupport(root, NORMAL_VALIDATION_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"normal-validation-invocation-node", "normal-validation-invocation-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"normal-validation-invocation-node", "normal-validation-invocation-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_normal_validation_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONVERSATION_RETENTION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "conversation-retention-node", "conversation-retention-types"}
             and {"conversation-retention-node", "conversation-retention-types"} <= selected_ids
