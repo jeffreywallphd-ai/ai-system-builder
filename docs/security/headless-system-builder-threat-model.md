@@ -7939,3 +7939,18 @@ readonly metadata transaction policy, guarded result writes and legacy behavior
 remain in place. The fallback supplies no new unused/native settlement proof.
 Synthetic regression and transaction evidence do not qualify direct imperative,
 Managed, other-family, global admission, actual native/restart or parent closure.
+
+## Imperative download response and timeout custody
+
+The optional imperative path must use the original task/result owner and guarded
+metadata write. Capture request, actor and trusted wait configuration before
+awaiting admission. Require a workspace and write permission; missing scope never
+selects the unguarded legacy facade. Preserve the existing full authorized
+response privately while ordinary task views continue to hide local paths.
+
+Cache acknowledged Model and matching completion before later denial. Never
+reconstruct them from shared metadata or replay an unknown write. An active
+result pin prevents history eviction; it is not native proof. Bound the caller
+wait separately, cancel only the known owner on timeout, and retain original
+observation and pending effects after outward failure. Synthetic tests alone
+grant no host/global/native/restart or parent qualification.

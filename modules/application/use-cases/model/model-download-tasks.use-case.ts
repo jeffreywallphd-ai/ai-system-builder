@@ -1,4 +1,5 @@
 import type {
+  DownloadModelResult,
   CancelModelDownloadTaskRequest,
   CancelModelDownloadTaskResult,
   ListModelDownloadTasksRequest,
@@ -30,6 +31,7 @@ import type { RuntimeTaskRegistryPort } from "../../ports/runtime";
 import type { OwnedTaskReconcilerService } from "../../services/runtime/owned-task-reconciler.service";
 import {OriginalModelDownloadTasks, captureOriginalModelDownloadRequest,
   type OriginalModelDownloadOptions, type OriginalModelDownloadStart} from "./original-model-download";
+import {OriginalModelDownloadWait, type ModelDownloadWaitPolicy} from "./original-model-download-wait";
 import {captureOriginalModelData} from "./original-model-task-support";
 
 type OriginalFallback = Extract<OriginalModelDownloadStart, {kind: "legacy"}>;
@@ -38,6 +40,7 @@ interface DownloadDescriptor {
   readonly request: ReturnType<typeof normalizeDownloadModelRequest>;
   readonly startedAt: string;
   readonly authority: ModelDownloadAuthority;
+  directClaims?: number;
   readonly originalFallback?: OriginalFallback;
   readonly source?: {readonly input: ApprovedModelSourceDownloadRequest; readonly control: ApprovedModelSourceDownloadControl;
     phase: "issuing" | "accepted" | "unconfirmed"; task?: ApprovedModelSourceDownloadTask;
@@ -101,15 +104,19 @@ export class ModelDownloadTasksUseCase {
     if (value) {value.admission.assertCurrent(); await value.admission.assertAllowed(); value.admission.assertCurrent();}
   }
 
-  public async start(request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<StartModelDownloadTaskResult> {
+  public start(request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<StartModelDownloadTaskResult> {
+    return this.startOwned(request, authority, false);
+  }
+  private async startOwned(request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority, direct: boolean): Promise<StartModelDownloadTaskResult> {
     if (this.protectedSources() >= 100) throw new Error("Model source outcomes must be reviewed before starting another download.");
     let originalFallback: OriginalFallback | undefined;
     if (this.original) {
       request = captureOriginalModelDownloadRequest(request); authority = this.activeAuthority(authority);
-      const started = await this.original.start(request, authority);
+      const started = await (direct ? this.original.startDirect(request, authority) : this.original.start(request, authority));
       if (started.kind === "original") {
-        this.original.assertOriginalCurrent({workspaceId: started.value.activity.workspaceId, requestId: started.value.activity.requestId}, authority);
-        return started.value;
+        const input = {workspaceId: started.value.activity.workspaceId, requestId: started.value.activity.requestId};
+        try {this.original.assertOriginalCurrent(input, authority); return started.value;}
+        catch (error) {if (direct) this.original.finishDirectResult(input, authority, false); throw error;}
       }
       originalFallback = started; request = started.request; authority = started.authority;
     }
@@ -118,6 +125,7 @@ export class ModelDownloadTasksUseCase {
     const owner = captureAuthority(authority);
     const lease = this.dependencies.taskReconciler?.reserve();
     let dispatchEntered = false, cancellationRequested = false;
+    let admitted: DownloadDescriptor | undefined;
     const observer: {reconcile?: () => Promise<boolean>; cancel?: () => Promise<unknown>; stopped?: () => Promise<void>} = {};
     try {
       // Register before dispatch: a lost ACK must not orphan accepted native work.
@@ -155,7 +163,8 @@ export class ModelDownloadTasksUseCase {
         throw new Error("The model download task could not be admitted.");
       }
       const startedAt = this.now();
-      const descriptor: DownloadDescriptor = { request: normalized, startedAt, authority: owner, originalFallback };
+      const descriptor: DownloadDescriptor = { request: normalized, startedAt, authority: owner, originalFallback, directClaims: Number(direct) };
+      admitted = descriptor;
       this.descriptors.set(requestId, descriptor);
       if (lease) {
         // The host still owns this runtime task after its entry leaves the bounded UI history.
@@ -209,6 +218,7 @@ export class ModelDownloadTasksUseCase {
         },
       };
     } catch (error) {
+      if (direct && admitted) admitted.directClaims = 0;
       if (!dispatchEntered) {lease?.release(); if (originalFallback) this.fallbackCustody.delete(originalFallback);}
       throw error;
     }
@@ -316,7 +326,9 @@ export class ModelDownloadTasksUseCase {
   }
 
   private protectedSources(): number {
-    return this.fallbackCustody.size + [...this.descriptors.values()].filter(value => value.source && !(value.source.nativeTerminal && value.source.failed &&
+    return this.fallbackCustody.size + [...this.descriptors.values()].filter(value =>
+      value.directClaims && value.originalFallback && !this.fallbackCustody.has(value.originalFallback) ||
+      value.source && !(value.source.nativeTerminal && value.source.failed &&
       (!value.source.task?.refreshSettlement || value.source.physicalSettled))).length;
   }
   private async sourceObserverSettled(id: string, descriptor: DownloadDescriptor, refresh = true): Promise<boolean> {
@@ -560,7 +572,10 @@ export class ModelDownloadTasksUseCase {
     };
   }
 
-  public async complete(request: ReadModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<ReadModelDownloadTaskResult> {
+  public complete(request: ReadModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<ReadModelDownloadTaskResult> {
+    return this.completeOwned(request, authority, true);
+  }
+  private async completeOwned(request: ReadModelDownloadTaskRequest, authority: ModelDownloadAuthority, delivered: boolean): Promise<ReadModelDownloadTaskResult> {
     request = this.activeInput(request, ["workspaceId", "requestId"]); authority = this.activeAuthority(authority);
     const normalized = normalizeModelDownloadTaskIdentity(request);
     const owner = captureAuthority(authority);
@@ -594,9 +609,74 @@ export class ModelDownloadTasksUseCase {
     }
     const activity = await this.toActivity(task, descriptor);
     if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
-    if (descriptor.originalFallback && activity.model && !this.finalizationFailures.has(normalized.requestId))
+    if (delivered && descriptor.originalFallback && activity.model && !this.finalizationFailures.has(normalized.requestId))
       this.fallbackCustody.delete(descriptor.originalFallback);
     return {activity};
+  }
+
+  /** Internal imperative facade on this same task owner, with a host-supplied caller wait. */
+  public async downloadDirect(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority,
+    policy: ModelDownloadWaitPolicy): Promise<DownloadModelResult> {
+    if (!this.original) throw new Error("Original model download ownership is unavailable.");
+    const request = captureOriginalModelDownloadRequest(raw), actor = this.activeAuthority(rawAuthority);
+    if (actor.modelWriteAuthorized !== true) throw new Error("Model write authority is required to download a model.");
+    const wait = new OriginalModelDownloadWait(policy);
+    // The established caller timeout begins only after the original start acknowledgement.
+    const started = await this.startOwned(request, actor, true);
+    const input = {workspaceId: started.activity.workspaceId, requestId: started.activity.requestId};
+    let delivered = false;
+    wait.start();
+    try {
+      for (;;) {
+        const retained = await wait.race(this.retainedDirectResult(input, actor));
+        if (retained) {delivered = true; return retained;}
+        const status = await wait.race(this.read(input, actor));
+        if (status.activity.status === "succeeded") break;
+        if (["failed", "cancelled"].includes(status.activity.status)) throw new Error("Model download could not be completed.");
+        await wait.pause();
+      }
+      let result: DownloadModelResult;
+      if (this.original.has(input.requestId)) {
+        result = await wait.race(this.original.readDirectResult(input, actor));
+        this.original.assertOriginalCurrent(input, actor);
+      } else {
+        const descriptor = this.requireDescriptor(input.requestId, input.workspaceId, actor);
+        if (!descriptor.originalFallback) throw new Error("Original model download ownership is unavailable.");
+        const retained = await wait.race(this.retainedDirectResult(input, actor));
+        if (retained) result = retained;
+        else {
+          await wait.race(this.completeOwned(input, actor, false));
+          const completed = await wait.race(this.retainedDirectResult(input, actor));
+          if (!completed) throw new Error("The original saved model result is unavailable.");
+          result = completed;
+        }
+        await wait.race(this.assertFallback(descriptor.originalFallback));
+        descriptor.originalFallback.admission.assertCurrent(); this.assertCurrentDescriptor(input.requestId, descriptor);
+      }
+      delivered = true; return result;
+    } catch (error) {
+      if (wait.expired) void this.cancel(input, actor).catch(() => undefined);
+      throw error;
+    } finally {
+      wait.close();
+      if (this.original.has(input.requestId)) this.original.finishDirectResult(input, actor, delivered);
+      else {
+        const descriptor = this.requireDescriptor(input.requestId, input.workspaceId, actor);
+        try {
+          if (delivered) {descriptor.originalFallback!.admission.assertCurrent(); this.fallbackCustody.delete(descriptor.originalFallback!);}
+        } finally {descriptor.directClaims = Math.max(0, (descriptor.directClaims ?? 0) - 1);}
+      }
+    }
+  }
+
+  private async retainedDirectResult(input: ReadModelDownloadTaskRequest, actor: ModelDownloadAuthority): Promise<DownloadModelResult | undefined> {
+    if (this.original?.has(input.requestId)) return undefined;
+    const descriptor = this.requireDescriptor(input.requestId, input.workspaceId, actor);
+    if (!descriptor.originalFallback) throw new Error("Original model download ownership is unavailable.");
+    const result = await descriptor.originalFallback.readDirectResult();
+    await this.assertFallback(descriptor.originalFallback);
+    descriptor.originalFallback.admission.assertCurrent(); this.assertCurrentDescriptor(input.requestId, descriptor);
+    return result;
   }
 
   private finalize(requestId: string, descriptor: DownloadDescriptor): Promise<ModelDownloadTaskActivity["model"]> {
@@ -667,8 +747,8 @@ export class ModelDownloadTasksUseCase {
 
   private pruneDescriptors(): void {
     while (this.descriptors.size > 100) {
-      const oldest = [...this.descriptors].find(([, value]) => !value.source && (!value.originalFallback || !this.fallbackCustody.has(value.originalFallback)) || value.source?.nativeTerminal && value.source.failed &&
-        (!value.source.task?.refreshSettlement || value.source.physicalSettled))?.[0];
+      const oldest = [...this.descriptors].find(([, value]) => !value.directClaims && (!value.source && (!value.originalFallback || !this.fallbackCustody.has(value.originalFallback)) || value.source?.nativeTerminal && value.source.failed &&
+        (!value.source.task?.refreshSettlement || value.source.physicalSettled)))?.[0];
       if (typeof oldest !== "string") return;
       this.descriptors.delete(oldest);
       this.finalizedModels.delete(oldest);

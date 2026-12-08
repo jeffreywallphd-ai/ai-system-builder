@@ -3199,3 +3199,19 @@ readonly metadata transaction policy, guarded result writes and legacy behavior
 remain in place. The fallback supplies no new unused/native settlement proof.
 Synthetic regression and transaction evidence do not qualify direct imperative,
 Managed, other-family, global admission, actual native/restart or parent closure.
+
+## Optional imperative download adapter to the original owner
+
+The imperative download facade may use the same application task owner, rather
+than start another downloader. This is an internal optional seam; existing host
+wiring is not activated by this component. Full authorized legacy response data
+is captured from the guarded acknowledged write before publication checks.
+Ordinary task views remain redacted. No shared registry lookup can replace an
+unknown original result or justify replaying a write.
+
+An active caller's result pin prevents bounded history eviction, independently
+of native custody. Inject the existing host caller-wait policy at composition;
+keep the current 12-hour timeout and two-second poll when that wiring is added.
+A caller timeout requests only the matching owner's cancellation and cannot
+release resources. Synthetic feature evidence does not qualify host activation,
+other task families, global admission, native/restart or the parent criterion.

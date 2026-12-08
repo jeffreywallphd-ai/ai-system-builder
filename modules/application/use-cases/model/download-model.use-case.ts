@@ -7,13 +7,22 @@ import {
 import type { ModelRegistryPort } from "../../ports/model";
 import type { PythonRuntimePort } from "../../ports/runtime";
 
+import type {ModelDownloadTasksUseCase, ModelDownloadAuthority} from "./model-download-tasks.use-case";
+import type {ModelDownloadWaitPolicy} from "./original-model-download-wait";
+import {captureOriginalModelDownloadRequest} from "./original-model-download";
+
 export class DownloadModelUseCase {
   public constructor(private readonly dependencies: {
+    originalDownload?: {owner: Pick<ModelDownloadTasksUseCase, "downloadDirect">; authority: ModelDownloadAuthority; wait: ModelDownloadWaitPolicy};
     modelRegistry: ModelRegistryPort;
     modelDownloader: Pick<PythonRuntimePort, "ensureModelDownloaded">;
   }) {}
 
   public async execute(request: DownloadModelRequest): Promise<DownloadModelResult> {
+    if (this.dependencies.originalDownload) {
+      const selected = this.dependencies.originalDownload;
+      return selected.owner.downloadDirect(captureOriginalModelDownloadRequest(request), selected.authority, selected.wait);
+    }
     const normalizedRequest = normalizeDownloadModelRequest(request);
     const download = await this.dependencies.modelDownloader.ensureModelDownloaded({
       provider: "transformers",

@@ -614,3 +614,19 @@ admission and guarded registration; it grants no original physical proof.
 Unconfigured legacy and approved-source behavior stays available. Host activation,
 global admission, other task families, actual native and parent qualification
 remain pending. These feature tests use inert tasks and synthetic metadata only.
+
+## Optional imperative Model download ownership
+
+The optional internal `DownloadModelUseCase` delegate uses the same
+`ModelDownloadTasksUseCase` owner as queued downloads. It requires captured
+workspace and write authority. Its existing full Model/download response comes
+from the acknowledged guarded write and original completion, without a shared
+registry reread. Public task status and lists still omit local paths. Unknown
+writes remain nonretryable; later publication denial preserves the saved result.
+
+Active imperative calls pin only bounded result history. They cannot settle
+native work. A trusted host injects the existing caller timeout and poll policy;
+the application imports no adapter policy. On timeout, the caller requests only
+its known task's Cancel without waiting forever. Original observation continues.
+Default unconfigured behavior remains unchanged. Host activation and all other
+family, global, native/restart and parent qualification remain pending.

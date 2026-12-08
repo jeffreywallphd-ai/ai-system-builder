@@ -31292,7 +31292,32 @@ DESKTOP_LEGACY_VALIDATION_TYPES = DESKTOP_DOWNLOAD_TYPES
 DESKTOP_LEGACY_VALIDATION_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_desktop_legacy_validation',) + DESKTOP_DOWNLOAD_CONTROLLERS
 DESKTOP_LEGACY_VALIDATION_REQUIRED = tuple(dict.fromkeys(DESKTOP_LEGACY_VALIDATION_SCOPE + DESKTOP_DOWNLOAD_REQUIRED))
 
+IMPERATIVE_DOWNLOAD_SCOPE = ('modules/application/use-cases/model/original-model-download.ts', 'modules/application/use-cases/model/model-download-tasks.use-case.ts', 'modules/application/use-cases/model/download-model.use-case.ts', 'modules/application/use-cases/model/original-model-download-wait.ts', 'modules/application/use-cases/model/tests/original-model-imperative-download.unit.test.ts', 'modules/application/use-cases/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_imperative_download.py', 'dev-tools/README.md')
+IMPERATIVE_DOWNLOAD_NODE_TESTS = DESKTOP_LEGACY_VALIDATION_NODE_TESTS + ('modules/application/use-cases/model/tests/original-model-imperative-download.unit.test.ts',)
+IMPERATIVE_DOWNLOAD_TYPES = DESKTOP_LEGACY_VALIDATION_TYPES + ('modules/application/use-cases/model/download-model.use-case.ts', 'modules/application/use-cases/model/original-model-download-wait.ts', 'modules/application/use-cases/model/tests/original-model-imperative-download.unit.test.ts')
+IMPERATIVE_DOWNLOAD_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_imperative_download',) + DESKTOP_LEGACY_VALIDATION_CONTROLLERS
+IMPERATIVE_DOWNLOAD_REQUIRED = tuple(dict.fromkeys(IMPERATIVE_DOWNLOAD_SCOPE + DESKTOP_LEGACY_VALIDATION_REQUIRED + IMPERATIVE_DOWNLOAD_NODE_TESTS + IMPERATIVE_DOWNLOAD_TYPES))
+
 PUBLISHED_FORM_CHECKS = {
+    "imperative-download-unit": {
+        "automatic_sources": (IMPERATIVE_DOWNLOAD_SCOPE[9],), "automatic_required_files": IMPERATIVE_DOWNLOAD_SCOPE,
+        "sources": IMPERATIVE_DOWNLOAD_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + IMPERATIVE_DOWNLOAD_NODE_TESTS,
+        "timeout": 300,
+    },
+    "imperative-download-types": {
+        "companion_to": "imperative-download-unit", "sources": IMPERATIVE_DOWNLOAD_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + IMPERATIVE_DOWNLOAD_TYPES,
+        "timeout": 180,
+    },
+    "imperative-download-server-build": {
+        "companion_to": "imperative-download-unit", "sources": IMPERATIVE_DOWNLOAD_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "imperative-download-desktop-types": {
+        "companion_to": "imperative-download-unit", "sources": IMPERATIVE_DOWNLOAD_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
     "desktop-validation-admission-unit": {
         "automatic_sources": (DESKTOP_LEGACY_VALIDATION_SCOPE[7],), "automatic_required_files": DESKTOP_LEGACY_VALIDATION_SCOPE,
         "sources": DESKTOP_LEGACY_VALIDATION_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DESKTOP_LEGACY_VALIDATION_NODE_TESTS,
@@ -41093,6 +41118,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused']
+    if (set(paths) == set(IMPERATIVE_DOWNLOAD_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "imperative-download-unit", "imperative-download-types", "imperative-download-server-build", "imperative-download-desktop-types"}
+            and {"imperative-download-unit", "imperative-download-types", "imperative-download-server-build", "imperative-download-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, IMPERATIVE_DOWNLOAD_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "imperative-download-unit", "imperative-download-types", "imperative-download-server-build", "imperative-download-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["imperative-download-unit", "imperative-download-types", "imperative-download-server-build", "imperative-download-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *IMPERATIVE_DOWNLOAD_CONTROLLERS]
     if (set(paths) == set(DESKTOP_LEGACY_VALIDATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-validation-admission-unit", "desktop-validation-admission-types", "desktop-validation-admission-server-build", "desktop-validation-admission-desktop-types"}
             and {"desktop-validation-admission-unit", "desktop-validation-admission-types", "desktop-validation-admission-server-build", "desktop-validation-admission-desktop-types"} <= selected_ids

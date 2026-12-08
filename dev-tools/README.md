@@ -3761,3 +3761,14 @@ validation, IPC/source-host and related Model regression files and strict roots.
 Its fixed controller cohort requires all known regular support; partial, mixed,
 missing-support and explicit broad work retain normal checks. It executes inert
 feature fixtures, supplies no native proof and grants no parent completion.
+
+### Exact imperative download component checks
+
+The exact eleven-file imperative Model-download component selects whole related
+Model, metadata, runtime and Desktop feature files, strict roots, both host
+compilation checks, documentation, architecture, agent support and its controller
+regressions. The route requires the complete regular-file support set. Partial,
+mixed or explicitly broader work retains the normal controller. Inert fixtures
+exercise full private results, redacted views, sticky writes, caller timeouts and
+result pins without models, downloads or accuracy checks. This route does not
+qualify host activation, actual native resources or roadmap completion.

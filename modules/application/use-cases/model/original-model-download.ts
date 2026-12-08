@@ -7,7 +7,7 @@ import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {TaskType, type RuntimeTaskRecord, type CancelRuntimeTaskResult} from "../../../contracts/runtime";
 import {normalizeDownloadModelRequest, normalizeModelInventoryRecord, normalizeListModelDownloadTasksRequest,
-  type StartModelDownloadTaskRequest, type StartModelDownloadTaskResult, type ModelDownloadTaskActivity,
+  type DownloadModelResult, type ModelInventoryRecord, type StartModelDownloadTaskRequest, type StartModelDownloadTaskResult, type ModelDownloadTaskActivity,
   type ModelDownloadPublicModelRecord, type ReadModelDownloadTaskRequest, type ReadModelDownloadTaskResult,
   type CancelModelDownloadTaskRequest, type CancelModelDownloadTaskResult,
   type ListModelDownloadTasksRequest, type ListModelDownloadTasksResult} from "../../../contracts/model";
@@ -30,14 +30,15 @@ export interface OriginalModelDownloadOptions {
 }
 export type OriginalModelDownloadStart = {readonly kind: "original"; readonly value: StartModelDownloadTaskResult} |
   {readonly kind: "legacy"; readonly request: Readonly<StartModelDownloadTaskRequest>; readonly authority: Readonly<ModelDownloadAuthority>;
-    readonly admission: OriginalModelDownloadAdmission; readonly register: (value: CompletedModelDownload) => Promise<ModelDownloadPublicModelRecord>};
+    readonly admission: OriginalModelDownloadAdmission; readonly register: (value: CompletedModelDownload) => Promise<ModelDownloadPublicModelRecord>;
+    readonly readDirectResult: () => Promise<DownloadModelResult | undefined>};
 interface Owner {
   readonly requestId: string; readonly request: Readonly<ReturnType<typeof normalizeDownloadModelRequest>>;
   readonly authority: Readonly<ModelDownloadAuthority>; readonly lease: OwnedTaskLease; readonly startedAt: string;
   preparing: boolean; preparationEntered: boolean; issued: boolean; accepted: boolean; unused: boolean; physical: boolean; observing: boolean;
-  frames: number; cancelRequested: boolean; writeEntered: boolean; delivered: boolean;
+  frames: number; directClaims: number; cancelRequested: boolean; writeEntered: boolean; delivered: boolean;
   admission?: OriginalModelDownloadAdmission; task?: PreparedRuntimeModelDownloadTask; selection?: ModelDownloadRegistrationSelection;
-  latest?: RuntimeTaskRecord; terminal?: RuntimeTaskRecord; completed?: CompletedModelDownload; model?: ModelDownloadPublicModelRecord;
+  latest?: RuntimeTaskRecord; terminal?: RuntimeTaskRecord; completed?: CompletedModelDownload; model?: ModelDownloadPublicModelRecord; fullModel?: ModelInventoryRecord;
   readFlight?: Promise<ReadModelDownloadTaskResult>; registration?: Promise<ModelDownloadPublicModelRecord>;
   statusFlight?: Promise<ReadModelDownloadTaskResult>;
   cancellation?: CancelRuntimeTaskResult; cancelFlight?: Promise<CancelRuntimeTaskResult>;
@@ -178,13 +179,15 @@ export class OriginalModelDownloadTasks {
         assertAllowed: (context?: ModelMutationPolicyContext) => this.allowed(owner, context)})}]));
     const model = normalizeModelInventoryRecord(result.model);
     if (model.workspaceId !== owner.request.workspaceId || model.modelRecordId !== owner.selection!.modelRecordId || model.modelId !== owner.request.modelId) throw unavailable();
-    const {localPath: _path, validationReportPath: _report, ...publicModel} = model;
+    owner.fullModel = capture(model);
+    const {localPath: _path, validationReportPath: _report, ...publicModel} = owner.fullModel;
     // Capture the acknowledged write before a later publication fence can deny.
-    owner.model = capture(publicModel); return owner.model;
+    owner.model = Object.freeze(publicModel); return owner.model;
   }
   private legacy(owner: Owner): OriginalModelDownloadStart {
     const original = owner.admission!, selected = owner.selection!, register = this.register!, request = owner.request;
     let write: Promise<ModelDownloadPublicModelRecord> | undefined;
+    let directResult: DownloadModelResult | undefined;
     const current = () => {
       original.assertCurrent(); if (method(this.models, "registerDownloadedModelIfCurrent") !== register) throw unavailable();
       const value = Reflect.apply(this.assertAccepting, this.reconciler, []);
@@ -205,15 +208,24 @@ export class OriginalModelDownloadTasks {
               downloaded: value.downloaded, fromCache: value.fromCache}}}, control: admission}]));
         const model = normalizeModelInventoryRecord(result.model);
         if (model.workspaceId !== request.workspaceId || model.modelRecordId !== selected.modelRecordId || model.modelId !== request.modelId) throw unavailable();
-        const {localPath: _path, validationReportPath: _report, ...publicModel} = model; return capture(publicModel);
+        directResult = capture({model, download: value});
+        const {localPath: _path, validationReportPath: _report, ...publicModel} = directResult.model; return Object.freeze(publicModel);
       });
       const model = await write; await admission.assertAllowed(); current(); return model;
+    }, readDirectResult: async () => {
+      await admission.assertAllowed(); current(); return directResult;
     }};
   }
-  public async start(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority): Promise<OriginalModelDownloadStart> {
+  public start(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority): Promise<OriginalModelDownloadStart> {
+    return this.startOwned(raw, rawAuthority, false);
+  }
+  public startDirect(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority): Promise<OriginalModelDownloadStart> {
+    return this.startOwned(raw, rawAuthority, true);
+  }
+  private async startOwned(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority, direct: boolean): Promise<OriginalModelDownloadStart> {
     const request = captureOriginalModelDownloadRequest(raw), identity = authority(rawAuthority);
     if (identity.modelWriteAuthorized !== true || !this.readSelection || !this.register) throw unavailable();
-    for (const [id, prior] of this.owners) if (prior.physical && prior.delivered && !prior.frames && !prior.preparing) {
+    for (const [id, prior] of this.owners) if (prior.physical && prior.delivered && !prior.directClaims && !prior.frames && !prior.preparing) {
       if (this.owners.size < 100) break; this.owners.delete(id);
     }
     const requestId = this.createId();
@@ -222,7 +234,7 @@ export class OriginalModelDownloadTasks {
     const startedAt = this.now();
     if (typeof startedAt !== "string" || startedAt.length > 48 || !Number.isFinite(Date.parse(startedAt))) throw unavailable();
     const lease: OwnedTaskLease = Reflect.apply(this.reserve, this.reconciler, ["python"]);
-    const owner: Owner = {requestId, request, authority: identity, lease, startedAt, frames: 0, preparing: true,
+    const owner: Owner = {requestId, request, authority: identity, lease, startedAt, frames: 0, directClaims: Number(direct), preparing: true,
       preparationEntered: false, issued: false, accepted: false, unused: false, physical: false, observing: false, cancelRequested: false, writeEntered: false, delivered: false};
     this.owners.set(requestId, owner);
     try {
@@ -264,6 +276,7 @@ export class OriginalModelDownloadTasks {
       owner.accepted = true;
       await this.allowed(owner); this.businessCurrent(owner); return {kind: "original", value: {activity: this.activity(owner, started.status)}};
     } catch {
+      if (direct) owner.directClaims = 0;
       if (!owner.preparationEntered || owner.task && positive(() => owner.task!.releaseUnused())) owner.unused = true;
       throw unavailable();
     } finally {
@@ -299,7 +312,10 @@ export class OriginalModelDownloadTasks {
         message: "The downloaded model could not be saved. Its result is retained.", retryable: false}} :
         record?.status === "failed" ? {error: {code: "model_download_failed", message: "The model download could not be completed.", retryable: false}} : {})});
   }
-  public async read(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority): Promise<ReadModelDownloadTaskResult> {
+  public read(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority): Promise<ReadModelDownloadTaskResult> {
+    return this.readOwned(input, identity, true);
+  }
+  private async readOwned(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority, delivered: boolean): Promise<ReadModelDownloadTaskResult> {
     const owner = this.require(input, identity);
     await this.allowed(owner); this.businessCurrent(owner);
     while (owner.statusFlight) {
@@ -307,7 +323,8 @@ export class OriginalModelDownloadTasks {
       if (owner.statusFlight === pending) owner.statusFlight = undefined;
       await this.allowed(owner); this.businessCurrent(owner);
     }
-    if (owner.readFlight) {const result = await owner.readFlight; await this.allowed(owner); this.businessCurrent(owner); return result;}
+    if (owner.readFlight) {const result = await owner.readFlight; await this.allowed(owner); this.businessCurrent(owner);
+      if (delivered && owner.terminal && (owner.model || owner.terminal.status !== "succeeded")) owner.delivered = true; return result;}
     owner.readFlight = this.frame(owner, async () => {
       await this.allowed(owner); this.businessCurrent(owner);
       if (!owner.task || !owner.accepted) return {activity: this.activity(owner)};
@@ -338,10 +355,25 @@ export class OriginalModelDownloadTasks {
     });
     try {
       const result = await owner.readFlight; await this.allowed(owner); this.businessCurrent(owner);
-      if (owner.terminal && (owner.model || owner.terminal.status === "failed" || owner.terminal.status === "cancelled")) owner.delivered = true;
+      if (delivered && owner.terminal && (owner.model || owner.terminal.status === "failed" || owner.terminal.status === "cancelled")) owner.delivered = true;
       return result;
     }
     finally {owner.readFlight = undefined;}
+  }
+  /** Private existing imperative response; no shared registry lookup or public status paths. */
+  public async readDirectResult(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority): Promise<DownloadModelResult> {
+    if (authority(identity).modelWriteAuthorized !== true) throw unavailable();
+    await this.readOwned(input, identity, false);
+    const owner = this.require(input, identity); await this.allowed(owner); this.businessCurrent(owner);
+    if (!owner.fullModel || !owner.completed) throw unavailable();
+    return capture({model: owner.fullModel, download: owner.completed});
+  }
+  /** Closes only the bounded result pin, never original native/resource custody. */
+  public finishDirectResult(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority, delivered: boolean): void {
+    const owner = this.require(input, identity);
+    try {
+      if (delivered) {this.businessCurrent(owner); if (!owner.fullModel || !owner.completed) throw unavailable(); owner.delivered = true;}
+    } finally {owner.directClaims = Math.max(0, owner.directClaims - 1);}
   }
   /** Ordinary status polling never starts result retrieval or Model registration. */
   public async readStatus(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority): Promise<ReadModelDownloadTaskResult> {
