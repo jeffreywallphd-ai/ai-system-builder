@@ -1065,6 +1065,51 @@
       "limitations": [
         "Actual ValidateModel/original owner, original reconciler and in-memory Model/store/Desktop/group fixtures with inert runtime only.66 focused cases and strict five-root types plus canonical gates passed with independent review. Default validation and original actor/result policies remain. Actual normal-host/Root/global/native/restart, Task5 and parent qualification remain pending. Accepted model accuracy remains unchanged and was not rerun."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-desktop-validation-admission-20261208-r218",
+      "work_criteria": [
+        "ordinary-validation-admission-proof"
+      ],
+      "receipt_digest": "2ae10d38696b9a24be54bd5d6435ae74ed5d856a5c7f42ddeec134582b0ed8f0",
+      "review_digest": "606d6c7402cfb3bc7f08eee2748d3008f964cf3ffa0fff13cdb0173fa19c1bfd",
+      "scope": "Private normal Desktop validation now captures the original validator invocation and shares the durable model owner. Trusted host/client/identity/workspace, current business policy and native preparation fences remain authoritative. Start ACK, public reports and Stop are not physical completion.",
+      "limitations": [
+        "Actual Desktop composition, original validator/reconciler/policy and memory/SQLite with inert native handles.116 focused cases, strict related types and canonical gates passed with independent review. Default training/validation behavior remains. Production Root, other producers, Managed/native/restart and Task5/parent qualification remain pending. No downloads, models or accuracy reruns."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-normal-download-invocation-20261208-r219",
+      "work_criteria": [
+        "original-normal-download-invocation-proof"
+      ],
+      "receipt_digest": "d2efc9b285bb13dd9ad6912c8c6e6de75f405ac78767e6d2e8d6ee4b00bcba13",
+      "review_digest": "37703ce9b3a9e72d2c7ad0170f94f106295d1bb3437000bd90f08e4e253cdd1c",
+      "scope": "Inert one-use original queued/direct download capabilities capture bounded request, trusted authority and wait policy before waits. The original start attempt attaches before startup metadata and native preparation; exact closed owner/native-or-proved-unused state and direct result pins alone supply settlement.",
+      "limitations": [
+        "Actual original application owner/reconciler/registry/router and in-memory Model policy with inert download handles.131 related cases, strict roots and canonical gates passed with independent review. Default queued/direct behavior remains. Normal host binding, Root/global/other producers, native/restart and Task5/parent remain pending. No real transfers or accuracy tests."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-desktop-queued-download-admission-20261208-r220",
+      "work_criteria": [
+        "original-desktop-queued-download-admission-proof"
+      ],
+      "receipt_digest": "5d5432f52c3ccf95e3224cf5de74fa34ca75bf725fc763ca614142ecd9bf84a8",
+      "review_digest": "fea0b2a6affebf4782f396fae52a157c390dbb75ee5932a41fe54b5b40a6f201",
+      "scope": "Private normal Desktop queued download Start uses the original downloader and shared durable admission. Busy denial precedes runtime lookup; trusted identity/workspace/client and original native policy fences remain. Original read/list/Stop/completion controls and default/direct behavior are preserved; physical cleanup alone releases capacity.",
+      "limitations": [
+        "Actual Desktop composition and original Model owner/reconciler/policy with inert native handles and memory/SQLite admission.114 related cases, strict roots and canonical gates passed with independent review. Direct download admission, other producers/Managed/Root/global, native/restart and Task5/parent qualification remain pending. No model transfers, downloads, accuracy or full software tests."
+      ]
     }
   ]
 }

@@ -8193,6 +8193,66 @@
           "The agent must still finish app-wide admission wiring and native/restart checks. You do not need to take action."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bf4d52c9316071ed377f8c760b2ea95922e28d39613bad74ab2116ccdeabf92d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Normal Desktop model validation now keeps its original job reserved until the job and its cleanup finish. The same security checks still apply."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a0bf8a6a608931fcbd26a62e958097da142c1847dd0fabe5368549d5e4a75b9f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to connect all model features and finish app-wide and restart checks. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4052166e7df075cea5936f6776d2a19998ef4b092f983fdab31afe782e92d8a5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Queued and direct downloads can be prepared before admission without starting a transfer. They then use the same original downloader and track its real completion."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b6b58c37a8c1e0c1ffd24ae723e3a35d0b711368fc42487a721f8f684a41e6a0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This is a tested internal connection. The agent still needs to finish app-wide admission and restart checks. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "dddfc43e19ba71ecb6c3a30a15871e36bf84029e5c05f868ef366d643540ebbc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Normal Desktop queued downloads now keep model capacity reserved until the original transfer and cleanup finish. Competing automation is refused before a transfer starts."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2a0582f1c63737f67b6d7369d2656eca2386a44b8ba413f0c22e707d3a044b60",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Direct downloads and other model features still need their app-wide connections and final checks. The agent will do that work. No action is needed from you."
+        ]
+      }
     }
   ]
 }
