@@ -4049,3 +4049,42 @@ def test_ordinary_source_scope_observes_actual_dataset_model_and_tokenization_he
             adapter = train_model_module._apply_lora(model, payload)
             assert adapter.base_model is model
     assert scope.source_confirmed is True
+
+
+@pytest.mark.parametrize("fail_metadata", [False, True])
+def test_ordinary_output_scope_spans_real_serialization_and_final_metadata_failure(monkeypatch, tmp_path, fail_metadata):
+    from unittest.mock import patch
+    from modules.adapters.runtime.python.worker.tasks import ordinary_training_output as outputs
+
+    class ReturningTokenizer(_FakeTokenizer):
+        def save_pretrained(self, directory):
+            super().save_pretrained(directory)
+            return (str(Path(directory) / "tokenizer.json"),)
+    def sdk(kind, operation):
+        receiver = operation.__self__; function = type(receiver).save_pretrained
+        return receiver, function, ((type(receiver), "save_pretrained", function),)
+    monkeypatch.setattr(outputs, "_sdk", sdk)
+    monkeypatch.setattr(train_model_module, "_load_dataset", lambda payload: ({"train": ["Synthetic"]}, None))
+    monkeypatch.setattr(train_model_module, "_resolve_base_model", lambda payload: "org/synthetic")
+    monkeypatch.setattr(train_model_module, "_load_transformers_objects", lambda *a, **kw: (_FakeModel(), ReturningTokenizer()))
+    monkeypatch.setattr(train_model_module, "_tokenize_dataset", _tokenize_fixture)
+    monkeypatch.setattr(train_model_module, "_apply_lora", lambda model, payload: model)
+    monkeypatch.setattr(train_model_module, "_build_training_args", lambda *a, **kw: object())
+    monkeypatch.setattr(train_model_module, "_run_trainer", lambda *a, **kw: ({"loss": 0.1}, []))
+    original_write = train_model_module.write_ordinary_training_text
+    seen = []
+    with outputs.ordinary_training_output_scope() as scope:
+        def metadata(path, value):
+            assert path.name == "training-run.json" and scope._unknown is False
+            assert scope._files == 7 and not scope._pending
+            seen.append("metadata")
+            if fail_metadata:
+                with patch.object(outputs.io, "open", side_effect=OSError("Synthetic metadata write failure")):
+                    return original_write(path, value)
+            return original_write(path, value)
+        monkeypatch.setattr(train_model_module, "write_ordinary_training_text", metadata)
+        result = train_model_module.train_model(_request(tmp_path, "lora", "llm-classification"))
+        assert scope.output_confirmed is False
+    assert result.status == ("failed" if fail_metadata else "succeeded")
+    assert seen == ["metadata"] and scope._files == 8
+    assert scope.output_confirmed is (not fail_metadata)

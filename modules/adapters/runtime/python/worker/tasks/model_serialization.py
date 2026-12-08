@@ -4,28 +4,31 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .ordinary_training_output import (observe_ordinary_training_save, read_ordinary_training_text,
+    write_ordinary_training_text, read_ordinary_training_bytes, write_ordinary_training_bytes)
+
 DEFAULT_MAX_SHARD_SIZE = "2GB"
 
 
 def _copy_text_file(source: Path, destination: Path) -> None:
     if source.exists() and source.is_file():
-        destination.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+        write_ordinary_training_text(destination, read_ordinary_training_text(source))
 
 
 def _copy_if_exists(source_dir: Path, destination_dir: Path, file_name: str) -> None:
     source = source_dir / file_name
     if source.exists() and source.is_file():
         destination = destination_dir / file_name
-        destination.write_bytes(source.read_bytes())
+        write_ordinary_training_bytes(destination, read_ordinary_training_bytes(source))
 
 
 def save_full_model_pretrained(model: Any, tokenizer: Any, output_dir: Path, max_shard_size: str | None = None) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     shard_size = max_shard_size or DEFAULT_MAX_SHARD_SIZE
 
-    model.save_pretrained(str(output_dir), safe_serialization=True, max_shard_size=shard_size)
+    observe_ordinary_training_save("model-save", model.save_pretrained, str(output_dir), safe_serialization=True, max_shard_size=shard_size)
     if tokenizer is not None:
-        tokenizer.save_pretrained(str(output_dir))
+        observe_ordinary_training_save("tokenizer-save", tokenizer.save_pretrained, str(output_dir))
 
     index_file = output_dir / "model.safetensors.index.json"
     safetensors_files = sorted(path.name for path in output_dir.glob("*.safetensors"))
@@ -49,14 +52,11 @@ def _write_adapter_base_model_association(
         config_path.relative_to(root)
     except ValueError as error:
         raise RuntimeError("Adapter configuration escaped its output directory.") from error
-    config_payload = json.loads(config_path.read_text(encoding="utf-8"))
+    config_payload = json.loads(read_ordinary_training_text(config_path))
     if not isinstance(config_payload, dict):
         raise RuntimeError("Adapter configuration must be a JSON object.")
     config_payload["base_model_name_or_path"] = base_model_id
-    config_path.write_text(
-        json.dumps(config_payload, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_ordinary_training_text(config_path, json.dumps(config_payload, indent=2, ensure_ascii=False))
 
 
 def save_adapter_pretrained(
@@ -67,9 +67,9 @@ def save_adapter_pretrained(
     base_model_id: str | None = None,
 ) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
-    peft_model.save_pretrained(str(output_dir), safe_serialization=True)
+    observe_ordinary_training_save("model-save", peft_model.save_pretrained, str(output_dir), safe_serialization=True)
     if tokenizer is not None:
-        tokenizer.save_pretrained(str(output_dir))
+        observe_ordinary_training_save("tokenizer-save", tokenizer.save_pretrained, str(output_dir))
 
     _copy_if_exists(output_dir, output_dir, "adapter_config.json")
     _copy_if_exists(output_dir, output_dir, "adapter_model.safetensors")
@@ -85,5 +85,5 @@ def save_adapter_pretrained(
 
 def write_serialization_manifest(output_dir: Path, payload: dict[str, Any]) -> str:
     path = output_dir / "serialization_manifest.json"
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_ordinary_training_text(path, json.dumps(payload, indent=2, ensure_ascii=False))
     return str(path)

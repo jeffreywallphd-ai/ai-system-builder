@@ -32,6 +32,7 @@ from .model_validation import validate_model_output, validate_protected_training
 from .ordinary_training_device import reserve_ordinary_training_device, finish_ordinary_training_device
 from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
 from .ordinary_training_source import observe_ordinary_training_source
+from .ordinary_training_output import write_ordinary_training_text
 from .original_training_output_delivery import (capture_original_output_delivery,original_output_delivery_matches,
     begin_original_output_delivery, tee_original_output_delivery, finish_original_output_delivery,
     abort_original_output_delivery)
@@ -3366,7 +3367,7 @@ def _capture_training_hardware(model) -> dict[str, Any] | None:
 
 def _write_run_metadata(output_path: Path, metadata: dict[str, Any]) -> str:
     run_metadata_path = output_path / "training-run.json"
-    run_metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_ordinary_training_text(run_metadata_path, json.dumps(metadata, ensure_ascii=False, indent=2))
     return str(run_metadata_path)
 
 

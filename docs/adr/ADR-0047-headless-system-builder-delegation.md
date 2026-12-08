@@ -3310,3 +3310,21 @@ dictionary and split mapper identity are checked before delegation. This is a
 source-call fact only, not source byte custody, a mutation
 fence, device/driver/output/file/final cleanup, original Future or whole-backend
 settlement. No capability, application/host path or parent acceptance is added.
+
+### Ordinary training output observation
+
+An optional original-thread output scope observes the existing known SDK model
+and tokenizer save operations and app-owned file IO through final run metadata.
+It requires original bindings, supported synchronous returns and closed standard
+stream/buffer/raw-file layers. Outer API identity cannot cover changed delegated
+configuration or native-tokenizer writers. Their original owners/methods remain
+bound; ordinary configuration data updates do not change writer identity.
+Configuration inspection is bounded to 32 objects, 256 fields each and 16 adapter
+entries. The fast-tokenizer profile uses the original Tokenizers0.21.4 backend.
+Up to 64 app-owned file obligations are observed;
+unknown, replaced, failed, nested, duplicate, foreign or incomplete observations
+remain unconfirmed without changing business calls or recipes. Probe references
+are dropped at exit. `output_confirmed` is output-only evidence. The separate
+validation scope, source/device/driver/final cleanup and original Future still
+require composition. No byte-custody, path, deletion, Save, capability or host
+authority, runtime limit or parent qualification is changed.

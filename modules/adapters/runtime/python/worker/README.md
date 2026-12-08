@@ -3049,3 +3049,39 @@ prepares eager datasets before return and disables multiprocessing by default.
 This source-call observation is not source-byte custody or a mutation fence,
 device/Trainer/output/file/final cleanup, original Future or whole-job proof.
 It activates no worker capability, application path or parent acceptance.
+
+### Ordinary serialization and closed output streams
+
+An optional `ordinary_training_output_scope` observes the existing original
+model and tokenizer save methods, then app-owned output IO through manifest and
+final run metadata. Known Transformers4.51.3, PEFT0.15.2 and Safetensors0.5.2
+bindings must remain unchanged. Delegated model/generation/adapter configuration
+writers are bound to their original SDK objects and methods. Configuration
+inspection is limited to 32 distinct objects, 256 fields each, and 16 adapter
+entries. Ordinary data-field updates remain allowed; replacing a writer or its
+owner does not qualify. The known fast-tokenizer profile also binds the exact
+Tokenizers0.21.4 native backend and save descriptor. Model writes use the existing
+safe-serialization
+arguments; the tokenizer's bounded tuple return is supported. Changed, custom,
+async, failed, duplicate, nested or foreign-thread observations stay unconfirmed.
+The existing calls, arguments and returns are preserved. Without a scope, file
+helpers delegate directly to the original Path methods and do not inspect SDKs.
+
+At most 64 app-owned file obligations are observed per scope. Each is reserved
+before opening; the original Path/io opener and exact standard stream, buffer
+and raw file must be closed afterward. The observation limit does not prevent or
+repeat the underlying operation. Partial output, failed close or a caught final
+metadata error cannot supply the fact. Scope exit drops probe references and
+freezes only `output_confirmed`. SDK output methods are synchronous in the
+pinned [Transformers implementation](https://github.com/huggingface/transformers/blob/v4.51.3/src/transformers/modeling_utils.py)
+and [PEFT implementation](https://github.com/huggingface/peft/blob/v0.15.2/src/peft/peft_model.py);
+the pinned [safe-weight writer](https://github.com/huggingface/safetensors/blob/v0.5.2/bindings/python/py_src/safetensors/torch.py)
+calls its file serializer before returning.
+The pinned [native tokenizer writer](https://github.com/huggingface/tokenizers/blob/v0.21.4/tokenizers/src/tokenizer/mod.rs)
+creates and writes its file within the synchronous save call.
+
+This component does not include the separate validation file scope, source,
+device, Trainer, final pipeline cleanup or original Future composition. It grants
+no source/output byte custody, deletion, Save, worker capability, application/host
+activation or task/parent pass. Inert SDK and real synthetic-file tests are not
+actual model, hardware or native-platform qualification.

@@ -3859,3 +3859,17 @@ Every regular support file is required; partial, mixed or explicitly broader
 scopes keep normal controller coverage. Tests use inert SDK/source fixtures and
 actual helper flow, with no downloads, models, accuracy or full-product run.
 They qualify only the optional source-call component, not its parent task.
+
+### Exact ordinary training output checks
+
+The complete twelve-file serialization/output seam retains the existing
+600-second synthetic training-engine command. Fourteen related worker test
+entries include the source/device/driver/original families and existing
+serialization tests; ten focused controller modules preserve prior routing
+guards. Every regular support file is required. Partial, mixed and explicitly
+broader scopes keep normal controller coverage. Tests cover original writers,
+actual synthetic files, standard closed IO layers, observation limits and caught
+metadata failure. Delegated model/generation/adapter and native-tokenizer writer
+substitution is checked separately from ordinary configuration data updates.
+No model/accuracy/download or full-product run is performed;
+output-only support grants no whole-backend or parent qualification.

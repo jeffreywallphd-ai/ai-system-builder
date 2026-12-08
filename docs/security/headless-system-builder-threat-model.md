@@ -8087,3 +8087,28 @@ or final cleanup, original Future settlement, Save, native/host/global/restart
 or parent qualification. Controlled SDK and helper-flow fixtures are not actual
 model, transfer, hardware or quality tests. The ordinary backend remains inactive
 for new completion capability use until its separate obligations are composed.
+
+### Ordinary serialization and app-owned output IO
+
+Security impact: relevant to early retirement while SDK or file output remains.
+Reserve two original known SDK save calls and at most 64 app-owned file
+obligations on the original thread before effects. Require unchanged known
+method/receiver/writer bindings and synchronous supported returns. Bind actual
+model/generation/adapter configuration writer objects and their original methods,
+not just the outer save API. Bound this inspection to 32 configuration objects,
+256 fields each and 16 adapter entries. Keep ordinary data mutations separate
+from writer substitution. Known fast tokenizers must retain the exact native
+Tokenizers0.21.4 backend, extension alias and save descriptor. Observe the
+original Path/io opener and exact closed standard stream, buffer and raw file.
+A pending, substituted, failed or uncertain close, including a metadata error
+caught by the business pipeline, cannot qualify. Foreign, nested, reentered,
+duplicate, unsupported or async observations remain unknown. No-scope behavior
+uses the existing Path/SDK operations; no call, argument, result or recipe is
+rewritten. Observation limits confer no allocation, retention or path authority.
+
+Residual scope: `output_confirmed` covers those serialization and app-owned file
+operations only. It does not supply validation-file, source/device/Trainer/final
+cleanup or original Future composition, byte custody, Save, capability, worker
+retirement or application/host/global/restart/parent evidence. Native supplier
+and composed-runtime qualification remain separate from inert SDK fixtures and
+real synthetic-file closure tests. Existing storage controls and limits remain.
