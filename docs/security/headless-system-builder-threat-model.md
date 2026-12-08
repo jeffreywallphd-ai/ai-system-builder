@@ -1,5 +1,24 @@
 # Headless System Builder threat model
 
+## Original durable completion and retirement
+
+Security impact: original completion can release the shared saved reservation.
+Require acknowledged issuance, its retained original call, a closed coordinator
+frame and strict original local completion before saved confirmation. Keep each
+original observer return unchanged through composition: do not assimilate a
+scalar, thenable or active Promise hook in an async wrapper before validation.
+Only the same private local owner's validated outcome can supply metadata proof.
+Hold one
+retiring phase through proof and metadata awaits. Passive unchanged identity and
+current host custody guard the original state capability; a withdrawn business
+permission cannot erase physical history or authorize a new issue. Never return
+the old result or resume the uncertain lease. Consume confirmation and retirement
+attempts before writes: unknown acknowledgements cannot be retried, reset or
+adopted from stored identifiers. Missing or restarted originals, pending/failed
+proof and metadata conflicts keep custody. Memory/native SQLite and original
+finite-broker fixtures use inert background facts only. Actual Root/assistant/
+all-producer enforcement, native/restart and Task5/parent evidence remain pending.
+
 ## Original local retirement observation
 
 Security impact: retirement can admit the next model call, so only the original

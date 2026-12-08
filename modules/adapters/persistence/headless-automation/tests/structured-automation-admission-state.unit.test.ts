@@ -56,6 +56,23 @@ for (const backend of ["memory", "native SQLite"] as const) {
     } finally {f.close();}
   });
 
+  test(`${backend}: original completion still requires passive unchanged identity and host custody`, async () => {
+    for (const mode of ["identity", "method", "getter", "host"] as const) {
+      const f = fixture(), who = owner(); let hostCurrent = true, proofs = 0, getters = 0;
+      const port = store(f.documents, who, () => hostCurrent);
+      try {
+        const reservation = await reserve(port, who), call = await issue(reservation);
+        if (mode === "identity") who.principalId = "different-actor";
+        if (mode === "method") who.isCurrent = () => true;
+        if (mode === "getter") Object.defineProperty(who, "principalId", {get() {getters++; return "synthetic-operator";}});
+        if (mode === "host") hostCurrent = false;
+        assert.equal(await call.confirmSettled(async () => {proofs++; return true;}), "unconfirmed");
+        assert.equal(proofs, 0); assert.equal(getters, 0);
+        hostCurrent = true; assert.notEqual((await port.inspect()).phase, "idle");
+      } finally {f.close();}
+    }
+  });
+
   test(`${backend}: concurrent original-store transactions never issue two reservations or calls`, async () => {
     const f = fixture(), who = owner(), first = store(f.documents, who), second = store(f.documents, who);
     try {
@@ -82,17 +99,18 @@ for (const backend of ["memory", "native SQLite"] as const) {
     } finally {f.close();}
   });
 
-  test(`${backend}: false/throwing proof and stale authority do not erase issued intent`, async () => {
+  test(`${backend}: original completion after business revocation grants no new issuance`, async () => {
     const f = fixture(), base = owner(); let valid = true;
     const who = {...base, isCurrent: () => valid}, port = store(f.documents, who);
     try {
       const reservation = await reserve(port, who), call = await issue(reservation);
       assert.equal(await call.confirmSettled(async () => {throw Error("private proof detail");}), "unconfirmed");
       assert.equal((await port.inspect()).phase, "unconfirmed");
-      assert.equal(await call.confirmSettled(async () => {valid = false; return true;}), "unconfirmed");
-      assert.equal(await reservation.retire(), "denied"); assert.equal((await port.inspect()).phase, "unconfirmed");
-      valid = true; assert.equal(await call.confirmSettled(async () => true), "confirmed");
-      valid = false; assert.equal(await reservation.retire(), "retired", "Known idle retirement grants no new business authority");
+      assert.equal(await call.confirmSettled(async () => {valid = false; return true;}), "confirmed");
+      assert.equal((await port.inspect()).phase, "reserved");
+      assert.deepEqual(await reservation.issue(), {kind: "unconfirmed"});
+      assert.equal((await port.inspect()).phase, "reserved", "Revoked business authority cannot issue another call");
+      assert.equal(await reservation.retire(), "retired", "Known idle retirement grants no new business authority");
     } finally {f.close();}
   });
 }
@@ -232,7 +250,10 @@ for (const stage of ["reserve", "issue", "confirm", "retire"] as const) {
       else {
         const call = await issue(reservation);
         const completed = await call.confirmSettled(async () => true);
-        if (stage === "confirm") assert.equal(completed, "unconfirmed");
+        if (stage === "confirm") {
+          assert.equal(completed, "confirmed", "Original completion is independent of revoked business permission");
+          assert.deepEqual(await reservation.issue(), {kind: "unconfirmed"});
+        }
         else {assert.equal(completed, "confirmed"); assert.equal(await reservation.retire(), "unconfirmed");}
       }
     }

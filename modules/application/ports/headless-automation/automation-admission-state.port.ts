@@ -9,7 +9,9 @@ export interface AutomationAdmissionStateSnapshot {
 export interface AutomationAdmissionStateCall {
   /** Observe already confirmed original invocation/cleanup, never start, cancel,
    * close or infer completion from passive status. This private callback stays
-   * outside retriable metadata transactions and supplies no business permission. */
+   * outside retriable metadata transactions and supplies no business permission.
+   * Original host/identity custody remains required after business revocation;
+   * this capability cannot issue another call or restore business permission. */
   confirmSettled(observeOriginalSettlement: () => Promise<boolean>): Promise<"confirmed" | "denied" | "unconfirmed">;
   markUnconfirmed(): Promise<"unconfirmed">;
 }

@@ -1,5 +1,21 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Acknowledged original durable retirement
+
+Retain the exact acknowledged issued-call capability when original background
+completion is pending. Only after the original coordinator frame closes may
+its same lease observe original local completion, confirm matching saved state
+and retire. Hold exclusion through each await. Acknowledged original idle proof
+may retire after business revocation without redelivering a stale result. Keep
+uncertain leases non-callable. Completion confirmation checks original passive
+identity and host custody rather than renewing business permission; reservation
+and issuance still require live business authorization. Consume each metadata
+confirmation/retirement attempt before writing, so unknown acknowledgements
+cannot be retried. Missing original capabilities, changed custody, conflicts,
+restart and failed proof retain ownership. No new cleanup, execution, reset,
+adoption or public recovery is introduced. Actual assistant/Root/all-producer
+selection, native/restart and Task5/parent qualification remain pending.
+
 ## Original local retirement after background completion
 
 Extend only the private local lease with explicit original-settlement observation.

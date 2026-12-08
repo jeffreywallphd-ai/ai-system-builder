@@ -50,6 +50,17 @@ host/model owners remain responsible for those prerequisites.
 
 ## Composed asynchronous admission
 
+For a known acknowledged original background call, the same durable lease can
+later observe original local completion and retire its matching saved reservation.
+Keep the original call frame closed and admission exclusive while observing and
+retiring. Only acknowledged original idle proof or the exact original completed
+call can authorize this retirement. It grants no new call or old-result delivery.
+Original completion confirmation checks passive unchanged host/identity custody,
+independently of later business revocation. Reservation and issuance still need
+current business permission. Consume the original confirmation attempt before
+writing: an unknown acknowledgement stays occupied and is never retried or
+reconstructed from saved identifiers. A new instance cannot adopt the call.
+
 `DurableAutomationAdmissionPort` publishes a private lease only after local and
 durable reservation succeed. It saves issued intent before invoking the original
 work. Local invocation ownership and its separate original settlement observer

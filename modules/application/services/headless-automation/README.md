@@ -56,6 +56,22 @@ training/admission tests do not qualify native execution or the parent task.
 
 ## Durable application coordinator
 
+Retain the acknowledged original issued-call capability when background work
+outlives the first tool response. Later retirement waits until the original
+coordinator call frame closes, then observes the same local original completion.
+Forward the original observer's return directly to the local validator. An async
+adapter must not turn scalars or thenables into apparent native-Promise proof.
+Only the same private local owner's confirmed outcome supplies cached proof to
+the matching metadata confirmation; a public tool reply supplies none.
+Keep the lease exclusive through proof, saved confirmation and saved/local
+retirement. False proof can be observed again without repeating execution;
+uncertain metadata acknowledgements cannot be retried. Acknowledged original
+idle proof can also retire after business revocation without releasing a result.
+Consume confirmation/retirement authority before its awaited metadata write.
+Missing originals, restart, conflicts, failed proof or unknown writes stay owned.
+No business call resumes on the uncertain lease. Actual assistant/Root/global
+producer binding, native/restart and Task5/parent qualification remain pending.
+
 `DurableAutomationAdmissionService` composes this local owner with the semantic
 state port. It captures original owner identity/currentness, state methods and
 invocation/settlement methods. Local reservation precedes awaited persistence;

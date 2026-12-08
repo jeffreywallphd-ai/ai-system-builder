@@ -2,6 +2,13 @@
 
 # Private durable automation admission state
 
+Only the same original issued-call capability can confirm matching saved
+completion. This observation checks unchanged passive identity and current host
+custody before and after the callback and transaction. Business revocation does
+not erase physical completion; it still prevents reservation and issuance. Never
+call a permission callback to grant completion or infer a fact from a saved row.
+Unknown acknowledgements and restarted instances gain no confirmation capability.
+
 The adapter uses one fixed record in the original unassigned platform partition.
 Host-wide capacity metadata is platform state, not tenant business data. Tenant
 stores and stores without original owned transactions are refused. Existing

@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact original durable-retirement delta reuses coordinator, local admission,
+state-adapter, transaction-ownership and native SQLite checks plus strict types.
+All thirteen changed paths and complete support sources are required. Partial,
+mixed, missing-file and broad changes retain the normal controller. The older
+coordinator's historical barrel guard stays unchanged; its recognized-shape tests
+use isolated fixtures, and the current unmatched barrel still falls back.
+No model, accuracy, whole-system or parent qualification is asserted.
+
 The exact original-local retirement delta reuses admission lifecycle tests and
 strict types. Its related checks include the durable coordinator and state
 adapter. The complete required support set remains mandatory; partial, mixed,

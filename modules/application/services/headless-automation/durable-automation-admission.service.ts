@@ -58,6 +58,7 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
     // No callback between the final currentness check and publishing this capability.
     if (!this.ready() || !captured.isCurrent()) return unconfirmed;
     let phase: Phase = "reserved";
+    let originalPending: AutomationAdmissionStateCall | undefined, knownIdle = false, callFrameOpen = false;
     const current = (signal: AbortSignal) => {
       try {return this.ready() && captured.isCurrent() && !signal.aborted;} catch {return false;}
     };
@@ -74,8 +75,9 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
         // All callback/property reads precede the final synchronous phase fence.
         if (phase !== "reserved") return phase === "unconfirmed" ? unconfirmed : busy;
         phase = "calling";
+        originalPending = undefined; knownIdle = false; callFrameOpen = true;
         let issued: AutomationAdmissionStateCall | undefined;
-        let dispatched = false, settled = false;
+        let dispatched = false;
         try {
           const issuance = await saved.issue();
           if (issuance.kind !== "issued") {phase = "unconfirmed"; return unconfirmed;}
@@ -83,13 +85,17 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
           issued = Object.freeze({confirmSettled: confirm.bind(issuance.call), markUnconfirmed: mark.bind(issuance.call)});
           // Original local admission repeats readiness/identity/signal checks immediately before invoke.
           const result = current(signal) ? await local.call({invoke: () => {dispatched = true; return invoke();},
-            isSettled: async () => {settled = await observe() === true; return settled;}}, signal) : notDispatched;
+            isSettled: observe}, signal) : notDispatched;
           if (result.kind !== "settled" && result.kind !== "not-dispatched") {
+            if (result.kind === "unconfirmed" && dispatched) originalPending = issued;
             phase = "unconfirmed"; await issued.markUnconfirmed(); return unconfirmed;
           }
           // These are cached original facts, never passive status or a new cleanup operation.
-          const confirmation = await issued.confirmSettled(async () => !dispatched || settled);
+          // This same private local owner validated the raw original observer;
+          // never assimilate or normalize its return in an async wrapper first.
+          const confirmation = await issued.confirmSettled(async () => !dispatched || result.kind === "settled");
           if (confirmation !== "confirmed") {phase = "unconfirmed"; return unconfirmed;}
+          knownIdle = true;
           if (result.kind === "settled") {
             if (!current(signal)) {phase = "unconfirmed"; return unconfirmed;}
             phase = "reserved";
@@ -101,12 +107,31 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
           phase = "unconfirmed";
           try {await issued?.markUnconfirmed();} catch { /* Original uncertain state remains occupied. */ }
           return unconfirmed;
-        }
+        } finally {callFrameOpen = false;}
       },
       retire: async () => {
-        if (phase !== "reserved") return phase === "unconfirmed" ? "unconfirmed" : "denied";
+        if (phase === "unconfirmed") {
+          if (callFrameOpen || !originalPending && !knownIdle) return "unconfirmed";
+          phase = "retiring";
+          try {
+            if (!knownIdle) {
+              if (!this.ready() || await local.observeOriginalSettlement() !== true || !this.ready()) {
+                phase = "unconfirmed"; return "unconfirmed";
+              }
+              const original = originalPending!;
+              // An unknown confirmation acknowledgement is never retried or
+              // reconstructed from a row. Consume this exact original attempt.
+              originalPending = undefined;
+              if (await original.confirmSettled(async () => true) !== "confirmed") {
+                phase = "unconfirmed"; return "unconfirmed";
+              }
+              knownIdle = true;
+            }
+          } catch {originalPending = undefined; knownIdle = false; phase = "unconfirmed"; return "unconfirmed";}
+        } else if (phase !== "reserved") return "denied";
         phase = "retiring";
         try {
+          knownIdle = false;
           if (await saved.retire() !== "retired") {phase = "unconfirmed"; return "unconfirmed";}
           if (!this.ready()) {phase = "unconfirmed"; return "unconfirmed";}
           if (!local.retire()) {phase = "unconfirmed"; return "unconfirmed";}

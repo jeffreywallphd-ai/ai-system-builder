@@ -99,15 +99,19 @@ export function createStructuredAutomationAdmissionStateAdapter(options: {
       } catch {throw fail();}
     },
     async reserve(owner) {
-      let captured: Identity, assertOwner: () => void;
+      let captured: Identity, assertOwner: () => void, assertCustody: () => void;
       try {
         if (types.isProxy(owner)) return unavailable;
         const fields = readStrictPassiveRecord(owner, [...keys, "isCurrent"]);
         const {isCurrent, ...data} = fields; captured = identity(data);
         if (captured.hostIncarnationId !== hostIncarnationId || typeof isCurrent !== "function" || types.isProxy(isCurrent)) return unavailable;
         const current = isCurrent.bind(owner);
-        const same = () => owner.isCurrent === isCurrent && keys.every(key => owner[key] === captured[key]);
-        assertOwner = () => {assertRoot(); requireTrue(same() && current() === true && same()); assertRoot(); requireTrue(same());};
+        const same = () => {
+          const latest = readStrictPassiveRecord(owner, [...keys, "isCurrent"]);
+          return latest.isCurrent === isCurrent && keys.every(key => latest[key] === captured[key]);
+        };
+        assertCustody = () => {assertRoot(); requireTrue(same()); assertRoot(); requireTrue(same());};
+        assertOwner = () => {assertCustody(); requireTrue(current() === true); assertCustody();};
         assertOwner();
       } catch {return unavailable;}
       const leaseId = randomUUID(); let retired = false;
@@ -132,16 +136,16 @@ export function createStructuredAutomationAdmissionStateAdapter(options: {
           if (retired || confirmed || typeof observe !== "function" || types.isProxy(observe)) return "denied";
           const originalObserve = observe;
           try {
-            assertOwner();
+            assertCustody();
             if (await originalObserve() !== true) return markUnconfirmed();
-            assertOwner();
-            const result = await transaction(assertOwner, async tx => {
+            assertCustody();
+            const result = await transaction(assertCustody, async tx => {
               const found = await tx.read();
               if (!matchesCall(found?.value, callId)) return "denied" as const;
               await tx.write({version: 1, phase: "reserved", leaseId, owner: captured}, found);
               return "confirmed" as const;
             });
-            assertOwner();
+            assertCustody();
             if (result === "confirmed") confirmed = true;
             return result;
           } catch {return markUnconfirmed();}

@@ -2021,6 +2021,8 @@ AUTOMATION_ADMISSION_REQUIRED = ('modules/application/ports/headless-automation/
 
 # The later original-local retirement delta reuses the established admission
 # checks and complete support set; unrelated or partial edits retain the fallback.
+ORIGINAL_DURABLE_RETIREMENT_SCOPE = ('modules/application/services/headless-automation/durable-automation-admission.service.ts', 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts', 'modules/adapters/persistence/headless-automation/createStructuredAutomationAdmissionStateAdapter.ts', 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts', 'modules/application/ports/headless-automation/automation-admission-state.port.ts', 'modules/application/ports/headless-automation/README.md', 'modules/application/services/headless-automation/README.md', 'modules/adapters/persistence/headless-automation/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_durable_automation_coordinator.py', 'dev-tools/README.md')
+
 ORIGINAL_LOCAL_RETIREMENT_SCOPE = tuple(name for name in AUTOMATION_ADMISSION_SCOPE
     if name not in ('modules/application/ports/headless-automation/index.ts',
                     'modules/application/services/README.md', 'dev-tools/helpers/README.md'))
@@ -42273,11 +42275,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_openai_frontier_adapter", "dev-tools.helpers.tests.test_control_plane_focused"]
-    if (set(paths) == set(COORDINATOR_ADMISSION_SCOPE)
+    if (set(paths) in (set(COORDINATOR_ADMISSION_SCOPE), set(ORIGINAL_DURABLE_RETIREMENT_SCOPE))
             and explicit_required <= {"documentation", "agent-support", "architecture", "headless-durable-coordinator-unit", "headless-durable-coordinator-types"}
             and {"headless-durable-coordinator-unit", "headless-durable-coordinator-types"} <= selected_ids
-            and _asset_bridge_only(root, paths, COORDINATOR_ADMISSION_GUARDS)
-            and _DeferredSupport(root, COORDINATOR_ADMISSION_REQUIRED)):
+            and (set(paths) == set(ORIGINAL_DURABLE_RETIREMENT_SCOPE) or _asset_bridge_only(root, paths, COORDINATOR_ADMISSION_GUARDS))
+            and _DeferredSupport(root, COORDINATOR_ADMISSION_REQUIRED + (ORIGINAL_DURABLE_RETIREMENT_SCOPE if set(paths) == set(ORIGINAL_DURABLE_RETIREMENT_SCOPE) else ()))):
         reference_checks = set(explicit_required) | {"headless-durable-coordinator-unit", "headless-durable-coordinator-types", "documentation", "agent-support", "architecture", "control-plane"}
         selected = [check for check in selected if check["id"] in reference_checks]
         for name in paths:
