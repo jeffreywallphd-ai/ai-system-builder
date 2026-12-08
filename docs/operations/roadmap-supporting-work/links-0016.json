@@ -825,6 +825,21 @@
       "limitations": [
         "Reviewed actual application with inert runtime and exclusively owned synthetic staging, existing normal/private regressions and focused worker/client/Foundation/routing/types/build gates. No host or worker-capability activation, global admission, real native/model or Task5/parent pass. Accepted accuracy remains closed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-desktop-ordinary-training-20261208-r190",
+      "work_criteria": [
+        "desktop-original-training-proof"
+      ],
+      "receipt_digest": "0a46efbe9afe32e5fbc7aa48839e1986ec85db374926248ec5755170bac55e9c",
+      "review_digest": "c938f0a243152a2d6a12c383ff170d7c33f6558e4f6766d1cee24a2e84977ed3",
+      "scope": "Desktop text training now uses original job completion before cleanup and result review. Existing multimodal recipes keep their original chosen legacy owner and completed results. Current stored permissions guard input/start and later result actions; ambiguous IDs and uncertain text starts cannot switch owners.",
+      "limitations": [
+        "Reviewed actual Desktop composition with inert tasks and exclusively owned synthetic files, related original worker/application/client/Foundation/router checks and host builds. Image legacy routing supplies no original physical proof. Real native/model, global admission/restart and Task5/parent qualification remain pending. No downloads or accepted model-accuracy reruns."
+      ]
     }
   ]
 }

@@ -7873,6 +7873,26 @@
           "The agent must connect this path to Desktop and server hosts, then finish shared admission and the remaining technical checks. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d7361c54577cda6fc28e339e007d13a5a6a02bbb6746f6558d9274b9bd44c080",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Desktop text training now keeps its files until the original background job stops. Image training keeps its existing route. Tests cover completed results, permission changes, cancellation and jobs with conflicting identifiers."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f16b25175a5bbdf7b9e8db10cf19a608f810a9104a8bfc98f106a5aa7ef8a61f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish shared automation admission and the remaining technical checks. These controlled tests do not qualify real image-model execution or complete the task. No action is needed from you."
+        ]
+      }
     }
   ]
 }
