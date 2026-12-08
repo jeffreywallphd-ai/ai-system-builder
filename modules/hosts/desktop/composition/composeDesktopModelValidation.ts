@@ -85,12 +85,14 @@ export function composeDesktopModelValidation(input: {
       return admission(request.workspaceId, "model.download");
     },
   };
-  /** Known legacy compatibility must recheck after the actual lazy lookup. */
-  const startLegacyDownload: RuntimeTaskRegistryPort["startTask"] = async raw => {
+  /** Fixed callers select the family; request data cannot select permission. */
+  const startLegacyModelTask = async (raw: Parameters<RuntimeTaskRegistryPort["startTask"]>[0],
+    taskType: typeof TaskType.MODEL_DOWNLOAD | typeof TaskType.MODEL_VALIDATION,
+    operation: "model.download" | "model.validation") => {
     const request = captureOriginalModelData(raw, unavailable);
     readStrictPassiveRecord(request, ["requestId", "workspaceId", "taskType", "concurrencyClass", "payload"]);
-    if (request.taskType !== TaskType.MODEL_DOWNLOAD) throw unavailable();
-    const access = admission(request.workspaceId, "model.download");
+    if (request.taskType !== taskType) throw unavailable();
+    const access = admission(request.workspaceId, operation);
     const runtime = await resolveTasks(); current();
     const start = originalModelServiceMethod(runtime, "startTask", unavailable);
     await access.assertAllowed(); access.assertCurrent();
@@ -99,6 +101,10 @@ export function composeDesktopModelValidation(input: {
     // when its later business publication is denied. No legacy native proof.
     return Reflect.apply(start, runtime, [request]);
   };
+  const startLegacyDownload: RuntimeTaskRegistryPort["startTask"] = request =>
+    startLegacyModelTask(request, TaskType.MODEL_DOWNLOAD, "model.download");
+  const startLegacyValidation: RuntimeTaskRegistryPort["startTask"] = request =>
+    startLegacyModelTask(request, TaskType.MODEL_VALIDATION, "model.validation");
   /** Bind trusted Desktop identity before exposure; renderer payload grants none. */
   const bindDownloadAuthority = (owner: ModelDownloadTasksUseCase): ModelDownloadTasksUseCase => {
     current();
@@ -121,6 +127,6 @@ export function composeDesktopModelValidation(input: {
     }
     return owner;
   };
-  return {originalValidation, originalDownload, startLegacyDownload, bindDownloadAuthority, validationPolicyContext: policyContext,
+  return {originalValidation, originalDownload, startLegacyDownload, startLegacyValidation, bindDownloadAuthority, validationPolicyContext: policyContext,
     validationPlatform: Object.freeze({documents: platform, organizationId})};
 }

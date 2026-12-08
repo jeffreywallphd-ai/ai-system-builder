@@ -7923,3 +7923,19 @@ Focused synthetic composition and real IPC-handler tests establish software
 wiring and policy behavior, not actual native or whole-host qualification.
 Direct imperative downloads, Managed activation, other task families, global
 admission, shutdown/restart and parent qualification remain separate pending work.
+
+## Current policy at Desktop legacy validation entry
+
+The fixed Desktop legacy validation entry now uses the same private Model start
+helper as downloads, with its own constant task family and validation operation.
+Request data cannot select that permission or another task family. After the
+actual lazy registry lookup, the helper checks original local identity, active
+workspace and current Model read/write policy before invoking the captured start
+method and receiver. A permission check before lazy lookup alone is insufficient.
+
+An entered trusted reply still reaches the application before outward publication
+checks, even when shutdown begins during issue. Existing prepared validation,
+readonly metadata transaction policy, guarded result writes and legacy behavior
+remain in place. The fallback supplies no new unused/native settlement proof.
+Synthetic regression and transaction evidence do not qualify direct imperative,
+Managed, other-family, global admission, actual native/restart or parent closure.

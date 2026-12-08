@@ -5,6 +5,7 @@ import { createLocalGeneratedModelStorageAdapter, createLocalModelLocationAuthor
   createLocalContextEmbeddingModelFilesAdapter } from "../../../adapters/model/local";
 import { resolveConfiguredModelCacheRoot } from "../../../adapters/runtime/python";
 import type { StructuredDocumentStore } from "../../../adapters/persistence/shared";
+import type {RuntimeTaskRegistryPort} from "../../../application/ports/runtime";
 import {
   BrowseModelsUseCase,
   DeleteModelRecordUseCase,
@@ -95,6 +96,13 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     modelRegistry, now: options.now,
   });
   if (validation) validation.bindDownloadAuthority(downloadTasks);
+  const legacyValidationTasks = asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry);
+  const validationTasks: RuntimeTaskRegistryPort = validation ? {
+    startTask: validation.startLegacyValidation,
+    getTaskStatus: (requestId: string) => legacyValidationTasks.getTaskStatus(requestId),
+    cancelTask: (requestId: string) => legacyValidationTasks.cancelTask(requestId),
+    listTasks: request => legacyValidationTasks.listTasks(request),
+  } : legacyValidationTasks;
   return {
     createHeadlessTrainingStart(getConfiguration: () => Promise<HeadlessTrainingStartConfiguration | undefined>) {
       // Same registry/task/reconciler/storage owners; no publisher capability.
@@ -121,7 +129,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       modelLocationRevealer: modelLocations,
     }),
     trainModelUseCase: new TrainModelUseCase({...trainingDependencies, generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({env: process.env})), modelPublisher}),
-    validateModelUseCase: new ValidateModelUseCase({ ...(validation ? {originalValidation: validation.originalValidation} : {}), runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), modelRegistry, runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
+    validateModelUseCase: new ValidateModelUseCase({ ...(validation ? {originalValidation: validation.originalValidation} : {}), runtimeTaskRegistry: validationTasks, modelRegistry, runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
     publishModelUseCase: new PublishModelUseCase({ modelRegistry, runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
   };
 }

@@ -110,3 +110,37 @@ test("Desktop Root supplies its actual platform, original identity and scoped wo
   assert.match(source, /identity: options\.localIdentity, platform: options\.persistence\.documents/);
   assert.match(source, /workspaces: startupWorkspaceShell\.workspaceRepository, authorization: workspaceAuthorization/);
 });
+
+test("Desktop legacy validation rechecks stored permission after the actual lazy start lookup", async t => {
+  const f = await fixture(true); t.after(() => f.taskReconciler.stopObservation());
+  const original = f.options.getRuntimeTaskFeatures; let selections = 0, revoked = false;
+  f.options.getRuntimeTaskFeatures = async function () {
+    const value = await original.call(f.options);
+    // Original readiness, original selection, legacy readiness, then legacy start.
+    if (++selections === 4) {await f.revoke(); revoked = true;}
+    return value;
+  };
+  await assert.rejects(f.feature.validateModelUseCase.execute({workspaceId, modelRecordId: "model.1"}));
+  assert.equal(revoked, true, "The stored membership change must occur during actual lazy selection");
+  assert.equal(f.facts().generic, 0, "Validation started after stored permission was withdrawn");
+  assert.equal(f.facts().starts, 0);
+});
+
+test("fixed validation permission follows runtime lookup and an entered ACK survives shutdown", async t => {
+  const f = await fixture(true); t.after(() => f.taskReconciler.stopObservation()); const events: string[] = [];
+  const deny = async (): Promise<never> => {throw new Error("No unrelated legacy operation.");};
+  const runtime = {async startTask(request: {taskType: string}) {
+    assert.equal(this, runtime); assert.equal(request.taskType, TaskType.MODEL_VALIDATION); events.push("start");
+    f.taskReconciler.stopAccepting(); return {requestId: "original.legacy.validation", status: "running" as const};
+  }, getTaskStatus: deny, cancelTask: deny, listTasks: deny};
+  const original = f.options.validation.authorization;
+  const policy = composeDesktopModelValidation({configuration: {...f.options.validation, authorization: {
+    async authorizeWorkspaceOperation(command) {events.push("policy:" + command.operation); return original.authorizeWorkspaceOperation(command);}}},
+    documents: f.documents, rootDirectory: f.options.storageRootDirectory, taskReconciler: f.taskReconciler,
+    resolveTasks: async () => {events.push("resolve"); return runtime;}});
+  await assert.rejects(policy.startLegacyValidation({workspaceId, taskType: TaskType.MODEL_DOWNLOAD, payload: {}}));
+  assert.deepEqual(events, []);
+  const reply = await policy.startLegacyValidation({workspaceId, taskType: TaskType.MODEL_VALIDATION, payload: {}});
+  assert.equal(reply.requestId, "original.legacy.validation");
+  assert.deepEqual(events, ["resolve", "policy:model.validation", "start"]);
+});

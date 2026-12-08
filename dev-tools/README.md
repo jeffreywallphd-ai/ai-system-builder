@@ -3753,3 +3753,11 @@ files, related strict roots and host builds. Every known support file must be
 regular before its controller cohort is selected. Partial, mixed, unsupported
 and explicit broad requests retain normal checks. Inert feature fixtures supply
 no actual native transfer, shared automation or roadmap completion proof.
+
+### Desktop legacy validation admission checks
+
+The exact validation-admission cohort reuses the whole Desktop download,
+validation, IPC/source-host and related Model regression files and strict roots.
+Its fixed controller cohort requires all known regular support; partial, mixed,
+missing-support and explicit broad work retain normal checks. It executes inert
+feature fixtures, supplies no native proof and grants no parent completion.
