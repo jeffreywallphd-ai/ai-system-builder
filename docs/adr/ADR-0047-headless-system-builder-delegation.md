@@ -3668,3 +3668,7 @@ Add optional synchronous private registration to the existing original download 
 ## Original Context generation lifetime source
 
 Optionally register a private completion witness for the existing Context start attempt before native preparation. Capture the original callback and require synchronous literal true. The original closed start plus successful original native/reconciliation and required staging cleanup supplies a permanent fact. Exact locally fenced nonentry still requires successful owned cleanup; unknown producer replies never become unused from missing starts. Consumed approval issue remains consumed. Refuse generic fallback when configured. Preserve retained reviewed output and current read/Save policy. The observer is cache-only. This component activates no Root/global producer graph or native/restart qualification.
+
+## Normal Desktop queued download admission
+
+Use the private normal queued-download binding with the original invocation, Model owner and shared durable admission engine. Capture detached request and trusted authority separately; acquire before native lookup. Keep the original private lineage and business-policy fence across preparation and disclosure. Preserve the original public activity and existing controls independently of cached physical settlement. Unknown preparation/acknowledgement retains ownership. This component is default-off; direct download, Root/global activation, other producers, restart and actual host qualification remain separate.

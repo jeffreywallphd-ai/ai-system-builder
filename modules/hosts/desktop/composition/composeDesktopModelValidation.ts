@@ -13,6 +13,7 @@ import {captureOriginalModelData, originalModelMethod, originalModelServiceMetho
 import {TaskType} from "../../../contracts/runtime";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
+import type {StartModelDownloadTaskRequest, StartModelDownloadTaskResult} from "../../../contracts/model";
 import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
 import type {DocumentMutationPolicyReader, StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {composeDesktopWorkspaceAuthorization} from "./composeDesktopWorkspaceAuthorization";
@@ -48,6 +49,7 @@ export function composeDesktopModelValidation(input: {
   readonly resolveTasks: () => Promise<RuntimeTaskRegistryPort>;
   /** Private normal-invocation lineage fence; never request data. */
   readonly assertValidationCurrent?: () => void;
+  readonly assertDownloadCurrent?: () => void;
 }) {
   const {configuration, documents, rootDirectory, taskReconciler, resolveTasks} = input;
   const identity = configuration.identity, organizationId = identity.organizationId, principalId = identity.principalId;
@@ -56,6 +58,7 @@ export function composeDesktopModelValidation(input: {
   const retainValidationSettlement = originalModelMethod(configuration, "retainOriginalValidationSettlement", unavailable);
   const retainDownloadSettlement = originalModelMethod(configuration, "retainOriginalDownloadSettlement", unavailable);
   const assertValidationCurrent = originalModelMethod(input, "assertValidationCurrent", unavailable);
+  const assertDownloadCurrent = originalModelMethod(input, "assertDownloadCurrent", unavailable);
   if (!isOrganizationId(organizationId) || typeof principalId !== "string" || !principalId.trim() ||
       platform.organizationId !== undefined || !platform.runInOwnedTransaction || documents?.organizationId !== organizationId)
     throw unavailable();
@@ -121,7 +124,21 @@ export function composeDesktopModelValidation(input: {
     async prepareAdmission(request, authority) {
       current();
       if (authority.organizationId !== organizationId || authority.principalId !== principalId || authority.modelWriteAuthorized !== true) throw unavailable();
-      return admission(request.workspaceId, "model.download");
+      const access = admission(request.workspaceId, "model.download");
+      if (!assertDownloadCurrent) return access;
+      const check = () => {
+        access.assertCurrent();
+        if (originalModelMethod(input, "assertDownloadCurrent", unavailable) !== assertDownloadCurrent) throw unavailable();
+        const result: unknown = Reflect.apply(assertDownloadCurrent, input, []);
+        if (result !== undefined) {
+          const observed = observeOriginalHeadlessPromise(result, () => undefined, () => undefined);
+          if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+          throw unavailable();
+        }
+      };
+      return Object.freeze({assertCurrent: check, async assertAllowed(context?: ModelMutationPolicyContext) {
+        check(); await access.assertAllowed(context); check();
+      }});
     },
   };
   // Resolve once, after policy, without passing the lazy Proxy to the original
@@ -159,6 +176,12 @@ export function composeDesktopModelValidation(input: {
   };
   const prepareValidationAdmission = async (request: Parameters<OriginalModelValidationOptions["prepareAdmission"]>[0]) => {
     const access = admission(request.workspaceId, "model.validation");
+    await access.assertAllowed(); access.assertCurrent(); return access;
+  };
+  const prepareDownloadAdmission = async (request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority) => {
+    current();
+    if (authority.organizationId !== organizationId || authority.principalId !== principalId || authority.modelWriteAuthorized !== true) throw unavailable();
+    const access = admission(request.workspaceId, "model.download");
     await access.assertAllowed(); access.assertCurrent(); return access;
   };
   const denyGenericTraining = async (): Promise<never> => {throw unavailable();};
@@ -200,7 +223,8 @@ export function composeDesktopModelValidation(input: {
   const startLegacyTraining: RuntimeTaskRegistryPort["startTask"] = request =>
     startLegacyModelTask(request, TaskType.MODEL_TRAINING, "model.training");
   /** Bind trusted Desktop identity before exposure; renderer payload grants none. */
-  const bindDownloadAuthority = (owner: ModelDownloadTasksUseCase): ModelDownloadTasksUseCase => {
+  const bindDownloadAuthority = (owner: ModelDownloadTasksUseCase,
+    start?: (request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority) => Promise<StartModelDownloadTaskResult>): ModelDownloadTasksUseCase => {
     current();
     const bind = (raw: ModelDownloadAuthority | undefined): ModelDownloadAuthority => {
       current();
@@ -215,7 +239,8 @@ export function composeDesktopModelValidation(input: {
     for (const name of ["start", "read", "list", "cancel", "complete"] as const) {
       const original = owner[name];
       Object.defineProperty(owner, name, {value: async (request: unknown, authority?: ModelDownloadAuthority) => {
-        const result = await Reflect.apply(original, owner, [request, bind(authority)]);
+        const bound = bind(authority);
+        const result = await (name === "start" && start ? start(request as StartModelDownloadTaskRequest, bound) : Reflect.apply(original, owner, [request, bound]));
         current(); return result;
       }, configurable: false, writable: false});
     }
@@ -226,7 +251,7 @@ export function composeDesktopModelValidation(input: {
     }, configurable: false, writable: false});
     return owner;
   };
-  return {originalValidation, originalDownload, originalTraining, originalTrainingTasks, prepareTrainingAdmission, prepareValidationAdmission,
+  return {originalValidation, originalDownload, originalTraining, originalTrainingTasks, prepareTrainingAdmission, prepareValidationAdmission, prepareDownloadAdmission,
     startLegacyDownload, startLegacyValidation, startLegacyTraining, bindDownloadAuthority, validationPolicyContext: policyContext,
     validationPlatform: Object.freeze({documents: platform, organizationId})};
 }

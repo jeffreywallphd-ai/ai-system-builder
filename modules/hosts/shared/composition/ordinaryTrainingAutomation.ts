@@ -1,9 +1,10 @@
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import type {ModelTrainingResult, ValidateModelResult} from "../../../contracts/model";
+import type {ModelTrainingResult, ValidateModelResult, StartModelDownloadTaskResult} from "../../../contracts/model";
+import {isWorkspaceId} from "../../../contracts/workspace";
 import type {DurableAutomationAdmissionPort, DurableAutomationLease, HeadlessAutomationInvocation,
   HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
-import {originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {captureOriginalModelData, originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
 const unavailable = () => new Error("The original model admission is unavailable.");
@@ -154,4 +155,26 @@ export class OrdinaryTrainingAutomation extends OrdinaryModelAutomation<ModelTra
 /** Private validation start acknowledgement; no report or model content. */
 export class OrdinaryValidationAutomation extends OrdinaryModelAutomation<ValidateModelResult> {
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, validationAcknowledgement);}
+}
+
+/** The original download owner supplies the public activity, including a result
+ * if it finished before Start returned. Preserve that public contract; neither
+ * visible status nor result presence is physical settlement evidence. */
+function downloadAcknowledgement(value: unknown): Readonly<StartModelDownloadTaskResult> {
+  const captured = captureOriginalModelData(value, unavailable);
+  const row = readStrictPassiveRecord(captured, ["activity"]);
+  if (Object.keys(row).length !== 1) throw unavailable();
+  const activity = readStrictPassiveRecord(row.activity, ["requestId", "workspaceId", "modelId", "displayName", "status",
+    "progress", "error", "model", "startedAt", "updatedAt", "completedAt"]);
+  if (typeof activity.requestId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(activity.requestId) ||
+      [".", ".."].includes(activity.requestId) || !isWorkspaceId(activity.workspaceId) ||
+      typeof activity.modelId !== "string" || !activity.modelId.trim() ||
+      typeof activity.displayName !== "string" || !activity.displayName.trim() ||
+      !["queued", "running", "succeeded", "failed", "cancelled", "unknown"].includes(activity.status as string)) throw unavailable();
+  return captured as Readonly<StartModelDownloadTaskResult>;
+}
+
+/** Private normal-UI download Start; controls keep the same original owner. */
+export class OrdinaryDownloadAutomation extends OrdinaryModelAutomation<StartModelDownloadTaskResult> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, downloadAcknowledgement);}
 }

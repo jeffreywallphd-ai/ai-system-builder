@@ -4080,3 +4080,7 @@ fixtures remain mandatory executable Node coverage with all regular-support
 guards. An exact committed-production AST comparison reproduced their same
 59 pre-existing mock/literal typing errors. This baseline debt remains recorded;
 no compiler flags, existing type profile or broader gates are relaxed.
+
+## Normal Desktop queued download admission checks
+
+The exact `DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE` selects shared original admission, actual Desktop queued downloads, existing training/validation and default/direct download regressions, plus strict changed/related types. Every required support file must be regular. Partial/mixed scope, missing support and explicit broad requests keep ordinary controller coverage. Memory/SQLite and inert native tasks exercise original policy, owner and reconciler. No downloads, accuracy or full suites run; no Root/global/native/restart or parent pass follows.

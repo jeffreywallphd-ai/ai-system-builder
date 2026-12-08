@@ -2,8 +2,9 @@ import {PYTHON_RUNTIME_TASK_TIMEOUTS} from "../../../adapters/runtime/python/pyt
 import {randomUUID} from "node:crypto";
 import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
-import {OrdinaryTrainingAutomation, OrdinaryValidationAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
+import {OrdinaryTrainingAutomation, OrdinaryValidationAutomation, OrdinaryDownloadAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
 import {captureModelValidationRequest} from "../../../application/use-cases/model/original-model-validation";
+import {captureOriginalModelDownloadRequest} from "../../../application/use-cases/model/original-model-download";
 import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
 import { createLocalModelRegistryAdapter } from "../../../adapters/persistence/model";
 import { createHuggingFaceModelBrowseDetailsAdapter, createHuggingFaceModelPublisherAdapter } from "../../../adapters/model/huggingface";
@@ -44,6 +45,8 @@ export interface ComposeDesktopModelFeatureOptions {
     readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
   ordinaryValidationAdmission?: {readonly admission: DurableAutomationAdmissionPort;
     readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
+  ordinaryQueuedDownloadAdmission?: {readonly admission: DurableAutomationAdmissionPort;
+    readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
   tokenProvider: () => string | undefined;
   readSharedModelStorageDirectory?: () => Promise<string | undefined>;
   getArtifacts: () => Promise<any>;
@@ -64,6 +67,14 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(validationAdmission.registeredClientId)))
     throw new Error("Original validation admission configuration is unavailable.");
   const validationAutomation = validationAdmission ? new OrdinaryValidationAutomation(validationAdmission.admission) : undefined;
+  const downloadAdmission = options.ordinaryQueuedDownloadAdmission;
+  if (downloadAdmission && (!options.validation || !isHeadlessHostIncarnationId(downloadAdmission.hostIncarnationId) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(downloadAdmission.registeredClientId)))
+    throw new Error("Original download admission configuration is unavailable.");
+  const downloadAutomation = downloadAdmission ? new OrdinaryDownloadAutomation(downloadAdmission.admission) : undefined;
+  const downloadHost = downloadAdmission?.hostIncarnationId, downloadClient = downloadAdmission?.registeredClientId,
+    downloadPort = downloadAdmission?.admission, downloadIdentity = options.validation?.identity,
+    downloadOrganization = downloadIdentity?.organizationId, downloadPrincipal = downloadIdentity?.principalId;
   const validationHost = validationAdmission?.hostIncarnationId, validationClient = validationAdmission?.registeredClientId,
     validationPort = validationAdmission?.admission, validationIdentity = options.validation?.identity,
     validationOrganization = validationIdentity?.organizationId, validationPrincipal = validationIdentity?.principalId;
@@ -74,11 +85,17 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     validationAdmission?.admission === validationPort && validationAdmission?.hostIncarnationId === validationHost &&
     validationAdmission?.registeredClientId === validationClient && options.validation?.identity === validationIdentity &&
     validationIdentity?.organizationId === validationOrganization && validationIdentity?.principalId === validationPrincipal;
+  const downloadMetadataCurrent = () => options.ordinaryQueuedDownloadAdmission === downloadAdmission &&
+    downloadAdmission?.admission === downloadPort && downloadAdmission?.hostIncarnationId === downloadHost &&
+    downloadAdmission?.registeredClientId === downloadClient && options.validation?.identity === downloadIdentity &&
+    downloadIdentity?.organizationId === downloadOrganization && downloadIdentity?.principalId === downloadPrincipal;
   const validation = options.validation ? composeDesktopModelValidation({configuration: options.validation,
     documents: options.documents, rootDirectory: options.storageRootDirectory, taskReconciler: options.taskReconciler!,
     resolveTasks: async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry,
     ...(validationAdmission ? {assertValidationCurrent() {
       if (!validationMetadataCurrent()) throw new Error("Original validation admission is unavailable.");
+    }} : {}), ...(downloadAdmission ? {assertDownloadCurrent() {
+      if (!downloadMetadataCurrent()) throw new Error("Original download admission is unavailable.");
     }} : {})}) : undefined;
   const modelLocations = createLocalModelLocationAuthorityAdapter({
     rootDirectory: options.storageRootDirectory,
@@ -132,7 +149,24 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     }},
     modelRegistry, now: options.now,
   });
-  if (validation) validation.bindDownloadAuthority(downloadTasks);
+  if (validation) validation.bindDownloadAuthority(downloadTasks, downloadAutomation ? async (raw, authority) => {
+    const request = captureOriginalModelDownloadRequest(raw);
+    const access = await validation.prepareDownloadAdmission(request, authority);
+    const invocation = downloadTasks.prepareOriginalStartInvocation(request, authority);
+    if (!invocation) throw new Error("Original download admission is unavailable.");
+    const current = () => {try {access.assertCurrent(); return downloadMetadataCurrent();} catch {return false;}};
+    const owner: HeadlessAutomationOwner = Object.freeze({hostIncarnationId: downloadHost!, registeredClientId: downloadClient!,
+      organizationId: downloadOrganization!, principalId: downloadPrincipal!, workspaceId: request.workspaceId!,
+      automationId: randomUUID(), isCurrent: current});
+    return downloadAutomation.start(owner, invocation, async outcome => {
+      await access.assertAllowed(); access.assertCurrent();
+      if (!current()) throw new Error("Original download admission is unavailable.");
+      if (outcome.kind === "failed") throw outcome.error;
+      if (outcome.acknowledgement.activity.workspaceId !== request.workspaceId ||
+          outcome.acknowledgement.activity.modelId !== request.modelId) throw new Error("Original download admission is unavailable.");
+      return outcome.acknowledgement;
+    });
+  } : undefined);
   const legacyValidationTasks = asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry);
   const validationTasks: RuntimeTaskRegistryPort = validation ? {
     startTask: validation.startLegacyValidation,
@@ -238,6 +272,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     // not query status, drive cleanup, grant access or assert Root readiness.
     observeOriginalOrdinaryTrainingSettlement: () => trainingAutomation?.observeOriginalSettlement() ?? Promise.resolve(false),
     observeOriginalOrdinaryValidationSettlement: () => validationAutomation?.observeOriginalSettlement() ?? Promise.resolve(false),
+    observeOriginalOrdinaryQueuedDownloadSettlement: () => downloadAutomation?.observeOriginalSettlement() ?? Promise.resolve(false),
     createHeadlessTrainingStart(getConfiguration: () => Promise<HeadlessTrainingStartConfiguration | undefined>) {
       // Same registry/task/reconciler/storage owners; no publisher capability.
       return composeHeadlessModelTrainingStart({dependencies: trainingDependencies, getConfiguration});

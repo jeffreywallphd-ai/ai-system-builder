@@ -650,3 +650,7 @@ The private `retainOriginalValidationSettlement` configuration forwards the exac
 ## Original download witness binding
 
 The private `retainOriginalDownloadSettlement` configuration forwards only the exact original download witness with its original callback receiver. It refuses callback replacement before registration, initializes no runtime itself, and grants no business read/write rights. Missing configuration preserves default normal/legacy/imperative behavior. Shared admission activation and Root/global/all-producer/native/restart qualification remain pending.
+
+## Optional normal queued download admission
+
+Private `ordinaryQueuedDownloadAdmission` binds normal queued Start to the same original Model owner, Desktop identity, workspace and shared durable admission. Busy denial precedes runtime lookup. Private lineage and stored authorization are checked before and after native preparation and disclosure. Existing read/list/Stop/complete and registration keep their original owners. Direct download admission is separate pending work. Defaults are unchanged; Root cannot select global admission until every supported producer is bound and qualified.

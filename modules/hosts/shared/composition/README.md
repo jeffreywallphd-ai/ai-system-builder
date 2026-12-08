@@ -594,3 +594,7 @@ The existing terminal/result continuation, safe permission-denial cleanup or
 proved runtime-stop continuation supplies that fact; intentionally retained
 result output keeps its existing review/Save owner. The independent initial
 queued-admission race and its failed evidence remain preserved.
+
+## Original normal queued download admission
+
+`OrdinaryDownloadAutomation` reuses the original lease and delivery engine. It captures a bounded frozen public download activity, preserving the original producer response without using terminal status or a saved result as physical settlement. Proxy/accessor values refuse. Unknown issue/acquisition retains capacity. This private consumer grants no business rights or Root/global readiness.
