@@ -630,3 +630,8 @@ The existing terminal/result continuation, safe permission-denial cleanup or
 proved runtime-stop continuation supplies that fact; intentionally retained
 result output keeps its existing review/Save owner. The independent initial
 queued-admission race and its failed evidence remain preserved.
+
+
+## Original validation witness binding
+
+The private `retainOriginalValidationSettlement` configuration forwards the exact original validation witness, preserving its original callback receiver and refusing callback replacement before registration. It initializes no runtime by itself and changes no default validation or training setting. The callback grants no business access. Root/global/all-producer/native/restart and Task5 qualification remain pending.

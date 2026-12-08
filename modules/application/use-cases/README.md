@@ -713,3 +713,8 @@ flag, terminal status, power event or caller statement supplies that proof.
 Controlled tests use inert ports and exclusive synthetic files, not real models
 or native stop qualification. Worker capability, actual host/global/restart
 wiring, native/model and Task5/parent qualification remain pending.
+
+
+## Original validation completion registration
+
+Optional `retainSettlement` registers the existing original validation owner before awaited admission or native preparation. Its frozen witness reads only the permanent closed cached fact; observation starts no policy, task, report or storage work. Strict synchronous true is required. Refused, changed, throwing or malformed registration cannot issue native work; uncertain registration stays unconfirmed. A configured original registration has no generic fallback when native preparation is unsupported. Without this option the existing legacy path is unchanged. Report writes and current read policy keep their original owners. This is not actual shared admission/Root/global/native/restart qualification.

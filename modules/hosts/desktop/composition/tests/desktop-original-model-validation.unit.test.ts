@@ -11,9 +11,11 @@ import {TaskType, createRuntimeCapabilityStatus} from "../../../../contracts/run
 import {composeDesktopModelFeature} from "../composeDesktopModelFeature";
 import {composeDesktopWorkspaceAuthorization} from "../composeDesktopWorkspaceAuthorization";
 import {composeDesktopModelValidation} from "../composeDesktopModelValidation";
+import {OriginalModelSettlementGroupService} from "../../../../application/services/headless-automation/original-model-settlement-group.service";
+import type {OriginalModelValidationOptions} from "../../../../application/use-cases/model/original-model-validation";
 
 const workspaceId = createWorkspaceId("workspace.validation"), at = "2026-12-07T00:00:00.000Z";
-async function fixture(legacy = false) {
+async function fixture(legacy = false, retainSettlement?: OriginalModelValidationOptions["retainSettlement"]) {
   const platform = createInMemoryStructuredDocumentStore(); let ids = 0, starts = 0, reads = 0, generic = 0, cancelled = 0, resolutions = 0, physical = false;
   const identity = await initializeLocalIdentityProfile({documents: platform, organizationDisplayName: "Synthetic", principalDisplayName: "Synthetic", now: () => at, createId: () => "synthetic." + ++ids});
   const documents = platform.forOrganization(identity.organizationId), rootDirectory = "/synthetic/desktop-validation";
@@ -32,7 +34,8 @@ async function fixture(legacy = false) {
         isSettled() {return physical;}, async refreshSettlement() {return physical;}, releaseUnused() {return starts === 0;}};
     }} : {})};
   const options = {storageRootDirectory: rootDirectory, now: () => at, documents, tokenProvider: () => undefined, taskReconciler,
-    validation: {identity, platform, workspaces, authorization}, async getArtifacts() {throw new Error("No Artifact initialization");},
+    validation: {identity, platform, workspaces, authorization,
+      ...(retainSettlement ? {retainOriginalValidationSettlement: retainSettlement} : {})}, async getArtifacts() {throw new Error("No Artifact initialization");},
     async getRuntimeTaskFeatures() {resolutions++; return {runtimeTaskRegistry, runtimeCapabilityGuard: {
       async requireCapabilityReady(capabilityId: any) {return createRuntimeCapabilityStatus({capabilityId, status: "ready"});}}};},
     async getPythonRuntimeFoundation() {throw new Error("No Python startup");}};
@@ -44,6 +47,27 @@ async function fixture(legacy = false) {
       const membership = await repositories.memberships.readMembership(identity); assert.ok(membership);
       await repositories.memberships.saveMembership({...membership, status: "suspended"});}};
 }
+
+test("Desktop retains the same original validation cache without expanding business access", async () => {
+  const group = new OriginalModelSettlementGroupService(); let registrations = 0;
+  const f = await fixture(false, witness => {registrations++; const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  assert.equal(registrations, 0); assert.equal(f.facts().resolutions, 0);
+  const start = await f.feature.validateModelUseCase.execute({workspaceId, modelRecordId: "model.1"});
+  assert.equal(registrations, 1); assert.equal(group.isSettled(), false);
+  await f.revoke(); f.finish(); await f.taskReconciler.reconcileNow();
+  const facts = f.facts(); assert.equal(group.isSettled(), true); assert.deepEqual(f.facts(), facts);
+  await assert.rejects(f.feature.validateModelUseCase.read(start.requestId));
+  assert.equal(f.facts().generic, 0);
+});
+
+test("Desktop configured validation retention refuses unsupported native and callback replacement", async () => {
+  const f = await fixture(true, () => true);
+  await assert.rejects(f.feature.validateModelUseCase.execute({workspaceId, modelRecordId: "model.1"}));
+  assert.equal(f.facts().generic, 0);
+  let replacements = 0; f.options.validation.retainOriginalValidationSettlement = () => {replacements++; return true;};
+  await assert.rejects(f.feature.validateModelUseCase.execute({workspaceId, modelRecordId: "model.1"}));
+  assert.equal(replacements + f.facts().generic + f.facts().starts, 0);
+});
 
 test("Desktop composition finalizes its original validation in the background without renderer polling", async () => {
   const f = await fixture(); assert.equal(f.facts().resolutions, 0);

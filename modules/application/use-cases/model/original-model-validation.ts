@@ -8,6 +8,7 @@ import {TaskType, type RuntimeTaskRecord} from "../../../contracts/runtime";
 import type {ModelRegistryPort, ModelValidationPolicyContext} from "../../ports/model";
 import type {RuntimeTaskRegistryPort, RuntimeValidationTaskAdmission, PreparedRuntimeValidationTask} from "../../ports/runtime";
 import type {OwnedTaskLease, OwnedTaskReconcilerService} from "../../services/runtime/owned-task-reconciler.service";
+import type {OriginalModelSettlementWitness} from "../../ports/headless-automation";
 
 /** Internal host configuration. It is never reconstructed from a request DTO. */
 export interface OriginalModelValidationAdmission extends RuntimeValidationTaskAdmission {
@@ -18,6 +19,8 @@ export interface OriginalModelValidationOptions {
   resolveTasks(): Promise<RuntimeTaskRegistryPort>;
   prepareAdmission(request: Readonly<ValidateModelRequest>): Promise<OriginalModelValidationAdmission>;
   createId?(): string;
+  /** Host-private synchronous registration; no request can supply this. */
+  retainSettlement?(witness: OriginalModelSettlementWitness): boolean;
 }
 export interface ModelValidationCompletionControl extends RuntimeValidationTaskAdmission {
   /** Exact original Model/revision only; an entered unknown write is not retried. */
@@ -41,6 +44,7 @@ interface Owner {
   unused: boolean;
   physical: boolean;
   observing: boolean;
+  retentionUncertain: boolean;
   terminal?: RuntimeTaskRecord;
   result?: Readonly<ValidateModelResult>;
   readFlight?: Promise<ValidateModelResult>;
@@ -70,6 +74,7 @@ export class OriginalModelValidationTasks {
   private readonly resolveTasks: OriginalModelValidationOptions["resolveTasks"];
   private readonly prepareAdmission: OriginalModelValidationOptions["prepareAdmission"];
   private readonly createId: () => string;
+  private readonly retainSettlement: OriginalModelValidationOptions["retainSettlement"];
   private readonly readSelection: ModelRegistryPort["readModelValidationSelection"];
   private readonly reconciler: OwnedTaskReconcilerService;
   private readonly reserve: Function;
@@ -80,6 +85,7 @@ export class OriginalModelValidationTasks {
     private readonly isReserved?: (requestId: string) => boolean) {
     this.resolveTasks = method(options, "resolveTasks")!;
     this.prepareAdmission = method(options, "prepareAdmission")!;
+    this.retainSettlement = method(options, "retainSettlement");
     const lifecycle = Object.getOwnPropertyDescriptor(options, "taskReconciler");
     if (!lifecycle || !("value" in lifecycle) || !lifecycle.value || typeof lifecycle.value !== "object" || types.isProxy(lifecycle.value)) throw unavailable();
     this.reconciler = lifecycle.value;
@@ -92,6 +98,7 @@ export class OriginalModelValidationTasks {
   private current(owner: Owner): void {
     if (this.owners.get(owner.requestId) !== owner || method(this.options, "resolveTasks") !== this.resolveTasks ||
         method(this.options, "prepareAdmission") !== this.prepareAdmission ||
+        method(this.options, "retainSettlement") !== this.retainSettlement ||
         method(this.models, "readModelValidationSelection") !== this.readSelection) throw unavailable();
     const lifecycle = Object.getOwnPropertyDescriptor(this.options, "taskReconciler");
     if (!lifecycle || !("value" in lifecycle) || lifecycle.value !== this.reconciler ||
@@ -117,7 +124,7 @@ export class OriginalModelValidationTasks {
     return Object.freeze({localPath, revision: selection.revision});
   }
   private publish(owner: Owner): void {
-    if (owner.frames || owner.preparing) return;
+    if (owner.frames || owner.preparing || owner.retentionUncertain) return;
     if (owner.unused || owner.task && positive(() => owner.task!.isSettled())) owner.physical = true;
   }
   private async allowed(owner: Owner, context?: ModelValidationPolicyContext): Promise<void> {
@@ -147,6 +154,9 @@ export class OriginalModelValidationTasks {
     });
   }
   private legacy(owner: Owner): OriginalModelValidationStart {
+    // Registered original ownership cannot authorize an unbound generic task.
+    // The no-configuration legacy compatibility path remains unchanged.
+    if (this.retainSettlement) throw unavailable();
     const admission = owner.admission!, request = owner.request, apply = owner.apply!, revision = owner.selection!.revision;
     let write: Promise<void> | undefined;
     // Known-unused preparation supplies business compatibility, not physical proof.
@@ -185,10 +195,22 @@ export class OriginalModelValidationTasks {
         this.owners.has(requestId) || this.owners.size >= 256 || this.isReserved && this.isReserved(requestId) !== false) throw unavailable();
     const lease: OwnedTaskLease = Reflect.apply(this.reserve, this.reconciler, ["python"]);
     const owner: Owner = {requestId, request, lease, frames: 0, preparing: true, preparationEntered: false,
-      issued: false, unused: false, physical: false, observing: false, apply};
+      issued: false, unused: false, physical: false, observing: false, retentionUncertain: false, apply};
     this.owners.set(requestId, owner);
     try {
       this.current(owner);
+      if (this.retainSettlement) {
+        const witness: OriginalModelSettlementWitness = Object.freeze({isSettled: () => owner.physical});
+        let retained: unknown;
+        try {retained = Reflect.apply(this.retainSettlement, this.options, [witness]);}
+        catch {owner.retentionUncertain = true; throw unavailable();}
+        if (retained !== true) {
+          if (retained !== false) {owner.retentionUncertain = true; positive(() => retained);}
+          throw unavailable();
+        }
+        // Registration is bookkeeping, never admission or current permission.
+        this.current(owner);
+      }
       const admission = await Reflect.apply(this.prepareAdmission, this.options, [request]); this.current(owner);
       if (!admission || types.isProxy(admission)) throw unavailable();
       const fields = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);

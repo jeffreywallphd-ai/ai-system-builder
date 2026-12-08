@@ -4022,3 +4022,8 @@ queued-admission race and its failed evidence remain preserved.
 Direct-session group fixtures explicitly simulate original application-start
 closure and successful no-files cleanup. They assert that native completion
 and known nonissue alone cannot close a group without that cleanup fact.
+
+
+## Original validation registration checks
+
+The complete fixed `VALIDATION_RETENTION_SCOPE` selects actual original validation application/Desktop, settlement-group and normal-training regression files plus strict changed/related types. All registered support sources must remain regular. Partial/mixed scope, missing support or explicitly broad checks retains the ordinary controller. This focused registration profile does not qualify Root activation, native/restart or the parent task.

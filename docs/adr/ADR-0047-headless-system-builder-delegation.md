@@ -3590,3 +3590,8 @@ The existing terminal/result continuation, safe permission-denial cleanup or
 proved runtime-stop continuation supplies that fact; intentionally retained
 result output keeps its existing review/Save owner. The independent initial
 queued-admission race and its failed evidence remain preserved.
+
+
+## Original validation source registration
+
+Permit optional synchronous host-private registration of the existing original validation owner before asynchronous preparation. Only that owner closed permanent cache supplies completion; retain independent report/result custody. Strict true is needed before native issue; unknown registration or replaced callbacks cannot release or select another executor. Configured registration refuses a legacy native fallback, while the absent-option path preserves compatibility. This adds no global or Root activation.

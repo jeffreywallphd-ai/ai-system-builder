@@ -31496,7 +31496,26 @@ ORDINARY_TRAINING_ADMISSION_NODE_TESTS = tuple(dict.fromkeys((ORDINARY_TRAINING_
 ORDINARY_TRAINING_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in ORDINARY_TRAINING_ADMISSION_SCOPE if name.endswith(".ts")) + NORMAL_TRAINING_INVOCATION_TYPES))
 ORDINARY_TRAINING_ADMISSION_REQUIRED = tuple(dict.fromkeys(ORDINARY_TRAINING_ADMISSION_SCOPE + ORDINARY_TRAINING_ADMISSION_NODE_TESTS + ORDINARY_TRAINING_ADMISSION_TYPES + NORMAL_TRAINING_INVOCATION_REQUIRED))
 
+VALIDATION_RETENTION_SCOPE = ('modules/application/use-cases/model/original-model-validation.ts', 'modules/application/use-cases/model/tests/original-model-validation.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopModelValidation.ts', 'modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts', 'modules/application/use-cases/README.md', 'modules/hosts/desktop/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_validation_retention.py', 'dev-tools/README.md')
+VALIDATION_RETENTION_NODE_TESTS = (VALIDATION_RETENTION_SCOPE[1], VALIDATION_RETENTION_SCOPE[3],
+    'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts',
+    'modules/application/use-cases/model/tests/original-ordinary-training-application.unit.test.ts',
+    'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts')
+VALIDATION_RETENTION_TYPES = tuple(dict.fromkeys(tuple(name for name in VALIDATION_RETENTION_SCOPE if name.endswith('.ts')) + VALIDATION_RETENTION_NODE_TESTS))
+VALIDATION_RETENTION_REQUIRED = tuple(dict.fromkeys(VALIDATION_RETENTION_SCOPE + VALIDATION_RETENTION_NODE_TESTS + VALIDATION_RETENTION_TYPES + DESKTOP_VALIDATION_REQUIRED + ORDINARY_TRAINING_APPLICATION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "validation-retention-node": {
+        "automatic_sources": (VALIDATION_RETENTION_SCOPE[0], VALIDATION_RETENTION_SCOPE[2]),
+        "automatic_coverage_sources": VALIDATION_RETENTION_SCOPE, "automatic_required_files": VALIDATION_RETENTION_SCOPE,
+        "sources": VALIDATION_RETENTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + VALIDATION_RETENTION_NODE_TESTS, "timeout": 180,
+    },
+    "validation-retention-types": {
+        "companion_to": "validation-retention-node", "sources": VALIDATION_RETENTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + VALIDATION_RETENTION_TYPES, "timeout": 180,
+    },
+
     "ordinary-training-admission-node": {
         "automatic_sources": (ORDINARY_TRAINING_ADMISSION_SCOPE[0], ORDINARY_TRAINING_ADMISSION_SCOPE[2]),
         "automatic_coverage_sources": ORDINARY_TRAINING_ADMISSION_SCOPE,
@@ -42454,6 +42473,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_ordinary_training_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(VALIDATION_RETENTION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "validation-retention-node", "validation-retention-types"}
+            and {"validation-retention-node", "validation-retention-types"} <= selected_ids
+            and _DeferredSupport(root, VALIDATION_RETENTION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"validation-retention-node", "validation-retention-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"validation-retention-node", "validation-retention-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_validation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(NORMAL_TRAINING_INVOCATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-training-invocation-node", "normal-training-invocation-types"}
             and {"normal-training-invocation-node", "normal-training-invocation-types"} <= selected_ids

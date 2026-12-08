@@ -8434,3 +8434,8 @@ The existing terminal/result continuation, safe permission-denial cleanup or
 proved runtime-stop continuation supplies that fact; intentionally retained
 result output keeps its existing review/Save owner. The independent initial
 queued-admission race and its failed evidence remain preserved.
+
+
+## Original validation registration threat review
+
+Security impact: security-relevant. Threats include losing the original producer across awaits, replacing registration methods, treating terminal reports or Stop ACKs as physical completion, executing policy/I/O during observation, and falling back to an unbound generic worker. Capture the original synchronous registration method and exact private owner; register before native preparation and require strict true. Malformed/throwing registration retains uncertainty. Witness reads only the original closed permanent cache, independently of later business rights. Configured unsupported native preparation denies fallback. Preserve existing current report-write/read/cancel policy and bounded ownership. Actual Root/global/all-producer/native/restart and Task5 qualification remain pending.

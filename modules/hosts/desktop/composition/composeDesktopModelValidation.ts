@@ -24,6 +24,7 @@ export interface DesktopModelValidationConfiguration {
   readonly authorization: WorkspaceOperationAuthorizationPort;
   /** Host-private original training custody; never app or model request data. */
   readonly retainOriginalTrainingSettlement?: OriginalOrdinaryTrainingOptions["retainSettlement"];
+  readonly retainOriginalValidationSettlement?: OriginalModelValidationOptions["retainSettlement"];
 }
 const unavailable = () => new Error("Desktop model validation access is unavailable.");
 
@@ -48,6 +49,7 @@ export function composeDesktopModelValidation(input: {
   const identity = configuration.identity, organizationId = identity.organizationId, principalId = identity.principalId;
   const platform = configuration.platform;
   const retainTrainingSettlement = originalModelMethod(configuration, "retainOriginalTrainingSettlement", unavailable);
+  const retainValidationSettlement = originalModelMethod(configuration, "retainOriginalValidationSettlement", unavailable);
   if (!isOrganizationId(organizationId) || typeof principalId !== "string" || !principalId.trim() ||
       platform.organizationId !== undefined || !platform.runInOwnedTransaction || documents?.organizationId !== organizationId)
     throw unavailable();
@@ -80,6 +82,11 @@ export function composeDesktopModelValidation(input: {
   };
   const originalValidation: OriginalModelValidationOptions = {
     taskReconciler, resolveTasks,
+    ...(retainValidationSettlement ? {retainSettlement(witness) {
+      current();
+      if (originalModelMethod(configuration, "retainOriginalValidationSettlement", unavailable) !== retainValidationSettlement) throw unavailable();
+      return Reflect.apply(retainValidationSettlement, configuration, [witness]);
+    }} : {}),
     async prepareAdmission(request) {return admission(request.workspaceId, "model.validation");},
   };
   const originalDownload: OriginalModelDownloadOptions = {

@@ -10,11 +10,13 @@ import type {OriginalModelValidationOptions} from "../original-model-validation"
 import type {ModelValidationPolicyContext} from "../../../ports/model";
 import {createLocalModelRegistryAdapter} from "../../../../adapters/persistence/model/createLocalModelRegistryAdapter";
 import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {OriginalModelSettlementGroupService} from "../../../services/headless-automation/original-model-settlement-group.service";
+import type {OriginalModelSettlementWitness} from "../../../ports/headless-automation";
 
 const workspaceId = createWorkspaceId("workspace.validation");
 const command = () => ({workspaceId, modelRecordId: "model.1", validationStrictness: "publish" as const});
 const deferred = () => {let release!: () => void; const promise = new Promise<void>(r => {release = r;}); return {promise, release};};
-async function fixture(policyReads = false) {
+async function fixture(policyReads = false, retainSettlement?: OriginalModelValidationOptions["retainSettlement"]) {
   let allowed = true, physical = false, starts = 0, reads = 0, cancels = 0, refreshes = 0, writes = 0, prepared = 0, generic = 0, serial = 0;
   let captured: any, hook: ((kind: string) => void | Promise<void>) | undefined;
   let currentHook: (() => void) | undefined;
@@ -71,6 +73,7 @@ async function fixture(policyReads = false) {
       }
     }};
   const options: OriginalModelValidationOptions = {taskReconciler: tasks,
+    ...(retainSettlement ? {retainSettlement} : {}),
     async resolveTasks() {assert.equal(this, options); await hook?.("resolve"); return runtime;},
     async prepareAdmission() {assert.equal(this, options); return admission;}, createId() {return "validation." + ++serial;}};
   const useCase = new ValidateModelUseCase({runtimeTaskRegistry: runtime, modelRegistry: models, originalValidation: options,
@@ -82,6 +85,79 @@ async function fixture(policyReads = false) {
     deny() {allowed = false;}, allow() {allowed = true;}, finish() {physical = true;},
     facts: () => ({starts, reads, cancels, refreshes, writes, prepared, generic})};
 }
+
+test("validation registers its exact pure original cache before awaited preparation", async () => {
+  const group = new OriginalModelSettlementGroupService(); let registrations = 0, witness!: OriginalModelSettlementWitness;
+  const f = await fixture(false, original => {
+    registrations++; witness = original; assert.equal(original.isSettled(), false);
+    const retained = group.registerOriginal(original); group.seal(); return retained;
+  });
+  const entered = deferred(), held = deferred();
+  f.hook(async kind => {if (kind === "resolve") {entered.release(); await held.promise;}});
+  const starting = f.useCase.execute(command()); await entered.promise;
+  try {assert.equal(registrations, 1); assert.equal(group.isSettled(), false); assert.equal(f.facts().prepared, 0);}
+  finally {held.release(); await starting;}
+  const before = f.facts(); assert.equal(witness.isSettled(), false); assert.equal(group.isSettled(), false);
+  assert.deepEqual(f.facts(), before, "Cache observation cannot perform task, policy or report I/O");
+  f.finish(); await f.tasks.reconcileNow(); assert.equal(group.isSettled(), true); assert.equal(f.facts().starts, 1);
+});
+
+test("validation terminal data and Stop ACK do not supply original physical completion", async () => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = await fixture(false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  const started = await f.useCase.execute(command()); await f.useCase.read(started.requestId!);
+  await f.tasks.cancelAndReconcile(); assert.equal(f.facts().cancels, 1); assert.equal(group.isSettled(), false);
+  f.deny(); f.finish(); await f.tasks.reconcileNow();
+  const before = f.facts(); assert.equal(group.isSettled(), true); assert.deepEqual(f.facts(), before);
+  await assert.rejects(f.useCase.read(started.requestId!));
+});
+
+test("held original validation control cannot publish a first completion fact", async () => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = await fixture(false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  await f.useCase.execute(command()); const entered = deferred(), held = deferred(); f.finish();
+  f.hook(async kind => {if (kind === "read") {entered.release(); await held.promise;}});
+  const observation = f.tasks.reconcileNow(); await entered.promise;
+  try {assert.equal(group.isSettled(), false);}
+  finally {held.release(); await observation;}
+  assert.equal(group.isSettled(), true);
+});
+
+test("validation registration refusal and malformed returns prevent native preparation", async () => {
+  for (const produce of [() => false, () => undefined, () => "true", () => Promise.resolve(true),
+    () => Promise.reject(new Error("Synthetic invalid registration"))]) {
+    let value: unknown;
+    let original!: OriginalModelSettlementWitness;
+    const f = await fixture(false, witness => {original = witness; value = produce(); return value as never;});
+    await assert.rejects(f.useCase.execute(command()));
+    assert.equal(f.facts().prepared + f.facts().starts + f.facts().generic, 0);
+    assert.equal(original.isSettled(), value === false, "Only an explicit local refusal proves unused registration");
+  }
+});
+
+test("throwing validation registration keeps its retained source uncertain without issuing work", async () => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = await fixture(false, witness => {group.registerOriginal(witness); group.seal(); throw new Error("Synthetic lost registration reply");});
+  await assert.rejects(f.useCase.execute(command())); assert.equal(group.isSettled(), false);
+  assert.equal(f.facts().prepared + f.facts().starts + f.facts().generic, 0);
+});
+
+test("changed validation registration method is not invoked or adopted", async () => {
+  let calls = 0; const f = await fixture(false, () => true);
+  f.options.retainSettlement = () => {calls++; return true;};
+  await assert.rejects(f.useCase.execute(command()));
+  assert.equal(calls + f.facts().prepared + f.facts().starts + f.facts().generic, 0);
+});
+
+test("registered validation cannot fall back to an unbound generic task", async () => {
+  for (const missing of [false, true]) {
+    const group = new OriginalModelSettlementGroupService();
+    const f = await fixture(false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+    if (missing) f.runtime.prepareValidationTask = undefined; else f.mode("legacy");
+    await assert.rejects(f.useCase.execute(command()));
+    assert.equal(f.facts().starts + f.facts().generic, 0); assert.equal(group.isSettled(), true);
+  }
+});
 
 test("original application validation finalizes in the background but terminal status cannot release its physical lease", async () => {
   const f = await fixture(), started = await f.useCase.execute(command());
