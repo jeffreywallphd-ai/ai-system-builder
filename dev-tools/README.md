@@ -3794,3 +3794,15 @@ keep the normal controller. Inert regressions cover captured registry receivers,
 legacy lifetime, mutation, rejected asynchronous results, sticky writes and
 callback reentry at the unchanged owner bound. No actual model, download,
 accuracy, host activation or full-product qualification is run or granted.
+
+### Exact Managed original download checks
+
+The full fourteen-file Managed download activation selects whole related
+Model/download/validation/runtime/Desktop and new Managed helper files, one
+separately executed actual Root/API Vitest file, strict roots, both host
+compilation checks and docs/agent/architecture/controller checks. The complete
+regular support set includes the exact Vitest runner and guarded fixture.
+Partial/mixed or explicitly broader scopes retain the normal controller.
+Inert Model services and an in-memory store test modern/legacy/direct controls,
+actor/organization isolation, policy inside owned mutation and cleanup. No real
+model process, download, accuracy, provider or full-product suite is included.

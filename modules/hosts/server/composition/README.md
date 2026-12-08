@@ -606,3 +606,26 @@ The Managed conversation facade explicitly omits `prepareContextTask`. An own
 Context preparation accessor is refused before object spread can evaluate it.
 A newly available Foundation capability therefore cannot silently broaden the
 conversation scope; Context host integration requires its own scoped composition.
+
+## Original Managed Model downloads
+
+`composeManagedModelDownloads` binds and seals normal queued and imperative
+download controls to authenticated request context. Each original actor selects
+a fixed-organization Model registry on the same application owner/reconciler.
+Stored workspace/member policy is checked again, including through a readonly
+policy context inside the original root owned transaction. Ambient request
+namespaces cannot redirect metadata or the private legacy start callback.
+Request/publication checks remain separate from accepted original custody.
+
+The ordinary imperative route uses that same task owner with the existing
+12-hour caller timeout and two-second poll. Existing API redaction still hides
+filesystem paths. `createServer` supplies canonical placement for its Managed
+organization policy; Root selects the original unassigned persistence provider
+independently of Saved State or headless-agent feature flags. Missing configured
+platform/context refuses affected operations; unconfigured legacy composition
+is preserved. This adds no tenant queue, capacity, policy or dependency.
+
+Inert helper and actual Root/API registration tests cover scope, permission,
+legacy/direct compatibility, unknown issue and owned shutdown. They do not
+provide real provider/model transfer, native worker, authenticated browser/PG,
+restart, other-family/global or Task5/parent qualification.

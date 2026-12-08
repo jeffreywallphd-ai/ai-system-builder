@@ -7982,3 +7982,21 @@ constructor binding is unchanged. Later Managed Root activation must use fixed
 organization documents, original root owned transactions and readonly fixed-actor
 policy, preserving current authorization. This component grants no Managed,
 global/native/restart, other-family or parent pass.
+
+## Managed ordinary download actor and publication boundaries
+
+Normal Managed download calls capture authenticated organization/principal and
+request identity before effects. Conflicting or active actor input is denied;
+readonly intent is preserved. Original actor policy and fixed Model documents
+remain independent of later ambient scope. Guarded mutation checks current
+workspace/member policy through readonly readers inside the original root owned
+transaction. A captured host-private legacy start checks the exact original
+family/payload and actor before its original runtime method. It cannot become a
+client-selected callback or metadata control capability.
+
+Outward publication requires the same request context after waits. Accepted
+original task/result/unknown-effect custody persists after that check fails.
+Missing configured platform/context cannot select unguarded fallback; Root
+persistence selection does not depend on unrelated feature flags. Existing
+wait/capacity guards and API path redaction remain. Inert fixtures do not supply
+real provider, native/PG/browser, global/restart or parent qualification.

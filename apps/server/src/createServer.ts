@@ -410,6 +410,7 @@ export async function createServer(
         ? security.organizationContextScope
         : undefined,
       organizationAuthorizer,
+      originalModelDownloads: organizationPolicy ? {placement: security.config.tenantPlacement} : undefined,
       managedSavedState: env.AI_SYSTEM_BUILDER_MANAGED_SAVED_STATE === "1" && passiveSavedStateAuthorizer && listActiveSystems
         ? { listActiveSystems, authorize: passiveSavedStateAuthorizer } : undefined,
       managedHeadlessAgent: clientPolicy ? {placement: security.config.tenantPlacement, planReviewClientId: clientPolicy.planReviewRegisteredClientId,

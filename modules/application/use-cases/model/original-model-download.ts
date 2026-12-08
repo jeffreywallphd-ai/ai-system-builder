@@ -20,6 +20,7 @@ import {captureOriginalModelData, originalModelPositive as positive, originalMod
 
 export interface OriginalModelDownloadAdmission extends RuntimeModelDownloadTaskAdmission {
   assertAllowed(context?: ModelMutationPolicyContext): Promise<void>;
+  startLegacyDownload?: RuntimeTaskRegistryPort["startTask"];
 }
 export interface OriginalModelDownloadOptions {
   readonly taskReconciler: OwnedTaskReconcilerService;
@@ -220,7 +221,9 @@ export class OriginalModelDownloadTasks {
     };
     const admission = Object.freeze({assertCurrent: current, async assertAllowed(context?: ModelMutationPolicyContext) {
       current(); await original.assertAllowed(context); current();
-    }});
+    }, ...(original.startLegacyDownload ? {startLegacyDownload: (request: Parameters<RuntimeTaskRegistryPort["startTask"]>[0]) => {
+      current(); return Reflect.apply(original.startLegacyDownload!, original, [request]);
+    }} : {})});
     return {kind: "legacy", request, authority: owner.authority, admission, register: async raw => {
       const value = completed(raw, request); await admission.assertAllowed(); current();
       write ??= Promise.resolve().then(async () => {
@@ -229,7 +232,9 @@ export class OriginalModelDownloadTasks {
             modelId: request.modelId, source: "huggingface", displayName: request.displayName ?? request.modelId,
             localPath: value.localPath, artifactForm: request.artifactForm ?? "full-model", inferenceMode: request.inferenceMode,
             taskTags: request.taskTags, metadata: {...request.metadata, download: {provider: value.provider, revision: value.revision,
-              downloaded: value.downloaded, fromCache: value.fromCache}}}, control: admission}]));
+              downloaded: value.downloaded, fromCache: value.fromCache}}},
+          control: Object.freeze({assertCurrent: () => admission.assertCurrent(),
+            assertAllowed: (context?: ModelMutationPolicyContext) => admission.assertAllowed(context)})}]));
         const model = normalizeModelInventoryRecord(result.model);
         if (model.workspaceId !== request.workspaceId || model.modelRecordId !== selected.modelRecordId || model.modelId !== request.modelId) throw unavailable();
         directResult = capture({model, download: value});
@@ -266,18 +271,20 @@ export class OriginalModelDownloadTasks {
       this.bindModels(owner); this.current(owner);
       const rawAdmission = await Reflect.apply(this.prepareAdmission, this.options, [request, identity]); this.current(owner);
       if (!rawAdmission || types.isProxy(rawAdmission)) throw unavailable();
-      const fields = readStrictPassiveRecord(rawAdmission, ["assertCurrent", "assertAllowed"]);
-      if (Object.keys(fields).length !== 2 || Object.values(fields).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
+      const fields = readStrictPassiveRecord(rawAdmission, ["assertCurrent", "assertAllowed", "startLegacyDownload"]);
+      if (Object.keys(fields).length !== 2 + Number("startLegacyDownload" in fields) || Object.values(fields).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
       const check = () => {
-        const latest = readStrictPassiveRecord(rawAdmission, ["assertCurrent", "assertAllowed"]);
-        if (latest.assertCurrent !== fields.assertCurrent || latest.assertAllowed !== fields.assertAllowed) throw unavailable();
+        const latest = readStrictPassiveRecord(rawAdmission, ["assertCurrent", "assertAllowed", "startLegacyDownload"]);
+        if (latest.assertCurrent !== fields.assertCurrent || latest.assertAllowed !== fields.assertAllowed || latest.startLegacyDownload !== fields.startLegacyDownload) throw unavailable();
         const value = Reflect.apply(fields.assertCurrent as Function, rawAdmission, []);
         if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
         if (value !== undefined) throw unavailable();
       };
       owner.admission = Object.freeze({assertCurrent: check, async assertAllowed(context?: ModelMutationPolicyContext) {
         check(); const value = await Reflect.apply(fields.assertAllowed as Function, rawAdmission, [context]); check(); if (value !== undefined) throw unavailable();
-      }});
+      }, ...(fields.startLegacyDownload ? {startLegacyDownload: (request: Parameters<RuntimeTaskRegistryPort["startTask"]>[0]) => {
+        check(); return Reflect.apply(fields.startLegacyDownload as Function, rawAdmission, [request]);
+      }} : {})});
       owner.selection = await this.select(owner);
       this.businessCurrent(owner);
       const runtime = await Reflect.apply(this.resolveTasks, this.options, []); await this.allowed(owner); this.businessCurrent(owner);

@@ -647,3 +647,13 @@ permission policy. A future Managed Root must supply fixed-organization metadata
 and the original root owned-transaction platform with readonly fixed-actor
 policy. Host activation and other-family/global/native/restart/parent checks
 remain pending; these tests use inert tasks and synthetic stored metadata.
+
+## Captured host-private legacy download issue
+
+Original download admission may include a captured host-private legacy start
+method. Its identity is fenced with the existing policy callbacks; it is never
+serialized or selected by request data. Main fallback dispatch uses that same
+receiver when present, preserving entered replies before outward checks. Default
+legacy dispatch stays unchanged. Metadata control receives only its original
+two policy callbacks, excluding the private start method. Lost entered replies
+still retain unknown custody; no new unused or physical proof is supplied.

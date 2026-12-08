@@ -1,0 +1,147 @@
+import {createTenantPlacementConfig, type TenantPlacementConfig} from "../../../contracts/config";
+import {isOrganizationId, type OrganizationRequestContext} from "../../../contracts/organization";
+import {TaskType} from "../../../contracts/runtime";
+import type {WorkspaceId} from "../../../contracts/workspace";
+import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
+import type {OrganizationRequestContextProviderPort} from "../../../application/ports/organization";
+import type {ModelRegistryPort, ModelDownloadCompletionPort, ModelMutationPolicyContext, ApprovedModelSourceDownloadPort} from "../../../application/ports/model";
+import type {RuntimeTaskRegistryPort} from "../../../application/ports/runtime";
+import type {OwnedTaskReconcilerService} from "../../../application/services/runtime/owned-task-reconciler.service";
+import {AuthorizeWorkspaceOperationService, createOrganizationAuthorizationPolicy} from "../../../application/services/security";
+import {ModelDownloadTasksUseCase, type ModelDownloadAuthority} from "../../../application/use-cases/model/model-download-tasks.use-case";
+import type {DownloadModelUseCase} from "../../../application/use-cases/model/download-model.use-case";
+import {captureOriginalModelData, originalModelServiceMethod, originalModelPositive} from "../../../application/use-cases/model/original-model-task-support";
+import {createLocalModelRegistryAdapter} from "../../../adapters/persistence/model";
+import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
+import {createStructuredOrganizationRepositories} from "../../../adapters/persistence/organization";
+import type {DocumentMutationPolicyReader, StructuredDocumentStore} from "../../../adapters/persistence/shared";
+import {PYTHON_RUNTIME_TASK_TIMEOUTS} from "../../../adapters/runtime/python/pythonRuntimeTaskTimeoutPolicy";
+
+const unavailable = () => new Error("Managed model download access is unavailable.");
+const capture = <T>(value: T): T => captureOriginalModelData(value, unavailable);
+function readonlyStore(reader: DocumentMutationPolicyReader): StructuredDocumentStore {
+  const deny = async (): Promise<never> => {throw unavailable();};
+  return Object.freeze({organizationId: reader.organizationId, readDocument: reader.readDocument.bind(reader),
+    forOrganization(id) {return readonlyStore(reader.forOrganization(id));},
+    listDocuments: deny, listNamespaces: deny, writeDocument: deny, deleteDocument: deny, runInTransaction: deny} satisfies StructuredDocumentStore);
+}
+
+/** Fixed actor metadata and original task owner; request context is only the entry/publication boundary. */
+export function composeManagedModelDownloads(input: {
+  readonly platform?: StructuredDocumentStore;
+  readonly contexts?: OrganizationRequestContextProviderPort;
+  readonly placement: TenantPlacementConfig;
+  readonly rootDirectory: string;
+  readonly taskReconciler: OwnedTaskReconcilerService;
+  readonly runtimeTasks: RuntimeTaskRegistryPort;
+  readonly completion: ModelDownloadCompletionPort;
+  readonly approvedSource?: ApprovedModelSourceDownloadPort;
+  readonly modelRegistry: ModelRegistryPort;
+  readonly now?: () => string;
+  readonly isHostCurrent: () => boolean;
+}) {
+  const {platform, contexts, runtimeTasks, taskReconciler, rootDirectory, now} = input;
+  const placement = Object.freeze(createTenantPlacementConfig(capture(input.placement)));
+  const contextMethod = contexts ? originalModelServiceMethod(contexts, "getCurrentOrganizationContext", unavailable) : undefined;
+  const startTask = originalModelServiceMethod(runtimeTasks, "startTask", unavailable);
+  const isHostCurrent = originalModelServiceMethod(input, "isHostCurrent", unavailable);
+  const current = () => {
+    if (!platform || platform.organizationId !== undefined || !platform.runInOwnedTransaction || !contexts ||
+        input.platform !== platform || input.contexts !== contexts || input.runtimeTasks !== runtimeTasks ||
+        originalModelServiceMethod(input, "isHostCurrent", unavailable) !== isHostCurrent ||
+        !originalModelPositive(() => Reflect.apply(isHostCurrent, input, [])) ||
+        originalModelServiceMethod(contexts, "getCurrentOrganizationContext", unavailable) !== contextMethod ||
+        originalModelServiceMethod(runtimeTasks, "startTask", unavailable) !== startTask) throw unavailable();
+    taskReconciler.assertAccepting();
+  };
+  const requestContext = (): Readonly<OrganizationRequestContext> => {
+    current();
+    const value = readStrictPassiveRecord(capture(Reflect.apply(contextMethod!, contexts, [])),
+      ["organizationId", "principalId", "requestId", "correlationId"]);
+    if (!isOrganizationId(value.organizationId) || typeof value.principalId !== "string" || !value.principalId.trim() ||
+        value.principalId.length > 160 || hasKnownPassiveCredential(value.principalId) ||
+        [value.requestId, value.correlationId].some(id => id !== undefined && (typeof id !== "string" || !id || id.length > 160))) throw unavailable();
+    return value as unknown as Readonly<OrganizationRequestContext>;
+  };
+  const publication = (expected: Readonly<OrganizationRequestContext>) => {
+    const actual = requestContext();
+    if (actual.organizationId !== expected.organizationId || actual.principalId !== expected.principalId ||
+        actual.requestId !== expected.requestId || actual.correlationId !== expected.correlationId) throw unavailable();
+  };
+  const actor = (identity: ModelDownloadAuthority) => {
+    const value = readStrictPassiveRecord(capture(identity), ["organizationId", "principalId", "modelWriteAuthorized"]);
+    if (!isOrganizationId(value.organizationId) || typeof value.principalId !== "string" || !value.principalId.trim() ||
+        value.principalId.length > 160 || hasKnownPassiveCredential(value.principalId) || value.modelWriteAuthorized !== true) throw unavailable();
+    return Object.freeze({organizationId: value.organizationId, principalId: value.principalId});
+  };
+  const policyContext = (reader: DocumentMutationPolicyReader, identity: ReturnType<typeof actor>): ModelMutationPolicyContext => {
+    current(); if (reader.organizationId !== undefined) throw unavailable();
+    const root = readonlyStore(reader), documents = root.forOrganization(identity.organizationId);
+    const policy = createOrganizationAuthorizationPolicy({...createStructuredOrganizationRepositories(root), tenantPlacement: placement});
+    return {workspaces: createLocalWorkspaceRepository({rootDirectory, documents}),
+      authorization: new AuthorizeWorkspaceOperationService({organizationContext: {getCurrentOrganizationContext: () => identity},
+        authorizer: {async execute(request) {if (!(await policy.authorize(request)).allowed) throw unavailable();}}})};
+  };
+  const allowed = async (identity: ReturnType<typeof actor>, workspaceId: WorkspaceId, context?: ModelMutationPolicyContext) => {
+    current(); const services = context ?? policyContext(platform!, identity);
+    const workspace = await services.workspaces.readWorkspace(workspaceId); current();
+    if (!workspace || workspace.workspaceId !== workspaceId || workspace.organizationId !== identity.organizationId || workspace.status !== "active") throw unavailable();
+    await services.authorization.authorizeWorkspaceOperation({workspace, operation: "model.download", requiredScopes: ["model:read", "model:write"]});
+    current();
+  };
+  const tasks = new ModelDownloadTasksUseCase({runtimeTaskRegistry: runtimeTasks, modelDownloadCompletion: input.completion,
+    approvedModelSourceDownload: input.approvedSource, modelRegistry: input.modelRegistry, taskReconciler, now,
+    originalDownload: {taskReconciler, now, async resolveTasks() {current(); return runtimeTasks;},
+      modelRegistryForOwner(identity) {
+        current(); const fixed = actor(identity);
+        return createLocalModelRegistryAdapter({rootDirectory, documents: platform!.forOrganization(fixed.organizationId),
+          filePath: `${rootDirectory}/model-registry/models.json`, discovery: {enabled: false}, now,
+          validationPlatform: {documents: platform!, organizationId: fixed.organizationId},
+          validationPolicyContext: reader => policyContext(reader, fixed)});
+      },
+      async prepareAdmission(request, identity) {
+        current(); const fixed = actor(identity);
+        const expected = capture({workspaceId: request.workspaceId, taskType: TaskType.MODEL_DOWNLOAD, concurrencyClass: "io",
+          payload: {provider: "transformers", modelId: request.modelId, revision: request.revision,
+            inferenceMode: request.inferenceMode, taskTags: request.taskTags, artifactForm: request.artifactForm}});
+        return Object.freeze({assertCurrent: current,
+          assertAllowed: (context?: ModelMutationPolicyContext) => allowed(fixed, request.workspaceId!, context),
+          async startLegacyDownload(raw: Parameters<RuntimeTaskRegistryPort["startTask"]>[0]) {
+            current(); const value = capture(raw);
+            readStrictPassiveRecord(value, ["requestId", "workspaceId", "taskType", "concurrencyClass", "payload"]);
+            if (JSON.stringify(value) !== JSON.stringify(expected)) throw unavailable();
+            await allowed(fixed, request.workspaceId!); current();
+            // Preserve the trusted reply before any outward publication check.
+            return Reflect.apply(startTask, runtimeTasks, [value]);
+          }});
+      }}});
+  const bind = (raw: ModelDownloadAuthority | undefined, context: Readonly<OrganizationRequestContext>, write: boolean): ModelDownloadAuthority => {
+    const value = readStrictPassiveRecord(capture(raw ?? {}), ["organizationId", "principalId", "modelWriteAuthorized"]);
+    if (value.organizationId !== undefined && value.organizationId !== context.organizationId ||
+        value.principalId !== undefined && value.principalId !== context.principalId ||
+        value.modelWriteAuthorized !== undefined && typeof value.modelWriteAuthorized !== "boolean") throw unavailable();
+    return Object.freeze({organizationId: context.organizationId, principalId: context.principalId,
+      modelWriteAuthorized: value.modelWriteAuthorized === undefined ? write : value.modelWriteAuthorized});
+  };
+  for (const name of ["start", "read", "list", "cancel", "complete"] as const) {
+    const original = tasks[name];
+    Object.defineProperty(tasks, name, {value: async (request: unknown, identity?: ModelDownloadAuthority) => {
+      const context = requestContext();
+      const result = await Reflect.apply(original, tasks, [request, bind(identity, context, !["read", "list"].includes(name))]);
+      publication(context); return result;
+    }, writable: false, configurable: false});
+  }
+  const direct = tasks.downloadDirect;
+  Object.defineProperty(tasks, "downloadDirect", {value: async (...args: Parameters<ModelDownloadTasksUseCase["downloadDirect"]>) => {
+    const context = requestContext();
+    const result = await Reflect.apply(direct, tasks, [args[0], bind(args[1], context, true), args[2]]);
+    publication(context); return result;
+  }, writable: false, configurable: false});
+  const download: Pick<DownloadModelUseCase, "execute"> = {async execute(request) {
+    const context = requestContext();
+    const result = await tasks.downloadDirect(request, bind(undefined, context, true),
+      {timeoutMs: PYTHON_RUNTIME_TASK_TIMEOUTS.modelDownload, pollIntervalMs: 2000});
+    publication(context); return result;
+  }};
+  return Object.freeze({tasks, download});
+}

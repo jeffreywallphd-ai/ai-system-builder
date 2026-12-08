@@ -142,7 +142,9 @@ export class ModelDownloadTasksUseCase {
         this.fallbackCustody.add(originalFallback);
       }
       dispatchEntered = true;
-      const started = await this.dependencies.runtimeTaskRegistry.startTask({
+      const legacyOwner = originalFallback?.admission;
+      const startTask = legacyOwner?.startLegacyDownload ?? this.dependencies.runtimeTaskRegistry.startTask;
+      const started = await Reflect.apply(startTask, legacyOwner?.startLegacyDownload ? legacyOwner : this.dependencies.runtimeTaskRegistry, [{
         workspaceId: normalized.workspaceId,
         taskType: TaskType.MODEL_DOWNLOAD,
         concurrencyClass: "io",
@@ -154,7 +156,7 @@ export class ModelDownloadTasksUseCase {
           taskTags: normalized.taskTags ? [...normalized.taskTags] : undefined,
           artifactForm: normalized.artifactForm,
         },
-      });
+      }]);
       const requestId = started.requestId;
       if (normalizeModelDownloadTaskIdentity({workspaceId: normalized.workspaceId!, requestId}).requestId !== requestId)
         throw new Error("The model download task could not be admitted.");

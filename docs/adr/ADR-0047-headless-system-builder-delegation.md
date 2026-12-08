@@ -3243,3 +3243,22 @@ organization documents, while guarded mutation retains the original root owned
 transaction and readonly fixed-actor policy. Ambient request namespaces cannot
 select a mutation owner. No host/global/native/restart or parent qualification
 is inferred from synthetic component tests.
+
+## Managed ordinary download activation
+
+Managed normal download entries now reuse the same original task/result owner
+and captured actor registry seam. Root supplies fixed-organization documents,
+the original unassigned owned-transaction provider and readonly fixed-actor
+workspace/member policy using the accepted organization authorization pattern.
+No ambient namespace can select the metadata mutation owner. A private captured
+legacy start callback retains the same actor, exact payload and original runtime
+receiver, without exposing a serialized purpose or granting physical proof.
+
+Authenticated request context governs entry and outward publication separately
+from accepted original custody. The existing 12-hour/two-second caller wait,
+100-owner bound, API path redaction and unconfigured composition stay intact.
+Canonical server placement is explicitly injected. Configured missing support
+denies downloads without unguarded downgrade, and selection is independent of
+Saved State/headless-agent flags. No new queue, policy or dependency is added.
+Synthetic helper/Root registration evidence leaves actual native/PG/browser,
+other-family/global/restart and parent qualification pending.

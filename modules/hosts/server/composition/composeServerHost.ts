@@ -1,3 +1,4 @@
+import {composeManagedModelDownloads} from "./composeManagedModelDownloads";
 import {composeDeferredSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationRoot";
 import {readSystemWindowEvidenceTarget} from "../../../contracts/headless";
 import {createManagedSystemSavedReadAccess} from "./createManagedSystemSavedReadAccess";
@@ -420,6 +421,7 @@ export interface ComposeServerHostOptions {
     readonly listActiveSystems: Parameters<typeof composeManagedSavedState>[0]["listActiveSystems"];
     readonly authorize: Pick<AuthorizeOperationService, "execute">;
   };
+  originalModelDownloads?: {readonly placement: TenantPlacementConfig};
   managedHeadlessAgent?: { readonly placement: TenantPlacementConfig; readonly browserObservationAuthorizer?: AuthorizeOperationService;
     readonly planReviewClientId?: string; readonly modelSourceRead?: true; readonly conversation?: true };
   env?: NodeJS.ProcessEnv;
@@ -2531,7 +2533,14 @@ export function composeServerHost(
           stopImage: async () => { await comfyUiSupervisor?.stop(); await imageRuntimeTaskRegistry.settleAfterRuntimeStop(); },
         }); } finally { await managedConversations?.drain(); }
       };
-      const modelDownloadTasksUseCase = new ModelDownloadTasksUseCase({
+      const originalDownloads = options.originalModelDownloads ? composeManagedModelDownloads({
+        platform: options.persistence?.organizationDocuments ? options.persistence.documents : undefined,
+        contexts, placement: options.originalModelDownloads.placement,
+        rootDirectory: registerOptions.storageRootDirectory, taskReconciler, runtimeTasks: runtimeTaskRegistry,
+        completion: pythonRuntimeTaskRegistry, approvedSource: pythonRuntimeTaskRegistry, modelRegistry, now: options.now,
+        isHostCurrent: () => !hostRetired,
+      }) : undefined;
+      const modelDownloadTasksUseCase = originalDownloads?.tasks ?? new ModelDownloadTasksUseCase({
         taskReconciler,
         runtimeTaskRegistry,
         modelDownloadCompletion: pythonRuntimeTaskRegistry,
@@ -2539,7 +2548,7 @@ export function composeServerHost(
         modelRegistry,
         now: options.now,
       });
-      const downloadModelUseCase = new DownloadModelUseCase({
+      const downloadModelUseCase = originalDownloads?.download ?? new DownloadModelUseCase({
         modelRegistry,
         modelDownloader: {
           ensureModelDownloaded: async (request) => {
