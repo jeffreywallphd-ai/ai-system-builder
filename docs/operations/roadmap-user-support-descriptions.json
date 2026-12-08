@@ -8033,6 +8033,46 @@
           "The agent must still connect all supported app producers and entry points and complete native and restart checks. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7cdab971d85ab363b27e9cabf85d0181d19fbbe15f93f5e8d695765b97fa0870",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The normal training start keeps a direct link to its original task. A later reviewed fix also makes it wait for the complete app cleanup before releasing capacity."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9fc6f77c956cb55f0f83d655cda193bbb46a31dd0e0b2ef3913ba46f043fd3c5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish app-wide integration and native/restart tests. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "0f5c4ade132c4164522152df67caf20eff52e8eb47a7132c949b1c9b3e90b927",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Tests confirm that normal training can show its queued response while its original model slot remains occupied until cleanup finishes. Existing Stop, Save and permission rules keep their original owners."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f484d10a74294bef75f292a3c8924bdf7d1f0f6c0b841c21c6216e9845f5d39f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still activate and test app-wide producer wiring and native/restart behavior. No action is needed from you."
+        ]
+      }
     }
   ]
 }

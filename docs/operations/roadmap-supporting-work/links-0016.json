@@ -945,6 +945,36 @@
       "limitations": [
         "Focused actual assistant/provider/broker/durable fixtures use inert work. Missing/unbound preparation, malformed provider proof and unknown retirement acknowledgements remain pending. Actual Root/global/all-producer enforcement, native/restart, Task5 and parent qualification remain pending; no live providers, models, downloads or accuracy reruns."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-normal-training-invocation-20261208-r204",
+      "work_criteria": [
+        "original-normal-training-invocation-proof"
+      ],
+      "receipt_digest": "19f1fd22c2879d97a23714a7898611117812987ee78aea256de01d2b28b03649",
+      "review_digest": "9d37c7b76375e49fde57acf4e861d56a453c6c60108558f6f437684d4ea81b47",
+      "scope": "The normal training use case can prepare an inert one-use original invocation before dispatch. It invokes the same reconciled runner, captures the actual original session before awaits, and observes its native/nonissue cache after initial execution closes. The complete application-cleanup boundary was subsequently corrected and qualified by r208.",
+      "limitations": [
+        "Actual normal use case/session/reconciler, owned synthetic staging and inert runtime fixtures only. Preserve earlier test failures and independently reproduced unchanged legacy fixture strict typing debt. No actual Root/global/all-producer/native/restart or Task5 qualification; no models, downloads or accuracy tests."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-final-desktop-training-admission-20261208-r208",
+      "work_criteria": [
+        "original-desktop-training-admission-proof"
+      ],
+      "receipt_digest": "e01b5480186a066e9b2efbd77e6666260bba9826536a59f4670d0ae5fd1f3970",
+      "review_digest": "7c820fa31980abc80bbf6da5aa3006c4c983c03e0f0c433a9f0e814a82f27dc3",
+      "scope": "Optional Desktop normal text-training admission uses the same original application invocation and durable owner. Only the original two-field queued ACK reaches original route and business disclosure checks. Model capacity stays occupied until the original application start closes and required original cleanup succeeds, including held and known-unused failure paths. Missing or uncertain evidence cannot replay or release work.",
+      "limitations": [
+        "Controlled actual Desktop/use-case/reconciler and inert runtime, memory/native SQLite fixtures only. Preserve initial r205 cleanup-frame race, its rejected review and corrected successor proof. Configured legacy/image tasks deny an unbound fallback; no-configuration behavior remains unchanged. Root/global/all-producer/native/restart and Task5/parent qualification remain pending. No real models, downloads or accuracy tests."
+      ]
     }
   ]
 }
