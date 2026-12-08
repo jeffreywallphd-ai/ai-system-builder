@@ -10,13 +10,15 @@ import {createPythonRuntimeTaskRegistryAdapter} from "../../../../adapters/runti
 import {createRuntimeTaskRegistryRouter} from "../../../../adapters/runtime/createRuntimeTaskRegistryRouter";
 import {createLocalModelRegistryAdapter} from "../../../../adapters/persistence/model/createLocalModelRegistryAdapter";
 import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {OriginalModelSettlementGroupService} from "../../../services/headless-automation/original-model-settlement-group.service";
+import type {OriginalModelSettlementWitness} from "../../../ports/headless-automation";
 
 const workspaceId = createWorkspaceId("workspace.original-download"), organizationId = createOrganizationId("org.original-download");
 const actor = () => ({organizationId, principalId: "principal.synthetic", modelWriteAuthorized: true});
 const command = () => ({workspaceId, modelRecordId: "model.1", modelId: "synthetic/model", provider: "huggingface" as const,
   revision: "a".repeat(40), displayName: "Synthetic", metadata: {note: "Original"}});
 const deferred = () => {let release!: () => void; const promise = new Promise<void>(r => {release = r;}); return {promise, release};};
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, retainSettlement?: OriginalModelDownloadOptions["retainSettlement"]) {
   const root = createInMemoryStructuredDocumentStore(), documents = root.forOrganization(organizationId);
   await root.writeDocument("download-policy", "allowed", {allowed: true});
   let allowed = true, physical = false, starts = 0, reads = 0, completions = 0, writes = 0, prepared = 0, generic = 0, serial = 0;
@@ -59,6 +61,7 @@ async function fixture(t: TestContext) {
       }; return cap;
     }};
   const options: OriginalModelDownloadOptions = {taskReconciler: tasks, createId: () => "original.download." + (++serial),
+    ...(retainSettlement ? {retainSettlement} : {}),
     now: () => "2026-12-07T00:00:00.000Z", async resolveTasks() {await hook?.("resolve"); return selectedRuntime ?? runtime;},
     async prepareAdmission(_request, identity) {
       assert.equal(identity.organizationId, organizationId); assert.equal(identity.principalId, actor().principalId); await hook?.("admission");
@@ -81,6 +84,75 @@ async function started(f: Awaited<ReturnType<typeof fixture>>) {
   const result = await f.start(); assert.equal(result.kind, "original");
   if (result.kind !== "original") throw new Error("Expected original fixture."); return result.value.activity.requestId;
 }
+
+test("download registers its original pure completion cache before asynchronous admission", async t => {
+  const group = new OriginalModelSettlementGroupService(); let registrations = 0, witness!: OriginalModelSettlementWitness;
+  const f = await fixture(t, original => {registrations++; witness = original; assert.equal(original.isSettled(), false);
+    const ok = group.registerOriginal(original); group.seal(); return ok;});
+  const entered = deferred(), held = deferred(); f.hook(async kind => {if (kind === "admission") {entered.release(); await held.promise;}});
+  const starting = f.start(); await entered.promise;
+  try {assert.equal(registrations, 1); assert.equal(group.isSettled(), false); assert.equal(f.facts().prepared, 0);}
+  finally {held.release(); await starting;}
+  const before = f.facts(); assert.equal(witness.isSettled(), false); assert.equal(group.isSettled(), false); assert.deepEqual(f.facts(), before);
+  f.finish(); await f.tasks.reconcileNow(); assert.equal(group.isSettled(), true); assert.equal(f.facts().starts, 1);
+});
+
+test("download terminal and Cancel ACKs do not settle retained original ownership", async t => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = await fixture(t, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;}), id = await started(f);
+  await f.read(id); await f.owner.cancel({workspaceId, requestId: id}, actor()); assert.equal(group.isSettled(), false);
+  f.deny(); f.finish(); await f.tasks.reconcileNow(); const before = f.facts();
+  assert.equal(group.isSettled(), true); assert.deepEqual(f.facts(), before); await assert.rejects(f.read(id));
+});
+
+test("first download completion stays pending through the original held read frame", async t => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = await fixture(t, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;}), id = await started(f);
+  const entered = deferred(), held = deferred(); f.finish();
+  f.hook(async kind => {if (kind === "read") {entered.release(); await held.promise;}});
+  const reading = f.read(id); await entered.promise;
+  try {assert.equal(group.isSettled(), false);}
+  finally {held.release(); await reading;}
+  assert.equal(group.isSettled(), true);
+});
+
+test("imperative download result pin must close before first original witness confirmation", async t => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = await fixture(t, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  const start = await f.owner.startDirect(command(), actor()); assert.equal(start.kind, "original");
+  if (start.kind !== "original") throw new Error("Expected original download");
+  f.finish(); await f.tasks.reconcileNow(); assert.equal(group.isSettled(), false);
+  f.owner.finishDirectResult({workspaceId, requestId: start.value.activity.requestId}, actor(), false);
+  const before = f.facts(); assert.equal(group.isSettled(), true); assert.deepEqual(f.facts(), before);
+});
+
+test("download refuses invalid registration without native preparation or generic fallback", async t => {
+  for (const produce of [() => false, () => undefined, () => "true", () => Promise.resolve(true), () => Promise.reject(new Error("Synthetic invalid registration"))]) {
+    let witness!: OriginalModelSettlementWitness, value: unknown;
+    const f = await fixture(t, original => {witness = original; value = produce(); return value as never;});
+    await assert.rejects(f.start()); assert.equal(f.facts().starts + f.facts().prepared + f.facts().generic, 0);
+    assert.equal(witness.isSettled(), value === false);
+  }
+});
+
+test("throwing or changed original download registration cannot issue native work", async t => {
+  const group = new OriginalModelSettlementGroupService();
+  const failed = await fixture(t, witness => {group.registerOriginal(witness); group.seal(); throw new Error("Synthetic unknown registration");});
+  await assert.rejects(failed.start()); assert.equal(group.isSettled(), false);
+  assert.equal(failed.facts().starts + failed.facts().prepared + failed.facts().generic, 0);
+  let replacements = 0; const changed = await fixture(t, () => true);
+  changed.options.retainSettlement = () => {replacements++; return true;}; await assert.rejects(changed.start());
+  assert.equal(replacements + changed.facts().starts + changed.facts().prepared + changed.facts().generic, 0);
+});
+
+test("configured original download registration cannot authorize unsupported native fallback", async t => {
+  for (const missing of [false, true]) {
+    const group = new OriginalModelSettlementGroupService();
+    const f = await fixture(t, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+    if (missing) f.runtime.prepareModelDownloadTask = undefined; else f.mode("legacy");
+    await assert.rejects(f.start()); assert.equal(f.facts().starts + f.facts().generic, 0); assert.equal(group.isSettled(), true);
+  }
+});
 
 test("an original application download saves exact metadata once and keeps physical completion separate", async t => {
   const f = await fixture(t), id = await started(f);

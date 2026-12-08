@@ -4027,3 +4027,8 @@ and known nonissue alone cannot close a group without that cleanup fact.
 ## Original validation registration checks
 
 The complete fixed `VALIDATION_RETENTION_SCOPE` selects actual original validation application/Desktop, settlement-group and normal-training regression files plus strict changed/related types. All registered support sources must remain regular. Partial/mixed scope, missing support or explicitly broad checks retains the ordinary controller. This focused registration profile does not qualify Root activation, native/restart or the parent task.
+
+
+## Original download registration checks
+
+The complete fixed `DOWNLOAD_RETENTION_SCOPE` selects original download application/Desktop, normal and imperative result paths and related validation/training regressions, plus strict changed/related types. Every registered support file must remain regular. Partial/mixed scope, missing support or explicit broad checks retains the ordinary controller. This focused source-registration profile is not parent or actual host/native/restart qualification.

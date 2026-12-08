@@ -25,6 +25,7 @@ export interface DesktopModelValidationConfiguration {
   /** Host-private original training custody; never app or model request data. */
   readonly retainOriginalTrainingSettlement?: OriginalOrdinaryTrainingOptions["retainSettlement"];
   readonly retainOriginalValidationSettlement?: OriginalModelValidationOptions["retainSettlement"];
+  readonly retainOriginalDownloadSettlement?: OriginalModelDownloadOptions["retainSettlement"];
 }
 const unavailable = () => new Error("Desktop model validation access is unavailable.");
 
@@ -50,6 +51,7 @@ export function composeDesktopModelValidation(input: {
   const platform = configuration.platform;
   const retainTrainingSettlement = originalModelMethod(configuration, "retainOriginalTrainingSettlement", unavailable);
   const retainValidationSettlement = originalModelMethod(configuration, "retainOriginalValidationSettlement", unavailable);
+  const retainDownloadSettlement = originalModelMethod(configuration, "retainOriginalDownloadSettlement", unavailable);
   if (!isOrganizationId(organizationId) || typeof principalId !== "string" || !principalId.trim() ||
       platform.organizationId !== undefined || !platform.runInOwnedTransaction || documents?.organizationId !== organizationId)
     throw unavailable();
@@ -91,6 +93,11 @@ export function composeDesktopModelValidation(input: {
   };
   const originalDownload: OriginalModelDownloadOptions = {
     taskReconciler, resolveTasks,
+    ...(retainDownloadSettlement ? {retainSettlement(witness) {
+      current();
+      if (originalModelMethod(configuration, "retainOriginalDownloadSettlement", unavailable) !== retainDownloadSettlement) throw unavailable();
+      return Reflect.apply(retainDownloadSettlement, configuration, [witness]);
+    }} : {}),
     async prepareAdmission(request, authority) {
       current();
       if (authority.organizationId !== organizationId || authority.principalId !== principalId || authority.modelWriteAuthorized !== true) throw unavailable();

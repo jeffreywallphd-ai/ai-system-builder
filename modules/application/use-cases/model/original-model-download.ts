@@ -15,6 +15,7 @@ import type {ModelRegistryPort, ModelMutationPolicyContext, ModelDownloadRegistr
 import type {RuntimeTaskRegistryPort, RuntimeModelDownloadTaskAdmission, PreparedRuntimeModelDownloadTask} from "../../ports/runtime";
 import type {OwnedTaskLease, OwnedTaskReconcilerService} from "../../services/runtime/owned-task-reconciler.service";
 import type {ModelDownloadAuthority} from "./model-download-tasks.use-case";
+import type {OriginalModelSettlementWitness} from "../../ports/headless-automation";
 import {captureOriginalModelData, originalModelPositive as positive, originalModelMethod, originalModelServiceMethod,
   captureOriginalModelDownloadTask} from "./original-model-task-support";
 
@@ -29,6 +30,8 @@ export interface OriginalModelDownloadOptions {
   prepareAdmission(request: Readonly<StartModelDownloadTaskRequest>, authority: Readonly<ModelDownloadAuthority>): Promise<OriginalModelDownloadAdmission>;
   createId?(): string;
   now?(): string;
+  /** Trusted synchronous bookkeeping, never request data or permission. */
+  retainSettlement?(witness: OriginalModelSettlementWitness): boolean;
 }
 export type OriginalModelDownloadStart = {readonly kind: "original"; readonly value: StartModelDownloadTaskResult} |
   {readonly kind: "legacy"; readonly request: Readonly<StartModelDownloadTaskRequest>; readonly authority: Readonly<ModelDownloadAuthority>;
@@ -38,6 +41,7 @@ interface Owner {
   readonly requestId: string; readonly request: Readonly<ReturnType<typeof normalizeDownloadModelRequest>>;
   readonly authority: Readonly<ModelDownloadAuthority>; readonly lease: OwnedTaskLease; readonly startedAt: string;
   preparing: boolean; preparationEntered: boolean; issued: boolean; accepted: boolean; unused: boolean; physical: boolean; observing: boolean;
+  retentionUncertain: boolean;
   frames: number; directClaims: number; cancelRequested: boolean; writeEntered: boolean; delivered: boolean;
   models?: ModelRegistryPort; readSelection?: ModelRegistryPort["readModelDownloadRegistrationSelection"];
   register?: ModelRegistryPort["registerDownloadedModelIfCurrent"];
@@ -86,9 +90,11 @@ export class OriginalModelDownloadTasks {
   private readonly reconciler: OwnedTaskReconcilerService;
   private readonly reserve: Function; private readonly assertAccepting: Function;
   private readonly createId: () => string; private readonly now: () => string;
+  private readonly retainSettlement: OriginalModelDownloadOptions["retainSettlement"];
   public constructor(private readonly options: OriginalModelDownloadOptions, private readonly models: ModelRegistryPort,
     private readonly isReserved?: (id: string) => boolean, private readonly automaticRegistration = true) {
     this.selectModels = method(options, "modelRegistryForOwner");
+    this.retainSettlement = method(options, "retainSettlement");
     this.resolveTasks = method(options, "resolveTasks")!; this.prepareAdmission = method(options, "prepareAdmission")!;
     const lifecycle = Object.getOwnPropertyDescriptor(options, "taskReconciler");
     if (!this.resolveTasks || !this.prepareAdmission || !lifecycle || !("value" in lifecycle) || !lifecycle.value ||
@@ -107,6 +113,7 @@ export class OriginalModelDownloadTasks {
   private current(owner: Owner): void {
     if (this.owners.get(owner.requestId) !== owner || !owner.models || method(this.options, "resolveTasks") !== this.resolveTasks ||
         method(this.options, "prepareAdmission") !== this.prepareAdmission || method(this.options, "modelRegistryForOwner") !== this.selectModels ||
+        method(this.options, "retainSettlement") !== this.retainSettlement ||
         method(owner.models, "readModelDownloadRegistrationSelection") !== owner.readSelection ||
         method(owner.models, "registerDownloadedModelIfCurrent") !== owner.register) throw unavailable();
     const lifecycle = Object.getOwnPropertyDescriptor(this.options, "taskReconciler");
@@ -142,7 +149,8 @@ export class OriginalModelDownloadTasks {
     owner.admission.assertCurrent(); this.current(owner);
   }
   private publish(owner: Owner) {
-    if (!owner.frames && !owner.preparing && (owner.unused || owner.task && positive(() => owner.task!.isSettled()))) owner.physical = true;
+    if (!owner.retentionUncertain && !owner.frames && !owner.preparing &&
+        (owner.unused || owner.task && positive(() => owner.task!.isSettled()))) owner.physical = true;
   }
   private async frame<T>(owner: Owner, operation: () => Promise<T>): Promise<T> {
     owner.frames++; try {return await operation();} finally {owner.frames--; this.publish(owner);}
@@ -207,6 +215,7 @@ export class OriginalModelDownloadTasks {
     owner.model = Object.freeze(publicModel); return owner.model;
   }
   private legacy(owner: Owner): OriginalModelDownloadStart {
+    if (this.retainSettlement) throw unavailable(); // No unbound generic fallback.
     const original = owner.admission!, selected = owner.selection!, register = owner.register!, models = owner.models!, request = owner.request,
       readSelection = owner.readSelection!;
     let write: Promise<ModelDownloadPublicModelRecord> | undefined;
@@ -264,11 +273,28 @@ export class OriginalModelDownloadTasks {
     if (typeof startedAt !== "string" || startedAt.length > 48 || !Number.isFinite(Date.parse(startedAt))) throw unavailable();
     const lease: OwnedTaskLease = Reflect.apply(this.reserve, this.reconciler, ["python"]);
     const owner: Owner = {requestId, request, authority: identity, lease, startedAt, frames: 0, directClaims: Number(direct), preparing: true,
-      preparationEntered: false, issued: false, accepted: false, unused: false, physical: false, observing: false, cancelRequested: false, writeEntered: false, delivered: false};
+      preparationEntered: false, issued: false, accepted: false, unused: false, physical: false, observing: false,
+      retentionUncertain: false, cancelRequested: false, writeEntered: false, delivered: false};
     this.owners.set(requestId, owner);
     try {
       this.observe(owner);
       this.bindModels(owner); this.current(owner);
+      if (this.retainSettlement) {
+        let confirmed = false;
+        const witness: OriginalModelSettlementWitness = Object.freeze({isSettled: () => {
+          if (!confirmed && !owner.retentionUncertain && owner.physical && !owner.preparing && !owner.frames && !owner.directClaims)
+            confirmed = true;
+          return confirmed;
+        }});
+        let retained: unknown;
+        try {retained = Reflect.apply(this.retainSettlement, this.options, [witness]);}
+        catch {owner.retentionUncertain = true; throw unavailable();}
+        if (retained !== true) {
+          if (retained !== false) {owner.retentionUncertain = true; positive(() => retained);}
+          throw unavailable();
+        }
+        this.current(owner);
+      }
       const rawAdmission = await Reflect.apply(this.prepareAdmission, this.options, [request, identity]); this.current(owner);
       if (!rawAdmission || types.isProxy(rawAdmission)) throw unavailable();
       const fields = readStrictPassiveRecord(rawAdmission, ["assertCurrent", "assertAllowed", "startLegacyDownload"]);

@@ -718,3 +718,8 @@ wiring, native/model and Task5/parent qualification remain pending.
 ## Original validation completion registration
 
 Optional `retainSettlement` registers the existing original validation owner before awaited admission or native preparation. Its frozen witness reads only the permanent closed cached fact; observation starts no policy, task, report or storage work. Strict synchronous true is required. Refused, changed, throwing or malformed registration cannot issue native work; uncertain registration stays unconfirmed. A configured original registration has no generic fallback when native preparation is unsupported. Without this option the existing legacy path is unchanged. Report writes and current read policy keep their original owners. This is not actual shared admission/Root/global/native/restart qualification.
+
+
+## Original download completion registration
+
+Optional `retainSettlement` captures the actual existing original download owner before awaited admission or native preparation. Its private frozen witness observes only the original scalar cache and closed preparation/control/imperative-result-pin state. The first confirmed historical fact is permanent; observation performs no task, policy, status, registry or file work. Strict synchronous true is required before entry; uncertain registration stays unknown. Configured original registration refuses generic fallback. Without this option all current normal, legacy and imperative behavior remains. Completion/registration policy and intentionally retained results keep their existing owners. No Root/global/native/restart or parent qualification is asserted.

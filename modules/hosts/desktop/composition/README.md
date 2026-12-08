@@ -635,3 +635,8 @@ queued-admission race and its failed evidence remain preserved.
 ## Original validation witness binding
 
 The private `retainOriginalValidationSettlement` configuration forwards the exact original validation witness, preserving its original callback receiver and refusing callback replacement before registration. It initializes no runtime by itself and changes no default validation or training setting. The callback grants no business access. Root/global/all-producer/native/restart and Task5 qualification remain pending.
+
+
+## Original download witness binding
+
+The private `retainOriginalDownloadSettlement` configuration forwards only the exact original download witness with its original callback receiver. It refuses callback replacement before registration, initializes no runtime itself, and grants no business read/write rights. Missing configuration preserves default normal/legacy/imperative behavior. Shared admission activation and Root/global/all-producer/native/restart qualification remain pending.

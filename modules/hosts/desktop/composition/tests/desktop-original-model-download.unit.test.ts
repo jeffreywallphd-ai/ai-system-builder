@@ -11,13 +11,15 @@ import {TaskType, createRuntimeCapabilityStatus} from "../../../../contracts/run
 import {composeDesktopModelFeature} from "../composeDesktopModelFeature";
 import {composeDesktopWorkspaceAuthorization} from "../composeDesktopWorkspaceAuthorization";
 import {composeDesktopModelValidation} from "../composeDesktopModelValidation";
+import {OriginalModelSettlementGroupService} from "../../../../application/services/headless-automation/original-model-settlement-group.service";
+import type {OriginalModelDownloadOptions} from "../../../../application/use-cases/model/original-model-download";
 import {createStartModelDownloadIpcHandler, createReadModelDownloadIpcHandler, createCompleteModelDownloadIpcHandler,
   createListModelDownloadsIpcHandler, createCancelModelDownloadIpcHandler} from "../../../../adapters/transport/ipc-electron/model/registerModelManagementIpc";
 import {createDesktopModelDownloadStartRequest, createDesktopModelDownloadReadRequest, createDesktopModelDownloadCompleteRequest,
   createDesktopModelDownloadListRequest, createDesktopModelDownloadCancelRequest} from "../../../../contracts/ipc";
 
 const workspaceId = createWorkspaceId("workspace.desktop-download"), at = "2026-12-07T00:00:00.000Z";
-async function fixture(t: TestContext, legacy = false) {
+async function fixture(t: TestContext, legacy = false, retainSettlement?: OriginalModelDownloadOptions["retainSettlement"]) {
   const platform = createInMemoryStructuredDocumentStore(); let ids = 0, starts = 0, reads = 0, generic = 0, cancelled = 0, resolutions = 0, results = 0, physical = false;
   const identity = await initializeLocalIdentityProfile({documents: platform, organizationDisplayName: "Synthetic", principalDisplayName: "Synthetic", now: () => at, createId: () => "synthetic." + ++ids});
   const documents = platform.forOrganization(identity.organizationId), rootDirectory = "/synthetic/desktop-download";
@@ -38,7 +40,8 @@ async function fixture(t: TestContext, legacy = false) {
     }} : {})};
   t.after(() => taskReconciler.stopObservation());
   const options = {storageRootDirectory: rootDirectory, now: () => at, documents, tokenProvider: () => undefined, taskReconciler,
-    validation: {identity, platform, workspaces, authorization}, async getArtifacts() {throw new Error("No Artifact initialization");},
+    validation: {identity, platform, workspaces, authorization,
+      ...(retainSettlement ? {retainOriginalDownloadSettlement: retainSettlement} : {})}, async getArtifacts() {throw new Error("No Artifact initialization");},
     async getRuntimeTaskFeatures() {resolutions++; return {runtimeTaskRegistry, modelDownloadCompletionPort: {async readCompletedModelDownload() {
         if (!legacy) throw new Error("No generic completion"); results++; return {provider: "transformers", modelId: "synthetic/model",
           revision: "a".repeat(40), downloaded: true, fromCache: false, localPath: "/synthetic/cache/model"};}}, runtimeCapabilityGuard: {
@@ -54,6 +57,25 @@ async function fixture(t: TestContext, legacy = false) {
 
 const command = () => ({workspaceId, provider: "huggingface" as const, modelRecordId: "model.1", modelId: "synthetic/model",
   revision: "a".repeat(40), displayName: "Synthetic download"});
+
+test("Desktop captures the original download completion without expanding result permissions", async t => {
+  const group = new OriginalModelSettlementGroupService(); let registrations = 0;
+  const f = await fixture(t, false, witness => {registrations++; const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  assert.equal(registrations, 0); assert.equal(f.facts().resolutions, 0);
+  const start = await f.feature.modelDownloadTasksUseCase.start(command()); assert.equal(registrations, 1);
+  assert.equal(group.isSettled(), false); await f.revoke(); f.finish(); await f.taskReconciler.reconcileNow();
+  const before = f.facts(); assert.equal(group.isSettled(), true); assert.deepEqual(f.facts(), before);
+  await assert.rejects(f.feature.modelDownloadTasksUseCase.read({workspaceId, requestId: start.activity.requestId}));
+  assert.equal(f.facts().generic, 0);
+});
+
+test("Desktop configured download retention refuses unbound fallback and callback replacement", async t => {
+  const f = await fixture(t, true, () => true);
+  await assert.rejects(f.feature.modelDownloadTasksUseCase.start(command())); assert.equal(f.facts().generic, 0);
+  let replacements = 0; f.options.validation.retainOriginalDownloadSettlement = () => {replacements++; return true;};
+  await assert.rejects(f.feature.modelDownloadTasksUseCase.start(command()));
+  assert.equal(replacements + f.facts().generic + f.facts().starts, 0);
+});
 
 test("Desktop normal controls lazily use original download ownership and explicit guarded completion", async t => {
   const f = await fixture(t), owner = f.feature.modelDownloadTasksUseCase;

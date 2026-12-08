@@ -3595,3 +3595,8 @@ queued-admission race and its failed evidence remain preserved.
 ## Original validation source registration
 
 Permit optional synchronous host-private registration of the existing original validation owner before asynchronous preparation. Only that owner closed permanent cache supplies completion; retain independent report/result custody. Strict true is needed before native issue; unknown registration or replaced callbacks cannot release or select another executor. Configured registration refuses a legacy native fallback, while the absent-option path preserves compatibility. This adds no global or Root activation.
+
+
+## Original download lifetime registration
+
+Add optional synchronous private registration to the existing original download owner before asynchronous preparation. Its first completion fact requires original physical cache plus closed preparation/control frames and direct-result pins. Retain permanent confirmed history independently of business revocation. Strict true is required; unknown registration and changed methods cannot release or select a different executor. Configured native unavailability refuses generic fallback. Defaults, imperative result controls and registration policy remain unchanged; this component grants no Root/global activation.
