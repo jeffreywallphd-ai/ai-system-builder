@@ -1,6 +1,7 @@
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import type {ModelTrainingResult, ValidateModelResult, StartModelDownloadTaskResult} from "../../../contracts/model";
+import type {ModelTrainingResult, ValidateModelResult, StartModelDownloadTaskResult, DownloadModelResult} from "../../../contracts/model";
+import {normalizeModelInventoryRecord, type ModelInventoryRecord} from "../../../contracts/model";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import type {DurableAutomationAdmissionPort, DurableAutomationLease, HeadlessAutomationInvocation,
   HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
@@ -177,4 +178,31 @@ function downloadAcknowledgement(value: unknown): Readonly<StartModelDownloadTas
 /** Private normal-UI download Start; controls keep the same original owner. */
 export class OrdinaryDownloadAutomation extends OrdinaryModelAutomation<StartModelDownloadTaskResult> {
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, downloadAcknowledgement);}
+}
+
+/** The same original owner already authorizes this full private response.
+ * Capture passive data without converting it to the redacted queued view.
+ * Its contents never establish native settlement or grant result rights. */
+function directDownloadAcknowledgement(value: unknown): Readonly<DownloadModelResult> {
+  const captured = captureOriginalModelData(value, unavailable);
+  const row = readStrictPassiveRecord(captured, ["model", "download"]);
+  if (Object.keys(row).length !== 2) throw unavailable();
+  const model = readStrictPassiveRecord(row.model, ["workspaceId", "modelRecordId", "displayName", "source", "lifecycleStatus",
+    "artifactForm", "provider", "modelId", "localPath", "createdAt", "updatedAt", "taskTags", "inferenceMode",
+    "serializationFormat", "parameterCount", "sizeBytes", "baseModelId", "generatedFromRunId", "adapterOfModelId",
+    "backingArtifactIds", "primaryArtifactId", "validationStatus", "validationReportPath", "published", "storageScope", "metadata"]);
+  const download = readStrictPassiveRecord(row.download, ["provider", "modelId", "revision", "verifiedManifestDigest", "downloaded", "fromCache", "localPath"]);
+  const text = (value: unknown) => typeof value === "string" && !!value.trim();
+  if (!isWorkspaceId(model.workspaceId) || !text(model.modelRecordId) || !text(model.modelId) || !text(model.localPath) ||
+      !text(model.displayName) || !text(model.createdAt) || download.provider !== "transformers" ||
+      download.modelId !== model.modelId || !text(download.localPath) ||
+      typeof download.downloaded !== "boolean" || typeof download.fromCache !== "boolean" ||
+      download.revision !== undefined && !text(download.revision) ||
+      download.verifiedManifestDigest !== undefined && !text(download.verifiedManifestDigest)) throw unavailable();
+  try {normalizeModelInventoryRecord(row.model as ModelInventoryRecord);} catch {throw unavailable();}
+  return captured as Readonly<DownloadModelResult>;
+}
+
+export class OrdinaryDirectDownloadAutomation extends OrdinaryModelAutomation<DownloadModelResult> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, directDownloadAcknowledgement);}
 }

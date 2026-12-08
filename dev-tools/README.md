@@ -4088,3 +4088,7 @@ The exact `DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE` selects shared original admi
 ## Managed queued download family checks
 
 The exact `MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE` runs real Managed/Desktop composition, original owner/reconciler/policy and shared admission regressions, strict changed/related types and the existing server TypeScript build program. Fixtures use inert native tasks and memory/SQLite stores; no downloads, model accuracy or full suites run. Complete regular support is required; partial/mixed changes, missing support and explicit broad requests retain ordinary controller checks. Fresh exact-target Work can qualify the queued family; it grants no Root/global, direct, native-host, restart or parent pass.
+
+## Direct download family checks
+
+The exact `DIRECT_DOWNLOAD_ADMISSION_SCOPE` combines shared direct/queued delivery, actual Desktop/Managed admission, original imperative wait/result-history/ownership and related training/validation regressions. The public Root/API fixture keeps its original Vitest runner. Strict changed/related roots and the existing server TypeScript build program remain. All known support must be regular; partial/mixed scope, missing support and explicit broad requests keep ordinary controller coverage. Only inert runtime handles and synthetic memory/SQLite/filesystem fixtures run; no transfers, models, accuracy or full suites. Fresh exact-target Work qualifies only this direct family, with Root/global/native-host/restart and parent duties separate.

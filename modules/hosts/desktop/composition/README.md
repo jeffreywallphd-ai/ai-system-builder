@@ -654,3 +654,7 @@ The private `retainOriginalDownloadSettlement` configuration forwards only the e
 ## Optional normal queued download admission
 
 Private `ordinaryQueuedDownloadAdmission` binds normal queued Start to the same original Model owner, Desktop identity, workspace and shared durable admission. Busy denial precedes runtime lookup. Private lineage and stored authorization are checked before and after native preparation and disclosure. Existing read/list/Stop/complete and registration keep their original owners. Direct download admission is separate pending work. Defaults are unchanged; Root cannot select global admission until every supported producer is bound and qualified.
+
+## Optional normal direct download admission
+
+Private `ordinaryDirectDownloadAdmission` uses the existing original direct invocation on the same task owner as queued downloads. Capture request, trusted authority and pure wait policy before authorization waits; no timer starts at preparation. Preserve the original timeout, lazy startup, source pin, Model registration and full authorized response. The original native fence checks private configuration and current stored policy, and final disclosure stays in the shared delivery frame. Queued/direct consumers sharing admission exclude each other before native work. Defaults are unchanged; Root-wide selection, other producers, actual transfer/native and restart qualification remain separate.

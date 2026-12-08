@@ -20,7 +20,8 @@ import {randomUUID} from "node:crypto";
 import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
 import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import {captureOriginalModelDownloadRequest} from "../../../application/use-cases/model/original-model-download";
-import {OrdinaryDownloadAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
+import {captureModelDownloadWaitPolicy} from "../../../application/use-cases/model/original-model-download-wait";
+import {OrdinaryDownloadAutomation, OrdinaryDirectDownloadAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
 
 const unavailable = () => new Error("Managed model download access is unavailable.");
 const capture = <T>(value: T): T => captureOriginalModelData(value, unavailable);
@@ -47,6 +48,8 @@ export function composeManagedModelDownloads(input: {
   /** Private opt-in binding. Root selects it only after all producers qualify. */
   readonly ordinaryQueuedDownloadAdmission?: {readonly admission: DurableAutomationAdmissionPort;
     readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
+  readonly ordinaryDirectDownloadAdmission?: {readonly admission: DurableAutomationAdmissionPort;
+    readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
 }) {
   const {platform, contexts, runtimeTasks, taskReconciler, rootDirectory, now} = input;
   const ordinary = input.ordinaryQueuedDownloadAdmission;
@@ -55,6 +58,12 @@ export function composeManagedModelDownloads(input: {
   const ordinaryPort = ordinary?.admission, ordinaryHost = ordinary?.hostIncarnationId,
     ordinaryClient = ordinary?.registeredClientId;
   const queuedAutomation = ordinary ? new OrdinaryDownloadAutomation(ordinary.admission) : undefined;
+  const directAdmission = input.ordinaryDirectDownloadAdmission;
+  if (directAdmission && (!isHeadlessHostIncarnationId(directAdmission.hostIncarnationId) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(directAdmission.registeredClientId))) throw unavailable();
+  const directPort = directAdmission?.admission, directHost = directAdmission?.hostIncarnationId,
+    directClient = directAdmission?.registeredClientId;
+  const directAutomation = directAdmission ? new OrdinaryDirectDownloadAutomation(directAdmission.admission) : undefined;
   const placement = Object.freeze(createTenantPlacementConfig(capture(input.placement)));
   const contextMethod = contexts ? originalModelServiceMethod(contexts, "getCurrentOrganizationContext", unavailable) : undefined;
   const startTask = originalModelServiceMethod(runtimeTasks, "startTask", unavailable);
@@ -64,6 +73,8 @@ export function composeManagedModelDownloads(input: {
         input.platform !== platform || input.contexts !== contexts || input.runtimeTasks !== runtimeTasks ||
         input.ordinaryQueuedDownloadAdmission !== ordinary || ordinary?.admission !== ordinaryPort ||
         ordinary?.hostIncarnationId !== ordinaryHost || ordinary?.registeredClientId !== ordinaryClient ||
+        input.ordinaryDirectDownloadAdmission !== directAdmission || directAdmission?.admission !== directPort ||
+        directAdmission?.hostIncarnationId !== directHost || directAdmission?.registeredClientId !== directClient ||
         originalModelServiceMethod(input, "isHostCurrent", unavailable) !== isHostCurrent ||
         !originalModelPositive(() => Reflect.apply(isHostCurrent, input, [])) ||
         originalModelServiceMethod(contexts, "getCurrentOrganizationContext", unavailable) !== contextMethod ||
@@ -169,7 +180,25 @@ export function composeManagedModelDownloads(input: {
   const direct = tasks.downloadDirect;
   Object.defineProperty(tasks, "downloadDirect", {value: async (...args: Parameters<ModelDownloadTasksUseCase["downloadDirect"]>) => {
     const context = requestContext();
-    const result = await Reflect.apply(direct, tasks, [args[0], bind(args[1], context, true), args[2]]);
+    const authority = bind(args[1], context, true);
+    if (directAutomation) {
+      const request = captureOriginalModelDownloadRequest(args[0]), policy = captureModelDownloadWaitPolicy(args[2]), fixed = actor(authority);
+      await allowed(fixed, request.workspaceId!); publication(context);
+      const invocation = tasks.prepareOriginalDirectInvocation(request, authority, policy);
+      if (!invocation) throw unavailable();
+      const owner: HeadlessAutomationOwner = Object.freeze({hostIncarnationId: directHost!, registeredClientId: directClient!,
+        organizationId: fixed.organizationId, principalId: fixed.principalId, workspaceId: request.workspaceId!,
+        automationId: randomUUID(), isCurrent: () => {try {current(); return true;} catch {return false;}}});
+      return directAutomation.start(owner, invocation, async outcome => {
+        await allowed(fixed, request.workspaceId!); publication(context);
+        if (outcome.kind === "failed") throw outcome.error;
+        if (outcome.acknowledgement.model.workspaceId !== request.workspaceId ||
+            outcome.acknowledgement.download.modelId !== request.modelId ||
+            request.modelRecordId !== undefined && outcome.acknowledgement.model.modelRecordId !== request.modelRecordId) throw unavailable();
+        return outcome.acknowledgement;
+      });
+    }
+    const result = await Reflect.apply(direct, tasks, [args[0], authority, args[2]]);
     publication(context); return result;
   }, writable: false, configurable: false});
   const download: Pick<DownloadModelUseCase, "execute"> = {async execute(request) {
@@ -181,5 +210,6 @@ export function composeManagedModelDownloads(input: {
   return Object.freeze({tasks, download,
     // Pure original retirement only; no ambient actor, status discovery or IO
     // cleanup is added. Durable metadata keeps its original acknowledgement.
-    observeOriginalOrdinaryQueuedDownloadSettlement: () => queuedAutomation?.observeOriginalSettlement() ?? Promise.resolve(false)});
+    observeOriginalOrdinaryQueuedDownloadSettlement: () => queuedAutomation?.observeOriginalSettlement() ?? Promise.resolve(false),
+    observeOriginalOrdinaryDirectDownloadSettlement: () => directAutomation?.observeOriginalSettlement() ?? Promise.resolve(false)});
 }

@@ -224,7 +224,8 @@ export function composeDesktopModelValidation(input: {
     startLegacyModelTask(request, TaskType.MODEL_TRAINING, "model.training");
   /** Bind trusted Desktop identity before exposure; renderer payload grants none. */
   const bindDownloadAuthority = (owner: ModelDownloadTasksUseCase,
-    start?: (request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority) => Promise<StartModelDownloadTaskResult>): ModelDownloadTasksUseCase => {
+    start?: (request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority) => Promise<StartModelDownloadTaskResult>,
+    directStart?: (...args: Parameters<ModelDownloadTasksUseCase["downloadDirect"]>) => ReturnType<ModelDownloadTasksUseCase["downloadDirect"]>): ModelDownloadTasksUseCase => {
     current();
     const bind = (raw: ModelDownloadAuthority | undefined): ModelDownloadAuthority => {
       current();
@@ -246,7 +247,9 @@ export function composeDesktopModelValidation(input: {
     }
     const direct = owner.downloadDirect;
     Object.defineProperty(owner, "downloadDirect", {value: async (...args: Parameters<ModelDownloadTasksUseCase["downloadDirect"]>) => {
-      const result = await Reflect.apply(direct, owner, [args[0], bind(args[1]), args[2]]);
+      const authority = bind(args[1]);
+      if (directStart) return directStart(args[0], authority, args[2]);
+      const result = await Reflect.apply(direct, owner, [args[0], authority, args[2]]);
       current(); return result;
     }, configurable: false, writable: false});
     return owner;

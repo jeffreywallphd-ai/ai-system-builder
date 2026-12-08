@@ -598,3 +598,7 @@ queued-admission race and its failed evidence remain preserved.
 ## Original normal queued download admission
 
 `OrdinaryDownloadAutomation` reuses the original lease and delivery engine. It captures a bounded frozen public download activity, preserving the original producer response without using terminal status or a saved result as physical settlement. Proxy/accessor values refuse. Unknown issue/acquisition retains capacity. This private consumer grants no business rights or Root/global readiness.
+
+## Original normal direct download admission
+
+`OrdinaryDirectDownloadAutomation` uses the same original lease/delivery engine as queued downloads, validation and training. It captures the original bounded passive full Model/download response, validates the existing Model contract and exposes no new rights. Private data remains on its original authorized response path; queued/public redaction is unchanged. Neither result presence nor caller timeout proves physical settlement. Original native/wait/control and result handoff frames govern retirement; unknown outcomes stay retained.
