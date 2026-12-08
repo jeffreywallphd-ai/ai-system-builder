@@ -406,6 +406,21 @@ or one test per chunk creates noise. Keep security and lifecycle changes with th
 behavior they protect. A completed component can be a chunk while real host or
 parent qualification remains pending; describe that boundary explicitly.
 
+Before refining, compare each unfinished task with its actual support and remaining
+feature obligations. Give an independently useful producer family one finishable
+outcome spanning original lifetime, normal entry, controls and focused tests.
+Keep shared ownership semantics, whole-host selection, restart recovery and actual
+host/provider qualification with their own outcomes when those can be verified
+separately. Preserve the full original obligation across the peer tasks; do not
+turn the original task into a new catch-all. Leave completed IDs, order and proofs
+unchanged. Fresh exact-target Work must qualify any new task completion.
+
+`status.taskSizingAdvice` supplies read-only cues for mixed local/controlled checks,
+several named workflow actions and unplanned future stories. Cues can be false
+positives: save/review steps may be one cohesive feature. Absence of a cue is not a
+sizing approval. Review meaning and checkpoint history, without quotas or a new
+mandatory loop. The normal refinement event retains authority and history.
+
 Use `work-chunks-reconfigured` for approved granularity-only changes. Complete the
 current candidate's verification, review and owned-change checkpoint first. The
 event checks the digest of the entire stored plan, archives exact old/new plans,

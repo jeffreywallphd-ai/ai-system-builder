@@ -1,5 +1,7 @@
 # AI Development Control Plane Threat Model
 
+Outcome-sizing advice is a read-only canonical-state view. Structural prose matches are fallible prompts, never authority to split scope, approve a plan or pass a task. Exclude completed work from pending sizing review; preserve all history and require governed refinement plus fresh exact-target evidence for new completion. Tests cover unchanged state, false-positive tolerance, qualification mixtures and absence of task-count gates.
+
 Story/task tracking protects approved intent and evidence lineage. Canonical
 work packages remain fixed stories; explicit task assignments bind exact IDs,
 definition/plan hashes, predecessor revisions and original event/history digests.

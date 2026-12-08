@@ -328,6 +328,23 @@ its own useful verification boundary. Do not split by file, layer or test count.
 Keep closely coupled changes together; do not invent completion percentages or
 fixed time quotas. Titles and outcomes should explain the result in plain language.
 
+Size tasks around a feature outcome with an observable success and refusal path.
+A task should be finishable without completing unrelated producer families or
+waiting for whole-host qualification. Each family task owns its original source
+lifetime, normal entry point, relevant controls and focused checks together;
+shared ownership rules and host-wide selection remain separate outcomes when
+independently verifiable. Do not split one family into file or layer chores.
+When support checkpoints repeatedly land under one unfinished task, inspect the
+remaining obligations and expose useful peer outcomes under the same fixed story.
+Existing support stays historical; new task completion needs fresh exact-target
+checks and review. A planning split never converts support into completion.
+
+The status command includes optional `taskSizingAdvice`: mixed local/controlled
+qualification and named workflow actions are prompts for semantic review, not
+proof that work must split. It also lists future increments without task outlines.
+Use judgment about independently feature-testable, reviewable and committable
+outcomes. There is no target task count, time quota or required improvement loop.
+
 Revisit an oversized chunk when several completed reviewed checkpoints remain
 hidden beneath it. Use `work-chunks-reconfigured` in
 [events.md](references/events.md) to archive and refine tracking without changing

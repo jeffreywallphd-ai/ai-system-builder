@@ -1,5 +1,7 @@
 # Installing the implementation-roadmap skill
 
+Keep the read-only `taskSizingAdvice` status helper and its real behavioral tests with the engine. Its structural cues and missing-outline list are advisory; no task-count or time quota, automatic split, status change or qualification follows. Install the family-outcome guidance with routing. Completed task history and exact-target evidence requirements remain unchanged.
+
 Install `scripts/roadmap_system_scope_alignment.py` with the engine, pinned
 `references/headless-existing-rag-scope.json`, scope fixture, focused tests and
 direct-runner bridge. Its optional I9 profile preserves the original local

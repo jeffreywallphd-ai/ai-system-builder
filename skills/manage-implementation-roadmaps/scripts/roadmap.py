@@ -3972,11 +3972,46 @@ def command_render(args: argparse.Namespace) -> dict[str, Any]:
     return result
 
 
+def task_sizing_advice(state: dict[str, Any]) -> dict[str, Any]:
+    """Read-only review cues; text matches cannot establish independent outcomes."""
+    candidates = []
+    unplanned = []
+    actions = ("inspect", "query", "train", "download", "generate", "save", "publish", "import", "restart")
+    for increment in state["increments"]:
+        if increment["status"] in INCREMENT_DONE:
+            continue
+        chunks = (increment.get("plan") or {}).get("chunks", [])
+        if not chunks:
+            unplanned.append({"incrementId": increment["id"],
+                              "storyIds": [story["id"] for story in increment["workPackages"]]})
+            continue
+        criteria = {row["id"]: row["qualification"] for row in increment["acceptanceCriteria"]}
+        for chunk in chunks:
+            if chunk["id"] in increment.get("completedChunks", []):
+                continue
+            qualifications = sorted({criteria[c] for c in chunk["criteriaIds"] if c in criteria})
+            text = chunk["title"] + " " + chunk["outcome"]
+            named_actions = [action for action in actions
+                             if re.search(r"\b" + action + r"(?:s|ed|ing)?\b", text, re.IGNORECASE)]
+            hints = []
+            if "local" in qualifications and "controlled-environment" in qualifications:
+                hints.append("Check whether local implementation can be tested, reviewed and committed before actual-host qualification.")
+            if len(named_actions) > 1:
+                hints.append("Compare the named workflow actions for independent feature outcomes. Keep coupled lifecycle steps and their denial checks together.")
+            if hints:
+                candidates.append({"incrementId": increment["id"], "taskId": chunk["id"],
+                                   "qualificationTypes": qualifications, "namedActions": named_actions,
+                                   "hints": hints})
+    return {"advisoryOnly": True, "reviewCandidates": candidates, "unplannedIncrements": unplanned,
+            "limits": "Structural hints do not prove task size or semantic coverage. No task, scope, approval, evidence or status changes. No task-count or time quota applies."}
+
+
 def command_status(args: argparse.Namespace) -> dict[str, Any]:
     repo = resolve_repo(args.repo)
     _, state = load_state(repo, args.state)
     result = result_payload(repo, state)
     result["nextCheckpoint"] = next_checkpoint(state)
+    result["taskSizingAdvice"] = task_sizing_advice(state)
     result["chunkPlans"] = [{
         "incrementId": increment["id"],
         "planDigest": fingerprint(increment["plan"]) if increment.get("plan") is not None else None,

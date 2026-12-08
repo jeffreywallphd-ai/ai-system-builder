@@ -1,5 +1,7 @@
 # Prompt Routing
 
+Requests to expose progress hidden under broad tasks route to the implementation-roadmap skill and its outcome-sizing guidance. Inspect actual support and unfinished feature obligations; refine peer family outcomes under fixed stories. The status sizing cues are advisory, with no quotas, automatic completion or new approval loop.
+
 Roadmap storage-capacity recovery uses the implementation-roadmap skill,
 docs-standards and security packs. Read the fixed sibling codec, canonical Python
 reader, JavaScript qualification reader and shared vectors together. Preserve

@@ -1,5 +1,7 @@
 # Context Pack: Documentation Standards
 
+- Size pending tasks by independently feature-testable, reviewable and committable outcomes. A family task includes its original lifetime, normal entry and focused checks. Keep shared rules, whole-host selection and actual-host qualification separate when useful. The roadmap status sizing cues are advisory; completed support never auto-completes a refined task.
+
 - Pack name: `docs-standards`
 
 ## Purpose
