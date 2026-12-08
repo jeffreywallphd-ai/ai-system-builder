@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The complete `DESKTOP_VALIDATION_ADMISSION_SCOPE` runs the new original validation
+admission/Desktop/Core/SQLite cases and existing training, validation and default
+application regressions, with strict changed/related types. Every registered
+support file must be regular. Incomplete/mixed scope, missing support and explicit
+broad requests retain ordinary checks. Inert fixtures qualify local wiring only,
+not production Root/global/all-producer/native/restart or the parent task.
+
 The exact `NORMAL_VALIDATION_INVOCATION_SCOPE` runs original private invocation,
 ordinary/default validation, actual Desktop composition and cached completion
 group fixtures with strict changed/related types. Complete regular support is

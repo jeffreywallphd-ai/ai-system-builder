@@ -31555,7 +31555,29 @@ NORMAL_VALIDATION_INVOCATION_NODE_TESTS = (NORMAL_VALIDATION_INVOCATION_SCOPE[2]
 NORMAL_VALIDATION_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in NORMAL_VALIDATION_INVOCATION_SCOPE if name.endswith(".ts")) + (NORMAL_VALIDATION_INVOCATION_NODE_TESTS[1], NORMAL_VALIDATION_INVOCATION_NODE_TESTS[3])))
 NORMAL_VALIDATION_INVOCATION_REQUIRED = tuple(dict.fromkeys(NORMAL_VALIDATION_INVOCATION_SCOPE + NORMAL_VALIDATION_INVOCATION_NODE_TESTS + NORMAL_VALIDATION_INVOCATION_TYPES + VALIDATION_RETENTION_REQUIRED))
 
+DESKTOP_VALIDATION_ADMISSION_SCOPE = ('modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts', 'modules/hosts/desktop/composition/composeDesktopModelValidation.ts', 'modules/hosts/desktop/composition/tests/desktop-original-validation-admission.unit.test.ts', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_desktop_validation_admission.py', 'dev-tools/README.md')
+DESKTOP_VALIDATION_ADMISSION_NODE_TESTS = (DESKTOP_VALIDATION_ADMISSION_SCOPE[1],
+    "modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts",
+    DESKTOP_VALIDATION_ADMISSION_SCOPE[4],
+    "modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts",
+    "modules/application/use-cases/model/tests/original-model-validation-invocation.unit.test.ts",
+    "modules/application/use-cases/model/tests/original-model-validation.unit.test.ts",
+    "modules/application/use-cases/model/tests/validate-publish-model.use-case.unit.test.ts")
+DESKTOP_VALIDATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in DESKTOP_VALIDATION_ADMISSION_SCOPE if name.endswith(".ts")) + DESKTOP_VALIDATION_ADMISSION_NODE_TESTS[1:]))
+DESKTOP_VALIDATION_ADMISSION_REQUIRED = tuple(dict.fromkeys(DESKTOP_VALIDATION_ADMISSION_SCOPE + DESKTOP_VALIDATION_ADMISSION_NODE_TESTS + DESKTOP_VALIDATION_ADMISSION_TYPES + ORDINARY_TRAINING_ADMISSION_REQUIRED + NORMAL_VALIDATION_INVOCATION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "desktop-original-validation-admission-node": {
+        "automatic_sources": (DESKTOP_VALIDATION_ADMISSION_SCOPE[0], DESKTOP_VALIDATION_ADMISSION_SCOPE[2], DESKTOP_VALIDATION_ADMISSION_SCOPE[3]),
+        "automatic_coverage_sources": DESKTOP_VALIDATION_ADMISSION_SCOPE, "automatic_required_files": DESKTOP_VALIDATION_ADMISSION_SCOPE,
+        "sources": DESKTOP_VALIDATION_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DESKTOP_VALIDATION_ADMISSION_NODE_TESTS, "timeout": 180,
+    },
+    "desktop-original-validation-admission-types": {
+        "companion_to": "desktop-original-validation-admission-node", "sources": DESKTOP_VALIDATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + DESKTOP_VALIDATION_ADMISSION_TYPES, "timeout": 180,
+    },
     "normal-validation-invocation-node": {
         "automatic_sources": (NORMAL_VALIDATION_INVOCATION_SCOPE[0], NORMAL_VALIDATION_INVOCATION_SCOPE[1]),
         "automatic_coverage_sources": NORMAL_VALIDATION_INVOCATION_SCOPE, "automatic_required_files": NORMAL_VALIDATION_INVOCATION_SCOPE,
@@ -42587,6 +42609,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(DESKTOP_VALIDATION_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-original-validation-admission-node", "desktop-original-validation-admission-types"}
+            and {"desktop-original-validation-admission-node", "desktop-original-validation-admission-types"} <= selected_ids
+            and _DeferredSupport(root, DESKTOP_VALIDATION_ADMISSION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"desktop-original-validation-admission-node", "desktop-original-validation-admission-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"desktop-original-validation-admission-node", "desktop-original-validation-admission-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_desktop_validation_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(NORMAL_VALIDATION_INVOCATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-validation-invocation-node", "normal-validation-invocation-types"}
             and {"normal-validation-invocation-node", "normal-validation-invocation-types"} <= selected_ids

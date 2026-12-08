@@ -1,5 +1,15 @@
 # Shared host composition
 
+`OrdinaryTrainingAutomation` and `OrdinaryValidationAutomation` reuse one private
+queued-start admission engine with fixed family-specific acknowledgement parsers.
+Capture original invocation methods before any wait, including previous original
+retirement. Keep the exact durable lease through the whole delivery frame and
+until original physical completion. Queued metadata grants no completion proof;
+unknown acquire/call/retire replies remain retained. Late observation retires only
+the exact original lease, with no task/status adoption or new execution. Core and
+SQLite tests cover local behavior; production Root/global/native/restart and
+all-producer qualification remain separate.
+
 `composeOriginalModelInvocationScope` wraps the same original finite broker in
 the existing tool-invocation port. Its async-local frame carries completion
 accounting only, never actor/workspace permission or another executor. Retain

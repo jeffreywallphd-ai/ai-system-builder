@@ -1,13 +1,13 @@
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import type {ModelTrainingResult} from "../../../contracts/model";
+import type {ModelTrainingResult, ValidateModelResult} from "../../../contracts/model";
 import type {DurableAutomationAdmissionPort, DurableAutomationLease, HeadlessAutomationInvocation,
   HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import {originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
-const unavailable = () => new Error("The original training admission is unavailable.");
-type Delivery = {readonly kind: "started"; readonly acknowledgement: Readonly<ModelTrainingResult>}
+const unavailable = () => new Error("The original model admission is unavailable.");
+type Delivery<T> = {readonly kind: "started"; readonly acknowledgement: Readonly<T>}
   | {readonly kind: "failed"; readonly error: unknown};
 type Method = (...args: any[]) => any;
 const method = (owner: object, key: string): Method => {
@@ -34,16 +34,17 @@ function queuedAcknowledgement(value: unknown): Readonly<ModelTrainingResult> {
   return Object.freeze({runId: row.runId, status: "queued"});
 }
 
-/** Private normal-UI start owner. A queued ACK is not model completion. The
- * original invocation, durable service and caller's business policy remain the
- * authorities. Construct once beside the actual normal training feature. */
-export class OrdinaryTrainingAutomation {
+/** Shared private normal-UI start owner. A queued ACK is not model completion.
+ * Original invocation, durable service and business policy remain authorities.
+ * Concrete consumers provide fixed family-specific acknowledgement parsers. */
+class OrdinaryModelAutomation<T> {
   private readonly acquire: Method;
   private active = false;
   private uncertain = false;
   private pending?: {readonly lease: DurableAutomationLease; readonly retire: Method; attemptedUnknown: boolean};
   private retiring = false;
-  public constructor(private readonly admission: DurableAutomationAdmissionPort) {
+  public constructor(private readonly admission: DurableAutomationAdmissionPort,
+    private readonly captureAcknowledgement: (value: unknown) => Readonly<T>) {
     this.acquire = method(admission, "acquire");
   }
 
@@ -68,12 +69,14 @@ export class OrdinaryTrainingAutomation {
     finally {this.retiring = false;}
   }
 
-  public async start(owner: HeadlessAutomationOwner, invocation: HeadlessAutomationInvocation<ModelTrainingResult>,
-    deliver: (outcome: Delivery) => Promise<ModelTrainingResult>): Promise<ModelTrainingResult> {
+  public async start(owner: HeadlessAutomationOwner, invocation: HeadlessAutomationInvocation<T>,
+    deliver: (outcome: Delivery<T>) => Promise<T>): Promise<T> {
     if (this.active || this.retiring || this.uncertain) throw unavailable();
     // Fence before callbacks/awaits; no overlapping starts or early sweep.
     this.active = true;
     try {
+      const invoke = method(invocation, "invoke"), settled = method(invocation, "isSettled"),
+        captureAcknowledgement = this.captureAcknowledgement;
       // The previous frame is already closed. Keep the start fence while
       // temporarily permitting only that original retirement observation.
       if (this.pending) {
@@ -82,7 +85,6 @@ export class OrdinaryTrainingAutomation {
         this.active = true;
         if (!await retirement || this.pending) throw unavailable();
       }
-      const invoke = method(invocation, "invoke"), settled = method(invocation, "isSettled");
       if (method(this.admission, "acquire") !== this.acquire) throw unavailable();
       let admitted: Awaited<ReturnType<DurableAutomationAdmissionPort["acquire"]>>;
       try {admitted = await originalReturn(Reflect.apply(this.acquire, this.admission, [owner]), value => value as typeof admitted);}
@@ -100,13 +102,13 @@ export class OrdinaryTrainingAutomation {
       try {call = method(lease, "call"); retire = method(lease, "retire");}
       catch {this.uncertain = true; throw unavailable();}
       this.pending = {lease, retire, attemptedUnknown: false};
-      let delivery: Delivery | undefined, invoked = false;
+      let delivery: Delivery<T> | undefined, invoked = false;
       const original = Object.freeze({
         invoke: () => {
           if (invoked || method(invocation, "invoke") !== invoke || method(invocation, "isSettled") !== settled) throw unavailable();
           invoked = true;
           return originalReturn(Reflect.apply(invoke, invocation, []), value => {
-            const acknowledgement = queuedAcknowledgement(value);
+            const acknowledgement = captureAcknowledgement(value);
             delivery = {kind: "started", acknowledgement}; return acknowledgement;
           }).catch(error => {delivery = {kind: "failed", error}; throw error;});
         },
@@ -133,4 +135,23 @@ export class OrdinaryTrainingAutomation {
       return await deliver(delivery);
     } finally {this.active = false;}
   }
+}
+
+function validationAcknowledgement(value: unknown): Readonly<ValidateModelResult> {
+  if (types.isProxy(value)) throw unavailable();
+  const row = readStrictPassiveRecord(value, ["requestId", "modelRecordId", "status"]);
+  if (Object.keys(row).length !== 3 || row.status !== "unknown" || typeof row.requestId !== "string" ||
+      !/^[A-Za-z0-9._:-]{1,128}$/.test(row.requestId) || [".", ".."].includes(row.requestId) ||
+      typeof row.modelRecordId !== "string" || !row.modelRecordId.trim() || row.modelRecordId.length > 32_768) throw unavailable();
+  return Object.freeze({requestId: row.requestId, modelRecordId: row.modelRecordId, status: "unknown"});
+}
+
+/** Existing training API, using the same original lease/delivery engine. */
+export class OrdinaryTrainingAutomation extends OrdinaryModelAutomation<ModelTrainingResult> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, queuedAcknowledgement);}
+}
+
+/** Private validation start acknowledgement; no report or model content. */
+export class OrdinaryValidationAutomation extends OrdinaryModelAutomation<ValidateModelResult> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, validationAcknowledgement);}
 }

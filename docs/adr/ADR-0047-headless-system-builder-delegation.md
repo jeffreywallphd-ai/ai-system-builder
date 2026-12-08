@@ -110,6 +110,19 @@ cannot establish completion. Strict registration and callback identity prevent
 configured fallback; default callers retain current behavior. This seam changes
 no model or actor authority and is not Root/global/restart qualification.
 
+## Normal Desktop validation admission
+
+Desktop normal validation optionally uses the existing ordinary queued-start
+engine, factored without duplicating training admission. Family-specific parsers
+accept only their bounded passive start metadata. Fixed host/client/identity and
+workspace scope is checked inside native admission and at final delivery. The
+normal validator's original invocation is captured before acquisition waits.
+Retain the original durable lease through delivery and physical settlement; only
+that lease may later retire. Unknown metadata replies remain uncertain, and
+configured legacy fallback stays denied. Default training/validation and original
+result policy remain unchanged. Root/global/all-producer/native/restart and
+parent qualification remain separate.
+
 ## Original normal-validation invocation
 
 Normal validation also prepares an inert, private, one-use invocation using the

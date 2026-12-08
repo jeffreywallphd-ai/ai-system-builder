@@ -1,5 +1,17 @@
 # Headless System Builder threat model
 
+Normal Desktop validation can opt into the same original queued-start admission
+engine as training. Its fixed private configuration binds host, client, actor
+and workspace; renderer data cannot grant that authority. Check configuration
+inside original native admission before and after policy/preparation waits and
+recheck business access before queued disclosure. Typed passive acknowledgement
+contains only request/model identity and unknown status, never report content.
+Retain original capacity through delivery and until actual original settlement;
+observe and retire only that original lease. Unknown acquire/call/retire replies
+cannot be replayed, reset or adopted from status. Default behavior remains;
+production Root/global/all-producer/native/restart and parent qualification remain
+pending. Controlled Core/SQLite/Desktop tests use inert model/runtime fixtures.
+
 Normal validation's private prepared invocation protects original model capacity
 across admission waits. Preparation is passive and starts no Model lookup,
 reconciler, policy callback or native work. Pin the detached request and original

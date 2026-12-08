@@ -1,5 +1,15 @@
 # Desktop host composition
 
+Optional private `ordinaryValidationAdmission` binds actual normal validation to
+the shared original admission engine. Snapshot the request and original invocation
+before acquire waits; bind fixed host/client/identity/workspace. The native
+admission checks that same configuration through policy and preparation waits,
+and queued disclosure repeats business authorization. Missing native support
+cannot select generic legacy execution when configured. Existing read/result
+owners and unconfigured behavior remain unchanged. Private settlement observation
+can retire only the retained original lease; it grants no result or task lookup.
+Actual production Root/global/all-producer/native/restart qualification is pending.
+
 ## Assistant settings
 
 `composeDesktopAssistantSettings` installs the assistant definitions and routes

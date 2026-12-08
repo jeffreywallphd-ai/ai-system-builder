@@ -16,6 +16,7 @@ import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
 import type {DocumentMutationPolicyReader, StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {composeDesktopWorkspaceAuthorization} from "./composeDesktopWorkspaceAuthorization";
+import {observeOriginalHeadlessPromise} from "../../shared/composition/originalHeadlessPromise";
 
 export interface DesktopModelValidationConfiguration {
   readonly identity: LocalIdentityProfile;
@@ -45,6 +46,8 @@ export function composeDesktopModelValidation(input: {
   readonly rootDirectory: string;
   readonly taskReconciler: OwnedTaskReconcilerService;
   readonly resolveTasks: () => Promise<RuntimeTaskRegistryPort>;
+  /** Private normal-invocation lineage fence; never request data. */
+  readonly assertValidationCurrent?: () => void;
 }) {
   const {configuration, documents, rootDirectory, taskReconciler, resolveTasks} = input;
   const identity = configuration.identity, organizationId = identity.organizationId, principalId = identity.principalId;
@@ -52,6 +55,7 @@ export function composeDesktopModelValidation(input: {
   const retainTrainingSettlement = originalModelMethod(configuration, "retainOriginalTrainingSettlement", unavailable);
   const retainValidationSettlement = originalModelMethod(configuration, "retainOriginalValidationSettlement", unavailable);
   const retainDownloadSettlement = originalModelMethod(configuration, "retainOriginalDownloadSettlement", unavailable);
+  const assertValidationCurrent = originalModelMethod(input, "assertValidationCurrent", unavailable);
   if (!isOrganizationId(organizationId) || typeof principalId !== "string" || !principalId.trim() ||
       platform.organizationId !== undefined || !platform.runInOwnedTransaction || documents?.organizationId !== organizationId)
     throw unavailable();
@@ -89,7 +93,23 @@ export function composeDesktopModelValidation(input: {
       if (originalModelMethod(configuration, "retainOriginalValidationSettlement", unavailable) !== retainValidationSettlement) throw unavailable();
       return Reflect.apply(retainValidationSettlement, configuration, [witness]);
     }} : {}),
-    async prepareAdmission(request) {return admission(request.workspaceId, "model.validation");},
+    async prepareAdmission(request) {
+      const access = admission(request.workspaceId, "model.validation");
+      if (!assertValidationCurrent) return access;
+      const current = () => {
+        access.assertCurrent();
+        if (originalModelMethod(input, "assertValidationCurrent", unavailable) !== assertValidationCurrent) throw unavailable();
+        const result: unknown = Reflect.apply(assertValidationCurrent, input, []);
+        if (result !== undefined) {
+          const observed = observeOriginalHeadlessPromise(result, () => undefined, () => undefined);
+          if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+          throw unavailable();
+        }
+      };
+      return Object.freeze({assertCurrent: current, async assertAllowed(context?: ModelValidationPolicyContext) {
+        current(); await access.assertAllowed(context); current();
+      }});
+    },
   };
   const originalDownload: OriginalModelDownloadOptions = {
     taskReconciler, resolveTasks,
@@ -135,6 +155,10 @@ export function composeDesktopModelValidation(input: {
   }});
   const prepareTrainingAdmission = async (request: Parameters<OriginalOrdinaryTrainingOptions["prepareAdmission"]>[0]) => {
     const access = admission(request.workspaceId, "model.training");
+    await access.assertAllowed(); access.assertCurrent(); return access;
+  };
+  const prepareValidationAdmission = async (request: Parameters<OriginalModelValidationOptions["prepareAdmission"]>[0]) => {
+    const access = admission(request.workspaceId, "model.validation");
     await access.assertAllowed(); access.assertCurrent(); return access;
   };
   const denyGenericTraining = async (): Promise<never> => {throw unavailable();};
@@ -202,7 +226,7 @@ export function composeDesktopModelValidation(input: {
     }, configurable: false, writable: false});
     return owner;
   };
-  return {originalValidation, originalDownload, originalTraining, originalTrainingTasks, prepareTrainingAdmission,
+  return {originalValidation, originalDownload, originalTraining, originalTrainingTasks, prepareTrainingAdmission, prepareValidationAdmission,
     startLegacyDownload, startLegacyValidation, startLegacyTraining, bindDownloadAuthority, validationPolicyContext: policyContext,
     validationPlatform: Object.freeze({documents: platform, organizationId})};
 }

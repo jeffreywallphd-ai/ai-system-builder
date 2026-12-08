@@ -2,7 +2,8 @@ import {PYTHON_RUNTIME_TASK_TIMEOUTS} from "../../../adapters/runtime/python/pyt
 import {randomUUID} from "node:crypto";
 import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
-import {OrdinaryTrainingAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
+import {OrdinaryTrainingAutomation, OrdinaryValidationAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
+import {captureModelValidationRequest} from "../../../application/use-cases/model/original-model-validation";
 import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
 import { createLocalModelRegistryAdapter } from "../../../adapters/persistence/model";
 import { createHuggingFaceModelBrowseDetailsAdapter, createHuggingFaceModelPublisherAdapter } from "../../../adapters/model/huggingface";
@@ -41,6 +42,8 @@ export interface ComposeDesktopModelFeatureOptions {
    * admission only after all model producers have qualified bindings. */
   ordinaryTrainingAdmission?: {readonly admission: DurableAutomationAdmissionPort;
     readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
+  ordinaryValidationAdmission?: {readonly admission: DurableAutomationAdmissionPort;
+    readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
   tokenProvider: () => string | undefined;
   readSharedModelStorageDirectory?: () => Promise<string | undefined>;
   getArtifacts: () => Promise<any>;
@@ -56,12 +59,27 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(trainingAdmission.registeredClientId)))
     throw new Error("Original training admission configuration is unavailable.");
   const trainingAutomation = trainingAdmission ? new OrdinaryTrainingAutomation(trainingAdmission.admission) : undefined;
+  const validationAdmission = options.ordinaryValidationAdmission;
+  if (validationAdmission && (!options.validation || !isHeadlessHostIncarnationId(validationAdmission.hostIncarnationId) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(validationAdmission.registeredClientId)))
+    throw new Error("Original validation admission configuration is unavailable.");
+  const validationAutomation = validationAdmission ? new OrdinaryValidationAutomation(validationAdmission.admission) : undefined;
+  const validationHost = validationAdmission?.hostIncarnationId, validationClient = validationAdmission?.registeredClientId,
+    validationPort = validationAdmission?.admission, validationIdentity = options.validation?.identity,
+    validationOrganization = validationIdentity?.organizationId, validationPrincipal = validationIdentity?.principalId;
   const trainingHost = trainingAdmission?.hostIncarnationId, trainingClient = trainingAdmission?.registeredClientId,
     trainingPort = trainingAdmission?.admission, trainingIdentity = options.validation?.identity,
     trainingOrganization = trainingIdentity?.organizationId, trainingPrincipal = trainingIdentity?.principalId;
+  const validationMetadataCurrent = () => options.ordinaryValidationAdmission === validationAdmission &&
+    validationAdmission?.admission === validationPort && validationAdmission?.hostIncarnationId === validationHost &&
+    validationAdmission?.registeredClientId === validationClient && options.validation?.identity === validationIdentity &&
+    validationIdentity?.organizationId === validationOrganization && validationIdentity?.principalId === validationPrincipal;
   const validation = options.validation ? composeDesktopModelValidation({configuration: options.validation,
     documents: options.documents, rootDirectory: options.storageRootDirectory, taskReconciler: options.taskReconciler!,
-    resolveTasks: async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry}) : undefined;
+    resolveTasks: async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry,
+    ...(validationAdmission ? {assertValidationCurrent() {
+      if (!validationMetadataCurrent()) throw new Error("Original validation admission is unavailable.");
+    }} : {})}) : undefined;
   const modelLocations = createLocalModelLocationAuthorityAdapter({
     rootDirectory: options.storageRootDirectory,
     documents: options.documents,
@@ -189,10 +207,37 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     save: (id: string, workspaceId: string) => controlTraining("save", id, workspaceId),
     discard: (id: string, workspaceId: string) => controlTraining("discard", id, workspaceId),
   } : legacyTraining;
+  const validationOwner = new ValidateModelUseCase({...(validation ? {originalValidation: validation.originalValidation} : {}),
+    runtimeTaskRegistry: validationTasks, modelRegistry,
+    runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard)});
+  const validateModelUseCase = validationAutomation && validation ? {
+    async execute(raw: Parameters<ValidateModelUseCase["execute"]>[0]) {
+      const request = captureModelValidationRequest(raw);
+      const access = await validation.prepareValidationAdmission(request);
+      const invocation = validationOwner.prepareOriginalValidationInvocation(request);
+      if (!invocation) throw new Error("Original validation admission is unavailable.");
+      const current = () => {try {
+        access.assertCurrent();
+        return validationMetadataCurrent();
+      } catch {return false;}};
+      const owner: HeadlessAutomationOwner = Object.freeze({hostIncarnationId: validationHost!, registeredClientId: validationClient!,
+        organizationId: validationOrganization!, principalId: validationPrincipal!, workspaceId: request.workspaceId,
+        automationId: randomUUID(), isCurrent: current});
+      return validationAutomation.start(owner, invocation, async outcome => {
+        await access.assertAllowed(); access.assertCurrent();
+        if (!current()) throw new Error("Original validation admission is unavailable.");
+        if (outcome.kind === "failed") throw outcome.error;
+        if (outcome.acknowledgement.modelRecordId !== request.modelRecordId) throw new Error("Original validation admission is unavailable.");
+        return outcome.acknowledgement;
+      });
+    },
+    read: (id: string) => validationOwner.read(id),
+  } : validationOwner;
   return {
     // Private original owner sweep for later shared host admission. It does
     // not query status, drive cleanup, grant access or assert Root readiness.
     observeOriginalOrdinaryTrainingSettlement: () => trainingAutomation?.observeOriginalSettlement() ?? Promise.resolve(false),
+    observeOriginalOrdinaryValidationSettlement: () => validationAutomation?.observeOriginalSettlement() ?? Promise.resolve(false),
     createHeadlessTrainingStart(getConfiguration: () => Promise<HeadlessTrainingStartConfiguration | undefined>) {
       // Same registry/task/reconciler/storage owners; no publisher capability.
       return composeHeadlessModelTrainingStart({dependencies: trainingDependencies, getConfiguration});
@@ -223,7 +268,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       modelLocationRevealer: modelLocations,
     }),
     trainModelUseCase,
-    validateModelUseCase: new ValidateModelUseCase({ ...(validation ? {originalValidation: validation.originalValidation} : {}), runtimeTaskRegistry: validationTasks, modelRegistry, runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
+    validateModelUseCase,
     publishModelUseCase: new PublishModelUseCase({ modelRegistry, runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
   };
 }
