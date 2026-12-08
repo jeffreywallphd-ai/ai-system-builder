@@ -32,6 +32,7 @@ import {
 import { ContextGenerationUseCase, type ContextGenerationUseCaseDependencies } from "../context-generation.use-case";
 import {OriginalModelSettlementGroupService} from "../../../services/headless-automation/original-model-settlement-group.service";
 import type {OriginalModelSettlementWitness} from "../../../ports/headless-automation";
+import {captureOriginalContextCommand} from "../original-context-generation-input";
 
 function digest(bytes: Uint8Array): string {
   return "sha256:" + createHash("sha256").update(bytes).digest("hex");
@@ -669,4 +670,103 @@ test("public cancellation joins a failed original power retirement without leaki
   }
   await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 0);
   await assert.rejects(access(f.h.getRuntimeDirectory()!)); assert.equal(f.facts().starts, 1);
+});
+
+test("private normal Context invocation is inert, detached, one-use and physically owned", async t => {
+  const f = originalHarness(t), selected = structuredClone(f.selected), context = {...f.context};
+  const invocation = f.h.useCase.prepareOriginalStartInvocation(selected, context);
+  assert.ok(invocation); assert.equal(f.h.getRuntimeDirectory(), undefined);
+  assert.equal(f.facts().starts, 0); assert.equal(await invocation.isSettled(), false);
+  (selected as any).name = "Changed name"; (selected.sources as any)[0].artifactId = "changed-source";
+  (selected.chunking as any).chunkCharacters = 999; (selected.embedding as any).device = "cuda";
+  context.requestId = "changed-request";
+  const started = await invocation.invoke(); assert.ok(started.ok);
+  assert.equal(started.value.requestId, f.taskId); assert.equal(f.request().payload.name, f.selected.name);
+  assert.equal(f.request().payload.chunking.chunkCharacters, 256); assert.equal(f.request().payload.embedding.device, undefined);
+  assert.equal(f.request().payload.sources[0].artifactId, "artifact.source");
+  await assert.rejects(invocation.invoke()); assert.equal(f.facts().starts, 1);
+  const reviewed = await f.h.useCase.read(f.taskId, f.context); assert.ok(reviewed.ok);
+  assert.equal(reviewed.value.state, "review-required"); assert.equal(await invocation.isSettled(), false);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(await invocation.isSettled(), true);
+  await access(f.h.getRuntimeDirectory()!);
+  const saved = await f.h.useCase.save(f.taskId, f.context); assert.ok(saved.ok);
+  assert.equal(saved.value.state, "saved"); await assert.rejects(access(f.h.getRuntimeDirectory()!));
+});
+
+test("private Context invocation retains early preparation and outer Start frames", async t => {
+  const f = originalHarness(t), entered = deferred(), held = deferred();
+  const original = f.registry.prepareContextTask;
+  f.registry.prepareContextTask = async function (...args: any[]) {
+    const result = await Reflect.apply(original, this, args); entered.release(); await held.promise; return result;
+  };
+  const invocation = f.h.useCase.prepareOriginalStartInvocation(f.selected, f.context)!;
+  const starting = invocation.invoke(); await entered.promise;
+  try {f.finish(); await f.reconciler.reconcileNow(); assert.equal(await invocation.isSettled(), false);}
+  finally {held.release(); assert.ok((await starting).ok);}
+  await f.reconciler.reconcileNow(); assert.equal(await invocation.isSettled(), true);
+});
+
+test("private Context invocation refuses changed original preparation without entering runtime", async t => {
+  const f = originalHarness(t), invocation = f.h.useCase.prepareOriginalStartInvocation(f.selected, f.context)!;
+  f.registry.prepareContextTask = async () => {assert.fail("Changed original method must not run.");};
+  await assert.rejects(invocation.invoke()); assert.equal(await invocation.isSettled(), true);
+  assert.equal(f.facts().starts + f.facts().generic, 0); assert.equal(f.h.getRuntimeDirectory(), undefined);
+});
+
+test("private Context invocation refuses missing original preparation and healthy absence without legacy dispatch", async t => {
+  const f = originalHarness(t); delete f.registry.prepareContextTask;
+  assert.equal(f.h.useCase.prepareOriginalStartInvocation(f.selected, f.context), undefined);
+  const g = originalHarness(t);
+  g.registry.prepareContextTask = async () => undefined;
+  const invocation = g.h.useCase.prepareOriginalStartInvocation(g.selected, g.context)!;
+  assert.equal((await invocation.invoke()).ok, false); assert.equal(await invocation.isSettled(), true);
+  assert.equal(g.facts().starts + g.facts().generic, 0);
+});
+
+test("private Context invocation holds unknown native acknowledgements and original cancellation", async t => {
+  const f = originalHarness(t); f.loseAck();
+  const invocation = f.h.useCase.prepareOriginalStartInvocation(f.selected, f.context)!;
+  assert.equal((await invocation.invoke()).ok, false); assert.equal(f.facts().starts, 1);
+  assert.equal(await invocation.isSettled(), false); await f.reconciler.cancelAndReconcile();
+  assert.equal(await invocation.isSettled(), false); assert.equal(f.facts().starts, 1);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(await invocation.isSettled(), true);
+});
+
+test("private Context invocation retains original failed cleanup without compensating saved data", async t => {
+  const f = originalHarness(t), invocation = f.h.useCase.prepareOriginalStartInvocation(f.selected, f.context)!;
+  assert.ok((await invocation.invoke()).ok); await f.h.useCase.read(f.taskId, f.context); f.finish();
+  let denied = true;
+  f.h.taskPowerLifecycle.completeTask = async () => {if (denied) throw new Error("Synthetic cleanup remains pending.");};
+  const saved = await f.h.useCase.save(f.taskId, f.context); assert.ok(saved.ok);
+  assert.equal(saved.value.state, "saved"); await f.reconciler.reconcileNow();
+  assert.equal(await invocation.isSettled(), false); assert.equal(f.h.deleted.length, 0);
+  denied = false; await f.reconciler.reconcileNow(); assert.equal(await invocation.isSettled(), true);
+  await assert.rejects(access(f.h.getRuntimeDirectory()!)); assert.equal(f.h.deleted.length, 0);
+});
+
+test("ordinary Context input capture preserves the canonical large manual-content profile", () => {
+  const raw = {kind: "rag-database" as const, name: "Manual knowledge", sources: [],
+    manualEntries: Array.from({length: 5}, (_, index) => ({id: "entry." + index, title: "Entry", content: "A".repeat(200_000)})),
+    chunking: {strategy: "fixed-length" as const, chunkCharacters: 256, overlapCharacters: 32},
+    embedding: {provider: "transformers" as const, modelId: "local/test-embedding"}};
+  const copied = captureOriginalContextCommand(raw);
+  raw.manualEntries[0].content = "Changed";
+  assert.equal(copied.manualEntries![0].content.length, 200_000);
+  assert.ok(Object.isFrozen(copied.manualEntries![0])); assert.ok(Object.isFrozen(copied.chunking));
+  assert.equal(captureOriginalContextCommand({...raw, kind: "markdown-context-pack", embedding: undefined,
+    manualEntries: [copied.manualEntries![0]], contextPack: {inputMode: "manual", method: "none"}}).manualEntries![0].content.length, 200_000);
+  assert.throws(() => captureOriginalContextCommand({...raw, manualEntries: [{id: "entry", title: "Entry", content: "A".repeat(200_001)}]}));
+});
+
+test("ordinary Context capture refuses active, cyclic, unknown and internal-only input without evaluating it", t => {
+  const f = originalHarness(t); let hooks = 0;
+  const active = {...f.selected}; Object.defineProperty(active, "name", {enumerable: true, get() {hooks++; return "Hidden";}});
+  const proxy = new Proxy(f.selected, {ownKeys() {hooks++; return [];}});
+  const cyclic: any = {...f.selected}; cyclic.chunking = cyclic;
+  for (const command of [active, proxy, cyclic, {...f.selected, unexpected: true},
+    {...f.selected, embedding: {...f.selected.embedding, localModelReference: "/synthetic/private"}}])
+    assert.equal(f.h.useCase.prepareOriginalStartInvocation(command, f.context), undefined);
+  const context = {...f.context}; Object.defineProperty(context, "principalId", {enumerable: true, get() {hooks++; return "Hidden";}});
+  assert.equal(f.h.useCase.prepareOriginalStartInvocation(f.selected, context), undefined);
+  assert.equal(hooks, 0); assert.equal(f.facts().starts + f.facts().generic, 0);
 });

@@ -4092,3 +4092,7 @@ The exact `MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE` runs real Managed/Desktop co
 ## Direct download family checks
 
 The exact `DIRECT_DOWNLOAD_ADMISSION_SCOPE` combines shared direct/queued delivery, actual Desktop/Managed admission, original imperative wait/result-history/ownership and related training/validation regressions. The public Root/API fixture keeps its original Vitest runner. Strict changed/related roots and the existing server TypeScript build program remain. All known support must be regular; partial/mixed scope, missing support and explicit broad requests keep ordinary controller coverage. Only inert runtime handles and synthetic memory/SQLite/filesystem fixtures run; no transfers, models, accuracy or full suites. Fresh exact-target Work qualifies only this direct family, with Root/global/native-host/restart and parent duties separate.
+
+## Original Context normal-start checks
+
+The exact `CONTEXT_START_INVOCATION_SCOPE` reuses original Context native/control/cleanup and default/admitted regression cases, with strict changed and supported related roots. The two unchanged legacy headless fixtures retain mandatory executable coverage and their previously documented baseline typing debt. Regular support sources are required; partial/mixed scope, missing support and explicit broad requests retain the normal controller. Only inert native handles and fresh synthetic bytes/files are used. No model, download, accuracy or full-suite run is included; normal host/Root/restart/native-host and parent qualification remain separate.

@@ -78,6 +78,9 @@ import {APPROVED_CONTEXT_MAX_PENDING, APPROVED_CONTEXT_MAX_SOURCE_BYTES, APPROVE
   type ApprovedContextResultSaveAdmission, type ContextResultByteStoragePort,
   type ContextResultOutputSourcePort, type PreparedContextResultReview} from "../../ports/context-management";
 import {approvedContextAdmissionCurrent, contextCommandDigest, readApprovedContextAdmission} from "./approved-context-generation-admission";
+import {captureOriginalContextCommand, captureOriginalContextRequest} from "./original-context-generation-input";
+import {originalModelMethod, originalModelPositive, originalModelServiceMethod} from "../model/original-model-task-support";
+import type {HeadlessAutomationInvocation, OriginalModelSettlementWitness} from "../../ports/headless-automation";
 import {readHeadlessContextTaskValue, type HeadlessContextTaskReview, type HeadlessContextTaskValue} from "../../../contracts/headless";
 
 type ContextArtifactCatalogPort = ArtifactCatalogReadPort &
@@ -146,6 +149,7 @@ interface OriginalContextSettlement {
   closed: boolean; completion: boolean; uncertain: boolean; confirmed: boolean; preparationEntered: boolean;
 }
 interface ContextStartAttempt {
+  readonly attachOriginalOwner?: (witness: OriginalModelSettlementWitness) => void;
   settlement?: OriginalContextSettlement;
   preparationKey?: "prepareContextTask" | "prepareContextTaskWithoutInstalling";
   preparationMethod?: RuntimeTaskRegistryPort["prepareContextTask"];
@@ -484,7 +488,7 @@ export class ContextGenerationUseCase {
       current();
     }});
     attempt.originalAdmission = admission;
-    if (this.retainOriginalSettlement) {
+    if (attempt.settlement) {
       if (this.originalRetentionMethod() !== this.retainOriginalSettlement) {
         if (this.originalGenerations.get(requestId) === owner) this.originalGenerations.delete(requestId);
         attempt.originalOwner = undefined; attempt.originalUnused = true; owner.knownLegacy = true;
@@ -501,7 +505,7 @@ export class ContextGenerationUseCase {
         if (this.originalGenerations.get(requestId) === owner) this.originalGenerations.delete(requestId);
         attempt.originalOwner = undefined; attempt.originalUnused = true; owner.knownLegacy = true;
       }
-      if (this.retainOriginalSettlement) throw new Error("Original Context preparation is unavailable.");
+      if (attempt.settlement) throw new Error("Original Context preparation is unavailable.");
       return undefined;
     }
     owner.task = capturePreparedContextGeneration(returned);
@@ -676,13 +680,16 @@ export class ContextGenerationUseCase {
   }
 
   private registerOriginalContext(attempt: ContextStartAttempt): void {
-    if (!this.retainOriginalSettlement) return;
+    if (!this.retainOriginalSettlement && !attempt.attachOriginalOwner) return;
     const fact: OriginalContextSettlement = {closed: false, completion: false, uncertain: false, confirmed: false, preparationEntered: false};
     attempt.settlement = fact;
     const witness = Object.freeze({isSettled: () => {
       if (fact.closed && fact.completion && !fact.uncertain) fact.confirmed = true;
       return fact.confirmed;
     }});
+    try {attempt.attachOriginalOwner?.(witness);}
+    catch {fact.uncertain = true; throw new Error("Original Context attachment is unconfirmed.");}
+    if (!this.retainOriginalSettlement) return;
     if (this.originalRetentionMethod() !== this.retainOriginalSettlement) throw new Error("Original Context registration changed.");
     let retained: unknown;
     try {retained = Reflect.apply(this.retainOriginalSettlement, this.retentionOwner, [witness]);}
@@ -727,6 +734,70 @@ export class ContextGenerationUseCase {
     return this.runStartAttempt(command, context ? {...context} : undefined, {leaseStarted: false, retained: false, issued: false, dispatchAttempted: false});
   }
 
+  /** Inert, host-private normal start. No task lookup, staging or runtime entry
+   * occurs here. The original attempt attaches its own witness before awaits. */
+  public prepareOriginalStartInvocation(raw: StartContextGenerationCommand, rawContext?: ApplicationRequestContext):
+    HeadlessAutomationInvocation<ContractResult<StartContextGenerationValue>> | undefined {
+    const unavailable = () => new Error("Original Context invocation is unavailable.");
+    try {
+      const data = (owner: object, key: string): unknown => {
+        if (!owner || types.isProxy(owner)) throw unavailable();
+        const property = Object.getOwnPropertyDescriptor(owner, key);
+        if (property && !("value" in property) || !property && key in owner) throw unavailable();
+        return property?.value;
+      };
+      const runtime = data(this, "runtime"), reconciler = data(this, "taskReconciler");
+      if (!runtime || !reconciler) return;
+      const bindings = ["runtime", "taskReconciler", "retentionOwner", "retainOriginalSettlement", "resultBytes", "resultSource",
+        "embeddingModels", "bindings", "storage", "catalog", "taskPower", "workspaceRepository", "workspaceAuthorization", "now", "createId"]
+        .map(key => ({key, value: data(this, key)}));
+      const key = "prepareContextTask", prepare = originalModelMethod(runtime as RuntimeTaskRegistryPort, key, unavailable);
+      if (!prepare) return;
+      const runner = originalModelServiceMethod(this, "runStartAttempt", unavailable);
+      const command = captureOriginalContextCommand(raw), context = captureOriginalContextRequest(rawContext);
+      const current = () => bindings.every(binding => data(this, binding.key) === binding.value) &&
+        originalModelMethod(runtime as RuntimeTaskRegistryPort, key, unavailable) === prepare &&
+        originalModelServiceMethod(this, "runStartAttempt", unavailable) === runner &&
+        this.originalRetentionMethod() === this.retainOriginalSettlement;
+      let invoked = false, closed = false, unused = false, fault = false, confirmed = false, observing = false;
+      let source: {receiver: OriginalModelSettlementWitness; cache: Function} | undefined;
+      const attachOriginalOwner = (witness: OriginalModelSettlementWitness) => {
+        if (source || closed) {fault = true; throw unavailable();}
+        const cache = originalModelMethod(witness, "isSettled", unavailable);
+        if (!cache || types.isAsyncFunction(cache)) {fault = true; throw unavailable();}
+        source = {receiver: witness, cache};
+      };
+      return Object.freeze({invoke: async () => {
+        if (invoked) throw unavailable(); invoked = true;
+        let entered = false;
+        try {
+          if (!current()) throw unavailable();
+          entered = true;
+          const result: ContractResult<StartContextGenerationValue> = await Reflect.apply(runner, this,
+            [command, context, {attachOriginalOwner, leaseStarted: false, retained: false, issued: false, dispatchAttempted: false}]);
+          if (!current()) throw unavailable();
+          return result;
+        } catch (error) {if (!entered) unused = true; throw error;}
+        finally {closed = true;}
+      }, isSettled: async () => {
+        if (confirmed) return true;
+        if (!invoked || !closed || fault) return false;
+        if (observing) {fault = true; return false;}
+        if (unused) {confirmed = true; return true;}
+        if (!source) return false;
+        observing = true;
+        try {
+          if (originalModelMethod(source.receiver, "isSettled", unavailable) !== source.cache) {fault = true; return false;}
+          const value: unknown = Reflect.apply(source.cache, source.receiver, []);
+          if (typeof value !== "boolean") {fault = true; originalModelPositive(() => value); return false;}
+          if (value && !fault && closed && originalModelMethod(source.receiver, "isSettled", unavailable) === source.cache) confirmed = true;
+          return confirmed;
+        } catch {fault = true; return false;}
+        finally {observing = false;}
+      }});
+    } catch {return;}
+  }
+
   /** Internal capability only. The host must supply exact current one-use plan admission. */
   public async startAdmittedContext(rawCommand: StartContextGenerationCommand, rawContext: ApplicationRequestContext,
     rawAdmission: ApprovedContextGenerationAdmission): Promise<AdmittedContextStartResult> {
@@ -756,7 +827,7 @@ export class ContextGenerationUseCase {
     attempt: ContextStartAttempt): Promise<ContractResult<StartContextGenerationValue>> {
     try {this.registerOriginalContext(attempt); this.captureGenerationPreparation(attempt);}
     catch {this.closeOriginalContextStart(attempt); return this.startUnavailable(context);}
-    if (attempt.preparationMethod && !this.taskReconciler || this.retainOriginalSettlement && !attempt.preparationMethod) {
+    if (attempt.preparationMethod && !this.taskReconciler || attempt.settlement && !attempt.preparationMethod) {
       this.closeOriginalContextStart(attempt); return this.startUnavailable(context);
     }
     const run = async (lease?: OwnedTaskLease) => {

@@ -31593,6 +31593,12 @@ DIRECT_DOWNLOAD_ADMISSION_NODE_TESTS = ('modules/hosts/shared/composition/tests/
 DIRECT_DOWNLOAD_ADMISSION_TYPES = ('modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts', 'modules/hosts/desktop/composition/composeDesktopModelValidation.ts', 'modules/hosts/desktop/composition/tests/desktop-original-direct-download-admission.unit.test.ts', 'modules/hosts/server/composition/composeManagedModelDownloads.ts', 'modules/hosts/server/composition/tests/managed-original-direct-download-admission.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-queued-download-admission.unit.test.ts', 'modules/hosts/server/composition/tests/managed-original-queued-download-admission.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-validation-admission.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-imperative-model-download.unit.test.ts', 'modules/hosts/server/composition/tests/managed-original-model-download.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download-invocation.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-imperative-download.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download-usecase.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download.unit.test.ts', 'modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts')
 DIRECT_DOWNLOAD_ADMISSION_REQUIRED = tuple(dict.fromkeys(DIRECT_DOWNLOAD_ADMISSION_SCOPE + DIRECT_DOWNLOAD_ADMISSION_NODE_TESTS + DIRECT_DOWNLOAD_ADMISSION_TYPES + MANAGED_QUEUED_DOWNLOAD_ADMISSION_REQUIRED))
 
+CONTEXT_START_INVOCATION_SCOPE = ('modules/application/use-cases/context-management/original-context-generation-input.ts', 'modules/application/use-cases/context-management/context-generation.use-case.ts', 'modules/application/use-cases/context-management/tests/original-context-generation-completion.unit.test.ts', 'modules/application/use-cases/context-management/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_start_invocation.py', 'dev-tools/README.md')
+CONTEXT_START_INVOCATION_NODE_TESTS = CONTEXT_RETENTION_NODE_TESTS
+CONTEXT_START_INVOCATION_RUNTIME_ONLY = CONTEXT_RETENTION_RUNTIME_ONLY
+CONTEXT_START_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_START_INVOCATION_SCOPE if name.endswith(".ts")) + CONTEXT_RETENTION_TYPES))
+CONTEXT_START_INVOCATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_START_INVOCATION_SCOPE + CONTEXT_START_INVOCATION_NODE_TESTS + CONTEXT_START_INVOCATION_TYPES + CONTEXT_RETENTION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31690,6 +31696,17 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "conversation-retention-node", "sources": CONVERSATION_RETENTION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONVERSATION_RETENTION_TYPES, "timeout": 180,
     },
+    "context-start-invocation-node": {
+        "automatic_sources": (CONTEXT_START_INVOCATION_SCOPE[0], CONTEXT_START_INVOCATION_SCOPE[1]),
+        "automatic_coverage_sources": CONTEXT_START_INVOCATION_SCOPE, "automatic_required_files": CONTEXT_START_INVOCATION_SCOPE,
+        "sources": CONTEXT_START_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_START_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "context-start-invocation-types": {
+        "companion_to": "context-start-invocation-node", "sources": CONTEXT_START_INVOCATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_START_INVOCATION_TYPES, "timeout": 180,
+    },
+
     "context-retention-node": {
         "automatic_sources": (CONTEXT_RETENTION_SCOPE[0],),
         "automatic_coverage_sources": CONTEXT_RETENTION_SCOPE, "automatic_required_files": CONTEXT_RETENTION_SCOPE,
@@ -42768,6 +42785,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_conversation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(CONTEXT_START_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "context-start-invocation-node", "context-start-invocation-types"}
+            and {"context-start-invocation-node", "context-start-invocation-types"} <= selected_ids
+            and _DeferredSupport(root, CONTEXT_START_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"context-start-invocation-node", "context-start-invocation-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"context-start-invocation-node", "context-start-invocation-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_start_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONTEXT_RETENTION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "context-retention-node", "context-retention-types"}
             and {"context-retention-node", "context-retention-types"} <= selected_ids

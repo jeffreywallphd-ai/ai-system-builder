@@ -274,3 +274,7 @@ review output or compensate an acknowledged Save. A retry can finish only the
 remaining retirement work; success is not inferred from catching the failure.
 Default host routing/global admission, other model families and original native
 loading/parser/shutdown/restart qualification remain separate pending work.
+
+## Original normal Context invocation
+
+`prepareOriginalStartInvocation` is an inert private normal-start capability. It copies the ordinary fixed-schema command and request before waits, preserving valid 200,000-character manual entries and one-million-character aggregate RAG input. It attaches to the original attempt before preparation, is one-use, and refuses missing original prepared runtime custody without legacy fallback. Only the original cached start/control/native/required-cleanup facts allow settlement; status, a queued reply and Save are not completion proof. Separate review and Save behavior remain unchanged. Normal Desktop/Managed shared admission and Root/global/native-host/restart/parent qualification remain pending.
