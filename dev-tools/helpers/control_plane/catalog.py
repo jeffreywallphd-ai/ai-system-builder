@@ -2021,6 +2021,16 @@ AUTOMATION_ADMISSION_REQUIRED = ('modules/application/ports/headless-automation/
 
 # The later original-local retirement delta reuses the established admission
 # checks and complete support set; unrelated or partial edits retain the fallback.
+ASSISTANT_ORIGINAL_RETIREMENT_SCOPE = ('modules/application/services/frontier-assistant/bounded-frontier-assistant.service.ts', 'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts', 'modules/application/services/frontier-assistant/README.md', 'modules/application/ports/frontier-assistant/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_assistant_loop.py', 'dev-tools/README.md')
+ORIGINAL_ASYNC_COMPLETION_REQUIRED = (
+    'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+    'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+    'modules/application/services/headless-automation/original-model-settlement-group.service.ts',
+    'modules/application/ports/headless-automation/original-model-settlement.port.ts',
+)
+ASSISTANT_LOOP_REQUIRED += ORIGINAL_ASYNC_COMPLETION_REQUIRED
+COORDINATOR_ADMISSION_REQUIRED += ORIGINAL_ASYNC_COMPLETION_REQUIRED
+
 ORIGINAL_DURABLE_RETIREMENT_SCOPE = ('modules/application/services/headless-automation/durable-automation-admission.service.ts', 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts', 'modules/adapters/persistence/headless-automation/createStructuredAutomationAdmissionStateAdapter.ts', 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts', 'modules/application/ports/headless-automation/automation-admission-state.port.ts', 'modules/application/ports/headless-automation/README.md', 'modules/application/services/headless-automation/README.md', 'modules/adapters/persistence/headless-automation/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_durable_automation_coordinator.py', 'dev-tools/README.md')
 
 ORIGINAL_LOCAL_RETIREMENT_SCOPE = tuple(name for name in AUTOMATION_ADMISSION_SCOPE
@@ -42223,7 +42233,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_frontier_outbound_approval', 'dev-tools.helpers.tests.test_control_plane_assistant_loop', 'dev-tools.helpers.tests.test_control_plane_gemini_frontier_adapter', 'dev-tools.helpers.tests.test_control_plane_anthropic_frontier_adapter', 'dev-tools.helpers.tests.test_control_plane_openai_frontier_adapter', 'dev-tools.helpers.tests.test_control_plane_durable_automation_coordinator', 'dev-tools.helpers.tests.test_control_plane_focused']
-    if (set(paths) == set(ASSISTANT_LOOP_SCOPE)
+    if (set(paths) in (set(ASSISTANT_LOOP_SCOPE), set(ASSISTANT_ORIGINAL_RETIREMENT_SCOPE))
             and explicit_required <= {"documentation", "agent-support", "architecture", "headless-assistant-loop-unit", "headless-assistant-loop-types"}
             and {"headless-assistant-loop-unit", "headless-assistant-loop-types"} <= selected_ids
             and _DeferredSupport(root, ASSISTANT_LOOP_REQUIRED)):

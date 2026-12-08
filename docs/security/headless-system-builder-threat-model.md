@@ -1,5 +1,22 @@
 # Headless System Builder threat model
 
+## Original assistant lifetime retirement
+
+Security impact: an uncertain assistant must not lose its original reservation
+or infer completion from its response. Retain the exact original private lease.
+Clear previous-turn custody before the next acquisition callback or await.
+An earlier retired reservation cannot qualify a new unknown reservation or lost
+acknowledgement. Bind every historical completion fact to its own turn.
+Wait for closed run frames and validate raw original provider completion before
+retirement. Guard both original custody and generation across every await; share
+outside observations and fault direct reentry. Acknowledged retirement is cached,
+but uncertain/closed business state never resumes and old results stay private.
+Illegal asynchronous/throwing preparation has no complete original ownership
+proof and cannot retire. A thrown retirement acknowledgement is never retried;
+other unknown metadata remains protected by the original durable owner. Missing,
+unbound or malformed facts stay pending. Controlled inert-provider tests grant
+no Root/global/all-producer/native/restart, Task5 or parent qualification.
+
 ## Original durable completion and retirement
 
 Security impact: original completion can release the shared saved reservation.

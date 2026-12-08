@@ -1,5 +1,11 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Original session settlement may finish its retained original reservation after
+background work ends. It observes physical provider/task history and grants no
+business permission or old-result access. A closed or uncertain session cannot
+submit again after settlement becomes true. Missing/unbound originals and
+unknown acknowledgements remain pending; no status or saved ID can replace them.
+
 # Private frontier assistant provider port
 
 The host selects a provider and binds the original authorized credential resolver.

@@ -58,5 +58,25 @@ class AssistantLoopRoutingTests(unittest.TestCase):
         for required in [catalog.OPENAI_FRONTIER_REQUIRED,catalog.ANTHROPIC_FRONTIER_REQUIRED,catalog.GEMINI_FRONTIER_REQUIRED]:
             self.assertIn("modules/application/ports/frontier-assistant/frontier-assistant-session.port.ts",required)
 
+    def test_original_retirement_delta_keeps_the_same_related_checks_and_full_support(self):
+        scope=list(catalog.ASSISTANT_ORIGINAL_RETIREMENT_SCOPE);checks=selected(scope)
+        self.assertEqual(len(scope),9)
+        self.assertEqual(set(checks),{*REQUIRED,"control-plane","headless-assistant-loop-unit","headless-assistant-loop-types"})
+        self.assertIn(CONTROLLER,checks["control-plane"]["argv"])
+        for name in catalog.ASSISTANT_LOOP_TESTS:self.assertIn(name,checks["headless-assistant-loop-unit"]["argv"])
+        for paths,required in [(scope[:-1],REQUIRED),(scope+["apps/server/src/server.ts"],REQUIRED),(scope,REQUIRED+["focused-tests"])]:
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",selected(paths,required)["control-plane"]["argv"])
+        parent=ROOT/".local-codex/t";parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root=Path(directory)
+            for name in catalog.ASSISTANT_LOOP_REQUIRED:
+                path=root/name;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,path)
+            self.assertIn(CONTROLLER,selected(scope,root=root)["control-plane"]["argv"])
+            for name in catalog.ORIGINAL_ASYNC_COMPLETION_REQUIRED:
+                self.assertIn(name,catalog.COORDINATOR_ADMISSION_REQUIRED)
+                path=root/name;original=path.read_bytes();path.unlink()
+                try:self.assertIn("dev-tools/helpers/run_control_plane_tests.py",selected(scope,root=root)["control-plane"]["argv"])
+                finally:path.write_bytes(original)
+
 
 if __name__=="__main__":unittest.main()

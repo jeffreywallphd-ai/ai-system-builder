@@ -1,5 +1,19 @@
 # Bounded frontier assistant loop
 
+Retain the exact captured original durable lease through an uncertain response.
+Clear prior-turn custody before the next turn requests admission. A previously
+retired turn cannot certify a new unknown reservation or lost acknowledgement.
+After the original run frame closes, session settlement validates the original
+provider's raw native-Promise completion and retires only that same lease. Keep
+acknowledged retirement as a private fact; do not call a retired capability again.
+Coalesce independent observations and reject direct self-wait. Old observations
+cannot qualify later generations. Uncertain or closed sessions stay noncallable,
+and old results are never replayed. Business revocation does not erase physical
+completion. Missing ownership, malformed provider proof, unbound/illegal
+preparation, thrown retirement acknowledgement and unknown metadata stay pending.
+There is no polling, reset, adoption, new cleanup or execution authority. Root,
+global/all-producer/native/restart and Task5/parent qualification remain pending.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 `createBoundedFrontierAssistantSession` is private application orchestration. It

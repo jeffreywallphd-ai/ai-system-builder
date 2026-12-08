@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {AsyncLocalStorage} from "node:async_hooks";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {normalizeAssistantModelSelection} from "../../../contracts/settings";
 import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
@@ -27,6 +28,23 @@ function passive(value: unknown, fields: readonly string[]) {
 function synchronousTrue(read: () => unknown) {
   try {const result = read(); if (types.isPromise(result)) {void Promise.prototype.then.call(result, undefined, () => {}); return false;}
     return result === true;} catch {return false;}
+}
+const NativePromise = Promise, nativeThen = Promise.prototype.then;
+const nativeSpecies = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
+function originalCompletion(read: () => unknown): Promise<boolean> {
+  return new NativePromise(resolve => {
+    try {
+      const value = read();
+      if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== NativePromise.prototype) return resolve(false);
+      const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(NativePromise.prototype, "constructor"),
+        species = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
+      if (own && (!("value" in own) || own.value !== undefined && own.value !== NativePromise) ||
+          !inherited || !("value" in inherited) || inherited.value !== NativePromise || !species ||
+          species.get !== nativeSpecies?.get || species.set !== nativeSpecies?.set || species.value !== nativeSpecies?.value) return resolve(false);
+      Reflect.apply(nativeThen, value, [(result: unknown) => resolve(result === true), () => resolve(false)]);
+      if (Object.getOwnPropertyDescriptor(value, "then")) resolve(false);
+    } catch {resolve(false);}
+  });
 }
 const failure = (kind: "not-dispatched" | "failed" | "unconfirmed", code: FrontierAssistantFailureCode = "assistant.unavailable"):
   FrontierAssistantSessionOutcome => Object.freeze({kind, code});
@@ -104,6 +122,9 @@ export function createBoundedFrontierAssistantSession(options: {
     let phase: "idle" | "busy" | "closed" | "uncertain" = "idle", uncertain = false, pending = 0, calls = 0, steps = 0, allocated = 0, generation = 0;
     const closed = () => phase === "closed";
     let active: AbortController | undefined;
+    type OriginalLease = {readonly retire: DurableAutomationLease["retire"]; retired: boolean; unbound: boolean};
+    let originalLeaseCustody: OriginalLease | undefined, settlementObservation: Promise<boolean> | undefined, settlementFault = false;
+    const observingSettlement = new AsyncLocalStorage<boolean>();
     const current = () => {
       try {const same = () => phase !== "closed" && phase !== "uncertain" && owner.isCurrent === ownerCurrentMethod &&
         identityKeys.every(key => owner[key] === identity[key] && originalBindingOwner[key] === identity[key]) &&
@@ -151,7 +172,10 @@ export function createBoundedFrontierAssistantSession(options: {
           if (!live()) throw invalid();
         };
         const run = async (): Promise<FrontierAssistantSessionOutcome> => {
-          pending++; let lease: DurableAutomationLease | undefined, unsafe = false, effectPending = false;
+          // No previous turn's retired capability can prove this acquisition.
+          // Clear it before any current-turn admission callback or await.
+          originalLeaseCustody = undefined;
+          pending++; let lease: DurableAutomationLease | undefined, custody: OriginalLease | undefined, unsafe = false, effectPending = false, preparing = false;
           let origin: FrontierAssistantToolResultOrigin | undefined;
           let result: FrontierAssistantSessionOutcome = failure("not-dispatched");
           try {
@@ -165,6 +189,7 @@ export function createBoundedFrontierAssistantSession(options: {
               const originalLease = admitted.lease;
               unsafe = true;
               lease = Object.freeze({call: originalLease.call.bind(originalLease), retire: originalLease.retire.bind(originalLease)});
+              custody = {retire: lease.retire, retired: false, unbound: false}; originalLeaseCustody = custody;
               unsafe = false;
               while (live()) {
                 const projected = await project(context, input, {signal, isCurrent: live}, origin); if (!live()) break;
@@ -190,11 +215,14 @@ export function createBoundedFrontierAssistantSession(options: {
                 steps++;
                 const request = Object.freeze({name: outcome.call.name, argumentsJson: outcome.call.argumentsJson});
                 const toolControl: HeadlessToolCallContext = Object.freeze({signal, isCurrent: live});
+                preparing = true;
                 const invocation = prepare(request, toolControl);
                 if (types.isPromise(invocation)) {void Promise.prototype.then.call(invocation, undefined, () => {}); unsafe = true; throw invalid();}
-                if (!invocation || !live()) break;
+                if (!invocation || !live()) {preparing = false; break;}
+                const originalTool = Object.freeze({invoke: invocation.invoke.bind(invocation), isSettled: invocation.isSettled.bind(invocation)});
+                preparing = false;
                 effectPending = true;
-                const called = await lease.call({invoke: invocation.invoke.bind(invocation), isSettled: invocation.isSettled.bind(invocation)}, signal);
+                const called = await lease.call(originalTool, signal);
                 effectPending = false;
                 if (called.kind !== "settled") {unsafe = called.kind !== "not-dispatched"; result = failure(unsafe ? "unconfirmed" : "not-dispatched"); break;}
                 if (!live()) break;
@@ -204,9 +232,16 @@ export function createBoundedFrontierAssistantSession(options: {
                 origin = request;
               }
             }
-          } catch {unsafe ||= effectPending; result = failure("failed", "assistant.invalid-response");}
+          } catch {
+            if (preparing && custody) {custody.unbound = true; unsafe = true;}
+            unsafe ||= effectPending; result = failure("failed", "assistant.invalid-response");
+          }
           finally {
-            if (lease && !unsafe) {try {if (await lease.retire() !== "retired") unsafe = true;} catch {unsafe = true;}}
+            if (lease && !unsafe) {try {
+              const retired = await lease.retire();
+              if (retired !== "retired") {unsafe = true; if (retired !== "unconfirmed" && custody) custody.unbound = true;}
+              else if (custody) custody.retired = true;
+            } catch {unsafe = true; if (custody) custody.unbound = true;}}
             if (unsafe) uncertain = true;
             pending--;
           }
@@ -223,11 +258,31 @@ export function createBoundedFrontierAssistantSession(options: {
         stop(); return result.kind === "message" ? failure("failed", "assistant.invalid-response") : result;
       },
       async isSettled() {
-        const originalGeneration = generation;
-        try {if (uncertain || pending !== 0) return false;
-          const confirmed = await observeProvider();
-          return confirmed === true && !uncertain && pending === 0 && generation === originalGeneration;
-        } catch {return false;}
+        if (settlementFault || pending !== 0 || originalLeaseCustody?.unbound || uncertain && !originalLeaseCustody) return false;
+        if (settlementObservation) {
+          if (observingSettlement.getStore() === true) {
+            settlementFault = uncertain = true; if (!closed()) phase = "uncertain"; return false;
+          }
+          return settlementObservation;
+        }
+        const originalGeneration = generation, custody = originalLeaseCustody;
+        const same = () => !settlementFault && pending === 0 && generation === originalGeneration && originalLeaseCustody === custody;
+        const observed = NativePromise.resolve().then(() => observingSettlement.run(true, async () => {
+          if (await originalCompletion(observeProvider) !== true || !same()) return false;
+          if (custody && !custody.retired) {
+            let retired: Awaited<ReturnType<OriginalLease["retire"]>>;
+            try {retired = await custody.retire();}
+            catch {custody.unbound = true; return false;}
+            if (retired !== "retired") {if (retired !== "unconfirmed") custody.unbound = true; return false;}
+            custody.retired = true;
+          }
+          return same() && (!uncertain || custody?.retired === true);
+        })).catch(() => false);
+        settlementObservation = observed.then(positive => {
+          settlementObservation = undefined;
+          return positive === true && same() && (!uncertain || custody?.retired === true);
+        });
+        return settlementObservation;
       },
       close: stop,
     });

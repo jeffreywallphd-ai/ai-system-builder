@@ -1,5 +1,11 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact nine-path assistant retirement delta reuses the full focused loop,
+three provider, finite broker, admission/state/transaction regressions and strict
+types. Original async scope/Promise/group dependencies are required for loop and
+coordinator cohorts. Partial, mixed, missing-file and broad requests retain the
+normal controller. No model, live provider, accuracy or whole-system run occurs.
+
 The exact original durable-retirement delta reuses coordinator, local admission,
 state-adapter, transaction-ownership and native SQLite checks plus strict types.
 All thirteen changed paths and complete support sources are required. Partial,

@@ -151,6 +151,104 @@ test("a successful broker reply cannot release a still-running original backgrou
   assert.equal(await session.isSettled(), false); assert.equal((await f.state.inspect()).phase, "unconfirmed");
   assert.equal((await f.admission.acquire({...f.owner, automationId: randomUUID()})).kind, "busy");
   f.toolSettled(true); assert.equal((await session.submit("Try again.", control())).kind, "unconfirmed"); assert.equal(f.counts().forwards, 1);
+  f.invalidate(); f.revoke(); assert.equal(await session.isSettled(), true);
+  assert.equal((await f.state.inspect()).phase, "idle"); assert.equal(f.counts().forwards, 1); assert.equal(f.inputs.length, 1);
+  assert.equal((await session.submit("Never repeat.", control())).kind, "unconfirmed");
+});
+
+test("original provider proof and original retirement coalesce without permitting new calls", async () => {
+  const f = fixture(), entered = deferred<void>(), held = deferred<boolean>(); let polling = false, reads = 0;
+  const create = f.provider.createConversation.bind(f.provider);
+  f.provider.createConversation = (definition, current) => {
+    const original = create(definition, current)!;
+    return {...original, isSettled() {
+      if (!polling) return original.isSettled(); reads++; entered.resolve(); return held.promise;
+    }};
+  };
+  f.respond(async () => toolCall()); f.toolSettled(false); const session = f.create();
+  assert.equal((await session.submit("Start.", control())).kind, "unconfirmed");
+  polling = true; f.toolSettled(true); const first = session.isSettled(); await entered.promise;
+  const second = session.isSettled(); assert.equal((await f.state.inspect()).phase, "unconfirmed");
+  assert.equal((await session.submit("Do not repeat.", control())).kind, "unconfirmed");
+  held.resolve(true); assert.deepEqual(await Promise.all([first, second]), [true, true]);
+  assert.equal(reads, 1); assert.equal(f.counts().forwards, 1); assert.equal((await f.state.inspect()).phase, "idle");
+});
+
+test("original provider settlement reentry cannot certify itself even when its source ignores false", async () => {
+  const f = fixture(); let polling = false, session!: ReturnType<typeof f.create>;
+  const create = f.provider.createConversation.bind(f.provider);
+  f.provider.createConversation = (definition, current) => {
+    const original = create(definition, current)!;
+    return {...original, isSettled() {
+      return polling ? session.isSettled().then(() => true) : original.isSettled();
+    }};
+  };
+  f.respond(async () => toolCall()); f.toolSettled(false); session = f.create();
+  assert.equal((await session.submit("Start.", control())).kind, "unconfirmed");
+  polling = true; f.toolSettled(true);
+  assert.equal(await session.isSettled(), false); assert.equal(await session.isSettled(), false);
+  assert.equal((await f.state.inspect()).phase, "unconfirmed"); assert.equal(f.counts().forwards, 1);
+});
+
+test("malformed original provider proof cannot retire background work or execute then hooks", async () => {
+  for (const mode of ["scalar", "thenable", "own-then", "constructor", "string", "reject"] as const) {
+    const f = fixture(); let polling = false, hooks = 0;
+    const create = f.provider.createConversation.bind(f.provider);
+    f.provider.createConversation = (definition, current) => {
+      const original = create(definition, current)!;
+      const observe = () => {
+        if (!polling) return original.isSettled();
+        if (mode === "scalar") return true;
+        if (mode === "thenable") return {then(resolve: (value: boolean) => void) {hooks++; resolve(true);}};
+        if (mode === "string") return Promise.resolve("true");
+        if (mode === "reject") return Promise.reject(Error("private-proof-detail"));
+        const value = Promise.resolve(true);
+        if (mode === "own-then") Object.defineProperty(value, "then", {get() {hooks++; return Promise.prototype.then;}});
+        else Object.defineProperty(value, "constructor", {get() {hooks++; return Promise;}});
+        return value;
+      };
+      return {...original, isSettled: observe as unknown as () => Promise<boolean>};
+    };
+    f.respond(async () => toolCall()); f.toolSettled(false); const session = f.create();
+    assert.equal((await session.submit("Start.", control())).kind, "unconfirmed");
+    polling = true; f.toolSettled(true); assert.equal(await session.isSettled(), false, mode);
+    assert.equal((await f.state.inspect()).phase, "unconfirmed"); assert.equal(hooks, 0); assert.equal(f.counts().forwards, 1);
+  }
+});
+
+test("a thrown original retirement acknowledgement is never retried or treated as completion", async () => {
+  const f = fixture(); let retirements = 0;
+  const session = createBoundedFrontierAssistantSession({...f.options, admission: {async acquire(owner) {
+    const result = await f.admission.acquire(owner); if (result.kind !== "admitted") return result;
+    return {kind: "admitted", lease: {call: result.lease.call.bind(result.lease), async retire() {
+      retirements++; await result.lease.retire(); throw Error("private-lost-retirement-acknowledgement");
+    }}};
+  }}})!;
+  assert.equal((await session.submit("Inspect.", control())).kind, "unconfirmed");
+  assert.equal(await session.isSettled(), false); assert.equal(await session.isSettled(), false);
+  assert.equal(retirements, 1); assert.equal(f.inputs.length, 1);
+});
+
+test("a previous retired turn cannot certify an unknown later acquisition", async () => {
+  for (const mode of ["unconfirmed", "throw"] as const) {
+    const f = fixture(); let acquisitions = 0;
+    const session = createBoundedFrontierAssistantSession({...f.options, admission: {async acquire(owner) {
+      const result = await f.admission.acquire(owner); acquisitions++;
+      if (acquisitions === 1) return result;
+      assert.equal(result.kind, "admitted", "The second original reservation committed before its acknowledgement was lost");
+      if (mode === "throw") throw Error("private-lost-next-turn-acquisition");
+      return {kind: "unconfirmed"};
+    }}})!;
+    assert.equal((await session.submit("First turn.", control())).kind, "message");
+    assert.equal(await session.isSettled(), true); assert.equal((await f.state.inspect()).phase, "idle");
+    assert.equal((await session.submit("Second turn.", control())).kind, "unconfirmed");
+    assert.equal((await f.state.inspect()).phase, "reserved");
+    assert.equal(await session.isSettled(), false, mode); assert.equal(await session.isSettled(), false, mode);
+    assert.equal(f.inputs.length, 1); assert.equal(acquisitions, 2);
+    assert.equal((await f.admission.acquire({...f.owner, automationId: randomUUID()})).kind, "busy");
+    assert.equal((await session.submit("Never repeat.", control())).kind, "unconfirmed");
+    assert.equal(acquisitions, 2);
+  }
 });
 
 test("Stop retains original provider ownership and observes late completion without a continuation", async () => {
@@ -158,7 +256,8 @@ test("Stop retains original provider ownership and observes late completion with
   f.respond(async () => {entered.resolve(); return held.promise;}); const session = f.create(), pending = session.submit("Inspect.", control()); await entered.promise;
   session.close(); assert.equal((await pending).kind, "unconfirmed"); assert.equal(await session.isSettled(), false); assert.equal(f.counts().providerPending, 1);
   held.resolve(message("Late content.")); await flush(); await flush(); assert.equal(f.inputs.length, 1); assert.equal((await f.state.inspect()).phase, "unconfirmed");
-  assert.equal((await session.submit("Retry.", control())).kind, "not-dispatched"); assert.equal(await session.isSettled(), false);
+  assert.equal((await session.submit("Retry.", control())).kind, "not-dispatched"); assert.equal(await session.isSettled(), true);
+  assert.equal((await f.state.inspect()).phase, "idle"); assert.equal(f.inputs.length, 1);
 });
 
 test("cancellation during an original tool call returns promptly without releasing or replaying its effects", async () => {
@@ -168,6 +267,8 @@ test("cancellation during an original tool call returns promptly without releasi
   abort.abort(); assert.equal((await pending).kind, "unconfirmed"); assert.equal(await session.isSettled(), false); assert.equal(f.inputs.length, 1);
   held.resolve({kind: "reply", resultJson: '{"ok":false,"code":"headless.forbidden"}', isError: true}); await flush(); await flush();
   assert.equal((await f.state.inspect()).phase, "unconfirmed"); assert.equal(f.inputs.length, 1); assert.equal(f.counts().prepares, 1);
+  assert.equal(await session.isSettled(), true); assert.equal((await f.state.inspect()).phase, "idle");
+  assert.equal((await session.submit("Never repeat.", control())).kind, "unconfirmed"); assert.equal(f.inputs.length, 1);
 });
 
 test("the real turn deadline withholds late output while original work stays owned", async () => {

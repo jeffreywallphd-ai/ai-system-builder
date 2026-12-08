@@ -1,5 +1,19 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Original assistant settlement after an uncertain reply
+
+Keep the same captured durable lease in the private assistant session after an
+uncertain reply. Once the original run frame closes, validate original provider
+completion without return-value normalization, then retire only that same lease.
+Cache acknowledged retirement, coalesce outside observers, reject direct
+observation self-wait and fence every continuation by original generation and
+custody. Completion is physical history only: uncertain/closed business state
+never reopens, and old output is not delivered. Unbound preparation, missing
+originals, malformed completion and thrown/unknown retirement acknowledgements
+stay pending. No timer, executor, ID lookup, cleanup, retry or public reset is
+introduced. Actual Root/global/all-producer/native/restart and Task5/parent
+qualification remain pending.
+
 ## Acknowledged original durable retirement
 
 Retain the exact acknowledged issued-call capability when original background
