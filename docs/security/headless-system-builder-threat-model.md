@@ -7966,3 +7966,19 @@ settlement. Ordinary queued views stay redacted, and the existing authorized ful
 imperative response remains compatible. Unconfigured behavior is unchanged.
 Synthetic Root/IPC evidence does not qualify actual native resources, Managed,
 other task families, global/restart or roadmap closure.
+
+## Original actor and selected Model registry
+
+The optional internal registry factory receives only a captured immutable actor.
+Its original owner already occupies the existing capacity before any callback,
+so synchronous reentry cannot bypass admission bounds. Capture and fence the
+factory, returned registry receiver and guarded selection/write methods. Keep
+the same bindings after legacy preparation is known unused. Reject asynchronous,
+missing or active services without fall-through; observe rejected promises.
+
+Reads and retries cannot choose new services or replay unknown writes. Original
+physical custody stays independent of current business permission. Default
+constructor binding is unchanged. Later Managed Root activation must use fixed
+organization documents, original root owned transactions and readonly fixed-actor
+policy, preserving current authorization. This component grants no Managed,
+global/native/restart, other-family or parent pass.

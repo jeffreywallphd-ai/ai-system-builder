@@ -3227,3 +3227,19 @@ cannot select actor, permission or policy. Preserve lazy startup and the full
 authorized imperative response while queued views remain redacted. Unconfigured
 composition is unchanged. This feature connection grants no Managed, other-family,
 global/native/restart, Task5 or parent qualification.
+
+## Per-original-actor Model registry injection
+
+The original download owner can select a trusted synchronous ModelRegistryPort
+from its already captured actor. Reserve the existing owner before invoking the
+factory, then pin its receiver and original selection/write methods once. The
+same currentness rules cover detached legacy registration. Reject malformed or
+asynchronous selection without downgrade. Default constructor bindings, the
+existing shared 100-owner bound and unknown effect/result custody stay unchanged.
+
+This optional application seam creates no tenant owner cache or permission grant.
+Managed host composition remains separate: ordinary reads must use fixed
+organization documents, while guarded mutation retains the original root owned
+transaction and readonly fixed-actor policy. Ambient request namespaces cannot
+select a mutation owner. No host/global/native/restart or parent qualification
+is inferred from synthetic component tests.

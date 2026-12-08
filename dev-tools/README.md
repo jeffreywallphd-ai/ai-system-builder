@@ -3783,3 +3783,14 @@ including the existing timeout policy. Partial/mixed or explicitly broader work
 keeps the normal controller. The inert tests cover actual composition, IPC, local
 permission withdrawal, response compatibility and the unchanged caller deadline.
 They do not run models, downloads, accuracy or full-product qualification.
+
+### Exact original download registry-owner checks
+
+The complete eight-file optional registry-owner seam selects whole related
+Model/download/validation/runtime/Desktop feature files, strict roots, both host
+compilation checks and ordinary docs/agent/architecture/controller checks. All
+regular support files are required; partial/mixed or explicitly broader scopes
+keep the normal controller. Inert regressions cover captured registry receivers,
+legacy lifetime, mutation, rejected asynchronous results, sticky writes and
+callback reentry at the unchanged owner bound. No actual model, download,
+accuracy, host activation or full-product qualification is run or granted.

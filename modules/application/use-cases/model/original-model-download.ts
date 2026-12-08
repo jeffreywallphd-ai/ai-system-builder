@@ -23,6 +23,7 @@ export interface OriginalModelDownloadAdmission extends RuntimeModelDownloadTask
 }
 export interface OriginalModelDownloadOptions {
   readonly taskReconciler: OwnedTaskReconcilerService;
+  modelRegistryForOwner?(authority: Readonly<ModelDownloadAuthority>): ModelRegistryPort;
   resolveTasks(): Promise<RuntimeTaskRegistryPort>;
   prepareAdmission(request: Readonly<StartModelDownloadTaskRequest>, authority: Readonly<ModelDownloadAuthority>): Promise<OriginalModelDownloadAdmission>;
   createId?(): string;
@@ -37,6 +38,8 @@ interface Owner {
   readonly authority: Readonly<ModelDownloadAuthority>; readonly lease: OwnedTaskLease; readonly startedAt: string;
   preparing: boolean; preparationEntered: boolean; issued: boolean; accepted: boolean; unused: boolean; physical: boolean; observing: boolean;
   frames: number; directClaims: number; cancelRequested: boolean; writeEntered: boolean; delivered: boolean;
+  models?: ModelRegistryPort; readSelection?: ModelRegistryPort["readModelDownloadRegistrationSelection"];
+  register?: ModelRegistryPort["registerDownloadedModelIfCurrent"];
   admission?: OriginalModelDownloadAdmission; task?: PreparedRuntimeModelDownloadTask; selection?: ModelDownloadRegistrationSelection;
   latest?: RuntimeTaskRecord; terminal?: RuntimeTaskRecord; completed?: CompletedModelDownload; model?: ModelDownloadPublicModelRecord; fullModel?: ModelInventoryRecord;
   readFlight?: Promise<ReadModelDownloadTaskResult>; registration?: Promise<ModelDownloadPublicModelRecord>;
@@ -76,6 +79,7 @@ export class OriginalModelDownloadTasks {
   private readonly owners = new Map<string, Owner>();
   private readonly resolveTasks: OriginalModelDownloadOptions["resolveTasks"];
   private readonly prepareAdmission: OriginalModelDownloadOptions["prepareAdmission"];
+  private readonly selectModels: OriginalModelDownloadOptions["modelRegistryForOwner"];
   private readonly readSelection: ModelRegistryPort["readModelDownloadRegistrationSelection"];
   private readonly register: ModelRegistryPort["registerDownloadedModelIfCurrent"];
   private readonly reconciler: OwnedTaskReconcilerService;
@@ -83,6 +87,7 @@ export class OriginalModelDownloadTasks {
   private readonly createId: () => string; private readonly now: () => string;
   public constructor(private readonly options: OriginalModelDownloadOptions, private readonly models: ModelRegistryPort,
     private readonly isReserved?: (id: string) => boolean, private readonly automaticRegistration = true) {
+    this.selectModels = method(options, "modelRegistryForOwner");
     this.resolveTasks = method(options, "resolveTasks")!; this.prepareAdmission = method(options, "prepareAdmission")!;
     const lifecycle = Object.getOwnPropertyDescriptor(options, "taskReconciler");
     if (!this.resolveTasks || !this.prepareAdmission || !lifecycle || !("value" in lifecycle) || !lifecycle.value ||
@@ -99,15 +104,31 @@ export class OriginalModelDownloadTasks {
     this.businessCurrent(this.require(input, identity));
   }
   private current(owner: Owner): void {
-    if (this.owners.get(owner.requestId) !== owner || method(this.options, "resolveTasks") !== this.resolveTasks ||
-        method(this.options, "prepareAdmission") !== this.prepareAdmission || method(this.models, "readModelDownloadRegistrationSelection") !== this.readSelection ||
-        method(this.models, "registerDownloadedModelIfCurrent") !== this.register) throw unavailable();
+    if (this.owners.get(owner.requestId) !== owner || !owner.models || method(this.options, "resolveTasks") !== this.resolveTasks ||
+        method(this.options, "prepareAdmission") !== this.prepareAdmission || method(this.options, "modelRegistryForOwner") !== this.selectModels ||
+        method(owner.models, "readModelDownloadRegistrationSelection") !== owner.readSelection ||
+        method(owner.models, "registerDownloadedModelIfCurrent") !== owner.register) throw unavailable();
     const lifecycle = Object.getOwnPropertyDescriptor(this.options, "taskReconciler");
     if (!lifecycle || !("value" in lifecycle) || lifecycle.value !== this.reconciler || serviceMethod(this.reconciler, "reserve") !== this.reserve ||
         serviceMethod(this.reconciler, "assertAccepting") !== this.assertAccepting) throw unavailable();
     const value = Reflect.apply(this.assertAccepting, this.reconciler, []);
     if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
     if (value !== undefined) throw unavailable();
+  }
+  /** The reserved owner already occupies the existing capacity before any callback. */
+  private bindModels(owner: Owner): void {
+    if (method(this.options, "modelRegistryForOwner") !== this.selectModels) throw unavailable();
+    let models = this.models, readSelection = this.readSelection, register = this.register;
+    if (this.selectModels) {
+      const selected: unknown = Reflect.apply(this.selectModels, this.options, [owner.authority]);
+      if (types.isPromise(selected)) {void Promise.prototype.then.call(selected, undefined, () => {}); throw unavailable();}
+      if (!selected || typeof selected !== "object" || types.isProxy(selected)) throw unavailable();
+      models = selected as ModelRegistryPort;
+      readSelection = method(models, "readModelDownloadRegistrationSelection");
+      register = method(models, "registerDownloadedModelIfCurrent");
+    }
+    if (!readSelection || !register) throw unavailable();
+    owner.models = models; owner.readSelection = readSelection; owner.register = register;
   }
   private async allowed(owner: Owner, context?: ModelMutationPolicyContext): Promise<void> {
     this.current(owner); if (!owner.admission) throw unavailable(); owner.admission.assertCurrent();
@@ -155,7 +176,7 @@ export class OriginalModelDownloadTasks {
   }
   private async select(owner: Owner): Promise<ModelDownloadRegistrationSelection> {
     await this.allowed(owner); this.businessCurrent(owner);
-    const value = capture(await Reflect.apply(this.readSelection!, this.models, [{workspaceId: owner.request.workspaceId,
+    const value = capture(await Reflect.apply(owner.readSelection!, owner.models, [{workspaceId: owner.request.workspaceId,
       modelRecordId: owner.request.modelRecordId, provider: owner.request.provider, modelId: owner.request.modelId}]));
     await this.allowed(owner); this.businessCurrent(owner);
     const selected = readStrictPassiveRecord(value, ["workspaceId", "modelRecordId", "provider", "modelId", "revision"]);
@@ -169,7 +190,7 @@ export class OriginalModelDownloadTasks {
     const value = completed(raw, owner.request); await this.allowed(owner);
     this.current(owner); owner.admission!.assertCurrent();
     if (owner.writeEntered) throw unavailable(); owner.writeEntered = true;
-    const result = capture(await Reflect.apply(this.register!, this.models, [{selection: owner.selection,
+    const result = capture(await Reflect.apply(owner.register!, owner.models, [{selection: owner.selection,
       request: {workspaceId: owner.request.workspaceId, modelRecordId: owner.selection!.modelRecordId,
         provider: owner.request.provider, modelId: owner.request.modelId, source: "huggingface", displayName: owner.request.displayName ?? owner.request.modelId,
         localPath: value.localPath, artifactForm: owner.request.artifactForm ?? "full-model", inferenceMode: owner.request.inferenceMode,
@@ -185,11 +206,14 @@ export class OriginalModelDownloadTasks {
     owner.model = Object.freeze(publicModel); return owner.model;
   }
   private legacy(owner: Owner): OriginalModelDownloadStart {
-    const original = owner.admission!, selected = owner.selection!, register = this.register!, request = owner.request;
+    const original = owner.admission!, selected = owner.selection!, register = owner.register!, models = owner.models!, request = owner.request,
+      readSelection = owner.readSelection!;
     let write: Promise<ModelDownloadPublicModelRecord> | undefined;
     let directResult: DownloadModelResult | undefined;
     const current = () => {
-      original.assertCurrent(); if (method(this.models, "registerDownloadedModelIfCurrent") !== register) throw unavailable();
+      original.assertCurrent(); if (method(models, "registerDownloadedModelIfCurrent") !== register ||
+          method(models, "readModelDownloadRegistrationSelection") !== readSelection ||
+          method(this.options, "modelRegistryForOwner") !== this.selectModels) throw unavailable();
       const value = Reflect.apply(this.assertAccepting, this.reconciler, []);
       if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
       if (value !== undefined) throw unavailable();
@@ -200,7 +224,7 @@ export class OriginalModelDownloadTasks {
     return {kind: "legacy", request, authority: owner.authority, admission, register: async raw => {
       const value = completed(raw, request); await admission.assertAllowed(); current();
       write ??= Promise.resolve().then(async () => {
-        current(); const result = capture(await Reflect.apply(register, this.models, [{selection: selected,
+        current(); const result = capture(await Reflect.apply(register, models, [{selection: selected,
           request: {workspaceId: request.workspaceId, modelRecordId: selected.modelRecordId, provider: request.provider,
             modelId: request.modelId, source: "huggingface", displayName: request.displayName ?? request.modelId,
             localPath: value.localPath, artifactForm: request.artifactForm ?? "full-model", inferenceMode: request.inferenceMode,
@@ -224,7 +248,7 @@ export class OriginalModelDownloadTasks {
   }
   private async startOwned(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority, direct: boolean): Promise<OriginalModelDownloadStart> {
     const request = captureOriginalModelDownloadRequest(raw), identity = authority(rawAuthority);
-    if (identity.modelWriteAuthorized !== true || !this.readSelection || !this.register) throw unavailable();
+    if (identity.modelWriteAuthorized !== true || !this.selectModels && (!this.readSelection || !this.register)) throw unavailable();
     for (const [id, prior] of this.owners) if (prior.physical && prior.delivered && !prior.directClaims && !prior.frames && !prior.preparing) {
       if (this.owners.size < 100) break; this.owners.delete(id);
     }
@@ -239,7 +263,7 @@ export class OriginalModelDownloadTasks {
     this.owners.set(requestId, owner);
     try {
       this.observe(owner);
-      this.current(owner);
+      this.bindModels(owner); this.current(owner);
       const rawAdmission = await Reflect.apply(this.prepareAdmission, this.options, [request, identity]); this.current(owner);
       if (!rawAdmission || types.isProxy(rawAdmission)) throw unavailable();
       const fields = readStrictPassiveRecord(rawAdmission, ["assertCurrent", "assertAllowed"]);

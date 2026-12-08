@@ -31304,7 +31304,32 @@ DESKTOP_IMPERATIVE_DOWNLOAD_TYPES = IMPERATIVE_DOWNLOAD_TYPES + ('modules/hosts/
 DESKTOP_IMPERATIVE_DOWNLOAD_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_desktop_imperative_download',) + IMPERATIVE_DOWNLOAD_CONTROLLERS
 DESKTOP_IMPERATIVE_DOWNLOAD_REQUIRED = tuple(dict.fromkeys(DESKTOP_IMPERATIVE_DOWNLOAD_SCOPE + IMPERATIVE_DOWNLOAD_REQUIRED + DESKTOP_IMPERATIVE_DOWNLOAD_NODE_TESTS + DESKTOP_IMPERATIVE_DOWNLOAD_TYPES + ('modules/adapters/runtime/python/pythonRuntimeTaskTimeoutPolicy.ts',)))
 
+DOWNLOAD_OWNER_REGISTRY_SCOPE = ('modules/application/use-cases/model/original-model-download.ts', 'modules/application/use-cases/model/tests/original-model-owner-registry.unit.test.ts', 'modules/application/use-cases/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_owner_registry.py', 'dev-tools/README.md')
+DOWNLOAD_OWNER_REGISTRY_NODE_TESTS = DESKTOP_IMPERATIVE_DOWNLOAD_NODE_TESTS + ('modules/application/use-cases/model/tests/original-model-owner-registry.unit.test.ts',)
+DOWNLOAD_OWNER_REGISTRY_TYPES = DESKTOP_IMPERATIVE_DOWNLOAD_TYPES + ('modules/application/use-cases/model/tests/original-model-owner-registry.unit.test.ts',)
+DOWNLOAD_OWNER_REGISTRY_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_download_owner_registry',) + DESKTOP_IMPERATIVE_DOWNLOAD_CONTROLLERS
+DOWNLOAD_OWNER_REGISTRY_REQUIRED = tuple(dict.fromkeys(DOWNLOAD_OWNER_REGISTRY_SCOPE + DESKTOP_IMPERATIVE_DOWNLOAD_REQUIRED + DOWNLOAD_OWNER_REGISTRY_NODE_TESTS + DOWNLOAD_OWNER_REGISTRY_TYPES))
+
 PUBLISHED_FORM_CHECKS = {
+    "download-owner-registry-unit": {
+        "automatic_sources": (DOWNLOAD_OWNER_REGISTRY_SCOPE[6],), "automatic_required_files": DOWNLOAD_OWNER_REGISTRY_SCOPE,
+        "sources": DOWNLOAD_OWNER_REGISTRY_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DOWNLOAD_OWNER_REGISTRY_NODE_TESTS,
+        "timeout": 300,
+    },
+    "download-owner-registry-types": {
+        "companion_to": "download-owner-registry-unit", "sources": DOWNLOAD_OWNER_REGISTRY_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + DOWNLOAD_OWNER_REGISTRY_TYPES,
+        "timeout": 180,
+    },
+    "download-owner-registry-server-build": {
+        "companion_to": "download-owner-registry-unit", "sources": DOWNLOAD_OWNER_REGISTRY_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "download-owner-registry-desktop-types": {
+        "companion_to": "download-owner-registry-unit", "sources": DOWNLOAD_OWNER_REGISTRY_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
     "desktop-imperative-download-unit": {
         "automatic_sources": (DESKTOP_IMPERATIVE_DOWNLOAD_SCOPE[7],), "automatic_required_files": DESKTOP_IMPERATIVE_DOWNLOAD_SCOPE,
         "sources": DESKTOP_IMPERATIVE_DOWNLOAD_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DESKTOP_IMPERATIVE_DOWNLOAD_NODE_TESTS,
@@ -41143,6 +41168,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused']
+    if (set(paths) == set(DOWNLOAD_OWNER_REGISTRY_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "download-owner-registry-unit", "download-owner-registry-types", "download-owner-registry-server-build", "download-owner-registry-desktop-types"}
+            and {"download-owner-registry-unit", "download-owner-registry-types", "download-owner-registry-server-build", "download-owner-registry-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, DOWNLOAD_OWNER_REGISTRY_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "download-owner-registry-unit", "download-owner-registry-types", "download-owner-registry-server-build", "download-owner-registry-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["download-owner-registry-unit", "download-owner-registry-types", "download-owner-registry-server-build", "download-owner-registry-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DOWNLOAD_OWNER_REGISTRY_CONTROLLERS]
     if (set(paths) == set(DESKTOP_IMPERATIVE_DOWNLOAD_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-imperative-download-unit", "desktop-imperative-download-types", "desktop-imperative-download-server-build", "desktop-imperative-download-desktop-types"}
             and {"desktop-imperative-download-unit", "desktop-imperative-download-types", "desktop-imperative-download-server-build", "desktop-imperative-download-desktop-types"} <= selected_ids

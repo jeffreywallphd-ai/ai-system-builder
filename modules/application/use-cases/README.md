@@ -630,3 +630,20 @@ the application imports no adapter policy. On timeout, the caller requests only
 its known task's Cancel without waiting forever. Original observation continues.
 Default unconfigured behavior remains unchanged. Host activation and all other
 family, global, native/restart and parent qualification remain pending.
+
+## Original actor Model registry binding
+
+An optional trusted synchronous `modelRegistryForOwner` factory can select the
+Model registry for an already captured actor. The existing original owner is
+reserved before this callback, including during reentry. Its returned receiver
+and guarded selection/write methods are captured once and checked throughout
+the modern owner and detached legacy closure. Read, completion and retry never
+select another registry. Unknown writes keep their existing retained outcome.
+
+Missing, active or asynchronous services are denied without legacy downgrade;
+rejected promises are observed. Without the factory, original constructor
+bindings stay in place. This seam adds no tenant cache, queue, capacity or
+permission policy. A future Managed Root must supply fixed-organization metadata
+and the original root owned-transaction platform with readonly fixed-actor
+policy. Host activation and other-family/global/native/restart/parent checks
+remain pending; these tests use inert tasks and synthetic stored metadata.
