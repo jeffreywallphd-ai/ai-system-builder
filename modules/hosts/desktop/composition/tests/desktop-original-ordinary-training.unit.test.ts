@@ -14,9 +14,12 @@ import {TaskType, createRuntimeCapabilityStatus, type RuntimeTaskRecord, type St
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {composeDesktopModelFeature} from "../composeDesktopModelFeature";
 import {composeDesktopWorkspaceAuthorization} from "../composeDesktopWorkspaceAuthorization";
+import type {OriginalOrdinaryTrainingOptions} from "../../../../application/use-cases/model/original-ordinary-training";
+import {OriginalModelSettlementGroupService} from "../../../../application/services/headless-automation/original-model-settlement-group.service";
 
 const exists = async (path?: string) => !!path && !!await lstat(path).catch(() => undefined);
-async function fixture(t: TestContext, settings: {missing?: boolean; unsupported?: boolean; configured?: boolean} = {}) {
+async function fixture(t: TestContext, settings: {missing?: boolean; unsupported?: boolean; configured?: boolean;
+  retainSettlement?: OriginalOrdinaryTrainingOptions["retainSettlement"]} = {}) {
   const parent = await realpath(tmpdir()), root = await realpath(await mkdtemp(join(parent, "desktop-original-training-")));
   const identityAtCreation = await lstat(root, {bigint: true});
   const previous = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
@@ -70,7 +73,8 @@ async function fixture(t: TestContext, settings: {missing?: boolean; unsupported
     }} : {}),
   };
   const options = {storageRootDirectory: root, now: () => at, documents, taskReconciler: reconciler, tokenProvider: () => undefined,
-    ...(settings.configured === false ? {} : {validation: {identity, platform, workspaces, authorization}}),
+    ...(settings.configured === false ? {} : {validation: {identity, platform, workspaces, authorization,
+      ...(settings.retainSettlement ? {retainOriginalTrainingSettlement: settings.retainSettlement} : {})}}),
     async getRuntimeTaskFeatures() {state.resolutions++; return {runtimeTaskRegistry: runtime,
       runtimeCapabilityGuard: {async requireCapabilityReady(capabilityId: any) {return createRuntimeCapabilityStatus({capabilityId, status: "ready"});}},
       taskPowerLifecycle: {async startTask() {}, async completeTask() {state.powers++;}}};},
@@ -224,4 +228,56 @@ test("Desktop does not adopt a task ID returned by different original and legacy
   await assert.rejects(f.feature.trainModelUseCase.read(result.runId, f.workspaceId));
   await assert.rejects(f.feature.trainModelUseCase.cancel(result.runId, f.workspaceId));
   assert.equal(f.state.generic, 1); assert.equal(f.state.starts, 1);
+});
+
+test("Desktop retains the original normal job before native preparation and after revoke", async t => {
+  const group = new OriginalModelSettlementGroupService(); let registrations = 0;
+  const f = await fixture(t, {retainSettlement(witness): boolean {
+    assert.equal(this, f.options.validation); registrations++;
+    assert.equal(f.state.prepares + f.state.starts, 0); assert.equal(witness.isSettled(), false);
+    const retained = group.registerOriginal(witness); group.seal(); return retained;
+  }});
+  const started = await f.feature.trainModelUseCase.execute(f.request);
+  assert.equal(registrations, 1); assert.equal(group.isSettled(), false);
+  await f.feature.trainModelUseCase.read(started.runId, f.workspaceId); assert.equal(group.isSettled(), false);
+  await f.revoke(); assert.equal(group.isSettled(), false);
+  f.state.native = true; await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), true);
+  await assert.rejects(f.feature.trainModelUseCase.save(started.runId, f.workspaceId));
+  assert.equal(f.state.generic, 0);
+});
+
+test("Desktop retention denial prevents native issue without a legacy fallback", async t => {
+  const f = await fixture(t, {retainSettlement: () => false});
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+  assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+  assert.deepEqual(await readdir(f.root), []);
+});
+
+test("Desktop cannot redirect a captured retention callback during input staging", async t => {
+  let original = 0, replacement = 0;
+  const f = await fixture(t, {retainSettlement: () => {original++; return true;}});
+  f.state.onContent = async () => {Object.defineProperty(f.options.validation!, "retainOriginalTrainingSettlement", {
+    value: () => {replacement++; return true;}});};
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+  assert.equal(original + replacement, 0); assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+  assert.deepEqual(await readdir(f.root), []);
+});
+
+test("Desktop legacy multimodal training does not register original text completion", async t => {
+  const f = await fixture(t, {retainSettlement() {assert.fail("Text completion must not claim a legacy image job.");}});
+  f.request.trainingTask = "vision-classification";
+  await f.feature.trainModelUseCase.execute(f.request);
+  assert.equal(f.state.generic, 1); assert.equal(f.state.starts, 0);
+});
+
+test("Desktop does not return private retention callback errors", async t => {
+  const privateError = new Error("SYNTHETIC_PRIVATE_DESKTOP_RETENTION_DETAIL");
+  const f = await fixture(t, {retainSettlement() {throw privateError;}});
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request), (error: unknown) => {
+    assert.ok(error instanceof Error); assert.notEqual(error, privateError);
+    assert.equal(error.message, "The original training operation could not be confirmed.");
+    assert.equal(Object.hasOwn(error, "cause"), false); return true;
+  });
+  assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+  assert.deepEqual(await readdir(f.root), []);
 });

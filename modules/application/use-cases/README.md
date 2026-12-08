@@ -1,5 +1,15 @@
 # Application Use Cases
 
+Normal training can use the private synchronous `retainSettlement` callback to
+retain a frozen, cache-only original completion witness before preparing its
+native task. The callback grants no permission, result access or cleanup action.
+Only literal true permits the producer to continue, with fresh business checks.
+Literal false proves only this producer's nonissue; malformed or throwing
+registration supplies no completion credit. Private callback exceptions become
+the fixed safe training error without an original cause. Keep original task/permission/Save
+and legacy paths separate. No callback preserves existing behavior. Actual
+shared admission and Root selection remain pending.
+
 `PrepareHeadlessSystemReleaseUseCase` privately prepares an exact original
 release candidate and compares recorded versions. Original resource policy and
 current host/client/actor/workspace checks surround reads. Proposals have a fixed

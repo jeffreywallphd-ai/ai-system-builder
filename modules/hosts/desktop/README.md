@@ -2,6 +2,15 @@
 
 ## Original normal training
 
+The private validation configuration can supply
+`retainOriginalTrainingSettlement` for normal text training. Capture its original
+method and receiver during composition and check them immediately around
+registration. The original application registers only a frozen pure completion
+witness, before native preparation; rejection cannot select a legacy fallback.
+Training authorization is repeated afterward. Existing image/other legacy
+recipes do not claim this text completion witness. Root selection, global model
+capacity and real native/restart qualification remain separate work.
+
 Configured Desktop Model composition connects the five supported text-training
 families to the original runtime job. It checks current stored membership, active Workspace and Model
 read/write plus Artifact read permission before input access and later result

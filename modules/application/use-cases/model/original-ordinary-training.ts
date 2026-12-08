@@ -8,9 +8,13 @@ import type {RuntimeTaskRegistryPort, RuntimeOrdinaryTrainingTaskAdmission, Prep
 import {captureOriginalModelData, originalModelMethod, originalModelPositive,
   captureOriginalModelOrdinaryTrainingTask} from "./original-model-task-support";
 
+/** Private cached fact only; no task ID, control, IO or result authority. */
+export interface OriginalTrainingSettlementWitness {isSettled(): boolean;}
 export interface OriginalOrdinaryTrainingOptions {
   prepareAdmission(request: Readonly<ModelTrainingRequest>): Promise<RuntimeOrdinaryTrainingTaskAdmission>;
   createId?(): string;
+  /** Trusted synchronous registration before native preparation. */
+  retainSettlement?(witness: OriginalTrainingSettlementWitness): boolean;
 }
 const unavailable = () => new Error("The original training operation could not be confirmed.");
 const copy = <T>(value: T): T => captureOriginalModelData(value, unavailable);
@@ -24,6 +28,10 @@ export class OriginalOrdinaryTrainingSession {
   public readonly request: Readonly<ModelTrainingRequest>;
   private readonly prepareAdmission: OriginalOrdinaryTrainingOptions["prepareAdmission"];
   private readonly prepareTask: NonNullable<RuntimeTaskRegistryPort["prepareOrdinaryTrainingTask"]>;
+  private readonly retainSettlement?: OriginalOrdinaryTrainingOptions["retainSettlement"];
+  private readonly settlementWitness: OriginalTrainingSettlementWitness = Object.freeze({isSettled: () => this.settled});
+  private retentionUncertain = false;
+  private retained = false;
   private admission?: RuntimeOrdinaryTrainingTaskAdmission;
   private currentMethod?: () => void;
   private allowedMethod?: () => Promise<void>;
@@ -50,11 +58,13 @@ export class OriginalOrdinaryTrainingSession {
     const id = create ? Reflect.apply(create, options, []) : randomUUID();
     if (typeof id !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(id) || [".", ".."].includes(id)) throw unavailable();
     this.requestId = id; this.prepareAdmission = prepare; this.prepareTask = task;
+    this.retainSettlement = method(options, "retainSettlement");
   }
 
   private current(): void {
     if (!this.isOriginal() || method(this.options, "prepareAdmission") !== this.prepareAdmission ||
-        method(this.registry, "prepareOrdinaryTrainingTask") !== this.prepareTask) throw unavailable();
+        method(this.registry, "prepareOrdinaryTrainingTask") !== this.prepareTask ||
+        method(this.options, "retainSettlement") !== this.retainSettlement) throw unavailable();
     if (this.admission) {
       if (method(this.admission, "assertCurrent") !== this.currentMethod ||
           method(this.admission, "assertAllowed") !== this.allowedMethod) throw unavailable();
@@ -81,7 +91,7 @@ export class OriginalOrdinaryTrainingSession {
   public async assertAllowed(): Promise<void> {await this.authorize();}
   public get busy(): boolean {return this.preparing || this.controls > 0 || this.businessFrames > 0;}
   private publish(): void {
-    if (!this.preparing && !this.controls && !this.businessFrames &&
+    if (!this.retentionUncertain && !this.preparing && !this.controls && !this.businessFrames &&
         (this.unused || (this.native || this.stopped) && !this.unknownIdentity)) this.settled = true;
   }
   public async business<T>(operation: () => Promise<T>): Promise<T> {
@@ -95,7 +105,21 @@ export class OriginalOrdinaryTrainingSession {
         command.taskType !== TaskType.MODEL_TRAINING) throw unavailable();
     const captured = copy(command); this.preparing = true; this.controls++;
     try {
-      await this.authorize(); this.preparationEntered = true;
+      await this.authorize();
+      if (this.retainSettlement) {
+        let retained: unknown;
+        try {retained = Reflect.apply(this.retainSettlement, this.options, [this.settlementWitness]);}
+        catch {this.retentionUncertain = true; throw unavailable();}
+        if (retained !== true) {
+          if (retained === false) this.unused = true;
+          else {this.retentionUncertain = true; originalModelPositive(() => retained);}
+          throw unavailable();
+        }
+        this.retained = true;
+        // Registration is no grant; repeat business checks before native entry.
+        await this.authorize();
+      }
+      this.preparationEntered = true;
       const scoped = Object.freeze({assertCurrent: () => this.current(), assertAllowed: () => this.authorize()});
       const raw = await Reflect.apply(this.prepareTask, this.registry, [captured, scoped]);
       if (raw === undefined) {this.unused = true; throw unavailable();}
@@ -108,6 +132,7 @@ export class OriginalOrdinaryTrainingSession {
       if (value.requestId !== this.requestId) {this.unknownIdentity = true; throw unavailable();}
       await this.authorize(); return value;
     } catch (error) {
+      if (this.retained && !this.preparationEntered) this.unused = true;
       if (this.task && originalModelPositive(() => this.task!.releaseUnused())) this.unused = true;
       throw error;
     } finally {this.controls--; this.preparing = false; this.publish();}

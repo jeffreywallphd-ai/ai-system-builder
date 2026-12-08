@@ -10,7 +10,8 @@ import {TaskType, type RuntimeTaskRecord, type StartRuntimeTaskRequest} from "..
 import type {ModelTrainingRequest} from "../../../../contracts/model";
 import type {RuntimeTaskRegistryPort, PreparedRuntimeOrdinaryTrainingTask} from "../../../ports/runtime";
 import type {ModelRegistryPort} from "../../../ports/model";
-import type {OriginalOrdinaryTrainingOptions} from "../original-ordinary-training";
+import type {OriginalOrdinaryTrainingOptions, OriginalTrainingSettlementWitness} from "../original-ordinary-training";
+import {OriginalModelSettlementGroupService} from "../../../services/headless-automation/original-model-settlement-group.service";
 
 const exists = async (value?: string) => !!value && !!await lstat(value).catch(() => undefined);
 const deferred = () => {let release!: () => void; const promise = new Promise<void>(r => {release = r;}); return {promise, release};};
@@ -295,4 +296,93 @@ test("original failure details stay private while the business outcome and clean
   assert.equal(JSON.stringify(pending).includes("PRIVATE_SYNTHETIC_FAILURE_DETAIL"), false); assert.ok(await exists(f.input()));
   f.state.native = true; const completed = await f.useCase.read(f.requestId, f.workspaceId);
   assert.equal(completed.status, "failed"); assert.equal(JSON.stringify(completed).includes("PRIVATE_SYNTHETIC_FAILURE_DETAIL"), false);
+});
+
+test("normal training retains its original pure completion witness before native preparation", async t => {
+  const f = await fixture(t), group = new OriginalModelSettlementGroupService(); let registrations = 0;
+  f.options.retainSettlement = function(witness) {
+    assert.equal(this, f.options); registrations++;
+    assert.equal(f.state.prepares + f.state.starts, 0); assert.equal(witness.isSettled(), false);
+    assert.deepEqual(Object.keys(witness), ["isSettled"]); assert.ok(Object.isFrozen(witness));
+    const retained = group.registerOriginal(witness); group.seal(); return retained;
+  };
+  await f.useCase.execute(f.request); assert.equal(registrations, 1); assert.equal(group.isSettled(), false);
+  await f.useCase.read(f.requestId, f.workspaceId); assert.equal(group.isSettled(), false);
+  f.state.cancelAck = true; await f.useCase.cancel(f.requestId, f.workspaceId); assert.equal(group.isSettled(), false);
+  f.state.native = true; await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), true);
+  const reads = f.state.reads, refreshes = f.state.refreshes;
+  f.state.allowed = false; assert.equal(group.isSettled(), true);
+  assert.equal(f.state.reads, reads); assert.equal(f.state.refreshes, refreshes);
+  await assert.rejects(f.useCase.save(f.requestId, f.workspaceId));
+});
+
+test("original normal completion stays pending through its first held business frame", async t => {
+  const f = await fixture(t), group = new OriginalModelSettlementGroupService();
+  f.options.retainSettlement = witness => {const retained = group.registerOriginal(witness); group.seal(); return retained;};
+  await f.useCase.execute(f.request);
+  const entered = f.hold(), held = f.hold();
+  f.state.onRead = async () => {entered.release(); await held.promise;}; f.state.native = true;
+  const reading = f.track(f.useCase.read(f.requestId, f.workspaceId)); await entered.promise;
+  assert.equal(group.isSettled(), false); held.release(); await reading;
+  assert.equal(group.isSettled(), true);
+});
+
+test("literal retention denial prevents preparation and proves only local nonissue", async t => {
+  const f = await fixture(t); let witness: OriginalTrainingSettlementWitness | undefined;
+  f.options.retainSettlement = original => {witness = original; return false;};
+  await assert.rejects(f.useCase.execute(f.request)); assert.ok(witness);
+  assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+  assert.equal(witness.isSettled(), true); assert.deepEqual(await readdir(f.root), []);
+});
+
+test("malformed or throwing retention cannot create native work or completion credit", async t => {
+  for (const kind of ["promise", "string", "throw"] as const) await t.test(kind, async t => {
+    const f = await fixture(t); let witness: OriginalTrainingSettlementWitness | undefined;
+    f.options.retainSettlement = ((original: OriginalTrainingSettlementWitness) => {
+      witness = original;
+      if (kind === "throw") throw new Error("Synthetic registration failure.");
+      return kind === "promise" ? Promise.resolve(true) : "true";
+    }) as unknown as OriginalOrdinaryTrainingOptions["retainSettlement"];
+    await assert.rejects(f.useCase.execute(f.request)); assert.ok(witness);
+    assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+    assert.equal(witness.isSettled(), false); assert.deepEqual(await readdir(f.root), []);
+  });
+});
+
+test("changed, active or proxy retention methods cannot enter native training", async t => {
+  for (const kind of ["changed", "getter", "proxy"] as const) await t.test(kind, async t => {
+    const f = await fixture(t); let calls = 0;
+    const original = () => {calls++; return true;};
+    f.options.retainSettlement = original;
+    if (kind === "changed") f.state.onContent = async () => {f.options.retainSettlement = () => true;};
+    else if (kind === "getter") Object.defineProperty(f.options, "retainSettlement", {get() {calls++; return original;}});
+    else f.options.retainSettlement = new Proxy(original, {apply() {calls++; return true;}});
+    await assert.rejects(f.useCase.execute(f.request));
+    assert.equal(calls, 0); assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+    assert.deepEqual(await readdir(f.root), []);
+  });
+});
+
+test("registration grants no permission for the next native preparation", async t => {
+  const f = await fixture(t), group = new OriginalModelSettlementGroupService();
+  f.options.retainSettlement = witness => {
+    const retained = group.registerOriginal(witness); group.seal(); f.state.allowed = false; return retained;
+  };
+  await assert.rejects(f.useCase.execute(f.request));
+  assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+  assert.equal(group.isSettled(), true); assert.deepEqual(await readdir(f.root), []);
+});
+
+test("private retention failure details do not escape through the training caller", async t => {
+  const f = await fixture(t); let witness: OriginalTrainingSettlementWitness | undefined;
+  const privateError = new Error("SYNTHETIC_PRIVATE_RETENTION_DETAIL");
+  f.options.retainSettlement = original => {witness = original; throw privateError;};
+  await assert.rejects(f.useCase.execute(f.request), error => {
+    assert.ok(error instanceof Error); assert.notEqual(error, privateError);
+    assert.equal(error.message, "The original training operation could not be confirmed.");
+    assert.equal(Object.hasOwn(error, "cause"), false); return true;
+  });
+  assert.ok(witness); assert.equal(witness.isSettled(), false);
+  assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+  assert.deepEqual(await readdir(f.root), []);
 });

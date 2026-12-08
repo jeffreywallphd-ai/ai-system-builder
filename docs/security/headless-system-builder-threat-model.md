@@ -1,5 +1,27 @@
 # Headless System Builder threat model
 
+## Original normal-training completion retention
+
+The optional private normal-training retention callback is host configuration,
+never model/request data. Capture its original receiver/method before waits and
+expose only a frozen synchronous cached fact. Register before original native
+task preparation; only literal true permits issue, after fresh authorization.
+False/changed registration prevents preparation without an alternate executor.
+Malformed or throwing registration remains uncertain and cannot earn physical
+completion credit. Replace a private callback exception with the fixed safe
+training error; never return its detail or attach it as a cause. Terminal rows,
+Cancel acknowledgements, permission changes
+and callback registration itself are no evidence of worker completion. Preserve
+the original native/task/result/Save owners and independently counted frames.
+
+The Desktop seam keeps original callback identity across input staging and does
+not register legacy multimodal jobs as original text work. Default unconfigured
+paths stay intact. Controlled application/Desktop and original-group fixtures
+prove these local boundaries only. Actual Root/global admission, original
+invocation/transport lifetime, native/restart and parent qualification remain
+pending. Rollback omits this optional registration configuration while retaining
+original job custody and existing data; it never clears uncertain work.
+
 ## Managed assistant Settings integration
 
 The original Settings use cases capture one host-provided current request before

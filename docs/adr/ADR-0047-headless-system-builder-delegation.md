@@ -1,5 +1,24 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Original normal-training completion registration
+
+Extend the existing private normal-training options with optional synchronous
+original-witness retention. Its tiny structural contract matches the existing
+original completion group without a model-to-headless execution dependency.
+Expose only a frozen pure permanent cached fact. Capture the callback method
+and receiver before staging waits; register before native preparation and repeat
+business authorization afterward. Only literal true permits continuation.
+Literal false fences this producer as unused; malformed/throwing registration
+remains uncertain. Fixed original native ownership still decides completion.
+
+Desktop supplies this capability only through its existing private validation
+configuration. Preserve callback identity and existing text-versus-legacy recipe
+selection, permissions, original result/control/Save and staging cleanup.
+Unconfigured behavior remains unchanged. Controlled application/Desktop tests
+with the actual completion group and inert runtime provide local evidence only.
+Actual Root/broker/global admission, invocation/transport lifetime, native and
+restart qualification remain separate; this seam grants no Task5/parent pass.
+
 ## Passive System lifecycle inputs
 
 The private application reader projects only exact authorized System revisions,

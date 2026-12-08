@@ -22,6 +22,8 @@ export interface DesktopModelValidationConfiguration {
   readonly platform: StructuredDocumentStore;
   readonly workspaces: Pick<WorkspaceRepository, "readWorkspace">;
   readonly authorization: WorkspaceOperationAuthorizationPort;
+  /** Host-private original training custody; never app or model request data. */
+  readonly retainOriginalTrainingSettlement?: OriginalOrdinaryTrainingOptions["retainSettlement"];
 }
 const unavailable = () => new Error("Desktop model validation access is unavailable.");
 
@@ -45,6 +47,7 @@ export function composeDesktopModelValidation(input: {
   const {configuration, documents, rootDirectory, taskReconciler, resolveTasks} = input;
   const identity = configuration.identity, organizationId = identity.organizationId, principalId = identity.principalId;
   const platform = configuration.platform;
+  const retainTrainingSettlement = originalModelMethod(configuration, "retainOriginalTrainingSettlement", unavailable);
   if (!isOrganizationId(organizationId) || typeof principalId !== "string" || !principalId.trim() ||
       platform.organizationId !== undefined || !platform.runInOwnedTransaction || documents?.organizationId !== organizationId)
     throw unavailable();
@@ -102,7 +105,14 @@ export function composeDesktopModelValidation(input: {
     if (originalModelMethod(selected.runtime, "prepareOrdinaryTrainingTask", unavailable) !== selected.prepare) throw unavailable();
     return selected;
   };
-  const originalTraining: OriginalOrdinaryTrainingOptions = Object.freeze({async prepareAdmission(
+  const originalTraining: OriginalOrdinaryTrainingOptions = Object.freeze({
+    ...(retainTrainingSettlement ? {retainSettlement(witness: Parameters<NonNullable<OriginalOrdinaryTrainingOptions["retainSettlement"]>>[0]) {
+      const same = () => originalModelMethod(configuration, "retainOriginalTrainingSettlement", unavailable) === retainTrainingSettlement;
+      current(); if (!same()) throw unavailable();
+      const retained = Reflect.apply(retainTrainingSettlement, configuration, [witness]);
+      current(); if (!same()) throw unavailable(); return retained;
+    }} : {}),
+    async prepareAdmission(
     request: Parameters<OriginalOrdinaryTrainingOptions["prepareAdmission"]>[0]) {
     const access = admission(request.workspaceId, "model.training");
     await access.assertAllowed();
