@@ -7733,6 +7733,46 @@
           "The agent must finish the remaining pipeline cleanup and original-job connections. These tests do not qualify a real model or complete the task."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "dc045b1e6e1d3b65036f6f28f3a351d95d98ed0632e8b3f670ba97b94d217e01",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The optional loading checks passed their tests. The checks identify changes to a dataset mapper and allow normal adapter setup after loading."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "671916ab662e93bf629391ddec58544cb9f421c129f4d75e3bb9f91ac34f1408",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect these checks to the original training job and test the complete app path. These component checks do not complete the task. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "0e1e2300d72fd0e745cf091a8ee56ee6157ca025d0c3ec7ed5d159efe908df1b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The optional output checks passed their tests for model files, configuration files and the final training record. The checks detect changed writers and incomplete file cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e596a7b43a453efb8e25948cf3c3883acebebef9f266ec684d536bc2fb2a2b43",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the original-job connections and app tests. These component tests do not qualify a real model or complete the task. No action is needed from you."
+        ]
+      }
     }
   ]
 }

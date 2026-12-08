@@ -720,6 +720,36 @@
       "limitations": [
         "Reviewed inert SDK and actual orchestration control-flow tests only. Driver-only facts do not qualify devices, loader/source/file/final cleanup, original Future, backend retirement, metadata Save, capability or application/host use. Actual model/quality/hardware/native/global/restart and Task5/parent acceptance remain pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-source-20261208-r179",
+      "work_criteria": [
+        "ordinary-training-source-proof"
+      ],
+      "receipt_digest": "008599d924386a9fee7b88984f6b084be791b9407ca0c5f67b6837f3bc14da59",
+      "review_digest": "7cb2db683b102a6bba291b6163ac6f898d7c0e3e81fd269de8badf169f97c08e",
+      "scope": "Optional original-thread source observations bind existing SDK dataset, tokenizer, model and map calls, supported local/eager returns and actual split mapper identity. Validated return facts remain historical through normal adapter setup and probes release their references.",
+      "limitations": [
+        "Reviewed inert SDK and actual helper-flow tests only. Source-call facts do not qualify byte custody, mutation fences, device/driver/output/file/final cleanup, original Future, backend retirement, capability or application/host/global/restart and Task5/parent acceptance. Existing model-quality results stay closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-output-20261208-r180",
+      "work_criteria": [
+        "ordinary-training-output-proof"
+      ],
+      "receipt_digest": "263424e89bb93de4a2ababba186e16951b057f9d63d1aa928b3d49305b978895",
+      "review_digest": "666ceb95422c402a67d9f50b66a41151f3239d79e40dbb7ea8857420d1db121b",
+      "scope": "Optional original-thread output observations bind known SDK model/tokenizer save calls, delegated configuration/native writers and original app-owned IO. Supported returns and actual closed standard stream/buffer/raw-file layers remain fixed through manifest and final metadata.",
+      "limitations": [
+        "Reviewed inert SDK and actual synthetic-file/control-flow evidence only. Output-only facts do not supply separate validation-file/source/device/driver/final-cleanup/Future composition, byte custody, Save, capability, worker retirement or native/application/host/global/restart and Task5/parent qualification. Existing model-quality results stay closed."
+      ]
     }
   ]
 }
