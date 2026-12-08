@@ -915,6 +915,36 @@
       "limitations": [
         "Focused original local admission and related durable-state/SQLite regressions use inert callbacks. This component does not resolve durable state, select production Root/global admission or qualify native/restart behavior. Task5 and parent qualification remain pending; no downloads or accuracy reruns."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-durable-retirement-20261208-r201",
+      "work_criteria": [
+        "original-durable-retirement-proof"
+      ],
+      "receipt_digest": "8348c2d0971e55409ca7fadc420e5c87f37fc15d3e012d0e40c21f8f38797093",
+      "review_digest": "1e033d059d6f1794eaf7e2132f81ea766d0e639de77438cddc44893efc9009e3",
+      "scope": "The same acknowledged original background call can retire matching saved and local admission after strict closed original completion. Business revocation does not erase physical history or permit new effects. Raw original observer returns reach validation unchanged; unknown metadata acknowledgement is never retried.",
+      "limitations": [
+        "Controlled original finite-broker, memory/native SQLite and inert background fixtures only. Preserve initial passing evidence, independently reproduced scalar/thenable proof bypass and reviewed correction. Actual assistant/Root/global/all-producer, native/restart and Task5/parent qualification remain pending. No models, downloads or accuracy tests."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-assistant-original-retirement-20261208-r202",
+      "work_criteria": [
+        "original-assistant-retirement-proof"
+      ],
+      "receipt_digest": "6988bdea9755c0f695aa49e271a2d17d200d61296b77bdc627caa4413527001f",
+      "review_digest": "0766ee9ec2b57379a0f18fe67a75e4bb53ed88f74cf8d588a018769022dd8c56",
+      "scope": "The private assistant retains its exact original reservation after an uncertain reply. Closed run frames, original provider proof and acknowledged retirement can establish physical completion without reopening cancelled/uncertain business calls or returning stale results.",
+      "limitations": [
+        "Focused actual assistant/provider/broker/durable fixtures use inert work. Missing/unbound preparation, malformed provider proof and unknown retirement acknowledgements remain pending. Actual Root/global/all-producer enforcement, native/restart, Task5 and parent qualification remain pending; no live providers, models, downloads or accuracy reruns."
+      ]
     }
   ]
 }

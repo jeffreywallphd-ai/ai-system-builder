@@ -7993,6 +7993,46 @@
           "The agent must still connect this local completion check to saved admission records and the app entry points. Native and restart checks remain pending. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "282b296272e861d4caddf5802c04d5431ff9a6f1a860fd899f9e176d37202970",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Tests verify that the original background job can release its own saved reservation after it finishes, including after access is revoked. Invalid completion values and lost database acknowledgements keep ownership unresolved."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8ad369baa764e7dbaad0e61665acbbf9b844cf888e8fb2ec32bfc9cdb18fb078",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish app-wide producer and entry-point integration, plus native and restart checks. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e6a41b1f5641144a66899d1b75de2cb7319e951c94083871d706577d1fe84def",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Tests verify that late background completion can end the assistant's original reservation. Stop and cancellation still prevent retries and delivery of old output. Invalid or missing completion evidence stays pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9f600b9cbf990de37f4b41d7bbe8d0f5c4b7d4bf1586f6dce08893b71bae9fa0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect all supported app producers and entry points and complete native and restart checks. No action is needed from you."
+        ]
+      }
     }
   ]
 }
