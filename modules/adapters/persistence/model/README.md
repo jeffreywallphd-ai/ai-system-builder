@@ -1,5 +1,25 @@
 # Private Model storage-budget persistence
 
+## Original download registration metadata
+
+Optional `readModelDownloadRegistrationSelection` reads only recorded Model
+metadata. It binds workspace, provider, Model ID, resolved record ID and the full
+normalized record revision, or explicit absence. Duplicate selected records and
+unknown revisions refuse. It performs no discovery or runtime initialization.
+
+`registerDownloadedModelIfCurrent` captures bounded passive input and original
+control methods before waits. It requires the existing root-owned transaction and
+readonly domain-policy factory. The existing `validationPlatform` and
+`validationPolicyContext` configuration also supplies this Model mutation boundary;
+the field names remain compatible with existing hosts. The exact organization
+partition, current domain permission and original record/absence are checked in
+the same transaction. Revocation, queued changes, active objects, replaced
+controls and unsupported guarded storage cannot write.
+
+Legacy registration uses the same pure record builder and retains its existing
+behavior. No caller is activated by this optional component. It grants no Model
+bytes, file isolation, download, runtime, publication or parent qualification.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 `createStructuredTrainingStorageBudget` implements the typed application Model

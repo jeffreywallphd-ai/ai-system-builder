@@ -31,7 +31,8 @@ import {
 import { isWorkspaceId } from "../../../contracts/workspace";
 import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
 import type { WorkspaceId } from "../../../contracts/workspace";
-import type { ModelRegistryPort, ApplyModelValidationResultRequest, ModelValidationPolicyContext } from "../../../application/ports/model";
+import type { ModelRegistryPort, ApplyModelValidationResultRequest, ModelValidationPolicyContext, ModelDownloadRegistrationTarget, RegisterDownloadedModelIfCurrentRequest } from "../../../application/ports/model";
+import {buildDownloadedModelRecord, captureDownloadRegistrationTarget, captureDownloadRegistrationWrite, downloadRecordId, unavailableDownloadRegistration} from "./original-download-registration";
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
 import {
   mutateDocumentRecord,
@@ -181,8 +182,9 @@ export function createLocalModelRegistryAdapter(
   const discoveryEnabled = options.discovery?.enabled !== false;
   let registryWriteQueue: Promise<void> = Promise.resolve();
 
-  async function allowValidationWrite(request: ApplyModelValidationResultRequest, reader?: DocumentMutationPolicyReader): Promise<void> {
+  async function allowModelMutation(request: Pick<ApplyModelValidationResultRequest, "workspaceId" | "modelRecordId"> & {control: RegisterDownloadedModelIfCurrentRequest["control"]}, reader?: DocumentMutationPolicyReader, requireContext = false): Promise<void> {
     assertPolicyFactoryCurrent();
+    if (requireContext && (!reader || !policyFactory)) throw unavailableDownloadRegistration();
     if (!reader || !policyFactory) {await request.control.assertAllowed(); return;}
     const raw = Reflect.apply(policyFactory, options, [reader, Object.freeze({workspaceId: request.workspaceId, modelRecordId: request.modelRecordId})]);
     if (!raw || types.isProxy(raw)) throw invalidValidation();
@@ -582,6 +584,33 @@ export function createLocalModelRegistryAdapter(
   }
 
   return {
+    async readModelDownloadRegistrationSelection(raw: ModelDownloadRegistrationTarget) {
+      const target = captureDownloadRegistrationTarget(raw);
+      const modelRecordId = downloadRecordId({...target, displayName: target.modelId});
+      const document = await readDocument();
+      const matches = (document.models ?? []).filter(model => model.workspaceId === target.workspaceId && model.modelRecordId === modelRecordId);
+      if (matches.length > 1) throw unavailableDownloadRegistration();
+      return Object.freeze({...target, modelRecordId,
+        revision: matches.length ? validationRevision(normalizeModelInventoryRecord(matches[0])) : null});
+    },
+    async registerDownloadedModelIfCurrent(raw: RegisterDownloadedModelIfCurrentRequest) {
+      const captured = captureDownloadRegistrationWrite(raw), selection = captured.selection;
+      const transaction = platform && Object.getOwnPropertyDescriptor(platform, "runInOwnedTransaction");
+      if (!platform || !policyFactory || !transaction || !("value" in transaction) ||
+          typeof transaction.value !== "function" || types.isProxy(transaction.value)) throw unavailableDownloadRegistration();
+      const current = () => {assertPlatformCurrent(); assertPolicyFactoryCurrent(); captured.control.assertCurrent();};
+      current(); const record = buildDownloadedModelRecord(captured.request, now());
+      const model = await updateDocument<ModelInventoryRecord>(document => {
+        const matches = (document.models ?? []).filter(value => value.workspaceId === selection.workspaceId && value.modelRecordId === selection.modelRecordId);
+        if (matches.length > 1 || (matches.length ? validationRevision(normalizeModelInventoryRecord(matches[0])) : null) !== selection.revision)
+          throw unavailableDownloadRegistration();
+        return {document: {...document, models: [...(document.models ?? []).filter(value =>
+          value.workspaceId !== selection.workspaceId || value.modelRecordId !== selection.modelRecordId), record]}, result: record};
+      }, {authority: Object.freeze({assertCurrent: current,
+        assertAllowed: (reader?: DocumentMutationPolicyReader) => allowModelMutation({workspaceId: selection.workspaceId,
+          modelRecordId: selection.modelRecordId, control: captured.control}, reader, true)})});
+      return {model};
+    },
     async readModelValidationSelection(workspaceId: WorkspaceId, modelRecordId: string) {
       assertWorkspaceId(workspaceId);
       if (typeof modelRecordId !== "string" || !modelRecordId.trim()) throw invalidValidation();
@@ -609,7 +638,7 @@ export function createLocalModelRegistryAdapter(
         const models = [...document.models!]; models[index] = model;
         return {document: {...document, models}, result: model};
       }, {authority: Object.freeze({assertCurrent: () => {assertPlatformCurrent(); assertPolicyFactoryCurrent(); request.control.assertCurrent();},
-        assertAllowed: (reader?: DocumentMutationPolicyReader) => allowValidationWrite(request, reader)})});
+        assertAllowed: (reader?: DocumentMutationPolicyReader) => allowModelMutation(request, reader)})});
       return {model: updated};
     },
     async readRecordedModel(workspaceId: WorkspaceId, modelRecordId: string) {
@@ -735,37 +764,7 @@ export function createLocalModelRegistryAdapter(
       request: RegisterDownloadedModelRequest,
     ): Promise<RegisterDownloadedModelResult> {
       assertWorkspaceId(request.workspaceId);
-      const timestamp = now();
-      const modelRecordId =
-        request.modelRecordId ??
-        buildStableModelRecordId(
-          `downloaded:${request.provider}:${request.modelId ?? request.localPath ?? request.displayName}`,
-        );
-      const record = normalizeModelInventoryRecord({
-        modelRecordId,
-        workspaceId: request.workspaceId,
-        displayName: request.displayName,
-        source: request.source,
-        lifecycleStatus: "downloaded",
-        artifactForm: request.artifactForm,
-        provider: request.provider,
-        modelId: request.modelId,
-        localPath: request.localPath,
-        backingArtifactIds: request.backingArtifactIds,
-        primaryArtifactId: request.primaryArtifactId,
-        validationStatus: request.validationStatus,
-        validationReportPath: request.validationReportPath,
-        inferenceMode: request.inferenceMode,
-        taskTags: request.taskTags,
-        baseModelId: request.baseModelId,
-        adapterOfModelId: request.adapterOfModelId,
-        serializationFormat:
-          request.serializationFormat as ModelInventoryRecord["serializationFormat"],
-        sizeBytes: request.sizeBytes,
-        createdAt: timestamp,
-        metadata: request.metadata,
-        storageScope: "workspace",
-      });
+      const record = buildDownloadedModelRecord(request, now());
 
       await updateDocument((document) => ({
         document: {

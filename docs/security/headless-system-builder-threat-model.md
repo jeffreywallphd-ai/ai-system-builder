@@ -7820,3 +7820,23 @@ retains its same result for authorized recovery, with no new model call.
 Generic status/list/completion APIs disclose no private path or completion owner.
 This grants no file transfer, publication, deletion, retry, global admission,
 default app/host activation, actual native-host evidence or parent qualification.
+
+## Optional original download registration metadata
+
+The Model registry has a separate optional download registration boundary that
+extends the existing original validation metadata pattern. It snapshots the
+original workspace/provider/Model/record target and complete saved-record
+revision, or explicit absence, without discovery or runtime initialization.
+Bounded passive request capture and exact original control methods precede waits.
+
+Guarded registration requires the existing platform-owned transaction and
+attempt-local readonly domain-policy factory. It checks current permission and
+compares the exact record or absence inside the same owning transaction and
+organization partition. Queued revocation, changed metadata, active input,
+replaced controls, duplicates and unknown state refuse without overwriting.
+Unsupported guarded storage grants no fallback. Legacy registration retains its
+behavior through a shared pure record builder.
+
+This component does not activate ordinary app or host callers. Metadata revision
+and local-path checks grant no Model bytes, file isolation, readiness, accuracy,
+cleanup, provider transfer, publication, shared global admission or parent pass.

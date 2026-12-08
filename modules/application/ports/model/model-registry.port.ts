@@ -19,9 +19,28 @@ import type {WorkspaceRepository} from "../workspace";
 import type {WorkspaceOperationAuthorizationPort} from "../security";
 
 /** Original attempt-local domain policy ports; never a native database/transaction. */
-export interface ModelValidationPolicyContext {
+export interface ModelMutationPolicyContext {
   readonly workspaces: Pick<WorkspaceRepository, "readWorkspace">;
   readonly authorization: WorkspaceOperationAuthorizationPort;
+}
+export interface ModelValidationPolicyContext extends ModelMutationPolicyContext {}
+
+/** Metadata intent only. It grants no Model bytes, file or runtime authority. */
+export interface ModelDownloadRegistrationTarget {
+  readonly workspaceId: WorkspaceId;
+  readonly modelRecordId?: string;
+  readonly provider: RegisterDownloadedModelRequest["provider"];
+  readonly modelId: string;
+}
+export interface ModelDownloadRegistrationSelection extends ModelDownloadRegistrationTarget {
+  readonly modelRecordId: string;
+  /** Explicit null proves that the selected record was absent at this read. */
+  readonly revision: string | null;
+}
+export interface RegisterDownloadedModelIfCurrentRequest {
+  readonly selection: ModelDownloadRegistrationSelection;
+  readonly request: RegisterDownloadedModelRequest;
+  readonly control: {assertCurrent(): void; assertAllowed(context?: ModelMutationPolicyContext): Promise<void>};
 }
 
 /** Private persisted-record selection; the revision is metadata, never file custody. */
@@ -39,6 +58,10 @@ export interface ApplyModelValidationResultRequest {
 }
 
 export interface ModelRegistryPort {
+  /** Recorded metadata only; never discover files or start a runtime. */
+  readModelDownloadRegistrationSelection?(request: ModelDownloadRegistrationTarget): Promise<ModelDownloadRegistrationSelection>;
+  /** Exact original target/revision or absence, within current owned policy. */
+  registerDownloadedModelIfCurrent?(request: RegisterDownloadedModelIfCurrentRequest): Promise<RegisterDownloadedModelResult>;
   /** Recorded metadata only; no model discovery or runtime initialization. */
   readModelValidationSelection?(workspaceId: WorkspaceId, modelRecordId: string): Promise<ModelValidationRecordSelection | undefined>;
   /** Compare the original complete record within the existing atomic write boundary. */

@@ -3719,3 +3719,11 @@ result tests, strict types and host build checks. Original guard cohorts stay
 unchanged. Complete regular support is required for the exact narrowed controller;
 partial/mixed, missing or explicit broad requests keep normal coverage. No Model
 download, model accuracy, provider call or whole-product suite is selected.
+
+The exact `DOWNLOAD_REGISTRATION_SCOPE` cohort runs twelve whole Model registry,
+original validation, download application and shared transaction regression files.
+It adds strict roots and the related host builds. It performs no Model download,
+model accuracy, training, provider, UI or whole-product test. The complete exact
+source set and regular support files are required to narrow the controller;
+partial/mixed, missing or explicit broad requests retain normal coverage. Existing
+original-validation and download-routing controllers remain in that fixed check.
