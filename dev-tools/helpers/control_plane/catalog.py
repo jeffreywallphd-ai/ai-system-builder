@@ -31264,7 +31264,33 @@ DOWNLOAD_REGISTRATION_TYPES = ('modules/application/ports/model/model-registry.p
 DOWNLOAD_REGISTRATION_CONTROLLERS = tuple(dict.fromkeys(('dev-tools.helpers.tests.test_control_plane_original_download_registration',) + DESKTOP_VALIDATION_CONTROLLERS + DOWNLOAD_ROUTING_CONTROLLERS))
 DOWNLOAD_REGISTRATION_REQUIRED = tuple(dict.fromkeys(DOWNLOAD_REGISTRATION_SCOPE + DESKTOP_VALIDATION_REQUIRED + DOWNLOAD_ROUTING_REQUIRED + DOWNLOAD_REGISTRATION_NODE_TESTS + DOWNLOAD_REGISTRATION_TYPES))
 
+
+DOWNLOAD_APPLICATION_SCOPE = ('modules/application/use-cases/model/original-model-task-support.ts', 'modules/application/use-cases/model/original-model-validation.ts', 'modules/application/use-cases/model/original-model-download.ts', 'modules/application/use-cases/model/tests/original-model-download.unit.test.ts', 'modules/application/use-cases/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_application.py', 'dev-tools/README.md')
+DOWNLOAD_APPLICATION_NODE_TESTS = tuple(dict.fromkeys(DOWNLOAD_REGISTRATION_NODE_TESTS + (DOWNLOAD_APPLICATION_SCOPE[3], 'modules/adapters/runtime/python/tests/original-download-registry.unit.test.ts', 'modules/adapters/runtime/tests/original-download-router.unit.test.ts')))
+DOWNLOAD_APPLICATION_TYPES = tuple(dict.fromkeys(DOWNLOAD_REGISTRATION_TYPES + DOWNLOAD_APPLICATION_SCOPE[:4] + DOWNLOAD_APPLICATION_NODE_TESTS))
+DOWNLOAD_APPLICATION_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_download_application',) + DOWNLOAD_REGISTRATION_CONTROLLERS
+DOWNLOAD_APPLICATION_REQUIRED = tuple(dict.fromkeys(DOWNLOAD_APPLICATION_SCOPE + DOWNLOAD_REGISTRATION_REQUIRED + DOWNLOAD_APPLICATION_NODE_TESTS + DOWNLOAD_APPLICATION_TYPES))
+
 PUBLISHED_FORM_CHECKS = {
+    "download-application-unit": {
+        "automatic_sources": (DOWNLOAD_APPLICATION_SCOPE[8],), "automatic_required_files": DOWNLOAD_APPLICATION_SCOPE,
+        "sources": DOWNLOAD_APPLICATION_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DOWNLOAD_APPLICATION_NODE_TESTS,
+        "timeout": 300,
+    },
+    "download-application-types": {
+        "companion_to": "download-application-unit", "sources": DOWNLOAD_APPLICATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + DOWNLOAD_APPLICATION_TYPES,
+        "timeout": 180,
+    },
+    "download-application-server-build": {
+        "companion_to": "download-application-unit", "sources": DOWNLOAD_APPLICATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "download-application-desktop-types": {
+        "companion_to": "download-application-unit", "sources": DOWNLOAD_APPLICATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
     "download-registration-unit": {
         "automatic_sources": (DOWNLOAD_REGISTRATION_SCOPE[9],), "automatic_required_files": DOWNLOAD_REGISTRATION_SCOPE,
         "sources": DOWNLOAD_REGISTRATION_SCOPE, "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DOWNLOAD_REGISTRATION_NODE_TESTS,
@@ -40989,6 +41015,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", 'dev-tools.helpers.tests.test_control_plane_original_validation_client', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_original_context_unused_handoff', 'dev-tools.helpers.tests.test_control_plane_original_context_router', 'dev-tools.helpers.tests.test_control_plane_original_context_generation', 'dev-tools.helpers.tests.test_control_plane_original_context_operation', 'dev-tools.helpers.tests.test_control_plane_original_context_registry', 'dev-tools.helpers.tests.test_control_plane_original_context_foundation', 'dev-tools.helpers.tests.test_control_plane_original_context_client', 'dev-tools.helpers.tests.test_control_plane_original_context_completion', 'dev-tools.helpers.tests.test_control_plane_context_backend_resources', 'dev-tools.helpers.tests.test_control_plane_original_conversation_integration', 'dev-tools.helpers.tests.test_control_plane_original_conversation_completion', 'dev-tools.helpers.tests.test_control_plane_source_acquisition_settlement', 'dev-tools.helpers.tests.test_control_plane_source_completion_protocol', 'dev-tools.helpers.tests.test_control_plane_headless_model_manifest', 'dev-tools.helpers.tests.test_control_plane_headless_model_source_application', 'dev-tools.helpers.tests.test_control_plane_download_settlement', 'dev-tools.helpers.tests.test_control_plane_focused']
+    if (set(paths) == set(DOWNLOAD_APPLICATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "download-application-unit", "download-application-types", "download-application-server-build", "download-application-desktop-types"}
+            and {"download-application-unit", "download-application-types", "download-application-server-build", "download-application-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, DOWNLOAD_APPLICATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "download-application-unit", "download-application-types", "download-application-server-build", "download-application-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["download-application-unit", "download-application-types", "download-application-server-build", "download-application-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DOWNLOAD_APPLICATION_CONTROLLERS]
     if (set(paths) == set(DOWNLOAD_REGISTRATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "download-registration-unit", "download-registration-types", "download-registration-server-build", "download-registration-desktop-types"}
             and {"download-registration-unit", "download-registration-types", "download-registration-server-build", "download-registration-desktop-types"} <= selected_ids

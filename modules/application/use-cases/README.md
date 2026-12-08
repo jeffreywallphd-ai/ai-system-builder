@@ -560,3 +560,30 @@ lease. A late unique acknowledgment applies an already requested shutdown Cancel
 to that exact owner. Acknowledged legacy observation remains compatible; its
 terminal status is not original physical-completion proof. Native ownership and
 shared automation admission remain separate pending requirements.
+
+## Optional original download application owner
+
+`OriginalModelDownloadTasks` connects original runtime handles and guarded Model
+registration as an optional internal component. The ordinary download use case
+and hosts still need a separate connection. It installs original observation
+before admission waits, reserves the same task identity and snapshots passive
+input, actor, current policy, metadata intent and original methods. It never
+uses generic status, lookup, cancellation or completion to adopt an original job.
+
+The fixed seven-method receiver keeps the matching private completed result.
+Fresh policy and the exact selected Model record guard registration. Caller-local
+currentness checks also fence effects and publication after asynchronous policy
+helpers return; a helper check alone does not cover its caller continuation. A returned
+result or acknowledged registration is cached before later publication checks.
+An entered unknown write stays unknown and is not automatically repeated or
+recovered by inspecting a shared Model record. Known legacy absence returns only
+unused compatibility with the same guarded one-write metadata path, not physical
+completion proof. Shutdown Cancel intent that meets a pending Start is forwarded
+after that same original issue returns. Host stop, status and assistant-turn end
+cannot supply native settlement. Active invocation frames and result custody
+remain separate. Pending or unread results are not evicted to create admission.
+
+Only the bounded passive data, original method selection and fixed six/seven
+method wrappers are shared with existing validation; its behavior is preserved.
+No default app/host activation, global admission, Model download/accuracy,
+physical host or parent qualification is granted by these inert feature tests.

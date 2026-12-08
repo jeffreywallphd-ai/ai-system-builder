@@ -1,6 +1,7 @@
+import {captureOriginalModelData, originalModelPositive, originalModelMethod, originalModelServiceMethod, captureOriginalModelValidationTask} from "./original-model-task-support";
 import {randomUUID} from "node:crypto";
 import {types} from "node:util";
-import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {ValidateModelRequest, ValidateModelResult} from "../../../contracts/model";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {TaskType, type RuntimeTaskRecord} from "../../../contracts/runtime";
@@ -47,61 +48,11 @@ interface Owner {
   writeEntered?: boolean;
 }
 const unavailable = () => new Error("Original model validation is unavailable.");
-const positive = (operation: () => unknown) => {
-  try {
-    const result = operation();
-    if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
-    return result === true;
-  } catch {return false;}
-};
-function capture<T>(input: T): T {
-  let nodes = 0;
-  const inspect = (value: unknown, depth: number) => {
-    if (++nodes > 4096 || depth > 12) throw unavailable();
-    if (!value || typeof value !== "object") return;
-    if (types.isProxy(value)) throw unavailable();
-    const prototype = Object.getPrototypeOf(value);
-    if (Array.isArray(value) ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) throw unavailable();
-    const keys = Reflect.ownKeys(value);
-    if (keys.length > (Array.isArray(value) ? 1025 : 128)) throw unavailable();
-    for (const key of keys) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || !("value" in descriptor)) throw unavailable();
-      inspect(descriptor.value, depth + 1);
-    }
-  };
-  const freeze = (value: any): any => {if (value && typeof value === "object") {Object.values(value).forEach(freeze); Object.freeze(value);} return value;};
-  inspect(input, 0); return freeze(copyBoundedPassiveData(input)) as T;
-}
-function method<T extends object, K extends keyof T>(receiver: T, key: K): T[K] | undefined {
-  if (!receiver || types.isProxy(receiver)) throw unavailable();
-  const property = Object.getOwnPropertyDescriptor(receiver, key);
-  if (property && (!("value" in property) || property.value !== undefined && (typeof property.value !== "function" || types.isProxy(property.value))) ||
-      !property && key in receiver) throw unavailable();
-  return property?.value;
-}
-function serviceMethod(receiver: object, key: string): Function {
-  let selected: object | null = receiver;
-  for (let depth = 0; selected && depth < 3; depth++) {
-    if (types.isProxy(selected)) throw unavailable();
-    const property = Object.getOwnPropertyDescriptor(selected, key);
-    if (property) {
-      if (!("value" in property) || typeof property.value !== "function" || types.isProxy(property.value)) throw unavailable();
-      return property.value;
-    }
-    selected = Object.getPrototypeOf(selected);
-  }
-  throw unavailable();
-}
-function taskCapability(raw: PreparedRuntimeValidationTask): PreparedRuntimeValidationTask {
-  if (!raw || types.isProxy(raw)) throw unavailable();
-  const fields = readStrictPassiveRecord(raw, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
-  if (Object.keys(fields).length !== 6 || Object.values(fields).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
-  const call = (key: string) => Reflect.apply(fields[key] as Function, raw, []);
-  return Object.freeze({start: async () => call("start"), read: async () => call("read"), cancel: async () => call("cancel"),
-    isSettled: () => positive(() => call("isSettled")), refreshSettlement: async () => await call("refreshSettlement") === true,
-    releaseUnused: () => positive(() => call("releaseUnused"))});
-}
+const positive = originalModelPositive;
+const capture = <T>(input: T): T => captureOriginalModelData(input, unavailable);
+const method = <T extends object, K extends keyof T>(receiver: T, key: K): T[K] | undefined => originalModelMethod(receiver, key, unavailable);
+const serviceMethod = (receiver: object, key: string): Function => originalModelServiceMethod(receiver, key, unavailable);
+const taskCapability = (raw: PreparedRuntimeValidationTask): PreparedRuntimeValidationTask => captureOriginalModelValidationTask(raw, unavailable);
 
 export function captureModelValidationRequest(raw: ValidateModelRequest): Readonly<ValidateModelRequest> {
   const request = capture(raw);

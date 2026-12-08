@@ -3727,3 +3727,11 @@ model accuracy, training, provider, UI or whole-product test. The complete exact
 source set and regular support files are required to narrow the controller;
 partial/mixed, missing or explicit broad requests retain normal coverage. Existing
 original-validation and download-routing controllers remain in that fixed check.
+
+The exact `DOWNLOAD_APPLICATION_SCOPE` cohort retains fifteen whole related
+Model registration, validation, runtime-registry/router and transactional files,
+including the composed original download application journey. It adds strict
+roots and related host builds. Existing guard definitions stay unchanged. Full
+regular support and an exact source set are required for the narrowed controller;
+partial/mixed, missing or explicit broad requests retain normal coverage. No
+Model download, accuracy, provider, UI or whole-product suite is selected.
