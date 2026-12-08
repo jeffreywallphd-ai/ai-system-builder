@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+`OriginalModelSettlementWitness` is a host-private original owner whose
+`isSettled()` reads a permanent synchronous cache fact. It performs no IO,
+observation, policy, cancellation or cleanup. It is never public task data.
+`OriginalModelSettlementGroupPort` groups these owners for one original model
+invocation. Trusted producers register before closing registration and must
+refuse further work if registration fails. Neither closing registration nor
+an empty group proves completion. This is not an admission or release grant.
+
 # Private automation admission
 
 Hosts supply one `HeadlessAutomationAdmissionPort` for their supported running

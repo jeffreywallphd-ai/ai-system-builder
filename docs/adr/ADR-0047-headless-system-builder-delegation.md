@@ -3437,3 +3437,19 @@ Legacy routing grants no original physical proof or global admission pass.
 Use the existing fixed legacy Model-start admission pattern at the final native
 dispatch, after asynchronous input preparation. Preserve its trusted ACK before
 later publication denial; a pre-entry refusal supplies no invented cleanup proof.
+
+### One invocation's original model completion group
+
+Add a thin private application port and cache-only group for the original model
+owners associated with one invocation. Preserve fixed original methods and
+receivers before closing registration. A closed, nonempty group confirms only
+unchanged literal positive original facts; neither task rows nor closure can
+supply them. Bound retention to the existing owned-task ceiling of 256 and refuse
+overflow without dropping an owner. Missing, async, replaced or reentrant facts
+remain uncertain. Cache completed history without allowing new registration.
+
+The group has no task discovery, IO, cleanup, policy or capacity-release authority.
+Trusted producers still must bind the actual original job and refuse issue after
+a failed registration. Actual host/broker binding and shared admission/restart
+remain separate work. Controlled original-session and admission fixtures provide
+component evidence only, not a Task5, native or parent pass.

@@ -23,6 +23,27 @@ admit work. A Boolean witness is trusted composition, never model-supplied proof
 Private unit tests do not qualify production host selection, background settlement,
 restart recovery, provider calls or the complete Task4/assistant outcome.
 
+## Original background completion group
+
+`OriginalModelSettlementGroupService` captures original cache methods and their
+receivers, including the existing normal-training session's private fact. Trusted
+composition registers original jobs before closing the invocation's registration.
+A closed nonempty group confirms only when every original method remains bound
+and returns literal true. False means pending. Missing, throwing, async, replaced,
+getter/Proxy or reentrant witnesses cannot qualify the group. Retain at most 256
+originals, matching existing owned-task capacity; overflow refuses without
+discarding a witness. Repeating the same original registration is idempotent.
+After the last callback, recheck every original method descriptor and the group
+generation without invoking callbacks again before caching confirmation.
+
+After confirmation, the cached historical fact admits no additional registration
+or work. The service has no IO, timer, task lookup, Cancel, cleanup or policy
+dependency. It does not itself acquire or release model capacity. Host producers
+must still bind actual jobs before native issue and close registration only
+after the original invocation exits. This component does not activate those
+Root/broker bindings, global admission or restart recovery. Controlled original
+training/admission tests do not qualify native execution or the parent task.
+
 ## Durable application coordinator
 
 `DurableAutomationAdmissionService` composes this local owner with the semantic

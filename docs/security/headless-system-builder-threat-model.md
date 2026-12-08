@@ -8260,3 +8260,25 @@ handle; conservative stage custody still waits for the existing trusted stop
 continuation rather than manufacturing resource completion.
 Controlled application/port and synthetic-file checks do not qualify actual
 native stop, model/hardware behavior or host/global/restart/Task5/parent closure.
+
+### Original background model completion aggregation
+
+Security impact: relevant to early model-slot retirement and forged or rebound
+completion facts. Accept only trusted in-process original owner methods with
+captured receivers and descriptor-safe own/prototype selection. Public status,
+ACK, result, permission or JSON flags are not witnesses. The group observes only
+permanent synchronous cached facts; it never starts underlying observation or IO.
+Registration must close and remain nonempty before all unchanged original
+literal true facts can confirm it. False remains pending. Missing, throwing,
+Promise, getter/Proxy, changed or reentrant facts cannot qualify a group.
+After all callbacks return, recheck the entire original method set and the group
+generation without another callback, so a later witness cannot replace an
+earlier method before confirmation.
+
+Retain at most 256 originals; overflow or late registration cannot evict evidence
+or qualify a subset. Completed history allows no new registration or native work.
+Trusted producers must enforce a refused registration before issue. This private
+component has no permission, cleanup, task-discovery, native-capacity release or
+restart authority. Actual producer/Root/broker binding, global admission and
+native/Task5/parent qualification remain pending. Tests use inert lower tasks and
+the original application session, not real models, providers or accuracy trials.

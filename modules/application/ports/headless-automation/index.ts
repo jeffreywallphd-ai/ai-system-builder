@@ -5,3 +5,4 @@ export type {AutomationAdmissionStatePhase, AutomationAdmissionStateSnapshot, Au
   AutomationAdmissionStateReservation, AutomationAdmissionStatePort} from "./automation-admission-state.port";
 export type {DurableAutomationLease, DurableAutomationAdmissionResult,
   DurableAutomationAdmissionPort} from "./durable-automation-admission.port";
+export type {OriginalModelSettlementWitness, OriginalModelSettlementGroupPort} from "./original-model-settlement.port";

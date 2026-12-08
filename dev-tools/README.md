@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The original model-settlement group cohort runs fixed cache-fact, original
+training/retention, exclusive/durable admission and bounded assistant regressions,
+plus focused strict types and the server build. Its exact source/support guards
+preserve ordinary controller fallback for partial, mixed or explicit broad work.
+It runs no model, download, accuracy or full-system test and grants no host-wide
+admission or roadmap pass.
+The older durable-admission profile also recognizes this exact type-only port
+export and requires its source. Its original barrel baseline hash and unknown
+change/broad-request fallback remain unchanged.
+
 The exact Desktop ordinary-training cohort adds current-policy, original runtime
 preparation, owned staging and shipped worker protocol checks to the existing
 application/client/Foundation/routing regressions. It includes focused strict
