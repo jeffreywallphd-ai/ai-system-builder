@@ -2971,7 +2971,8 @@ and reviewed training recipes are unchanged; no new capability advertises this
 incomplete backend path. Controlled Future tests do not prove
 loader, trainer, serialization, SDK, device or file cleanup; the whole original
 pipeline must supply those facts before activation. Future completion alone is
-insufficient. Node/application/host binding and parent qualification remain
+insufficient. The supported ordinary execution composition is described below;
+Node/application/host binding and parent qualification remain
 pending.
 
 ### Ordinary training model-device observation
@@ -3085,3 +3086,27 @@ device, Trainer, final pipeline cleanup or original Future composition. It grant
 no source/output byte custody, deletion, Save, worker capability, application/host
 activation or task/parent pass. Inert SDK and real synthetic-file tests are not
 actual model, hardware or native-platform qualification.
+
+### Original ordinary execution composition
+
+The optional worker training selector now composes the original normal
+`train_model` entry, its finite unchanged helper snapshot and the reviewed
+source/device/Trainer/output scopes with the separate validation-file scope.
+The actual original frame must enter and return on the original thread. All
+contexts must exit before a backend fact freezes. An explicit trusted branch
+reports that disabled validation issued no validation IO; an empty context or
+request boolean alone cannot supply this fact. The original Future must still
+finish before the owner reports settled, and release remains a distinct control.
+
+Unsupported, changed, incomplete, nested, duplicate, foreign or failed
+observations remain unconfirmed even when a business result says succeeded.
+Private reviewed/local entries cannot be substituted for the normal entry.
+Outside the optional selector, the frame is inactive and existing normal and
+reviewed recipes retain their behavior. No new capability is advertised.
+
+This is original execution completion, not zero model residency, source/output
+byte custody, staging deletion, result review/Save or automation approval.
+Existing data and result owners remain separate. Controlled real pipeline and
+worker-route tests use inert SDKs and synthetic files; they qualify neither an
+actual model/native runtime nor Node/application/host/global/restart or Task5
+and parent acceptance. Those remaining paths need their own current evidence.

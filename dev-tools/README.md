@@ -3873,3 +3873,17 @@ metadata failure. Delegated model/generation/adapter and native-tokenizer writer
 substitution is checked separately from ordinary configuration data updates.
 No model/accuracy/download or full-product run is performed;
 output-only support grants no whole-backend or parent qualification.
+
+### Exact ordinary training pipeline checks
+
+The complete twelve-file pipeline/worker seam retains the unchanged 600-second
+synthetic engine regression, fifteen related worker test entries and eleven
+focused controller modules. All regular support files are required; partial,
+mixed and explicitly broader scopes preserve normal controller coverage.
+Tests exercise the actual original normal pipeline and identity-specific routes
+with inert SDKs, synthetic file IO and the original Future. Empty or missing
+components, changed helpers, final-progress failure, private-entry substitution,
+nested/foreign calls and validation-skip versus actual-reader closure are
+covered. Default behavior remains checked. No real model, accuracy, download,
+provider, UI or full-product run is performed; native/host and parent evidence
+remain separate.

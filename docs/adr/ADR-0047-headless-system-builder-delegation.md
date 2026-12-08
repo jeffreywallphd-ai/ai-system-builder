@@ -3328,3 +3328,18 @@ are dropped at exit. `output_confirmed` is output-only evidence. The separate
 validation scope, source/device/driver/final cleanup and original Future still
 require composition. No byte-custody, path, deletion, Save, capability or host
 authority, runtime limit or parent qualification is changed.
+
+### Original ordinary execution composition
+
+The optional worker owner composes the original normal entry and unchanged
+finite helper snapshot with the separate source/device/driver/output and
+validation-file observations. The actual root frame must enter and return;
+all contexts must exit before the backend fact freezes. Actual disabled
+validation may report its no-IO branch through the original frame. Empty,
+failed, changed, nested, foreign, unsupported or partial facts cannot qualify.
+The original Future remains an independent settlement gate. Release is distinct
+from data/result/Save custody and does not claim zero model residency or permit
+staging deletion. Normal and private reviewed recipes remain unchanged; a
+private entry cannot substitute for the normal backend. No capability or
+Node/application/host activation is added by this worker component. Controlled
+pipeline/route tests are not native model or parent qualification.

@@ -4088,3 +4088,12 @@ def test_ordinary_output_scope_spans_real_serialization_and_final_metadata_failu
     assert result.status == ("failed" if fail_metadata else "succeeded")
     assert seen == ["metadata"] and scope._files == 8
     assert scope.output_confirmed is (not fail_metadata)
+
+
+def test_default_training_does_not_prepare_original_completion_scopes(monkeypatch, tmp_path):
+    from modules.adapters.runtime.python.worker.tasks import ordinary_training_pipeline as pipeline
+    monkeypatch.setattr(pipeline.OrdinaryTrainingPipeline, "prepare", lambda self: pytest.fail("Inactive execution proof was prepared"))
+    payload = _request(tmp_path)
+    payload.datasets = []
+    result = train_model_module.train_model(payload)
+    assert result.status == "failed" and result.error is not None

@@ -33,6 +33,7 @@ from .ordinary_training_device import reserve_ordinary_training_device, finish_o
 from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
 from .ordinary_training_source import observe_ordinary_training_source
 from .ordinary_training_output import write_ordinary_training_text
+from .ordinary_training_pipeline import original_ordinary_training_frame, ordinary_training_validation_skipped
 from .original_training_output_delivery import (capture_original_output_delivery,original_output_delivery_matches,
     begin_original_output_delivery, tee_original_output_delivery, finish_original_output_delivery,
     abort_original_output_delivery)
@@ -3376,7 +3377,8 @@ def train_model(
     *,
     on_progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> TrainModelTaskResult:
-    return _train_model(payload, on_progress=on_progress)
+    with original_ordinary_training_frame(_ORDINARY_TRAINING_ENTRY):
+        return _train_model(payload, on_progress=on_progress)
 
 
 def train_model_from_local_files(
@@ -3625,6 +3627,8 @@ def _train_model(
 
         validation_config = _to_dict(payload.validation)
         validation_enabled = bool(validation_config.get("enabled", True))
+        if not validation_enabled:
+            ordinary_training_validation_skipped()
         validation = (
             validate_model_output(
                 output_path,
@@ -3773,3 +3777,16 @@ def _train_model(
                 },
             },
         )
+
+
+_ORDINARY_TRAINING_ENTRY = train_model
+_ORDINARY_TRAINING_HELPERS = tuple((name, globals()[name]) for name in (
+    "train_model", "_train_model", "_resolve_training_task", "_text_training_settings",
+    "_resolve_training_purpose_paths", "_resolve_base_model", "_load_dataset", "_load_transformers_objects",
+    "_synchronize_model_token_embeddings", "_resolve_effective_sequence_length", "_tokenize_dataset",
+    "_apply_lora", "_build_training_args", "_build_training_args_impl", "_run_trainer", "_run_trainer_impl",
+    "save_adapter_pretrained", "save_full_model_pretrained", "validate_model_output", "write_serialization_manifest",
+    "_write_run_metadata", "write_ordinary_training_text", "reserve_ordinary_training_device",
+    "finish_ordinary_training_device", "prepare_ordinary_training_driver", "observe_ordinary_training_driver",
+    "observe_ordinary_training_source", "original_ordinary_training_frame", "ordinary_training_validation_skipped",
+    "TrainModelTaskRequest", "TrainModelTaskResult"))

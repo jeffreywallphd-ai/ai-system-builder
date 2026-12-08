@@ -8112,3 +8112,24 @@ cleanup or original Future composition, byte custody, Save, capability, worker
 retirement or application/host/global/restart/parent evidence. Native supplier
 and composed-runtime qualification remain separate from inert SDK fixtures and
 real synthetic-file closure tests. Existing storage controls and limits remain.
+
+### Original ordinary pipeline and Future composition
+
+Security impact: relevant to early release of an original background model call.
+Before effects, bind the canonical normal backend/module and its finite original
+helper snapshot. Require one original-thread root entry/return and complete
+source/device/driver/output/validation context exit. Validate exact component
+types and original fact accessors; retain uncertainty on missing, changed,
+nested, duplicate, foreign, failed or unsupported evidence. An original trusted
+validation-skip branch reports no issued validation IO; caller flags or a
+vacuously empty scope do not qualify. Worker controls accept the frozen backend
+fact only alongside the existing original record/incarnation/Future checks.
+Business success, progress, ACK or an ended chat cannot supply those facts.
+
+Preserve all original normal/private recipes and distinct input/output/result,
+review/Save and approval owners. Execution completion does not assert zero
+model residency, source/output byte custody or staging deletion, and creates no
+new cleanup authority. Private reviewed/local entries cannot be silently adopted
+as normal training. The new capability remains unadvertised. Inert SDK and
+actual synthetic pipeline/route evidence leave native/model/client/application/
+host/global/restart and Task5/parent qualification pending.

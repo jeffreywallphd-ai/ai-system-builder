@@ -116,6 +116,7 @@ from .tasks.original_training_task import (
     TrainingCompletionError, TrainingCompletionSelection, OriginalTrainingTask,
     read_request as read_ordinary_training_request,
 )
+from .tasks.ordinary_training_pipeline import ordinary_training_resource_scope
 from .tasks.model_device_completion import OriginalGeneratorSetup
 
 RUNTIME_ID = getenv("PYTHON_RUNTIME_ID", "python-sidecar")
@@ -968,11 +969,13 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
                 return
             if training_selection is not None:
                 ordinary_training.enter()
-                # Original Future/record custody is available, but this existing
-                # whole pipeline has no qualified backend resource fence yet.
-                # Do not turn result/status/return into backend_finished(True).
-                data = _run_task(request, original_training=ordinary_training,
-                    original_training_record=record, original_training_backend=training_backend)
+                resources = None
+                try:
+                    with ordinary_training_resource_scope(training_backend) as resources:
+                        data = _run_task(request, original_training=ordinary_training,
+                            original_training_record=record, original_training_backend=training_backend)
+                finally:
+                    ordinary_training.backend_finished(resources is not None and resources.confirmed is True)
             elif download_selection is not None:
                 download.enter()
                 resources = None

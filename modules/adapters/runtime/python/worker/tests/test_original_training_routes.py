@@ -2,6 +2,8 @@
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import ExitStack
 import json
+from pathlib import Path
+import tempfile
 from threading import Event
 from types import SimpleNamespace
 import unittest
@@ -204,6 +206,23 @@ class OriginalTrainingRoutesTests(unittest.TestCase):
             capabilities = worker.capabilities().capabilities
         self.assertIn("train-model", capabilities)
         self.assertNotIn(original.CAPABILITY, capabilities)
+
+    def test_actual_original_pipeline_can_settle_and_release_only_after_original_future(self):
+        from .test_ordinary_training_pipeline import sdk_fixture, request, training
+        parent = Path.cwd() / ".local-codex/t"; parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory, sdk_fixture(directory), patch.object(worker, "train_model", training.train_model):
+            self.request["payload"] = request(directory).model_dump(mode="json")
+            record = self.start()
+            record["future"].result(timeout=10)
+            result = self.operation().json()
+            self.assertTrue(result["settled"])
+            self.assertFalse(result["released"])
+            self.assertTrue(worker._task_execution_active(record))
+            self.assertEqual(self.operation("read").json()["data"]["status"], "succeeded")
+            released = self.operation(body={**self.body, "release": True}).json()
+            self.assertTrue(released["released"])
+            self.assertFalse(worker._task_execution_active(record))
+            self.assertTrue((Path(directory) / "output/training-run.json").is_file())
 
     def test_dot_segment_ids_refuse_before_issue_and_embedded_dots_remain_reachable(self):
         for identity in (".", ".."):
