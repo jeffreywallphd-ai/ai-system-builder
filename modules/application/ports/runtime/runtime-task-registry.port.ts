@@ -39,7 +39,12 @@ export interface PreparedRuntimeModelDownloadTask extends PreparedRuntimeContext
   readCompleted(): Promise<CompletedModelDownload | undefined>;
 }
 
+/** Fixed normal training; private approved-local sessions stay separate. */
+export interface RuntimeOrdinaryTrainingTaskAdmission extends RuntimeContextTaskAdmission {}
+export interface PreparedRuntimeOrdinaryTrainingTask extends PreparedRuntimeContextTask {}
+
 export interface RuntimeTaskRegistryPort {
+  prepareOrdinaryTrainingTask?(request: StartRuntimeTaskRequest, admission: RuntimeOrdinaryTrainingTaskAdmission): Promise<PreparedRuntimeOrdinaryTrainingTask | undefined>;
   prepareModelDownloadTask?(request: StartRuntimeTaskRequest, admission: RuntimeModelDownloadTaskAdmission): Promise<PreparedRuntimeModelDownloadTask | undefined>;
   prepareValidationTask?(request: StartRuntimeTaskRequest, admission: RuntimeValidationTaskAdmission): Promise<PreparedRuntimeValidationTask | undefined>;
   /** Ordinary readiness policy; absent support supplies no completion proof. */

@@ -3909,3 +3909,14 @@ support and architecture remain required. Missing/nonregular support, partial
 or mixed changes and explicit broad requests keep normal selection or refusal.
 This is feature-focused software evidence with inert processes/transports; no
 model download, accuracy test, public activation or parent pass is included.
+
+### Original ordinary-training routing checks
+
+The exact routing cohort preserves whole original worker/client/Foundation and
+existing registry/router regressions. It adds the fixed normal-training
+registry, shared/Desktop/composed routing and shared passive DTO cases, related
+port checks, focused TypeScript and both host type/build checks. Related
+controllers, docs, agent support and architecture remain required. Missing or
+nonregular support, partial/mixed sources and explicit broad requests retain
+normal selection or refusal. No download, model accuracy, full-system run,
+public activation or parent qualification is included.

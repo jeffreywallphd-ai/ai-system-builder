@@ -3373,3 +3373,17 @@ older capability absence is the only legacy selection and grants no native
 credit. Preserve normal recipes and approved-local channel separation. This
 internal port adds no worker capability, registry/application/host/global
 activation or native/model/restart/parent qualification.
+
+### Original normal-training registry and shared routing
+
+Extend fixed original registry/router preparation to normal training. Preserve
+one captured original delegate, lower handle and trusted business admission,
+with separate physical observation and terminal-result custody. Reserve its
+association before readiness or policy awaits; generic IDs, history, sibling
+families and substituted methods cannot adopt it.
+
+Move the unchanged passive normal payload check into the shared Model adapter
+helper so the outer router does not depend on Python internals. Keep client
+request identity checks, recipes and private approved-local channels intact.
+No worker capability, ordinary application/host/global activation, native/model
+execution or parent qualification is added by this internal route.

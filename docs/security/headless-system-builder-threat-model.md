@@ -8172,3 +8172,23 @@ without physical credit. Preserve normal/approved-local recipes and independent
 storage/result/review/Save authorities. No worker capability, new limits, public
 host activation or global/restart/Task5/parent qualification is added. Controlled
 Foundation/HTTP/worker tests do not qualify actual native model execution.
+
+### Original ordinary-training registry and router
+
+Security impact: relevant to operation/result adoption and early model-slot
+release. Bound passive normal training input before readiness or permission
+waits. Reject private source/session/proof selectors and wrong task families
+before invoking delegates. Bind original producer methods/receivers and reserve
+original registry/router associations before awaited handoff. Generic status,
+cancel, list, history replacement, sibling work or reused IDs cannot acquire or
+discard that custody.
+
+Keep uncertain issues and pending original IO retained. Native settlement is
+independent of result permission; preserve original immutable terminal data
+after denied publication or lower retirement, without repeating the model.
+Only genuine non-issue closes unused. The shared payload helper preserves the
+existing normal DTO policy and introduces no caller runtime/storage permission.
+Normal and approved-local training remain separate. No worker capability,
+ordinary application/host/global activation, limits/retry/Save authority or
+Task5/parent pass is added. Controlled registry/router and composed inert tests
+leave actual native/model/host/global/restart qualification pending.

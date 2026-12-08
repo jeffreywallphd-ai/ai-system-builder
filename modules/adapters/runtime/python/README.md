@@ -2089,3 +2089,18 @@ The port does not start/install a worker during preparation, advertise capabilit
 or activate registry/application/host/global paths. Existing normal recipes and
 the separate approved-local channel are preserved. Inert child/HTTP tests are
 software evidence; native/model/host/global/restart and parent checks remain.
+
+## Original ordinary-training registry
+
+The Python registry captures the fixed normal training preparation method and
+original request before readiness/admission awaits. It holds the original lower
+handle outside replaceable task history. Generic list/read/cancel/start cannot
+adopt that ID. Completion, pending original IO and unread terminal data retain
+their separate roles. Cached terminal data can be returned only after current
+business permission passes; recovery does not repeat training.
+
+The shared Model helper now owns the unchanged bounded normal payload check,
+used by both the client and outer router. It grants no file or private-session
+authority. Existing normal and approved-local recipes remain separate. This
+internal registry route does not advertise worker capability or activate
+application/host/global consumers. Native/model/restart and parent checks remain.

@@ -168,3 +168,18 @@ download or adopting a generic result. Concurrent result reads share one flight.
 This enables an internal component, not ordinary app/host activation or shared
 global admission. Actual host/native transfers, other families, restart and parent
 qualification remain pending. Focused tests use inert providers and transports.
+
+## Original ordinary-training routing
+
+The shared and Desktop runtime routers can carry the fixed private normal
+training handle from the Python registry. Capture the original delegate and
+method, bound the passive request and reserve its association before awaiting
+preparation. Wrong task families and private selectors refuse before delegation.
+A pending or uncertain start/read/cancel/settlement cannot release that owner.
+Generic ID operations cannot adopt it, including after history changes.
+
+Physical completion and permission-guarded terminal result delivery remain
+separate. Original cached results survive a denied publication without another
+model issue. This adds an internal route only; worker capability, ordinary
+application/host activation, global admission, restart and parent qualification
+remain pending. No storage, review, Save or approved-local authority is granted.

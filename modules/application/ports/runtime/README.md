@@ -171,3 +171,17 @@ Cached terminal data stays private and permission-guarded after legal native
 metadata pruning. Only explicit healthy older capability absence selects legacy
 behavior without completion credit. This preparation port adds no worker
 capability or registry/application/host/global activation.
+
+## Original ordinary-training registry route
+
+The optional fixed `prepareOrdinaryTrainingTask` registry port carries one
+original normal training handle through Python and shared/Desktop routing.
+Readiness and business permission remain separate from physical observation.
+Reserve original associations before awaited handoff. Generic task IDs and
+replaceable history cannot acquire this private handle or its terminal result.
+
+Training retains the existing normal passive DTO and separate approved-local
+channel. Result delivery stays permission-guarded and preserves original
+terminal data after lower metadata retirement. Missing or uncertain proof
+retains custody; only actual non-issue may close unused. No worker capability,
+ordinary business/host/global activation or storage/review/Save right is added.

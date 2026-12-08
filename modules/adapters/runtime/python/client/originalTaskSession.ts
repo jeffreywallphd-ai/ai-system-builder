@@ -9,7 +9,7 @@ import type {StartPythonRuntimeTaskRequest, StartPythonRuntimeTaskResult, Python
   CancelPythonRuntimeTaskResult} from "../../../../contracts/runtime";
 import {captureModelSourceRuntime} from "./modelSourceIdentity";
 import {capturePassiveModelData} from "./modelDownloadManifest";
-import {captureModelValidationPayload, captureModelDownloadPayload} from "../../modelTaskData";
+import {captureModelValidationPayload, captureModelDownloadPayload, captureModelOrdinaryTrainingPayload} from "../../modelTaskData";
 import {mapStartTaskRequest, mapStartTaskResponse, mapTaskStatusResponse, mapCancelTaskResponse} from "../protocol/pythonRuntimeHttpProtocol";
 
 export const ORIGINAL_CONVERSATION_CAPABILITY = "conversation-text-generation.original-completion-v1";
@@ -158,22 +158,10 @@ export function captureOriginalOrdinaryTrainingTaskRequest(raw: StartPythonRunti
   const passive = capturePassiveModelData(raw);
   readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
   const request = capturePassiveModelData(mapStartTaskRequest(passive));
-  const payload = readStrictPassiveRecord(request.payload, ["trainingTask", "baseModel", "datasets", "method",
-    "commonParameters", "advancedParameters", "output", "validation", "runMetadata"]);
-  const record = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
+  captureModelOrdinaryTrainingPayload(request.payload);
   if (request.taskType !== "train-model" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
       [".", ".."].includes(request.requestId) || typeof request.metadata?.workspaceId !== "string" ||
-      !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128 ||
-      !record(payload.baseModel) || !Array.isArray(payload.datasets) ||
-      !["lora", "qlora", "full-finetune"].includes(payload.method as string) || !record(payload.output) ||
-      payload.trainingTask != null && typeof payload.trainingTask !== "string" ||
-      [payload.commonParameters, payload.advancedParameters, payload.validation, payload.runMetadata]
-        .some(value => value != null && !record(value))) throw fail();
-  readStrictPassiveRecord(payload.baseModel, ["modelRecordId", "provider", "modelId", "localPath", "inferenceMode"]);
-  for (const value of payload.datasets) {
-    const dataset = readStrictPassiveRecord(value, ["artifactId", "splitRole", "format", "path", "metadata"]);
-    if (typeof dataset.artifactId !== "string" || !["train", "validation", "test"].includes(dataset.splitRole as string)) throw fail();
-  }
+      !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128) throw fail();
   return request;
 }
 

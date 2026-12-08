@@ -53,6 +53,24 @@ export function captureModelValidationPayload(raw: unknown): Readonly<Record<str
   return Object.freeze(payload);
 }
 
+/** Existing normal worker training DTO; no private session or permission selectors. */
+export function captureModelOrdinaryTrainingPayload(raw: unknown): Readonly<Record<string, unknown>> {
+  const payload = readStrictPassiveRecord(capturePassiveModelData(raw), ["trainingTask", "baseModel", "datasets", "method",
+    "commonParameters", "advancedParameters", "output", "validation", "runMetadata"]);
+  const record = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
+  if (!record(payload.baseModel) || !Array.isArray(payload.datasets) ||
+      !["lora", "qlora", "full-finetune"].includes(payload.method as string) || !record(payload.output) ||
+      payload.trainingTask != null && typeof payload.trainingTask !== "string" ||
+      [payload.commonParameters, payload.advancedParameters, payload.validation, payload.runMetadata]
+        .some(value => value != null && !record(value))) throw invalid();
+  readStrictPassiveRecord(payload.baseModel, ["modelRecordId", "provider", "modelId", "localPath", "inferenceMode"]);
+  for (const value of payload.datasets) {
+    const dataset = readStrictPassiveRecord(value, ["artifactId", "splitRole", "format", "path", "metadata"]);
+    if (typeof dataset.artifactId !== "string" || !["train", "validation", "test"].includes(dataset.splitRole as string)) throw invalid();
+  }
+  return Object.freeze(payload);
+}
+
 /** Ordinary payload only; a source selector cannot cross into this family. */
 export function captureModelDownloadPayload(raw: unknown): Readonly<Record<string, unknown>> {
   const payload = readStrictPassiveRecord(capturePassiveModelData(raw),
