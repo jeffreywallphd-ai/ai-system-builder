@@ -157,13 +157,13 @@ class CompletedArchiveTests(unittest.TestCase):
         with patch("control_plane.records.MAX_ARCHIVE_INPUT_BYTES", total - 1), patch.object(self.records, "_read_archive", side_effect=AssertionError("No hydration before aggregate admission")):
             with self.assertRaises(ControlError): self.records.load()
 
-    def test_aggregate_history_above_eight_mib_preserves_every_original_record(self):
+    def test_aggregate_history_above_previous_32_mib_preserves_every_original_record(self):
         self.assertEqual(MAX_JSON, 8 * 1024 * 1024)
-        self.assertEqual(MAX_ARCHIVE_INPUT_BYTES, 32 * 1024 * 1024)
+        self.assertEqual(MAX_ARCHIVE_INPUT_BYTES, 64 * 1024 * 1024)
         originals = {}
-        # Archive in two steps: neither hot state nor any object exceeds 8 MiB.
+        # Archive separately: neither hot state nor any object exceeds 8 MiB.
         # All three repeated evidence fields are retained, including failure.
-        for identity in ("work-a", "work-b"):
+        for identity in ("work-a", "work-b", "work-c", "work-d", "work-e", "work-f", "work-g"):
             original = completed(identity, "retained synthetic evidence;" * 60_000)
             originals[identity] = original
             self.assertLess(len(canonical_bytes(original)), MAX_JSON)
@@ -171,7 +171,7 @@ class CompletedArchiveTests(unittest.TestCase):
             self.archive([identity])
         paths = [self.archive_file(identity) for identity in originals]
         total = sum(path.stat().st_size for path in paths)
-        self.assertGreater(total, MAX_JSON)
+        self.assertGreater(total, 32 * 1024 * 1024)
         self.assertLess(total, MAX_ARCHIVE_INPUT_BYTES)
         self.assertEqual(self.records.load()["work_items"], originals)
         for identity, original in originals.items():
@@ -229,7 +229,7 @@ class CompletedArchiveTests(unittest.TestCase):
         self.assertEqual(MAX_ARCHIVE_EVENTS, MAX_ARCHIVES)
         self.assertEqual(MAX_ARCHIVE_EVENTS, 1024)
         self.assertEqual(MAX_JSON, 8 * 1024 * 1024)
-        self.assertEqual(MAX_ARCHIVE_INPUT_BYTES, 32 * 1024 * 1024)
+        self.assertEqual(MAX_ARCHIVE_INPUT_BYTES, 64 * 1024 * 1024)
 
     def test_archive_appends_after_legacy_audit_limit_without_rewriting_history(self):
         self.archive()

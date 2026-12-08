@@ -38803,6 +38803,30 @@ def _profile_coverage_sources(identity: str, explicit_required: set[str]):
     return sources if identity in explicit_required else automatic
 
 
+ARCHIVE_ALLOWANCE_SCOPE = (
+    'dev-tools/helpers/control_plane/records.py',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_archives.py',
+    'dev-tools/helpers/tests/test_control_plane_archive_allowance.py',
+    'dev-tools/helpers/README.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/README.md',
+)
+ARCHIVE_ALLOWANCE_CONTROLLERS = (
+    'dev-tools.helpers.tests.test_control_plane_archive_allowance',
+    'dev-tools.helpers.tests.test_control_plane_archives',
+    'dev-tools.helpers.tests.test_control_plane_journal_capacity',
+    'dev-tools.helpers.tests.test_control_plane_delivery',
+    'dev-tools.helpers.tests.test_control_plane_focused',
+)
+ARCHIVE_ALLOWANCE_REQUIRED = tuple(dict.fromkeys(ARCHIVE_ALLOWANCE_SCOPE + tuple(
+    name.replace('.', '/') + '.py' for name in ARCHIVE_ALLOWANCE_CONTROLLERS)))
+ARCHIVE_ALLOWANCE_GUARDS = {'dev-tools/helpers/control_plane/records.py': (
+    '24bbe8700342178d3a5525fa4f202a5fece1432b88964a391d6f731191f7bfb1', (
+        ('MAX_ARCHIVE_INPUT_BYTES = 64 * 1024 * 1024', 'MAX_ARCHIVE_INPUT_BYTES = 32 * 1024 * 1024'),
+        ('        72 MiB does not increase any individual JSON,', '        40 MiB does not increase any individual JSON,')))}
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -42269,6 +42293,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_assistant_desktop_settings", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(ARCHIVE_ALLOWANCE_SCOPE)
+            and explicit_required <= {'documentation', 'agent-support'}
+            and _DeferredSupport(root, ARCHIVE_ALLOWANCE_REQUIRED)
+            and _asset_bridge_only(root, paths, ARCHIVE_ALLOWANCE_GUARDS)):
+        reference_checks = {'documentation', 'agent-support', 'control-plane'}
+        selected = [check for check in selected if check['id'] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = 'documentation' if name.endswith('.md') else 'control-plane'
+            covered[name] = sorted(set(covered[name] + [relevant]))
+        controller = next((check for check in selected if check['id'] == 'control-plane'), None)
+        if controller is not None:
+            controller['argv'] = [sys.executable, '-B', '-m', 'unittest', 'discover',
+                '-s', 'dev-tools/helpers/tests', '-p', 'test_control_plane*.py']
+            for name in ARCHIVE_ALLOWANCE_CONTROLLERS:
+                controller['argv'] += ['-k', name.rsplit('.', 1)[-1] + '.']
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

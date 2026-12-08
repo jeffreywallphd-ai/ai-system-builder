@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Completed control-plane archives have a user-approved 64 MiB aggregate allowance.
+Individual files and journals remain capped at 8 MiB; at most 1,024 archive objects
+are admitted. The exact capacity-only check profile runs lossless history above
+the former 32 MiB limit, boundary/overflow, integrity, recovery and delivery tests.
+Unknown, partial, mixed or explicitly broad changes retain the normal controller.
+This allowance changes no model, process, permission or roadmap qualification.
+
 The exact original-training invocation cohort runs actual Core/SQLite task-book
 fixtures and related training control/retention/Save, completion-group and
 admission/assistant checks, focused strict types and both host builds. Partial,
