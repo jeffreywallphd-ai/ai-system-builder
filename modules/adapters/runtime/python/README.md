@@ -2121,3 +2121,7 @@ used by both the client and outer router. It grants no file or private-session
 authority. Existing normal and approved-local recipes remain separate. This
 internal registry route does not advertise worker capability or activate
 application/host/global consumers. Native/model/restart and parent checks remain.
+
+## Private original Context operation invocations
+
+The existing Context runtime port has optional inert source-inspection, archive-inspection and ordinary-query capabilities. Each copies bounded fixed-schema metadata and bytes before waits, preserves the existing 4,000-character query profile, and invokes the same original operation body once. Typed-array intrinsics copy bytes without consulting caller prototype/iterator hooks. A private cached Boolean stays pending through the original foreground/invocation, native, reconcile/Cancel and required owned-input cleanup frames. Existing external registration still runs before work; an unknown callback/native fact retains uncertainty. Private mode requires original native preparation and refuses generic fallback. Public methods ignore extra lifecycle arguments and do not accept a caller-supplied lifetime. Existing default/admitted methods and their issue/accept/duplicate behavior remain. This source component does not bind application or normal Desktop/Managed operation admission or qualify the complete operation family, Root/global, restart, actual native/model/host or parent.

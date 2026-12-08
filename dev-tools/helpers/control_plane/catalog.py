@@ -31605,6 +31605,11 @@ CONTEXT_GENERATION_ADMISSION_RUNTIME_ONLY = CONTEXT_START_INVOCATION_RUNTIME_ONL
 CONTEXT_GENERATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_GENERATION_ADMISSION_SCOPE if name.endswith(".ts")) + tuple(name for name in CONTEXT_GENERATION_ADMISSION_NODE_TESTS if name not in CONTEXT_GENERATION_ADMISSION_RUNTIME_ONLY) + DIRECT_DOWNLOAD_ADMISSION_TYPES))
 CONTEXT_GENERATION_ADMISSION_REQUIRED = tuple(dict.fromkeys(CONTEXT_GENERATION_ADMISSION_SCOPE + CONTEXT_GENERATION_ADMISSION_NODE_TESTS + CONTEXT_GENERATION_ADMISSION_TYPES + CONTEXT_START_INVOCATION_REQUIRED + DIRECT_DOWNLOAD_ADMISSION_REQUIRED))
 
+CONTEXT_OPERATION_INVOCATION_SCOPE = ('modules/application/ports/context-management/context-artifact-runtime.port.ts', 'modules/adapters/runtime/python/context-management/createPythonContextArtifactRuntimeAdapter.ts', 'modules/adapters/runtime/python/context-management/tests/original-context-operation-retention.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_operation_invocation.py', 'dev-tools/README.md')
+CONTEXT_OPERATION_INVOCATION_NODE_TESTS = CONTEXT_OPERATION_RETENTION_NODE_TESTS
+CONTEXT_OPERATION_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_OPERATION_INVOCATION_SCOPE if name.endswith(".ts")) + CONTEXT_OPERATION_RETENTION_TYPES))
+CONTEXT_OPERATION_INVOCATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_OPERATION_INVOCATION_SCOPE + CONTEXT_OPERATION_INVOCATION_NODE_TESTS + CONTEXT_OPERATION_INVOCATION_TYPES + CONTEXT_OPERATION_RETENTION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31699,6 +31704,16 @@ PUBLISHED_FORM_CHECKS = {
     "normal-validation-invocation-types": {
         "companion_to": "normal-validation-invocation-node", "sources": NORMAL_VALIDATION_INVOCATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_VALIDATION_INVOCATION_TYPES, "timeout": 180,
+    },
+    "context-operation-invocation-node": {
+        "automatic_sources": (CONTEXT_OPERATION_INVOCATION_SCOPE[0], CONTEXT_OPERATION_INVOCATION_SCOPE[1]),
+        "automatic_coverage_sources": CONTEXT_OPERATION_INVOCATION_SCOPE, "automatic_required_files": CONTEXT_OPERATION_INVOCATION_SCOPE,
+        "sources": CONTEXT_OPERATION_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_OPERATION_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "context-operation-invocation-types": {
+        "companion_to": "context-operation-invocation-node", "sources": CONTEXT_OPERATION_INVOCATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_INVOCATION_TYPES, "timeout": 180,
     },
     "context-operation-retention-node": {
         "automatic_sources": (CONTEXT_OPERATION_RETENTION_SCOPE[0],),
@@ -42721,6 +42736,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_ordinary_training_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(CONTEXT_OPERATION_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "context-operation-invocation-node", "context-operation-invocation-types"}
+            and {"context-operation-invocation-node", "context-operation-invocation-types"} <= selected_ids
+            and _DeferredSupport(root, CONTEXT_OPERATION_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"context-operation-invocation-node", "context-operation-invocation-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"context-operation-invocation-node", "context-operation-invocation-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONTEXT_OPERATION_RETENTION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "context-operation-retention-node", "context-operation-retention-types"}
             and {"context-operation-retention-node", "context-operation-retention-types"} <= selected_ids

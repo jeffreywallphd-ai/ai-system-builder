@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type {OriginalModelSettlementWitness} from "../../../../../application/ports/headless-automation";
 import test, {type TestContext} from "node:test";
 import {createHash, randomUUID} from "node:crypto";
-import {access, rm} from "node:fs/promises";
+import {access, readFile, rm} from "node:fs/promises";
 import {basename, dirname, resolve, sep} from "node:path";
 import {tmpdir} from "node:os";
 import {createPythonContextArtifactRuntimeAdapter} from "../createPythonContextArtifactRuntimeAdapter";
@@ -183,4 +183,105 @@ test("malformed cached completion stays uncertain without executing then hooks",
   f.cap.isSettled = () => ({get then() {hooks++; throw new Error("Do not read.");}} as never);
   await f.run(); assert.equal(f.witness().isSettled(), false); f.finish(); await f.reconciler.reconcileNow();
   assert.equal(f.witness().isSettled(), false); assert.equal(hooks, 0);
+});
+
+test("private query invocation is inert, one-use and detaches bytes plus a full valid question", async t => {
+  const f = fixture(t), raw = {...input(), content: new Uint8Array(content), query: "Q".repeat(4000)};
+  const invocation = f.adapter.prepareOriginalQuery!(raw); assert.ok(invocation);
+  assert.equal(f.command(), undefined); assert.equal(invocation.isSettled(), false);
+  raw.content.fill(0); raw.query = "Changed"; raw.maximumResults = 1;
+  assert.deepEqual(await invocation.invoke(), []); assert.equal(f.facts().actualStarts, 1);
+  assert.equal(f.command().payload.query.length, 4000); assert.equal(f.command().payload.maximumResults, 2);
+  assert.deepEqual(await readFile(f.stage()), Buffer.from(content));
+  await assert.rejects(invocation.invoke()); assert.equal(f.facts().actualStarts, 1);
+  assert.equal(invocation.isSettled(), false); const before = f.facts();
+  for (let index = 0; index < 3; index++) assert.equal(invocation.isSettled(), false);
+  assert.deepEqual(f.facts(), before);
+  f.finish(); await f.reconciler.reconcileNow(); await assert.rejects(access(f.stage())); assert.equal(invocation.isSettled(), true);
+});
+
+test("private query owns its lifetime even without an external registration callback", async t => {
+  const f = fixture(t), adapter = createPythonContextArtifactRuntimeAdapter(f.registry, f.reconciler);
+  const invocation = adapter.prepareOriginalQuery!(input()); assert.ok(invocation);
+  await invocation.invoke(); assert.equal(invocation.isSettled(), false);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(invocation.isSettled(), true);
+});
+
+test("private query cache cannot close through held foreground or original Cancel frames", async t => {
+  const f = fixture(t), held = f.holdRead(), invocation = f.adapter.prepareOriginalQuery!(input())!;
+  const pending = invocation.invoke(); await until(() => f.facts().reads === 1);
+  assert.equal(invocation.isSettled(), false); held.resolve(); await pending;
+  const cancelHeld = f.holdCancel(), cancelling = f.reconciler.cancelAndReconcile(); await until(() => f.facts().cancels === 1);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(invocation.isSettled(), false);
+  cancelHeld.resolve(); await cancelling; await f.reconciler.reconcileNow(); assert.equal(invocation.isSettled(), true);
+});
+
+test("private query retains unknown native ACK and original cleanup after the caller fails", async t => {
+  const f = fixture(t); f.loseAck(); const invocation = f.adapter.prepareOriginalQuery!(input())!;
+  await assert.rejects(invocation.invoke()); assert.equal(invocation.isSettled(), false); assert.equal(f.facts().actualStarts, 1);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(invocation.isSettled(), true); await assert.rejects(access(f.stage()));
+});
+
+test("private query refuses missing and changed original preparers without generic dispatch", async t => {
+  const f = fixture(t); delete f.registry.prepareContextTask;
+  assert.equal(f.adapter.prepareOriginalQuery!(input()), undefined); assert.equal(f.command(), undefined);
+  const g = fixture(t), invocation = g.adapter.prepareOriginalQuery!(input())!;
+  g.registry.prepareContextTask = async () => {assert.fail("Changed preparer must not run.");};
+  await assert.rejects(invocation.invoke()); assert.equal(invocation.isSettled(), true);
+  assert.equal(g.command(), undefined); assert.equal(g.facts().actualStarts + g.facts().generic, 0);
+});
+
+test("private query keeps known refusal and unknown registration distinct", async t => {
+  for (const accepted of [false, undefined]) {
+    const f = fixture(t), previous = f.options.retainOriginalSettlement;
+    f.options.retainOriginalSettlement = function(witness) {previous.call(f.options, witness); return accepted as never;};
+    const adapter = createPythonContextArtifactRuntimeAdapter(f.registry, f.reconciler, f.options), invocation = adapter.prepareOriginalQuery!(input())!;
+    await assert.rejects(invocation.invoke()); assert.equal(invocation.isSettled(), accepted === false);
+    assert.equal(f.command(), undefined);
+  }
+});
+
+test("private inputs refuse active, proxy, unknown and oversized data without executing hooks", t => {
+  const f = fixture(t); let hooks = 0;
+  const active = {...input()}; Object.defineProperty(active, "query", {enumerable: true, get() {hooks++; return "Hidden";}});
+  const proxyBytes = new Proxy(content, {getPrototypeOf() {hooks++; return Uint8Array.prototype;}});
+  for (const value of [active, {...input(), content: proxyBytes}, {...input(), query: "Q".repeat(4001)},
+    {...input(), extra: "Unknown"}, new Proxy(input(), {ownKeys() {hooks++; return [];}})])
+    assert.equal(f.adapter.prepareOriginalQuery!(value), undefined);
+  assert.equal(hooks, 0); assert.equal(f.command(), undefined);
+});
+
+test("private byte capture uses typed-array intrinsics without walking caller prototypes", t => {
+  const f = fixture(t), view = new Uint8Array(content); let hooks = 0;
+  Object.setPrototypeOf(view, new Proxy({}, {getPrototypeOf() {hooks++; return Uint8Array.prototype;}}));
+  assert.ok(f.adapter.prepareOriginalQuery!({...input(), content: view}));
+  assert.equal(hooks, 0); assert.equal(f.command(), undefined);
+});
+
+test("public Context methods ignore extra lifecycle arguments and retain their own source", async t => {
+  const f = fixture(t); let hooks = 0;
+  const fake = {closed: true, completion: true, confirmed: true, uncertain: false, frames: 0, resourcesEntered: false,
+    assertCurrent() {hooks++;}};
+  await (f.adapter.query as Function)(input(), fake);
+  assert.equal(f.witness().isSettled(), false); assert.equal(hooks, 0);
+});
+
+for (const operation of ["source", "artifact"] as const) test(`private ${operation} inspection keeps the fixed original operation and cleanup`, async t => {
+  const f = fixture(t), chunking = {strategy: "fixed-length" as const, chunkCharacters: 256, overlapCharacters: 32};
+  const common = {workspaceId, artifactId: "artifact.original", content: new Uint8Array(content), digest: digest(content), mediaType: CONTEXT_RAG_DATABASE_MEDIA_TYPE};
+  const raw = {...common, mediaType: "text/markdown", chunking, sourceInformation: {license: "CC0"}};
+  const invocation = operation === "source" ? f.adapter.prepareOriginalSourceInspection!(raw) : f.adapter.prepareOriginalArtifactInspection!(common);
+  assert.ok(invocation); chunking.chunkCharacters = 999; raw.sourceInformation.license = "Changed";
+  f.cap.read = async () => ({requestId: f.command().requestId, workspaceId, taskType: TaskType.CONTEXT_RETRIEVAL, status: "succeeded", concurrencyClass: "cpu-heavy",
+    data: {operation: operation === "source" ? "inspect-source" : "inspect-artifact", inspection: operation === "source"
+      ? {artifactId: "artifact.original", digest: digest(content), mediaType: "text/markdown", sizeBytes: content.length,
+        ready: true, sourceKind: "document", format: "md", textFields: [], alreadyChunked: false, chunkCount: 1}
+      : {manifest: {schemaVersion: "1", kind: "rag-database", name: "Synthetic knowledge", mediaType: CONTEXT_RAG_DATABASE_MEDIA_TYPE,
+        createdAt: "2026-12-08T00:00:00.000Z", sources: [], manualEntries: [], chunking: {strategy: "fixed-length", chunkCharacters: 256, overlapCharacters: 32},
+        embedding: {provider: "transformers", modelId: "fixture/model", dimensions: 3}}, chunkCount: 1, packageEntries: ["manifest.json"], topics: []}}});
+  const result = await invocation.invoke(); assert.ok(result);
+  assert.equal(f.command().payload.operation, operation === "source" ? "inspect-source" : "inspect-artifact");
+  if (operation === "source") {assert.equal(f.command().payload.chunking.chunkCharacters, 256); assert.equal(f.command().payload.sourceInformation.license, "CC0");}
+  assert.equal(invocation.isSettled(), false); f.finish(); await f.reconciler.reconcileNow();
+  assert.equal(invocation.isSettled(), true); await assert.rejects(access(f.stage())); assert.equal(f.facts().generic, 0);
 });

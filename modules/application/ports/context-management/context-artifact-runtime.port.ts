@@ -57,7 +57,18 @@ export type AdmittedContextQueryResult =
   | {readonly kind: "not-started"}
   | {readonly kind: "failed" | "unconfirmed"; readonly cleanupPending: boolean};
 
+/** Private original operation only. Preparation performs no runtime/file I/O.
+ * Invocation is one-use; the Boolean reads cached physical/cleanup facts only.
+ * Neither this capability nor its result is a transport or permission grant. */
+export interface OriginalContextArtifactInvocation<T> {
+  invoke(): Promise<T>;
+  isSettled(): boolean;
+}
+
 export interface ContextArtifactRuntimePort {
+  prepareOriginalSourceInspection?(input: InspectContextSourceInput): OriginalContextArtifactInvocation<ContextSourceInspection> | undefined;
+  prepareOriginalArtifactInspection?(input: InspectContextArtifactInput): OriginalContextArtifactInvocation<ContextArtifactInspection> | undefined;
+  prepareOriginalQuery?(input: QueryContextArtifactInput): OriginalContextArtifactInvocation<readonly ContextRetrievalMatch[]> | undefined;
   inspectSource(
     input: InspectContextSourceInput,
   ): Promise<ContextSourceInspection>;

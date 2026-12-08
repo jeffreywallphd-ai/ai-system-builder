@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import {types} from "node:util";
 
-import type { AdmittedContextQueryResult, ApprovedContextQueryAdmission, ContextArtifactRuntimePort } from "../../../../application/ports/context-management";
+import type { AdmittedContextQueryResult, ApprovedContextQueryAdmission, ContextArtifactRuntimePort,
+  OriginalContextArtifactInvocation } from "../../../../application/ports/context-management";
 import type { RuntimeTaskRegistryPort, PreparedRuntimeContextTask } from "../../../../application/ports/runtime";
 import type {
   OwnedTaskLease,
@@ -98,13 +99,68 @@ interface AdmittedQuery {
 
 function snapshotBytes(value: Uint8Array): Uint8Array {
   try {
-    if (!(value instanceof Uint8Array) || types.isProxy(value)) throw new Error();
+    if (types.isProxy(value) || !types.isUint8Array(value)) throw new Error();
     const size = byteLengthOf.call(value);
     if (!Number.isSafeInteger(size) || size < 1 || size > CONTEXT_GENERATION_LIMITS.maximumArtifactBytes) throw new Error();
     const content = new Uint8Array(size);
     copyBytes.call(content, value);
     return content;
   } catch {throw new Error("Context artifact bytes do not match their descriptor.");}
+}
+
+/** Fixed ordinary input only. Inspect descriptors before reading metadata;
+ * query text keeps its full existing 4,000-character profile. */
+function snapshotOriginalOperationInput(operation: "inspect-source" | "inspect-artifact" | "query", raw: OperationInput): OperationInput {
+  const invalid = () => new Error("Original Context input is unavailable.");
+  if (types.isProxy(raw)) throw invalid();
+  const common = ["workspaceId", "artifactId", "content", "mediaType", "digest"];
+  const data = readStrictPassiveRecord(raw, [...common, ...(operation === "query" ? ["query", "maximumResults", "embeddingDevice"]
+    : operation === "inspect-source" ? ["originalName", "chunking", "sourceInformation", "sourceChecks"] : [])]);
+  if (!isWorkspaceId(data.workspaceId) || typeof data.artifactId !== "string" || !data.artifactId || data.artifactId.length > 512 ||
+      typeof data.mediaType !== "string" || !data.mediaType || data.mediaType.length > 128 ||
+      typeof data.digest !== "string" || !DIGEST_PATTERN.test(data.digest)) throw invalid();
+  const flat = (value: unknown, keys: readonly string[], arrays: readonly string[] = []) => {
+    if (value && typeof value === "object" && types.isProxy(value)) throw invalid();
+    const row = readStrictPassiveRecord(value, keys), result: Record<string, unknown> = {};
+    for (const [key, field] of Object.entries(row)) {
+      if (field === undefined || typeof field === "boolean" || typeof field === "number" && Number.isFinite(field) ||
+          typeof field === "string" && field.length <= 4096) result[key] = field;
+      else if (arrays.includes(key) && Array.isArray(field) && !types.isProxy(field) && Object.getPrototypeOf(field) === Array.prototype &&
+          field.length <= CONTEXT_GENERATION_LIMITS.maximumTextFieldCount && Reflect.ownKeys(field).length === field.length + 1) {
+        const copied: string[] = [];
+        for (let index = 0; index < field.length; index++) {
+          const property = Object.getOwnPropertyDescriptor(field, String(index));
+          if (!property || !("value" in property) || !property.enumerable || typeof property.value !== "string" || property.value.length > 2048) throw invalid();
+          copied.push(property.value);
+        }
+        result[key] = Object.freeze(copied);
+      } else throw invalid();
+    }
+    return Object.freeze(result);
+  };
+  if (types.isProxy(data.content)) throw invalid();
+  const content = snapshotBytes(data.content as Uint8Array);
+  if (digest(content) !== data.digest) throw invalid();
+  const input: OperationInput = {workspaceId: data.workspaceId, artifactId: data.artifactId, content,
+    mediaType: data.mediaType, digest: data.digest};
+  if (operation === "query") {
+    if (data.mediaType !== CONTEXT_RAG_DATABASE_MEDIA_TYPE || typeof data.query !== "string" || !data.query.trim() ||
+        data.query.length > CONTEXT_GENERATION_LIMITS.maximumQueryCharacters ||
+        !Number.isSafeInteger(data.maximumResults) || (data.maximumResults as number) < 1 ||
+        (data.maximumResults as number) > CONTEXT_GENERATION_LIMITS.maximumQueryResults ||
+        data.embeddingDevice !== undefined && !["cpu", "cuda", "auto"].includes(data.embeddingDevice as string)) throw invalid();
+    Object.assign(input, {query: data.query, maximumResults: data.maximumResults, embeddingDevice: data.embeddingDevice});
+  } else if (operation === "inspect-artifact") {
+    if (!isContextArtifactMediaType(data.mediaType)) throw invalid();
+  } else {
+    if (data.originalName !== undefined && (typeof data.originalName !== "string" || data.originalName.length > 4096)) throw invalid();
+    Object.assign(input, {originalName: data.originalName, chunking: flat(data.chunking, ["strategy", "chunkCharacters", "overlapCharacters",
+      "maximumTokensPerChunk", "topicBoundarySensitivity", "textFields", "maximumChunks"], ["textFields"]),
+      ...(data.sourceInformation === undefined ? {} : {sourceInformation: flat(data.sourceInformation, ["author", "license", "consent", "sourceUrl", "language"])}),
+      ...(data.sourceChecks === undefined ? {} : {sourceChecks: flat(data.sourceChecks,
+        ["preset", "allowedLanguages", "requireLicenseMetadata", "requireConsentMetadata", "includeSourceAttribution"], ["allowedLanguages"])})});
+  }
+  return input;
 }
 
 /** Copy every datum/callback before any await. This capability is host-owned. */
@@ -154,17 +210,21 @@ export function createPythonContextArtifactRuntimeAdapter(
     return field?.value as typeof options.retainOriginalSettlement;
   };
   const retain = retentionMethod();
-  const tracked = async <T>(operation: (life?: OriginalContextOperationLifetime) => Promise<T>): Promise<T> => {
-    if (!retain) return operation();
-    const life: OriginalContextOperationLifetime = {closed: false, completion: false, uncertain: false, confirmed: false,
-      resourcesEntered: false, frames: 0, assertCurrent() {if (retentionMethod() !== retain) throw unavailable();}};
+  const createLife = (extraCurrent?: () => void): OriginalContextOperationLifetime => ({closed: false, completion: false, uncertain: false, confirmed: false,
+    resourcesEntered: false, frames: 0, assertCurrent() {if (retentionMethod() !== retain) throw unavailable(); extraCurrent?.();}});
+  const settled = (life: OriginalContextOperationLifetime) => {
+    if (life.closed && life.completion && !life.uncertain && life.frames === 0) life.confirmed = true;
+    return life.confirmed;
+  };
+  const tracked = async <T>(operation: (life?: OriginalContextOperationLifetime) => Promise<T>, ownedLife?: OriginalContextOperationLifetime): Promise<T> => {
+    if (!retain && !ownedLife) return operation();
+    const life = ownedLife ?? createLife();
     const witness = Object.freeze({isSettled: () => {
-      if (life.closed && life.completion && !life.uncertain && life.frames === 0) life.confirmed = true;
-      return life.confirmed;
+      return settled(life);
     }});
     try {
       life.assertCurrent(); let accepted: unknown;
-      try {accepted = Reflect.apply(retain, options, [witness]);}
+      try {accepted = retain ? Reflect.apply(retain, options, [witness]) : true;}
       catch {life.uncertain = true; throw unavailable();}
       if (accepted !== true) {
         if (accepted !== false) {life.uncertain = true; observeInvalidOperationFact(accepted);}
@@ -179,25 +239,24 @@ export function createPythonContextArtifactRuntimeAdapter(
   const usedQueryAdmissions = new WeakMap<object, {state: QueryAttemptState; settled: boolean}>();
   const run = (operation: "inspect-source" | "inspect-artifact" | "query", input: OperationInput, life?: OriginalContextOperationLifetime) =>
     reconciler.withLease("python", lease => runOperation(registry, reconciler, originalOperationLease(lease, life), operation, input, undefined, life));
-  return {
-    inspectSource(input) {return tracked(async life => {
+  const sourceInspection = (input: OperationInput, ownedLife?: OriginalContextOperationLifetime) => tracked(async life => {
       const artifactId = input.artifactId;
       const data = await run("inspect-source", input, life);
       if (data.operation !== "inspect-source" || !isRecord(data.inspection)) {
         throw new Error("Context source inspection result is invalid.");
       }
       return validateSourceInspection(data.inspection, artifactId);
-    });},
-    inspectArtifact(input) {return tracked(async life => {
+    }, ownedLife);
+  const artifactInspection = (input: OperationInput, ownedLife?: OriginalContextOperationLifetime) => tracked(async life => {
       const mediaType = input.mediaType;
       const data = await run("inspect-artifact", input, life);
       if (data.operation !== "inspect-artifact" || !isRecord(data.inspection)) {
         throw new Error("Context artifact inspection result is invalid.");
       }
       return validateArtifactInspection(data.inspection, mediaType);
-    });},
-    query(input) {return tracked(async life => {
-      const maximumResults = input.maximumResults;
+    }, ownedLife);
+  const query = (input: OperationInput, ownedLife?: OriginalContextOperationLifetime) => tracked(async life => {
+      const maximumResults = input.maximumResults!;
       const data = await run("query", input, life);
       if (data.operation !== "query" || !Array.isArray(data.matches)) {
         throw new Error("Context retrieval result is invalid.");
@@ -209,7 +268,34 @@ export function createPythonContextArtifactRuntimeAdapter(
         throw new Error("Context retrieval returned too many matches.");
       }
       return data.matches.map(validateMatch);
-    });},
+    }, ownedLife);
+  const prepare = <T>(operation: "inspect-source" | "inspect-artifact" | "query", raw: OperationInput,
+    original: (input: OperationInput, life: OriginalContextOperationLifetime) => Promise<T>): OriginalContextArtifactInvocation<T> | undefined => {
+    try {
+      if (types.isProxy(registry)) throw unavailable();
+      const property = Object.getOwnPropertyDescriptor(registry, "prepareContextTask");
+      if (!property || !("value" in property) || typeof property.value !== "function" || types.isProxy(property.value)) return;
+      const native = property.value;
+      const life = createLife(() => {
+        const current = Object.getOwnPropertyDescriptor(registry, "prepareContextTask");
+        if (!current || !("value" in current) || current.value !== native) throw unavailable();
+      });
+      let input: OperationInput | undefined = snapshotOriginalOperationInput(operation, raw);
+      let used = false, closed = false;
+      return Object.freeze({async invoke() {
+        if (used) throw unavailable(); used = true; life.frames++;
+        try {return await original(input!, life);}
+        finally {input = undefined; life.frames--; closed = true;}
+      }, isSettled() {return used && closed && settled(life);}});
+    } catch {return;}
+  };
+  return {
+    inspectSource(input) {return sourceInspection(input);},
+    inspectArtifact(input) {return artifactInspection(input);},
+    query(input) {return query(input);},
+    prepareOriginalSourceInspection(input) {return prepare("inspect-source", input, sourceInspection);},
+    prepareOriginalArtifactInspection(input) {return prepare("inspect-artifact", input, artifactInspection);},
+    prepareOriginalQuery(input) {return prepare("query", input, query);},
     queryAdmitted(rawInput, rawAdmission) {return tracked(life => {
       const previous = rawAdmission && typeof rawAdmission === "object" ? usedQueryAdmissions.get(rawAdmission) : undefined;
       if (previous) return Promise.resolve({kind: "unconfirmed" as const, cleanupPending: previous.state.cleanupPending || !previous.settled});
