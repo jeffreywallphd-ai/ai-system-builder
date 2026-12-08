@@ -87,6 +87,17 @@ Component tests use the real broker, Core/SQLite book and both private composers
 with inert runtime. Global capacity retirement, durable restart, real native
 execution and Task5/parent qualification remain separate.
 
+## Original local-conversation completion registration
+
+The local conversation adapter also accepts optional private synchronous original
+witness retention before model-resolution waits. It reuses the same prepared
+conversation task and reconciler. The pure observer requires the original
+foreground frame and every original task-control/reconcile frame to close, plus
+original native or unused proof. Unknown preparation and malformed registration
+cannot establish completion. Strict registration and callback identity prevent
+configured fallback; default callers retain current behavior. This seam changes
+no model or actor authority and is not Root/global/restart qualification.
+
 ## Original normal-training completion registration
 
 Extend the existing private normal-training options with optional synchronous

@@ -2,6 +2,16 @@
 
 # Runtime adapters
 
+Local conversation inference optionally registers the exact original invocation
+before model lookup or native preparation. This private callback must return
+literal true. Its frozen witness reads cached lifetime facts only: the foreground
+invocation and original control frames must close, and the original task must
+prove native completion or unused preparation. A terminal reply, cancellation or
+runtime-stop notification is insufficient. Unknown preparation and malformed
+registration stay pending. Configuration refuses legacy fallback; omitting it
+preserves ordinary behavior. This component does not activate global admission
+or qualify native execution, restart recovery or the parent roadmap task.
+
 Standard CPU memory admission has user-directed trial estimates of3GiB for the
 pinned Qwen2.5-0.5B Float32 weights and3.5GiB for pinned Qwen2.5-1.5B BF16 weights.
 Exact safe-weight/config SHA256, loaded-weight size, explicit CPU/chat/Standard settings

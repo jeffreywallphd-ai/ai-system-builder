@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact `CONVERSATION_RETENTION_SCOPE` selects original conversation retention,
+ordinary adapter behavior, native conversation-session and Foundation fixtures.
+Strict changed/related types and focused controller checks accompany them. All
+registered support must be regular; partial/mixed scope, missing support and
+explicit broad gates retain ordinary checks. Tests use inert native capabilities;
+this proof does not qualify Root/global/native/restart or the parent roadmap task.
+
 The exact eight-path normal-training invocation delta runs actual normal/default,
 Desktop, original training-book/broker/group and durable-owner regressions plus
 strict changed/imported types. Complete original training support sources are

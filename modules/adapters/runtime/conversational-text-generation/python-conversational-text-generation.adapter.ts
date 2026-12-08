@@ -20,6 +20,30 @@ import {
   type WorkspaceId,
 } from "../../../contracts/workspace";
 import { PYTHON_RUNTIME_TASK_TIMEOUTS } from "../python/pythonRuntimeTaskTimeoutPolicy";
+import type {OriginalModelSettlementWitness} from "../../../application/ports/headless-automation";
+
+interface OriginalConversationLifetime {
+  closed: boolean; completion: boolean; preparationEntered: boolean;
+  uncertain: boolean; confirmed: boolean; frames: number;
+}
+async function inOriginalConversationFrame<T>(fact: OriginalConversationLifetime | undefined, operation: () => Promise<T>): Promise<T> {
+  if (fact) fact.frames++;
+  try {return await operation();} finally {if (fact) fact.frames--;}
+}
+const ConversationPromise = Promise, conversationThen = Promise.prototype.then;
+const conversationSpecies = Object.getOwnPropertyDescriptor(ConversationPromise, Symbol.species);
+/** Consume ordinary native rejection only, without caller then/constructor hooks. */
+function observeInvalidConversationRegistration(value: unknown): void {
+  try {
+    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== ConversationPromise.prototype) return;
+    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(ConversationPromise.prototype, "constructor"),
+      species = Object.getOwnPropertyDescriptor(ConversationPromise, Symbol.species);
+    if (own && (!("value" in own) || own.value !== undefined && own.value !== ConversationPromise) ||
+        !inherited || !("value" in inherited) || inherited.value !== ConversationPromise || !species ||
+        species.get !== conversationSpecies?.get || species.set !== conversationSpecies?.set || species.value !== conversationSpecies?.value) return;
+    Reflect.apply(conversationThen, value, [() => {}, () => {}]);
+  } catch { /* Registration remains uncertain. */ }
+}
 
 export const PYTHON_CONVERSATIONAL_ADAPTER_ID =
   "python-runtime.conversation-text-generation.v1";
@@ -40,7 +64,7 @@ function toMessages(
 }
 
 /** Original task capability only. Never accept data/status as settlement. */
-function capturePreparedConversation(raw: PreparedPythonConversationTask): PreparedPythonConversationTask {
+function capturePreparedConversation(raw: PreparedPythonConversationTask, fact?: OriginalConversationLifetime): PreparedPythonConversationTask {
   if (!raw || typeof raw !== "object" || types.isProxy(raw)) throw new Error("Original conversation task is unavailable.");
   const fields = readStrictPassiveRecord(raw, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
   if (Object.keys(fields).length !== 6 || Object.values(fields).some(value => typeof value !== "function" || types.isProxy(value)))
@@ -50,18 +74,34 @@ function capturePreparedConversation(raw: PreparedPythonConversationTask): Prepa
     cache = bind("isSettled"), unused = bind("releaseUnused");
   const boolean = (operation: () => unknown) => {
     const result = operation();
-    if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+    if (result !== true && result !== false) {
+      if (fact) fact.uncertain = true;
+      observeInvalidConversationRegistration(result);
+    }
+    if (fact && result === true) fact.completion = true;
     return result === true;
   };
-  return Object.freeze({start: async () => start(), read: async () => read(), cancel: async () => cancel(),
-    refreshSettlement: async () => await refresh() === true, isSettled: () => boolean(cache), releaseUnused: () => boolean(unused)});
+  return Object.freeze({start: () => inOriginalConversationFrame(fact, async () => start()),
+    read: () => inOriginalConversationFrame(fact, async () => read()),
+    cancel: () => inOriginalConversationFrame(fact, async () => cancel()),
+    refreshSettlement: () => inOriginalConversationFrame(fact, async () => await refresh() === true),
+    isSettled: () => boolean(cache), releaseUnused: () => boolean(unused)});
 }
 
 export function createPythonConversationalTextGenerationInvocationAdapter(
   runtimePort: PythonRuntimePort,
   modelRegistry: Pick<ModelRegistryPort, "getModelRecord" | "listModels">,
-  options: {readonly taskReconciler?: OwnedTaskReconcilerService; readonly requirePhysicalSettlement?: boolean} = {},
+  options: {readonly taskReconciler?: OwnedTaskReconcilerService; readonly requirePhysicalSettlement?: boolean;
+    readonly retainOriginalSettlement?: (witness: OriginalModelSettlementWitness) => boolean} = {},
 ): ConversationTurnInvocationPort {
+  const retentionMethod = () => {
+    if (types.isProxy(options)) throw new Error("Original conversation registration is unavailable.");
+    const field = Object.getOwnPropertyDescriptor(options, "retainOriginalSettlement");
+    if (field && (!("value" in field) || field.value !== undefined && (typeof field.value !== "function" || types.isProxy(field.value))) ||
+        !field && "retainOriginalSettlement" in options) throw new Error("Original conversation registration is unavailable.");
+    return field?.value as typeof options.retainOriginalSettlement;
+  };
+  const retain = retentionMethod();
   const modelAuthority = new SystemBuilderModelAuthorityService(modelRegistry);
   const property = types.isProxy(runtimePort) ? undefined : Object.getOwnPropertyDescriptor(runtimePort, "prepareConversationTask");
   const invalidPreparation = types.isProxy(runtimePort) || !!property && (!("value" in property) ||
@@ -69,9 +109,8 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
     !property && "prepareConversationTask" in runtimePort;
   const originalPrepare = !invalidPreparation ? property?.value as PythonRuntimePort["prepareConversationTask"] : undefined;
   const prepare = originalPrepare?.bind(runtimePort);
-  const reconciler = options.taskReconciler, requirePhysical = options.requirePhysicalSettlement === true;
-  return {
-    async invokeConversationTurn(request): Promise<ConversationTurnInvocationOutcome> {
+  const reconciler = options.taskReconciler, requirePhysical = options.requirePhysicalSettlement === true || !!retain;
+  const invoke = async (request: ConversationTurnInvocationRequest, fact?: OriginalConversationLifetime): Promise<ConversationTurnInvocationOutcome> => {
       if (request.runtime.runtimeId !== "python-sidecar" || request.runtime.capabilityKind !== "text-generation") return {status: "unsupported"};
       if (invalidPreparation || requirePhysical && (!prepare || !reconciler)) return {status: "unavailable"};
       let modelBinding;
@@ -94,6 +133,7 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
         }
         const admission: PythonConversationTaskAdmission = Object.freeze({
           assertCurrent() {
+            if (retentionMethod() !== retain) throw new Error("Original conversation registration changed.");
             reconciler?.assertAccepting();
             if (prepare) {
               const latest = Object.getOwnPropertyDescriptor(runtimePort, "prepareConversationTask");
@@ -127,14 +167,19 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
           metadata: {operation: "conversation.turn.invoke", workspaceId: request.source.workspaceId, conversationSessionId: request.source.conversationSessionId}};
         if (prepare && reconciler) {
           lease = reconciler.reserve();
+          admission.assertCurrent();
+          if (fact) fact.preparationEntered = true;
           const original = await prepare(command, admission);
           if (original) {
-            task = capturePreparedConversation(original);
+            task = capturePreparedConversation(original, fact);
             const captured = task;
-            lease.start(async () => {await captured.refreshSettlement(); return captured.isSettled() === true;}, () => captured.cancel(),
-              async () => {if (captured.isSettled() !== true) throw new Error("Original conversation physical completion remains pending.");});
+            lease.start(() => inOriginalConversationFrame(fact, async () => {await captured.refreshSettlement(); return captured.isSettled() === true;}),
+              () => inOriginalConversationFrame(fact, () => captured.cancel()),
+              () => inOriginalConversationFrame(fact, async () => {if (captured.isSettled() !== true) throw new Error("Original conversation physical completion remains pending.");}));
             observing = true;
           } else {
+            if (fact && original !== undefined) return {status: "unavailable"};
+            if (fact) fact.completion = true; // Exact original preparer explicitly declined; no task was issued.
             lease.release(); lease = undefined;
             if (requirePhysical) return {status: "unavailable"};
           }
@@ -164,6 +209,31 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
           if (lease && !observing) lease.release(); // Preparation starts no model.
           else if (lease && task && (task.releaseUnused() === true || task.isSettled() === true)) lease.release();
         } catch { /* Failed cleanup retains the original lease; no release claim. */ }
+      }
+  };
+  return {
+    async invokeConversationTurn(request) {
+      if (!retain) return invoke(request);
+      const fact: OriginalConversationLifetime = {closed: false, completion: false, preparationEntered: false, uncertain: false, confirmed: false, frames: 0};
+      const witness = Object.freeze({isSettled: () => {
+        if (fact.closed && fact.completion && fact.frames === 0 && !fact.uncertain) fact.confirmed = true;
+        return fact.confirmed;
+      }});
+      try {
+        if (retentionMethod() !== retain) return {status: "unavailable"};
+        let accepted: unknown;
+        try {accepted = Reflect.apply(retain, options, [witness]);}
+        catch {fact.uncertain = true; return {status: "unavailable"};}
+        if (accepted !== true) {
+          if (accepted !== false) {fact.uncertain = true; observeInvalidConversationRegistration(accepted);}
+          return {status: "unavailable"};
+        }
+        if (retentionMethod() !== retain) return {status: "unavailable"};
+        return await invoke(request, fact);
+      } catch {return {status: "failed", code: "internal"};}
+      finally {
+        if (!fact.preparationEntered && !fact.uncertain) fact.completion = true;
+        fact.closed = true;
       }
     },
   };

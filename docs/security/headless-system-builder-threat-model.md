@@ -1,5 +1,17 @@
 # Headless System Builder threat model
 
+Local conversation lifetime retention is security-relevant: a reply can precede
+physical completion, and overlapping controls can outlive that reply. Capture the
+original synchronous retention method and receiver before waits. Register only a
+frozen private cache witness. Refuse active/malformed registration and changed
+callbacks, and never fall back to generic task dispatch when configured. Native
+completion must come from the captured original task; terminal status, Stop and
+another task cannot replace it. First positive confirmation waits for original
+foreground and control frames to close. The observer performs no I/O or policy
+lookup; physical history never grants result publication or other business rights.
+Controlled inert-runtime tests do not qualify actual native execution, all-producer
+Root admission, durable restart recovery or the parent task.
+
 ## Original normal-training invocation custody
 
 Security impact: original normal job completion must not be inferred from a start
