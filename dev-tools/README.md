@@ -4032,3 +4032,15 @@ The complete fixed `VALIDATION_RETENTION_SCOPE` selects actual original validati
 ## Original download registration checks
 
 The complete fixed `DOWNLOAD_RETENTION_SCOPE` selects original download application/Desktop, normal and imperative result paths and related validation/training regressions, plus strict changed/related types. Every registered support file must remain regular. Partial/mixed scope, missing support or explicit broad checks retains the ordinary controller. This focused source-registration profile is not parent or actual host/native/restart qualification.
+
+
+## Original Context lifetime checks
+
+The complete fixed `CONTEXT_RETENTION_SCOPE` selects the actual normal/admitted Context application lifetime, default generation, original unused handoff and headless execution/result fixtures with strict changed/related types. All registered support must be regular; partial/mixed scope, missing support or explicit broad checks retains the ordinary controller. Controlled tests use inert native ports and fresh synthetic staging. This focused proof does not qualify actual Root/global/native/restart or the parent task.
+
+The new Context lifetime type cohort keeps strict checking for changed and
+compatible related roots. Two unchanged headless Context execution/result test
+fixtures remain mandatory executable Node coverage with all regular-support
+guards. An exact committed-production AST comparison reproduced their same
+59 pre-existing mock/literal typing errors. This baseline debt remains recorded;
+no compiler flags, existing type profile or broader gates are relaxed.

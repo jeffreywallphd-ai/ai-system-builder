@@ -3600,3 +3600,8 @@ Permit optional synchronous host-private registration of the existing original v
 ## Original download lifetime registration
 
 Add optional synchronous private registration to the existing original download owner before asynchronous preparation. Its first completion fact requires original physical cache plus closed preparation/control frames and direct-result pins. Retain permanent confirmed history independently of business revocation. Strict true is required; unknown registration and changed methods cannot release or select a different executor. Configured native unavailability refuses generic fallback. Defaults, imperative result controls and registration policy remain unchanged; this component grants no Root/global activation.
+
+
+## Original Context generation lifetime source
+
+Optionally register a private completion witness for the existing Context start attempt before native preparation. Capture the original callback and require synchronous literal true. The original closed start plus successful original native/reconciliation and required staging cleanup supplies a permanent fact. Exact locally fenced nonentry still requires successful owned cleanup; unknown producer replies never become unused from missing starts. Consumed approval issue remains consumed. Refuse generic fallback when configured. Preserve retained reviewed output and current read/Save policy. The observer is cache-only. This component activates no Root/global producer graph or native/restart qualification.

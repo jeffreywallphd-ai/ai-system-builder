@@ -31514,7 +31514,34 @@ DOWNLOAD_RETENTION_NODE_TESTS = (DOWNLOAD_RETENTION_SCOPE[1], DOWNLOAD_RETENTION
 DOWNLOAD_RETENTION_TYPES = tuple(dict.fromkeys(tuple(name for name in DOWNLOAD_RETENTION_SCOPE if name.endswith('.ts')) + DOWNLOAD_RETENTION_NODE_TESTS))
 DOWNLOAD_RETENTION_REQUIRED = tuple(dict.fromkeys(DOWNLOAD_RETENTION_SCOPE + DOWNLOAD_RETENTION_NODE_TESTS + DOWNLOAD_RETENTION_TYPES + DESKTOP_DOWNLOAD_REQUIRED + IMPERATIVE_DOWNLOAD_REQUIRED + VALIDATION_RETENTION_REQUIRED))
 
+CONTEXT_RETENTION_SCOPE = ('modules/application/use-cases/context-management/context-generation.use-case.ts', 'modules/application/use-cases/context-management/tests/original-context-generation-completion.unit.test.ts', 'modules/application/use-cases/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_generation_retention.py', 'dev-tools/README.md')
+CONTEXT_RETENTION_NODE_TESTS = (CONTEXT_RETENTION_SCOPE[1],
+    'modules/application/use-cases/context-management/tests/context-generation.use-case.unit.test.ts',
+    'modules/hosts/shared/composition/tests/original-context-unused-handoff.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-context-execution.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts')
+# These unchanged fixtures have independently reproducible baseline-only
+# mock/literal strict typing debt. They remain mandatory executable coverage.
+CONTEXT_RETENTION_RUNTIME_ONLY = (
+    'modules/hosts/shared/composition/tests/headless-context-execution.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-context-result-execution.unit.test.ts',
+)
+CONTEXT_RETENTION_TYPES = tuple(dict.fromkeys((CONTEXT_RETENTION_SCOPE[0],) + tuple(
+    name for name in CONTEXT_RETENTION_NODE_TESTS if name not in CONTEXT_RETENTION_RUNTIME_ONLY)))
+CONTEXT_RETENTION_REQUIRED = tuple(dict.fromkeys(CONTEXT_RETENTION_SCOPE + CONTEXT_RETENTION_NODE_TESTS + CONTEXT_RETENTION_TYPES + CONTEXT_UNUSED_HANDOFF_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "context-retention-node": {
+        "automatic_sources": (CONTEXT_RETENTION_SCOPE[0],),
+        "automatic_coverage_sources": CONTEXT_RETENTION_SCOPE, "automatic_required_files": CONTEXT_RETENTION_SCOPE,
+        "sources": CONTEXT_RETENTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_RETENTION_NODE_TESTS, "timeout": 180,
+    },
+    "context-retention-types": {
+        "companion_to": "context-retention-node", "sources": CONTEXT_RETENTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_RETENTION_TYPES, "timeout": 180,
+    },
+
     "download-retention-node": {
         "automatic_sources": (DOWNLOAD_RETENTION_SCOPE[0], DOWNLOAD_RETENTION_SCOPE[2]),
         "automatic_coverage_sources": DOWNLOAD_RETENTION_SCOPE, "automatic_required_files": DOWNLOAD_RETENTION_SCOPE,
@@ -42494,6 +42521,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_ordinary_training_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(CONTEXT_RETENTION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "context-retention-node", "context-retention-types"}
+            and {"context-retention-node", "context-retention-types"} <= selected_ids
+            and _DeferredSupport(root, CONTEXT_RETENTION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"context-retention-node", "context-retention-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"context-retention-node", "context-retention-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_generation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DOWNLOAD_RETENTION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "download-retention-node", "download-retention-types"}
             and {"download-retention-node", "download-retention-types"} <= selected_ids

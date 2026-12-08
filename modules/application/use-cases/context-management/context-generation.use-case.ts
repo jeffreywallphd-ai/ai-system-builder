@@ -128,7 +128,25 @@ function capturePreparedContextGeneration(raw: PreparedRuntimeContextTask): Prep
     releaseUnused: () => positive(call("releaseUnused"))});
 }
 
+const ContextPromise = Promise, contextThen = Promise.prototype.then;
+const contextSpecies = Object.getOwnPropertyDescriptor(ContextPromise, Symbol.species);
+/** Consume only an ordinary native rejection; never caller then/constructor hooks. */
+function observeInvalidContextRegistration(value: unknown): void {
+  try {
+    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== ContextPromise.prototype) return;
+    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(ContextPromise.prototype, "constructor"),
+      species = Object.getOwnPropertyDescriptor(ContextPromise, Symbol.species);
+    if (own && (!("value" in own) || own.value !== undefined && own.value !== ContextPromise) ||
+        !inherited || !("value" in inherited) || inherited.value !== ContextPromise || !species ||
+        species.get !== contextSpecies?.get || species.set !== contextSpecies?.set || species.value !== contextSpecies?.value) return;
+    Reflect.apply(contextThen, value, [() => {}, () => {}]);
+  } catch { /* Invalid registration remains uncertain. */ }
+}
+interface OriginalContextSettlement {
+  closed: boolean; completion: boolean; uncertain: boolean; confirmed: boolean; preparationEntered: boolean;
+}
 interface ContextStartAttempt {
+  settlement?: OriginalContextSettlement;
   preparationKey?: "prepareContextTask" | "prepareContextTaskWithoutInstalling";
   preparationMethod?: RuntimeTaskRegistryPort["prepareContextTask"];
   originalAdmission?: RuntimeContextTaskAdmission;
@@ -147,6 +165,8 @@ interface ContextStartAttempt {
 }
 
 export interface ContextGenerationUseCaseDependencies {
+  /** Host-private synchronous original-lifetime registration, never a DTO. */
+  readonly retainOriginalSettlement?: (witness: import("../../ports/headless-automation").OriginalModelSettlementWitness) => boolean;
   readonly resultBytes?: ContextResultByteStoragePort;
   readonly resultSource?: ContextResultOutputSourcePort;
   readonly embeddingModels?: ApprovedContextEmbeddingModelResolverPort;
@@ -464,6 +484,14 @@ export class ContextGenerationUseCase {
       current();
     }});
     attempt.originalAdmission = admission;
+    if (this.retainOriginalSettlement) {
+      if (this.originalRetentionMethod() !== this.retainOriginalSettlement) {
+        if (this.originalGenerations.get(requestId) === owner) this.originalGenerations.delete(requestId);
+        attempt.originalOwner = undefined; attempt.originalUnused = true; owner.knownLegacy = true;
+        throw new Error("Original Context registration changed.");
+      }
+      attempt.settlement!.preparationEntered = true;
+    }
     const returned = await Reflect.apply(attempt.preparationMethod, this.runtime, [request, admission]);
     if (returned === undefined) {
       // Explicit healthy legacy absence is not a modern-error fallback. Recheck
@@ -473,6 +501,7 @@ export class ContextGenerationUseCase {
         if (this.originalGenerations.get(requestId) === owner) this.originalGenerations.delete(requestId);
         attempt.originalOwner = undefined; attempt.originalUnused = true; owner.knownLegacy = true;
       }
+      if (this.retainOriginalSettlement) throw new Error("Original Context preparation is unavailable.");
       return undefined;
     }
     owner.task = capturePreparedContextGeneration(returned);
@@ -538,13 +567,16 @@ export class ContextGenerationUseCase {
       this.uncertainStarts.delete(owner.attempt);
       if (owner.attempt.admission && this.admittedStarts.get(owner.requestId) === owner.attempt) this.admittedStarts.delete(owner.requestId);
       if (this.originalGenerations.get(owner.requestId) === owner) this.originalGenerations.delete(owner.requestId);
+      if (owner.attempt.settlement) owner.attempt.settlement.completion = true;
       return true;
     }
     if (owner.cleanupRequested && this.originalGenerations.get(owner.requestId) === owner) {
       await this.cleanup(owner.requestId);
       if (this.originalGenerations.get(owner.requestId) === owner) throw new Error("Original Context staging cleanup remains pending.");
     }
-    return !this.originalGenerationFramesPending(owner);
+    const complete = !this.originalGenerationFramesPending(owner);
+    if (complete && owner.attempt.settlement) owner.attempt.settlement.completion = true;
+    return complete;
   }
 
   private closeUnusedGeneration(attempt: ContextStartAttempt): boolean {
@@ -597,6 +629,8 @@ export class ContextGenerationUseCase {
   private readonly workspaceAuthorization?: WorkspaceOperationAuthorizationPort;
   private readonly now: () => string;
   private readonly createId: () => string;
+  private readonly retentionOwner: ContextGenerationUseCaseDependencies;
+  private readonly retainOriginalSettlement: ContextGenerationUseCaseDependencies["retainOriginalSettlement"];
   private readonly runtimeDirectories = new Map<string, string>();
   private readonly saveCleanup = new Map<string, { storageKey: string; workspaceId: WorkspaceId }>();
   private readonly commands = new Map<string, StartContextGenerationCommand>();
@@ -614,6 +648,8 @@ export class ContextGenerationUseCase {
   private readonly pendingPowerStarts = new Map<string, Promise<void>>();
 
   public constructor(dependencies: ContextGenerationUseCaseDependencies) {
+    this.retentionOwner = dependencies;
+    this.retainOriginalSettlement = this.originalRetentionMethod();
     this.resultBytes = dependencies.resultBytes;
     this.resultSource = dependencies.resultSource;
     this.runtime = dependencies.runtimeTaskRegistry;
@@ -627,6 +663,46 @@ export class ContextGenerationUseCase {
     this.workspaceAuthorization = dependencies.workspaceAuthorization;
     this.now = dependencies.now ?? (() => new Date().toISOString());
     this.createId = dependencies.createId ?? randomUUID;
+  }
+
+  private originalRetentionMethod(): ContextGenerationUseCaseDependencies["retainOriginalSettlement"] {
+    const owner = this.retentionOwner;
+    if (types.isProxy(owner)) throw new Error("Original Context registration is unavailable.");
+    const property = Object.getOwnPropertyDescriptor(owner, "retainOriginalSettlement");
+    if (property && (!("value" in property) || property.value !== undefined &&
+        (typeof property.value !== "function" || types.isProxy(property.value))) || !property && "retainOriginalSettlement" in owner)
+      throw new Error("Original Context registration is unavailable.");
+    return property?.value;
+  }
+
+  private registerOriginalContext(attempt: ContextStartAttempt): void {
+    if (!this.retainOriginalSettlement) return;
+    const fact: OriginalContextSettlement = {closed: false, completion: false, uncertain: false, confirmed: false, preparationEntered: false};
+    attempt.settlement = fact;
+    const witness = Object.freeze({isSettled: () => {
+      if (fact.closed && fact.completion && !fact.uncertain) fact.confirmed = true;
+      return fact.confirmed;
+    }});
+    if (this.originalRetentionMethod() !== this.retainOriginalSettlement) throw new Error("Original Context registration changed.");
+    let retained: unknown;
+    try {retained = Reflect.apply(this.retainOriginalSettlement, this.retentionOwner, [witness]);}
+    catch {fact.uncertain = true; throw new Error("Original Context registration is unconfirmed.");}
+    if (retained !== true) {
+      if (retained !== false) {fact.uncertain = true; observeInvalidContextRegistration(retained);}
+      throw new Error("Original Context registration was refused.");
+    }
+    if (this.originalRetentionMethod() !== this.retainOriginalSettlement) throw new Error("Original Context registration changed.");
+  }
+
+  private closeOriginalContextStart(attempt: ContextStartAttempt): void {
+    const fact = attempt.settlement;
+    if (!fact) return;
+    // These are original program-entry/owned-cleanup facts, never public status
+    // or absence discovered through task history. Consumed plan issue is not a
+    // native call, and cannot authorize resumption of this closed attempt.
+    if (!attempt.retained && !attempt.runtimeDirectory && !attempt.dispatchAttempted &&
+        (!fact.preparationEntered || attempt.originalUnused === true)) fact.completion = true;
+    fact.closed = true;
   }
 
   private resolveWorkspace(
@@ -678,9 +754,11 @@ export class ContextGenerationUseCase {
 
   private async runStartAttempt(command: StartContextGenerationCommand, context: ApplicationRequestContext | undefined,
     attempt: ContextStartAttempt): Promise<ContractResult<StartContextGenerationValue>> {
-    try {this.captureGenerationPreparation(attempt);}
-    catch {return this.startUnavailable(context);}
-    if (attempt.preparationMethod && !this.taskReconciler) return this.startUnavailable(context);
+    try {this.registerOriginalContext(attempt); this.captureGenerationPreparation(attempt);}
+    catch {this.closeOriginalContextStart(attempt); return this.startUnavailable(context);}
+    if (attempt.preparationMethod && !this.taskReconciler || this.retainOriginalSettlement && !attempt.preparationMethod) {
+      this.closeOriginalContextStart(attempt); return this.startUnavailable(context);
+    }
     const run = async (lease?: OwnedTaskLease) => {
       attempt.lease = lease; attempt.frameActive = true;
       try {
@@ -688,6 +766,7 @@ export class ContextGenerationUseCase {
           return createFailureResult(createContractError("forbidden", "Context generation permission changed."), context);
         return await this.startOwned(command, context, attempt);
       } catch {
+        if (attempt.settlement && !attempt.settlement.preparationEntered && !attempt.dispatchAttempted) attempt.originalUnused = true;
         this.closeUnusedGeneration(attempt);
         if (!attempt.originalUnused && (attempt.dispatchAttempted || attempt.issued || attempt.originalOwner)) this.retainUnconfirmedStart(attempt);
         return this.startUnavailable(context);
@@ -707,6 +786,7 @@ export class ContextGenerationUseCase {
     finally {
       attempt.frameActive = false;
       if (!attempt.retained && attempt.admission) this.admittedStarts.delete(attempt.admission.taskId);
+      this.closeOriginalContextStart(attempt);
     }
   }
 
@@ -725,6 +805,7 @@ export class ContextGenerationUseCase {
         if (attempt.runtimeDirectory === directory) attempt.runtimeDirectory = undefined;
         this.uncertainStarts.delete(attempt);
         if (attempt.admission && this.admittedStarts.get(attempt.admission.taskId) === attempt) this.admittedStarts.delete(attempt.admission.taskId);
+        if (attempt.settlement) attempt.settlement.completion = true;
         return true;
       };
       attempt.lease.start(cleanupUnused, async () => undefined, async () => {
@@ -953,8 +1034,9 @@ export class ContextGenerationUseCase {
     } catch {
       // A thrown/lost reply or later bookkeeping error does not prove that a
       // worker stopped. Only this attempt's owned lifecycle may retire staging.
+      if (attempt.settlement && !attempt.settlement.preparationEntered && !attempt.dispatchAttempted) attempt.originalUnused = true;
       this.closeUnusedGeneration(attempt);
-        if (!attempt.originalUnused && (attempt.dispatchAttempted || attempt.issued || attempt.originalOwner)) this.retainUnconfirmedStart(attempt);
+      if (!attempt.originalUnused && (attempt.dispatchAttempted || attempt.issued || attempt.originalOwner)) this.retainUnconfirmedStart(attempt);
       return createFailureResult(
         createContractError(
           "internal",

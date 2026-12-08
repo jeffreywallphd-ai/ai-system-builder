@@ -29,7 +29,9 @@ import {
   it,
   testDouble,
 } from "../../../../testing/node-test";
-import { ContextGenerationUseCase } from "../context-generation.use-case";
+import { ContextGenerationUseCase, type ContextGenerationUseCaseDependencies } from "../context-generation.use-case";
+import {OriginalModelSettlementGroupService} from "../../../services/headless-automation/original-model-settlement-group.service";
+import type {OriginalModelSettlementWitness} from "../../../ports/headless-automation";
 
 function digest(bytes: Uint8Array): string {
   return "sha256:" + createHash("sha256").update(bytes).digest("hex");
@@ -55,6 +57,7 @@ function command(): StartContextGenerationCommand {
 }
 
 function createHarness(options?: {
+  readonly retainOriginalSettlement?: ContextGenerationUseCaseDependencies["retainOriginalSettlement"];
   readonly reconciler?: OwnedTaskReconcilerService;
   readonly appendFails?: boolean;
   readonly bindingFails?: boolean;
@@ -249,7 +252,8 @@ function createHarness(options?: {
       powerCompletions.push(args);
     }),
   };
-  const useCase = new ContextGenerationUseCase({
+  const dependencies: ContextGenerationUseCaseDependencies = {
+    ...(options?.retainOriginalSettlement ? {retainOriginalSettlement: options.retainOriginalSettlement} : {}),
     workspaceRepository: {async readWorkspace() {return {workspaceId, status: "active"} as never;}},
     workspaceAuthorization: {async authorizeWorkspaceOperation(request) {await options?.authorize?.(request.operation);}},
     runtimeTaskRegistry,
@@ -260,7 +264,8 @@ function createHarness(options?: {
     taskPowerLifecycle,
     now: () => "2026-08-01T00:00:00.000Z",
     createId: () => "context-artifact-1",
-  });
+  };
+  const useCase = new ContextGenerationUseCase(dependencies);
   const context = {
     requestId: "context-request",
     workspaceId,
@@ -268,6 +273,7 @@ function createHarness(options?: {
   };
   return {
     useCase,
+    dependencies,
     context,
     runtimeTaskRegistry,
     stored,
@@ -284,13 +290,14 @@ function createHarness(options?: {
 
 function deferred() {let release!: () => void; const promise = new Promise<void>(resolve => {release = resolve;}); return {promise, release};}
 
-function originalHarness(t: TestContext, admitted = false) {
+function originalHarness(t: TestContext, admitted = false, retainOriginalSettlement?: ContextGenerationUseCaseDependencies["retainOriginalSettlement"]) {
   let readAllowed = true, planCurrent = true, physical = false, entered = false, unused = false, attempted = false;
   let starts = 0, reads = 0, cancels = 0, generic = 0, lostAck = false;
   let request: any, control: RuntimeContextTaskAdmission | undefined;
   let prepareHook: (() => void) | undefined, readHook: (() => Promise<void>) | undefined;
   const reconciler = new OwnedTaskReconcilerService(); reconciler.stopObservation();
-  const h = createHarness({reconciler, authorize: async () => {if (!readAllowed) throw new Error("Current permission denied.");}});
+  const h = createHarness({reconciler, retainOriginalSettlement,
+    authorize: async () => {if (!readAllowed) throw new Error("Current permission denied.");}});
   const context = {...h.context, ...(admitted ? {organizationId: createOrganizationId("org.original")} : {})};
   const registry = h.runtimeTaskRegistry;
   const rawStart = registry.startTask.bind(registry), rawRead = registry.getTaskStatus.bind(registry), rawCancel = registry.cancelTask.bind(registry);
@@ -350,6 +357,140 @@ function originalHarness(t: TestContext, admitted = false) {
     prepareHook(value: typeof prepareHook) {prepareHook = value;}, readHook(value: typeof readHook) {readHook = value;},
     facts: () => ({starts, reads, cancels, generic})};
 }
+
+for (const admitted of [false, true]) test(`original ${admitted ? "admitted" : "normal"} Context lifetime is retained before preparation`, async t => {
+  const group = new OriginalModelSettlementGroupService(); let registrations = 0, witness!: OriginalModelSettlementWitness;
+  const f = originalHarness(t, admitted, original => {registrations++; witness = original; assert.equal(original.isSettled(), false);
+    const ok = group.registerOriginal(original); group.seal(); return ok;});
+  f.prepareHook(() => {assert.equal(registrations, 1); assert.equal(group.isSettled(), false);});
+  assert.equal((await f.start()).ok, true); assert.equal(group.isSettled(), false);
+  await f.h.useCase.read(f.taskId, f.context); assert.equal(group.isSettled(), false);
+  const before = f.facts(), powers = f.h.powerCompletions.length;
+  assert.equal(witness.isSettled(), false); assert.equal(group.isSettled(), false); assert.deepEqual(f.facts(), before);
+  assert.equal(f.h.powerCompletions.length, powers);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), true);
+  await access(f.h.getRuntimeDirectory()!); // Existing reviewed-result custody remains.
+  assert.equal((await f.h.useCase.save(f.taskId, f.context)).ok, true);
+  await assert.rejects(access(f.h.getRuntimeDirectory()!)); assert.equal(group.isSettled(), true);
+});
+
+test("Context retained source stays pending through original read and startup frames", async t => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = originalHarness(t, false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  const powerEntered = deferred(), powerHeld = deferred();
+  f.h.taskPowerLifecycle.startTask = async () => {powerEntered.release(); await powerHeld.promise;};
+  const starting = f.start(); await powerEntered.promise;
+  try {f.finish(); await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), false);}
+  finally {powerHeld.release(); await starting;}
+  const entered = deferred(), held = deferred(); f.readHook(async () => {entered.release(); await held.promise;});
+  const reading = f.h.useCase.read(f.taskId, f.context); await entered.promise;
+  try {await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), false);}
+  finally {held.release(); await reading;}
+  await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), true);
+});
+
+test("Context callback refusal and malformed registration cannot issue native or legacy work", async t => {
+  for (const produce of [() => false, () => undefined, () => "true", () => Promise.resolve(true),
+    () => Promise.reject(new Error("Synthetic invalid registration"))]) {
+    let witness!: OriginalModelSettlementWitness, value: unknown;
+    const f = originalHarness(t, false, original => {witness = original; value = produce(); return value as never;});
+    assert.equal((await f.start()).ok, false); assert.equal(f.facts().starts + f.facts().generic, 0);
+    assert.equal(f.h.getRuntimeDirectory(), undefined); assert.equal(witness.isSettled(), value === false);
+  }
+});
+
+test("throwing Context registration and active thenable remain uncertain without invoking hooks", async t => {
+  let hooks = 0;
+  const group = new OriginalModelSettlementGroupService();
+  const failed = originalHarness(t, false, witness => {group.registerOriginal(witness); group.seal(); throw new Error("Synthetic unknown registration");});
+  assert.equal((await failed.start()).ok, false); assert.equal(group.isSettled(), false);
+  let original!: OriginalModelSettlementWitness;
+  const f = originalHarness(t, false, witness => {original = witness;
+    return {get then() {hooks++; throw new Error("Must not evaluate");}} as never;});
+  assert.equal((await f.start()).ok, false); assert.equal(original.isSettled(), false); assert.equal(hooks, 0);
+  assert.equal(f.facts().starts + failed.facts().starts + f.facts().generic + failed.facts().generic, 0);
+});
+
+test("configured Context source refuses missing preparation before staging or generic fallback", async t => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = originalHarness(t, false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  delete f.registry.prepareContextTask;
+  assert.equal((await f.start()).ok, false); assert.equal(f.facts().starts + f.facts().generic, 0);
+  assert.equal(group.isSettled(), true); assert.equal(f.h.getRuntimeDirectory(), undefined);
+});
+
+test("configured healthy native absence cleans owned staging instead of selecting legacy Context", async t => {
+  const group = new OriginalModelSettlementGroupService(); let directory!: string;
+  const f = originalHarness(t, false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  f.registry.prepareContextTask = async (request: any) => {directory = request.payload.runtime.runtimeWorkingDirectory; return undefined;};
+  assert.equal((await f.start()).ok, false); assert.equal(f.facts().starts + f.facts().generic, 0);
+  assert.ok(directory); await assert.rejects(access(directory)); assert.equal(group.isSettled(), true);
+});
+
+test("known-unused Context still requires its original failed staging cleanup to finish", async t => {
+  const group = new OriginalModelSettlementGroupService(); let directory: string | undefined, deny = true;
+  const f = originalHarness(t, false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  f.prepareHook(() => {directory = f.request().payload.runtime.runtimeWorkingDirectory; f.revokeRead();});
+  const originalRm = fsPromises.rm;
+  fsPromises.rm = (async (path, options) => {if (deny && directory && String(path) === directory) throw new Error("Synthetic owned cleanup failure");
+    return originalRm(path, options);}) as typeof fsPromises.rm;
+  syncBuiltinESMExports();
+  try {
+    assert.equal((await f.start()).ok, false); assert.ok(directory); await access(directory);
+    assert.equal(group.isSettled(), false); await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), false);
+    deny = false; await f.reconciler.reconcileNow(); await assert.rejects(access(directory));
+    assert.equal(group.isSettled(), true); assert.equal(f.facts().starts + f.facts().generic, 0);
+  } finally {deny = false; fsPromises.rm = originalRm; syncBuiltinESMExports(); await f.reconciler.reconcileNow();}
+});
+
+test("changed original Context registration is not invoked or adopted", async t => {
+  let replacements = 0; const f = originalHarness(t, false, () => true);
+  Object.defineProperty(f.h.dependencies, "retainOriginalSettlement", {value: () => {replacements++; return true;}});
+  assert.equal((await f.start()).ok, false); assert.equal(replacements + f.facts().starts + f.facts().generic, 0);
+});
+
+test("unknown Context preparation cannot borrow a different or missing original native source", async t => {
+  const group = new OriginalModelSettlementGroupService(); let directory!: string;
+  const f = originalHarness(t, false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  f.prepareHook(() => {directory = f.request().payload.runtime.runtimeWorkingDirectory; throw new Error("Synthetic lost preparation reply");});
+  assert.equal((await f.start()).ok, false); assert.ok(directory); await access(directory);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), false);
+  assert.equal(f.facts().starts + f.facts().generic, 0);
+  t.after(async () => {
+    const target = resolve(directory); assert.equal(dirname(target), resolve(tmpdir()));
+    assert.ok(basename(target).startsWith("ai-system-builder-context-"));
+    // This test's inert preparer issued no worker; cleanup of its synthetic
+    // bytes is not application proof and never changes the pending witness.
+    await rm(target, {recursive: true, force: true}); assert.equal(group.isSettled(), false);
+  });
+});
+
+test("original Context physical retirement does not grant revoked result access", async t => {
+  const group = new OriginalModelSettlementGroupService();
+  const f = originalHarness(t, false, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  assert.equal((await f.start()).ok, true); f.revokeRead(); f.finish();
+  await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), true);
+  const before = f.facts(), powers = f.h.powerCompletions.length;
+  assert.equal(group.isSettled(), true); assert.deepEqual(f.facts(), before); assert.equal(f.h.powerCompletions.length, powers);
+  assert.equal((await f.h.useCase.read(f.taskId, f.context)).ok, false);
+  assert.equal((await f.h.useCase.save(f.taskId, f.context)).ok, false);
+});
+
+test("consumed Context plan metadata cannot hide a locally fenced unused native entry", async t => {
+  const group = new OriginalModelSettlementGroupService(); let replacements = 0, issues = 0;
+  const f = originalHarness(t, true, witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;});
+  Object.defineProperty(f.admission, "issue", {value: async () => {issues++; return "issued";}});
+  const authorization = f.h.dependencies.workspaceAuthorization!;
+  const original = authorization.authorizeWorkspaceOperation.bind(authorization); let changed = false;
+  authorization.authorizeWorkspaceOperation = async request => {
+    await original(request);
+    if (!changed) {changed = true; f.registry.prepareContextTaskWithoutInstalling = async () => {replacements++; return f.cap;};}
+  };
+  const result = await f.start(); assert.equal(result.ok, false); assert.equal(issues, 1);
+  assert.equal(f.facts().starts + f.facts().generic + replacements, 0);
+  assert.equal(group.isSettled(), true, "Exact local nonentry plus completed owned cleanup remains physical proof; plan issue grants no retry");
+  assert.equal((await f.start()).ok, false); assert.equal(issues, 1);
+});
 
 test("original generation results can be reviewed before physical completion without ending power or deleting inputs", async t => {
   const f = originalHarness(t); assert.equal((await f.start()).ok, true);
