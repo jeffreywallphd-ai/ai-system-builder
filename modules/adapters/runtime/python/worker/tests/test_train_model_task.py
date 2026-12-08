@@ -3904,3 +3904,83 @@ def test_valid_training_selection_retains_explicit_missing_dependency_failure(mo
     with pytest.raises(RuntimeError, match="datasets is required for model training dataset loading"):
         train_model_module._load_dataset(request)
     assert imports == ["datasets"]
+
+
+def _ordinary_device_trainer_fixture(monkeypatch, model, torch, tmp_path, *, mutate_graph=False):
+    from types import SimpleNamespace
+
+    class Trainer:
+        def __init__(self, **options):
+            self.state = SimpleNamespace(log_history=[{"step": 1, "loss": 0.25}])
+            # The SDK can place the model during construction. Capture after it.
+            model.device = torch.device("cuda:1")
+
+        def train(self):
+            if mutate_graph:
+                model.parameters.append(("replacement", torch.Tensor("cuda:1")))
+            return SimpleNamespace(metrics={"loss": 0.25})
+
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(Trainer=Trainer,
+        TrainerCallback=type("Callback", (), {}),
+        DataCollatorForLanguageModeling=lambda **options: object()))
+    return SimpleNamespace(output_dir=str(tmp_path / "checkpoints"), num_train_epochs=1,
+        max_steps=1, gradient_accumulation_steps=1, per_device_train_batch_size=1)
+
+
+@pytest.mark.parametrize("mutate_graph", [False, True])
+def test_ordinary_training_device_captures_after_trainer_setup_and_before_train(monkeypatch, tmp_path, mutate_graph):
+    from modules.adapters.runtime.python.worker.tests.test_model_device_completion import fixture
+    from modules.adapters.runtime.python.worker.tasks import ordinary_training_device as devices
+
+    _, model, torch, calls = fixture()
+    args = _ordinary_device_trainer_fixture(monkeypatch, model, torch, tmp_path, mutate_graph=mutate_graph)
+    with devices.ordinary_training_device_scope() as scope:
+        result = train_model_module._run_trainer_impl(model, object(), {"train": ["Synthetic"]}, None, args)
+        assert result[0] == {"loss": 0.25}
+        assert calls == []  # Trainer return is not the final pipeline boundary.
+        devices.finish_ordinary_training_device(model)
+    assert scope.device_confirmed is (not mutate_graph)
+    assert calls == ([] if mutate_graph else [1])
+
+
+@pytest.mark.parametrize("fail_at", [None, "metadata", "completed"])
+def test_ordinary_training_device_waits_through_serialization_metadata_and_final_progress(monkeypatch, tmp_path, fail_at):
+    from types import MethodType
+    from modules.adapters.runtime.python.worker.tests.test_model_device_completion import fixture
+    from modules.adapters.runtime.python.worker.tasks import ordinary_training_device as devices
+
+    _, model, torch, calls = fixture()
+    model.save_pretrained = MethodType(_FakeModel.save_pretrained, model)
+    args = _ordinary_device_trainer_fixture(monkeypatch, model, torch, tmp_path)
+    monkeypatch.setattr(train_model_module, "_load_dataset", lambda payload: ({"train": ["Synthetic"]}, None))
+    monkeypatch.setattr(train_model_module, "_resolve_base_model", lambda payload: "org/synthetic")
+    monkeypatch.setattr(train_model_module, "_load_transformers_objects", lambda *a, **kw: (model, _FakeTokenizer()))
+    monkeypatch.setattr(train_model_module, "_tokenize_dataset", _tokenize_fixture)
+    monkeypatch.setattr(train_model_module, "_apply_lora", lambda model, payload: model)
+    monkeypatch.setattr(train_model_module, "_build_training_args", lambda payload, output: args)
+    original_metadata = train_model_module._write_run_metadata
+    observed = []
+
+    def metadata(output, value):
+        assert calls == []
+        assert (output / "adapter_model.safetensors").is_file()
+        assert (output / "serialization_manifest.json").is_file()
+        observed.append("metadata")
+        if fail_at == "metadata": raise RuntimeError("Synthetic metadata failure")
+        return original_metadata(output, value)
+
+    def progress(value):
+        if value.get("stage") == "completed":
+            assert calls == []
+            assert observed == ["metadata"]
+            observed.append("completed")
+            if fail_at == "completed": raise RuntimeError("Synthetic final progress failure")
+
+    monkeypatch.setattr(train_model_module, "_write_run_metadata", metadata)
+    with devices.ordinary_training_device_scope() as scope:
+        result = train_model_module.train_model(_request(tmp_path, "lora", "llm-classification"), on_progress=progress)
+    assert result.status == ("succeeded" if fail_at is None else "failed")
+    assert scope.device_confirmed is (fail_at is None)
+    assert calls == ([1] if fail_at is None else [])
+    assert observed == (["metadata"] if fail_at == "metadata" else ["metadata", "completed"])

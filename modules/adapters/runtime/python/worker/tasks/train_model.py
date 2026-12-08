@@ -29,6 +29,7 @@ from ..native.windows_original_worker_launch import (LaunchUnavailable, Original
     read_original_training_input_bytes, read_original_training_output_chunks)
 from .model_serialization import DEFAULT_MAX_SHARD_SIZE, save_adapter_pretrained, save_full_model_pretrained, write_serialization_manifest
 from .model_validation import validate_model_output, validate_protected_training_output_chunks
+from .ordinary_training_device import reserve_ordinary_training_device, finish_ordinary_training_device
 from .original_training_output_delivery import (capture_original_output_delivery,original_output_delivery_matches,
     begin_original_output_delivery, tee_original_output_delivery, finish_original_output_delivery,
     abort_original_output_delivery)
@@ -2800,6 +2801,8 @@ def _run_trainer_impl(
         data_collator=collator,
         callbacks=[_TrainingProgressCallback()],
     )
+    if _protected_use is None:
+        reserve_ordinary_training_device(model)
     captured_train = captured_evaluate = None
     if _protected_use is not None:
         if type(trainer) is not Trainer:
@@ -3699,7 +3702,7 @@ def _train_model(
         if on_progress is not None:
             on_progress({"stage": "completed", "message": "Training task completed."})
 
-        return TrainModelTaskResult(
+        result = TrainModelTaskResult(
             runId=run_id,
             status=final_status,
             outputDirectory=str(output_path),
@@ -3723,6 +3726,10 @@ def _train_model(
                 else None
             ),
         )
+        # The observation covers the original model devices only. It ends
+        # after output work and final progress, not merely Trainer.train().
+        finish_ordinary_training_device(model)
+        return result
     except TrainingCancellationRequested:
         if not configured_output_directory:
             rmtree(output_path, ignore_errors=True)

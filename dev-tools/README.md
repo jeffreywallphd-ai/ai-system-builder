@@ -3827,3 +3827,14 @@ Inert training returns test original backend/Future/record identity, cancellatio
 replacement, bounds and redaction. No real model, loading, training, accuracy,
 provider, UI or full-product suite runs. Started backend cleanup remains unknown;
 the optional path is not advertised or activated by application/hosts.
+
+### Exact ordinary training device checks
+
+The complete ten-file device seam reuses the existing whole training-engine
+regression command and its 600-second ceiling. A focused unit batch includes
+the new device scope, existing model-device tests and related original worker
+files/routes. Focused controller, docs, agent and architecture gates remain.
+All regular support files are required; partial/mixed or explicitly broader
+scopes keep normal controller coverage. No model, training, accuracy, provider,
+UI or full-product qualification is run by the synthetic tests. Device-only
+facts do not qualify whole-pipeline cleanup or parent acceptance.

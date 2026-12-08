@@ -2973,3 +2973,21 @@ loader, trainer, serialization, SDK, device or file cleanup; the whole original
 pipeline must supply those facts before activation. Future completion alone is
 insufficient. Node/application/host binding and parent qualification remain
 pending.
+
+### Ordinary training model-device observation
+
+An optional internal `ordinary_training_device_scope` reuses the original
+`ModelDeviceCompletion`. It reserves the exact ordinary model after Trainer
+construction and before training, then finishes after normal serialization,
+validation, metadata and the final progress callback. The scope freezes only
+`device_confirmed` on exit and drops observer/model references. Outside the
+scope both helpers do nothing; reviewed training and ordinary recipes are
+unchanged. Empty, nested, duplicate, foreign-thread, changed-model/graph, failed
+and unsupported observations stay unconfirmed. Known CPU/CUDA graph checks and
+device fences retain their existing bounds.
+
+This is only an observed-model device fact. Loader, SDK, optimizer/data-loader,
+file and final cleanup, plus the original Future, remain separate obligations.
+No worker backend settlement, capability, app/host activation or parent pass is
+added. Controlled fake Torch/Trainer pipeline tests are not hardware or model
+qualification and do not run model accuracy checks.

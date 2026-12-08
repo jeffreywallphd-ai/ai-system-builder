@@ -8023,3 +8023,21 @@ facts, client/application/host binding and parent acceptance remain pending.
 The original ordinary-training selector also rejects the exact `.` and `..`
 request IDs before queuing: URL normalization would make their controls
 unreachable. Embedded dots remain valid. Legacy request behavior is unchanged.
+
+### Ordinary training device-only fact
+
+Security impact: relevant to early model-owner retirement and observation
+identity. Reserve one exact model on the original thread after Trainer setup
+and before train work. Retain its graph observation through serialization,
+validation, metadata and final reporting. Complete the existing known-device
+fence, then freeze the device fact on scope exit and drop probe references.
+Nested, duplicate, reentered, foreign-thread, changed-model/graph, replaced
+observer-method, failed and unsupported observations cannot supply the fact.
+Without a scope, the instrumentation is inactive and recipes remain unchanged.
+
+Residual gap: `device_confirmed` is not whole-job `confirmed`. The component
+grants no backend retirement or caller/payload completion field. Actual loader,
+SDK, optimizer/data-loader, file and final cleanup and the original Future still
+need composition and qualification. Fake Torch/Trainer and synthetic output
+tests prove control flow, not hardware, model accuracy, native/host or parent
+qualification. No protected storage, runtime budgets or dependency policy change.

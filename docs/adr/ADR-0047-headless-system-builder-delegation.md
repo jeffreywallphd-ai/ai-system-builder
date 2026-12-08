@@ -3274,3 +3274,14 @@ admission are unchanged. Optional worker controls bind the original backend, rec
 no capability advertisement, actual backend proof or application/host activation
 follows from these controls or primitive tests. Loader, trainer,
 serialization, device and SDK/IO closure must qualify before later activation.
+
+### Ordinary training device observation
+
+The optional ordinary-training device scope captures its exact model after
+Trainer construction and before training, using the existing graph/device
+observer. It finishes only after normal output validation, metadata and final
+progress, freezes on original scope exit and releases probe references. No
+scope changes normal/reviewed recipes or model results. Unsupported or failed
+observations remain unknown. The fact covers only that observed model's
+devices; it is not loader/SDK/optimizer/data-loader/file/final-cleanup or original
+Future proof. It cannot activate a capability or call backend settlement.
