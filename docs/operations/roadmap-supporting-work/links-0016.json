@@ -975,6 +975,36 @@
       "limitations": [
         "Controlled actual Desktop/use-case/reconciler and inert runtime, memory/native SQLite fixtures only. Preserve initial r205 cleanup-frame race, its rejected review and corrected successor proof. Configured legacy/image tasks deny an unbound fallback; no-configuration behavior remains unchanged. Root/global/all-producer/native/restart and Task5/parent qualification remain pending. No real models, downloads or accuracy tests."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-validation-retention-20261208-r209",
+      "work_criteria": [
+        "original-validation-settlement-registration-proof"
+      ],
+      "receipt_digest": "5bd267049afa4530a100e2bc59cb1ce5821a10c0412ce33671f3e6334fe6cf27",
+      "review_digest": "ac4ea04258956604386ad3748411a3e7ede0ff1366b994dedf7842e72c360d4c",
+      "scope": "Optional synchronous registration retains the actual original validation owner before asynchronous admission/native preparation. Only its original closed permanent cache supplies physical history, without policy/task/report I/O. Bad registration or method drift denies entry; configured unsupported preparation has no unbound generic fallback.",
+      "limitations": [
+        "Actual application/Desktop validation, original task reconciler and in-memory Model/state fixtures with inert runtime only. Preserve initial test-fixture failures and corrected actual owned Stop/first-held-read tests. Defaults and report policy remain. Actual Root/global/all-producer/native/restart, Task5 and parent qualification remain pending; no real models, downloads or accuracy tests."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-retention-20261208-r210",
+      "work_criteria": [
+        "original-download-settlement-registration-proof"
+      ],
+      "receipt_digest": "0be9dd4f79c6ee19b529837ec8903f7ccd3ae55a901c025f1384f84d20ac9e1a",
+      "review_digest": "f253cd3bc3fcddf62ba044ab031db462142d6c351ce83fdc54a0875e85398096",
+      "scope": "Optional synchronous registration retains the actual original download owner before asynchronous preparation. Its first completion fact requires the original physical cache, closed preparation/control frames and released imperative result pins. Observation performs no I/O. Unknown/bad registration denies issue; configured legacy fallback stays closed.",
+      "limitations": [
+        "Actual original normal/imperative application/Desktop, task/router/reconciler, Model/state and inert download fixtures only. Original source checks, completion/registration policy, result retention and absent-option legacy behavior remain. Actual Root/global/all-producer/native/restart, Task5 and parent qualification remain pending. No actual downloads, models or accuracy tests."
+      ]
     }
   ]
 }

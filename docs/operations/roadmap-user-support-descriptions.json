@@ -8073,6 +8073,46 @@
           "The agent must still activate and test app-wide producer wiring and native/restart behavior. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e3489928d213afcf18736b5fe445836c25b0ca725e198f57c30d421cf5b2395f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Validation keeps a direct record of its original job before it starts. Tests check that missing or invalid registration prevents work, and that a result label or Stop response cannot falsely report completion."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "42c31c2c02dbf9e19af3be1f86eb807bb44269b1a1d6b7a6371121d711d49d37",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish app-wide producer and entry-point wiring and native/restart tests. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7829547febed1fc5c5097bcdf26baf7d4085a988b21d0ea934c65202f6efeca2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Downloads keep a direct record of their original job. Tests confirm that completion waits for the job and its active result handoff, without changing existing result-access rules."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1fdfce6e7f735ee5d25a4169b30c175f06439ad3f5017d277beca7e95cffe9aa",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish app-wide producer and entry-point wiring and native/restart tests. No action is needed from you."
+        ]
+      }
     }
   ]
 }
