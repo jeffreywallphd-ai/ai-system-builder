@@ -885,6 +885,36 @@
       "limitations": [
         "Controlled actual application/Desktop/original-group fixtures use inert runtime and exclusively owned synthetic staging. Existing default, legacy, result and Save behavior is preserved. Actual Root/broker/shared admission, real native and restart, Task5 and parent qualification remain pending. No model download or accuracy tests."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-model-invocation-scope-20261208-r198",
+      "work_criteria": [
+        "original-model-invocation-custody-proof"
+      ],
+      "receipt_digest": "927e2a12e8208bc3a403d6e117053a943cff4297b86fa6f73b4e149d88083284",
+      "review_digest": "591552db7183f4fd164708c2ff2dce9c3605ca500616f238bf5e8d79e184409d",
+      "scope": "The same original broker invocation retains bounded native and async training completion before issue. Closed frames, fixed original methods, strict Promise facts and bounded wait-cycle checks gate completion. Optional Desktop/Managed registration denies without a direct-runner fallback.",
+      "limitations": [
+        "Controlled original broker/Core/SQLite/private-host fixtures use inert lower tasks. Initial passing evidence and independently found serial/concurrent cycle failures remain preserved with their reviewed fix. Actual Root/global/durable retirement, native/restart and Task5/parent qualification remain pending. No model downloads or accuracy tests."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-local-retirement-20261208-r199",
+      "work_criteria": [
+        "original-local-retirement-proof"
+      ],
+      "receipt_digest": "49ffbfee5c352da03a05612c3b9a3d7204ba01007f93fc809ef56be8b1017010",
+      "review_digest": "a1e20267ca7485a71009c42d241786b73e743bfe6ea6271e2cdc01034c83ace2",
+      "scope": "The original local reservation can explicitly observe its closed original background call and retire only after strict confirmed proof. The uncertain lease still refuses business calls and old result delivery; later owners remain isolated.",
+      "limitations": [
+        "Focused original local admission and related durable-state/SQLite regressions use inert callbacks. This component does not resolve durable state, select production Root/global admission or qualify native/restart behavior. Task5 and parent qualification remain pending; no downloads or accuracy reruns."
+      ]
     }
   ]
 }

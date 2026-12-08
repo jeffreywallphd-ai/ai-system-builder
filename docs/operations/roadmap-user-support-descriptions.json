@@ -7953,6 +7953,46 @@
           "The agent must connect this check to shared automation admission and the tool entry points, then finish native and restart checks. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b4ec6e7bd5aff58ababf71650538baec8c9d4ceec7793b0817a2bf4988f5ae85",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Tests verify that a started tool response does not count as finished background work. They also cover Desktop and server registration, changed completion checks and completion checks that could wait on each other."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c8b6cab076e38d4a027551b6765cf95e4cf3cafdfccb87b7f7af601be6746676",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect these checks to shared admission and the app entry points, then complete native and restart checks. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4ece158ec41ae3c1137824cce720371fd1db7755d6a28045a5a4784951d5ad9b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Tests verify that the original local reservation can end after its background work finishes. Cancelled calls cannot run again, old results stay private and old reservations cannot release newer ones."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ffaacc37467de76b1a9ead976f77d462c7f188ad431eb0e2c4716899fbe4f47c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still connect this local completion check to saved admission records and the app entry points. Native and restart checks remain pending. No action is needed from you."
+        ]
+      }
     }
   ]
 }
