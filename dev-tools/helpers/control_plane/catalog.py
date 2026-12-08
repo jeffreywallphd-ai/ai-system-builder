@@ -31538,7 +31538,25 @@ CONVERSATION_RETENTION_NODE_TESTS = (CONVERSATION_RETENTION_SCOPE[1],
 CONVERSATION_RETENTION_TYPES = (CONVERSATION_RETENTION_SCOPE[0], CONVERSATION_RETENTION_SCOPE[1], CONVERSATION_RETENTION_NODE_TESTS[1])
 CONVERSATION_RETENTION_REQUIRED = tuple(dict.fromkeys(CONVERSATION_RETENTION_SCOPE + CONVERSATION_RETENTION_NODE_TESTS + CONVERSATION_RETENTION_TYPES + CONVERSATION_INTEGRATION_REQUIRED))
 
+CONTEXT_OPERATION_RETENTION_SCOPE = ('modules/adapters/runtime/python/context-management/createPythonContextArtifactRuntimeAdapter.ts', 'modules/adapters/runtime/python/context-management/tests/original-context-operation-retention.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_operation_retention.py', 'dev-tools/README.md')
+CONTEXT_OPERATION_RETENTION_NODE_TESTS = (CONTEXT_OPERATION_RETENTION_SCOPE[1],
+    "modules/adapters/runtime/python/context-management/tests/original-context-operation-completion.unit.test.ts",
+    "modules/adapters/runtime/python/context-management/tests/createPythonContextArtifactRuntimeAdapter.unit.test.ts",
+    "modules/adapters/runtime/python/tests/original-context-registry.unit.test.ts")
+CONTEXT_OPERATION_RETENTION_TYPES = (CONTEXT_OPERATION_RETENTION_SCOPE[0], CONTEXT_OPERATION_RETENTION_SCOPE[1], CONTEXT_OPERATION_RETENTION_NODE_TESTS[1])
+CONTEXT_OPERATION_RETENTION_REQUIRED = tuple(dict.fromkeys(CONTEXT_OPERATION_RETENTION_SCOPE + CONTEXT_OPERATION_RETENTION_NODE_TESTS + CONTEXT_OPERATION_RETENTION_TYPES + CONTEXT_OPERATION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "context-operation-retention-node": {
+        "automatic_sources": (CONTEXT_OPERATION_RETENTION_SCOPE[0],),
+        "automatic_coverage_sources": CONTEXT_OPERATION_RETENTION_SCOPE, "automatic_required_files": CONTEXT_OPERATION_RETENTION_SCOPE,
+        "sources": CONTEXT_OPERATION_RETENTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_OPERATION_RETENTION_NODE_TESTS, "timeout": 180,
+    },
+    "context-operation-retention-types": {
+        "companion_to": "context-operation-retention-node", "sources": CONTEXT_OPERATION_RETENTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_RETENTION_TYPES, "timeout": 180,
+    },
     "conversation-retention-node": {
         "automatic_sources": (CONVERSATION_RETENTION_SCOPE[0],),
         "automatic_coverage_sources": CONVERSATION_RETENTION_SCOPE, "automatic_required_files": CONVERSATION_RETENTION_SCOPE,
@@ -42539,6 +42557,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_ordinary_training_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(CONTEXT_OPERATION_RETENTION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "context-operation-retention-node", "context-operation-retention-types"}
+            and {"context-operation-retention-node", "context-operation-retention-types"} <= selected_ids
+            and _DeferredSupport(root, CONTEXT_OPERATION_RETENTION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"context-operation-retention-node", "context-operation-retention-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"context-operation-retention-node", "context-operation-retention-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONVERSATION_RETENTION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "conversation-retention-node", "conversation-retention-types"}
             and {"conversation-retention-node", "conversation-retention-types"} <= selected_ids

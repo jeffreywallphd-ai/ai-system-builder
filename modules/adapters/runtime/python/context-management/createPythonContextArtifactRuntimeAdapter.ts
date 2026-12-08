@@ -28,6 +28,35 @@ import { TaskType, type RuntimeTaskRecord } from "../../../../contracts/runtime"
 import {isWorkspaceId} from "../../../../contracts/workspace";
 import {readStrictPassiveRecord} from "../../../../contracts/shared";
 import { PYTHON_RUNTIME_TASK_TIMEOUTS } from "../pythonRuntimeTaskTimeoutPolicy";
+import type {OriginalModelSettlementWitness} from "../../../../application/ports/headless-automation";
+
+interface OriginalContextOperationLifetime {
+  closed: boolean; completion: boolean; uncertain: boolean; confirmed: boolean;
+  resourcesEntered: boolean; frames: number; assertCurrent(): void;
+}
+async function originalOperationFrame<T>(life: OriginalContextOperationLifetime, operation: () => Promise<T>): Promise<T> {
+  life.frames++;
+  try {return await operation();} finally {life.frames--;}
+}
+function originalOperationLease(lease: OwnedTaskLease, life?: OriginalContextOperationLifetime): OwnedTaskLease {
+  if (!life) return lease;
+  return {release: () => lease.release(), start: (reconcile, cancel, stopped) => lease.start(
+    () => originalOperationFrame(life, reconcile), () => originalOperationFrame(life, cancel),
+    stopped ? () => originalOperationFrame(life, stopped) : undefined)};
+}
+const OperationPromise = Promise, operationThen = Promise.prototype.then;
+const operationSpecies = Object.getOwnPropertyDescriptor(OperationPromise, Symbol.species);
+function observeInvalidOperationFact(value: unknown): void {
+  try {
+    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== OperationPromise.prototype) return;
+    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(OperationPromise.prototype, "constructor"),
+      species = Object.getOwnPropertyDescriptor(OperationPromise, Symbol.species);
+    if (own && (!("value" in own) || own.value !== undefined && own.value !== OperationPromise) ||
+        !inherited || !("value" in inherited) || inherited.value !== OperationPromise || !species ||
+        species.get !== operationSpecies?.get || species.set !== operationSpecies?.set || species.value !== operationSpecies?.value) return;
+    Reflect.apply(operationThen, value, [() => {}, () => {}]);
+  } catch { /* Unknown completion or registration remains pending. */ }
+}
 
 const INITIAL_POLL_INTERVAL_MS = 50;
 const MAXIMUM_POLL_INTERVAL_MS = 1_000;
@@ -114,30 +143,62 @@ function snapshotAdmittedQuery(rawInput: OperationInput, rawAdmission: ApprovedC
 export function createPythonContextArtifactRuntimeAdapter(
   registry: RuntimeTaskRegistryPort,
   reconciler: OwnedTaskReconcilerService,
+  options: {readonly retainOriginalSettlement?: (witness: OriginalModelSettlementWitness) => boolean} = {},
 ): ContextArtifactRuntimePort {
+  const unavailable = () => new Error("Original Context operation is unavailable.");
+  const retentionMethod = () => {
+    if (types.isProxy(options)) throw unavailable();
+    const field = Object.getOwnPropertyDescriptor(options, "retainOriginalSettlement");
+    if (field && (!("value" in field) || field.value !== undefined && (typeof field.value !== "function" || types.isProxy(field.value))) ||
+        !field && "retainOriginalSettlement" in options) throw unavailable();
+    return field?.value as typeof options.retainOriginalSettlement;
+  };
+  const retain = retentionMethod();
+  const tracked = async <T>(operation: (life?: OriginalContextOperationLifetime) => Promise<T>): Promise<T> => {
+    if (!retain) return operation();
+    const life: OriginalContextOperationLifetime = {closed: false, completion: false, uncertain: false, confirmed: false,
+      resourcesEntered: false, frames: 0, assertCurrent() {if (retentionMethod() !== retain) throw unavailable();}};
+    const witness = Object.freeze({isSettled: () => {
+      if (life.closed && life.completion && !life.uncertain && life.frames === 0) life.confirmed = true;
+      return life.confirmed;
+    }});
+    try {
+      life.assertCurrent(); let accepted: unknown;
+      try {accepted = Reflect.apply(retain, options, [witness]);}
+      catch {life.uncertain = true; throw unavailable();}
+      if (accepted !== true) {
+        if (accepted !== false) {life.uncertain = true; observeInvalidOperationFact(accepted);}
+        throw unavailable();
+      }
+      life.assertCurrent(); const result = await operation(life); life.assertCurrent(); return result;
+    } finally {
+      if (!life.resourcesEntered && !life.uncertain) life.completion = true;
+      life.closed = true;
+    }
+  };
   const usedQueryAdmissions = new WeakMap<object, {state: QueryAttemptState; settled: boolean}>();
-  const run = (operation: "inspect-source" | "inspect-artifact" | "query", input: OperationInput) =>
-    reconciler.withLease("python", lease => runOperation(registry, reconciler, lease, operation, input));
+  const run = (operation: "inspect-source" | "inspect-artifact" | "query", input: OperationInput, life?: OriginalContextOperationLifetime) =>
+    reconciler.withLease("python", lease => runOperation(registry, reconciler, originalOperationLease(lease, life), operation, input, undefined, life));
   return {
-    async inspectSource(input) {
+    inspectSource(input) {return tracked(async life => {
       const artifactId = input.artifactId;
-      const data = await run("inspect-source", input);
+      const data = await run("inspect-source", input, life);
       if (data.operation !== "inspect-source" || !isRecord(data.inspection)) {
         throw new Error("Context source inspection result is invalid.");
       }
       return validateSourceInspection(data.inspection, artifactId);
-    },
-    async inspectArtifact(input) {
+    });},
+    inspectArtifact(input) {return tracked(async life => {
       const mediaType = input.mediaType;
-      const data = await run("inspect-artifact", input);
+      const data = await run("inspect-artifact", input, life);
       if (data.operation !== "inspect-artifact" || !isRecord(data.inspection)) {
         throw new Error("Context artifact inspection result is invalid.");
       }
       return validateArtifactInspection(data.inspection, mediaType);
-    },
-    async query(input) {
+    });},
+    query(input) {return tracked(async life => {
       const maximumResults = input.maximumResults;
-      const data = await run("query", input);
+      const data = await run("query", input, life);
       if (data.operation !== "query" || !Array.isArray(data.matches)) {
         throw new Error("Context retrieval result is invalid.");
       }
@@ -148,13 +209,13 @@ export function createPythonContextArtifactRuntimeAdapter(
         throw new Error("Context retrieval returned too many matches.");
       }
       return data.matches.map(validateMatch);
-    },
-    queryAdmitted(rawInput, rawAdmission) {
+    });},
+    queryAdmitted(rawInput, rawAdmission) {return tracked(life => {
       const previous = rawAdmission && typeof rawAdmission === "object" ? usedQueryAdmissions.get(rawAdmission) : undefined;
       if (previous) return Promise.resolve({kind: "unconfirmed" as const, cleanupPending: previous.state.cleanupPending || !previous.settled});
       const state: QueryAttemptState = {dispatchAttempted: false, issueUnconfirmed: false, acknowledged: false, terminal: false, cleanupPending: false};
       let lease: OwnedTaskLease;
-      try {lease = reconciler.reserve("python");}
+      try {lease = originalOperationLease(reconciler.reserve("python"), life);}
       catch {return Promise.resolve({kind: "not-started" as const});}
       let snapshot: AdmittedQuery;
       try {
@@ -166,8 +227,8 @@ export function createPythonContextArtifactRuntimeAdapter(
       const entry = {state, settled: false};
       usedQueryAdmissions.set(rawAdmission, entry);
       // The async frame retains only our private snapshot, never caller bytes.
-      return runAdmittedQuery(registry, reconciler, lease, snapshot).finally(() => {entry.settled = true;});
-    },
+      return runAdmittedQuery(registry, reconciler, lease, snapshot, life).finally(() => {entry.settled = true;});
+    });},
   };
 }
 
@@ -178,7 +239,7 @@ function releaseAdmittedBytes(query: AdmittedQuery, runtimeInput?: OperationInpu
 }
 
 async function runAdmittedQuery(registry: RuntimeTaskRegistryPort, reconciler: OwnedTaskReconcilerService,
-  reserved: OwnedTaskLease, query: AdmittedQuery): Promise<AdmittedContextQueryResult> {
+  reserved: OwnedTaskLease, query: AdmittedQuery, life?: OriginalContextOperationLifetime): Promise<AdmittedContextQueryResult> {
   const {input, admission, state} = query;
   let started = false;
   const lease: OwnedTaskLease = {release: () => reserved.release(), start: (...callbacks) => {
@@ -187,7 +248,7 @@ async function runAdmittedQuery(registry: RuntimeTaskRegistryPort, reconciler: O
   try {
     if (!registry.startTaskWithoutInstalling || admission.isCurrent() !== true || await admission.stillAllowed() !== true || admission.isCurrent() !== true)
       return {kind: "not-started"};
-    const data = await runOperation(registry, reconciler, lease, "query", input, query);
+    const data = await runOperation(registry, reconciler, lease, "query", input, query, life);
     if (data.operation !== "query" || !Array.isArray(data.matches) || data.matches.length > input.maximumResults! ||
         data.matches.length > CONTEXT_GENERATION_LIMITS.maximumQueryResults) throw new Error();
     const matches = data.matches.map(validateAdmittedMatch);
@@ -206,6 +267,7 @@ async function runOperation(
   operation: "inspect-source" | "inspect-artifact" | "query",
   providedInput: OperationInput,
   admitted?: AdmittedQuery,
+  life?: OriginalContextOperationLifetime,
 ): Promise<Record<string, unknown>> {
   // Read the actual view length, not an overridable property/iterator. Hash and
   // write this same private snapshot across every asynchronous operation.
@@ -217,6 +279,7 @@ async function runOperation(
       (typeof preparation.value !== "function" || types.isProxy(preparation.value))) || !preparation && preparationKey in registry)
     throw new Error("Original Context ownership is unavailable.");
   const prepareOriginal = preparation?.value as RuntimeTaskRegistryPort["prepareContextTask"];
+  if (life && !prepareOriginal) throw new Error("Original Context ownership is unavailable.");
   let original: PreparedRuntimeContextTask | undefined;
   let originalSelected = Boolean(prepareOriginal), preparationEntered = false;
   let content = admitted?.content ?? snapshotBytes(input.content);
@@ -230,6 +293,7 @@ async function runOperation(
   const requestId = admitted?.admission.taskId ?? randomUUID();
   const workspaceId = input.workspaceId;
   let workingDirectory: string | undefined;
+  let stagingCreated = false;
   let dispatchAttempted = false;
   let acknowledged = false;
   let terminal = false;
@@ -237,6 +301,7 @@ async function runOperation(
   let failure = "Context artifact operation could not be completed.";
   let cleanupNotified = false;
   const cleanup = async () => {
+    if (life?.resourcesEntered && !stagingCreated) throw new Error("Original Context staging remains unconfirmed.");
     if (workingDirectory) await rm(workingDirectory, { recursive: true, force: true });
     workingDirectory = undefined;
     if (admitted) admitted.state.cleanupPending = false;
@@ -251,6 +316,7 @@ async function runOperation(
         if (types.isPromise(notification)) void Promise.prototype.then.call(notification, () => undefined, () => undefined);
       } catch { /* No new authority or diagnostic. */ }
     }
+    if (life) life.completion = true;
   };
   const readOwnedStatus = async (): Promise<RuntimeTaskRecord | undefined> => {
     const status = original ? await original.read() : await registry.getTaskStatus(requestId);
@@ -283,13 +349,17 @@ async function runOperation(
   try {
     if (admitted && (admitted.admission.isCurrent() !== true || await admitted.admission.stillAllowed() !== true || admitted.admission.isCurrent() !== true)) throw new Error();
     reconciler.assertAccepting();
+    life?.assertCurrent();
+    if (life) life.resourcesEntered = true;
     workingDirectory = await mkdtemp(join(tmpdir(), "ai-system-builder-context-operation-"));
+    stagingCreated = true;
     if (admitted) admitted.state.cleanupPending = true;
     const inputPath = join(workingDirectory, "input.bin");
     if (admitted && (admitted.admission.isCurrent() !== true || await admitted.admission.stillAllowed() !== true || admitted.admission.isCurrent() !== true)) throw new Error();
     await writeFile(inputPath, content, { flag: "wx" });
     if (admitted) {releaseAdmittedBytes(admitted, input); content = EMPTY_BYTES;}
     reconciler.assertAccepting();
+    life?.assertCurrent();
     if (admitted) {
       const proof = admitted.admission;
       if (proof.isCurrent() !== true || await proof.stillAllowed() !== true || proof.isCurrent() !== true) throw new Error();
@@ -338,6 +408,7 @@ async function runOperation(
       preparationEntered = true;
       const admission = Object.freeze({
         assertCurrent() {
+          life?.assertCurrent();
           reconciler.assertAccepting();
           if (admitted && admitted.admission.isCurrent() !== true) throw new Error();
         },
@@ -347,15 +418,18 @@ async function runOperation(
           admission.assertCurrent();
         },
       });
+      life?.assertCurrent();
       const returned = await Reflect.apply(prepareOriginal, registry, [request, admission]);
       if (returned === undefined) {
         originalSelected = false; // Explicit healthy legacy absence only.
+        if (life) throw new Error("Original Context ownership is unavailable.");
         // Recheck in this consumer's continuation before the legacy effect;
         // completed lower preparation does not carry permission across awaits.
         await admission.assertAllowed(); admission.assertCurrent();
       }
-      else original = captureOriginalContextOperation(returned);
+      else original = captureOriginalContextOperation(returned, life);
     }
+    life?.assertCurrent();
     if (original) {dispatchAttempted = true; started = await original.start();}
     else if (admitted) {
       dispatchAttempted = true;
@@ -373,6 +447,7 @@ async function runOperation(
     let pollInterval = INITIAL_POLL_INTERVAL_MS;
     while (Date.now() < deadline) {
       const status = await readOwnedStatus();
+      life?.assertCurrent();
       if (!status) throw new Error();
       if (status.status === "succeeded") {
         terminal = true;
@@ -424,14 +499,17 @@ async function runOperation(
 }
 
 /** Capture only this returned original in-process capability and its receivers. */
-function captureOriginalContextOperation(raw: PreparedRuntimeContextTask): PreparedRuntimeContextTask {
+function captureOriginalContextOperation(raw: PreparedRuntimeContextTask, life?: OriginalContextOperationLifetime): PreparedRuntimeContextTask {
   if (!raw || types.isProxy(raw)) throw new Error("Original Context ownership is unavailable.");
   const fields = readStrictPassiveRecord(raw, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
   if (Object.keys(fields).length !== 6 || Object.values(fields).some(value => typeof value !== "function" || types.isProxy(value)))
     throw new Error("Original Context ownership is unavailable.");
   const call = (key: string) => Reflect.apply(fields[key] as Function, raw, []);
   const positive = (value: unknown) => {
-    if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+    if (value !== true && value !== false) {
+      if (life) life.uncertain = true;
+      observeInvalidOperationFact(value);
+    }
     return value === true;
   };
   return Object.freeze({start: async () => call("start"), read: async () => call("read"), cancel: async () => call("cancel"),

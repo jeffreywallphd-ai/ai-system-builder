@@ -87,6 +87,18 @@ Component tests use the real broker, Core/SQLite book and both private composers
 with inert runtime. Global capacity retirement, durable restart, real native
 execution and Task5/parent qualification remain separate.
 
+## Original Context operation completion registration
+
+Context artifact inspection and retrieval use the same optional synchronous
+original-witness approach. The existing normal/admitted adapter and task lease
+remain the only executor. First completion requires the original operation's
+foreground and original control/cleanup frames closed, plus original native or
+known-unused proof and actual owned input cleanup. Register before staging waits;
+refuse malformed/changed registration and configured generic fallback. A lost
+preparation or staging reply stays unknown. Physical completion grants no new
+result or actor authority. Default behavior remains unchanged; Root/global,
+native/restart and parent qualification remain separate.
+
 ## Original local-conversation completion registration
 
 The local conversation adapter also accepts optional private synchronous original

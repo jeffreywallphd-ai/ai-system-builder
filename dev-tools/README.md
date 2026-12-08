@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact `CONTEXT_OPERATION_RETENTION_SCOPE` selects original normal/admitted
+Context-operation lifetime, ordinary adapter, native registry and owned cleanup
+fixtures. Strict changed/related types and focused controller checks accompany
+them. Every registered support file must be regular; incomplete/mixed scope,
+missing support and explicit broad requests retain ordinary checks. These inert
+tasks and fresh synthetic files grant no Root/global/native/restart or parent pass.
+
 The exact `CONVERSATION_RETENTION_SCOPE` selects original conversation retention,
 ordinary adapter behavior, native conversation-session and Foundation fixtures.
 Strict changed/related types and focused controller checks accompany them. All

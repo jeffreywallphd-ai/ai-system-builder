@@ -1,5 +1,16 @@
 # Headless System Builder threat model
 
+Context-operation lifetime retention protects model capacity and temporary input
+custody. A result can precede native termination and owned file cleanup. Register
+the exact original operation before staging; require a fixed synchronous callback
+and literal true. Its pure cache witness cannot poll or perform I/O. Original
+control/reconcile frames and required input cleanup must finish before the first
+positive fact. Unknown native preparation, staging creation or cleanup cannot
+become unused work; malformed Boolean facts remain uncertain. Configured paths
+deny generic fallback, and Stop/status do not replace original native proof.
+Keep default behavior and result/actor policy intact. Fresh inert fixtures do
+not qualify Root/global/all-producer/native/restart or the parent task.
+
 Local conversation lifetime retention is security-relevant: a reply can precede
 physical completion, and overlapping controls can outlive that reply. Capture the
 original synchronous retention method and receiver before waits. Register only a

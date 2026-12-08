@@ -1,5 +1,15 @@
 # Python runtime adapter
 
+Context inspection and retrieval optionally register an original operation
+witness before staging or native work. Registration is synchronous and must
+return literal true. The frozen witness reads cached facts only. Completion
+requires closed foreground and original reconciler/control frames, actual
+original native or unused proof, and successful owned temporary-input cleanup.
+Unknown preparation or staging and malformed facts stay pending; configured
+registration refuses generic dispatch. Existing callers without this option
+keep their current behavior and result policies. Controlled tests use inert
+tasks and fresh owned files, not actual model/native or restart qualification.
+
 ## Installed-runtime verification diagnostics
 
 A fresh installed-only request that fails its existing environment verifier
