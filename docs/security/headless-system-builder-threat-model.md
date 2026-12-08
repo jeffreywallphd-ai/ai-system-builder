@@ -8224,5 +8224,39 @@ failure keeps the existing resource monitor retrying. Positive unissued work
 may clean only its existing new owned stages. The existing trusted
 proved-runtime-stop continuation requires original control/read/review exit
 and preserves saved references; no client boolean can invoke that continuation.
+
+### Desktop normal-training original connection
+
+Security impact: relevant to ordinary headed training authorization and early
+resource release. Reuse the captured Desktop identity and current stored policy
+for an active Workspace with Model read/write and Artifact read. Resolve one
+original registry after permission checks; capture its own preparation method
+and recheck its identity before delegation. The plain fixed facade grants no
+generic start/read/cancel authority. Keep returned original task custody before
+later business denial, including its positive nonissue fact.
+
+The shipped worker's normal-training capability names only an implemented
+protocol. Original pipeline/Future completion remains mandatory per job; terminal
+data, Cancel, status, advertised capability or a synthetic test cannot replace
+it. Missing/unsupported support refuses without generic retry. The unconfigured
+legacy feature and separate private approved-local path are unchanged. Controlled
+Desktop tests leave real native/model, global admission, restart and Task5/parent
+qualification pending. No runtime limits, retry or stronger storage policy change.
+
+Activation is limited to the five text-training families with reviewed pipeline
+observations. Multimodal delegates and unknown-task diagnostics retain their
+existing owner, chosen before issue using the actual normalized worker recipe.
+The surviving metadata fallback must not be confused with the overwritten direct
+task field. Bind each returned run to the chosen owner, Workspace and original
+Desktop admission before a later permission check can deny publication. Reject
+colliding IDs rather than adopting either owner's result. Fresh permission
+guards every later read, Cancel, Save or discard; an uncertain original text
+start can never retry through the legacy owner. Multimodal legacy completion is
+not original physical proof and cannot supply a Task5 or global admission pass.
+The fixed legacy Start facade rechecks stored membership/Workspace policy after
+input/readiness awaits and immediately before native issue. Withdrawal during
+input preparation denies dispatch. A generic refusal has no original nonissue
+handle; conservative stage custody still waits for the existing trusted stop
+continuation rather than manufacturing resource completion.
 Controlled application/port and synthetic-file checks do not qualify actual
 native stop, model/hardware behavior or host/global/restart/Task5/parent closure.

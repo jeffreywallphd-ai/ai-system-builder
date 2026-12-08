@@ -7,6 +7,8 @@ import { createLocalGeneratedModelStorageAdapter, createLocalModelLocationAuthor
 import { resolveConfiguredModelCacheRoot } from "../../../adapters/runtime/python";
 import type { StructuredDocumentStore } from "../../../adapters/persistence/shared";
 import type {RuntimeTaskRegistryPort} from "../../../application/ports/runtime";
+import {normalizeModelTrainingRequest, type ModelTrainingRequest} from "../../../contracts/model";
+import {captureOriginalModelData} from "../../../application/use-cases/model/original-model-task-support";
 import {
   BrowseModelsUseCase,
   DeleteModelRecordUseCase,
@@ -104,6 +106,52 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     cancelTask: (requestId: string) => legacyValidationTasks.cancelTask(requestId),
     listTasks: request => legacyValidationTasks.listTasks(request),
   } : legacyValidationTasks;
+  const legacyTraining = new TrainModelUseCase({...trainingDependencies,
+    ...(validation ? {runtimeTaskRegistry: {
+      startTask: validation.startLegacyTraining,
+      getTaskStatus: (id: string) => trainingDependencies.runtimeTaskRegistry.getTaskStatus(id),
+      cancelTask: (id: string) => trainingDependencies.runtimeTaskRegistry.cancelTask(id),
+      listTasks: (request: Parameters<RuntimeTaskRegistryPort["listTasks"]>[0]) => trainingDependencies.runtimeTaskRegistry.listTasks(request),
+    }} : {}),
+    generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({env: process.env})), modelPublisher});
+  const originalTraining = validation ? new TrainModelUseCase({...trainingDependencies,
+    runtimeTaskRegistry: validation.originalTrainingTasks, originalOrdinaryTraining: validation.originalTraining,
+    generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({env: process.env})), modelPublisher}) : undefined;
+  const trainingUnavailable = () => new Error("The original training result is unavailable.");
+  const textTrainingTasks = new Set(["llm-instruction", "llm-classification", "llm-extraction", "llm-embedding", "llm-reranker"]);
+  type Route = {readonly owner: TrainModelUseCase; readonly workspaceId: string;
+    readonly access: Awaited<ReturnType<NonNullable<typeof validation>["prepareTrainingAdmission"]>>};
+  const trainingRoutes = new Map<string, Route | null>();
+  const controlTraining = async (action: "read" | "cancel" | "save" | "discard", id: string, workspaceId: string) => {
+    const route = trainingRoutes.get(id);
+    if (!route || route.workspaceId !== workspaceId) throw trainingUnavailable();
+    route.access.assertCurrent(); await route.access.assertAllowed(); route.access.assertCurrent();
+    const value = await route.owner[action](id, workspaceId);
+    await route.access.assertAllowed(); route.access.assertCurrent(); return value;
+  };
+  const trainModelUseCase = validation && originalTraining ? {
+    async execute(raw: ModelTrainingRequest) {
+      const request = normalizeModelTrainingRequest(captureOriginalModelData(raw, trainingUnavailable));
+      const access = await validation.prepareTrainingAdmission(request);
+      // Match the actual application worker DTO: direct trainingTask overwrites
+      // runtimeMetadata.trainingTask, while trainingTaskType remains a fallback.
+      const fallback = typeof request.runtimeMetadata?.trainingTaskType === "string" ? request.runtimeMetadata.trainingTaskType : undefined;
+      const task = (request.trainingTask || fallback || "llm-instruction").trim().toLowerCase() || "llm-instruction";
+      const owner = textTrainingTasks.has(task) ? originalTraining : legacyTraining;
+      const value = await owner.execute(request);
+      if (!value.runId || !request.workspaceId) throw trainingUnavailable();
+      if (trainingRoutes.has(value.runId)) {
+        // Retain both internal owners, but never adopt an ambiguous task ID.
+        trainingRoutes.set(value.runId, null); throw trainingUnavailable();
+      }
+      trainingRoutes.set(value.runId, {owner, workspaceId: request.workspaceId, access});
+      await access.assertAllowed(); access.assertCurrent(); return value;
+    },
+    read: (id: string, workspaceId: string) => controlTraining("read", id, workspaceId),
+    cancel: (id: string, workspaceId: string) => controlTraining("cancel", id, workspaceId),
+    save: (id: string, workspaceId: string) => controlTraining("save", id, workspaceId),
+    discard: (id: string, workspaceId: string) => controlTraining("discard", id, workspaceId),
+  } : legacyTraining;
   return {
     createHeadlessTrainingStart(getConfiguration: () => Promise<HeadlessTrainingStartConfiguration | undefined>) {
       // Same registry/task/reconciler/storage owners; no publisher capability.
@@ -134,7 +182,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       modelRegistry,
       modelLocationRevealer: modelLocations,
     }),
-    trainModelUseCase: new TrainModelUseCase({...trainingDependencies, generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({env: process.env})), modelPublisher}),
+    trainModelUseCase,
     validateModelUseCase: new ValidateModelUseCase({ ...(validation ? {originalValidation: validation.originalValidation} : {}), runtimeTaskRegistry: validationTasks, modelRegistry, runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
     publishModelUseCase: new PublishModelUseCase({ modelRegistry, runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry), runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard) }),
   };

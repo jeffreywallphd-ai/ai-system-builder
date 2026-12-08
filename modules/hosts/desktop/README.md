@@ -1,5 +1,27 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Original normal training
+
+Configured Desktop Model composition connects the five supported text-training
+families to the original runtime job. It checks current stored membership, active Workspace and Model
+read/write plus Artifact read permission before input access and later result
+actions. Runtime resolution stays lazy and binds one fixed registry preparation
+method; the application never receives the lazy Proxy as original authority.
+Missing or unsupported original preparation refuses without generic retry.
+Existing multimodal and unknown-recipe diagnostics use their existing owner,
+selected before issue from the actual normalized worker task. Each returned run
+stays bound to that owner and Workspace; colliding IDs cannot be adopted. Fresh
+policy surrounds later results and actions. An entered original text run cannot
+downgrade to the generic route. Multimodal routing supplies no original native
+completion proof; its image qualification remains separate.
+Legacy dispatch also rechecks current policy immediately before the captured
+runtime Start. An outer input-preparation check cannot grant that later effect.
+Terminal status and Cancel acknowledgment do not authorize file cleanup or
+release the job. The unconfigured legacy feature and separately approved-local
+Headless training retain their existing dependencies and entry points.
+Controlled composition checks are not real native/model or global admission
+qualification; those remain pending.
+
 Private saved-System reads have a separate default-off native flag and original
 scoped Root callback. Only an actually delivered System/component/validation
 command can choose its contents. Original current interactive owner, frame,

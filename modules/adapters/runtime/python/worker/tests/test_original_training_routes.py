@@ -201,11 +201,11 @@ class OriginalTrainingRoutesTests(unittest.TestCase):
         self.assertNotIn("PRIVATE-TRAINING-ERROR", self.operation("read").text)
         self.assertFalse(self.operation().json()["settled"])
 
-    def test_new_capability_is_not_advertised_and_existing_training_remains_available(self):
+    def test_original_protocol_is_advertised_without_replacing_existing_training(self):
         with patch.object(worker, "get_constrained_json_decoder_runtime_status", return_value=SimpleNamespace(available=False)):
             capabilities = worker.capabilities().capabilities
         self.assertIn("train-model", capabilities)
-        self.assertNotIn(original.CAPABILITY, capabilities)
+        self.assertEqual(capabilities.count(original.CAPABILITY), 1)
 
     def test_actual_original_pipeline_can_settle_and_release_only_after_original_future(self):
         from .test_ordinary_training_pipeline import sdk_fixture, request, training

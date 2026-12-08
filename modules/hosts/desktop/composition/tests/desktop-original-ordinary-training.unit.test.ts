@@ -1,0 +1,227 @@
+import assert from "node:assert/strict";
+import {lstat, mkdtemp, readdir, realpath, rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {dirname, join} from "node:path";
+import test, {type TestContext} from "node:test";
+import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {initializeLocalIdentityProfile} from "../../../../adapters/security/local-identity";
+import {createLocalWorkspaceRepository} from "../../../../adapters/persistence/workspace";
+import {createStructuredOrganizationRepositories} from "../../../../adapters/persistence/organization";
+import {OwnedTaskReconcilerService} from "../../../../application/services/runtime/owned-task-reconciler.service";
+import type {PreparedRuntimeOrdinaryTrainingTask, RuntimeTaskRegistryPort} from "../../../../application/ports/runtime";
+import type {ModelTrainingRequest} from "../../../../contracts/model";
+import {TaskType, createRuntimeCapabilityStatus, type RuntimeTaskRecord, type StartRuntimeTaskRequest} from "../../../../contracts/runtime";
+import {createWorkspaceId} from "../../../../contracts/workspace";
+import {composeDesktopModelFeature} from "../composeDesktopModelFeature";
+import {composeDesktopWorkspaceAuthorization} from "../composeDesktopWorkspaceAuthorization";
+
+const exists = async (path?: string) => !!path && !!await lstat(path).catch(() => undefined);
+async function fixture(t: TestContext, settings: {missing?: boolean; unsupported?: boolean; configured?: boolean} = {}) {
+  const parent = await realpath(tmpdir()), root = await realpath(await mkdtemp(join(parent, "desktop-original-training-")));
+  const identityAtCreation = await lstat(root, {bigint: true});
+  const previous = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
+  process.env.TEMP = root; process.env.TMP = root; process.env.TMPDIR = root;
+  const reconciler = new OwnedTaskReconcilerService({setTimeout: (() => ({unref() {}})) as never, clearTimeout: (() => {}) as never});
+  t.after(async () => {
+    reconciler.stopObservation();
+    const stats = await lstat(root, {bigint: true});
+    assert.ok(stats.isDirectory() && !stats.isSymbolicLink()); assert.equal(stats.dev, identityAtCreation.dev);
+    assert.equal(stats.ino, identityAtCreation.ino); assert.equal(await realpath(root), root); assert.equal(dirname(root), parent);
+    // Only this fixture's synthetic files; no real worker/model or historical data.
+    await rm(root, {recursive: true});
+    for (const key of ["TEMP", "TMP", "TMPDIR"] as const) {
+      if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
+    }
+  });
+  const platform = createInMemoryStructuredDocumentStore(); let ids = 0;
+  const at = "2026-12-08T00:00:00.000Z";
+  const identity = await initializeLocalIdentityProfile({documents: platform, organizationDisplayName: "Synthetic",
+    principalDisplayName: "Synthetic", now: () => at, createId: () => "synthetic.training." + ++ids});
+  const documents = platform.forOrganization(identity.organizationId), workspaceId = createWorkspaceId("workspace.desktop-training");
+  const workspaces = createLocalWorkspaceRepository({rootDirectory: root, documents});
+  await workspaces.saveWorkspace({workspaceId, organizationId: identity.organizationId, displayName: "Synthetic",
+    status: "active", createdAt: at, updatedAt: at});
+  const authorization = composeDesktopWorkspaceAuthorization({documents: platform, localIdentity: identity});
+  const state = {resolutions: 0, artifacts: 0, prepares: 0, starts: 0, generic: 0, cancels: 0, reads: 0,
+    contentReads: 0, powers: 0, native: false, status: "failed" as RuntimeTaskRecord["status"],
+    legacyIdOverride: undefined as string | undefined,
+    onPrepare: undefined as (() => Promise<void>) | undefined, onStart: undefined as (() => Promise<void>) | undefined,
+    onContent: undefined as (() => Promise<void>) | undefined};
+  let command: StartRuntimeTaskRequest | undefined;
+  const output = () => (command?.payload as any)?.output.outputDirectory as string | undefined;
+  const input = () => (command?.payload as any)?.datasets[0]?.path as string | undefined;
+  const taskRecord = (): RuntimeTaskRecord => ({requestId: command?.requestId ?? "legacy.training", workspaceId,
+    taskType: TaskType.MODEL_TRAINING, concurrencyClass: "cpu-heavy", status: state.status,
+    ...(state.status === "succeeded" ? {data: {runId: command!.requestId, status: "succeeded", outputDirectory: output(),
+      generatedModelCandidate: {displayName: "Synthetic trained model", localPath: output(), provider: "huggingface", artifactForm: "full-model"}}} : {})});
+  const runtime: RuntimeTaskRegistryPort = {
+    async startTask(value) {state.generic++; command = {...value, requestId: value.requestId ?? state.legacyIdOverride ?? "legacy.training"};
+      return {requestId: command.requestId!, status: "running"};},
+    async getTaskStatus() {state.generic++; return taskRecord();}, async cancelTask() {state.generic++;
+      return {requestId: command!.requestId!, status: "running", cancelled: false};}, async listTasks() {return {tasks: []};},
+    ...(!settings.missing ? {async prepareOrdinaryTrainingTask(value: StartRuntimeTaskRequest) {
+      assert.equal(this, runtime); state.prepares++; command = value; await state.onPrepare?.();
+      if (settings.unsupported) return undefined;
+      return {async start() {state.starts++; await state.onStart?.(); return {requestId: value.requestId!, status: "running"};},
+        async read() {state.reads++; return taskRecord();},
+        async cancel() {state.cancels++; return {requestId: value.requestId!, status: "cancelled", cancelled: true};},
+        isSettled() {return state.native;}, async refreshSettlement() {return state.native;},
+        releaseUnused() {return state.starts === 0;}} satisfies PreparedRuntimeOrdinaryTrainingTask;
+    }} : {}),
+  };
+  const options = {storageRootDirectory: root, now: () => at, documents, taskReconciler: reconciler, tokenProvider: () => undefined,
+    ...(settings.configured === false ? {} : {validation: {identity, platform, workspaces, authorization}}),
+    async getRuntimeTaskFeatures() {state.resolutions++; return {runtimeTaskRegistry: runtime,
+      runtimeCapabilityGuard: {async requireCapabilityReady(capabilityId: any) {return createRuntimeCapabilityStatus({capabilityId, status: "ready"});}},
+      taskPowerLifecycle: {async startTask() {}, async completeTask() {state.powers++;}}};},
+    async getArtifacts() {state.artifacts++; return {
+      artifactBindings: {async readArtifactStorageBindings() {return {ok: true, value: {bindings: [{artifactId: "dataset", workspaceId,
+        role: "primary", backing: {kind: "artifact-object", provider: "local-filesystem", locator: "datasets/input.parquet"}}]}};}},
+      storage: {async retrieveArtifact<TContent = Uint8Array>() {state.contentReads++; await state.onContent?.(); return {ok: true, value: {
+        descriptor: {key: "datasets/input.parquet", mediaType: "application/x-parquet"},
+        content: new TextEncoder().encode("Synthetic dataset") as TContent}};}},
+    };}, async getPythonRuntimeFoundation() {throw new Error("No real runtime startup.");}};
+  const feature = composeDesktopModelFeature(options);
+  const request: ModelTrainingRequest = {workspaceId, trainingTask: "llm-classification", baseModel: {provider: "huggingface", modelId: "synthetic/base"},
+    datasets: [{artifactId: "dataset", splitRole: "train"}], method: "full-finetune", commonParameters: {maxSteps: 1},
+    output: {outputModelName: "Synthetic trained model", destination: {local: {enabled: true}}}};
+  const revoke = async () => {const memberships = createStructuredOrganizationRepositories(platform).memberships;
+    const membership = await memberships.readMembership(identity); assert.ok(membership);
+    await memberships.saveMembership({...membership, status: "suspended"});};
+  return {feature, state, request, workspaceId, root, runtime, options, workspaces, reconciler, revoke, input, output, command: () => command!};
+}
+
+test("Desktop composition stays lazy and normal training keeps its original job through terminal cleanup", async t => {
+  const f = await fixture(t); assert.equal(f.state.resolutions, 0); assert.equal(f.state.artifacts, 0);
+  const result = await f.feature.trainModelUseCase.execute(f.request);
+  assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0);
+  assert.equal((f.command().payload as any).workspaceId, undefined); assert.equal((f.command().payload as any).method, "full-finetune");
+  assert.equal((await f.feature.trainModelUseCase.read(result.runId, f.workspaceId)).status, "failed");
+  assert.ok(await exists(f.input())); assert.ok(await exists(f.output())); assert.equal(f.state.powers, 0);
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 1);
+  f.state.native = true; await f.feature.trainModelUseCase.read(result.runId, f.workspaceId);
+  assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false);
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 0);
+});
+
+test("Desktop membership and archived Workspace deny staging and native issue", async t => {
+  for (const mode of ["membership", "archived"] as const) await t.test(mode, async t => {
+    const f = await fixture(t);
+    if (mode === "membership") await f.revoke();
+    else {const workspace = (await f.workspaces.readWorkspace(f.workspaceId))!;
+      await f.workspaces.saveWorkspace({...workspace, status: "archived"});}
+    await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+    assert.equal(f.state.resolutions, 0); assert.equal(f.state.contentReads, 0); assert.equal(f.state.starts + f.state.generic, 0);
+    assert.equal(f.reconciler.status.pending, 0);
+  });
+});
+
+test("Desktop permission withdrawal prevents result delivery and Save while original execution is observed", async t => {
+  const f = await fixture(t); const result = await f.feature.trainModelUseCase.execute(f.request); await f.revoke();
+  await assert.rejects(f.feature.trainModelUseCase.read(result.runId, f.workspaceId));
+  await assert.rejects(f.feature.trainModelUseCase.save(result.runId, f.workspaceId));
+  await assert.rejects(f.feature.trainModelUseCase.discard(result.runId, f.workspaceId));
+  f.state.native = true; await f.reconciler.reconcileNow();
+  assert.equal(f.reconciler.status.pending, 0); assert.equal(await exists(f.input()), false);
+  assert.ok(await exists(f.output())); assert.equal(f.state.generic, 0);
+});
+
+test("Desktop cancellation acknowledgment cannot retire the model lease or owned files", async t => {
+  const f = await fixture(t); f.state.status = "running"; const result = await f.feature.trainModelUseCase.execute(f.request);
+  assert.equal((await f.feature.trainModelUseCase.cancel(result.runId, f.workspaceId)).status, "running");
+  assert.equal(f.state.cancels, 1); assert.ok(await exists(f.input())); assert.ok(await exists(f.output()));
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 1); assert.equal(f.state.generic, 0);
+});
+
+test("Desktop missing or positively unsupported preparation refuses without a generic retry", async t => {
+  for (const settings of [{missing: true}, {unsupported: true}]) await t.test(JSON.stringify(settings), async t => {
+    const f = await fixture(t, settings); await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+    assert.equal(f.state.starts + f.state.generic, 0); assert.equal(f.reconciler.status.pending, 0);
+    assert.equal((await readdir(f.root)).some(name => name.startsWith("ai-system-builder-training-")), false);
+  });
+});
+
+test("Desktop original preparation keeps a proof of nonissue after membership withdraws", async t => {
+  const f = await fixture(t); f.state.onPrepare = f.revoke;
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+  assert.equal(f.state.starts + f.state.generic, 0); assert.equal(f.reconciler.status.pending, 0);
+  assert.equal((await readdir(f.root)).some(name => name.startsWith("ai-system-builder-training-")), false);
+});
+
+test("Desktop an uncertain original start retains its files without generic adoption", async t => {
+  const f = await fixture(t); f.state.onStart = async () => {throw new Error("Synthetic lost reply.");};
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+  assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0); assert.equal(f.reconciler.status.pending, 1);
+  assert.ok(await exists(f.input())); assert.ok(await exists(f.output()));
+});
+
+test("unconfigured Desktop composition preserves the existing ordinary training path", async t => {
+  const f = await fixture(t, {configured: false, missing: true});
+  const result = await f.feature.trainModelUseCase.execute(f.request);
+  assert.equal(result.runId, "legacy.training"); assert.equal(f.state.generic, 1); assert.equal(f.state.prepares, 0);
+  await f.feature.trainModelUseCase.read(result.runId, f.workspaceId);
+  assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false);
+});
+
+test("configured Desktop preserves all existing multimodal recipes and their completed results", async t => {
+  for (const task of ["diffusion-lora", "vision-classification", "vision-detection", "vision-segmentation"])
+    await t.test(task, async t => {
+      const f = await fixture(t); f.request.trainingTask = task; f.state.status = "succeeded";
+      const result = await f.feature.trainModelUseCase.execute(f.request);
+      assert.equal(f.state.generic, 1); assert.equal(f.state.prepares, 0); assert.equal(f.state.starts, 0);
+      assert.equal((f.command().payload as any).trainingTask, task);
+      const completed = await f.feature.trainModelUseCase.read(result.runId, f.workspaceId);
+      assert.equal(completed.status, "succeeded"); assert.equal(await exists(f.input()), false);
+      assert.ok(await exists(f.output())); // Existing separate result-review/Save, not native completion proof.
+    });
+});
+
+test("Desktop recipe selection matches normalized direct/default/metadata worker semantics", async t => {
+  const cases = [
+    {direct: " VISION-CLASSIFICATION ", metadata: {}, original: false},
+    {direct: undefined, metadata: {trainingTaskType: " VISION-DETECTION "}, original: false},
+    {direct: " LLM-EXTRACTION ", metadata: {trainingTaskType: "vision-detection"}, original: true},
+    {direct: undefined, metadata: {trainingTask: "vision-detection"}, original: true},
+    {direct: undefined, metadata: {trainingTaskType: "   "}, original: true},
+    {direct: "unknown-existing-diagnostic", metadata: {}, original: false},
+  ];
+  for (const [at, row] of cases.entries()) await t.test(String(at), async t => {
+    const f = await fixture(t); f.request.trainingTask = row.direct; f.request.runtimeMetadata = row.metadata;
+    await f.feature.trainModelUseCase.execute(f.request);
+    assert.equal(f.state.starts, row.original ? 1 : 0); assert.equal(f.state.generic, row.original ? 0 : 1);
+  });
+});
+
+test("Desktop legacy recipe results keep their captured Workspace and current original permission", async t => {
+  const f = await fixture(t); f.request.trainingTask = "vision-classification";
+  const result = await f.feature.trainModelUseCase.execute(f.request); assert.equal(f.state.generic, 1);
+  await assert.rejects(f.feature.trainModelUseCase.read(result.runId, "workspace.foreign")); assert.equal(f.state.generic, 1);
+  await f.revoke();
+  await assert.rejects(f.feature.trainModelUseCase.read(result.runId, f.workspaceId));
+  await assert.rejects(f.feature.trainModelUseCase.cancel(result.runId, f.workspaceId));
+  await assert.rejects(f.feature.trainModelUseCase.save(result.runId, f.workspaceId));
+  await assert.rejects(f.feature.trainModelUseCase.discard(result.runId, f.workspaceId));
+  assert.equal(f.state.generic, 1); assert.equal(f.state.starts, 0);
+});
+
+test("Desktop legacy native issue is denied if membership withdraws during input preparation", async t => {
+  const f = await fixture(t); f.request.trainingTask = "vision-classification"; f.state.onContent = f.revoke;
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+  assert.equal(f.state.contentReads, 1); assert.equal(f.state.starts + f.state.generic, 0); assert.equal(f.state.prepares, 0);
+  // Generic refusal has no original pure nonissue handle. Keep its conservative
+  // stage owner until the existing trusted host-stop continuation can run.
+  assert.equal(f.reconciler.status.pending, 1);
+  await f.reconciler.settleAfterRuntimeStop(["python"]);
+  assert.equal(f.reconciler.status.pending, 0);
+  assert.equal((await readdir(f.root)).some(name => name.startsWith("ai-system-builder-training-")), false);
+});
+
+test("Desktop does not adopt a task ID returned by different original and legacy producers", async t => {
+  const f = await fixture(t);
+  const result = await f.feature.trainModelUseCase.execute(f.request);
+  f.state.legacyIdOverride = result.runId; f.request.trainingTask = "vision-classification";
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request)); assert.equal(f.state.generic, 1);
+  await assert.rejects(f.feature.trainModelUseCase.read(result.runId, f.workspaceId));
+  await assert.rejects(f.feature.trainModelUseCase.cancel(result.runId, f.workspaceId));
+  assert.equal(f.state.generic, 1); assert.equal(f.state.starts, 1);
+});

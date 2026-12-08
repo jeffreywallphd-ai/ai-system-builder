@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact Desktop ordinary-training cohort adds current-policy, original runtime
+preparation, owned staging and shipped worker protocol checks to the existing
+application/client/Foundation/routing regressions. It includes focused strict
+types and host builds. Partial, mixed, explicitly broad or missing-support
+requests retain the normal controller; the cohort grants no real model, global
+admission or roadmap qualification and runs no accuracy tests.
+
 ## Managed assistant Settings checks
 
 The `assistant-managed-settings-*` checks run the changed request guards,

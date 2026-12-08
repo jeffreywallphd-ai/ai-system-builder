@@ -3406,3 +3406,34 @@ cleanup keep their owners; positive nonissue and the existing trusted
 proved-runtime-stop continuation retain their distinct temporary-cleanup roles.
 No storage/Save authority, runtime limit, worker capability or actual
 host/global/restart/native/model/parent qualification is added by this component.
+
+### Desktop normal-training connection
+
+Connect the production Desktop ordinary training use case through the existing
+original Model admission composer. Current stored membership and active Workspace
+policy require Model read/write and Artifact read. Resolve the original task
+registry once after policy and retain its fixed preparation method. Use a plain
+private facade instead of passing the host's lazy Proxy as original authority.
+Preserve a returned original handle before later business denial; its pure
+nonissue fact is historical and grants no new permission.
+
+Advertise the implemented normal-training protocol in the shipped worker. This
+is no statement of model, hardware, output or per-job completion. Missing support
+refuses the selected Desktop path without generic retry; no older-worker
+qualification is claimed. Unconfigured legacy composition and separately
+approved-local Headless training keep their existing paths. Global admission,
+restart and actual native/parent qualification remain separate.
+
+Select this original owner only for the five normal text-training families.
+Existing multimodal delegates do not emit the reviewed pipeline observations;
+preserve their existing application owner and unknown-recipe diagnostics. Match
+the effective application-produced worker task, including trim/lowercase/default
+and the surviving `runtimeMetadata.trainingTaskType` fallback. The application's
+own direct task overwrites `runtimeMetadata.trainingTask`; that overwritten field
+cannot select a different owner. Bind each accepted run to its original chosen
+owner, Workspace and current Desktop admission before outward publication.
+Refuse ambiguous IDs and never downgrade an already entered original run.
+Legacy routing grants no original physical proof or global admission pass.
+Use the existing fixed legacy Model-start admission pattern at the final native
+dispatch, after asynchronous input preparation. Preserve its trusted ACK before
+later publication denial; a pre-entry refusal supplies no invented cleanup proof.

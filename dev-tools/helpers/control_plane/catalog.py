@@ -31322,6 +31322,13 @@ ORDINARY_TRAINING_APPLICATION_TYPES = tuple(dict.fromkeys(ORDINARY_TRAINING_ROUT
 ORDINARY_TRAINING_APPLICATION_CONTROLLERS = tuple(dict.fromkeys(('dev-tools.helpers.tests.test_control_plane_original_ordinary_training_application',) + ORDINARY_TRAINING_ROUTING_CONTROLLERS))
 ORDINARY_TRAINING_APPLICATION_REQUIRED = tuple(dict.fromkeys(ORDINARY_TRAINING_APPLICATION_SCOPE + ORDINARY_TRAINING_ROUTING_REQUIRED + ORDINARY_TRAINING_APPLICATION_NODE_TESTS + ORDINARY_TRAINING_APPLICATION_TYPES))
 
+DESKTOP_ORDINARY_TRAINING_SCOPE = ('modules/hosts/desktop/composition/composeDesktopModelValidation.ts', 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts', 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_original_training_routes.py', 'modules/hosts/desktop/README.md', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_desktop_ordinary_training.py', 'dev-tools/README.md')
+DESKTOP_ORDINARY_TRAINING_WORKERS = ORDINARY_TRAINING_APPLICATION_WORKERS
+DESKTOP_ORDINARY_TRAINING_NODE_TESTS = tuple(dict.fromkeys(ORDINARY_TRAINING_APPLICATION_NODE_TESTS + ('modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-model-download.unit.test.ts', 'modules/adapters/transport/ipc-electron/tests/register-model-management-ipc.unit.test.ts', 'modules/hosts/shared/composition/tests/headless-model-training-start.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts')))
+DESKTOP_ORDINARY_TRAINING_TYPES = tuple(dict.fromkeys(ORDINARY_TRAINING_APPLICATION_TYPES + DESKTOP_ORDINARY_TRAINING_SCOPE[:3]))
+DESKTOP_ORDINARY_TRAINING_CONTROLLERS = tuple(dict.fromkeys(('dev-tools.helpers.tests.test_control_plane_desktop_ordinary_training',) + ORDINARY_TRAINING_APPLICATION_CONTROLLERS))
+DESKTOP_ORDINARY_TRAINING_REQUIRED = tuple(dict.fromkeys(DESKTOP_ORDINARY_TRAINING_SCOPE + ORDINARY_TRAINING_APPLICATION_REQUIRED + DESKTOP_ORDINARY_TRAINING_NODE_TESTS + DESKTOP_ORDINARY_TRAINING_TYPES))
+
 
 DOWNLOAD_REGISTRATION_SCOPE = ('modules/application/ports/model/model-registry.port.ts', 'modules/application/ports/model/README.md', 'modules/adapters/persistence/model/createLocalModelRegistryAdapter.ts', 'modules/adapters/persistence/model/original-download-registration.ts', 'modules/adapters/persistence/model/tests/original-model-download-record.unit.test.ts', 'modules/adapters/persistence/model/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_registration.py', 'dev-tools/README.md')
 DOWNLOAD_REGISTRATION_NODE_TESTS = ('modules/adapters/persistence/model/tests/original-model-download-record.unit.test.ts', 'modules/adapters/persistence/model/tests/original-model-validation-record.unit.test.ts', 'modules/adapters/persistence/model/tests/local-model-registry.adapter.unit.test.ts', 'modules/adapters/persistence/model/tests/model-registry-pagination.unit.test.ts', 'modules/adapters/persistence/shared/tests/document-record-mutation.unit.test.ts', 'modules/adapters/persistence/shared/tests/organization-context-structured-document-store.unit.test.ts', 'modules/adapters/persistence/shared/tests/in-memory-organization-isolation.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-validation.unit.test.ts', 'modules/application/use-cases/model/tests/validate-publish-model.use-case.unit.test.ts', 'modules/application/use-cases/model/tests/model-download-tasks.use-case.unit.test.ts', 'modules/application/use-cases/model/tests/headless-model-metadata.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts')
@@ -31688,6 +31695,28 @@ PUBLISHED_FORM_CHECKS = {
     },
     "ordinary-training-application-desktop-types": {
         "companion_to": "ordinary-training-application-worker-unit", "sources": ORDINARY_TRAINING_APPLICATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
+    "desktop-ordinary-training-worker-unit": {
+        "interpreter": "python", "automatic_sources": (DESKTOP_ORDINARY_TRAINING_SCOPE[10],),
+        "automatic_required_files": DESKTOP_ORDINARY_TRAINING_SCOPE, "sources": DESKTOP_ORDINARY_TRAINING_SCOPE,
+        "command": ("-m", "unittest", "-v") + DESKTOP_ORDINARY_TRAINING_WORKERS, "timeout": 180,
+    },
+    "desktop-ordinary-training-node-regression": {
+        "companion_to": "desktop-ordinary-training-worker-unit", "sources": DESKTOP_ORDINARY_TRAINING_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DESKTOP_ORDINARY_TRAINING_NODE_TESTS, "timeout": 300,
+    },
+    "desktop-ordinary-training-types": {
+        "companion_to": "desktop-ordinary-training-worker-unit", "sources": DESKTOP_ORDINARY_TRAINING_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + DESKTOP_ORDINARY_TRAINING_TYPES, "timeout": 180,
+    },
+    "desktop-ordinary-training-server-build": {
+        "companion_to": "desktop-ordinary-training-worker-unit", "sources": DESKTOP_ORDINARY_TRAINING_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "desktop-ordinary-training-desktop-types": {
+        "companion_to": "desktop-ordinary-training-worker-unit", "sources": DESKTOP_ORDINARY_TRAINING_SCOPE,
         "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
     },
 
@@ -41603,6 +41632,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORDINARY_TRAINING_APPLICATION_CONTROLLERS]
+    if (set(paths) == set(DESKTOP_ORDINARY_TRAINING_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-ordinary-training-worker-unit", "desktop-ordinary-training-node-regression", "desktop-ordinary-training-types", "desktop-ordinary-training-server-build", "desktop-ordinary-training-desktop-types"}
+            and {"desktop-ordinary-training-worker-unit", "desktop-ordinary-training-node-regression", "desktop-ordinary-training-types", "desktop-ordinary-training-server-build", "desktop-ordinary-training-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, DESKTOP_ORDINARY_TRAINING_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "desktop-ordinary-training-worker-unit", "desktop-ordinary-training-node-regression", "desktop-ordinary-training-types", "desktop-ordinary-training-server-build", "desktop-ordinary-training-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["desktop-ordinary-training-node-regression", "desktop-ordinary-training-types", "desktop-ordinary-training-server-build", "desktop-ordinary-training-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DESKTOP_ORDINARY_TRAINING_CONTROLLERS]
     if (set(paths) == set(ORDINARY_TRAINING_PIPELINE_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "ordinary-training-pipeline-unit", "model-training-worker-unit"}
             and {"ordinary-training-pipeline-unit", "model-training-worker-unit"} <= selected_ids

@@ -2057,6 +2057,13 @@ qualification remain pending. Focused tests use inert providers and transports.
 
 ## Original ordinary-training client
 
+The shipped worker advertises `train-model.original-completion-v1` for its
+implemented fixed original-training protocol. This describes protocol support,
+not a model's successful execution, resource completion or output custody. The
+unselected generic training recipes and separate private approved-training
+capability remain available. Each original job must still prove its exact
+whole-pipeline completion before its native owner can retire.
+
 The private HTTP client has a fixed normal `train-model` session. It snapshots
 the existing passive worker DTO and binds the original workspace, task, nonce
 and worker incarnation. The shared original transport issues at most one start.

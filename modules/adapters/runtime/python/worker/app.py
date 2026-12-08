@@ -113,6 +113,7 @@ from .tasks.original_model_download_task import (
 )
 from .tasks.context_resource_completion import context_resource_scope
 from .tasks.original_training_task import (
+    CAPABILITY as ORDINARY_TRAINING_COMPLETION_CAPABILITY,
     TrainingCompletionError, TrainingCompletionSelection, OriginalTrainingTask,
     read_request as read_ordinary_training_request,
 )
@@ -1381,6 +1382,7 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
         CONTEXT_COMPLETION_CAPABILITY,
         VALIDATION_COMPLETION_CAPABILITY,
         MODEL_DOWNLOAD_COMPLETION_CAPABILITY,
+        ORDINARY_TRAINING_COMPLETION_CAPABILITY,
     ]
     decoder_available = get_constrained_json_decoder_runtime_status().available
     if decoder_available:

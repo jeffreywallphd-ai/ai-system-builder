@@ -7,8 +7,9 @@ import type {RuntimeTaskRegistryPort} from "../../../application/ports/runtime";
 import type {OwnedTaskReconcilerService} from "../../../application/services/runtime/owned-task-reconciler.service";
 import type {OriginalModelValidationOptions} from "../../../application/use-cases/model/original-model-validation";
 import type {OriginalModelDownloadOptions} from "../../../application/use-cases/model/original-model-download";
+import type {OriginalOrdinaryTrainingOptions} from "../../../application/use-cases/model/original-ordinary-training";
 import type {ModelDownloadTasksUseCase, ModelDownloadAuthority} from "../../../application/use-cases/model/model-download-tasks.use-case";
-import {captureOriginalModelData, originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {captureOriginalModelData, originalModelMethod, originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {TaskType} from "../../../contracts/runtime";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -61,14 +62,15 @@ export function composeDesktopModelValidation(input: {
     return {workspaces: createLocalWorkspaceRepository({rootDirectory, documents: selected}),
       authorization: composeDesktopWorkspaceAuthorization({documents: root, localIdentity: identity})};
   };
-  const admission = (workspaceId: unknown, operation: "model.validation" | "model.download") => {
+  const admission = (workspaceId: unknown, operation: "model.validation" | "model.download" | "model.training") => {
     current(); if (!isWorkspaceId(workspaceId)) throw unavailable();
     return Object.freeze({assertCurrent: current, async assertAllowed(context?: ModelMutationPolicyContext) {
         current();
         const workspace = await (context ? context.workspaces.readWorkspace(workspaceId) : readWorkspace(workspaceId));
         current();
         if (!workspace || workspace.workspaceId !== workspaceId || workspace.organizationId !== organizationId || workspace.status !== "active") throw unavailable();
-        const command = {workspace, operation, requiredScopes: ["model:read", "model:write"] as const};
+        const command = {workspace, operation, requiredScopes: operation === "model.training"
+          ? ["model:read", "model:write", "artifact:read"] as const : ["model:read", "model:write"] as const};
         if (context) await context.authorization.authorizeWorkspaceOperation(command); else await authorize(command);
         current();
     }});
@@ -85,10 +87,52 @@ export function composeDesktopModelValidation(input: {
       return admission(request.workspaceId, "model.download");
     },
   };
+  // Resolve once, after policy, without passing the lazy Proxy to the original
+  // application owner. An uncertain initialization cannot select another runtime.
+  let trainingRegistry: Promise<{runtime: RuntimeTaskRegistryPort;
+    prepare: NonNullable<RuntimeTaskRegistryPort["prepareOrdinaryTrainingTask"]>}> | undefined;
+  const resolveTrainingRegistry = async () => {
+    trainingRegistry ??= (async () => {
+      const runtime = await resolveTasks(); current();
+      const prepare = originalModelMethod(runtime, "prepareOrdinaryTrainingTask", unavailable);
+      if (!prepare) throw unavailable();
+      return {runtime, prepare};
+    })();
+    const selected = await trainingRegistry; current();
+    if (originalModelMethod(selected.runtime, "prepareOrdinaryTrainingTask", unavailable) !== selected.prepare) throw unavailable();
+    return selected;
+  };
+  const originalTraining: OriginalOrdinaryTrainingOptions = Object.freeze({async prepareAdmission(
+    request: Parameters<OriginalOrdinaryTrainingOptions["prepareAdmission"]>[0]) {
+    const access = admission(request.workspaceId, "model.training");
+    await access.assertAllowed();
+    await resolveTrainingRegistry(); access.assertCurrent();
+    return access;
+  }});
+  const prepareTrainingAdmission = async (request: Parameters<OriginalOrdinaryTrainingOptions["prepareAdmission"]>[0]) => {
+    const access = admission(request.workspaceId, "model.training");
+    await access.assertAllowed(); access.assertCurrent(); return access;
+  };
+  const denyGenericTraining = async (): Promise<never> => {throw unavailable();};
+  const originalTrainingTasks: RuntimeTaskRegistryPort = Object.freeze({
+    startTask: denyGenericTraining, getTaskStatus: denyGenericTraining,
+    cancelTask: denyGenericTraining, listTasks: denyGenericTraining,
+    async prepareOrdinaryTrainingTask(
+      raw: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareOrdinaryTrainingTask"]>>[0],
+      access: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareOrdinaryTrainingTask"]>>[1]) {
+      const request = captureOriginalModelData(raw, unavailable);
+      const selected = await resolveTrainingRegistry();
+      await access.assertAllowed(); access.assertCurrent(); current();
+      if (originalModelMethod(selected.runtime, "prepareOrdinaryTrainingTask", unavailable) !== selected.prepare) throw unavailable();
+      // Preserve the returned original handle before later business denial.
+      // The application captures its pure nonissue proof before rechecking policy.
+      return Reflect.apply(selected.prepare, selected.runtime, [request, access]);
+    },
+  });
   /** Fixed callers select the family; request data cannot select permission. */
   const startLegacyModelTask = async (raw: Parameters<RuntimeTaskRegistryPort["startTask"]>[0],
-    taskType: typeof TaskType.MODEL_DOWNLOAD | typeof TaskType.MODEL_VALIDATION,
-    operation: "model.download" | "model.validation") => {
+    taskType: typeof TaskType.MODEL_DOWNLOAD | typeof TaskType.MODEL_VALIDATION | typeof TaskType.MODEL_TRAINING,
+    operation: "model.download" | "model.validation" | "model.training") => {
     const request = captureOriginalModelData(raw, unavailable);
     readStrictPassiveRecord(request, ["requestId", "workspaceId", "taskType", "concurrencyClass", "payload"]);
     if (request.taskType !== taskType) throw unavailable();
@@ -105,6 +149,8 @@ export function composeDesktopModelValidation(input: {
     startLegacyModelTask(request, TaskType.MODEL_DOWNLOAD, "model.download");
   const startLegacyValidation: RuntimeTaskRegistryPort["startTask"] = request =>
     startLegacyModelTask(request, TaskType.MODEL_VALIDATION, "model.validation");
+  const startLegacyTraining: RuntimeTaskRegistryPort["startTask"] = request =>
+    startLegacyModelTask(request, TaskType.MODEL_TRAINING, "model.training");
   /** Bind trusted Desktop identity before exposure; renderer payload grants none. */
   const bindDownloadAuthority = (owner: ModelDownloadTasksUseCase): ModelDownloadTasksUseCase => {
     current();
@@ -132,6 +178,7 @@ export function composeDesktopModelValidation(input: {
     }, configurable: false, writable: false});
     return owner;
   };
-  return {originalValidation, originalDownload, startLegacyDownload, startLegacyValidation, bindDownloadAuthority, validationPolicyContext: policyContext,
+  return {originalValidation, originalDownload, originalTraining, originalTrainingTasks, prepareTrainingAdmission,
+    startLegacyDownload, startLegacyValidation, startLegacyTraining, bindDownloadAuthority, validationPolicyContext: policyContext,
     validationPlatform: Object.freeze({documents: platform, organizationId})};
 }
