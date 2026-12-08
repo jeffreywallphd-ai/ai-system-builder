@@ -658,3 +658,7 @@ Private `ordinaryQueuedDownloadAdmission` binds normal queued Start to the same 
 ## Optional normal direct download admission
 
 Private `ordinaryDirectDownloadAdmission` uses the existing original direct invocation on the same task owner as queued downloads. Capture request, trusted authority and pure wait policy before authorization waits; no timer starts at preparation. Preserve the original timeout, lazy startup, source pin, Model registration and full authorized response. The original native fence checks private configuration and current stored policy, and final disclosure stays in the shared delivery frame. Queued/direct consumers sharing admission exclude each other before native work. Defaults are unchanged; Root-wide selection, other producers, actual transfer/native and restart qualification remain separate.
+
+## Optional normal Context generation admission
+
+The Desktop Context composer reuses shared composition and may receive a private `ordinaryContextGenerationAdmission`. It comes from trusted host code, never a request or setting. The original normal start and rebuild reserve shared model capacity before staging/native work. Private host/configuration and current workspace policy fence preparation/disclosure; original controls, reviewed results and separate Save keep the same owner. Unconfigured defaults remain unchanged. Root-wide selection and actual Desktop/native/restart qualification remain separate.

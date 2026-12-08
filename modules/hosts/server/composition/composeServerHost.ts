@@ -1,3 +1,4 @@
+import {composeManagedContextManagementFeature} from "./composeManagedContextManagementFeature";
 import {composeManagedModelDownloads} from "./composeManagedModelDownloads";
 import {composeDeferredSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationRoot";
 import {readSystemWindowEvidenceTarget} from "../../../contracts/headless";
@@ -46,7 +47,6 @@ import {
   createPythonRuntimeAdapterFoundation,
   createPythonRuntimeTaskRegistryAdapter,
   createPythonParquetDatasetReviewAdapter,
-  createPythonContextArtifactRuntimeAdapter,
   ensurePythonRuntimeContextDependencies,
   preparePythonRuntimeEnvironment,
   resolvePythonRuntimeLoopbackEndpoint,
@@ -176,10 +176,7 @@ import {
   RejectDatasetReviewRowUseCase,
   EditDatasetReviewRowUseCase,
   PrepareTrainingDatasetFromArtifactsUseCase,
-  ContextBrowserUseCases,
-  ContextGenerationUseCase,
   ResolveApprovedContextEmbeddingModelUseCase,
-  ContextManagementCommandUseCase,
   PublishDatasetVersionUseCase,
   ReadDatasetVersionReproductionUseCase,
 } from "../../../application/use-cases";
@@ -2769,48 +2766,28 @@ export function composeServerHost(
         });
       const contextEmbeddingModels = new ResolveApprovedContextEmbeddingModelUseCase(modelRegistry,
         createLocalContextEmbeddingModelFilesAdapter({allowedRootDirectories: [hfHome, transformersCache]}));
-      const contextGenerationUseCase = new ContextGenerationUseCase({
-        ...(organizationDocuments ? {
-          resultBytes: createFilesystemContextResultByteStorageAdapter({rootDirectory: registerOptions.storageRootDirectory,
-            organizationContextProvider: options.organizationContextProvider}),
-          resultSource: createFilesystemContextResultOutputSourceAdapter(),
-        } : {}),
-        embeddingModels: contextEmbeddingModels,
-        taskReconciler,
-        runtimeTaskRegistry,
-        storageBindings: artifactBindings,
-        storage,
-        artifactCatalog,
-        taskPowerLifecycle: {
-          async startTask() {},
-          async completeTask() {},
-        },
-        workspaceRepository:
-          workspaceFoundation.workspaceRepositories.workspaceRepository,
-        workspaceAuthorization,
-        now: options.now,
-      });
-      const contextBrowserUseCases = new ContextBrowserUseCases({
-        embeddingModels: contextEmbeddingModels,
-        isAcceptingQueries: () => {taskReconciler.assertAccepting(); return true;},
-        catalog: artifactCatalog,
-        storageBindings: artifactBindings,
-        storage,
-        runtime: createPythonContextArtifactRuntimeAdapter(runtimeTaskRegistry, taskReconciler),
-        generation: contextGenerationUseCase,
-        deleteArtifact: deleteRegisteredArtifact,
-        workspaceRepository:
-          workspaceFoundation.workspaceRepositories.workspaceRepository,
-        workspaceAuthorization,
-      });
-      const contextManagement = new ContextManagementCommandUseCase({
-        generation: contextGenerationUseCase,
-        browser: contextBrowserUseCases,
-        runtimeTaskRegistry,
-        workspaceRepository:
-          workspaceFoundation.workspaceRepositories.workspaceRepository,
-        workspaceAuthorization,
-      });
+      const {generation: contextGenerationUseCase, browser: contextBrowserUseCases, contextManagement} =
+        composeManagedContextManagementFeature({generation: {
+          ...(organizationDocuments ? {
+            resultBytes: createFilesystemContextResultByteStorageAdapter({rootDirectory: registerOptions.storageRootDirectory,
+              organizationContextProvider: options.organizationContextProvider}),
+            resultSource: createFilesystemContextResultOutputSourceAdapter(),
+          } : {}),
+          embeddingModels: contextEmbeddingModels,
+          taskReconciler,
+          runtimeTaskRegistry,
+          storageBindings: artifactBindings,
+          storage,
+          artifactCatalog,
+          taskPowerLifecycle: {
+            async startTask() {},
+            async completeTask() {},
+          },
+          workspaceRepository:
+            workspaceFoundation.workspaceRepositories.workspaceRepository,
+          workspaceAuthorization,
+          now: options.now,
+        }, deleteArtifact: deleteRegisteredArtifact});
       const localModelCheckpointResolver =
         createLocalModelCheckpointResolverAdapter({
           modelRegistry,

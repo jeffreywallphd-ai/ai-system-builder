@@ -7,6 +7,8 @@ import type {DurableAutomationAdmissionPort, DurableAutomationLease, HeadlessAut
   HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import {captureOriginalModelData, originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
+import type {ContractResult} from "../../../contracts/shared";
+import type {StartContextGenerationValue} from "../../../application/use-cases/context-management/context-generation.use-case";
 
 const unavailable = () => new Error("The original model admission is unavailable.");
 type Delivery<T> = {readonly kind: "started"; readonly acknowledgement: Readonly<T>}
@@ -205,4 +207,29 @@ function directDownloadAcknowledgement(value: unknown): Readonly<DownloadModelRe
 
 export class OrdinaryDirectDownloadAutomation extends OrdinaryModelAutomation<DownloadModelResult> {
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, directDownloadAcknowledgement);}
+}
+
+function contextGenerationAcknowledgement(value: unknown): Readonly<ContractResult<StartContextGenerationValue>> {
+  const captured = captureOriginalModelData(value, unavailable);
+  const row = readStrictPassiveRecord(captured, ["ok", "value", "error", "requestId", "correlationId"]);
+  for (const key of ["requestId", "correlationId"]) if (row[key] !== undefined &&
+      (typeof row[key] !== "string" || !(row[key] as string).trim())) throw unavailable();
+  if (row.ok === true && !("error" in row)) {
+    const result = readStrictPassiveRecord(row.value, ["requestId", "taskType", "accepted", "status"]);
+    if (Object.keys(result).length !== 4 || typeof result.requestId !== "string" ||
+        !/^[A-Za-z0-9._:-]{1,128}$/.test(result.requestId) || [".", ".."].includes(result.requestId) ||
+        result.taskType !== "generate-context-artifact" || result.accepted !== true ||
+        !["queued", "running"].includes(result.status as string)) throw unavailable();
+  } else if (row.ok === false && !("value" in row)) {
+    const error = readStrictPassiveRecord(row.error, ["code", "message", "details", "requestId", "correlationId"]);
+    if (!["validation", "unauthorized", "forbidden", "not-found", "conflict", "not-supported", "rate-limited",
+      "timeout", "cancelled", "unavailable", "internal", "unknown"].includes(error.code as string) ||
+        typeof error.message !== "string" || !error.message.trim()) throw unavailable();
+  } else throw unavailable();
+  return captured as Readonly<ContractResult<StartContextGenerationValue>>;
+}
+
+/** Normal Context starts preserve their original contract, never result bytes. */
+export class OrdinaryContextGenerationAutomation extends OrdinaryModelAutomation<ContractResult<StartContextGenerationValue>> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, contextGenerationAcknowledgement);}
 }

@@ -31599,6 +31599,12 @@ CONTEXT_START_INVOCATION_RUNTIME_ONLY = CONTEXT_RETENTION_RUNTIME_ONLY
 CONTEXT_START_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_START_INVOCATION_SCOPE if name.endswith(".ts")) + CONTEXT_RETENTION_TYPES))
 CONTEXT_START_INVOCATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_START_INVOCATION_SCOPE + CONTEXT_START_INVOCATION_NODE_TESTS + CONTEXT_START_INVOCATION_TYPES + CONTEXT_RETENTION_REQUIRED))
 
+CONTEXT_GENERATION_ADMISSION_SCOPE = ('modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeOrdinaryContextGeneration.ts', 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopContextManagementFeature.ts', 'modules/hosts/server/composition/composeManagedContextManagementFeature.ts', 'modules/hosts/server/composition/composeServerHost.ts', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_generation_admission.py', 'dev-tools/README.md')
+CONTEXT_GENERATION_ADMISSION_NODE_TESTS = tuple(dict.fromkeys((CONTEXT_GENERATION_ADMISSION_SCOPE[2],) + CONTEXT_START_INVOCATION_NODE_TESTS + ('modules/application/use-cases/context-management/tests/context-browser.use-cases.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts')))
+CONTEXT_GENERATION_ADMISSION_RUNTIME_ONLY = CONTEXT_START_INVOCATION_RUNTIME_ONLY
+CONTEXT_GENERATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_GENERATION_ADMISSION_SCOPE if name.endswith(".ts")) + tuple(name for name in CONTEXT_GENERATION_ADMISSION_NODE_TESTS if name not in CONTEXT_GENERATION_ADMISSION_RUNTIME_ONLY) + DIRECT_DOWNLOAD_ADMISSION_TYPES))
+CONTEXT_GENERATION_ADMISSION_REQUIRED = tuple(dict.fromkeys(CONTEXT_GENERATION_ADMISSION_SCOPE + CONTEXT_GENERATION_ADMISSION_NODE_TESTS + CONTEXT_GENERATION_ADMISSION_TYPES + CONTEXT_START_INVOCATION_REQUIRED + DIRECT_DOWNLOAD_ADMISSION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31609,6 +31615,24 @@ PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-types": {
         "companion_to": "normal-download-invocation-node", "sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_DOWNLOAD_INVOCATION_TYPES, "timeout": 180,
+    },
+    "normal-context-generation-admission-node": {
+        "automatic_sources": (CONTEXT_GENERATION_ADMISSION_SCOPE[0], CONTEXT_GENERATION_ADMISSION_SCOPE[1], CONTEXT_GENERATION_ADMISSION_SCOPE[3], CONTEXT_GENERATION_ADMISSION_SCOPE[4], CONTEXT_GENERATION_ADMISSION_SCOPE[5]),
+        "automatic_coverage_sources": CONTEXT_GENERATION_ADMISSION_SCOPE, "automatic_required_files": CONTEXT_GENERATION_ADMISSION_SCOPE,
+        "sources": CONTEXT_GENERATION_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_GENERATION_ADMISSION_NODE_TESTS, "timeout": 180,
+    },
+    "normal-context-generation-admission-types": {
+        "companion_to": "normal-context-generation-admission-node", "sources": CONTEXT_GENERATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_GENERATION_ADMISSION_TYPES, "timeout": 180,
+    },
+    "normal-context-generation-admission-server-build": {
+        "companion_to": "normal-context-generation-admission-node", "sources": CONTEXT_GENERATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "normal-context-generation-admission-public": {
+        "companion_to": "normal-context-generation-admission-node", "sources": CONTEXT_GENERATION_ADMISSION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", "modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts"), "timeout": 180,
     },
     "original-direct-download-admission-node": {
         "automatic_sources": (DIRECT_DOWNLOAD_ADMISSION_SCOPE[0], DIRECT_DOWNLOAD_ADMISSION_SCOPE[2], DIRECT_DOWNLOAD_ADMISSION_SCOPE[3], DIRECT_DOWNLOAD_ADMISSION_SCOPE[5]),
@@ -42708,6 +42732,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(CONTEXT_GENERATION_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "normal-context-generation-admission-node", "normal-context-generation-admission-types", "normal-context-generation-admission-server-build", "normal-context-generation-admission-public"}
+            and {"normal-context-generation-admission-node", "normal-context-generation-admission-types", "normal-context-generation-admission-server-build", "normal-context-generation-admission-public"} <= selected_ids
+            and _DeferredSupport(root, CONTEXT_GENERATION_ADMISSION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"normal-context-generation-admission-node", "normal-context-generation-admission-types", "normal-context-generation-admission-server-build", "normal-context-generation-admission-public", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"normal-context-generation-admission-node", "normal-context-generation-admission-types", "normal-context-generation-admission-server-build", "normal-context-generation-admission-public"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_generation_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DIRECT_DOWNLOAD_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "original-direct-download-admission-node", "original-direct-download-admission-types", "original-direct-download-admission-server-build", "original-direct-download-admission-public"}
             and {"original-direct-download-admission-node", "original-direct-download-admission-types", "original-direct-download-admission-server-build", "original-direct-download-admission-public"} <= selected_ids

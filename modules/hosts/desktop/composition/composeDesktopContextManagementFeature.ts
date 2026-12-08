@@ -1,10 +1,6 @@
-import {
-  ContextBrowserUseCases,
-  ContextGenerationUseCase,
-  ContextManagementCommandUseCase,
-} from "../../../application/use-cases";
-import { createPythonContextArtifactRuntimeAdapter } from "../../../adapters/runtime/python";
 import type {ApprovedContextEmbeddingModelResolverPort} from "../../../application/ports/context-management";
+import {composeOrdinaryContextGeneration,
+  type OrdinaryContextGenerationAdmission} from "../../shared/composition/composeOrdinaryContextGeneration";
 
 export interface ComposeDesktopContextManagementFeatureOptions {
   readonly artifacts: any;
@@ -13,12 +9,13 @@ export interface ComposeDesktopContextManagementFeatureOptions {
   readonly workspaceAuthorization?: any;
   readonly now?: () => string;
   readonly embeddingModels?: ApprovedContextEmbeddingModelResolverPort;
+  readonly ordinaryContextGenerationAdmission?: OrdinaryContextGenerationAdmission;
 }
 
 export function composeDesktopContextManagementFeature(
   options: ComposeDesktopContextManagementFeatureOptions,
 ): any {
-  const generation = new ContextGenerationUseCase({
+  return composeOrdinaryContextGeneration({generation: {
     resultBytes: options.artifacts.contextResultBytes,
     resultSource: options.artifacts.contextResultSource,
     embeddingModels: options.embeddingModels,
@@ -31,33 +28,6 @@ export function composeDesktopContextManagementFeature(
     workspaceRepository: options.workspaceRepository,
     workspaceAuthorization: options.workspaceAuthorization,
     now: options.now,
-  });
-  const browser = new ContextBrowserUseCases({
-    embeddingModels: options.embeddingModels,
-    isAcceptingQueries: () => {options.runtime.taskReconciler.assertAccepting(); return true;},
-    catalog: options.artifacts.artifactCatalog,
-    storageBindings: options.artifacts.artifactBindings,
-    storage: options.artifacts.storage,
-    runtime: createPythonContextArtifactRuntimeAdapter(
-      options.runtime.runtimeTaskRegistry,
-      options.runtime.taskReconciler,
-    ),
-    generation,
-    deleteArtifact: options.artifacts.deleteRegisteredArtifactUseCase,
-    workspaceRepository: options.workspaceRepository,
-    workspaceAuthorization: options.workspaceAuthorization,
-  });
-  const contextManagement = new ContextManagementCommandUseCase({
-    generation,
-    browser,
-    runtimeTaskRegistry: options.runtime.runtimeTaskRegistry,
-    workspaceRepository: options.workspaceRepository,
-    workspaceAuthorization: options.workspaceAuthorization,
-  });
-
-  return {
-    contextManagement,
-    generation,
-    browser,
-  };
+  }, deleteArtifact: options.artifacts.deleteRegisteredArtifactUseCase,
+    readOrdinaryAdmission: () => options.ordinaryContextGenerationAdmission});
 }

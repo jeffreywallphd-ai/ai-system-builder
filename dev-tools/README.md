@@ -4096,3 +4096,7 @@ The exact `DIRECT_DOWNLOAD_ADMISSION_SCOPE` combines shared direct/queued delive
 ## Original Context normal-start checks
 
 The exact `CONTEXT_START_INVOCATION_SCOPE` reuses original Context native/control/cleanup and default/admitted regression cases, with strict changed and supported related roots. The two unchanged legacy headless fixtures retain mandatory executable coverage and their previously documented baseline typing debt. Regular support sources are required; partial/mixed scope, missing support and explicit broad requests retain the normal controller. Only inert native handles and fresh synthetic bytes/files are used. No model, download, accuracy or full-suite run is included; normal host/Root/restart/native-host and parent qualification remain separate.
+
+## Normal Context generation family checks
+
+The exact `CONTEXT_GENERATION_ADMISSION_SCOPE` includes shared delivery, original Context input/native/control/cleanup and browser regressions, actual Desktop/Managed reusable composition, strict changed/related roots, the existing server build and actual Root/API Vitest fixture. Keep the two unchanged Context legacy fixtures as mandatory Node coverage with their documented pre-existing typing debt. Missing/nonregular support, partial/mixed paths and explicit broad checks retain conservative controller coverage. Fixtures use synthetic bytes, inert native tasks and memory/SQLite state; rebuild substitutes only its independently tested metadata-detail boundary. No model/download/accuracy/full-suite or installed-host qualification is included.

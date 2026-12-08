@@ -637,3 +637,7 @@ Private `ordinaryQueuedDownloadAdmission` connects normal Managed queued Start t
 ## Optional Managed direct download admission
 
 The private direct option connects the original Managed imperative path to shared durable model admission. Capture request, wait limits and authenticated actor before waits. Keep fixed-organization policy/registration and request-publication fences distinct; ambient request changes cannot redirect a Model write or receive old private results. Retain the original task and its caller/wait/cancel/result/native frames after timeout or denied disclosure. The original pure observer reads no ambient request context. Queued/direct competition is denied before native preparation. Original defaults, direct response and transport redaction remain; Root/global activation, other families, native-host and restart checks remain separate.
+
+## Reusable Managed normal Context composition
+
+The production Root now uses `composeManagedContextManagementFeature` with its original Context dependencies and unconfigured admission default. The reusable composition accepts the same optional private original Context admission binding as Desktop. Trusted request capture and bound async context surround normal start/rebuild, while original scoped generation controls and separate review/Save retain their owner. This extraction does not activate global admission, supply credentials, grant permissions or qualify actual Managed/native/restart behavior.
