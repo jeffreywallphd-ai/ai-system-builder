@@ -7613,6 +7613,46 @@
           "The agent must finish the server and other model-task connections, then qualify the shared controls. This Desktop connection does not complete the parent task."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f88ce9a4ee150a35f52d4dc7117926d1923d0dd6fafaef66d74bbd2c5233bb1e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "An optional internal connection keeps each download tied to its original model-record service. Tests cover changed services, older runtimes, repeated calls and the existing task limit."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e9abecbbb2a9b5c4b2c97c943af36cd288a9e350ae182067706baf00ee204ce0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the other model-task connections and shared automation checks. Real runtime and parent qualification remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "afa40b7191e1243249a00822a002e63f09edb42439e80d8b2fd9b27f2c7b10eb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The new server download connection uses the original task owner and the signed-in user\u2019s organization. Tests cover permission changes, older runtimes, API responses and lost replies."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b61c79e175edc04dbac087adcaca1afc96a06dfc9c36ab7b644f4b5e8fd7117a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish training, dataset and image ownership work and shared automation checks. Actual runtime and cross-host qualification remain pending."
+        ]
+      }
     }
   ]
 }

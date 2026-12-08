@@ -630,6 +630,36 @@
       "limitations": [
         "Reviewed actual Desktop feature connection with inert composition/IPC, permission, compatibility and policy tests. Unconfigured behavior is preserved. Managed, other families, global admission and actual native/restart/whole-host or Task5/parent qualification remain pending. No model download or accuracy evidence is supplied."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-owner-registry-20261207-r170",
+      "work_criteria": [
+        "original-download-owner-registry"
+      ],
+      "receipt_digest": "e000f8057df12f556bcce2eca599d7c58b4408c8ff924b5756e9ddca67a7c657",
+      "review_digest": "1b91aff78ac6d223e17b757ce6e829fc88f114576a48c7eec7104f3827a04db3",
+      "scope": "Optional original actor registry selection reserves the existing owner before its synchronous callback, then pins the registry receiver and guarded read/write methods through modern and detached legacy custody. Factory/method mutation, active/asynchronous returns and reentry cannot change scope, replay writes or bypass the unchanged owner bound.",
+      "limitations": [
+        "Reviewed optional application seam only; Managed activation is linked separately. No new tenant cache, queue, capacity or permission policy. Inert scoped metadata/task tests do not qualify real native/model transfer, other families, global admission, PG/browser/restart or Task5/parent closure."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-managed-original-download-20261207-r171",
+      "work_criteria": [
+        "managed-original-download"
+      ],
+      "receipt_digest": "cb98a80839226af68c8862fafa716221b711d147335c4c36daab5b418739edbc",
+      "review_digest": "faa51aa0b912ee49b21ebf154aadb209bca214aa99eb389d927f1f8688002b7e",
+      "scope": "Configured Managed queued and imperative downloads share original task/result/metadata custody. Fixed actor policy, readonly owned-transaction checks and private exact-request legacy issue guard scope. Request publication is separately fenced. Actual Root/API fixtures preserve existing waits/redaction and unconfigured behavior independently of Saved State/headless enablement.",
+      "limitations": [
+        "Reviewed configured Managed connection using inert runtime services and in-memory data:10 helper and5actual Root/API tests plus related regressions/builds. No real model download, accuracy, provider, native worker, authenticated PG/browser or whole-system qualification. Other-family/global/restart and Task5/parent acceptance remain pending."
+      ]
     }
   ]
 }
