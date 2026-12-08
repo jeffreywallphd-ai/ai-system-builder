@@ -8113,6 +8113,46 @@
           "The agent must still finish app-wide producer and entry-point wiring and native/restart tests. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b927906838e4df9aaf05fb3456400fe3da463245d5ad4fb1447b476722852c38",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Context generation keeps a direct record of its original job. Completion waits for startup, the original job and required temporary-file cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "629a626c67ee6b46f30bfe70907ed8c236547c030f58104019c5f7c015d47a3c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to connect all model operations to app-wide admission and verify native and restart behavior. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "69bedc62bda9184aa9a69d08eb5aa0eefc99276d2eb7036a1ae92690c484190f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Local conversations keep a direct record of the original model job. A reply or Stop response cannot report physical completion while the job or its controls are still active."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b074eac29271be2dc7f0bfe145bd53e40286cb76df37bffe05adc0b39526cb6f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to connect all model operations to app-wide admission and verify native and restart behavior. No action is needed from you."
+        ]
+      }
     }
   ]
 }
