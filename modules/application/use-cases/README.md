@@ -143,6 +143,16 @@ cleanup uncertainty remains unconfirmed rather than receiving deadline credit.
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Normal training has a private inert `prepareOrdinaryTrainingInvocation`. It
+snapshots passive input and original configuration/execution methods, invokes
+the same reconciled runner once and captures its actual original session before
+admission awaits. Only closed invocation/execution frames and unchanged original
+cached settlement or unused proof can establish completion. No status/ID lookup,
+permission check, runtime/file read or cleanup runs during this observation.
+Missing, malformed, replaced or uncertain custody stays pending. Normal execute,
+legacy behavior and original result/Save/cleanup controls remain unchanged.
+This does not select host/global admission or qualify native/restart/parent work.
+
 Private Model source admission can also carry an original synchronous
 `isAdmissionCurrent` callback. Capture it before awaits, require literal true
 after each admission await and immediately before source-port entry, and reject

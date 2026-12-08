@@ -1,5 +1,19 @@
 # Headless System Builder threat model
 
+## Original normal-training invocation custody
+
+Security impact: original normal job completion must not be inferred from a start
+reply, terminal/cancel state, missing task or saved ID. Prepare without active
+input/configuration getters or callbacks. Snapshot data and original execution,
+registry, reconciler and option methods; changed bindings refuse before entry.
+Run only the original existing path once, and capture its actual session before
+admission waits. Close actual execution frames as well as the outward invocation
+before accepting exact original cache/unused proof. Malformed, replaced, missing
+or reentrant sources cannot qualify. Historical completion survives role loss
+but grants no result, Save, cleanup or new execution. Preserve original defaults,
+worker recipe and owned staging. Controlled inert-runtime tests do not qualify
+actual host/global selection, native/restart, Task5 or parent acceptance.
+
 ## Original assistant lifetime retirement
 
 Security impact: an uncertain assistant must not lose its original reservation

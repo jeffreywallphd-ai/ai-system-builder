@@ -7,7 +7,8 @@ import {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contr
 import {isOrganizationId, createOrganizationId} from "../../../contracts/organization";
 import {createApprovedTrainingSaveOwner} from "./create-approved-training-save-owner";
 import {OriginalOrdinaryTrainingSession, OriginalOrdinaryTrainingPermissionUnavailable, type OriginalOrdinaryTrainingOptions} from "./original-ordinary-training";
-import {captureOriginalModelData} from "./original-model-task-support";
+import {captureOriginalModelData, originalModelMethod, originalModelServiceMethod, originalModelPositive} from "./original-model-task-support";
+import type {HeadlessAutomationInvocation} from "../../ports/headless-automation";
 
 import {
   normalizeModelTrainingRequest,
@@ -35,6 +36,11 @@ type TrainingStartStage = "request-validation" | "runtime-readiness" | "base-mod
   | "dataset-resolution" | "task-dispatch" | "task-registration";
 
 const TRAINING_SESSION_LIMIT = 1024;
+interface OriginalOrdinaryInvocationSlot {
+  invoked: boolean; closed: boolean; executionEntered: boolean; frames: number;
+  unused: boolean; fault: boolean; observing: boolean; confirmed: boolean;
+  source?: {readonly receiver: OriginalOrdinaryTrainingSession; readonly settled: () => boolean; readonly unused: () => boolean};
+}
 const PRIVATE_TRAINING_TASKS = new Set(["llm-instruction", "llm-classification", "llm-extraction", "llm-embedding", "llm-reranker"]);
 const PRIVATE_TRAINING_MEDIA: Readonly<Record<string, string>> = {"application/x-ndjson": "jsonl", "application/jsonl": "jsonl",
   "application/json": "json", "text/json": "json", "text/csv": "csv", "application/csv": "csv",
@@ -512,7 +518,79 @@ export class TrainModelUseCase {
 
   public async execute(request: ModelTrainingRequest): Promise<ModelTrainingResult> {
     const captured = this.originalOrdinaryTraining ? captureOriginalModelData(request) : request;
-    return this.dependencies.taskReconciler ? this.dependencies.taskReconciler.withLease("python", (lease) => this.executeOwned(captured, lease)) : this.executeOwned(captured);
+    return this.executeCaptured(captured);
+  }
+
+  /** Host-private preparation only. No callback, reconciler, staging or native
+   * task is started here; the normal public execute path remains independent. */
+  public prepareOrdinaryTrainingInvocation(raw: ModelTrainingRequest): HeadlessAutomationInvocation<ModelTrainingResult> | undefined {
+    try {
+      const data = (owner: object, key: string): any => {
+        if (!owner || types.isProxy(owner)) throw privateUnavailable();
+        const property = Object.getOwnPropertyDescriptor(owner, key);
+        if (property && !("value" in property) || !property && key in owner) throw privateUnavailable();
+        return property?.value;
+      };
+      const options = data(this, "originalOrdinaryTraining") as OriginalOrdinaryTrainingOptions | undefined;
+      if (!options) return;
+      const dependencies = data(this, "dependencies"), registry = data(dependencies, "runtimeTaskRegistry") as RuntimeTaskRegistryPort,
+        reconciler = data(dependencies, "taskReconciler") as OwnedTaskReconcilerService | undefined;
+      const method = (owner: object, key: string) => originalModelMethod(owner as Record<string, Function>, key, privateUnavailable);
+      const service = (owner: object, key: string) => originalModelServiceMethod(owner, key, privateUnavailable);
+      const runner = service(this, "executeCaptured"), owned = service(this, "executeOwned"),
+        prepare = method(registry, "prepareOrdinaryTrainingTask"), reconcile = reconciler && service(reconciler, "withLease");
+      const callbacks = ["prepareAdmission", "createId", "retainSettlement"].map(key => ({key, value: method(options, key)}));
+      if (!runner || !owned || !prepare || !callbacks[0].value) return;
+      const captured = captureOriginalModelData(raw); normalizeModelTrainingRequest(captured);
+      const current = () => data(this, "originalOrdinaryTraining") === options && data(this, "dependencies") === dependencies &&
+        data(dependencies, "runtimeTaskRegistry") === registry && data(dependencies, "taskReconciler") === reconciler &&
+        service(this, "executeCaptured") === runner && service(this, "executeOwned") === owned &&
+        method(registry, "prepareOrdinaryTrainingTask") === prepare && (!reconciler || service(reconciler, "withLease") === reconcile) &&
+        callbacks.every(callback => method(options, callback.key) === callback.value);
+      const slot: OriginalOrdinaryInvocationSlot = {invoked: false, closed: false, executionEntered: false, frames: 0,
+        unused: false, fault: false, observing: false, confirmed: false};
+      return Object.freeze({
+        invoke: async (): Promise<ModelTrainingResult> => {
+          if (slot.invoked) throw privateUnavailable(); slot.invoked = true;
+          let entered = false;
+          try {
+            if (!current()) throw privateUnavailable();
+            entered = true; return await Reflect.apply(runner, this, [captured, slot]);
+          } catch (error) {if (!entered) slot.unused = true; throw error;}
+          finally {slot.closed = true;}
+        },
+        isSettled: async (): Promise<boolean> => {
+          if (slot.confirmed) return true;
+          if (!slot.invoked || !slot.closed || slot.frames || slot.fault) return false;
+          if (slot.unused) {slot.confirmed = true; return true;}
+          const source = slot.source; if (!source) return false;
+          if (slot.observing) {slot.fault = true; return false;}
+          slot.observing = true;
+          try {
+            const same = () => service(source.receiver, "isSettled") === source.settled && service(source.receiver, "provesUnused") === source.unused;
+            if (!same()) {slot.fault = true; return false;}
+            const value: unknown = Reflect.apply(source.settled, source.receiver, []);
+            if (typeof value !== "boolean") {originalModelPositive(() => value); slot.fault = true; return false;}
+            const unused: unknown = value === true ? false : Reflect.apply(source.unused, source.receiver, []);
+            if (typeof unused !== "boolean") {originalModelPositive(() => unused); slot.fault = true; return false;}
+            const positive = (value || unused) && !slot.fault && slot.closed && slot.frames === 0 && same();
+            if (positive) slot.confirmed = true; return positive;
+          } catch {slot.fault = true; return false;}
+          finally {slot.observing = false;}
+        },
+      });
+    } catch {return;}
+  }
+
+  private async executeCaptured(request: ModelTrainingRequest, slot?: OriginalOrdinaryInvocationSlot): Promise<ModelTrainingResult> {
+    const owned = this.executeOwned;
+    const operation = async (lease?: OwnedTaskLease) => {
+      if (slot?.executionEntered) {slot.fault = true; throw privateUnavailable();}
+      if (slot) {slot.executionEntered = true; slot.frames++;}
+      try {return await Reflect.apply(owned, this, [request, lease, slot]);}
+      finally {if (slot) slot.frames--;}
+    };
+    return this.dependencies.taskReconciler ? this.dependencies.taskReconciler.withLease("python", operation) : operation();
   }
 
   /** Trusted original-plan entry only. No configured port means no staging,
@@ -830,7 +908,7 @@ export class TrainModelUseCase {
         hardware: "not-recorded", outputQuality: "not-evaluated"}, registration: "requires-separate-approval"};
   }
 
-  private async executeOwned(request: ModelTrainingRequest, lease?: OwnedTaskLease): Promise<ModelTrainingResult> {
+  private async executeOwned(request: ModelTrainingRequest, lease?: OwnedTaskLease, slot?: OriginalOrdinaryInvocationSlot): Promise<ModelTrainingResult> {
     let stage: TrainingStartStage = "request-validation";
     if (this.trainingSessionCount() >= TRAINING_SESSION_LIMIT) {
       lease?.release();
@@ -845,6 +923,12 @@ export class TrainModelUseCase {
         if (this.ordinaryTrainingOwners.has(selected.requestId) || this.workspaceIdByRequestId.has(selected.requestId) ||
             this.privateTrainingOwners.has(selected.requestId)) throw privateUnavailable();
         original = selected; this.ordinaryTrainingOwners.set(selected.requestId, selected);
+        if (slot) {
+          const settled = originalModelServiceMethod(selected, "isSettled", privateUnavailable) as () => boolean,
+            unused = originalModelServiceMethod(selected, "provesUnused", privateUnavailable) as () => boolean;
+          if (!settled || !unused || types.isAsyncFunction(settled) || types.isAsyncFunction(unused)) throw privateUnavailable();
+          slot.source = {receiver: selected, settled, unused};
+        }
         await selected.admit();
       }
       return await this.executeAtStartStage(request, lease, (next) => { stage = next; }, original);

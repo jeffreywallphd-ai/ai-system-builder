@@ -1,5 +1,19 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Original normal-training prepared invocation
+
+Expose an inert host-private normal-training invocation through the existing
+automation invocation port. Snapshot passive request data and original methods
+without calling policy, runtime, ID or reconciler callbacks. The one-use invoke
+calls the same existing reconciled runner. Capture its actual session and pure
+settlement/unused methods before admission awaits; never rediscover it by ID.
+Observe only after both invocation and actual execution frames close. Exact
+unchanged receiver/method custody and strict cache facts gate completion.
+Locally fenced pre-entry work can prove unused; missing ownership after entry
+stays unknown. Completion history grants no result/control/Save access. Default
+execute, legacy and original cleanup behavior remain. Actual normal host/global
+admission, native/restart and Task5/parent qualification stay separate pending work.
+
 ## Original assistant settlement after an uncertain reply
 
 Keep the same captured durable lease in the private assistant session after an

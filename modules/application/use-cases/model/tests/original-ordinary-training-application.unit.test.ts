@@ -12,6 +12,13 @@ import type {RuntimeTaskRegistryPort, PreparedRuntimeOrdinaryTrainingTask} from 
 import type {ModelRegistryPort} from "../../../ports/model";
 import type {OriginalOrdinaryTrainingOptions, OriginalTrainingSettlementWitness} from "../original-ordinary-training";
 import {OriginalModelSettlementGroupService} from "../../../services/headless-automation/original-model-settlement-group.service";
+import {OriginalOrdinaryTrainingSession} from "../original-ordinary-training";
+import {randomUUID} from "node:crypto";
+import {createOrganizationId} from "../../../../contracts/organization";
+import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
+import {DurableAutomationAdmissionService} from "../../../services/headless-automation/durable-automation-admission.service";
+import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
 
 const exists = async (value?: string) => !!value && !!await lstat(value).catch(() => undefined);
 const deferred = () => {let release!: () => void; const promise = new Promise<void>(r => {release = r;}); return {promise, release};};
@@ -94,6 +101,113 @@ async function fixture(t: TestContext) {
     command: () => command!, hold() {const value = deferred(); releases.push(value.release); return value;},
     track<T>(value: Promise<T>) {pending.add(value); void value.then(() => pending.delete(value), () => pending.delete(value)); return value;}};
 }
+
+test("normal original invocation preparation is inert, snapshots input and invokes the same runner once", async t => {
+  const f = await fixture(t); let ids = 0, admissions = 0;
+  f.options.createId = () => {ids++; return f.requestId;}; f.state.onAdmission = async () => {admissions++;};
+  const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original); assert(Object.isFrozen(original));
+  assert.equal(ids + admissions + f.state.prepares + f.state.starts, 0);
+  assert.equal(f.reconciler.status.pending, 0); assert.deepEqual(await readdir(f.root), []);
+  assert.equal(await original.isSettled(), false); f.request.datasets[0].artifactId = "foreign-after-preparation";
+  assert.equal((await original.invoke()).runId, f.requestId);
+  assert.equal(ids, 1); assert.equal(admissions, 1); assert.equal(f.state.starts, 1); assert.equal(f.state.bindings[0], "dataset");
+  assert.equal(await original.isSettled(), false); await assert.rejects(original.invoke()); assert.equal(f.state.starts, 1);
+});
+
+test("original normal invocation cannot complete while admission or its start frame is open", async t => {
+  const f = await fixture(t), entered = deferred(), held = f.hold();
+  f.state.onAdmission = async () => {entered.release(); await held.promise;};
+  const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+  const running = f.track(original.invoke()); await entered.promise;
+  assert.equal(await original.isSettled(), false); assert.equal(f.state.prepares + f.state.starts, 0);
+  held.release(); await running;
+  f.state.cancelAck = true; await f.useCase.cancel(f.requestId, f.workspaceId);
+  assert.equal(await original.isSettled(), false, "A cancel acknowledgement is not original execution completion");
+  f.state.allowed = false; f.state.current = false;
+  f.state.native = true; await f.reconciler.reconcileNow();
+  const before = [f.state.reads, f.state.refreshes, f.state.prepares, f.state.starts];
+  assert.equal(await original.isSettled(), true); assert.equal(await original.isSettled(), true);
+  assert.deepEqual([f.state.reads, f.state.refreshes, f.state.prepares, f.state.starts], before);
+  await assert.rejects(f.useCase.read(f.requestId, f.workspaceId));
+});
+
+test("changed original preparation methods fence unused work without invoking a replacement", async t => {
+  const f = await fixture(t); let replacements = 0;
+  const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+  f.options.prepareAdmission = async () => {replacements++; throw Error("must not enter replacement");};
+  await assert.rejects(original.invoke()); assert.equal(await original.isSettled(), true);
+  assert.equal(replacements + f.state.prepares + f.state.starts + f.state.generic, 0);
+  assert.deepEqual(await readdir(f.root), []);
+});
+
+test("unsupported native preparation and permission denial retain actual original unused proof", async t => {
+  for (const mode of ["unsupported", "permission"] as const) await t.test(mode, async nested => {
+    const f = await fixture(nested); if (mode === "unsupported") f.state.unsupported = true; else f.state.allowed = false;
+    const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+    await assert.rejects(original.invoke()); assert.equal(await original.isSettled(), true);
+    assert.equal(f.state.starts + f.state.generic, 0); assert.deepEqual(await readdir(f.root), []);
+  });
+});
+
+test("private normal preparation refuses active inputs and an unconfigured legacy fallback", async t => {
+  const f = await fixture(t); let hooks = 0;
+  const active = {...f.request}; Object.defineProperty(active, "datasets", {enumerable: true, get() {hooks++; return [];}});
+  assert.equal(f.useCase.prepareOrdinaryTrainingInvocation(active), undefined);
+  assert.equal(f.useCase.prepareOrdinaryTrainingInvocation(new Proxy(f.request, {ownKeys() {hooks++; return [];}})), undefined);
+  Object.defineProperty(f.options, "retainSettlement", {get() {hooks++; return undefined;}});
+  assert.equal(f.useCase.prepareOrdinaryTrainingInvocation(f.request), undefined);
+  const legacy = new TrainModelUseCase({...((f.useCase as any).dependencies), originalOrdinaryTraining: undefined});
+  assert.equal(legacy.prepareOrdinaryTrainingInvocation(f.request), undefined);
+  assert.equal(hooks + f.state.prepares + f.state.starts + f.state.generic, 0);
+});
+
+test("missing original execution ownership cannot be reconstructed from no native starts", async t => {
+  const f = await fixture(t), leases = Array.from({length: 256}, () => f.reconciler.reserve("python"));
+  try {
+    const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+    await assert.rejects(original.invoke()); assert.equal(await original.isSettled(), false);
+    assert.equal(f.state.prepares + f.state.starts + f.state.generic, 0);
+  } finally {for (const lease of leases) lease.release();}
+});
+
+test("normal preparation does not read active dependency or configuration fields", async t => {
+  for (const field of ["runtimeTaskRegistry", "originalOrdinaryTraining"] as const) await t.test(field, async nested => {
+    const f = await fixture(nested); let hooks = 0;
+    if (field === "runtimeTaskRegistry") Object.defineProperty((f.useCase as any).dependencies, field,
+      {get() {hooks++; return f.runtime;}});
+    else Object.defineProperty(f.useCase, field, {get() {hooks++; return f.options;}});
+    assert.equal(f.useCase.prepareOrdinaryTrainingInvocation(f.request), undefined);
+    assert.equal(hooks + f.state.prepares + f.state.starts + f.state.generic, 0);
+  });
+});
+
+test("changed original session cache methods never become completion credit", async t => {
+  const f = await fixture(t), original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+  await original.invoke(); const method = OriginalOrdinaryTrainingSession.prototype.isSettled; let replacement = 0;
+  try {
+    OriginalOrdinaryTrainingSession.prototype.isSettled = function () {replacement++; return true;};
+    assert.equal(await original.isSettled(), false); assert.equal(replacement, 0);
+  } finally {OriginalOrdinaryTrainingSession.prototype.isSettled = method;}
+  f.state.native = true; await f.reconciler.reconcileNow();
+  assert.equal(await original.isSettled(), false, "Restoring a changed method does not silently adopt the compromised source");
+});
+
+test("actual durable admission retains the normal original job until its own cache confirms", async t => {
+  const f = await fixture(t), host = randomUUID(); assert(isHeadlessHostIncarnationId(host));
+  const state = createStructuredAutomationAdmissionStateAdapter({documents: createInMemoryStructuredDocumentStore(),
+    hostIncarnationId: host, isHostCurrent: () => true});
+  const service = new DurableAutomationAdmissionService({state, hostIncarnationId: host, isAdmissionReady: () => true});
+  const owner = {hostIncarnationId: host, organizationId: createOrganizationId("normal-invocation-fixture"), workspaceId: f.workspaceId,
+    principalId: "synthetic-operator", registeredClientId: "synthetic-client", automationId: randomUUID(), isCurrent: () => f.state.allowed};
+  const admitted = await service.acquire(owner); assert.equal(admitted.kind, "admitted"); assert("lease" in admitted);
+  const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+  assert.deepEqual(await admitted.lease.call(original, new AbortController().signal), {kind: "unconfirmed"});
+  assert.equal(f.state.starts, 1); assert.equal(await admitted.lease.retire(), "unconfirmed");
+  assert.deepEqual(await service.acquire(owner), {kind: "busy"});
+  f.state.native = true; await f.reconciler.reconcileNow(); f.state.allowed = false;
+  assert.equal(await admitted.lease.retire(), "retired"); assert.equal((await state.inspect()).phase, "idle");
+  assert.equal(f.state.starts, 1); await assert.rejects(original.invoke());
+});
 
 test("normal application keeps terminal files and model lease until original execution confirms", async t => {
   const f = await fixture(t); assert.equal((await f.useCase.execute(f.request)).runId, f.requestId);

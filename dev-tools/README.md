@@ -1,5 +1,18 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact eight-path normal-training invocation delta runs actual normal/default,
+Desktop, original training-book/broker/group and durable-owner regressions plus
+strict changed/imported types. Complete original training support sources are
+required. Partial, mixed, missing-file and broad requests retain normal controller
+discovery. It runs no real model, download, accuracy or whole-system suite and
+grants no host/global/native/restart or parent qualification.
+
+The unchanged generic training test remains mandatory Node execution coverage.
+Its independently reproduced baseline-only mock/import typing errors are not
+included in this new feature type root set. Both changed TypeScript files and
+their typed production/Desktop imports remain under strict checks. No compiler
+flag or existing gate is relaxed, and the older fixture typing debt is not passed.
+
 The exact nine-path assistant retirement delta reuses the full focused loop,
 three provider, finite broker, admission/state/transaction regressions and strict
 types. Original async scope/Promise/group dependencies are required for loop and
