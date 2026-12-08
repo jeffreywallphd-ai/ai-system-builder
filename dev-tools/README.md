@@ -3816,3 +3816,14 @@ All regular support files are required. Partial/mixed or explicitly broader
 scopes keep the normal controller. Controlled Futures and inert fixtures prove
 identity/retirement rules only; no model, training, quality, provider, UI or
 full-product suite runs, and actual training backend qualification stays open.
+
+### Exact ordinary training worker checks
+
+The complete nine-file optional worker seam runs eight whole related original
+owner/worker files or the existing reviewed-training route class, plus focused
+controller, docs, agent and architecture checks. Complete regular support is
+required; partial/mixed or explicitly broader requests keep the normal controller.
+Inert training returns test original backend/Future/record identity, cancellation,
+replacement, bounds and redaction. No real model, loading, training, accuracy,
+provider, UI or full-product suite runs. Started backend cleanup remains unknown;
+the optional path is not advertised or activated by application/hosts.

@@ -100,7 +100,7 @@ class OriginalTrainingLifetimeTests(unittest.TestCase):
         for value in ("conversation-text-generation", "generate-context-artifact", "ensure-model-download"):
             with self.assertRaises(ValidationError): original.TrainingCompletionSelection.model_validate({**SELECTION, "taskType": value})
 
-    def test_no_worker_start_activation_is_inferred(self):
+    def test_invalid_training_payload_never_queues_original_work(self):
         from .. import app as worker
         request = worker.StartPythonRuntimeTaskRequest.model_validate({"requestId": BODY["requestId"],
             "taskType": "train-model", "metadata": {"workspaceId": BODY["workspaceId"]},

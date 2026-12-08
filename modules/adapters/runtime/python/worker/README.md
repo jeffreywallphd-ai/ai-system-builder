@@ -2958,14 +2958,17 @@ client/host composition, global admission, restart or parent acceptance.
 
 ### Ordinary training lifetime primitive
 
-`original_training_task.py` defines an unactivated `train-model` identity and
+`original_training_task.py` defines a `train-model` identity and
 exact original record/Future owner. It reuses the existing pre-entry queued
 cancellation and separate backend-fact mechanics. Strict, duplicate-free JSON
 requests are limited to 4 KiB and bind the task, workspace, nonce and worker
 incarnation. Caller flags and terminal status cannot supply a resource fact.
 
-No worker route or capability advertises this primitive. Normal and reviewed
-training retain their existing behavior. Controlled Future tests do not prove
+The optional worker selector now binds its original record/backend/Future and
+uses bounded identity-specific read, cancel and completion operations. Generic
+ID-only controls cannot read, cancel or update these jobs. The existing normal
+and reviewed training recipes are unchanged; no new capability advertises this
+incomplete backend path. Controlled Future tests do not prove
 loader, trainer, serialization, SDK, device or file cleanup; the whole original
 pipeline must supply those facts before activation. Future completion alone is
 insufficient. Node/application/host binding and parent qualification remain

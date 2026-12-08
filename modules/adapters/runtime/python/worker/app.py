@@ -112,6 +112,10 @@ from .tasks.original_model_download_task import (
     model_download_resource_scope, model_download_frame,
 )
 from .tasks.context_resource_completion import context_resource_scope
+from .tasks.original_training_task import (
+    TrainingCompletionError, TrainingCompletionSelection, OriginalTrainingTask,
+    read_request as read_ordinary_training_request,
+)
 from .tasks.model_device_completion import OriginalGeneratorSetup
 
 RUNTIME_ID = getenv("PYTHON_RUNTIME_ID", "python-sidecar")
@@ -279,6 +283,11 @@ def _model_download_completion_error(status_code=409):
         "code": "original_model_download_unconfirmed", "message": "The original Model download operation could not be confirmed.", "retryable": False}})
 
 
+def _ordinary_training_completion_error(status_code=409):
+    return JSONResponse(status_code=status_code, content={"error": {
+        "code": "original_training_completion_unconfirmed", "message": "The original training operation could not be confirmed.", "retryable": False}})
+
+
 
 
 @app.exception_handler(RequestValidationError)
@@ -302,13 +311,15 @@ def _task_retains_custody(task) -> bool:
     context = task.get("_originalContextOwner")
     validation = task.get("_originalValidationOwner")
     download = task.get("_originalModelDownloadOwner")
+    ordinary_training = task.get("_originalOrdinaryTrainingOwner")
     return (task.get("status") in {"queued", "running"} or
             isinstance(owner, ModelSourceTaskOwner) and owner.retains_record or
             isinstance(training, OriginalTrainingSession) and training.retains_record or
             isinstance(conversation, OriginalConversationTask) and conversation.retains_record or
             type(context) is OriginalContextTask and context.retains_record or
             type(validation) is OriginalValidationTask and validation.retains_record or
-            type(download) is OriginalModelDownloadTask and download.retains_record)
+            type(download) is OriginalModelDownloadTask and download.retains_record or
+            type(ordinary_training) is OriginalTrainingTask and ordinary_training.retains_record)
 
 
 def _task_execution_active(task) -> bool:
@@ -394,7 +405,8 @@ def _update_task(request_id: str, **updates: Any) -> None:
                 isinstance(task.get("_originalConversationOwner"), OriginalConversationTask) or
                 type(task.get("_originalContextOwner")) is OriginalContextTask or
                 type(task.get("_originalValidationOwner")) is OriginalValidationTask or
-                type(task.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask):
+                type(task.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask or
+                type(task.get("_originalOrdinaryTrainingOwner")) is OriginalTrainingTask):
             return
         task.update(updates)
         task["updatedAt"] = _now_iso()
@@ -417,7 +429,8 @@ def _build_task_status_result(record: dict[str, Any]) -> PythonRuntimeTaskStatus
     )
 
 
-def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=None, original_context=None, original_context_record=None) -> Any:
+def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=None, original_context=None, original_context_record=None,
+        original_training=None, original_training_record=None, original_training_backend=None) -> Any:
     if request.taskType == "ensure-model-download":
         payload = EnsureModelDownloadRequest.model_validate(request.payload)
         if payload.sourceTransfer is not None:
@@ -430,6 +443,14 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
     if request.taskType == "train-model":
         payload = TrainModelTaskRequest.model_validate(request.payload)
         def on_training_progress(progress: dict[str, Any]) -> None:
+            if type(original_training) is OriginalTrainingTask:
+                with TASK_REGISTRY_LOCK:
+                    if (not _ordinary_training_record_current_locked(original_training_record, original_training) or
+                            original_training_record.get("cancellationRequested") is True):
+                        raise TrainingCancellationRequested("Original training is no longer current.")
+                    original_training_record.update(progress=progress, updatedAt=_now_iso())
+                print(json.dumps({"event": "runtime.train_model.progress"}), flush=True)
+                return
             with TASK_REGISTRY_LOCK:
                 cancellation_requested = TASK_REGISTRY.get(
                     request.requestId,
@@ -443,7 +464,8 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
             print(json.dumps({"event": "runtime.train_model.progress"}), flush=True)
 
         print(json.dumps({"event": "runtime.train_model.started"}), flush=True)
-        result = train_model(payload, on_progress=on_training_progress).model_dump(mode="json")
+        backend = original_training_backend if type(original_training) is OriginalTrainingTask else train_model
+        result = backend(payload, on_progress=on_training_progress).model_dump(mode="json")
         print(
             json.dumps(
                 {"event": "runtime.train_model.completed", "status": result.get("status")},
@@ -769,9 +791,23 @@ def _ensure_model_download_data(
 
 
 def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult:
-    conversation_selection = context_selection = validation_selection = download_selection = None
+    conversation_selection = context_selection = validation_selection = download_selection = training_selection = None
     if "originalCompletion" in request.model_fields_set:
-        if request.taskType == "ensure-model-download":
+        if request.taskType == "train-model":
+            try:
+                training_selection = TrainingCompletionSelection.model_validate(request.originalCompletion)
+                training_payload = TrainModelTaskRequest.model_validate(request.payload)
+                workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
+                if (request.requestId in {".", ".."} or type(workspace) is not str or not 1 <= len(workspace) <= 128 or
+                        training_selection.runtimeId != RUNTIME_ID or training_selection.workerStartedAt != WORKER_STARTED_AT):
+                    raise TrainingCompletionError()
+                training_backend = train_model
+                request = StartPythonRuntimeTaskRequest(requestId=request.requestId, taskType=request.taskType,
+                    payload=training_payload.model_dump(mode="json", exclude_none=True), metadata=_safe_task_metadata(request.metadata),
+                    timeoutMs=request.timeoutMs, originalCompletion=training_selection.model_dump(mode="json"))
+            except Exception:
+                raise TrainingCompletionError() from None
+        elif request.taskType == "ensure-model-download":
             try:
                 download_selection = ModelDownloadCompletionSelection.model_validate(request.originalCompletion)
                 if type(request.payload) is not dict or any(key in request.payload for key in ("sourceTransfer", "sourceManifest")):
@@ -849,7 +885,10 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
                          isinstance(existing.get("_originalConversationOwner"), OriginalConversationTask) or
                          type(existing.get("_originalContextOwner")) is OriginalContextTask or
                          type(existing.get("_originalValidationOwner")) is OriginalValidationTask or
-                         type(existing.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask):
+                         type(existing.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask or
+                         type(existing.get("_originalOrdinaryTrainingOwner")) is OriginalTrainingTask):
+            if training_selection is not None:
+                raise TrainingCompletionError()
             if download_selection is not None:
                 raise ModelDownloadCompletionError()
             raise RuntimeError("Runtime task request identifier is already active.")
@@ -890,9 +929,15 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             validation = OriginalValidationTask(original_id, workspace, validation_selection)
             record["_originalValidationOwner"] = validation
             record["_originalValidationIncarnation"] = incarnation
+        if training_selection is not None:
+            ordinary_training = OriginalTrainingTask(original_id, workspace, training_selection, record)
+            record["_originalOrdinaryTrainingOwner"] = ordinary_training
+            record["_originalOrdinaryTrainingIncarnation"] = incarnation
         TASK_REGISTRY[request.requestId] = record
 
     def record_is_current_locked():
+        if training_selection is not None:
+            return _ordinary_training_record_current_locked(record, ordinary_training)
         if download_selection is not None:
             return _model_download_record_current_locked(record, download)
         if validation_selection is not None:
@@ -921,7 +966,14 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         try:
             if not publish(status="running"):
                 return
-            if download_selection is not None:
+            if training_selection is not None:
+                ordinary_training.enter()
+                # Original Future/record custody is available, but this existing
+                # whole pipeline has no qualified backend resource fence yet.
+                # Do not turn result/status/return into backend_finished(True).
+                data = _run_task(request, original_training=ordinary_training,
+                    original_training_record=record, original_training_backend=training_backend)
+            elif download_selection is not None:
                 download.enter()
                 resources = None
                 try:
@@ -1021,6 +1073,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             # Bind the returned original job before publishing metadata/ACK.
             # Completion callbacks must run outside the task-registry lock.
             owner.bind_original_future(future)
+        elif training_selection is not None:
+            ordinary_training.bind_original_future(future)
         elif download_selection is not None:
             download.bind_original_future(future)
         elif validation_selection is not None:
@@ -1030,6 +1084,9 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         elif conversation_selection is not None:
             conversation.bind_original_future(future)
     except Exception:
+        if training_selection is not None:
+            ordinary_training.issue_unconfirmed()
+            raise TrainingCompletionError() from None
         if download_selection is not None:
             download.issue_unconfirmed()
             raise ModelDownloadCompletionError() from None
@@ -1343,6 +1400,8 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
 def start_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult | JSONResponse:
     try:
         return _start_async_task(request)
+    except TrainingCompletionError:
+        return _ordinary_training_completion_error(400)
     except ModelSourceTaskError:
         return _model_source_error(400)
     except ModelDownloadCompletionError:
@@ -1524,6 +1583,60 @@ def _model_download_record_current_locked(record, owner, *, require_future=False
         return record.get("future") is owner.original_future
     except ConversationCompletionError:
         return False
+
+
+def _ordinary_training_record_current_locked(record, owner, *, require_future=False):
+    current = (type(owner) is OriginalTrainingTask and owner.owns_record(record) and
+        TASK_REGISTRY.get(owner.request_id) is record and record.get("taskType") == "train-model" and
+        record.get("_originalOrdinaryTrainingOwner") is owner and
+        record.get("_originalOrdinaryTrainingIncarnation") == (RUNTIME_ID, WORKER_STARTED_AT))
+    if not current or not require_future:
+        return current
+    try:
+        return record.get("future") is owner.original_future
+    except ConversationCompletionError:
+        return False
+
+
+@app.post("/tasks/{request_id}/training/{operation}")
+async def original_ordinary_training_operation(request_id: str, operation: str, request: Request):
+    if operation not in {"completion", "read", "cancel"}:
+        return _ordinary_training_completion_error(404)
+    try:
+        incoming = await read_ordinary_training_request(request)
+        if (incoming.requestId != request_id or incoming.runtimeId != RUNTIME_ID or
+                incoming.workerStartedAt != WORKER_STARTED_AT or operation != "completion" and incoming.release):
+            raise TrainingCompletionError()
+        with TASK_REGISTRY_LOCK:
+            record = TASK_REGISTRY.get(request_id)
+            owner = record.get("_originalOrdinaryTrainingOwner") if record is not None else None
+            if not _ordinary_training_record_current_locked(record, owner, require_future=True) or not owner.matches(incoming):
+                raise TrainingCompletionError()
+            original_future = owner.original_future
+            if operation == "read":
+                return _build_task_status_result(record)
+        if operation == "cancel":
+            cancelled = Future.cancel(original_future) is True
+            with TASK_REGISTRY_LOCK:
+                if not _ordinary_training_record_current_locked(record, owner, require_future=True):
+                    raise TrainingCompletionError()
+                if cancelled:
+                    record.update(status="cancelled", completedAt=_now_iso(), updatedAt=_now_iso())
+                elif record.get("status") in {"queued", "running"}:
+                    record.update(cancellationRequested=True, updatedAt=_now_iso())
+                return CancelPythonRuntimeTaskResult(requestId=request_id, taskType=record["taskType"], status=record["status"],
+                    cancelled=cancelled, message="Queued training task cancelled." if cancelled else "Training task is still owned.",
+                    metadata={"runtimeId": RUNTIME_ID})
+        result = await run_in_threadpool(owner.completion, incoming)
+        with TASK_REGISTRY_LOCK:
+            if not _ordinary_training_record_current_locked(record, owner, require_future=True):
+                raise TrainingCompletionError()
+            if incoming.release and result["settled"] is True:
+                owner.release(incoming)
+                result = {**result, "released": True}
+            return result
+    except ConversationCompletionError:
+        return _ordinary_training_completion_error()
 
 
 @app.post("/tasks/{request_id}/download/{operation}")
@@ -1717,7 +1830,8 @@ def read_task_status(request_id: str) -> PythonRuntimeTaskStatusResult:
         raise HTTPException(status_code=409, detail="original-training-session-required")
     if ((type(record.get("_originalContextOwner")) is OriginalContextTask or
              type(record.get("_originalValidationOwner")) is OriginalValidationTask or
-             type(record.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask) or
+             type(record.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask or
+             type(record.get("_originalOrdinaryTrainingOwner")) is OriginalTrainingTask) or
             type(record.get("_originalConversationOwner")) is OriginalConversationTask):
         raise HTTPException(status_code=409, detail="original-task-bound-read-required")
     return _build_task_status_result(record)
@@ -1743,6 +1857,8 @@ def cancel_task(request_id: str) -> CancelPythonRuntimeTaskResult:
         raise HTTPException(status_code=409, detail="original-validation-bound-cancellation-required")
     if type(record.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask:
         raise HTTPException(status_code=409, detail="original-model-download-bound-cancellation-required")
+    if type(record.get("_originalOrdinaryTrainingOwner")) is OriginalTrainingTask:
+        raise HTTPException(status_code=409, detail="original-training-bound-cancellation-required")
     future = record.get("future")
     if record["status"] == "queued" and isinstance(future, Future) and future.cancel():
         owner = record.get("_modelSourceOwner")

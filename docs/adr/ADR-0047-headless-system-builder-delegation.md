@@ -3265,11 +3265,12 @@ other-family/global/restart and parent qualification pending.
 
 ### Ordinary training original-lifetime prerequisite
 
-The ordinary `train-model` path has a purpose-specific, unactivated identity and
+The ordinary `train-model` path has a purpose-specific identity and
 original record/Future primitive. Reuse of conversation lifetime mechanics does
 not reuse conversation backend proof. A distinct trusted whole-training-pipeline
 fact and original Future completion are both required; genuine original queued
 cancellation before entry remains separate. Normal recipes and reviewed-plan
-admission are unchanged. No worker route/capability, actual backend proof or
-application/host activation follows from these primitive tests. Loader, trainer,
+admission are unchanged. Optional worker controls bind the original backend, record and submitted Future;
+no capability advertisement, actual backend proof or application/host activation
+follows from these controls or primitive tests. Loader, trainer,
 serialization, device and SDK/IO closure must qualify before later activation.
