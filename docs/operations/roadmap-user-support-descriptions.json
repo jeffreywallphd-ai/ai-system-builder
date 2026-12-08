@@ -7933,6 +7933,26 @@
           "The agent must connect this evidence to shared automation admission and both hosts. Real native and restart checks remain pending. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f574a81815d6af2d74f4383c270e12c92a575eba6914df9fc514f39b0468c1d3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Tests now verify that Desktop text training supplies its original completion check before the background task is prepared. The checks cover permission changes, cancellation, rejected registration and private error messages."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cb5f8ee35b1c87bde4b038b3e791a6e843d61d2b85940e37e9ceb60b024def7a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect this check to shared automation admission and the tool entry points, then finish native and restart checks. No action is needed from you."
+        ]
+      }
     }
   ]
 }

@@ -870,6 +870,21 @@
       "limitations": [
         "Actual Core/SQLite task-book and runner fixtures use inert native ports. Focused regressions, types, host builds and separate review passed. Actual Root/broker/host-wide admission, native execution/restart, Task5 and parent qualification remain pending. No downloads or model accuracy tests."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-normal-training-original-retention-20261208-r196",
+      "work_criteria": [
+        "original-normal-training-retention-proof"
+      ],
+      "receipt_digest": "3808432b75d112829797e2bbf7e70f920b389ffb2dff5323f56d3bdc9b9faaa6",
+      "review_digest": "8df2b897c3d2e9ea7c05a575f0b4de098e9b0b116531828139687337bbbbefaa",
+      "scope": "Normal Desktop text training can retain a frozen original completion witness before native task preparation. Registration rejection or current permission loss prevents native issue; terminal and Cancel replies cannot establish completion. Private callback errors return the fixed safe training error.",
+      "limitations": [
+        "Controlled actual application/Desktop/original-group fixtures use inert runtime and exclusively owned synthetic staging. Existing default, legacy, result and Save behavior is preserved. Actual Root/broker/shared admission, real native and restart, Task5 and parent qualification remain pending. No model download or accuracy tests."
+      ]
     }
   ]
 }
