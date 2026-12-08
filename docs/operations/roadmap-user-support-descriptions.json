@@ -7473,6 +7473,66 @@
           "The agent must connect the ordinary app, then finish shared automation and host checks. No action is needed from the user for the remaining coding work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "571a11503ae09f1c11b89f30745eb86879b097776e4674c622d876bec9caba6c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The new optional registration path saves download details only when the selected record and current permission still match. Tests cover changed records, withdrawn access and the actual save transaction."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3a6654084c33bff1103590dcf0a877f2a05385a2638a5a09714649504fc3827a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the host and finish the shared automation checks. No user action is needed for that coding work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "542987d4722ddf386ea8325ce49c9a30693b281dbd55ed7324cf43aaf86468f3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The download owner keeps the original task and matching result tracked when replies or permissions change. Tests verify that a lost reply cannot cause another save or make the app use a different task."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9edd34abcb47da7b60c80ff674749a58c7d1b1570fe260d2338f6b614da90e15",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the application and host connections and shared automation checks. No user action is needed for the remaining coding work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "34577c2b28923241c3ef10c68f09360b19aec7c6fb064d59b188cf0bc7f9f7cc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The normal download controls can use the original task owner. Checking status does not save a model. Explicit completion saves its matching result once. Tests also cover overlapping requests, permission changes and conflicting task IDs."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ba19db23feaab6af8e26af199b1a0b229aa8ea2101493cabde84452c90f28df8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must activate the host connection and finish the remaining automation and host checks. No user action is needed for that coding work."
+        ]
+      }
     }
   ]
 }

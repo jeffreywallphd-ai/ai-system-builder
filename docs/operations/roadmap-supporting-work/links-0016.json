@@ -525,6 +525,51 @@
       "limitations": [
         "Partial Task5 registry/router/private-result component only. Synthetic tests qualify fixed identity, permission, lost ACK, unread-result and private path boundaries, not ordinary application/host activation. Other families, global admission, actual host/native transfer, shutdown/restart and parent qualification remain pending. No source-transfer, publication, retry, cleanup, Model compatibility or accuracy authority is granted."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-registration-20261207-r161",
+      "work_criteria": [
+        "original-download-registration"
+      ],
+      "receipt_digest": "32a5b0c207b45e51002a64ca1e4ed55adc1e333e6e2d00ab198adabc385e3323",
+      "review_digest": "3fc75e03ee059c0e5f2f84d57ce31deba61f65897feb51699b863778e1b600ff",
+      "scope": "Optional Model metadata registration captures the exact original record or its absence. Current workspace policy and the same owned database transaction guard the compare-and-save operation. Passive input, actor scope and original callbacks remain fixed; legacy metadata behavior is preserved.",
+      "limitations": [
+        "Reviewed metadata component only. It grants no model-file ownership, immutable-byte, native completion, ordinary host activation, shared automation admission or parent qualification. Synthetic metadata tests do not supply download, compatibility, model accuracy or provider evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-application-20261207-r162",
+      "work_criteria": [
+        "original-download-application"
+      ],
+      "receipt_digest": "9dd8785bdc6b0271ad37bfc533499a91862ba5314d03aff7a29840615ec7f51c",
+      "review_digest": "2be57ba58b101461cd0e7d1112ad3a94fb19d9c5adcd2291c94636761cad8758",
+      "scope": "Optional original download application owner preserves the original request, actor, metadata intent, runtime handle and completed result across waits. Private result and acknowledged save caches precede publication checks. Entered unknown starts or writes stay retained without guessed-ID adoption, repeated writes or manufactured native proof.",
+      "limitations": [
+        "Reviewed optional application component only, at its recorded source. Later ordinary application integration is tracked separately. Host activation, other model families, shared automation admission, actual native transfer, shutdown/restart and parent qualification remain pending. No model accuracy or real download test is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-download-usecase-20261207-r163",
+      "work_criteria": [
+        "original-download-usecase"
+      ],
+      "receipt_digest": "985e4d70c72f88bdd050338b931e93c34af96f42124108ecab609223058b5e71",
+      "review_digest": "bcc779f43ad5e67f4f60d44f40920aa8303c41ce48377c7ced7c2107beb67427",
+      "scope": "Normal application download operations can select the original owner on the same reconciler. Status, lists and observation remain read-only; explicit write-authorized completion consumes the original result through guarded registration. Caller currentness and bidirectional task-identity collision checks preserve original, legacy and approved-source custody.",
+      "limitations": [
+        "Reviewed optional application connection only. Default host activation, direct imperative downloads, other families, global admission, actual native host/transfer and shutdown/restart qualification remain pending. Synthetic feature tests cover controls and metadata, not real model downloads, accuracy or parent closure. Known legacy compatibility grants no original native completion proof."
+      ]
     }
   ]
 }
