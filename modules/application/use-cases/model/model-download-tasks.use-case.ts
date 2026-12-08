@@ -31,8 +31,9 @@ import type { RuntimeTaskRegistryPort } from "../../ports/runtime";
 import type { OwnedTaskReconcilerService } from "../../services/runtime/owned-task-reconciler.service";
 import {OriginalModelDownloadTasks, captureOriginalModelDownloadRequest,
   type OriginalModelDownloadOptions, type OriginalModelDownloadStart} from "./original-model-download";
-import {OriginalModelDownloadWait, type ModelDownloadWaitPolicy} from "./original-model-download-wait";
-import {captureOriginalModelData} from "./original-model-task-support";
+import {OriginalModelDownloadWait, captureModelDownloadWaitPolicy, type ModelDownloadWaitPolicy} from "./original-model-download-wait";
+import {captureOriginalModelData, originalModelMethod, originalModelPositive, originalModelServiceMethod} from "./original-model-task-support";
+import type {HeadlessAutomationInvocation, OriginalModelSettlementWitness} from "../../ports/headless-automation";
 
 type OriginalFallback = Extract<OriginalModelDownloadStart, {kind: "legacy"}>;
 
@@ -107,12 +108,90 @@ export class ModelDownloadTasksUseCase {
   public start(request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<StartModelDownloadTaskResult> {
     return this.startOwned(request, authority, false);
   }
-  private async startOwned(request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority, direct: boolean): Promise<StartModelDownloadTaskResult> {
+
+  /** Inert host-only capabilities; ordinary/default entry points stay separate. */
+  public prepareOriginalStartInvocation(raw: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority): HeadlessAutomationInvocation<StartModelDownloadTaskResult> | undefined {
+    return this.prepareOriginalInvocation<StartModelDownloadTaskResult>(raw, authority, false);
+  }
+  public prepareOriginalDirectInvocation(raw: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority,
+    policy: ModelDownloadWaitPolicy): HeadlessAutomationInvocation<DownloadModelResult> | undefined {
+    return this.prepareOriginalInvocation<DownloadModelResult>(raw, authority, true, policy);
+  }
+  private prepareOriginalInvocation<T>(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority, direct: boolean,
+    rawPolicy?: ModelDownloadWaitPolicy): HeadlessAutomationInvocation<T> | undefined {
+    const unavailable = () => new Error("Original download invocation is unavailable.");
+    try {
+      const data = (owner: object, key: string): unknown => {
+        if (!owner || types.isProxy(owner)) throw unavailable();
+        const field = Object.getOwnPropertyDescriptor(owner, key);
+        if (field && !("value" in field) || !field && key in owner) throw unavailable();
+        return field?.value;
+      };
+      const original = data(this, "original") as OriginalModelDownloadTasks | undefined;
+      if (!original) return;
+      const dependencies = data(this, "dependencies") as typeof this.dependencies;
+      const bindings = ["runtimeTaskRegistry", "modelDownloadCompletion", "modelRegistry", "now", "taskReconciler", "approvedModelSourceDownload", "originalDownload"]
+        .map(key => ({key, value: data(dependencies, key)}));
+      const options = data(dependencies, "originalDownload") as OriginalModelDownloadOptions;
+      const callbacks = ["resolveTasks", "prepareAdmission", "createId", "now", "retainSettlement", "modelRegistryForOwner"]
+        .map(key => ({key, value: originalModelMethod(options as unknown as Record<string, Function>, key, unavailable)}));
+      const methods = ["startOwned", "downloadDirectOwned", "activeInput", "activeAuthority", "protectedSources", "read", "cancel"]
+        .map(key => ({key, value: originalModelServiceMethod(this, key, unavailable)}));
+      const owners = ["start", "startDirect", "startOwned", "startOwnedAttempt"]
+        .map(key => ({key, value: originalModelServiceMethod(original, key, unavailable)}));
+      const runner = methods.find(value => value.key === (direct ? "downloadDirectOwned" : "startOwned"))!.value;
+      const request = captureOriginalModelDownloadRequest(raw), authority = captureAuthority(this.activeAuthority(rawAuthority));
+      if (authority.modelWriteAuthorized !== true) return;
+      const policy = direct ? captureModelDownloadWaitPolicy(rawPolicy!) : undefined;
+      const current = () => data(this, "original") === original && data(this, "dependencies") === dependencies &&
+        bindings.every(binding => data(dependencies, binding.key) === binding.value) &&
+        callbacks.every(callback => originalModelMethod(options as unknown as Record<string, Function>, callback.key, unavailable) === callback.value) &&
+        methods.every(method => originalModelServiceMethod(this, method.key, unavailable) === method.value) &&
+        owners.every(method => originalModelServiceMethod(original, method.key, unavailable) === method.value) && this.protectedSources() < 100;
+      if (!current()) return;
+      let invoked = false, closed = false, unused = false, fault = false, confirmed = false, observing = false;
+      let source: {receiver: OriginalModelSettlementWitness; cache: Function} | undefined;
+      const attach = (witness: OriginalModelSettlementWitness) => {
+        if (source || closed) {fault = true; throw unavailable();}
+        const cache = originalModelMethod(witness, "isSettled", unavailable);
+        if (!cache || types.isAsyncFunction(cache)) {fault = true; throw unavailable();}
+        source = {receiver: witness, cache};
+      };
+      return Object.freeze({invoke: async () => {
+        if (invoked) throw unavailable(); invoked = true; let entered = false;
+        try {
+          if (!current()) throw unavailable(); entered = true;
+          const args = direct ? [request, authority, policy, attach] : [request, authority, false, attach];
+          const result: T = await Reflect.apply(runner, this, args);
+          if (!current()) throw unavailable(); return result;
+        } catch (error) {if (!entered) unused = true; throw error;}
+        finally {closed = true;}
+      }, isSettled: async () => {
+        if (confirmed) return true;
+        if (!invoked || !closed || fault) return false;
+        if (observing) {fault = true; return false;}
+        if (unused) {confirmed = true; return true;}
+        if (!source) return false;
+        observing = true;
+        try {
+          if (originalModelMethod(source.receiver, "isSettled", unavailable) !== source.cache) {fault = true; return false;}
+          const value: unknown = Reflect.apply(source.cache, source.receiver, []);
+          if (typeof value !== "boolean") {fault = true; originalModelPositive(() => value); return false;}
+          if (value && !fault && originalModelMethod(source.receiver, "isSettled", unavailable) === source.cache) confirmed = true;
+          return confirmed;
+        } catch {fault = true; return false;}
+        finally {observing = false;}
+      }});
+    } catch {return;}
+  }
+
+  private async startOwned(request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority, direct: boolean,
+    attachOriginalAttempt?: (witness: OriginalModelSettlementWitness) => void): Promise<StartModelDownloadTaskResult> {
     if (this.protectedSources() >= 100) throw new Error("Model source outcomes must be reviewed before starting another download.");
     let originalFallback: OriginalFallback | undefined;
     if (this.original) {
       request = captureOriginalModelDownloadRequest(request); authority = this.activeAuthority(authority);
-      const started = await (direct ? this.original.startDirect(request, authority) : this.original.start(request, authority));
+      const started = await (direct ? this.original.startDirect(request, authority, attachOriginalAttempt) : this.original.start(request, authority, attachOriginalAttempt));
       if (started.kind === "original") {
         const input = {workspaceId: started.value.activity.workspaceId, requestId: started.value.activity.requestId};
         try {this.original.assertOriginalCurrent(input, authority); return started.value;}
@@ -619,12 +698,16 @@ export class ModelDownloadTasksUseCase {
   /** Internal imperative facade on this same task owner, with a host-supplied caller wait. */
   public async downloadDirect(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority,
     policy: ModelDownloadWaitPolicy): Promise<DownloadModelResult> {
+    return this.downloadDirectOwned(raw, rawAuthority, policy);
+  }
+  private async downloadDirectOwned(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority,
+    policy: ModelDownloadWaitPolicy, attachOriginalAttempt?: (witness: OriginalModelSettlementWitness) => void): Promise<DownloadModelResult> {
     if (!this.original) throw new Error("Original model download ownership is unavailable.");
     const request = captureOriginalModelDownloadRequest(raw), actor = this.activeAuthority(rawAuthority);
     if (actor.modelWriteAuthorized !== true) throw new Error("Model write authority is required to download a model.");
     const wait = new OriginalModelDownloadWait(policy);
     // The established caller timeout begins only after the original start acknowledgement.
-    const started = await this.startOwned(request, actor, true);
+    const started = await this.startOwned(request, actor, true, attachOriginalAttempt);
     const input = {workspaceId: started.activity.workspaceId, requestId: started.activity.requestId};
     let delivered = false;
     wait.start();

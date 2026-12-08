@@ -214,8 +214,8 @@ export class OriginalModelDownloadTasks {
     // Capture the acknowledged write before a later publication fence can deny.
     owner.model = Object.freeze(publicModel); return owner.model;
   }
-  private legacy(owner: Owner): OriginalModelDownloadStart {
-    if (this.retainSettlement) throw unavailable(); // No unbound generic fallback.
+  private legacy(owner: Owner, requireOriginal = false): OriginalModelDownloadStart {
+    if (this.retainSettlement || requireOriginal) throw unavailable(); // No unbound generic fallback.
     const original = owner.admission!, selected = owner.selection!, register = owner.register!, models = owner.models!, request = owner.request,
       readSelection = owner.readSelection!;
     let write: Promise<ModelDownloadPublicModelRecord> | undefined;
@@ -254,13 +254,57 @@ export class OriginalModelDownloadTasks {
       await admission.assertAllowed(); current(); return directResult;
     }};
   }
-  public start(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority): Promise<OriginalModelDownloadStart> {
-    return this.startOwned(raw, rawAuthority, false);
+  public start(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority,
+    attachOriginalAttempt?: (witness: OriginalModelSettlementWitness) => void): Promise<OriginalModelDownloadStart> {
+    return this.startOwned(raw, rawAuthority, false, attachOriginalAttempt);
   }
-  public startDirect(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority): Promise<OriginalModelDownloadStart> {
-    return this.startOwned(raw, rawAuthority, true);
+  public startDirect(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority,
+    attachOriginalAttempt?: (witness: OriginalModelSettlementWitness) => void): Promise<OriginalModelDownloadStart> {
+    return this.startOwned(raw, rawAuthority, true, attachOriginalAttempt);
   }
-  private async startOwned(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority, direct: boolean): Promise<OriginalModelDownloadStart> {
+  private async startOwned(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority, direct: boolean,
+    attachOriginalAttempt?: (witness: OriginalModelSettlementWitness) => void): Promise<OriginalModelDownloadStart> {
+    if (!attachOriginalAttempt) return this.startOwnedAttempt(raw, rawAuthority, direct);
+    let source: {receiver: OriginalModelSettlementWitness; cache: Function} | undefined;
+    let closed = false, unused = false, fault = false, confirmed = false, observing = false;
+    const witness = Object.freeze({isSettled: () => {
+      if (confirmed) return true;
+      if (!closed || fault) return false;
+      if (observing) {fault = true; return false;}
+      if (unused) {confirmed = true; return true;}
+      if (!source) return false;
+      observing = true;
+      try {
+        if (method(source.receiver, "isSettled") !== source.cache) {fault = true; return false;}
+        const value: unknown = Reflect.apply(source.cache, source.receiver, []);
+        if (typeof value !== "boolean") {fault = true; positive(() => value); return false;}
+        if (value && !fault && method(source.receiver, "isSettled") === source.cache) confirmed = true;
+        return confirmed;
+      } catch {fault = true; return false;}
+      finally {observing = false;}
+    }});
+    try {
+      let attached: unknown;
+      try {attached = attachOriginalAttempt(witness);} catch {fault = true; throw unavailable();}
+      if (attached !== undefined) {fault = true; positive(() => attached); throw unavailable();}
+      try {
+        return await this.startOwnedAttempt(raw, rawAuthority, direct, original => {
+          if (source) {fault = true; throw unavailable();}
+          const cache = method(original, "isSettled");
+          if (!cache || types.isAsyncFunction(cache)) {fault = true; throw unavailable();}
+          source = {receiver: original, cache};
+        });
+      } catch {
+        // This fixed runner cannot prepare native work before creating and
+        // attaching its owner. Its pre-owner refusal is an original fact,
+        // never a missing task-row or status inference.
+        if (!source && !fault) unused = true;
+        throw unavailable();
+      }
+    } finally {closed = true;}
+  }
+  private async startOwnedAttempt(raw: StartModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority, direct: boolean,
+    attachOwner?: (witness: OriginalModelSettlementWitness) => void): Promise<OriginalModelDownloadStart> {
     const request = captureOriginalModelDownloadRequest(raw), identity = authority(rawAuthority);
     if (identity.modelWriteAuthorized !== true || !this.selectModels && (!this.readSelection || !this.register)) throw unavailable();
     for (const [id, prior] of this.owners) if (prior.physical && prior.delivered && !prior.directClaims && !prior.frames && !prior.preparing) {
@@ -277,15 +321,16 @@ export class OriginalModelDownloadTasks {
       retentionUncertain: false, cancelRequested: false, writeEntered: false, delivered: false};
     this.owners.set(requestId, owner);
     try {
+      let confirmed = false;
+      const witness: OriginalModelSettlementWitness = Object.freeze({isSettled: () => {
+        if (!confirmed && !owner.retentionUncertain && owner.physical && !owner.preparing && !owner.frames && !owner.directClaims)
+          confirmed = true;
+        return confirmed;
+      }});
+      attachOwner?.(witness);
       this.observe(owner);
       this.bindModels(owner); this.current(owner);
       if (this.retainSettlement) {
-        let confirmed = false;
-        const witness: OriginalModelSettlementWitness = Object.freeze({isSettled: () => {
-          if (!confirmed && !owner.retentionUncertain && owner.physical && !owner.preparing && !owner.frames && !owner.directClaims)
-            confirmed = true;
-          return confirmed;
-        }});
         let retained: unknown;
         try {retained = Reflect.apply(this.retainSettlement, this.options, [witness]);}
         catch {owner.retentionUncertain = true; throw unavailable();}
@@ -316,7 +361,7 @@ export class OriginalModelDownloadTasks {
       const runtime = await Reflect.apply(this.resolveTasks, this.options, []); await this.allowed(owner); this.businessCurrent(owner);
       const prepare = method(runtime, "prepareModelDownloadTask");
       if (owner.cancelRequested) throw unavailable();
-      if (!prepare) {owner.unused = true; return this.legacy(owner);}
+      if (!prepare) {owner.unused = true; return this.legacy(owner, !!attachOwner);}
       const latest = await this.select(owner); this.businessCurrent(owner); await this.allowed(owner); this.businessCurrent(owner);
       if (JSON.stringify(latest) !== JSON.stringify(owner.selection) || method(runtime, "prepareModelDownloadTask") !== prepare) throw unavailable();
       owner.preparationEntered = true;
@@ -324,7 +369,7 @@ export class OriginalModelDownloadTasks {
         payload: {provider: "transformers", modelId: request.modelId, revision: request.revision,
           inferenceMode: request.inferenceMode, taskTags: request.taskTags, artifactForm: request.artifactForm}},
       Object.freeze({assertCurrent: () => {this.current(owner); owner.admission!.assertCurrent();}, assertAllowed: () => this.allowed(owner)})]);
-      if (task === undefined) {owner.unused = true; await this.allowed(owner); this.businessCurrent(owner); return this.legacy(owner);}
+      if (task === undefined) {owner.unused = true; await this.allowed(owner); this.businessCurrent(owner); return this.legacy(owner, !!attachOwner);}
       owner.task = captureOriginalModelDownloadTask(task, unavailable); await this.allowed(owner);
       if (owner.cancelRequested) throw unavailable(); this.current(owner); owner.admission.assertCurrent(); owner.issued = true;
       const started = capture(await owner.task.start());

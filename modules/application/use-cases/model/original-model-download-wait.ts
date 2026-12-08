@@ -4,6 +4,14 @@ import {captureOriginalModelData} from "./original-model-task-support";
 
 /** Trusted host caller-wait policy. It supplies no native resource proof. */
 export interface ModelDownloadWaitPolicy {readonly timeoutMs: number; readonly pollIntervalMs: number;}
+/** Pure policy snapshot; no timer or cancellation controller is started. */
+export function captureModelDownloadWaitPolicy(raw: ModelDownloadWaitPolicy): Readonly<ModelDownloadWaitPolicy> {
+  const value = readStrictPassiveRecord(captureOriginalModelData(raw, () => new Error("Invalid model download wait policy.")), ["timeoutMs", "pollIntervalMs"]);
+  if (!Number.isSafeInteger(value.timeoutMs) || (value.timeoutMs as number) < 1000 || (value.timeoutMs as number) > 2147483647 ||
+      !Number.isSafeInteger(value.pollIntervalMs) || (value.pollIntervalMs as number) < 10 || (value.pollIntervalMs as number) > 10000)
+    throw new Error("Invalid model download wait policy.");
+  return Object.freeze(value as unknown as ModelDownloadWaitPolicy);
+}
 export class OriginalModelDownloadWait {
   private readonly policy: ModelDownloadWaitPolicy;
   private readonly abort = new AbortController();
@@ -11,11 +19,7 @@ export class OriginalModelDownloadWait {
   private deadline?: Promise<never>;
   public expired = false;
   public constructor(raw: ModelDownloadWaitPolicy) {
-    const value = readStrictPassiveRecord(captureOriginalModelData(raw, () => new Error("Invalid model download wait policy.")), ["timeoutMs", "pollIntervalMs"]);
-    if (!Number.isSafeInteger(value.timeoutMs) || (value.timeoutMs as number) < 1000 || (value.timeoutMs as number) > 2147483647 ||
-        !Number.isSafeInteger(value.pollIntervalMs) || (value.pollIntervalMs as number) < 10 || (value.pollIntervalMs as number) > 10000)
-      throw new Error("Invalid model download wait policy.");
-    this.policy = value as unknown as ModelDownloadWaitPolicy;
+    this.policy = captureModelDownloadWaitPolicy(raw);
   }
   public start(): void {
     if (this.deadline) throw new Error("The model download wait has already started.");

@@ -1,5 +1,17 @@
 # Headless System Builder threat model
 
+Private queued/direct download invocation preparation starts no transfer, wait
+timer or policy callback. Detach bounded request, separate trusted authority and
+pure wait data, then pin original runner/configuration identities. Attach only
+the original start-attempt cache before its startup metadata/policy callbacks.
+That fixed runner can prove refusal before owner/native creation; missing public
+task rows or statuses cannot. Unknown entered preparation remains retained.
+First positive completion requires closed original frames, original native/unused
+facts and closed direct-result pins. Refuse private legacy fallback inside the
+original owner so unused pins close without a replacement executor. Sanitize
+private startup callback errors. Default behavior and actor/result policy remain;
+Root/global/all-producer/native/restart and parent qualification remain pending.
+
 Normal Desktop validation can opt into the same original queued-start admission
 engine as training. Its fixed private configuration binds host, client, actor
 and workspace; renderer data cannot grant that authority. Check configuration

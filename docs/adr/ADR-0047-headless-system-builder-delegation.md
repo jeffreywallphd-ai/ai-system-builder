@@ -110,6 +110,21 @@ cannot establish completion. Strict registration and callback identity prevent
 configured fallback; default callers retain current behavior. This seam changes
 no model or actor authority and is not Root/global/restart qualification.
 
+## Original queued and direct download invocations
+
+Queued and imperative downloads also expose private one-use invocations through
+the existing invocation port. Capture bounded request/authority/wait data and
+fixed original runner/configuration methods before waits. Reuse the same queued
+or direct executor. Its original attempt attaches before startup metadata or
+policy callbacks and forwards only the actual owner cache, including direct
+result pins. A coded refusal before owner/native creation supplies original
+nonissue; unknown entered preparation does not. Require closed original frames
+and physical/unused proof before completion. Private mode refuses legacy inside
+the original runner so unused direct pins close through the original catch/finally.
+Extract pure wait validation unchanged; its timeout still starts after the ACK.
+Defaults and actor/result policies remain. Host/Root/global/native/restart and
+parent qualification remain separate.
+
 ## Normal Desktop validation admission
 
 Desktop normal validation optionally uses the existing ordinary queued-start

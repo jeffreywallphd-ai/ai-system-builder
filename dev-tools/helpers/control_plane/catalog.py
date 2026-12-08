@@ -31567,7 +31567,28 @@ DESKTOP_VALIDATION_ADMISSION_NODE_TESTS = (DESKTOP_VALIDATION_ADMISSION_SCOPE[1]
 DESKTOP_VALIDATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in DESKTOP_VALIDATION_ADMISSION_SCOPE if name.endswith(".ts")) + DESKTOP_VALIDATION_ADMISSION_NODE_TESTS[1:]))
 DESKTOP_VALIDATION_ADMISSION_REQUIRED = tuple(dict.fromkeys(DESKTOP_VALIDATION_ADMISSION_SCOPE + DESKTOP_VALIDATION_ADMISSION_NODE_TESTS + DESKTOP_VALIDATION_ADMISSION_TYPES + ORDINARY_TRAINING_ADMISSION_REQUIRED + NORMAL_VALIDATION_INVOCATION_REQUIRED))
 
+NORMAL_DOWNLOAD_INVOCATION_SCOPE = ('modules/application/use-cases/model/model-download-tasks.use-case.ts', 'modules/application/use-cases/model/original-model-download.ts', 'modules/application/use-cases/model/original-model-download-wait.ts', 'modules/application/use-cases/model/tests/original-model-download-invocation.unit.test.ts', 'modules/application/use-cases/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_normal_download_invocation.py', 'dev-tools/README.md')
+NORMAL_DOWNLOAD_INVOCATION_NODE_TESTS = (NORMAL_DOWNLOAD_INVOCATION_SCOPE[3],
+    "modules/application/use-cases/model/tests/original-model-download-usecase.unit.test.ts",
+    "modules/application/use-cases/model/tests/original-model-download.unit.test.ts",
+    "modules/application/use-cases/model/tests/original-model-imperative-download.unit.test.ts",
+    "modules/application/use-cases/model/tests/model-download-tasks.use-case.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-original-model-download.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-imperative-model-download.unit.test.ts")
+NORMAL_DOWNLOAD_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in NORMAL_DOWNLOAD_INVOCATION_SCOPE if name.endswith(".ts")) + tuple(name for index, name in enumerate(NORMAL_DOWNLOAD_INVOCATION_NODE_TESTS) if index not in (0, 4))))
+NORMAL_DOWNLOAD_INVOCATION_REQUIRED = tuple(dict.fromkeys(NORMAL_DOWNLOAD_INVOCATION_SCOPE + NORMAL_DOWNLOAD_INVOCATION_NODE_TESTS + NORMAL_DOWNLOAD_INVOCATION_TYPES + DOWNLOAD_RETENTION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "normal-download-invocation-node": {
+        "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
+        "automatic_coverage_sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE, "automatic_required_files": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
+        "sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + NORMAL_DOWNLOAD_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "normal-download-invocation-types": {
+        "companion_to": "normal-download-invocation-node", "sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_DOWNLOAD_INVOCATION_TYPES, "timeout": 180,
+    },
     "desktop-original-validation-admission-node": {
         "automatic_sources": (DESKTOP_VALIDATION_ADMISSION_SCOPE[0], DESKTOP_VALIDATION_ADMISSION_SCOPE[2], DESKTOP_VALIDATION_ADMISSION_SCOPE[3]),
         "automatic_coverage_sources": DESKTOP_VALIDATION_ADMISSION_SCOPE, "automatic_required_files": DESKTOP_VALIDATION_ADMISSION_SCOPE,
@@ -42620,6 +42641,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_desktop_validation_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(NORMAL_DOWNLOAD_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "normal-download-invocation-node", "normal-download-invocation-types"}
+            and {"normal-download-invocation-node", "normal-download-invocation-types"} <= selected_ids
+            and _DeferredSupport(root, NORMAL_DOWNLOAD_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"normal-download-invocation-node", "normal-download-invocation-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"normal-download-invocation-node", "normal-download-invocation-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_normal_download_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(NORMAL_VALIDATION_INVOCATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-validation-invocation-node", "normal-validation-invocation-types"}
             and {"normal-validation-invocation-node", "normal-validation-invocation-types"} <= selected_ids

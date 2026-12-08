@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact `NORMAL_DOWNLOAD_INVOCATION_SCOPE` runs new queued/direct invocation
+cases and existing ordinary/imperative/default application and Desktop download
+fixtures. Strict changed/original/Desktop related types accompany runtime
+coverage. Complete regular support is required; partial/mixed scope, missing
+support and explicit broad requests retain ordinary checks. Inert transfer and
+in-memory Model/policy fixtures grant no host/Root/global/native/restart or parent
+qualification and perform no actual downloads or model-accuracy checks.
+
 The complete `DESKTOP_VALIDATION_ADMISSION_SCOPE` runs the new original validation
 admission/Desktop/Core/SQLite cases and existing training, validation and default
 application regressions, with strict changed/related types. Every registered

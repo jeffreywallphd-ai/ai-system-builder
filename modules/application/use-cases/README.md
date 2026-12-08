@@ -1,5 +1,14 @@
 # Application Use Cases
 
+`ModelDownloadTasksUseCase` privately prepares one-use queued and direct download
+invocations. Preparation snapshots bounded request, trusted authority, pure wait
+policy and original bindings without a timer or native work. The same existing
+runners retain their actual original start-attempt/owner cache before startup
+waits. Closed frames and original native/unused proof decide completion; direct
+result pins remain until the actual handoff closes. Unknown preparation stays
+pending. Private configured fallback denies, while ordinary start/direct behavior
+and actor/result controls remain unchanged. No Root/global/native/restart pass.
+
 `ValidateModelUseCase.prepareOriginalValidationInvocation` prepares an inert,
 one-use private invocation on the existing validator. It detaches the bounded
 request and fixes original method/dependency references before admission waits.
