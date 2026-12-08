@@ -3262,3 +3262,14 @@ denies downloads without unguarded downgrade, and selection is independent of
 Saved State/headless-agent flags. No new queue, policy or dependency is added.
 Synthetic helper/Root registration evidence leaves actual native/PG/browser,
 other-family/global/restart and parent qualification pending.
+
+### Ordinary training original-lifetime prerequisite
+
+The ordinary `train-model` path has a purpose-specific, unactivated identity and
+original record/Future primitive. Reuse of conversation lifetime mechanics does
+not reuse conversation backend proof. A distinct trusted whole-training-pipeline
+fact and original Future completion are both required; genuine original queued
+cancellation before entry remains separate. Normal recipes and reviewed-plan
+admission are unchanged. No worker route/capability, actual backend proof or
+application/host activation follows from these primitive tests. Loader, trainer,
+serialization, device and SDK/IO closure must qualify before later activation.

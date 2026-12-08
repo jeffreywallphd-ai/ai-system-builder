@@ -3806,3 +3806,13 @@ Partial/mixed or explicitly broader scopes retain the normal controller.
 Inert Model services and an in-memory store test modern/legacy/direct controls,
 actor/organization isolation, policy inside owned mutation and cleanup. No real
 model process, download, accuracy, provider or full-product suite is included.
+
+### Exact ordinary training lifetime checks
+
+The complete eight-file unactivated lifetime seam runs five whole original
+owner test files, including existing conversation/context/validation/download
+ASGI fixtures, plus focused controller, docs, agent and architecture checks.
+All regular support files are required. Partial/mixed or explicitly broader
+scopes keep the normal controller. Controlled Futures and inert fixtures prove
+identity/retirement rules only; no model, training, quality, provider, UI or
+full-product suite runs, and actual training backend qualification stays open.

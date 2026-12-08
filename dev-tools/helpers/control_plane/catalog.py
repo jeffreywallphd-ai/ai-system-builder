@@ -31242,6 +31242,11 @@ ORIGINAL_MODEL_DOWNLOAD_PROGRESS_CHECKS = ('modules.adapters.runtime.python.work
 ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED = tuple(dict.fromkeys(ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE + ORIGINAL_VALIDATION_NATIVE_REQUIRED + tuple(name.replace(".", "/") + ".py" for name in ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS) + ('modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'dev-tools/config/contributor-check-profiles.json')))
 
 
+ORIGINAL_TRAINING_LIFETIME_SCOPE = ('modules/adapters/runtime/python/worker/tasks/original_training_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_training_task.py', 'modules/adapters/runtime/python/worker/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_training_lifetime.py', 'dev-tools/README.md')
+ORIGINAL_TRAINING_LIFETIME_WORKERS = ('modules.adapters.runtime.python.worker.tests.test_original_training_task', 'modules.adapters.runtime.python.worker.tests.test_original_conversation_task', 'modules.adapters.runtime.python.worker.tests.test_original_context_task', 'modules.adapters.runtime.python.worker.tests.test_original_validation_task', 'modules.adapters.runtime.python.worker.tests.test_original_model_download_task')
+ORIGINAL_TRAINING_LIFETIME_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_training_lifetime', 'dev-tools.helpers.tests.test_control_plane_original_model_download_native', 'dev-tools.helpers.tests.test_control_plane_original_validation_native', 'dev-tools.helpers.tests.test_control_plane_training_result_validation', 'dev-tools.helpers.tests.test_control_plane_focused')
+ORIGINAL_TRAINING_LIFETIME_REQUIRED = tuple(dict.fromkeys(ORIGINAL_TRAINING_LIFETIME_SCOPE + ORIGINAL_MODEL_DOWNLOAD_NATIVE_REQUIRED + tuple(name.replace(".", "/") + ".py" for name in ORIGINAL_TRAINING_LIFETIME_WORKERS + ORIGINAL_TRAINING_LIFETIME_CONTROLLERS)))
+
 DOWNLOAD_CLIENT_SCOPE = ('modules/application/ports/runtime/python-runtime.port.ts', 'modules/application/ports/runtime/README.md', 'modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/client/originalModelDownloadTaskSession.ts', 'modules/adapters/runtime/python/client/createPythonRuntimeHttpClient.ts', 'modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/adapters/runtime/python/tests/original-download-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-download-http-client.unit.test.ts', 'modules/adapters/runtime/python/tests/original-download-foundation.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_client.py', 'dev-tools/README.md', 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts', 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts')
 DOWNLOAD_CLIENT_WORKERS = ORIGINAL_MODEL_DOWNLOAD_NATIVE_WORKERS
 DOWNLOAD_CLIENT_NODE_TESTS = tuple(dict.fromkeys(VALIDATION_CLIENT_NODE_TESTS + (DOWNLOAD_CLIENT_SCOPE[6], DOWNLOAD_CLIENT_SCOPE[7], DOWNLOAD_CLIENT_SCOPE[8], 'modules/adapters/runtime/python/tests/model-download-manifest.unit.test.ts')))
@@ -31536,6 +31541,14 @@ PUBLISHED_FORM_CHECKS = {
     "download-client-desktop-types": {
         "companion_to": "download-client-worker-unit", "sources": DOWNLOAD_CLIENT_SCOPE,
         "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
+    "original-training-lifetime-unit": {
+        "interpreter": "python", "automatic_sources": (ORIGINAL_TRAINING_LIFETIME_SCOPE[6],),
+        "automatic_required_files": ORIGINAL_TRAINING_LIFETIME_SCOPE,
+        "sources": ORIGINAL_TRAINING_LIFETIME_SCOPE,
+        "command": ("-m", "unittest", "-v") + ORIGINAL_TRAINING_LIFETIME_WORKERS,
+        "timeout": 180,
     },
 
     "original-model-download-native-unit": {
@@ -41342,6 +41355,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *DOWNLOAD_CLIENT_CONTROLLERS]
+    if (set(paths) == set(ORIGINAL_TRAINING_LIFETIME_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "original-training-lifetime-unit"}
+            and "original-training-lifetime-unit" in selected_ids
+            and _DeferredSupport(root, ORIGINAL_TRAINING_LIFETIME_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "original-training-lifetime-unit"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["original-training-lifetime-unit"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORIGINAL_TRAINING_LIFETIME_CONTROLLERS]
     if (set(paths) == set(ORIGINAL_MODEL_DOWNLOAD_NATIVE_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "original-model-download-native-unit", "original-model-download-validation-regression"}
             and {"original-model-download-native-unit", "original-model-download-validation-regression"} <= selected_ids

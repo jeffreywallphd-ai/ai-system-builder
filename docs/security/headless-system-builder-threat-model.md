@@ -8000,3 +8000,18 @@ Missing configured platform/context cannot select unguarded fallback; Root
 persistence selection does not depend on unrelated feature flags. Existing
 wait/capacity guards and API path redaction remain. Inert fixtures do not supply
 real provider, native/PG/browser, global/restart or parent qualification.
+
+### Ordinary training lifetime identity: unactivated
+
+Security impact: relevant to original-job identity and premature ownership
+release. The purpose/version, task/workspace, nonce and worker incarnation are
+fixed. Strict bounded parsing denies duplicate keys, caller completion flags,
+foreign selectors and non-boolean release values. The owner keeps its exact
+record and Future; terminal status, returned data and Future completion alone
+cannot assert backend cleanup. Pre-entry queued cancellation is not running
+cancellation. Controlled tests cover these denials and no worker start activation.
+
+Residual gap: the primitive is not a loader/trainer/serialization/device/IO
+fence. No worker route or capability is enabled, no reviewed training approval
+is fabricated and no normal recipe is narrowed. Actual pipeline resource
+facts, client/application/host binding and parent acceptance remain pending.
