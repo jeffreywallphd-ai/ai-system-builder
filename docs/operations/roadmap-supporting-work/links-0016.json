@@ -690,6 +690,36 @@
       "limitations": [
         "Reviewed inert worker/ASGI connection only, with no new capability advertised. Started backend completion remains unknown even after success or failure; only original queued pre-entry cancellation qualifies for release. Actual pipeline proof, client/application/host/global/native/restart and Task5/parent qualification remain pending. No model, training or accuracy run."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-device-20261208-r176",
+      "work_criteria": [
+        "ordinary-training-device-proof"
+      ],
+      "receipt_digest": "c8bde59225a86bb6ed97cf90c2ec2ae4f0513dde7d193a518dea3dd2b0fbf830",
+      "review_digest": "f4e6801ef8b1e42e6e3231600b15d9add0aca4feb39cf5addb443593e3a35b64",
+      "scope": "An optional original-thread/model observer spans ordinary Trainer execution, serialization, validation, metadata and final reporting. Existing graph/device identity checks and known CPU/CUDA fences freeze a device-only fact at scope exit and drop probe references.",
+      "limitations": [
+        "Reviewed controlled model-device and fake Trainer/pipeline tests plus the whole synthetic training-engine regression. This is not loader/SDK/optimizer/data-loader/file/final cleanup or original Future proof. No worker capability, backend settlement, actual model/accuracy, native/host/global/restart or Task5/parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-driver-20261208-r177",
+      "work_criteria": [
+        "ordinary-training-driver-proof"
+      ],
+      "receipt_digest": "9a2005f08be9674c99317ebfb1d1bc9329e7f94eb53d3a69b0f2c4f7e4c5fa94",
+      "review_digest": "0941c7dfa415a434c4681ba03b3cdafceab9ef01371caf8b709f9f6f1da69939",
+      "scope": "An optional original-thread Trainer observer binds the SDK class, arguments, model, receiver, method, returned object and extraction. Supported original callback/sampler/accelerator resources and lifecycle methods remain fixed through scope exit; changed, async, failed or background profiles remain unconfirmed.",
+      "limitations": [
+        "Reviewed inert SDK and actual orchestration control-flow tests only. Driver-only facts do not qualify devices, loader/source/file/final cleanup, original Future, backend retirement, metadata Save, capability or application/host use. Actual model/quality/hardware/native/global/restart and Task5/parent acceptance remain pending."
+      ]
     }
   ]
 }

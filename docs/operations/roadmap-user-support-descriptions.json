@@ -7693,6 +7693,46 @@
           "The agent must still prove that loading, training, saving and cleanup have ended, then connect the app. A successful training result alone does not pass those checks."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "08bd8c6316f45a0bbc2361e8e834a71f13e8854eebab133705a787ce4c2dc2a9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training can now check the original model\u2019s device work after its output work ends. Tests cover changed models, failed output steps and releasing the check\u2019s references."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e336dd818e568f8c3ea33ad9ae01140508888e1f9e67e6702e24fef617c900fb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still combine the remaining cleanup and original-job checks, then connect and test the app. This device check does not complete the task."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c9c4b0f06330b589224308d96bdae33764acd9cf7e86a165947ac9e9ba4dd2ec",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tested optional training component keeps a check tied to its original training controller and call. Tests cover changed controllers, background work, failures and releasing saved references."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cff8c82095b6f404ed91ff1d84ef8dd1066d8a150ff6e166142f212796350157",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the remaining pipeline cleanup and original-job connections. These tests do not qualify a real model or complete the task."
+        ]
+      }
     }
   ]
 }
