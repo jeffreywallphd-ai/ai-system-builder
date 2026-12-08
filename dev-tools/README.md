@@ -3735,3 +3735,12 @@ roots and related host builds. Existing guard definitions stay unchanged. Full
 regular support and an exact source set are required for the narrowed controller;
 partial/mixed, missing or explicit broad requests retain normal coverage. No
 Model download, accuracy, provider, UI or whole-product suite is selected.
+
+### Ordinary original-download application checks
+
+The exact original-download use-case cohort retains whole original owner,
+legacy/source admission, Model metadata transaction and runtime routing tests,
+related strict types and host builds. Its controller cohort requires every
+known regular support file. Partial, mixed, missing-support and explicit broad
+requests retain normal checks. It performs no download, accuracy or full-host
+qualification and grants no parent completion.

@@ -28,11 +28,17 @@ import type { ModelDownloadCompletionPort, ModelRegistryPort, ApprovedModelSourc
   ApprovedModelSourceDownloadReview, ApprovedModelSourceRegistrationPreparation } from "../../ports/model";
 import type { RuntimeTaskRegistryPort } from "../../ports/runtime";
 import type { OwnedTaskReconcilerService } from "../../services/runtime/owned-task-reconciler.service";
+import {OriginalModelDownloadTasks, captureOriginalModelDownloadRequest,
+  type OriginalModelDownloadOptions, type OriginalModelDownloadStart} from "./original-model-download";
+import {captureOriginalModelData} from "./original-model-task-support";
+
+type OriginalFallback = Extract<OriginalModelDownloadStart, {kind: "legacy"}>;
 
 interface DownloadDescriptor {
   readonly request: ReturnType<typeof normalizeDownloadModelRequest>;
   readonly startedAt: string;
   readonly authority: ModelDownloadAuthority;
+  readonly originalFallback?: OriginalFallback;
   readonly source?: {readonly input: ApprovedModelSourceDownloadRequest; readonly control: ApprovedModelSourceDownloadControl;
     phase: "issuing" | "accepted" | "unconfirmed"; task?: ApprovedModelSourceDownloadTask;
     nativeTerminal: boolean; physicalSettled?: boolean; failed: boolean; leaseStarted: boolean};
@@ -57,6 +63,9 @@ export interface ModelDownloadAuthority {
 }
 
 export class ModelDownloadTasksUseCase {
+  private readonly original?: OriginalModelDownloadTasks;
+  /** Result/start custody survives bounded public-history pruning and unknown ACKs. */
+  private readonly fallbackCustody = new Set<OriginalFallback>();
   private readonly descriptors = new Map<string, DownloadDescriptor>();
   private readonly observedOwners = new Map<string, DownloadDescriptor>();
   private readonly finalizedModels = new Map<string, ModelDownloadTaskActivity["model"]>();
@@ -70,10 +79,41 @@ export class ModelDownloadTasksUseCase {
     now?: () => string;
     taskReconciler?: OwnedTaskReconcilerService;
     approvedModelSourceDownload?: ApprovedModelSourceDownloadPort;
-  }) {}
+    originalDownload?: OriginalModelDownloadOptions;
+  }) {
+    if (dependencies.originalDownload) {
+      if (dependencies.originalDownload.taskReconciler !== dependencies.taskReconciler)
+        throw new Error("Original downloads require the same task reconciler.");
+      this.original = new OriginalModelDownloadTasks(dependencies.originalDownload, dependencies.modelRegistry,
+        id => this.descriptors.has(id) || this.observedOwners.has(id), false);
+    }
+  }
+
+  private activeInput<T>(value: T, fields: readonly string[]): T {
+    if (!this.original) return value;
+    const snapshot = captureOriginalModelData(value, () => new Error("Original model download input is unavailable."));
+    readStrictPassiveRecord(snapshot, fields); return snapshot;
+  }
+  private activeAuthority(value: ModelDownloadAuthority): ModelDownloadAuthority {
+    return this.activeInput(value, ["organizationId", "principalId", "modelWriteAuthorized"]);
+  }
+  private async assertFallback(value?: OriginalFallback): Promise<void> {
+    if (value) {value.admission.assertCurrent(); await value.admission.assertAllowed(); value.admission.assertCurrent();}
+  }
 
   public async start(request: StartModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<StartModelDownloadTaskResult> {
     if (this.protectedSources() >= 100) throw new Error("Model source outcomes must be reviewed before starting another download.");
+    let originalFallback: OriginalFallback | undefined;
+    if (this.original) {
+      request = captureOriginalModelDownloadRequest(request); authority = this.activeAuthority(authority);
+      const started = await this.original.start(request, authority);
+      if (started.kind === "original") {
+        this.original.assertOriginalCurrent({workspaceId: started.value.activity.workspaceId, requestId: started.value.activity.requestId}, authority);
+        return started.value;
+      }
+      originalFallback = started; request = started.request; authority = started.authority;
+    }
+    if (originalFallback) {await this.assertFallback(originalFallback); originalFallback.admission.assertCurrent();}
     const normalized = structuredClone(normalizeDownloadModelRequest(request));
     const owner = captureAuthority(authority);
     const lease = this.dependencies.taskReconciler?.reserve();
@@ -88,6 +128,11 @@ export class ModelDownloadTasksUseCase {
           await observer.stopped();
         });
       this.dependencies.taskReconciler?.assertAccepting();
+      originalFallback?.admission.assertCurrent();
+      if (originalFallback) {
+        if (this.protectedSources() >= 100) throw new Error("Model download outcomes must be reviewed before starting another download.");
+        this.fallbackCustody.add(originalFallback);
+      }
       dispatchEntered = true;
       const started = await this.dependencies.runtimeTaskRegistry.startTask({
         workspaceId: normalized.workspaceId,
@@ -105,12 +150,12 @@ export class ModelDownloadTasksUseCase {
       const requestId = started.requestId;
       if (normalizeModelDownloadTaskIdentity({workspaceId: normalized.workspaceId!, requestId}).requestId !== requestId)
         throw new Error("The model download task could not be admitted.");
-      if (this.descriptors.has(requestId) || this.observedOwners.has(requestId)) {
+      if (this.descriptors.has(requestId) || this.observedOwners.has(requestId) || this.original?.has(requestId)) {
         // An unexpected duplicate grants no authority to replace or cancel the existing task.
         throw new Error("The model download task could not be admitted.");
       }
       const startedAt = this.now();
-      const descriptor: DownloadDescriptor = { request: normalized, startedAt, authority: owner };
+      const descriptor: DownloadDescriptor = { request: normalized, startedAt, authority: owner, originalFallback };
       this.descriptors.set(requestId, descriptor);
       if (lease) {
         // The host still owns this runtime task after its entry leaves the bounded UI history.
@@ -128,7 +173,9 @@ export class ModelDownloadTasksUseCase {
         };
         observer.reconcile = async () => {
             if (settled || this.observedOwners.get(requestId) !== descriptor) return true;
+            if (originalFallback) {await this.assertFallback(originalFallback); originalFallback.admission.assertCurrent();}
             const record = await this.dependencies.runtimeTaskRegistry.getTaskStatus(requestId);
+            if (originalFallback) {await this.assertFallback(originalFallback); originalFallback.admission.assertCurrent();}
             const terminal = !("recordType" in record) && record.requestId === requestId && record.workspaceId === normalized.workspaceId && record.taskType === TaskType.MODEL_DOWNLOAD && ["succeeded", "failed", "cancelled"].includes(record.status);
             if (terminal) settleObserver();
             return terminal;
@@ -149,6 +196,7 @@ export class ModelDownloadTasksUseCase {
         if (cancellationRequested) void observer.cancel().catch(() => undefined);
       }
       this.pruneDescriptors();
+      if (originalFallback) {await this.assertFallback(originalFallback); originalFallback.admission.assertCurrent();}
       return {
         activity: {
           requestId,
@@ -160,7 +208,10 @@ export class ModelDownloadTasksUseCase {
           updatedAt: startedAt,
         },
       };
-    } catch (error) { if (!dispatchEntered) lease?.release(); throw error; }
+    } catch (error) {
+      if (!dispatchEntered) {lease?.release(); if (originalFallback) this.fallbackCustody.delete(originalFallback);}
+      throw error;
+    }
   }
 
   public async startApprovedSource(rawRequest: StartModelDownloadTaskRequest, rawAdmission: ApprovedModelDownloadAdmission,
@@ -180,7 +231,7 @@ export class ModelDownloadTasksUseCase {
           normalized.artifactForm !== undefined && normalized.artifactForm !== "full-model") return {kind: "unavailable"};
     } catch {return {kind: "unavailable"};}
     const id = parsed.source.requestId, port = this.dependencies.approvedModelSourceDownload, reconciler = this.dependencies.taskReconciler;
-    if (!port || !reconciler || this.descriptors.has(id) || this.observedOwners.has(id) || this.protectedSources() >= 100) return {kind: "unavailable"};
+    if (!port || !reconciler || this.descriptors.has(id) || this.observedOwners.has(id) || this.original?.has(id) || this.protectedSources() >= 100) return {kind: "unavailable"};
     let lease: ReturnType<OwnedTaskReconcilerService["reserve"]>;
     try {lease = reconciler.reserve();} catch {return {kind: "unavailable"};}
     const descriptor: DownloadDescriptor = {request: normalized, startedAt: this.now(), authority: owner,
@@ -265,7 +316,7 @@ export class ModelDownloadTasksUseCase {
   }
 
   private protectedSources(): number {
-    return [...this.descriptors.values()].filter(value => value.source && !(value.source.nativeTerminal && value.source.failed &&
+    return this.fallbackCustody.size + [...this.descriptors.values()].filter(value => value.source && !(value.source.nativeTerminal && value.source.failed &&
       (!value.source.task?.refreshSettlement || value.source.physicalSettled))).length;
   }
   private async sourceObserverSettled(id: string, descriptor: DownloadDescriptor, refresh = true): Promise<boolean> {
@@ -398,8 +449,14 @@ export class ModelDownloadTasksUseCase {
   }
 
   public async read(request: ReadModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<ReadModelDownloadTaskResult> {
+    request = this.activeInput(request, ["workspaceId", "requestId"]); authority = this.activeAuthority(authority);
     const normalized = normalizeModelDownloadTaskIdentity(request);
+    if (this.original?.has(normalized.requestId)) {
+      const result = await this.original.readStatus(normalized, authority);
+      this.original.assertOriginalCurrent(normalized, authority); return result;
+    }
     const descriptor = this.requireDescriptor(normalized.requestId, normalized.workspaceId, authority);
+    if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
     if (descriptor.source && descriptor.source.phase !== "accepted") return {activity: this.pendingSourceActivity(normalized.requestId, descriptor)};
     const task = descriptor.source ? await descriptor.source.task!.read() : await this.dependencies.runtimeTaskRegistry.getTaskStatus(normalized.requestId);
     this.assertCurrentDescriptor(normalized.requestId, descriptor);
@@ -407,16 +464,23 @@ export class ModelDownloadTasksUseCase {
     if ("recordType" in task || task.requestId !== normalized.requestId || task.taskType !== TaskType.MODEL_DOWNLOAD || task.workspaceId !== normalized.workspaceId) {
       throw new Error("Model download task was not found in this workspace.");
     }
-    return { activity: await this.toActivity(task, descriptor) };
+    const activity = await this.toActivity(task, descriptor);
+    if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
+    if (descriptor.originalFallback && ["failed", "cancelled"].includes(task.status) &&
+        !this.finalizations.has(normalized.requestId) && !this.finalizationFailures.has(normalized.requestId))
+      this.fallbackCustody.delete(descriptor.originalFallback);
+    return {activity};
   }
 
   public async list(request: ListModelDownloadTasksRequest, authority: ModelDownloadAuthority = {}): Promise<ListModelDownloadTasksResult> {
+    request = this.activeInput(request, ["workspaceId", "includeCompleted", "limit"]); authority = this.activeAuthority(authority);
     const normalized = normalizeListModelDownloadTasksRequest(request);
     const owner = captureAuthority(authority);
     // Scope checks precede even registry enumeration. A request from another
     // tenant cannot use a shared workspace label to observe or finalize work.
     const owned = new Map([...this.descriptors].filter(([, d]) => d.request.workspaceId === normalized.workspaceId && sameAuthority(d.authority, owner)));
-    if (!owned.size) return { activities: [] };
+    if (!owned.size && !this.original) return { activities: [] };
+    for (const [, descriptor] of owned) {if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}}
     const ordinary = new Map([...owned].filter(([, descriptor]) => !descriptor.source));
     const result = ordinary.size ? await this.dependencies.runtimeTaskRegistry.listTasks({
       workspaceId: normalized.workspaceId,
@@ -437,13 +501,29 @@ export class ModelDownloadTasksUseCase {
         : this.pendingSourceActivity(id, descriptor);
       if (normalized.includeCompleted !== false || !["succeeded", "failed", "cancelled"].includes(activity.status)) activities.push(activity);
     }
-    return { activities: activities.slice(0, normalized.limit) };
+    const originals = this.original ? (await this.original.list(normalized, owner)).activities : [];
+    for (const [, descriptor] of owned) {if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}}
+    for (const activity of originals) this.original!.assertOriginalCurrent({workspaceId: activity.workspaceId, requestId: activity.requestId}, owner);
+    const delivered = [...originals, ...activities].slice(0, normalized.limit);
+    for (const activity of delivered) {
+      const descriptor = owned.get(activity.requestId);
+      if (descriptor?.originalFallback && ["failed", "cancelled"].includes(activity.status) &&
+          !this.finalizations.has(activity.requestId) && !this.finalizationFailures.has(activity.requestId))
+        this.fallbackCustody.delete(descriptor.originalFallback);
+    }
+    return { activities: delivered };
   }
 
   public async cancel(request: CancelModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<CancelModelDownloadTaskResult> {
+    request = this.activeInput(request, ["workspaceId", "requestId"]); authority = this.activeAuthority(authority);
     const normalized = normalizeModelDownloadTaskIdentity(request);
     const owner = captureAuthority(authority);
+    if (this.original?.has(normalized.requestId)) {
+      const result = await this.original.cancel(normalized, owner);
+      this.original.assertOriginalCurrent(normalized, owner); return result;
+    }
     const descriptor = this.requireDescriptor(normalized.requestId, normalized.workspaceId, owner);
+    if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
     if (descriptor.source && descriptor.source.phase !== "accepted") return {activity: this.pendingSourceActivity(normalized.requestId, descriptor), cancelled: false};
     const cancellation = descriptor.source ? await descriptor.source.task!.cancel() : await this.dependencies.runtimeTaskRegistry.cancelTask(normalized.requestId);
     this.assertCurrentDescriptor(normalized.requestId, descriptor);
@@ -451,6 +531,7 @@ export class ModelDownloadTasksUseCase {
       throw new Error("Model download cancellation could not be confirmed.");
     }
     const read = await this.read(normalized, owner);
+    descriptor.originalFallback?.admission.assertCurrent();
     return { activity: read.activity, cancelled: cancellation.cancelled };
   }
 
@@ -467,7 +548,9 @@ export class ModelDownloadTasksUseCase {
       progress: sanitizeProgress(task.progress),
       error: status === "failed"
         ? this.finalizationFailures.has(task.requestId)
-          ? { code: "model_download_registration_failed", message: "Downloaded model could not be registered.", retryable: true }
+          ? descriptor.originalFallback
+            ? {code: "model_registration_unconfirmed", message: "The downloaded model could not be saved. Its result is retained.", retryable: false}
+            : { code: "model_download_registration_failed", message: "Downloaded model could not be registered.", retryable: true }
           : sanitizeError(task.error)
         : undefined,
       model,
@@ -478,10 +561,19 @@ export class ModelDownloadTasksUseCase {
   }
 
   public async complete(request: ReadModelDownloadTaskRequest, authority: ModelDownloadAuthority = {}): Promise<ReadModelDownloadTaskResult> {
+    request = this.activeInput(request, ["workspaceId", "requestId"]); authority = this.activeAuthority(authority);
     const normalized = normalizeModelDownloadTaskIdentity(request);
     const owner = captureAuthority(authority);
     if (owner.modelWriteAuthorized !== true) throw new Error("Model write authority is required to register a download.");
+    if (this.original?.has(normalized.requestId)) {
+      const result = await this.original.read(normalized, owner);
+      this.original.assertOriginalCurrent(normalized, owner);
+      if (result.activity.status !== "succeeded" || !result.activity.model)
+        throw new Error("Completed model download could not be confirmed.");
+      return result;
+    }
     const descriptor = this.requireDescriptor(normalized.requestId, normalized.workspaceId, owner);
+    if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
     if (descriptor.source) throw new Error("This source download requires a separately scoped Model registration.");
     const task = await this.dependencies.runtimeTaskRegistry.getTaskStatus(normalized.requestId);
     this.assertCurrentDescriptor(normalized.requestId, descriptor);
@@ -497,15 +589,21 @@ export class ModelDownloadTasksUseCase {
       this.finalizationFailures.add(normalized.requestId);
       // Keep retries explicit and write-authorized; a read never retries a write.
       this.finalizations.delete(normalized.requestId);
+      if (descriptor.originalFallback) throw new Error("Downloaded model registration could not be confirmed. Its result is retained.");
       throw new Error("Downloaded model could not be registered. Retry completion.");
     }
-    return { activity: await this.toActivity(task, descriptor) };
+    const activity = await this.toActivity(task, descriptor);
+    if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
+    if (descriptor.originalFallback && activity.model && !this.finalizationFailures.has(normalized.requestId))
+      this.fallbackCustody.delete(descriptor.originalFallback);
+    return {activity};
   }
 
   private finalize(requestId: string, descriptor: DownloadDescriptor): Promise<ModelDownloadTaskActivity["model"]> {
     const existing = this.finalizations.get(requestId);
     if (existing) return existing;
     const finalization = (async () => {
+      if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
       const completion = await this.dependencies.modelDownloadCompletion.readCompletedModelDownload(requestId);
       this.assertCurrentDescriptor(requestId, descriptor);
       if (!completion?.localPath || completion.modelId !== descriptor.request.modelId) {
@@ -513,6 +611,14 @@ export class ModelDownloadTasksUseCase {
       }
       if (descriptor.request.revision !== undefined && completion.revision !== descriptor.request.revision) {
         throw new Error("Pinned model download revision could not be confirmed.");
+      }
+      if (descriptor.originalFallback) {await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();}
+      if (descriptor.originalFallback) {
+        const model = await descriptor.originalFallback.register(completion);
+        // Preserve the acknowledged result before a later publication denial.
+        this.finalizedModels.set(requestId, model);
+        await this.assertFallback(descriptor.originalFallback); descriptor.originalFallback.admission.assertCurrent();
+        return model;
       }
       const registered = await this.dependencies.modelRegistry.registerDownloadedModel({
         modelRecordId: descriptor.request.modelRecordId,
@@ -561,7 +667,7 @@ export class ModelDownloadTasksUseCase {
 
   private pruneDescriptors(): void {
     while (this.descriptors.size > 100) {
-      const oldest = [...this.descriptors].find(([, value]) => !value.source || value.source.nativeTerminal && value.source.failed &&
+      const oldest = [...this.descriptors].find(([, value]) => !value.source && (!value.originalFallback || !this.fallbackCustody.has(value.originalFallback)) || value.source?.nativeTerminal && value.source.failed &&
         (!value.source.task?.refreshSettlement || value.source.physicalSettled))?.[0];
       if (typeof oldest !== "string") return;
       this.descriptors.delete(oldest);

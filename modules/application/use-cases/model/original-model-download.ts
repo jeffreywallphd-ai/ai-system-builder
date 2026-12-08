@@ -39,6 +39,7 @@ interface Owner {
   admission?: OriginalModelDownloadAdmission; task?: PreparedRuntimeModelDownloadTask; selection?: ModelDownloadRegistrationSelection;
   latest?: RuntimeTaskRecord; terminal?: RuntimeTaskRecord; completed?: CompletedModelDownload; model?: ModelDownloadPublicModelRecord;
   readFlight?: Promise<ReadModelDownloadTaskResult>; registration?: Promise<ModelDownloadPublicModelRecord>;
+  statusFlight?: Promise<ReadModelDownloadTaskResult>;
   cancellation?: CancelRuntimeTaskResult; cancelFlight?: Promise<CancelRuntimeTaskResult>;
 }
 const unavailable = () => new Error("The original model download could not be confirmed.");
@@ -80,7 +81,7 @@ export class OriginalModelDownloadTasks {
   private readonly reserve: Function; private readonly assertAccepting: Function;
   private readonly createId: () => string; private readonly now: () => string;
   public constructor(private readonly options: OriginalModelDownloadOptions, private readonly models: ModelRegistryPort,
-    private readonly isReserved?: (id: string) => boolean) {
+    private readonly isReserved?: (id: string) => boolean, private readonly automaticRegistration = true) {
     this.resolveTasks = method(options, "resolveTasks")!; this.prepareAdmission = method(options, "prepareAdmission")!;
     const lifecycle = Object.getOwnPropertyDescriptor(options, "taskReconciler");
     if (!this.resolveTasks || !this.prepareAdmission || !lifecycle || !("value" in lifecycle) || !lifecycle.value ||
@@ -92,6 +93,10 @@ export class OriginalModelDownloadTasks {
     this.readSelection = method(models, "readModelDownloadRegistrationSelection"); this.register = method(models, "registerDownloadedModelIfCurrent");
   }
   public has(id: string) {return this.owners.has(id);}
+  /** Internal caller fence; grants no result, permission or settlement proof. */
+  public assertOriginalCurrent(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority): void {
+    this.businessCurrent(this.require(input, identity));
+  }
   private current(owner: Owner): void {
     if (this.owners.get(owner.requestId) !== owner || method(this.options, "resolveTasks") !== this.resolveTasks ||
         method(this.options, "prepareAdmission") !== this.prepareAdmission || method(this.models, "readModelDownloadRegistrationSelection") !== this.readSelection ||
@@ -134,7 +139,10 @@ export class OriginalModelDownloadTasks {
   private observe(owner: Owner) {
     if (owner.observing) return; owner.observing = true;
     owner.lease.start(async () => {
-      if (owner.task && owner.accepted && !owner.model && !owner.writeEntered) {try {await this.read({workspaceId: owner.request.workspaceId!, requestId: owner.requestId}, owner.authority);} catch {}}
+      if (owner.task && owner.accepted && !owner.model && !owner.writeEntered) {try {
+        const input = {workspaceId: owner.request.workspaceId!, requestId: owner.requestId};
+        await (this.automaticRegistration ? this.read(input, owner.authority) : this.readStatus(input, owner.authority));
+      } catch {}}
       if (owner.task) await this.frame(owner, async () => {await owner.task!.refreshSettlement();});
       this.publish(owner); return owner.physical;
     }, async () => {
@@ -292,7 +300,13 @@ export class OriginalModelDownloadTasks {
         record?.status === "failed" ? {error: {code: "model_download_failed", message: "The model download could not be completed.", retryable: false}} : {})});
   }
   public async read(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority): Promise<ReadModelDownloadTaskResult> {
-    const owner = this.require(input, identity); await this.allowed(owner); this.businessCurrent(owner);
+    const owner = this.require(input, identity);
+    await this.allowed(owner); this.businessCurrent(owner);
+    while (owner.statusFlight) {
+      const pending = owner.statusFlight; await pending;
+      if (owner.statusFlight === pending) owner.statusFlight = undefined;
+      await this.allowed(owner); this.businessCurrent(owner);
+    }
     if (owner.readFlight) {const result = await owner.readFlight; await this.allowed(owner); this.businessCurrent(owner); return result;}
     owner.readFlight = this.frame(owner, async () => {
       await this.allowed(owner); this.businessCurrent(owner);
@@ -329,6 +343,29 @@ export class OriginalModelDownloadTasks {
     }
     finally {owner.readFlight = undefined;}
   }
+  /** Ordinary status polling never starts result retrieval or Model registration. */
+  public async readStatus(input: ReadModelDownloadTaskRequest, identity: ModelDownloadAuthority): Promise<ReadModelDownloadTaskResult> {
+    const owner = this.require(input, identity); await this.allowed(owner); this.businessCurrent(owner);
+    if (owner.readFlight) {
+      const result = await owner.readFlight; await this.allowed(owner); this.businessCurrent(owner); return result;
+    }
+    const flight = owner.statusFlight ??= this.frame(owner, async () => {
+      await this.allowed(owner); this.businessCurrent(owner);
+      if (owner.task && owner.accepted && !owner.terminal) {
+        const record = capture(await owner.task.read());
+        if ("recordType" in record || record.requestId !== owner.requestId || record.workspaceId !== owner.request.workspaceId ||
+            record.taskType !== TaskType.MODEL_DOWNLOAD || !["queued", "running", "succeeded", "failed", "cancelled"].includes(record.status)) throw unavailable();
+        owner.latest = record;
+        if (["succeeded", "failed", "cancelled"].includes(record.status)) owner.terminal = record;
+      }
+      await this.allowed(owner); this.businessCurrent(owner); return {activity: this.activity(owner)};
+    });
+    try {
+      const result = await flight; await this.allowed(owner); this.businessCurrent(owner);
+      if (owner.terminal && (owner.model || owner.terminal.status === "failed" || owner.terminal.status === "cancelled")) owner.delivered = true;
+      return result;
+    } finally {if (owner.statusFlight === flight) owner.statusFlight = undefined;}
+  }
   public async cancel(input: CancelModelDownloadTaskRequest, rawAuthority: ModelDownloadAuthority): Promise<CancelModelDownloadTaskResult> {
     const identity = authority(rawAuthority), owner = this.require(input, identity);
     if (identity.modelWriteAuthorized !== true) throw unavailable();
@@ -340,7 +377,8 @@ export class OriginalModelDownloadTasks {
     const request = normalizeListModelDownloadTasksRequest(input), actor = authority(identity), activities: ModelDownloadTaskActivity[] = [], selected: Owner[] = [];
     for (const owner of this.owners.values()) {
       if (owner.request.workspaceId !== request.workspaceId || owner.authority.organizationId !== actor.organizationId || owner.authority.principalId !== actor.principalId) continue;
-      const value = (await this.read({workspaceId: request.workspaceId, requestId: owner.requestId}, actor)).activity;
+      const input = {workspaceId: request.workspaceId, requestId: owner.requestId};
+      const value = (await (this.automaticRegistration ? this.read(input, actor) : this.readStatus(input, actor))).activity;
       this.businessCurrent(owner);
       if (request.includeCompleted !== false || !["succeeded", "failed", "cancelled"].includes(value.status)) {activities.push(value); selected.push(owner);}
       if (activities.length >= request.limit!) break;

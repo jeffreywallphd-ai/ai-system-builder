@@ -3127,3 +3127,30 @@ Only the bounded passive data, original method selection and fixed six/seven
 method wrappers are shared with existing validation; its behavior is preserved.
 No default app/host activation, global admission, Model download/accuracy,
 physical host or parent qualification is granted by these inert feature tests.
+
+## Optional original downloads in normal application controls
+
+`ModelDownloadTasksUseCase` can select the qualified original download owner
+through an optional internal configuration on the same task reconciler. Normal
+status reads, lists and lifecycle polling do not fetch private completed files
+or save Model metadata. Explicit write-authorized completion uses the retained
+original result and guarded exact-record registration once. A status read in
+flight finishes before that completion starts; entered unknown writes stay
+unknown across explicit retries. Acknowledged Model results remain cached before
+publication can be denied.
+
+Configured legacy fallback reserves private result/start custody before dispatch.
+Unknown replies, pending saves and unread outcomes share the existing 100-outcome
+budget with protected source work. History pressure refuses new admission rather
+than discard those outcomes. Authorized delivered completion, or a delivered
+failed/cancelled terminal state without a save obligation, releases only result
+custody; native settlement stays separate.
+
+Original task controls never fall through to generic ID lookup or cancellation.
+The caller snapshots active-mode inputs and checks original currentness after
+awaiting the owner. Original, legacy and approved-source identities cannot replace
+each other. Known legacy absence keeps its normal status behavior with fresh
+admission and guarded registration; it grants no original physical proof.
+Unconfigured legacy and approved-source behavior stays available. Host activation,
+global admission, other task families, actual native and parent qualification
+remain pending. These feature tests use inert tasks and synthetic metadata only.
