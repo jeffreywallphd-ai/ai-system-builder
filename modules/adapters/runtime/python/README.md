@@ -2054,3 +2054,21 @@ download or adopting a generic result. Concurrent result reads share one flight.
 This enables an internal component, not ordinary app/host activation or shared
 global admission. Actual host/native transfers, other families, restart and parent
 qualification remain pending. Focused tests use inert providers and transports.
+
+## Original ordinary-training client
+
+The private HTTP client has a fixed normal `train-model` session. It snapshots
+the existing passive worker DTO and binds the original workspace, task, nonce
+and worker incarnation. The shared original transport issues at most one start.
+It checks original process and receiver ownership across metadata, credential
+and transport awaits. Only the exact training completion reply can report
+execution settlement; a running cancellation or terminal business result cannot.
+An unread terminal result and pending original transport remain separately owned.
+
+This family does not select the approved-local training channel, change recipes,
+accept caller completion proofs or grant input/output storage, review or Save
+permission. The optional HTTP factory has no foundation/registry/application or
+host activation, and advertises no worker capability. Known healthy capability
+absence has a distinct error; this component never retries or falls back.
+Focused tests use inert HTTP/SDK fixtures. Native, model, application/host, global
+admission, restart and parent qualification remain pending.

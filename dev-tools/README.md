@@ -3887,3 +3887,15 @@ nested/foreign calls and validation-skip versus actual-reader closure are
 covered. Default behavior remains checked. No real model, accuracy, download,
 provider, UI or full-product run is performed; native/host and parent evidence
 remain separate.
+
+### Original ordinary-training client checks
+
+The exact ordinary-training client cohort runs the whole original worker
+composition and prior original transport regression files, the new fixed-family
+session/HTTP tests, focused TypeScript checks and both host type/build checks.
+Related control-plane controllers, docs, agent-support and architecture checks
+remain required. Partial or mixed source changes, explicit broad requests and
+missing/nonregular support retain normal selection or refusal. No test result
+from this cohort grants worker capability, host activation, physical model or
+parent qualification. These are feature-focused software checks; no model
+download or accuracy test is included.

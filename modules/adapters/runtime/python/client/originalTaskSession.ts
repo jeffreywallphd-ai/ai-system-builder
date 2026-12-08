@@ -16,6 +16,8 @@ export const ORIGINAL_CONVERSATION_CAPABILITY = "conversation-text-generation.or
 export const ORIGINAL_CONTEXT_CAPABILITY = "context.original-completion-v1";
 export const ORIGINAL_VALIDATION_CAPABILITY = "validate-model.original-completion-v1";
 export const ORIGINAL_MODEL_DOWNLOAD_CAPABILITY = "ensure-model-download.original-completion-v1";
+export const ORIGINAL_ORDINARY_TRAINING_CAPABILITY = "train-model.original-completion-v1";
+export const ORIGINAL_ORDINARY_TRAINING_DATA_BYTES = 256 * 1024;
 export const ORIGINAL_MODEL_DOWNLOAD_DATA_BYTES = 256 * 1024;
 /** Existing passive Model DTO byte limit; no generic-data widening. */
 export const ORIGINAL_VALIDATION_DATA_BYTES = 256 * 1024;
@@ -151,11 +153,35 @@ export function captureOriginalModelDownloadTaskRequest(raw: StartPythonRuntimeT
   return request;
 }
 
+/** Normal worker DTO only. This snapshot grants no training or file permission. */
+export function captureOriginalOrdinaryTrainingTaskRequest(raw: StartPythonRuntimeTaskRequest): StartPythonRuntimeTaskRequest {
+  const passive = capturePassiveModelData(raw);
+  readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
+  const request = capturePassiveModelData(mapStartTaskRequest(passive));
+  const payload = readStrictPassiveRecord(request.payload, ["trainingTask", "baseModel", "datasets", "method",
+    "commonParameters", "advancedParameters", "output", "validation", "runMetadata"]);
+  const record = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
+  if (request.taskType !== "train-model" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
+      [".", ".."].includes(request.requestId) || typeof request.metadata?.workspaceId !== "string" ||
+      !request.metadata.workspaceId.length || request.metadata.workspaceId.length > 128 ||
+      !record(payload.baseModel) || !Array.isArray(payload.datasets) ||
+      !["lora", "qlora", "full-finetune"].includes(payload.method as string) || !record(payload.output) ||
+      payload.trainingTask != null && typeof payload.trainingTask !== "string" ||
+      [payload.commonParameters, payload.advancedParameters, payload.validation, payload.runMetadata]
+        .some(value => value != null && !record(value))) throw fail();
+  readStrictPassiveRecord(payload.baseModel, ["modelRecordId", "provider", "modelId", "localPath", "inferenceMode"]);
+  for (const value of payload.datasets) {
+    const dataset = readStrictPassiveRecord(value, ["artifactId", "splitRole", "format", "path", "metadata"]);
+    if (typeof dataset.artifactId !== "string" || !["train", "validation", "test"].includes(dataset.splitRole as string)) throw fail();
+  }
+  return request;
+}
+
 function createOriginalSession(rawRuntime: Readonly<{runtimeId: string; workerStartedAt: string}>,
-  current: () => void, transport: Transport, purpose: "conversation" | "context" | "validation" | "download",
+  current: () => void, transport: Transport, purpose: "conversation" | "context" | "validation" | "download" | "training",
   captureRequest: typeof captureOriginalConversationTaskRequest,
   captureData: <T>(input: T) => T): OriginalConversationTaskSession {
-  const version = purpose === "download" ? "original-model-download-completion-v1" : purpose === "context" ? "original-context-completion-v1" : purpose === "validation" ? "original-validation-completion-v1" : "original-conversation-completion-v1";
+  const version = purpose === "training" ? "original-training-completion-v1" : purpose === "download" ? "original-model-download-completion-v1" : purpose === "context" ? "original-context-completion-v1" : purpose === "validation" ? "original-validation-completion-v1" : "original-conversation-completion-v1";
   const runtime = captureModelSourceRuntime(rawRuntime);
   let prepared = false;
   return Object.freeze({prepare(raw: StartPythonRuntimeTaskRequest) {
@@ -166,7 +192,7 @@ function createOriginalSession(rawRuntime: Readonly<{runtimeId: string; workerSt
     prepared = true;
     current();
     const selection = Object.freeze({version, token: randomUUID(), ...runtime,
-      ...(purpose === "context" ? {taskType, operation: taskType === "generate-context-artifact"
+      ...(purpose === "training" ? {taskType} : purpose === "context" ? {taskType, operation: taskType === "generate-context-artifact"
         ? "generate" : (request.payload as {operation: string}).operation} : {})});
     const issue = captureData({...request, originalCompletion: selection});
     const binding = Object.freeze({...selection, requestId: request.requestId, workspaceId});
@@ -304,4 +330,14 @@ export interface OriginalModelDownloadTaskSession {
 export function createOriginalModelDownloadTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
   current: () => void, transport: Transport): OriginalModelDownloadTaskSession {
   return createOriginalSession(runtime, current, transport, "download", captureOriginalModelDownloadTaskRequest, capturePassiveModelData);
+}
+
+/** Ordinary training is distinct from the approved-local training channel. */
+export interface CapturedOriginalOrdinaryTrainingTask extends CapturedOriginalConversationTask {}
+export interface OriginalOrdinaryTrainingTaskSession {
+  prepare(request: StartPythonRuntimeTaskRequest): CapturedOriginalOrdinaryTrainingTask;
+}
+export function createOriginalOrdinaryTrainingTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
+  current: () => void, transport: Transport): OriginalOrdinaryTrainingTaskSession {
+  return createOriginalSession(runtime, current, transport, "training", captureOriginalOrdinaryTrainingTaskRequest, capturePassiveModelData);
 }

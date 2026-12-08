@@ -8133,3 +8133,23 @@ new cleanup authority. Private reviewed/local entries cannot be silently adopted
 as normal training. The new capability remains unadvertised. Inert SDK and
 actual synthetic pipeline/route evidence leave native/model/client/application/
 host/global/restart and Task5/parent qualification pending.
+
+### Original ordinary-training client transport
+
+Security impact: relevant to early model-slot release and cross-job adoption.
+Use one fixed training family over the existing captured original transport.
+Copy only bounded passive input before asynchronous handoff; reject accessors,
+proxies, serialization hooks, caller proof and private channel selectors. Bind
+workspace, task, nonce, worker incarnation and fixed `train-model` identity.
+Capture original health/capability receivers and recheck original process and
+admission after credential resolution and before POST. An uncertain dispatched
+start can inspect only its captured operation and cannot repeat it.
+
+Retain custody on malformed, mismatched or missing physical completion, pending
+original IO or changed process ownership. Terminal data and cancellation are not
+physical completion. Do not release the native result row before the original
+receiver reads terminal data. Data/result/Save and storage authority stay
+separate; the approved-local training channel is not adopted. No capability,
+public host activation, new permission, runtime limit or retry policy is added.
+Controlled client/HTTP and worker regressions leave native/model/application/host,
+global/restart and Task5/parent qualification pending.

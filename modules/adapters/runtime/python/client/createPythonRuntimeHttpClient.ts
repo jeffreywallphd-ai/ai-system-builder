@@ -44,7 +44,11 @@ import {ORIGINAL_VALIDATION_CAPABILITY, ORIGINAL_VALIDATION_DATA_BYTES, createOr
 import {ORIGINAL_MODEL_DOWNLOAD_CAPABILITY, ORIGINAL_MODEL_DOWNLOAD_DATA_BYTES, createOriginalModelDownloadTaskSession,
   type OriginalModelDownloadTaskSession} from "./originalModelDownloadTaskSession";
 
+import {ORIGINAL_ORDINARY_TRAINING_CAPABILITY, ORIGINAL_ORDINARY_TRAINING_DATA_BYTES, createOriginalOrdinaryTrainingTaskSession,
+  type OriginalOrdinaryTrainingTaskSession} from "./originalOrdinaryTrainingTaskSession";
+
 export interface PythonRuntimeHttpClient {
+  captureOriginalOrdinaryTrainingTaskSession?(beforeStart?: () => void): Promise<OriginalOrdinaryTrainingTaskSession>;
   captureOriginalModelDownloadTaskSession?(beforeStart?: () => void): Promise<OriginalModelDownloadTaskSession>;
   captureOriginalValidationTaskSession?(beforeStart?: () => void): Promise<OriginalValidationTaskSession>;
   /** Optional for legacy structural adapters; the current factory implements it. */
@@ -99,6 +103,10 @@ export class OriginalContextCapabilityUnavailable extends Error {
 
 export class OriginalValidationCapabilityUnavailable extends Error {
   public constructor() {super("The owned runtime does not support original validation completion.");}
+}
+
+export class OriginalOrdinaryTrainingCapabilityUnavailable extends Error {
+  public constructor() {super("The owned runtime does not support original ordinary-training completion.");}
 }
 
 export class OriginalModelDownloadCapabilityUnavailable extends Error {
@@ -642,6 +650,46 @@ export function createPythonRuntimeHttpClient(
             if (result !== undefined || typeof onDispatch !== "function") throw new Error("Original ordinary-download admission is unavailable.");
             current(); onDispatch();
           } : undefined, endpoint.endsWith("/read") ? ORIGINAL_MODEL_DOWNLOAD_DATA_BYTES : 4096);
+        result.assertOwnedProcess(); current();
+        return {ok: result.response.ok, payload: result.payload};
+      });
+    },
+    async captureOriginalOrdinaryTrainingTaskSession(beforeStart) {
+      if (beforeStart !== undefined && (typeof beforeStart !== "function" || types.isProxy(beforeStart)))
+        throw new Error("Original ordinary-training admission is unavailable.");
+      if (!captureOwnership) throw new Error("Original ordinary-training process ownership is unavailable.");
+      const receiver = this;
+      const healthDescriptor = Object.getOwnPropertyDescriptor(receiver, "getHealthStatus");
+      const capabilitiesDescriptor = Object.getOwnPropertyDescriptor(receiver, "getCapabilities");
+      if (!healthDescriptor || !("value" in healthDescriptor) || typeof healthDescriptor.value !== "function" || types.isProxy(healthDescriptor.value) ||
+          !capabilitiesDescriptor || !("value" in capabilitiesDescriptor) || typeof capabilitiesDescriptor.value !== "function" || types.isProxy(capabilitiesDescriptor.value))
+        throw new Error("Original ordinary-training runtime methods are unavailable.");
+      const healthMethod = healthDescriptor.value as () => Promise<PythonRuntimeHealthCheckResult>;
+      const capabilitiesMethod = capabilitiesDescriptor.value as () => Promise<PythonRuntimeCapabilitiesResult>;
+      const original = captureOwnership();
+      if (typeof original !== "function" || types.isProxy(original)) throw new Error("Original ordinary-training process ownership is unavailable.");
+      const current = () => {
+        const value: unknown = original();
+        if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+        if (value !== undefined) throw new Error("Original ordinary-training process ownership is unavailable.");
+      };
+      current(); const health = await healthMethod.call(receiver); current();
+      if (!health.healthy || health.status.status !== "ready") throw new Error("Original ordinary-training runtime is unavailable.");
+      const runtime = captureModelSourceRuntime({runtimeId: health.status.runtimeId, workerStartedAt: health.status.workerStartedAt});
+      const capabilities = await capabilitiesMethod.call(receiver); current();
+      if (capabilities.runtimeId !== runtime.runtimeId) throw new Error("Original ordinary-training runtime is unavailable.");
+      if (!capabilities.capabilities.includes(ORIGINAL_ORDINARY_TRAINING_CAPABILITY)) throw new OriginalOrdinaryTrainingCapabilityUnavailable();
+      return createOriginalOrdinaryTrainingTaskSession(runtime, current, async (endpoint, body, onDispatch) => {
+        if (endpoint !== "/tasks/start" && !/^\/tasks\/[A-Za-z0-9._:-]{1,128}\/training\/(?:read|cancel|completion)$/.test(endpoint))
+          throw new Error("Original ordinary-training operation is unavailable.");
+        const result = await authenticatedFetch(endpoint, endpoint === "/tasks/start" ? endpoint : "/tasks/:requestId/training/:operation",
+          {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)}, current,
+          endpoint === "/tasks/start" ? () => {
+            current(); const result: unknown = beforeStart?.();
+            if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+            if (result !== undefined || typeof onDispatch !== "function") throw new Error("Original ordinary-training admission is unavailable.");
+            current(); onDispatch();
+          } : undefined, endpoint.endsWith("/read") ? ORIGINAL_ORDINARY_TRAINING_DATA_BYTES : 4096);
         result.assertOwnedProcess(); current();
         return {ok: result.response.ok, payload: result.payload};
       });

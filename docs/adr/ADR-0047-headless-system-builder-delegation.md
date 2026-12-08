@@ -3343,3 +3343,18 @@ staging deletion. Normal and private reviewed recipes remain unchanged; a
 private entry cannot substitute for the normal backend. No capability or
 Node/application/host activation is added by this worker component. Controlled
 pipeline/route tests are not native model or parent qualification.
+
+### Original normal-training client binding
+
+Extend the existing fixed original-session transport with the ordinary training
+family. Capture the normal worker DTO without changing its training recipe. Bind
+the original workspace, task, nonce, worker ID and start identity, including the
+fixed training task type in selection and controls. Preserve original receiver
+methods and process ownership across health/capability and dispatch awaits.
+
+Execution completion, result delivery and storage/review/Save authority remain
+separate. The factory is optional for structural legacy clients and refuses
+missing capability without dispatch. It adds no internal fallback, start retry,
+worker capability or foundation/registry/application/host activation. The private
+approved-local training channel stays distinct. Controlled client and worker
+regressions do not qualify a native model, global admission, restart or parent.
