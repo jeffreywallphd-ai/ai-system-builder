@@ -64,6 +64,38 @@ class WorkChunkRefinementTests(unittest.TestCase):
                                "kind": "review", "outcome": "passed", "summary": "Synthetic fixture evidence."})
         self.engine.apply({"type": "increment-completed", "summary": "Synthetic first increment done."})
 
+    def test_sizing_advice_identifies_review_candidates_without_changing_authority(self):
+        state = copy.deepcopy(self.engine.state)
+        target = state["increments"][0]
+        target["acceptanceCriteria"].append({"id": "actual-host", "description": "Actual host execution", "qualification": "controlled-environment"})
+        target["plan"]["chunks"][0].update(title="Download and save the reviewed model",
+            outcome="Download exact bytes and save the reviewed result.", criteriaIds=["criterion-1", "actual-host"])
+        before = copy.deepcopy(state)
+        advice = roadmap.task_sizing_advice(state)
+        self.assertTrue(advice["advisoryOnly"])
+        row = advice["reviewCandidates"][0]
+        self.assertEqual(row["taskId"], "outcome-1-1")
+        self.assertEqual(row["namedActions"], ["download", "save"])
+        self.assertEqual(row["qualificationTypes"], ["controlled-environment", "local"])
+        self.assertEqual(len(row["hints"]), 2)
+        self.assertEqual(advice["unplannedIncrements"], [{"incrementId": "increment-2", "storyIds": ["work-2"]}])
+        self.assertEqual(state, before)
+        self.assertFalse(roadmap.implementation_ready_for_overall(state))
+
+    def test_sizing_advice_neither_flags_task_counts_nor_reopens_completed_work(self):
+        state = copy.deepcopy(self.engine.state)
+        target = state["increments"][0]
+        template = copy.deepcopy(target["plan"]["chunks"][0])
+        target["plan"]["chunks"] = [{**template, "id": f"single-outcome-{n}"} for n in range(100)]
+        self.assertEqual(roadmap.task_sizing_advice(state)["reviewCandidates"], [])
+        target["plan"]["chunks"][0].update(title="Query and inspect the exact source", outcome="Query and inspect safely.")
+        target["completedChunks"] = ["single-outcome-0"]
+        self.assertEqual(roadmap.task_sizing_advice(state)["reviewCandidates"], [])
+        target["completedChunks"] = []
+        self.assertEqual(len(roadmap.task_sizing_advice(state)["reviewCandidates"]), 1)
+        target["status"] = "implemented-pending-qualification"
+        self.assertEqual(roadmap.task_sizing_advice(state)["reviewCandidates"], [])
+
     def test_active_refinement_archives_exact_plan_and_preserves_authority_history(self):
         self.record("outcome-1-1")
         self.record("outcome-1-2")

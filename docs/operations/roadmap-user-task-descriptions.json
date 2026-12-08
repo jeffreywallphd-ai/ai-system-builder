@@ -2279,15 +2279,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "in-app-frontier-assistant",
       "record_id": "trusted-background-model-settlement",
-      "source_definition_digest": "48c028d89e09b46418d8aec9753ce944506fab9a0b99fd4abbe1ac57b7b48d80",
+      "source_definition_digest": "62618c980ed9b4787c12b50ba1bcf1675c61f8cfa2dde01f70515d9972516980",
       "user_description": {
-        "title": "Keep running model work reserved",
-        "purpose": "Keep the model slot occupied while accepted background work is still active.",
+        "title": "Keep shared model work reserved",
+        "purpose": "Keep the current model call reserved until its original work and required cleanup finish.",
         "scope": [
-          "A start reply or finished assistant message does not prove the task ended.",
-          "Let the original owner check, stop, review and confirm that same task.",
-          "Use the original task and cleanup confirmation before another model call.",
-          "Keep accepted results under their existing owner."
+          "A start reply, task status, finished assistant message or idle window does not prove the work ended.",
+          "Let only the original owner check, stop, confirm, review or revoke that same work. Keep accepted results and automation access under their existing owners.",
+          "Test shared ownership and safe release here. Each workflow has its own task below; full host setup, restart and actual-host checks remain separate."
         ]
       }
     },
@@ -2467,15 +2466,607 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "in-app-frontier-assistant",
       "record_id": "authorized-real-provider-contracts",
-      "source_definition_digest": "aa3f25ac673b532f2bd558e7a1d1875fc12e4386f0a74101fae975a51c27bf91",
+      "source_definition_digest": "0402276cd06911be0dab0930c1e1e739bed20a0272b44566391c6dd0859203ec",
       "user_description": {
-        "title": "Check the three real provider connections",
-        "purpose": "Run small real-service checks only after the needed access and permission are available.",
+        "title": "Verify OpenAI with small requests",
+        "purpose": "Check the supported OpenAI connection with an authorized account and a small declared request.",
         "scope": [
-          "Use approved account keys saved through Settings. Do not ask for keys in chat.",
-          "Obtain permission for the exact data transfer and request limits before paid work.",
-          "Check protocol responses and tool handling with synthetic public data.",
-          "Keep unavailable real checks pending. Do not repeat model-accuracy tests."
+          "Use the existing secure key path and obtain separate transfer and spending authority. Keep keys private and use synthetic public data.",
+          "Set input, output, token, time and cost limits before the request. Retain bounded response, tool and termination facts, failures and owned cleanup.",
+          "Missing authority stays pending. This check downloads no model and scores no accuracy; it cannot qualify another provider or the full host."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "training-model-work-ownership",
+      "source_definition_digest": "720b6c93ce0cd48e9d22b77b4162da546e6ce04326671808a434c097cdc1d261",
+      "user_description": {
+        "title": "Keep training work reserved",
+        "purpose": "Connect supported training starts to the original training worker and shared reservation.",
+        "scope": [
+          "Confirm the actual training worker, its model resources, files and required cleanup have finished before releasing capacity.",
+          "Keep current data and Model permissions, supported recipes, Stop, result review and separate Save. Refuse an unsupported prepared path.",
+          "Test normal Desktop and Managed owners with held, cancelled, unused and unknown work. Full host setup, actual training and restart checks remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "validation-model-work-ownership",
+      "source_definition_digest": "3e61c9f3d93c3a5ab4dce15b08e51bd90920e68b16b5e3e499da0617ac222fd5",
+      "user_description": {
+        "title": "Keep validation work reserved",
+        "purpose": "Connect supported validation starts to their original task and shared reservation.",
+        "scope": [
+          "Keep Model and workspace permissions, existing compatibility, reports and normal controls. Refuse an unsupported prepared path.",
+          "Test delayed or lost replies, permission loss, Stop, required cleanup and exact release. Only the original task can confirm completion.",
+          "Full host setup, actual native checks and restart remain separate. Existing model accuracy is unchanged."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "queued-download-model-work-ownership",
+      "source_definition_digest": "1131eab3c950bcbb6ca8b7c1004e37e651b9ba2d80180e37fd76ef95be33ed0e",
+      "user_description": {
+        "title": "Keep queued downloads reserved",
+        "purpose": "Connect normal queued downloads to their original task and shared reservation.",
+        "scope": [
+          "Keep the exact source, transfer, files, saved Model and pending controls under their original owner. Check current workspace and membership before starting or saving.",
+          "Test Desktop and Managed starts, competing work, late replies, cancellation, unknown completion and failed cleanup without duplicate downloads or saves.",
+          "Full host setup, actual transfer and restart checks remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "direct-download-model-work-ownership",
+      "source_definition_digest": "a9ac743acb7b40b553baab90700b44f92c817f4b56adb51664a5882336476696",
+      "user_description": {
+        "title": "Keep direct downloads reserved",
+        "purpose": "Connect direct download requests to the same original queued task and shared reservation.",
+        "scope": [
+          "Keep existing waits, cancellation, lazy startup and permissions. Retain the completed Model and result until the caller receives them safely.",
+          "Test direct and queued competition, late replies, lost history, permission loss and uncertain cleanup without a second download or save.",
+          "Full host setup, actual transfer and restart checks remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "context-build-model-work-ownership",
+      "source_definition_digest": "afd34524ca271db3077436dbb4c62c42fc718f8fbf16f8d628b8cd7fbfeb10b3",
+      "user_description": {
+        "title": "Keep Context creation reserved",
+        "purpose": "Connect Context creation to its original model work and shared reservation.",
+        "scope": [
+          "Keep original model, input, device, database and staged files until the actual work and required cleanup finish.",
+          "Preserve current source permissions, normal and approved starts, exact result review and separate Save. Test held starts, cancellation, lost replies and cleanup failures.",
+          "Full host setup, actual RAG execution and restart checks remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "context-operation-model-work-ownership",
+      "source_definition_digest": "94f1f5dc932c7c6dfc6e12d8a8423b20184ea8047e78a67a68e4d70fa90d22c3",
+      "user_description": {
+        "title": "Keep queries and inspections reserved",
+        "purpose": "Connect Context queries and artifact inspections to their original work and shared reservation.",
+        "scope": [
+          "Cover ordinary query, admitted query and artifact inspection, with their current source, permission and result limits.",
+          "Keep original model, input and database resources through held replies, Stop, reconciliation and required cleanup. A generic task status cannot confirm completion.",
+          "Test each supported path and its refusal cases. Full host setup, actual retrieval and restart checks remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "conversation-model-work-ownership",
+      "source_definition_digest": "69e0c341120a65879a36e73707ab9b87bbd9217fc058bea8663eb7101dcc0693",
+      "user_description": {
+        "title": "Keep conversation work reserved",
+        "purpose": "Connect supported local conversation calls to their original task and shared reservation.",
+        "scope": [
+          "Cover Desktop, Managed and published calls while keeping current user, workspace, Model and result permissions.",
+          "Keep original model/device work and pending reads, Stop and result handling until trusted completion. Test malformed starts, late replies, unused work and uncertain cleanup.",
+          "Full host setup, actual conversation execution and restart checks remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "image-model-work-ownership",
+      "source_definition_digest": "33bc19d0112a45f9b92fcfdd9b7c7fec1ba3c1378b837cd4899745c6c5ff45f7",
+      "user_description": {
+        "title": "Keep current image work reserved",
+        "purpose": "Add original completion tracking and shared reservation to existing image generation.",
+        "scope": [
+          "Cover normal Desktop and Managed starts. Keep safe checkpoints, private prompts, resource limits, permissions, normal controls and output ownership.",
+          "Test original start, pending controls, required cleanup and uncertain completion. A task status or cancellation reply cannot release capacity.",
+          "Full host setup, actual native checks and restart remain separate. New headless image tools and import workflows stay in Increment 12."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "dataset-preparation-model-work-ownership",
+      "source_definition_digest": "b9eab6a277e528cf3eab3448cd760635de56569bd7d9ab3a53b8883a8c6112ac",
+      "user_description": {
+        "title": "Keep dataset model work reserved",
+        "purpose": "Add original completion tracking and shared reservation to model-backed dataset preparation.",
+        "scope": [
+          "Cover supported Desktop and Managed starts. Keep current permissions, recipes, resource guards, artifact integrity and saved results. Preserve preparation that uses no model.",
+          "Test the actual model task and its required input/output cleanup. Refuse unbound execution; generic status and cancellation cannot confirm completion or adopt another task.",
+          "Full host setup, actual native checks and restart remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "authorized-real-provider-contracts-anthropic",
+      "source_definition_digest": "2a7bc5e2e63eb7daecd16edd568748247651992631502ec7c3386fc5c9786427",
+      "user_description": {
+        "title": "Verify Anthropic with small requests",
+        "purpose": "Check the supported Anthropic connection with an authorized account and a small declared request.",
+        "scope": [
+          "Use the existing secure key path and obtain separate transfer and spending authority. Keep keys private and use synthetic public data.",
+          "Set input, output, token, time and cost limits before the request. Retain bounded response, tool and termination facts, failures and owned cleanup.",
+          "Missing authority stays pending. This check downloads no model and scores no accuracy; it cannot qualify another provider or the full host."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "authorized-real-provider-contracts-gemini",
+      "source_definition_digest": "a7b2085791f4e670da3ee382c5914131746c73e9a4fc6727ccd975ed43bd42de",
+      "user_description": {
+        "title": "Verify Google Gemini with small requests",
+        "purpose": "Check the supported Google Gemini connection with an authorized account and a small declared request.",
+        "scope": [
+          "Use the existing secure key path and obtain separate transfer and spending authority. Keep keys private and use synthetic public data.",
+          "Set input, output, token, time and cost limits before the request. Retain bounded response, tool and termination facts, failures and owned cleanup.",
+          "Missing authority stays pending. This check downloads no model and scores no accuracy; it cannot qualify another provider or the full host."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "bounded-question-lifecycle",
+      "source_definition_digest": "a51a462691d9b02bda65cff2deb467227a29aa031161cb2afef4a2ca9cc18332",
+      "user_description": {
+        "title": "Own exact questions and answers",
+        "purpose": "Track each bounded question and answer through its original request.",
+        "scope": [
+          "Check the exact user, workspace, session, request revision and field limits before accepting an answer.",
+          "Handle waiting, invalid input, submission, decline, cancellation, expiry, replacement and reconnect without a duplicate effect or extra model call.",
+          "Reject unknown, oversized, stale, foreign or conflicting answers. An answer grants no execution, data transfer or window control."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "drawer-question-and-form-cards",
+      "source_definition_digest": "a50715564e84b613602dcf7a99c8504a77c874e12f23f0d3bf10b454cd052592",
+      "user_description": {
+        "title": "Answer questions in the drawer",
+        "purpose": "Show clear choice and form cards in both assistant drawers.",
+        "scope": [
+          "Use supported labelled choices, selections, text, numbers, booleans and approved resource pickers. Show explanations, defaults and limits.",
+          "Keep Submit, Cancel, field validation and pending or submitted status clear. Preserve the draft, focus and narrow layout.",
+          "Test keyboard use, invalid or missing input and replies for an old workspace."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "replaceable-question-renderers",
+      "source_definition_digest": "5b66dbc11f344794507d4cd12c89ecbad652289ff5782fed0f53f7b756e251d6",
+      "user_description": {
+        "title": "Use A2UI or existing app controls",
+        "purpose": "Render the same validated questions with A2UI and an equivalent app-control fallback.",
+        "scope": [
+          "Review and pin A2UI and its source. Use only the fixed app-owned control catalog.",
+          "Reject scripts, arbitrary HTML, remote assets, dynamic imports, model-chosen functions and navigation. Keep the same validation and approval rules in fallback.",
+          "Run the same request and lifecycle behavior checks for both renderers."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "trusted-question-response-handoff",
+      "source_definition_digest": "e5b2e1e032b92528d7466a400c0b3bf222ec8ccb539a97778e422a6f97b877ca",
+      "user_description": {
+        "title": "Return answers through trusted controls",
+        "purpose": "Return exact human answers and approval references through the original broker.",
+        "scope": [
+          "Use existing popup or chat decisions for scoped-plan and per-change approval. Show exact permissions, effects, destinations, limits and expiry.",
+          "Check external-client capabilities. Use supported MCP forms or hand off to the exact app request; direct secret entry to Settings.",
+          "Reject forged actions, stale replay, changed scope and lost ownership. Preserve accepted work through disconnect."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "desktop-question-workflow",
+      "source_definition_digest": "3355fc02f04c3119d4c540ea97d40018fb4fe5de32eedd0ec4c094cc23984f4c",
+      "user_description": {
+        "title": "Test questions in the Desktop app",
+        "purpose": "Run the complete question workflow in the actual Desktop drawer.",
+        "scope": [
+          "Cover workspace and source choices, data-license preferences, bounded training settings and exact publication approval with synthetic inputs.",
+          "Exercise both renderers and approval modes and channels, keyboard and focus, validation, cancel, expiry, disconnect, injection and competing answers.",
+          "Keep provider fixtures labelled and confirm original owned shutdown."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "managed-question-workflow",
+      "source_definition_digest": "14bb157502a66ff8d61e91c13ac94d51c008785991b3b5963bf26606ba937e80",
+      "user_description": {
+        "title": "Test questions in the server-based app",
+        "purpose": "Run the equivalent question workflow in the actual authenticated browser app.",
+        "scope": [
+          "Preserve organization and workspace permissions and database isolation. Cover both renderers, approval modes and channels, and external-client handoff.",
+          "Test recovery and refusal cases and retain bounded evidence with original owned cleanup.",
+          "These host checks supply no model accuracy or final roadmap pass."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "interaction-contract-owner",
+      "source_definition_digest": "127d0a0844c9242a65698691a910f7945e41d8de20d2db40b9b2be841f02776f",
+      "user_description": {
+        "title": "Define and own structured input requests",
+        "purpose": "Own bounded questions and their exact answers.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "drawer-request-cards",
+      "source_definition_digest": "3f0757e36de801ca6185a32f765bc9139a861ff3f945d63fba3824f689eff563",
+      "user_description": {
+        "title": "Make questions simple in the chatbot drawer",
+        "purpose": "Make supported questions easy to answer in the drawer.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "a2ui-and-fallback",
+      "source_definition_digest": "343411425ee0e0927700865fcfaef90bf05d874bd3ceff8b57cf89b3f9a4b6f6",
+      "user_description": {
+        "title": "Render through a replaceable A2UI adapter",
+        "purpose": "Use replaceable renderers for the same validated questions.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "broker-response-and-recovery",
+      "source_definition_digest": "945c4e1678db2dc77920f4c60dd7046e61a1f9ae8beef61ea2322a37986c0240",
+      "user_description": {
+        "title": "Return answers through the original workflow",
+        "purpose": "Return trusted answers through the existing workflow.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "interaction-host-qualification",
+      "source_definition_digest": "f080f4924e323a99d9a83fe2d4c16754d252cd51e5b9adb959606297db173865",
+      "user_description": {
+        "title": "Qualify the full input-request journey",
+        "purpose": "Check the complete question journey in both real app hosts.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "review-exact-image-task",
+      "source_definition_digest": "57156dc61d6f32ff656907a1481419821a02db0dfd27e3ac56f7592e34c97832",
+      "user_description": {
+        "title": "Review the exact image task",
+        "purpose": "Preview an authorized saved image Model, checkpoint and bounded generation task.",
+        "scope": [
+          "Check exact checkpoint identity, size and checksum, safe format, settings and resource needs through the original preparation owners.",
+          "Show exact approval lineage and reject stale, foreign or unsafe supply before effects.",
+          "A preview grants no download, generation or output import."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "run-and-control-approved-image-task",
+      "source_definition_digest": "2186c38f9bc8a1d44fe945ded9ac5354c4bf207265dcd0d199511732894ca764",
+      "user_description": {
+        "title": "Run approved image generation",
+        "purpose": "Start and control the exact approved image task through its original owner.",
+        "scope": [
+          "Track durable task and result lineage with current user, client, workspace and Model permissions and bounded resources.",
+          "Keep prompts, local paths and raw worker output private. Use trusted original completion before capacity release.",
+          "Test replay, Stop, revoke, missing resources and failures without hidden suppliers or repeated effects."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "review-and-import-generated-image",
+      "source_definition_digest": "de2b7d05124cdad6bf69c0a456a9469b33b228392beef834905ef6d213c0c0c9",
+      "user_description": {
+        "title": "Import a reviewed image output",
+        "purpose": "Import only the exact generated image that the user separately approved.",
+        "scope": [
+          "Check original bytes, task and result lineage through existing image storage owners. Preserve normal headed image workflows.",
+          "Reject stale or foreign output, permission loss and unsafe bytes.",
+          "Test duplicate or replayed imports, failed publication and required cleanup."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "desktop-image-workflow",
+      "source_definition_digest": "04b5ba6c1ccc36499e891fc957bd7a9e65ef00288772304c804e36819760b66f",
+      "user_description": {
+        "title": "Test images in the Desktop app",
+        "purpose": "Run one declared small real image task in packaged Desktop.",
+        "scope": [
+          "Use actual MCP and paired app views with an explicitly authorized installed compatible Model.",
+          "Verify real bytes and lineage, separate import approval, progress, resource refusal, revoke, failures and original owned cleanup.",
+          "Synthetic output cannot qualify execution. Do not score aesthetics or model quality."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "managed-image-workflow",
+      "source_definition_digest": "2aeb366930eaeb0991767c26dfee0fb380eb55b615339abae5d2c8a624340efb",
+      "user_description": {
+        "title": "Test images in the server-based app",
+        "purpose": "Run the equivalent real image workflow in the authenticated browser app.",
+        "scope": [
+          "Use actual MCP, current tenant policy and the original runtime and storage owners.",
+          "Verify real bytes and lineage, separate import approval, progress, resource refusal, revoke, failures and original owned process and data cleanup.",
+          "Missing actual Model or host evidence stays pending."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "workspace-settings-activity-controls",
+      "source_definition_digest": "ee8773ce3cf95bcae62ac1b1b8e069d9be31f30ae9114470023746df1500fef0",
+      "user_description": {
+        "title": "Use workspace, settings and activity controls",
+        "purpose": "Cover authorized workspace actions and safe settings, health and task status.",
+        "scope": [
+          "Use current original owners and separate approval for workspace changes.",
+          "Test user and workspace isolation and bounded safe status.",
+          "Keep existing credential, trust and administrator policy."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "exact-setup-and-admin-handoffs",
+      "source_definition_digest": "bb445387ac07649efd2ff35a6c0c24919996dd4a6538c0c291b5376efe9e8b2d",
+      "user_description": {
+        "title": "Guide the user to exact setup controls",
+        "purpose": "Show the authorized person the exact existing setup or security screen.",
+        "scope": [
+          "Report current capability and setup needs truthfully. Use existing credential, membership, identity and Security controls.",
+          "Test permission refusal and safe reveal.",
+          "Ordinary agent access cannot change authentication, trust or account credentials."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "complete-headless-capability-crosswalk",
+      "source_definition_digest": "ecb4378a7420d32fa753a0385d9f2971ef8c4337645b7db26effcdcc3b4bdfd1",
+      "user_description": {
+        "title": "Account for advertised app capabilities",
+        "purpose": "Map every major app surface to its current supported agent workflow.",
+        "scope": [
+          "Cover Home, workspaces, Data, Context, Models, Images, Catalog, Studio, Library, Systems and runtime, notifications, Settings and Security.",
+          "Record supported hosts, typed tools and routes, permission, read or approved effect, reveal, task behavior, tests and human-only actions.",
+          "Compare the map with actual code, schemas and portable discovery. Keep unknown coverage visible."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "rag-portfolio-journey",
+      "source_definition_digest": "904c5d4727ee4e6b49f7be527ab3f8e287b5c5bec4d457d49efc45254314bcb4",
+      "user_description": {
+        "title": "Qualify RAG journeys from written goals",
+        "purpose": "Run repeated complete RAG journeys on the current real hosts.",
+        "scope": [
+          "Use the maintained frontier client and deterministic cases with declared thresholds. Measure tool use, clarification, outcome, latency, resources and compatibility.",
+          "Test privacy, interruption, revocation, bounded fallback and refusal without effects.",
+          "Retain actual facts, original cleanup and missing evidence."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "training-portfolio-journey",
+      "source_definition_digest": "1dd017292a0d2c75833564953387f6f9707a65342c816950e08f1a7d651dbfe0",
+      "user_description": {
+        "title": "Qualify training journeys from written goals",
+        "purpose": "Run repeated complete training journeys on the current real hosts.",
+        "scope": [
+          "Use the maintained frontier client and deterministic cases with the approved workflow-only testing policy and declared thresholds.",
+          "Measure outcome, tools, clarification, latency, resources, compatibility and revocation. Preserve actual runtime, permission and cleanup qualification.",
+          "Keep excluded accuracy scoring excluded and missing evidence pending."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "asset-publishing-portfolio-journey",
+      "source_definition_digest": "72034a6e5f8e5be2fcd192c51172f0474ef2c2cb21d028466d2dd8f0c244611b",
+      "user_description": {
+        "title": "Qualify reuse and publishing from written goals",
+        "purpose": "Run repeated complete asset reuse, System build and publishing journeys on the current real hosts.",
+        "scope": [
+          "Use the maintained frontier client and deterministic cases with declared thresholds for outcome, quality, latency and resources.",
+          "Test exact approvals, privacy, interruption, compatibility, revocation, bounded fallback and refusal without effects.",
+          "Retain actual facts and original owned cleanup. Fixtures do not replace host evidence."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "final-current-candidate-qualification",
+      "source_definition_digest": "02279255cf2f19f13328bcfe286193a68058d86c2938b1c54e5ed43f4556da6d",
+      "user_description": {
+        "title": "Qualify the complete current roadmap",
+        "purpose": "Run final checks only after all implementation outcomes are recorded.",
+        "scope": [
+          "Reconcile capability, tool, route and schema claims, risks and actual controlled evidence. Run the required all-suite, repository and product build checks on the current candidate.",
+          "Obtain independent technical and security review. Verify denial of unauthorized data transfer, secret sharing, cross-scope effects, privilege changes and revoked presentation on supported hosts.",
+          "Keep missing host, provider or native evidence pending. Use the existing final overall approval workflow."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "workspace-and-settings",
+      "source_definition_digest": "572c32c530ffe1258742fbbed921fba11d6065b2630b8b2b938eaf4c33d21605",
+      "user_description": {
+        "title": "Cover workspace, settings and activity",
+        "purpose": "Use authorized workspace, settings and activity features.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "capability-matrix",
+      "source_definition_digest": "e17acbe1f0e55658562e1edad8ae46f156eed12a01e29cc994c0285b05a15438",
+      "user_description": {
+        "title": "Account for every major feature",
+        "purpose": "Account for current agent support across the app.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "cross-product-eval",
+      "source_definition_digest": "1ad4f407c37cde3cf32ab8b13d057d823499b854cf120c13586c37c29e5a99d1",
+      "user_description": {
+        "title": "Run complete representative journeys",
+        "purpose": "Qualify complete representative workflows on the current candidate.",
+        "scope": [
+          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "multimodal-training-model-work-ownership",
+      "source_definition_digest": "4e4bc81f96358a4fc1083b97358455ee5592e4d2bd463fe2ac8902baf3898fa1",
+      "user_description": {
+        "title": "Keep multimodal training reserved",
+        "purpose": "Track existing non-text training through its original worker and shared reservation.",
+        "scope": [
+          "Cover the existing diffusion-lora, vision-classification, vision-detection and vision-segmentation recipes. Keep every supported non-text recipe in scope.",
+          "Keep original model, device, source, output and pending controls until the task and required cleanup finish. Preserve current data and Model permissions, recipe and resource guards, Stop, result review and separate Save.",
+          "Add and test missing original completion and normal Desktop or Managed entry support. Deny configured admission until that proof is qualified; preserve default compatibility and completed results.",
+          "Full host setup, actual training and native checks, restart and final qualification remain separate. Software workflow checks do not rerun accuracy scoring."
         ]
       }
     }

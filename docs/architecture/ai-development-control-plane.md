@@ -1,5 +1,7 @@
 # AI Development Control Plane
 
+The roadmap status command exposes read-only `taskSizingAdvice`. It reports mixed qualification, named workflow actions and missing future task outlines as semantic-review cues. These bounded canonical-state observations execute no checks, mutate no records and enforce no sizing quota. They cannot establish task completion, scope approval or technical qualification.
+
 Stable stories reuse the approved increment `workPackages`; expandable tasks keep
 the existing chunk IDs, plan and completion ledger. The portable engine's optional
 `storyTaskTracking` is an audited relationship map, not another planning authority.
