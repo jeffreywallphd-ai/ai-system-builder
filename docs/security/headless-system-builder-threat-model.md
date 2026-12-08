@@ -7954,3 +7954,15 @@ result pin prevents history eviction; it is not native proof. Bound the caller
 wait separately, cancel only the known owner on timeout, and retain original
 observation and pending effects after outward failure. Synthetic tests alone
 grant no host/global/native/restart or parent qualification.
+
+## Desktop imperative download host boundary
+
+The trusted Desktop composition binds the imperative download method to the
+original local identity and seals it before exposing the shared owner. The
+existing facade cannot bypass fresh workspace/member checks or guarded metadata
+registration. Foreign, readonly, missing-workspace and revoked callers are denied.
+Root injects the existing wait policy; it grants neither permission nor native
+settlement. Ordinary queued views stay redacted, and the existing authorized full
+imperative response remains compatible. Unconfigured behavior is unchanged.
+Synthetic Root/IPC evidence does not qualify actual native resources, Managed,
+other task families, global/restart or roadmap closure.

@@ -3215,3 +3215,15 @@ keep the current 12-hour timeout and two-second poll when that wiring is added.
 A caller timeout requests only the matching owner's cancellation and cannot
 release resources. Synthetic feature evidence does not qualify host activation,
 other task families, global admission, native/restart or the parent criterion.
+
+## Desktop imperative activation on the existing download owner
+
+Desktop now composes the optional imperative facade on its same original queued
+download owner, guarded Model registry and reconciler. Bind and seal the internal
+imperative method with the actual local identity before exposure. Current stored
+workspace/member policy remains required, including before result saving.
+Root supplies the existing 12-hour timeout and two-second poll; request data
+cannot select actor, permission or policy. Preserve lazy startup and the full
+authorized imperative response while queued views remain redacted. Unconfigured
+composition is unchanged. This feature connection grants no Managed, other-family,
+global/native/restart, Task5 or parent qualification.

@@ -3772,3 +3772,14 @@ mixed or explicitly broader work retains the normal controller. Inert fixtures
 exercise full private results, redacted views, sticky writes, caller timeouts and
 result pins without models, downloads or accuracy checks. This route does not
 qualify host activation, actual native resources or roadmap completion.
+
+### Exact Desktop imperative download checks
+
+The complete nine-file Desktop imperative activation selects whole related
+download, validation, Model metadata, runtime and transport feature files plus
+strict roots, both host compilation checks and the ordinary documentation, agent,
+architecture and controller checks. Every required support file must be regular,
+including the existing timeout policy. Partial/mixed or explicitly broader work
+keeps the normal controller. The inert tests cover actual composition, IPC, local
+permission withdrawal, response compatibility and the unchanged caller deadline.
+They do not run models, downloads, accuracy or full-product qualification.

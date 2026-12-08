@@ -1,3 +1,4 @@
+import {PYTHON_RUNTIME_TASK_TIMEOUTS} from "../../../adapters/runtime/python/pythonRuntimeTaskTimeoutPolicy";
 import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
 import { createLocalModelRegistryAdapter } from "../../../adapters/persistence/model";
 import { createHuggingFaceModelBrowseDetailsAdapter, createHuggingFaceModelPublisherAdapter } from "../../../adapters/model/huggingface";
@@ -116,7 +117,12 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     getModelDetailsUseCase: new GetModelDetailsUseCase({ providers: { huggingface: huggingFaceModelBrowseDetails } }),
     listModelsUseCase: new ListModelsUseCase({ modelRegistry }),
     saveModelReferenceUseCase: new SaveModelReferenceUseCase({ modelRegistry }),
-    downloadModelUseCase: new DownloadModelUseCase({ modelRegistry, modelDownloader: { ensureModelDownloaded: async (request) => { const foundation = await options.getPythonRuntimeFoundation(); await foundation.supervisor.start(); return foundation.runtimePort.ensureModelDownloaded(request); } } }),
+    downloadModelUseCase: new DownloadModelUseCase({
+      ...(validation ? {originalDownload: {owner: downloadTasks,
+        authority: Object.freeze({organizationId: options.validation!.identity.organizationId,
+          principalId: options.validation!.identity.principalId, modelWriteAuthorized: true}),
+        wait: Object.freeze({timeoutMs: PYTHON_RUNTIME_TASK_TIMEOUTS.modelDownload, pollIntervalMs: 2000})}} : {}),
+      modelRegistry, modelDownloader: { ensureModelDownloaded: async (request) => { const foundation = await options.getPythonRuntimeFoundation(); await foundation.supervisor.start(); return foundation.runtimePort.ensureModelDownloaded(request); } } }),
     modelDownloadTasksUseCase: downloadTasks,
     updateModelRecordUseCase: new UpdateModelRecordUseCase({ modelRegistry }),
     deleteModelRecordUseCase: new DeleteModelRecordUseCase({

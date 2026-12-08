@@ -125,6 +125,11 @@ export function composeDesktopModelValidation(input: {
         current(); return result;
       }, configurable: false, writable: false});
     }
+    const direct = owner.downloadDirect;
+    Object.defineProperty(owner, "downloadDirect", {value: async (...args: Parameters<ModelDownloadTasksUseCase["downloadDirect"]>) => {
+      const result = await Reflect.apply(direct, owner, [args[0], bind(args[1]), args[2]]);
+      current(); return result;
+    }, configurable: false, writable: false});
     return owner;
   };
   return {originalValidation, originalDownload, startLegacyDownload, startLegacyValidation, bindDownloadAuthority, validationPolicyContext: policyContext,

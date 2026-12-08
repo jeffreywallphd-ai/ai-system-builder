@@ -603,3 +603,17 @@ readonly metadata transaction policy, guarded result writes and legacy behavior
 remain in place. The fallback supplies no new unused/native settlement proof.
 Synthetic regression and transaction evidence do not qualify direct imperative,
 Managed, other-family, global admission, actual native/restart or parent closure.
+
+## Original ownership for imperative Model downloads
+
+When trusted local Model configuration is present, `DownloadModelUseCase` uses
+the same `ModelDownloadTasksUseCase` instance as queued downloads. Its imperative
+method is bound and sealed with the original local identity before exposure.
+Current workspace and stored membership policy still govern issue and result
+saving; payload data cannot grant authority. Missing workspace is denied.
+
+Root injects the existing 12-hour caller timeout and two-second poll interval
+from the existing runtime policy. Lazy startup, authorized full legacy response
+data and redacted queued views remain intact. The unconfigured feature retains
+its old runtime path. Inert composition/IPC tests do not qualify real download
+resources, Managed or other-family/global/restart behavior or parent closure.
