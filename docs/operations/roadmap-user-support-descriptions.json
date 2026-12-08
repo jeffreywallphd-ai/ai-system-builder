@@ -7653,6 +7653,46 @@
           "The agent must finish training, dataset and image ownership work and shared automation checks. Actual runtime and cross-host qualification remain pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "08995c2a71dad14f34b17bc4db21fd027baf5b28960730a60532cd31ef67a3e0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training now has an internal job identity that cannot be replaced by a status message. Tests check wrong job details, malformed requests and cancellation before a job starts."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c3414eb2fcf32e63ded97488ceffc59c91bbda1d9d668de817783d39a7276dde",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the full training cleanup checks and app connections. These component tests do not complete the task or roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7d09cbe3aa2691acbc4600e2e588a08a239dd30ef83a0a2838ac9d9fe18e21dc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The worker can keep training controls tied to the job it accepted. Tests cover cancellation, changed job records, results and the existing training methods."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d69bc44e896ab340783de5b7ac847074569cab686644983c7d6d8f7fa62b0dfe",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still prove that loading, training, saving and cleanup have ended, then connect the app. A successful training result alone does not pass those checks."
+        ]
+      }
     }
   ]
 }

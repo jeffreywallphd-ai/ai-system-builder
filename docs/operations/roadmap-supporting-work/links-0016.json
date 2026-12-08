@@ -660,6 +660,36 @@
       "limitations": [
         "Reviewed configured Managed connection using inert runtime services and in-memory data:10 helper and5actual Root/API tests plus related regressions/builds. No real model download, accuracy, provider, native worker, authenticated PG/browser or whole-system qualification. Other-family/global/restart and Task5/parent acceptance remain pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-training-lifetime-20261207-r173",
+      "work_criteria": [
+        "original-training-lifetime"
+      ],
+      "receipt_digest": "7cd5c4b6f7a2348e53d3b888f8096edb1e7bec7cb789d10912cb5cd0a10d7d2a",
+      "review_digest": "6e0fd0b7bdf51967d68365740532f65f3c0da0c2b09bcfee46a750f49509ed4a",
+      "scope": "Purpose-specific ordinary-training identity, exact original record/Future custody and strict bounded JSON parsing reject foreign selectors, caller completion flags and premature release. Original pre-entry queued cancellation remains separate from running work.",
+      "limitations": [
+        "Reviewed lifetime primitive and controlled Future tests only. Whole loader/trainer/serialization/device/IO closure remains unqualified; worker connection is separate. No actual model, training, accuracy, host/global/native/restart or Task5/parent pass."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-training-worker-20261207-r174",
+      "work_criteria": [
+        "original-training-worker"
+      ],
+      "receipt_digest": "15e50fde3768ec545d9f9cddd6b41d64670a78de8d3a05bdb1189188d5e445ac",
+      "review_digest": "0bfde0e6a73b9771ddd6cbdfe0eca77ab9beb7cc419d6cc6704c11cb8c9f8682",
+      "scope": "Optional ordinary-training worker controls capture the original record, backend and submitted Future. Private reads/cancellation/completion require the exact identity; generic controls and stale progress cannot affect a replacement. Existing normal and reviewed recipes remain unchanged.",
+      "limitations": [
+        "Reviewed inert worker/ASGI connection only, with no new capability advertised. Started backend completion remains unknown even after success or failure; only original queued pre-entry cancellation qualifies for release. Actual pipeline proof, client/application/host/global/native/restart and Task5/parent qualification remain pending. No model, training or accuracy run."
+      ]
     }
   ]
 }
