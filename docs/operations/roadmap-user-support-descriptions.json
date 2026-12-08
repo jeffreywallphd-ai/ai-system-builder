@@ -7813,6 +7813,46 @@
           "The agent must finish the app and host connections and their tests. This internal connection does not complete the task. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4c0c898b8628c10cbe94a69d9d89da900b623329a808c0a352fe9a59f6b8d90f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal runtime now keeps normal training linked to its original job. Tests cover delayed replies, cancellation before a start and later jobs that reuse the same ID."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "a635a7d68aa6e1b3ed36210d3c1d38d8ffa0fc4adac2f0013dd6e71b476f9827",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect this path to the app controls and qualify it through both hosts. Native-model and final roadmap checks remain pending. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "753829c11c2051e3e4c42d4d13bb171f5c6d7f9dd4bf76f3618dc2d475c4aaeb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal task routes now preserve the original training job and its result permissions. Tests cover shared and Desktop routes, wrong task types, changed inputs and delayed control requests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "eef40adadefabd6248b6bb0ab39b6f9b979341886858d5e3f6ec00a1962dbb10",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the app and host connections and the remaining technical qualification. These route tests do not complete the task. No action is needed from you."
+        ]
+      }
     }
   ]
 }

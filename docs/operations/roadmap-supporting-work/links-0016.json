@@ -780,6 +780,36 @@
       "limitations": [
         "Reviewed controlled client/HTTP and original-worker regressions only. No worker capability, foundation/registry/application/host activation or native/model/global/restart and Task5/parent pass. Normal recipes and the separate approved-local channel remain unchanged. Accepted model quality is not repeated."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-foundation-20261208-r185",
+      "work_criteria": [
+        "ordinary-training-foundation-proof"
+      ],
+      "receipt_digest": "22a77e5b4c379af3b5eea54a5bf3ae03d0d21b6e8497f7a7eed4401abdb97d15",
+      "review_digest": "093cd96aaa634c3d53d2f09d5724d7c6f0b4f77c3e01cdd66e75604f37630fc7",
+      "scope": "The private normal-training Foundation owner binds the original request, launch and tracker before effects. It preserves original custody through delayed/uncertain IO, Stop/recovery, same-ID reuse and permission-withheld terminal result publication.",
+      "limitations": [
+        "Reviewed controlled Foundation/HTTP and original worker/client/port regressions only. No worker capability or application/host/global activation, native/model/restart, Task5 or parent qualification. Normal and private approved-local recipes and separate storage/review/Save authority remain unchanged. Accepted model quality is not rerun."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-routing-20261208-r186",
+      "work_criteria": [
+        "ordinary-training-routing-proof"
+      ],
+      "receipt_digest": "8dafce4f27422d60f382cb39d8229486adebaaf4ee2cafef74818cd8828da726",
+      "review_digest": "39eea4e5833e81cae28faf2ffef7a580c6255637818a04fb156731b5167ba609",
+      "scope": "Fixed normal-training registry and shared/Desktop routing retain original delegate, lower handle, trusted admission and pending/result associations. Shared passive DTO policy preserves recipes while rejecting wrong families/private selectors before delegation. Generic IDs/history cannot adopt or discard original custody.",
+      "limitations": [
+        "Reviewed controlled registry/shared/Desktop/composed routing and whole original worker/client/Foundation/port regressions only. No worker capability or ordinary application/host/global activation, native/model/restart or Task5/parent pass. Original normal/private channel and separate storage/review/Save rights remain intact; model quality stays closed."
+      ]
     }
   ]
 }
