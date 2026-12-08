@@ -7773,6 +7773,46 @@
           "The agent must finish the original-job connections and app tests. These component tests do not qualify a real model or complete the task. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "836132cbf9a191a30940bb5a9ec4ab4a30207d651a2a1d53aac912329a7e831c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The original training job now combines its completion checks. The tests cover failed final updates, incomplete cleanup and workers that have not finished."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "75b6d4203bad28fdf7a9e2be9f2079305b3aa6ba2cdc2195c2540d72f27d7f6d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the app and both hosts, then qualify the full path. These component checks do not finish the task. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "988eacc026ad977ba294d8350cb53f278dc01798636a2afce038b3327ad96ae0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The internal training connection keeps each request linked to its original job. It cannot use a different job or repeat an uncertain start."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "505f681a05c87309cd1302f3fb9b4fdbaa5b39bbbfa9f5d36c4b15f2e6d1b4d8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must finish the app and host connections and their tests. This internal connection does not complete the task. No action is needed from you."
+        ]
+      }
     }
   ]
 }

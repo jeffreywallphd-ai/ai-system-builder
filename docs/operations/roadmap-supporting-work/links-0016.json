@@ -750,6 +750,36 @@
       "limitations": [
         "Reviewed inert SDK and actual synthetic-file/control-flow evidence only. Output-only facts do not supply separate validation-file/source/device/driver/final-cleanup/Future composition, byte custody, Save, capability, worker retirement or native/application/host/global/restart and Task5/parent qualification. Existing model-quality results stay closed."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-pipeline-20261208-r182",
+      "work_criteria": [
+        "ordinary-training-pipeline-proof"
+      ],
+      "receipt_digest": "17e88f4db3dcade0989da3710e91992f1a4c4206a48de47a8afce69a50e831f5",
+      "review_digest": "373008a5b03e957b75f998556d69aa9e254c32b527e9bd230360ea46f0275e6f",
+      "scope": "Original normal worker execution now composes its exact root/helper identity, source/device/driver/output and validation resource facts, actual final scope exit and original Future ownership. Incomplete, failed or unsupported observations retain custody.",
+      "limitations": [
+        "Reviewed inert SDK and synthetic-file pipeline/route tests only. No capability or app/host activation, real model/native/global/restart or Task5/parent qualification; input/output/result/review/Save ownership remains separate. Accepted model quality remains closed."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-ordinary-training-client-20261208-r183",
+      "work_criteria": [
+        "ordinary-training-client-proof"
+      ],
+      "receipt_digest": "bbb8c01d8256abe32a64696454829a421661f01159f1ef51df4dea4aac663de1",
+      "review_digest": "8f7620ab7ec6e5e42b3d477119e44a1cee6a5cc41d7a1ca0f0f3c879382f38bf",
+      "scope": "The private ordinary-training client captures one exact normal request and its original process/workspace/task/nonce/incarnation. It reuses bounded original transport while keeping execution completion separate from pending IO and unread terminal results.",
+      "limitations": [
+        "Reviewed controlled client/HTTP and original-worker regressions only. No worker capability, foundation/registry/application/host activation or native/model/global/restart and Task5/parent pass. Normal recipes and the separate approved-local channel remain unchanged. Accepted model quality is not repeated."
+      ]
     }
   ]
 }
