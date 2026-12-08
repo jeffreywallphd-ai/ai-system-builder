@@ -3899,3 +3899,13 @@ missing/nonregular support retain normal selection or refusal. No test result
 from this cohort grants worker capability, host activation, physical model or
 parent qualification. These are feature-focused software checks; no model
 download or accuracy test is included.
+
+### Original ordinary-training Foundation checks
+
+The exact Foundation cohort preserves the complete original worker/client
+regressions, adds original-owner Foundation tests, and checks focused TypeScript
+plus both host type/build configurations. Related controllers, docs, agent
+support and architecture remain required. Missing/nonregular support, partial
+or mixed changes and explicit broad requests keep normal selection or refusal.
+This is feature-focused software evidence with inert processes/transports; no
+model download, accuracy test, public activation or parent pass is included.

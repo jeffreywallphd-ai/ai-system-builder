@@ -155,3 +155,19 @@ download or adopting a generic result. Concurrent result reads share one flight.
 This enables an internal component, not ordinary app/host activation or shared
 global admission. Actual host/native transfers, other families, restart and parent
 qualification remain pending. Focused tests use inert providers and transports.
+
+## Original ordinary-training preparation
+
+`prepareOrdinaryTrainingTask` captures the existing normal training request with
+trusted in-process current/allowed admission. Its fixed port is separate from the
+approved-local training channel. The original prepared handle offers one start,
+bounded status/cancel, physical settlement observation and genuine unused closure.
+These methods grant no storage, candidate acceptance, registration or Save rights.
+
+The Foundation holds its exact original launch and tracker through uncertain
+starts, pending IO and unread terminal results. Generic task IDs cannot read or
+cancel that job. Worker Stop and terminal status do not grant physical completion.
+Cached terminal data stays private and permission-guarded after legal native
+metadata pruning. Only explicit healthy older capability absence selects legacy
+behavior without completion credit. This preparation port adds no worker
+capability or registry/application/host/global activation.

@@ -8153,3 +8153,22 @@ separate; the approved-local training channel is not adopted. No capability,
 public host activation, new permission, runtime limit or retry policy is added.
 Controlled client/HTTP and worker regressions leave native/model/application/host,
 global/restart and Task5/parent qualification pending.
+
+### Original ordinary-training Foundation custody
+
+Security impact: relevant to cross-job adoption, premature model-slot release
+and unauthorized result publication. Snapshot passive input before permission
+waits. Reserve the exact original launch/tracker, retain original business
+methods and recheck current admission around awaited effects. Stop, recovery,
+generic status/cancel and a reused ID cannot erase or adopt this ownership.
+An uncertain dispatched start cannot become unused or be repeated.
+
+Observe physical completion through the captured original handle without
+renewing business permission. Keep unread and permission-withheld terminal data
+private, immutable and associated until its authorized caller receives it.
+Only proven non-issue may close unused; an old unused handle cannot mutate a
+successor tracker. Only known healthy legacy capability absence selects fallback
+without physical credit. Preserve normal/approved-local recipes and independent
+storage/result/review/Save authorities. No worker capability, new limits, public
+host activation or global/restart/Task5/parent qualification is added. Controlled
+Foundation/HTTP/worker tests do not qualify actual native model execution.

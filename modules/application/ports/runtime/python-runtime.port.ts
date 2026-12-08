@@ -40,7 +40,13 @@ export interface PreparedPythonValidationTask extends PreparedPythonConversation
 export interface PythonModelDownloadTaskAdmission extends PythonConversationTaskAdmission {}
 export interface PreparedPythonModelDownloadTask extends PreparedPythonConversationTask {}
 
+/** Fixed normal-training purpose; the approved-local channel stays distinct. */
+export interface PythonOrdinaryTrainingTaskAdmission extends PythonConversationTaskAdmission {}
+export interface PreparedPythonOrdinaryTrainingTask extends PreparedPythonConversationTask {}
+
 export interface PythonRuntimePort {
+  prepareOrdinaryTrainingTask?(request: StartPythonRuntimeTaskRequest, admission: PythonOrdinaryTrainingTaskAdmission):
+    Promise<PreparedPythonOrdinaryTrainingTask | undefined>;
   prepareModelDownloadTask?(request: StartPythonRuntimeTaskRequest, admission: PythonModelDownloadTaskAdmission):
     Promise<PreparedPythonModelDownloadTask | undefined>;
   prepareValidationTask?(request: StartPythonRuntimeTaskRequest, admission: PythonValidationTaskAdmission):

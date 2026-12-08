@@ -31293,6 +31293,14 @@ ORDINARY_TRAINING_CLIENT_CONTROLLERS = tuple(dict.fromkeys(('dev-tools.helpers.t
 ORDINARY_TRAINING_CLIENT_REQUIRED = tuple(dict.fromkeys(ORDINARY_TRAINING_CLIENT_SCOPE + DOWNLOAD_CLIENT_REQUIRED + ORDINARY_TRAINING_PIPELINE_REQUIRED + ORDINARY_TRAINING_CLIENT_NODE_TESTS + ORDINARY_TRAINING_CLIENT_TYPES))
 
 
+ORDINARY_TRAINING_FOUNDATION_SCOPE = ('modules/application/ports/runtime/python-runtime.port.ts', 'modules/application/ports/runtime/README.md', 'modules/adapters/runtime/python/createPythonRuntimePort.ts', 'modules/adapters/runtime/python/tests/original-ordinary-training-foundation.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_ordinary_training_foundation.py', 'dev-tools/README.md')
+ORDINARY_TRAINING_FOUNDATION_WORKERS = ORDINARY_TRAINING_CLIENT_WORKERS
+ORDINARY_TRAINING_FOUNDATION_NODE_TESTS = tuple(dict.fromkeys(ORDINARY_TRAINING_CLIENT_NODE_TESTS + (ORDINARY_TRAINING_FOUNDATION_SCOPE[3], 'modules/application/ports/tests/ports-cross-family-invariants.unit.test.ts', 'modules/application/ports/runtime/tests/runtime-task-registry.port.unit.test.ts', 'modules/application/ports/runtime/tests/runtime-execution.port.unit.test.ts')))
+ORDINARY_TRAINING_FOUNDATION_TYPES = tuple(dict.fromkeys(ORDINARY_TRAINING_CLIENT_TYPES + tuple(ORDINARY_TRAINING_FOUNDATION_SCOPE[i] for i in (0, 2, 3))))
+ORDINARY_TRAINING_FOUNDATION_CONTROLLERS = tuple(dict.fromkeys(('dev-tools.helpers.tests.test_control_plane_original_ordinary_training_foundation',) + ORDINARY_TRAINING_CLIENT_CONTROLLERS))
+ORDINARY_TRAINING_FOUNDATION_REQUIRED = tuple(dict.fromkeys(ORDINARY_TRAINING_FOUNDATION_SCOPE + ORDINARY_TRAINING_CLIENT_REQUIRED + ORDINARY_TRAINING_FOUNDATION_NODE_TESTS + ORDINARY_TRAINING_FOUNDATION_TYPES))
+
+
 DOWNLOAD_ROUTING_SCOPE = ('modules/application/ports/runtime/runtime-task-registry.port.ts', 'modules/application/ports/runtime/README.md', 'modules/adapters/runtime/python/createPythonRuntimeTaskRegistryAdapter.ts', 'modules/adapters/runtime/python/tests/original-download-registry.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-download-router.unit.test.ts', 'modules/adapters/runtime/modelTaskData.ts', 'modules/adapters/runtime/python/client/originalTaskSession.ts', 'modules/adapters/runtime/python/README.md', 'modules/adapters/runtime/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_routing.py', 'dev-tools/README.md')
 DOWNLOAD_ROUTING_WORKERS = DOWNLOAD_CLIENT_WORKERS
 DOWNLOAD_ROUTING_NODE_TESTS = tuple(dict.fromkeys(VALIDATION_ROUTING_NODE_TESTS + DOWNLOAD_CLIENT_NODE_TESTS + (DOWNLOAD_ROUTING_SCOPE[3], DOWNLOAD_ROUTING_SCOPE[5])))
@@ -31600,6 +31608,28 @@ PUBLISHED_FORM_CHECKS = {
     },
     "ordinary-training-client-desktop-types": {
         "companion_to": "ordinary-training-client-worker-unit", "sources": ORDINARY_TRAINING_CLIENT_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
+    "ordinary-training-foundation-worker-unit": {
+        "interpreter": "python", "automatic_sources": (ORDINARY_TRAINING_FOUNDATION_SCOPE[8],),
+        "automatic_required_files": ORDINARY_TRAINING_FOUNDATION_SCOPE, "sources": ORDINARY_TRAINING_FOUNDATION_SCOPE,
+        "command": ("-m", "unittest", "-v") + ORDINARY_TRAINING_FOUNDATION_WORKERS, "timeout": 180,
+    },
+    "ordinary-training-foundation-node-regression": {
+        "companion_to": "ordinary-training-foundation-worker-unit", "sources": ORDINARY_TRAINING_FOUNDATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + ORDINARY_TRAINING_FOUNDATION_NODE_TESTS, "timeout": 300,
+    },
+    "ordinary-training-foundation-types": {
+        "companion_to": "ordinary-training-foundation-worker-unit", "sources": ORDINARY_TRAINING_FOUNDATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + ORDINARY_TRAINING_FOUNDATION_TYPES, "timeout": 180,
+    },
+    "ordinary-training-foundation-server-build": {
+        "companion_to": "ordinary-training-foundation-worker-unit", "sources": ORDINARY_TRAINING_FOUNDATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "ordinary-training-foundation-desktop-types": {
+        "companion_to": "ordinary-training-foundation-worker-unit", "sources": ORDINARY_TRAINING_FOUNDATION_SCOPE,
         "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
     },
 
@@ -41476,6 +41506,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORDINARY_TRAINING_CLIENT_CONTROLLERS]
+    if (set(paths) == set(ORDINARY_TRAINING_FOUNDATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "ordinary-training-foundation-worker-unit", "ordinary-training-foundation-node-regression", "ordinary-training-foundation-types", "ordinary-training-foundation-server-build", "ordinary-training-foundation-desktop-types"}
+            and {"ordinary-training-foundation-worker-unit", "ordinary-training-foundation-node-regression", "ordinary-training-foundation-types", "ordinary-training-foundation-server-build", "ordinary-training-foundation-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, ORDINARY_TRAINING_FOUNDATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "ordinary-training-foundation-worker-unit", "ordinary-training-foundation-node-regression", "ordinary-training-foundation-types", "ordinary-training-foundation-server-build", "ordinary-training-foundation-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["ordinary-training-foundation-node-regression", "ordinary-training-foundation-types", "ordinary-training-foundation-server-build", "ordinary-training-foundation-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORDINARY_TRAINING_FOUNDATION_CONTROLLERS]
     if (set(paths) == set(ORDINARY_TRAINING_PIPELINE_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "ordinary-training-pipeline-unit", "model-training-worker-unit"}
             and {"ordinary-training-pipeline-unit", "model-training-worker-unit"} <= selected_ids

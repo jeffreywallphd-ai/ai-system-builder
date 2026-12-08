@@ -2072,3 +2072,20 @@ host activation, and advertises no worker capability. Known healthy capability
 absence has a distinct error; this component never retries or falls back.
 Focused tests use inert HTTP/SDK fixtures. Native, model, application/host, global
 admission, restart and parent qualification remain pending.
+
+## Original ordinary-training runtime owner
+
+The Foundation offers private `prepareOrdinaryTrainingTask` using its existing
+original preparation lifecycle. It snapshots the request before awaits and
+reserves an exact original launch/tracker before effects. Stop, recovery and
+generic read/cancel paths preserve that custody. Original physical completion
+stays separate from the permission-guarded cached terminal result. A lost start
+reply cannot repeat training. A genuinely unissued preparation can close only
+itself, including after another job reuses its old ID.
+
+Unknown preparation failures do not become legacy support. Only the distinct
+healthy capability-absence error selects legacy behavior without physical credit.
+The port does not start/install a worker during preparation, advertise capability
+or activate registry/application/host/global paths. Existing normal recipes and
+the separate approved-local channel are preserved. Inert child/HTTP tests are
+software evidence; native/model/host/global/restart and parent checks remain.

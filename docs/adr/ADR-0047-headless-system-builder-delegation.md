@@ -3358,3 +3358,18 @@ missing capability without dispatch. It adds no internal fallback, start retry,
 worker capability or foundation/registry/application/host activation. The private
 approved-local training channel stays distinct. Controlled client and worker
 regressions do not qualify a native model, global admission, restart or parent.
+
+### Original normal-training runtime preparation
+
+Reuse the original Foundation preparation lifecycle for the fixed ordinary
+training port. Bind its original owned launch, tracker and trusted current/allowed
+admission before dispatch. Extend original tracker preservation on Stop/recovery
+and generic-ID denial to this family. Completion cannot discard an unread or
+permission-withheld terminal result. Retain the original bounded cached result
+for later authorized delivery without another model issue.
+
+Genuine unused closure concerns only that unissued request. Explicit healthy
+older capability absence is the only legacy selection and grants no native
+credit. Preserve normal recipes and approved-local channel separation. This
+internal port adds no worker capability, registry/application/host/global
+activation or native/model/restart/parent qualification.
