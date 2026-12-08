@@ -31583,6 +31583,11 @@ DESKTOP_QUEUED_DOWNLOAD_ADMISSION_NODE_TESTS = ('modules/hosts/shared/compositio
 DESKTOP_QUEUED_DOWNLOAD_ADMISSION_TYPES = ('modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts', 'modules/hosts/desktop/composition/composeDesktopModelValidation.ts', 'modules/hosts/desktop/composition/tests/desktop-original-queued-download-admission.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-model-download.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-imperative-model-download.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-validation-admission.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download-invocation.unit.test.ts')
 DESKTOP_QUEUED_DOWNLOAD_ADMISSION_REQUIRED = tuple(dict.fromkeys(DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE + DESKTOP_QUEUED_DOWNLOAD_ADMISSION_NODE_TESTS + DESKTOP_QUEUED_DOWNLOAD_ADMISSION_TYPES + DESKTOP_VALIDATION_ADMISSION_REQUIRED + NORMAL_DOWNLOAD_INVOCATION_REQUIRED))
 
+MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE = ('modules/hosts/server/composition/composeManagedModelDownloads.ts', 'modules/hosts/server/composition/tests/managed-original-queued-download-admission.unit.test.ts', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_queued_download_admission.py', 'dev-tools/README.md')
+MANAGED_QUEUED_DOWNLOAD_ADMISSION_NODE_TESTS = ('modules/hosts/server/composition/tests/managed-original-queued-download-admission.unit.test.ts', 'modules/hosts/server/composition/tests/managed-original-model-download.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-queued-download-admission.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-imperative-model-download.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download-invocation.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download-usecase.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download.unit.test.ts')
+MANAGED_QUEUED_DOWNLOAD_ADMISSION_TYPES = ('modules/hosts/server/composition/composeManagedModelDownloads.ts', 'modules/hosts/server/composition/tests/managed-original-queued-download-admission.unit.test.ts', 'modules/hosts/server/composition/tests/managed-original-model-download.unit.test.ts', 'modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-queued-download-admission.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-imperative-model-download.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download-invocation.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download-usecase.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-download.unit.test.ts')
+MANAGED_QUEUED_DOWNLOAD_ADMISSION_REQUIRED = tuple(dict.fromkeys(MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE + MANAGED_QUEUED_DOWNLOAD_ADMISSION_NODE_TESTS + MANAGED_QUEUED_DOWNLOAD_ADMISSION_TYPES + MANAGED_ORIGINAL_DOWNLOAD_REQUIRED + DESKTOP_QUEUED_DOWNLOAD_ADMISSION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31593,6 +31598,24 @@ PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-types": {
         "companion_to": "normal-download-invocation-node", "sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_DOWNLOAD_INVOCATION_TYPES, "timeout": 180,
+    },
+    "managed-original-queued-download-admission-node": {
+        "automatic_sources": (MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE[0],),
+        "automatic_coverage_sources": MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE, "automatic_required_files": MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE,
+        "sources": MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + MANAGED_QUEUED_DOWNLOAD_ADMISSION_NODE_TESTS, "timeout": 180,
+    },
+    "managed-original-queued-download-admission-types": {
+        "companion_to": "managed-original-queued-download-admission-node", "sources": MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + MANAGED_QUEUED_DOWNLOAD_ADMISSION_TYPES, "timeout": 180,
+    },
+    "managed-original-queued-download-admission-server-build": {
+        "companion_to": "managed-original-queued-download-admission-node", "sources": MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "managed-original-queued-download-admission-public": {
+        "companion_to": "managed-original-queued-download-admission-node", "sources": MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", "modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts"), "timeout": 180,
     },
     "desktop-original-queued-download-admission-node": {
         "automatic_sources": (DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE[0], DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE[2], DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE[3]),
@@ -42645,6 +42668,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "managed-original-queued-download-admission-node", "managed-original-queued-download-admission-types", "managed-original-queued-download-admission-server-build", "managed-original-queued-download-admission-public"}
+            and {"managed-original-queued-download-admission-node", "managed-original-queued-download-admission-types", "managed-original-queued-download-admission-server-build", "managed-original-queued-download-admission-public"} <= selected_ids
+            and _DeferredSupport(root, MANAGED_QUEUED_DOWNLOAD_ADMISSION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"managed-original-queued-download-admission-node", "managed-original-queued-download-admission-types", "managed-original-queued-download-admission-server-build", "managed-original-queued-download-admission-public", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"managed-original-queued-download-admission-node", "managed-original-queued-download-admission-types", "managed-original-queued-download-admission-server-build", "managed-original-queued-download-admission-public"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_queued_download_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-original-queued-download-admission-node", "desktop-original-queued-download-admission-types"}
             and {"desktop-original-queued-download-admission-node", "desktop-original-queued-download-admission-types"} <= selected_ids

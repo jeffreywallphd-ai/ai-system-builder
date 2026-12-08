@@ -4084,3 +4084,7 @@ no compiler flags, existing type profile or broader gates are relaxed.
 ## Normal Desktop queued download admission checks
 
 The exact `DESKTOP_QUEUED_DOWNLOAD_ADMISSION_SCOPE` selects shared original admission, actual Desktop queued downloads, existing training/validation and default/direct download regressions, plus strict changed/related types. Every required support file must be regular. Partial/mixed scope, missing support and explicit broad requests keep ordinary controller coverage. Memory/SQLite and inert native tasks exercise original policy, owner and reconciler. No downloads, accuracy or full suites run; no Root/global/native/restart or parent pass follows.
+
+## Managed queued download family checks
+
+The exact `MANAGED_QUEUED_DOWNLOAD_ADMISSION_SCOPE` runs real Managed/Desktop composition, original owner/reconciler/policy and shared admission regressions, strict changed/related types and the existing server TypeScript build program. Fixtures use inert native tasks and memory/SQLite stores; no downloads, model accuracy or full suites run. Complete regular support is required; partial/mixed changes, missing support and explicit broad requests retain ordinary controller checks. Fresh exact-target Work can qualify the queued family; it grants no Root/global, direct, native-host, restart or parent pass.

@@ -16,6 +16,11 @@ import {createLocalWorkspaceRepository} from "../../../adapters/persistence/work
 import {createStructuredOrganizationRepositories} from "../../../adapters/persistence/organization";
 import type {DocumentMutationPolicyReader, StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {PYTHON_RUNTIME_TASK_TIMEOUTS} from "../../../adapters/runtime/python/pythonRuntimeTaskTimeoutPolicy";
+import {randomUUID} from "node:crypto";
+import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
+import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
+import {captureOriginalModelDownloadRequest} from "../../../application/use-cases/model/original-model-download";
+import {OrdinaryDownloadAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
 
 const unavailable = () => new Error("Managed model download access is unavailable.");
 const capture = <T>(value: T): T => captureOriginalModelData(value, unavailable);
@@ -39,8 +44,17 @@ export function composeManagedModelDownloads(input: {
   readonly modelRegistry: ModelRegistryPort;
   readonly now?: () => string;
   readonly isHostCurrent: () => boolean;
+  /** Private opt-in binding. Root selects it only after all producers qualify. */
+  readonly ordinaryQueuedDownloadAdmission?: {readonly admission: DurableAutomationAdmissionPort;
+    readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
 }) {
   const {platform, contexts, runtimeTasks, taskReconciler, rootDirectory, now} = input;
+  const ordinary = input.ordinaryQueuedDownloadAdmission;
+  if (ordinary && (!isHeadlessHostIncarnationId(ordinary.hostIncarnationId) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(ordinary.registeredClientId))) throw unavailable();
+  const ordinaryPort = ordinary?.admission, ordinaryHost = ordinary?.hostIncarnationId,
+    ordinaryClient = ordinary?.registeredClientId;
+  const queuedAutomation = ordinary ? new OrdinaryDownloadAutomation(ordinary.admission) : undefined;
   const placement = Object.freeze(createTenantPlacementConfig(capture(input.placement)));
   const contextMethod = contexts ? originalModelServiceMethod(contexts, "getCurrentOrganizationContext", unavailable) : undefined;
   const startTask = originalModelServiceMethod(runtimeTasks, "startTask", unavailable);
@@ -48,6 +62,8 @@ export function composeManagedModelDownloads(input: {
   const current = () => {
     if (!platform || platform.organizationId !== undefined || !platform.runInOwnedTransaction || !contexts ||
         input.platform !== platform || input.contexts !== contexts || input.runtimeTasks !== runtimeTasks ||
+        input.ordinaryQueuedDownloadAdmission !== ordinary || ordinary?.admission !== ordinaryPort ||
+        ordinary?.hostIncarnationId !== ordinaryHost || ordinary?.registeredClientId !== ordinaryClient ||
         originalModelServiceMethod(input, "isHostCurrent", unavailable) !== isHostCurrent ||
         !originalModelPositive(() => Reflect.apply(isHostCurrent, input, [])) ||
         originalModelServiceMethod(contexts, "getCurrentOrganizationContext", unavailable) !== contextMethod ||
@@ -127,6 +143,25 @@ export function composeManagedModelDownloads(input: {
     const original = tasks[name];
     Object.defineProperty(tasks, name, {value: async (request: unknown, identity?: ModelDownloadAuthority) => {
       const context = requestContext();
+      if (name === "start" && queuedAutomation) {
+        const selected = captureOriginalModelDownloadRequest(request as Parameters<ModelDownloadTasksUseCase["start"]>[0]);
+        const authority = bind(identity, context, true), fixed = actor(authority);
+        await allowed(fixed, selected.workspaceId!); publication(context);
+        const invocation = tasks.prepareOriginalStartInvocation(selected, authority);
+        if (!invocation) throw unavailable();
+        const owner: HeadlessAutomationOwner = Object.freeze({hostIncarnationId: ordinaryHost!, registeredClientId: ordinaryClient!,
+          organizationId: fixed.organizationId, principalId: fixed.principalId, workspaceId: selected.workspaceId!,
+          automationId: randomUUID(), isCurrent: () => {try {current(); return true;} catch {return false;}}});
+        // Keep all asynchronous publication work inside the shared delivery
+        // frame. Original background ownership never reads ambient context.
+        return queuedAutomation.start(owner, invocation, async outcome => {
+          await allowed(fixed, selected.workspaceId!); publication(context);
+          if (outcome.kind === "failed") throw outcome.error;
+          if (outcome.acknowledgement.activity.workspaceId !== selected.workspaceId ||
+              outcome.acknowledgement.activity.modelId !== selected.modelId) throw unavailable();
+          return outcome.acknowledgement;
+        });
+      }
       const result = await Reflect.apply(original, tasks, [request, bind(identity, context, !["read", "list"].includes(name))]);
       publication(context); return result;
     }, writable: false, configurable: false});
@@ -143,5 +178,8 @@ export function composeManagedModelDownloads(input: {
       {timeoutMs: PYTHON_RUNTIME_TASK_TIMEOUTS.modelDownload, pollIntervalMs: 2000});
     publication(context); return result;
   }};
-  return Object.freeze({tasks, download});
+  return Object.freeze({tasks, download,
+    // Pure original retirement only; no ambient actor, status discovery or IO
+    // cleanup is added. Durable metadata keeps its original acknowledgement.
+    observeOriginalOrdinaryQueuedDownloadSettlement: () => queuedAutomation?.observeOriginalSettlement() ?? Promise.resolve(false)});
 }

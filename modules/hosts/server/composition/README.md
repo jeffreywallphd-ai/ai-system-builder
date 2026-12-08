@@ -629,3 +629,7 @@ Inert helper and actual Root/API registration tests cover scope, permission,
 legacy/direct compatibility, unknown issue and owned shutdown. They do not
 provide real provider/model transfer, native worker, authenticated browser/PG,
 restart, other-family/global or Task5/parent qualification.
+
+## Optional normal queued download admission
+
+Private `ordinaryQueuedDownloadAdmission` connects normal Managed queued Start to the same original downloader and shared durable model owner. Capture the authenticated actor and bounded request before waits; deny competing work before native preparation. The original fixed-organization registry and stored workspace/member policy remain authoritative through registration and disclosure. Private configuration changes fence native issue; background settlement never reads ambient request identity. Original read/list/Stop/completion and unconfigured direct/default behavior remain. The private observer retires only the retained original lease. Root-wide selection, direct admission, actual transfer/native-host and restart qualification remain separate.

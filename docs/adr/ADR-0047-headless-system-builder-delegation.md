@@ -3672,3 +3672,7 @@ Optionally register a private completion witness for the existing Context start 
 ## Normal Desktop queued download admission
 
 Use the private normal queued-download binding with the original invocation, Model owner and shared durable admission engine. Capture detached request and trusted authority separately; acquire before native lookup. Keep the original private lineage and business-policy fence across preparation and disclosure. Preserve the original public activity and existing controls independently of cached physical settlement. Unknown preparation/acknowledgement retains ownership. This component is default-off; direct download, Root/global activation, other producers, restart and actual host qualification remain separate.
+
+## Normal Managed queued download admission
+
+Use the existing original invocation and shared normal-model admission engine for the opt-in Managed queued path. Bind trusted request actor, host/client and workspace before issue. Keep original fixed-actor policy and Model registration separate from request publication; another request or organization cannot receive the old ACK or redirect metadata. Busy denial precedes native preparation. Retire only from the exact original closed native/control source, independently of later business revocation; uncertain preparation stays retained. Existing direct/default paths remain. Desktop and Managed component checks qualify this queued family only; Root activation, direct binding, actual host/native and restart remain separately pending.
