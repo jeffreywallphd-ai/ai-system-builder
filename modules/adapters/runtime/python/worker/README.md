@@ -2991,3 +2991,30 @@ file and final cleanup, plus the original Future, remain separate obligations.
 No worker backend settlement, capability, app/host activation or parent pass is
 added. Controlled fake Torch/Trainer pipeline tests are not hardware or model
 qualification and do not run model accuracy checks.
+
+### Original ordinary Trainer observation
+
+`ordinary_training_driver_scope` observes one original Trainer class, argument
+object, model, receiver, method and returned SDK object. It reserves before
+construction, checks actual invocation and driver extraction, and freezes only
+`driver_confirmed` on scope exit. Probe references are then dropped. Inactive
+helpers leave ordinary and reviewed training unchanged; unsupported profiles
+still run with existing behavior and receive no driver fact.
+
+The supported observation uses the existing Transformers4.51.3/Accelerate1.14.0
+pins, one process/device, no data-loader workers or persistent prefetch, skipped
+SDK memory sampling, and no reporting, Hub push, compilation or distributed
+engine. Original standard/custom callbacks and their lifecycle methods remain
+bound; active progress bars, replaced resources, changed support and async or
+failed returns remain unknown. The pinned Trainer invokes training-end
+callbacks and waits for its checkpoint push before returning; its standard
+progress callback clears its bars. See the [Trainer source](https://github.com/huggingface/transformers/blob/v4.51.3/src/transformers/trainer.py)
+and [callback source](https://github.com/huggingface/transformers/blob/v4.51.3/src/transformers/trainer_callback.py).
+The [Accelerator state source](https://github.com/huggingface/accelerate/blob/v1.14.0/src/accelerate/state.py)
+defines the non-distributed single-process state checked here.
+
+This driver-only fact grants no device, loader/source/file/final-cleanup or
+original Future proof, worker retirement, Save, capability or host activation.
+Controlled SDK and orchestration tests are not actual model/hardware/vendor
+qualification and run no accuracy checks. Whole-backend and parent acceptance
+remain pending.

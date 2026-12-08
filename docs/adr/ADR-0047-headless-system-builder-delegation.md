@@ -3285,3 +3285,14 @@ scope changes normal/reviewed recipes or model results. Unsupported or failed
 observations remain unknown. The fact covers only that observed model's
 devices; it is not loader/SDK/optimizer/data-loader/file/final-cleanup or original
 Future proof. It cannot activate a capability or call backend settlement.
+
+### Original ordinary Trainer fact
+
+An optional internal driver observer binds the original SDK class, arguments,
+model, receiver, method and returned object before effects. Known single-process
+resource settings and exact callback/sampler/accelerator objects must remain
+supported through scope exit. Unknown or changed observations grant no fact;
+default and reviewed calls retain their existing behavior. `driver_confirmed`
+is independent of the device fact and does not qualify loader/source/file/final
+cleanup, the original Future, worker retirement, Save or application/host use.
+See the worker README for pinned supplier references and controlled-test limits.

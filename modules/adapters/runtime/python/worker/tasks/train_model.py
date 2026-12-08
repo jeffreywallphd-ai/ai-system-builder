@@ -30,6 +30,7 @@ from ..native.windows_original_worker_launch import (LaunchUnavailable, Original
 from .model_serialization import DEFAULT_MAX_SHARD_SIZE, save_adapter_pretrained, save_full_model_pretrained, write_serialization_manifest
 from .model_validation import validate_model_output, validate_protected_training_output_chunks
 from .ordinary_training_device import reserve_ordinary_training_device, finish_ordinary_training_device
+from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
 from .original_training_output_delivery import (capture_original_output_delivery,original_output_delivery_matches,
     begin_original_output_delivery, tee_original_output_delivery, finish_original_output_delivery,
     abort_original_output_delivery)
@@ -2788,6 +2789,9 @@ def _run_trainer_impl(
         def on_step_end(self, _args: Any, state: Any, _control: Any, **_kwargs: Any) -> None:
             self._report_completed_batch(_args, state)
 
+    progress_callback = _TrainingProgressCallback()
+    ordinary_driver = (prepare_ordinary_training_driver(Trainer, args, progress_callback, model)
+        if _protected_use is None else None)
     collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
     if _protected_use is not None: _protected_use._training_slot["collator"] = collator
     training_data = dataset["train"]
@@ -2799,10 +2803,11 @@ def _run_trainer_impl(
         eval_dataset=eval_dataset,
         processing_class=tokenizer,
         data_collator=collator,
-        callbacks=[_TrainingProgressCallback()],
+        callbacks=[progress_callback],
     )
     if _protected_use is None:
         reserve_ordinary_training_device(model)
+        observe_ordinary_training_driver(ordinary_driver, "bind", trainer)
     captured_train = captured_evaluate = None
     if _protected_use is not None:
         if type(trainer) is not Trainer:
@@ -2829,7 +2834,12 @@ def _run_trainer_impl(
     if compare_validation_baseline and on_validation_progress is not None:
         on_validation_progress("training")
     current()
-    train_result = trainer.train() if captured_train is None else captured_train()
+    train_operation = trainer.train if captured_train is None else captured_train
+    if _protected_use is None:
+        observe_ordinary_training_driver(ordinary_driver, "begin", trainer, train_operation)
+    train_result = train_operation()
+    if _protected_use is None:
+        observe_ordinary_training_driver(ordinary_driver, "returned", train_result)
     if _protected_use is not None: _protected_use._training_slot["train_result"] = train_result
     current()
     checkpoint_facts = checkpoint_finish() if checkpoint_finish is not None else None
@@ -2859,6 +2869,8 @@ def _run_trainer_impl(
             if "loss" in state and "step" in state:
                 checkpoints.append({"path": str(args.output_dir), "step": int(state["step"]), "metric": "loss", "value": float(state["loss"])})
     current()
+    if _protected_use is None:
+        observe_ordinary_training_driver(ordinary_driver, "extracted", trainer, train_result)
     return (metrics, checkpoints, checkpoint_facts) if checkpoint_finish is not None else (metrics, checkpoints)
 
 

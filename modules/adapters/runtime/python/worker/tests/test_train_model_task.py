@@ -3984,3 +3984,38 @@ def test_ordinary_training_device_waits_through_serialization_metadata_and_final
     assert scope.device_confirmed is (fail_at is None)
     assert calls == ([1] if fail_at is None else [])
     assert observed == (["metadata"] if fail_at == "metadata" else ["metadata", "completed"])
+
+
+@pytest.mark.parametrize("mode", ["standard", "changed-method", "progress-error"])
+def test_ordinary_original_driver_observes_actual_orchestration_without_changing_legacy_calls(monkeypatch, tmp_path, mode):
+    from modules.adapters.runtime.python.worker.tests.test_ordinary_training_driver import fixture
+    from modules.adapters.runtime.python.worker.tasks import ordinary_training_driver as drivers
+
+    module, sdk = fixture()
+    monkeypatch.setitem(sys.modules, "transformers", module)
+    monkeypatch.setattr(drivers, "_sdk", lambda: sdk)
+    model, args = object(), module.TrainingArguments()
+    args.output_dir = str(tmp_path / "checkpoints")
+    events = []
+
+    def progress(value):
+        events.append(value)
+        if mode == "changed-method":
+            def changed(receiver):
+                module.calls.append("changed")
+                return module.TrainOutput(1, 0.5, {"loss": 0.5})
+            module.Trainer.train = changed
+        if mode == "progress-error": raise RuntimeError("Synthetic original progress failure")
+
+    with drivers.ordinary_training_driver_scope() as scope:
+        if mode == "progress-error":
+            with pytest.raises(RuntimeError, match="Synthetic original progress failure"):
+                train_model_module._run_trainer_impl(model, object(), {"train": ["Synthetic"]}, None, args, on_progress=progress)
+        else:
+            metrics, checkpoints = train_model_module._run_trainer_impl(model, object(), {"train": ["Synthetic"]}, None, args, on_progress=progress)
+            assert metrics == {"loss": 0.25 if mode == "standard" else 0.5}
+            assert checkpoints == [{"path": args.output_dir, "step": 1, "metric": "loss", "value": 0.25}]
+        assert scope.driver_confirmed is False
+    assert scope.driver_confirmed is (mode == "standard")
+    assert module.calls == ([] if mode == "progress-error" else ["train" if mode == "standard" else "changed"])
+    assert len(events) == 1

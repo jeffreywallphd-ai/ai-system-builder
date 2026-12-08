@@ -8041,3 +8041,25 @@ SDK, optimizer/data-loader, file and final cleanup and the original Future still
 need composition and qualification. Fake Torch/Trainer and synthetic output
 tests prove control flow, not hardware, model accuracy, native/host or parent
 qualification. No protected storage, runtime budgets or dependency policy change.
+
+### Original ordinary Trainer lifecycle fact
+
+Security impact: relevant to original SDK invocation identity and premature
+model-owner retirement. Reserve one original class/arguments/model/callback
+before constructors, then bind its actual receiver and captured method. Observe
+the real return and driver extraction. Require supported single-process resource
+settings, original sampler/accelerator/callback objects, unchanged lifecycle
+methods and inactive progress at final scope exit. Foreign, nested, duplicate,
+async, failed or changed observations stay unknown. Release probe references
+without granting cleanup, storage or execution authority. No-scope and reviewed
+behavior, recipes, installed suppliers and runtime limits remain unchanged.
+
+Residual gaps: `driver_confirmed` is not whole-backend `confirmed`. Device,
+loader/source/file/final cleanup and original Future proof require separate
+composition and native qualification. Synthetic SDK/source-flow tests grant no
+actual model, output quality, hardware, app/host/global/restart or parent pass.
+No payload field, terminal status or reporting/sampler flag supplies the fact.
+Class pins alone do not prove instance dispatch. Every finite callback event,
+handler dispatch and sampler method must resolve to its original bound function
+and receiver on the actual owned instance. Instance shadows or dynamic lookup
+cannot qualify, including methods inherited by standard and custom callbacks.

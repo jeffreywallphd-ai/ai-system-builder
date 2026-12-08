@@ -3838,3 +3838,14 @@ All regular support files are required; partial/mixed or explicitly broader
 scopes keep normal controller coverage. No model, training, accuracy, provider,
 UI or full-product qualification is run by the synthetic tests. Device-only
 facts do not qualify whole-pipeline cleanup or parent acceptance.
+
+### Exact original ordinary Trainer checks
+
+The complete ten-file driver seam reuses the existing whole synthetic training
+engine regression with its unchanged 600-second limit, plus eleven related
+driver/device/original worker test entries. Focused controller, docs, agent and
+architecture checks remain. Every regular support file is required; partial,
+mixed and explicitly broader scopes preserve normal controller coverage.
+Controlled SDK fixtures test exact receivers/calls/returns, background profiles,
+replacement, failure and reference release. No actual model, training, accuracy,
+provider, UI or full-product qualification is run or granted.
