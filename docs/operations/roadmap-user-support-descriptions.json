@@ -7853,6 +7853,26 @@
           "The agent must finish the app and host connections and the remaining technical qualification. These route tests do not complete the task. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b6e15baec31995f34f4de18d3ad1302e62740040f4d1b6c7a718bb4fd7ad4f02",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app can now keep training files until its original background job has stopped. Tests also check permission changes during input preparation and result review."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e1c2557c4ebba7f13a69476fca98496c16e6bf4c4fa8f10f5dff6dc7d4c47d15",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect this path to Desktop and server hosts, then finish shared admission and the remaining technical checks. No action is needed from you."
+        ]
+      }
     }
   ]
 }
