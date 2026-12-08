@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {lstat, mkdir, mkdtemp, realpath, readdir, rename, rm, writeFile} from "node:fs/promises";
+import {lstat, mkdir, mkdtemp, realpath, readdir, rename, rm, rmdir, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import test, {type TestContext} from "node:test";
@@ -44,6 +44,7 @@ async function fixture(t: TestContext) {
     status: "failed" as RuntimeTaskRecord["status"], error: undefined as RuntimeTaskRecord["error"], onAdmission: undefined as (() => Promise<void>) | undefined,
     onPrepare: undefined as (() => Promise<void>) | undefined,
     onStart: undefined as (() => Promise<void>) | undefined, onRead: undefined as (() => Promise<void>) | undefined,
+    onPowerStart: undefined as (() => Promise<void>) | undefined,
     onRefresh: undefined as (() => Promise<void>) | undefined, onStore: undefined as (() => Promise<void>) | undefined,
     image: false, bindings: [] as string[], contents: [] as string[],
     onBinding: undefined as ((id: string) => Promise<void>) | undefined,
@@ -95,7 +96,7 @@ async function fixture(t: TestContext) {
       content: new TextEncoder().encode("Synthetic dataset bytes") as TContent}};}},
     generatedModelStorage: {async storeGeneratedModel() {state.stores++; await state.onStore?.(); const saved = join(root, "saved");
       await mkdir(saved, {recursive: true}); await writeFile(join(saved, "synthetic.txt"), "Synthetic saved bytes"); return {localPath: saved};}},
-    taskPowerLifecycle: {async startTask() {}, async completeTask() {state.powers++;}},
+    taskPowerLifecycle: {async startTask() {await state.onPowerStart?.();}, async completeTask() {state.powers++;}},
   });
   return {root, requestId, workspaceId, request, state, useCase, runtime, options, cap, reconciler, output, input,
     command: () => command!, hold() {const value = deferred(); releases.push(value.release); return value;},
@@ -375,14 +376,65 @@ test("permission withdrawal during a terminal read retains the exact private res
 });
 
 test("an actual cleanup identity failure is not swallowed as a permission denial", async t => {
-  const f = await fixture(t); f.state.native = true; await f.useCase.execute(f.request);
+  const f = await fixture(t), group = new OriginalModelSettlementGroupService();
+  f.options.retainSettlement = witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;};
+  f.state.native = true; const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original); await original.invoke();
   const output = f.output()!; assert.equal(dirname(output), f.root);
   const retained = join(f.root, "retained-output"); assert.equal(dirname(retained), f.root);
   await rename(output, retained); await mkdir(output); await writeFile(join(output, "replacement.txt"), "Synthetic replacement");
   await assert.rejects(f.useCase.read(f.requestId, f.workspaceId));
   await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 1);
+  assert.equal(group.isSettled(), false); assert.equal(await original.isSettled(), false);
   assert.ok(await exists(retained)); assert.ok(await exists(join(output, "replacement.txt")));
   assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0);
+});
+
+test("both original completion witnesses stay pending through held reconciliation cleanup", async t => {
+  const f = await fixture(t), group = new OriginalModelSettlementGroupService();
+  f.options.retainSettlement = witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;};
+  const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original); await original.invoke();
+  const entered = f.hold(), held = f.hold(); f.state.native = true;
+  f.state.onRead = async () => {entered.release(); await held.promise;};
+  const cleanup = f.track(f.reconciler.reconcileNow()); await entered.promise;
+  assert.equal(group.isSettled(), false); assert.equal(await original.isSettled(), false);
+  assert.ok(await exists(f.input()));
+  held.release(); await cleanup;
+  assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false);
+  assert.equal(group.isSettled(), true); assert.equal(await original.isSettled(), true);
+});
+
+test("completed cleanup cannot bypass the original held application-start frame", async t => {
+  const f = await fixture(t), group = new OriginalModelSettlementGroupService();
+  f.options.retainSettlement = witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;};
+  const entered = f.hold(), held = f.hold();
+  f.state.onPowerStart = async () => {entered.release(); await held.promise;};
+  const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+  const starting = f.track(original.invoke()); await entered.promise;
+  f.state.native = true; await f.useCase.read(f.requestId, f.workspaceId);
+  assert.equal(await exists(f.input()), false);
+  assert.equal(group.isSettled(), false); assert.equal(await original.isSettled(), false);
+  held.release(); await starting;
+  assert.equal(group.isSettled(), true); assert.equal(await original.isSettled(), true);
+});
+
+test("known-unused native preparation still requires successful original staged-file cleanup", async t => {
+  const f = await fixture(t), group = new OriginalModelSettlementGroupService();
+  f.options.retainSettlement = witness => {const ok = group.registerOriginal(witness); group.seal(); return ok;};
+  const retained = join(f.root, "retained-unused-output"); let output!: string;
+  f.state.unsupported = true; f.state.onPrepare = async () => {
+    output = f.output()!; assert.equal(dirname(output), f.root);
+    await rename(output, retained); await mkdir(output); await writeFile(join(output, "replacement.txt"), "Synthetic replacement");
+  };
+  const original = f.useCase.prepareOrdinaryTrainingInvocation(f.request); assert.ok(original);
+  await assert.rejects(original.invoke());
+  assert.equal(f.state.starts + f.state.generic, 0);
+  assert.equal(group.isSettled(), false); assert.equal(await original.isSettled(), false);
+  await f.reconciler.reconcileNow(); assert.equal(group.isSettled(), false);
+  // Only this test's exact synthetic replacement; preserve the original stage.
+  await rm(join(output, "replacement.txt")); await rmdir(output); await rename(retained, output);
+  await f.reconciler.settleAfterRuntimeStop(["python"]);
+  assert.deepEqual(await readdir(f.root), []);
+  assert.equal(group.isSettled(), true); assert.equal(await original.isSettled(), true);
 });
 
 test("missing original preparation and active request data fail before staging or generic fallback", async t => {

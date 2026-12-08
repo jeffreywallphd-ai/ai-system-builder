@@ -4005,3 +4005,20 @@ support and explicit broad requests retain normal selection or refusal.
 No model download, accuracy check, full-system run, default host activation or
 parent qualification is included. Windows junction-denial fixtures require the
 normal Windows environment; preserve sandbox failures instead of weakening them.
+
+
+## Normal training admission checks
+
+The exact `ORDINARY_TRAINING_ADMISSION_SCOPE` selects the normal admission, actual Desktop normal use-case/session/reconciler and related durable/SQLite regressions plus strict changed/production types. The unchanged generic TrainModel fixture remains mandatory Node coverage, with its independently reproduced baseline strict mock-typing debt preserved. Every required source must be regular and available; partial/mixed scopes or explicitly broad checks retain the normal controller. This focused component profile is not full host or parent qualification.
+
+The original normal-session completion cache additionally requires the entire
+application start to close and positively completed application cleanup. Native
+exit and a known-unused task do not bypass held or failed staged-file cleanup.
+The existing terminal/result continuation, safe permission-denial cleanup or
+proved runtime-stop continuation supplies that fact; intentionally retained
+result output keeps its existing review/Save owner. The independent initial
+queued-admission race and its failed evidence remain preserved.
+
+Direct-session group fixtures explicitly simulate original application-start
+closure and successful no-files cleanup. They assert that native completion
+and known nonissue alone cannot close a group without that cleanup fact.

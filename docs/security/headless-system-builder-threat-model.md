@@ -8421,3 +8421,16 @@ Save, retry or cleanup authority. Default task-book behavior and existing Save
 Promise handling stay unchanged. Actual Root/broker/global/restart/native and
 Task5/parent qualification remain pending; tests use owned Core/SQLite fixtures
 and inert lower training, with no model, download or accuracy test.
+
+
+## Normal Desktop queued-start admission threat review
+
+Security impact: security-relevant. Threats are interpreting queued ACK as completion, overlapping normal and assistant model work, adopting IDs/status as proof, losing route custody on denied disclosure, normalizing malformed original promises and replaying uncertain metadata. Capture original invocation methods/receiver and strict native Promise returns; publish only a passive two-field queued ACK through original business checks. Retain the exact durable lease before dispatch and the outer delivery frame through routing and disclosure. Original cleanup facts alone allow retirement. Unknown ACKs remain occupied; configured legacy workers have no unbound fallback. Default behavior and result/Save policy remain unchanged. Actual Root/global/all-producer/native/restart qualification remains pending.
+
+The original normal-session completion cache additionally requires the entire
+application start to close and positively completed application cleanup. Native
+exit and a known-unused task do not bypass held or failed staged-file cleanup.
+The existing terminal/result continuation, safe permission-denial cleanup or
+proved runtime-stop continuation supplies that fact; intentionally retained
+result output keeps its existing review/Save owner. The independent initial
+queued-admission race and its failed evidence remain preserved.

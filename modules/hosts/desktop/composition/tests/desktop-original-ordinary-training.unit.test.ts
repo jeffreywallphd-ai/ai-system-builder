@@ -3,6 +3,11 @@ import {lstat, mkdtemp, readdir, realpath, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import test, {type TestContext} from "node:test";
+import {randomUUID} from "node:crypto";
+import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
+import {DurableAutomationAdmissionService} from "../../../../application/services/headless-automation/durable-automation-admission.service";
+import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
+import type {HeadlessAutomationOwner} from "../../../../application/ports/headless-automation";
 import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
 import {initializeLocalIdentityProfile} from "../../../../adapters/security/local-identity";
 import {createLocalWorkspaceRepository} from "../../../../adapters/persistence/workspace";
@@ -19,6 +24,7 @@ import {OriginalModelSettlementGroupService} from "../../../../application/servi
 
 const exists = async (path?: string) => !!path && !!await lstat(path).catch(() => undefined);
 async function fixture(t: TestContext, settings: {missing?: boolean; unsupported?: boolean; configured?: boolean;
+  automation?: boolean;
   retainSettlement?: OriginalOrdinaryTrainingOptions["retainSettlement"]} = {}) {
   const parent = await realpath(tmpdir()), root = await realpath(await mkdtemp(join(parent, "desktop-original-training-")));
   const identityAtCreation = await lstat(root, {bigint: true});
@@ -45,6 +51,11 @@ async function fixture(t: TestContext, settings: {missing?: boolean; unsupported
   await workspaces.saveWorkspace({workspaceId, organizationId: identity.organizationId, displayName: "Synthetic",
     status: "active", createdAt: at, updatedAt: at});
   const authorization = composeDesktopWorkspaceAuthorization({documents: platform, localIdentity: identity});
+  const host = randomUUID(); assert(isHeadlessHostIncarnationId(host));
+  const admission = new DurableAutomationAdmissionService({hostIncarnationId: host, isAdmissionReady: () => true,
+    state: createStructuredAutomationAdmissionStateAdapter({documents: platform, hostIncarnationId: host, isHostCurrent: () => true})});
+  const competingOwner: HeadlessAutomationOwner = {hostIncarnationId: host, organizationId: identity.organizationId, workspaceId,
+    principalId: identity.principalId, registeredClientId: "synthetic-client", automationId: randomUUID(), isCurrent: () => true};
   const state = {resolutions: 0, artifacts: 0, prepares: 0, starts: 0, generic: 0, cancels: 0, reads: 0,
     contentReads: 0, powers: 0, native: false, status: "failed" as RuntimeTaskRecord["status"],
     legacyIdOverride: undefined as string | undefined,
@@ -73,6 +84,7 @@ async function fixture(t: TestContext, settings: {missing?: boolean; unsupported
     }} : {}),
   };
   const options = {storageRootDirectory: root, now: () => at, documents, taskReconciler: reconciler, tokenProvider: () => undefined,
+    ...(settings.automation ? {ordinaryTrainingAdmission: {admission, hostIncarnationId: host, registeredClientId: "synthetic-client"}} : {}),
     ...(settings.configured === false ? {} : {validation: {identity, platform, workspaces, authorization,
       ...(settings.retainSettlement ? {retainOriginalTrainingSettlement: settings.retainSettlement} : {})}}),
     async getRuntimeTaskFeatures() {state.resolutions++; return {runtimeTaskRegistry: runtime,
@@ -92,8 +104,60 @@ async function fixture(t: TestContext, settings: {missing?: boolean; unsupported
   const revoke = async () => {const memberships = createStructuredOrganizationRepositories(platform).memberships;
     const membership = await memberships.readMembership(identity); assert.ok(membership);
     await memberships.saveMembership({...membership, status: "suspended"});};
-  return {feature, state, request, workspaceId, root, runtime, options, workspaces, reconciler, revoke, input, output, command: () => command!};
+  return {feature, state, request, workspaceId, root, runtime, options, workspaces, reconciler, revoke, input, output,
+    admission, competingOwner, command: () => command!};
 }
+
+test("Optional normal Desktop admission returns queued ACK but holds capacity through native cleanup", async t => {
+  const f = await fixture(t, {automation: true});
+  const result = await f.feature.trainModelUseCase.execute(f.request);
+  assert.deepEqual(Object.keys(result).sort(), ["runId", "status"]); assert.equal(result.status, "queued");
+  assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0);
+  assert.equal((await f.admission.acquire(f.competingOwner)).kind, "busy");
+  await f.feature.trainModelUseCase.read(result.runId, f.workspaceId);
+  await f.feature.trainModelUseCase.cancel(result.runId, f.workspaceId);
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), false);
+  assert.equal((await f.admission.acquire(f.competingOwner)).kind, "busy");
+  f.state.native = true; await f.reconciler.reconcileNow();
+  assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false);
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+  const next = await f.admission.acquire(f.competingOwner); assert.equal(next.kind, "admitted");
+  if (next.kind === "admitted") assert.equal(await next.lease.retire(), "retired");
+});
+
+test("Optional normal Desktop owner survives role withdrawal without granting result or Save", async t => {
+  const f = await fixture(t, {automation: true});
+  const result = await f.feature.trainModelUseCase.execute(f.request); await f.revoke();
+  await assert.rejects(f.feature.trainModelUseCase.read(result.runId, f.workspaceId));
+  await assert.rejects(f.feature.trainModelUseCase.save(result.runId, f.workspaceId));
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), false);
+  f.state.native = true; await f.reconciler.reconcileNow();
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+  await assert.rejects(f.feature.trainModelUseCase.read(result.runId, f.workspaceId));
+  assert.ok(await exists(f.output())); // Existing result retention policy survives.
+  assert.equal(f.state.generic, 0);
+});
+
+test("Optional normal Desktop admission denies overlapping starts before another worker or staging", async t => {
+  const f = await fixture(t, {automation: true}); let release!: () => void, entered!: () => void;
+  const held = new Promise<void>(resolve => {release = resolve;});
+  const started = new Promise<void>(resolve => {entered = resolve;});
+  f.state.onStart = async () => {entered(); await held;};
+  const first = f.feature.trainModelUseCase.execute(f.request); await started;
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+  assert.equal(f.state.starts, 1); assert.equal(f.state.contentReads, 1);
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), false);
+  release(); await first;
+  f.state.native = true; await f.reconciler.reconcileNow();
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+});
+
+test("Optional shared normal admission never falls back to an unbound image or legacy worker", async t => {
+  const f = await fixture(t, {automation: true});
+  await assert.rejects(f.feature.trainModelUseCase.execute({...f.request, trainingTask: "image-classification"}));
+  assert.equal(f.state.starts + f.state.generic + f.state.contentReads, 0);
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+});
 
 test("Desktop composition stays lazy and normal training keeps its original job through terminal cleanup", async t => {
   const f = await fixture(t); assert.equal(f.state.resolutions, 0); assert.equal(f.state.artifacts, 0);

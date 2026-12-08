@@ -32,6 +32,8 @@ export class OriginalOrdinaryTrainingSession {
   private readonly settlementWitness: OriginalTrainingSettlementWitness = Object.freeze({isSettled: () => this.settled});
   private retentionUncertain = false;
   private retained = false;
+  private applicationStartClosed = false;
+  private applicationCleanupComplete = false;
   private admission?: RuntimeOrdinaryTrainingTaskAdmission;
   private currentMethod?: () => void;
   private allowedMethod?: () => Promise<void>;
@@ -82,18 +84,34 @@ export class OriginalOrdinaryTrainingSession {
     await this.authorize();
   }
   private async authorize(): Promise<void> {
-    this.current(); if (!this.admission || !this.allowedMethod) throw unavailable();
     let value: unknown;
-    try {value = await Reflect.apply(this.allowedMethod, this.admission, []);}
+    try {
+      this.current(); if (!this.admission || !this.allowedMethod) throw unavailable();
+      value = await Reflect.apply(this.allowedMethod, this.admission, []);
+      this.current();
+    }
     catch {throw new OriginalOrdinaryTrainingPermissionUnavailable();}
-    if (value !== undefined) throw new OriginalOrdinaryTrainingPermissionUnavailable(); this.current();
+    if (value !== undefined) throw new OriginalOrdinaryTrainingPermissionUnavailable();
   }
   public async assertAllowed(): Promise<void> {await this.authorize();}
   public get busy(): boolean {return this.preparing || this.controls > 0 || this.businessFrames > 0;}
   private publish(): void {
-    if (!this.retentionUncertain && !this.preparing && !this.controls && !this.businessFrames &&
+    if (this.applicationStartClosed && this.applicationCleanupComplete &&
+        !this.retentionUncertain && !this.preparing && !this.controls && !this.businessFrames &&
         (this.unused || (this.native || this.stopped) && !this.unknownIdentity)) this.settled = true;
   }
+  /** Original application runner only, after its complete start frame exits. */
+  public afterApplicationStart(): void {
+    this.applicationStartClosed = true;
+    // Closing the original runner before native preparation fences any future
+    // use of this exact session; cleanup still requires its separate proof.
+    if (!this.preparationEntered) this.unused = true;
+    this.publish();
+  }
+  /** Original application cleanup continuation only, after required owned
+   * staging cleanup succeeds. Native exit or a status/read ACK is insufficient.
+   * Intentionally retained result output keeps its separate Save/review owner. */
+  public afterApplicationCleanup(): void {this.applicationCleanupComplete = true; this.publish();}
   public async business<T>(operation: () => Promise<T>): Promise<T> {
     this.businessFrames++;
     try {await this.authorize(); const value = await operation(); await this.authorize(); return value;}

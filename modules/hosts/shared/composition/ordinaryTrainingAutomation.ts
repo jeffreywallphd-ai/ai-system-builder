@@ -1,0 +1,136 @@
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import type {ModelTrainingResult} from "../../../contracts/model";
+import type {DurableAutomationAdmissionPort, DurableAutomationLease, HeadlessAutomationInvocation,
+  HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
+import {originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
+
+const unavailable = () => new Error("The original training admission is unavailable.");
+type Delivery = {readonly kind: "started"; readonly acknowledgement: Readonly<ModelTrainingResult>}
+  | {readonly kind: "failed"; readonly error: unknown};
+type Method = (...args: any[]) => any;
+const method = (owner: object, key: string): Method => {
+  const value = originalModelServiceMethod(owner, key, unavailable);
+  if (!value) throw unavailable(); return value as Method;
+};
+
+/** Only fixed consumers of an original native Promise. No caller then hooks. */
+function originalReturn<T>(value: unknown, accept: (value: unknown) => T): Promise<T> {
+  let supported = false;
+  const observed = observeOriginalHeadlessPromise(value, result => {
+    if (!supported) throw unavailable(); return accept(result);
+  }, error => {throw supported ? error : unavailable();});
+  supported = !!observed && !Object.getOwnPropertyDescriptor(value, "then");
+  if (!supported) {if (observed) void Promise.prototype.then.call(observed, undefined, () => {}); throw unavailable();}
+  return observed as Promise<T>;
+}
+
+function queuedAcknowledgement(value: unknown): Readonly<ModelTrainingResult> {
+  if (types.isProxy(value)) throw unavailable();
+  const row = readStrictPassiveRecord(value, ["runId", "status"]);
+  if (Object.keys(row).length !== 2 || row.status !== "queued" || typeof row.runId !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(row.runId)) throw unavailable();
+  return Object.freeze({runId: row.runId, status: "queued"});
+}
+
+/** Private normal-UI start owner. A queued ACK is not model completion. The
+ * original invocation, durable service and caller's business policy remain the
+ * authorities. Construct once beside the actual normal training feature. */
+export class OrdinaryTrainingAutomation {
+  private readonly acquire: Method;
+  private active = false;
+  private uncertain = false;
+  private pending?: {readonly lease: DurableAutomationLease; readonly retire: Method; attemptedUnknown: boolean};
+  private retiring = false;
+  public constructor(private readonly admission: DurableAutomationAdmissionPort) {
+    this.acquire = method(admission, "acquire");
+  }
+
+  /** Sweep only the retained original lease after the whole normal delivery
+   * frame has closed. Never discover/adopt ownership from a task ID or row. */
+  public async observeOriginalSettlement(): Promise<boolean> {
+    if (this.active || this.retiring || this.uncertain) return false;
+    const pending = this.pending;
+    if (!pending) return true;
+    if (pending.attemptedUnknown) return false;
+    this.retiring = true;
+    try {
+      if (method(pending.lease, "retire") !== pending.retire) {pending.attemptedUnknown = true; return false;}
+      const result = await originalReturn(Reflect.apply(pending.retire, pending.lease, []), value => value);
+      if (result === "retired") {if (this.pending !== pending) {this.uncertain = true; return false;} this.pending = undefined; return true;}
+      // "unconfirmed" may mean the original physical work is still pending;
+      // its original durable owner alone decides whether another observation
+      // is legal. It never retries an unknown metadata acknowledgement.
+      if (result !== "unconfirmed") pending.attemptedUnknown = true;
+      return false;
+    } catch {pending.attemptedUnknown = true; return false;}
+    finally {this.retiring = false;}
+  }
+
+  public async start(owner: HeadlessAutomationOwner, invocation: HeadlessAutomationInvocation<ModelTrainingResult>,
+    deliver: (outcome: Delivery) => Promise<ModelTrainingResult>): Promise<ModelTrainingResult> {
+    if (this.active || this.retiring || this.uncertain) throw unavailable();
+    // Fence before callbacks/awaits; no overlapping starts or early sweep.
+    this.active = true;
+    try {
+      // The previous frame is already closed. Keep the start fence while
+      // temporarily permitting only that original retirement observation.
+      if (this.pending) {
+        this.active = false;
+        const retirement = this.observeOriginalSettlement();
+        this.active = true;
+        if (!await retirement || this.pending) throw unavailable();
+      }
+      const invoke = method(invocation, "invoke"), settled = method(invocation, "isSettled");
+      if (method(this.admission, "acquire") !== this.acquire) throw unavailable();
+      let admitted: Awaited<ReturnType<DurableAutomationAdmissionPort["acquire"]>>;
+      try {admitted = await originalReturn(Reflect.apply(this.acquire, this.admission, [owner]), value => value as typeof admitted);}
+      catch {this.uncertain = true; throw unavailable();}
+      let admission: Record<string, unknown>;
+      try {if (types.isProxy(admitted)) throw unavailable(); admission = readStrictPassiveRecord(admitted, ["kind", "lease"]);}
+      catch {this.uncertain = true; throw unavailable();}
+      if (admission.kind !== "admitted") {
+        if (Object.keys(admission).length !== 1 || !["busy", "unavailable"].includes(admission.kind as string)) this.uncertain = true;
+        throw unavailable();
+      }
+      if (Object.keys(admission).length !== 2) {this.uncertain = true; throw unavailable();}
+      const lease = admission.lease as DurableAutomationLease;
+      let call: Method, retire: Method;
+      try {call = method(lease, "call"); retire = method(lease, "retire");}
+      catch {this.uncertain = true; throw unavailable();}
+      this.pending = {lease, retire, attemptedUnknown: false};
+      let delivery: Delivery | undefined, invoked = false;
+      const original = Object.freeze({
+        invoke: () => {
+          if (invoked || method(invocation, "invoke") !== invoke || method(invocation, "isSettled") !== settled) throw unavailable();
+          invoked = true;
+          return originalReturn(Reflect.apply(invoke, invocation, []), value => {
+            const acknowledgement = queuedAcknowledgement(value);
+            delivery = {kind: "started", acknowledgement}; return acknowledgement;
+          }).catch(error => {delivery = {kind: "failed", error}; throw error;});
+        },
+        // Forward the raw original return. Local admission validates its
+        // native Promise/strict Boolean; an async wrapper would launder it.
+        isSettled: () => {
+          if (method(invocation, "isSettled") !== settled) throw unavailable();
+          return Reflect.apply(settled, invocation, []);
+        },
+      });
+      try {
+        const outcome = await originalReturn(Reflect.apply(call, lease, [original, new AbortController().signal]), value => {
+          if (types.isProxy(value)) throw unavailable();
+          return readStrictPassiveRecord(value, ["kind", "value"]);
+        });
+        if (outcome.kind === "settled" ? Object.keys(outcome).length !== 2 || delivery?.kind !== "started" ||
+            outcome.value !== delivery.acknowledgement : outcome.kind !== "unconfirmed" || Object.keys(outcome).length !== 1)
+          throw unavailable();
+      }
+      catch {throw unavailable();}
+      if (!delivery) throw unavailable();
+      // This callback records original routing and rechecks business access.
+      // Hold the same outer frame until disclosure succeeds or fails.
+      return await deliver(delivery);
+    } finally {this.active = false;}
+  }
+}

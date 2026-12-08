@@ -3577,3 +3577,16 @@ fenced original frame exits. Metadata not-started rows after possible entry are
 not physical proof. Preserve separate result/control/Save permission and default
 `runPrepared` behavior. Production Root/broker/admission/restart and native/parent
 qualification remain separate; Core/SQLite inert fixtures are component evidence.
+
+
+## Normal Desktop queued-start admission
+
+An optional host-owned normal training binding uses the existing original normal invocation and durable admission, without another executor. Preserve the queued run-ID ACK separately from physical settlement. Retain its lease across the entire original route/disclosure frame, including denied publication after start. Only the original durable completion/cleanup fact can retire the matching lease. Keep normal business checks and task controls independent. No Root/global/all-producer/native/restart activation or parent qualification follows from this component.
+
+The original normal-session completion cache additionally requires the entire
+application start to close and positively completed application cleanup. Native
+exit and a known-unused task do not bypass held or failed staged-file cleanup.
+The existing terminal/result continuation, safe permission-denial cleanup or
+proved runtime-stop continuation supplies that fact; intentionally retained
+result output keeps its existing review/Save owner. The independent initial
+queued-admission race and its failed evidence remain preserved.

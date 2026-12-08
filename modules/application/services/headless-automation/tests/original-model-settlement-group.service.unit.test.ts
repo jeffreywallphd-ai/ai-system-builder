@@ -34,8 +34,15 @@ function originalTraining(unsupported = false) {
     datasets: [{artifactId: "dataset", splitRole: "train"}], method: "full-finetune", commonParameters: {maxSteps: 1},
     output: {outputModelName: "Synthetic", destination: {local: {enabled: true}}}};
   const session = new OriginalOrdinaryTrainingSession(options, registry, request, () => true);
-  const start = async () => {await session.admit(); await session.start({requestId, workspaceId, taskType: TaskType.MODEL_TRAINING, payload: {}});};
-  return {session, state, workspaceId, start};
+  const start = async () => {
+    try {await session.admit(); await session.start({requestId, workspaceId, taskType: TaskType.MODEL_TRAINING, payload: {}});}
+    finally {session.afterApplicationStart();}
+  };
+  // This direct-session fixture has no staging files or app I/O. Explicitly
+  // simulate its successful no-files application cleanup, separately from the
+  // native task. Actual application/owned-files regressions live beside TrainModel.
+  const completeSyntheticApplicationCleanup = () => session.afterApplicationCleanup();
+  return {session, state, workspaceId, start, completeSyntheticApplicationCleanup};
 }
 
 test("an empty or open registration group never supplies model completion", () => {
@@ -62,6 +69,8 @@ test("actual original training terminal data and Cancel ACK do not settle its gr
   assert.equal((await f.session.read()).status, "succeeded"); assert.equal((await f.session.cancel()).cancelled, true);
   assert.equal(group.isSettled(), false); assert.equal(f.state.refreshes, 0);
   f.state.native = true; await f.session.refreshExecution();
+  assert.equal(group.isSettled(), false, "Native completion alone cannot bypass missing app cleanup");
+  f.completeSyntheticApplicationCleanup();
   const before = {...f.state}; assert.equal(group.isSettled(), true); assert.deepEqual(f.state, before);
   f.state.allowed = false; assert.equal(group.isSettled(), true);
   await assert.rejects(f.session.business(async () => "private-result"));
@@ -70,7 +79,8 @@ test("actual original training terminal data and Cancel ACK do not settle its gr
 test("the original producer's positive nonissue fact can close registered unused training", async () => {
   const f = originalTraining(true), group = new OriginalModelSettlementGroupService();
   assert.equal(group.registerOriginal(f.session), true); await assert.rejects(f.start()); group.seal();
-  assert.equal(f.state.starts, 0); assert.equal(f.session.provesUnused(), true); assert.equal(group.isSettled(), true);
+  assert.equal(f.state.starts, 0); assert.equal(f.session.provesUnused(), true); assert.equal(group.isSettled(), false);
+  f.completeSyntheticApplicationCleanup(); assert.equal(group.isSettled(), true);
 });
 
 test("shared admission stays occupied through an original background task and its settlement wait", async () => {
@@ -88,7 +98,7 @@ test("shared admission stays occupied through an original background task and it
     await observing; assert.equal(group.isSettled(), false);
     assert.equal(admission.tryAcquire({...owner, automationId: randomUUID()}).kind, "busy");
     assert.equal(accepted.lease.retire(), false);
-    f.state.native = true; await f.session.refreshExecution(); release();
+    f.state.native = true; await f.session.refreshExecution(); f.completeSyntheticApplicationCleanup(); release();
     assert.deepEqual(await running, {kind: "settled", value: "start-accepted"});
     assert.equal(accepted.lease.retire(), true); assert.equal(admission.tryAcquire({...owner, automationId: randomUUID()}).kind, "admitted");
   } finally {release(); await running;}
@@ -101,7 +111,7 @@ test("an actual original training business frame keeps the group pending even af
   const held = new Promise<void>(r => {release = r;}), waiting = new Promise<void>(r => {entered = r;});
   const business = f.session.business(async () => {entered(); await held; return "synthetic-result";});
   try {
-    await waiting; f.state.native = true; await f.session.refreshExecution(); assert.equal(group.isSettled(), false);
+    await waiting; f.state.native = true; await f.session.refreshExecution(); f.completeSyntheticApplicationCleanup(); assert.equal(group.isSettled(), false);
     release(); assert.equal(await business, "synthetic-result"); assert.equal(group.isSettled(), true);
   } finally {release(); await business;}
 });

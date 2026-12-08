@@ -617,3 +617,16 @@ from the existing runtime policy. Lazy startup, authorized full legacy response
 data and redacted queued views remain intact. The unconfigured feature retains
 its old runtime path. Inert composition/IPC tests do not qualify real download
 resources, Managed or other-family/global/restart behavior or parent closure.
+
+
+## Optional normal training admission
+
+The private `ordinaryTrainingAdmission` configuration binds the existing normal text-training invocation to the shared durable owner, using the original Desktop identity, workspace and host/client metadata. Route custody is saved before final permission checks. Reads, Stop, Save, discard and original cleanup keep their existing owners. An original queued ACK does not release capacity. Configured image/legacy tasks refuse an unbound fallback; no-configuration behavior is unchanged. This connection remains default-off until Root and every supported producer qualify; it is not a Task 5 or parent pass.
+
+The original normal-session completion cache additionally requires the entire
+application start to close and positively completed application cleanup. Native
+exit and a known-unused task do not bypass held or failed staged-file cleanup.
+The existing terminal/result continuation, safe permission-denial cleanup or
+proved runtime-stop continuation supplies that fact; intentionally retained
+result output keeps its existing review/Save owner. The independent initial
+queued-admission race and its failed evidence remain preserved.

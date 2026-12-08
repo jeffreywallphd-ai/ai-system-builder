@@ -31491,7 +31491,23 @@ ORIGINAL_MODEL_INVOCATION_CONTROLLERS = (
 )
 ORIGINAL_MODEL_INVOCATION_REQUIRED = tuple(dict.fromkeys(ORIGINAL_MODEL_INVOCATION_SCOPE + TRAINING_INVOCATION_REQUIRED + ORIGINAL_MODEL_INVOCATION_NODE_TESTS + ORIGINAL_MODEL_INVOCATION_TYPES))
 
+ORDINARY_TRAINING_ADMISSION_SCOPE = ('modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts', 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_ordinary_training_admission.py', 'dev-tools/README.md', 'modules/application/use-cases/model/original-ordinary-training.ts', 'modules/application/use-cases/model/train-model.use-case.ts', 'modules/application/use-cases/model/tests/original-ordinary-training-application.unit.test.ts', 'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts')
+ORDINARY_TRAINING_ADMISSION_NODE_TESTS = tuple(dict.fromkeys((ORDINARY_TRAINING_ADMISSION_SCOPE[1],) + NORMAL_TRAINING_INVOCATION_NODE_TESTS))
+ORDINARY_TRAINING_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in ORDINARY_TRAINING_ADMISSION_SCOPE if name.endswith(".ts")) + NORMAL_TRAINING_INVOCATION_TYPES))
+ORDINARY_TRAINING_ADMISSION_REQUIRED = tuple(dict.fromkeys(ORDINARY_TRAINING_ADMISSION_SCOPE + ORDINARY_TRAINING_ADMISSION_NODE_TESTS + ORDINARY_TRAINING_ADMISSION_TYPES + NORMAL_TRAINING_INVOCATION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
+    "ordinary-training-admission-node": {
+        "automatic_sources": (ORDINARY_TRAINING_ADMISSION_SCOPE[0], ORDINARY_TRAINING_ADMISSION_SCOPE[2]),
+        "automatic_coverage_sources": ORDINARY_TRAINING_ADMISSION_SCOPE,
+        "automatic_required_files": ORDINARY_TRAINING_ADMISSION_SCOPE, "sources": ORDINARY_TRAINING_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + ORDINARY_TRAINING_ADMISSION_NODE_TESTS, "timeout": 180,
+    },
+    "ordinary-training-admission-types": {
+        "companion_to": "ordinary-training-admission-node", "sources": ORDINARY_TRAINING_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + ORDINARY_TRAINING_ADMISSION_TYPES, "timeout": 180,
+    },
+
     "normal-training-invocation-node": {
         "automatic_sources": NORMAL_TRAINING_INVOCATION_SCOPE[:2], "automatic_coverage_sources": NORMAL_TRAINING_INVOCATION_SCOPE,
         "automatic_required_files": NORMAL_TRAINING_INVOCATION_SCOPE, "sources": NORMAL_TRAINING_INVOCATION_SCOPE,
@@ -42427,6 +42443,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 '-s', 'dev-tools/helpers/tests', '-p', 'test_control_plane*.py']
             for name in ARCHIVE_ALLOWANCE_CONTROLLERS:
                 controller['argv'] += ['-k', name.rsplit('.', 1)[-1] + '.']
+    if (set(paths) == set(ORDINARY_TRAINING_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "ordinary-training-admission-node", "ordinary-training-admission-types"}
+            and {"ordinary-training-admission-node", "ordinary-training-admission-types"} <= selected_ids
+            and _DeferredSupport(root, ORDINARY_TRAINING_ADMISSION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"ordinary-training-admission-node", "ordinary-training-admission-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"ordinary-training-admission-node", "ordinary-training-admission-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_ordinary_training_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(NORMAL_TRAINING_INVOCATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-training-invocation-node", "normal-training-invocation-types"}
             and {"normal-training-invocation-node", "normal-training-invocation-types"} <= selected_ids

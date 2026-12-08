@@ -466,7 +466,7 @@ export class TrainModelUseCase {
     this.pendingOutputCleanup.delete(requestId);
   }
 
-  private retainUnconfirmedStages(stages: UnconfirmedTrainingStages, lease?: OwnedTaskLease): void {
+  private retainUnconfirmedStages(stages: UnconfirmedTrainingStages, lease?: OwnedTaskLease, original?: OriginalOrdinaryTrainingSession): void {
     this.unconfirmedStarts.add(stages);
     // No guessed task ID, polling, cancellation or repeat start. Only the host's
     // existing proof that its Python runtime stopped can retire these readers.
@@ -478,6 +478,10 @@ export class TrainModelUseCase {
       if (stages.outputPath) {
         if (!stages.outputStage || stages.outputStage.path !== stages.outputPath) throw new Error("Training output cleanup is unconfirmed.");
         await removeOwnedTrainingStage(stages.outputStage, "output"); stages.outputPath = undefined;
+      }
+      if (original) {
+        if (!original.provesUnused()) original.afterRuntimeStopped();
+        original.afterApplicationCleanup();
       }
       this.unconfirmedStarts.delete(stages);
     });
@@ -571,9 +575,9 @@ export class TrainModelUseCase {
             if (!same()) {slot.fault = true; return false;}
             const value: unknown = Reflect.apply(source.settled, source.receiver, []);
             if (typeof value !== "boolean") {originalModelPositive(() => value); slot.fault = true; return false;}
-            const unused: unknown = value === true ? false : Reflect.apply(source.unused, source.receiver, []);
-            if (typeof unused !== "boolean") {originalModelPositive(() => unused); slot.fault = true; return false;}
-            const positive = (value || unused) && !slot.fault && slot.closed && slot.frames === 0 && same();
+            // The session's settled cache includes original application cleanup.
+            // Nonissue alone does not prove staged files were safely cleaned.
+            const positive = value && !slot.fault && slot.closed && slot.frames === 0 && same();
             if (positive) slot.confirmed = true; return positive;
           } catch {slot.fault = true; return false;}
           finally {slot.observing = false;}
@@ -916,6 +920,7 @@ export class TrainModelUseCase {
     }
     this.startingRuns += 1;
     let original: OriginalOrdinaryTrainingSession | undefined;
+    let stagingEntered = false;
     try {
       if (this.originalOrdinaryTraining) {
         const selected: OriginalOrdinaryTrainingSession = new OriginalOrdinaryTrainingSession(this.originalOrdinaryTraining, this.dependencies.runtimeTaskRegistry,
@@ -931,17 +936,21 @@ export class TrainModelUseCase {
         }
         await selected.admit();
       }
-      return await this.executeAtStartStage(request, lease, (next) => { stage = next; }, original);
+      return await this.executeAtStartStage(request, lease, (next) => { stage = next; }, original, () => {stagingEntered = true;});
     } catch (error) {
+      // This flag is set at the actual owned-staging entry, not inferred from
+      // a public status. Before it, this invocation created no staging files.
+      if (!stagingEntered && original?.provesUnused()) original.afterApplicationCleanup();
       if (original?.provesUnused() && this.ordinaryTrainingOwners.get(original.requestId) === original)
         this.ordinaryTrainingOwners.delete(original.requestId);
       throw trainingStartFailure(error, stage);
     } finally {
+      original?.afterApplicationStart();
       this.startingRuns -= 1;
     }
   }
 
-  private async executeAtStartStage(request: ModelTrainingRequest, lease: OwnedTaskLease | undefined, enterStage: (stage: TrainingStartStage) => void, original?: OriginalOrdinaryTrainingSession): Promise<ModelTrainingResult> {
+  private async executeAtStartStage(request: ModelTrainingRequest, lease: OwnedTaskLease | undefined, enterStage: (stage: TrainingStartStage) => void, original?: OriginalOrdinaryTrainingSession, enterStaging?: () => void): Promise<ModelTrainingResult> {
     this.dependencies.taskReconciler?.assertAccepting();
     const normalizedRequest = normalizeModelTrainingRequest(request);
     if (!isWorkspaceId(normalizedRequest.workspaceId)) {
@@ -990,6 +999,7 @@ export class TrainModelUseCase {
     const stagedSources = new Map<string, StagedTrainingSource>();
     const accountBytes = (bytes: number) => { stagedBytes += bytes; if (stagedBytes > 256 * 1024 * 1024) throw new Error("Training inputs exceed the aggregate byte budget."); };
     try {
+      enterStaging?.();
       enterStage("dataset-resolution");
       const resolvedDatasets = [];
       for (const [datasetIndex, dataset] of normalizedRequest.datasets.entries()) {
@@ -1061,6 +1071,7 @@ export class TrainModelUseCase {
             if (original.safeToClean && !original.busy && !this.reads.has(started.requestId)) {
               await this.cleanupRuntimeDatasetDir(started.requestId);
               await this.completePowerLifecycle(started.requestId, "unknown");
+              original.afterApplicationCleanup();
             }
           }
           return original.isSettled() && !original.busy && !this.reads.has(started.requestId) &&
@@ -1085,12 +1096,14 @@ export class TrainModelUseCase {
           // Respect an already committed storage result, including a saved
           // reference to this directory. A stop cannot downgrade it or delete it.
           await this.cleanPendingOutput(started.requestId);
+          original?.afterApplicationCleanup();
           return;
         }
         if (!this.pendingResultsByRequestId.has(started.requestId)) {
           await this.cleanupRuntimeOutputDirectory(started.requestId);
           this.registeredResultsByRequestId.set(started.requestId, normalizeModelTrainingResult({ runId: started.requestId, status: "failed", error: { code: "host_stopped", message: "The host stopped before training completed." } }));
         }
+        original?.afterApplicationCleanup();
       });
       outputAdmissionUnconfirmed = false;
       return {
@@ -1111,8 +1124,8 @@ export class TrainModelUseCase {
           await removeOwnedTrainingStage(runtimeDatasetStage, "input");
         } catch {retain = true;}
       }
-      if (retain) this.retainUnconfirmedStages({inputPath: runtimeDatasetDir, inputStage: runtimeDatasetStage, outputPath, outputStage}, lease);
-      else lease?.release();
+      if (retain) this.retainUnconfirmedStages({inputPath: runtimeDatasetDir, inputStage: runtimeDatasetStage, outputPath, outputStage}, lease, original);
+      else {lease?.release(); if (original?.provesUnused()) original.afterApplicationCleanup();}
       // Preserve the original start failure and stage code even if safe cleanup
       // is pending. A lost reply never proves the worker did not read the input.
       throw error;
@@ -1122,7 +1135,15 @@ export class TrainModelUseCase {
   public async read(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
     if (this.privateTrainingOwners.has(requestId)) throw privateUnavailable();
     const original = this.ordinaryTrainingOwners.get(requestId);
-    return original ? original.business(() => this.readTrainingInWorkspace(requestId, workspaceId))
+    return original ? original.business(async () => {
+      const result = await this.readTrainingInWorkspace(requestId, workspaceId);
+      // Only this exact application's awaited terminal/result continuation
+      // can establish cleanup. A queued/running read cannot do so.
+      if (original.safeToClean && !this.runtimeDatasetStagesByRequestId.has(requestId) &&
+          (this.registeredResultsByRequestId.has(requestId) || this.pendingResultsByRequestId.has(requestId)))
+        original.afterApplicationCleanup();
+      return result;
+    })
       : this.readTrainingInWorkspace(requestId, workspaceId);
   }
 

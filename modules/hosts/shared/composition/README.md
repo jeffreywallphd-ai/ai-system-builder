@@ -571,3 +571,16 @@ even after revocation. Status, cancel ACK, Stop, cached result data and permissi
 callbacks are not settlement proof. Existing read/cancel/result/Save policies and
 retained-output accounting stay intact. No public codec or task-lookup route gains
 this capability; actual global/background selection remains pending.
+
+
+## Original normal training admission
+
+`OrdinaryTrainingAutomation` preserves the original two-field queued start ACK while the same original durable lease remains occupied. It captures only original methods and native Promise results, holds the outer routing/disclosure frame, and retires only its retained original lease after actual cached cleanup settlement. Unknown acquisition or metadata acknowledgements, changed methods and malformed completion cannot cause replay or release. It grants no business permission and uses no task-ID/status lookup. Root/global/all-producer/native/restart qualification remains pending.
+
+The original normal-session completion cache additionally requires the entire
+application start to close and positively completed application cleanup. Native
+exit and a known-unused task do not bypass held or failed staged-file cleanup.
+The existing terminal/result continuation, safe permission-denial cleanup or
+proved runtime-stop continuation supplies that fact; intentionally retained
+result output keeps its existing review/Save owner. The independent initial
+queued-admission race and its failed evidence remain preserved.

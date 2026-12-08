@@ -1,4 +1,8 @@
 import {PYTHON_RUNTIME_TASK_TIMEOUTS} from "../../../adapters/runtime/python/pythonRuntimeTaskTimeoutPolicy";
+import {randomUUID} from "node:crypto";
+import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
+import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
+import {OrdinaryTrainingAutomation} from "../../shared/composition/ordinaryTrainingAutomation";
 import {composeHeadlessModelTrainingStart, type HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
 import { createLocalModelRegistryAdapter } from "../../../adapters/persistence/model";
 import { createHuggingFaceModelBrowseDetailsAdapter, createHuggingFaceModelPublisherAdapter } from "../../../adapters/model/huggingface";
@@ -33,6 +37,10 @@ export interface ComposeDesktopModelFeatureOptions {
   now: () => string;
   documents?: StructuredDocumentStore;
   validation?: DesktopModelValidationConfiguration;
+  /** Private host wiring only, never renderer input. Shared with assistant
+   * admission only after all model producers have qualified bindings. */
+  ordinaryTrainingAdmission?: {readonly admission: DurableAutomationAdmissionPort;
+    readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"]; readonly registeredClientId: string};
   tokenProvider: () => string | undefined;
   readSharedModelStorageDirectory?: () => Promise<string | undefined>;
   getArtifacts: () => Promise<any>;
@@ -43,6 +51,14 @@ export interface ComposeDesktopModelFeatureOptions {
 
 export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOptions): any {
   if (options.validation && !options.taskReconciler) throw new Error("Original model validation lifecycle is unavailable.");
+  const trainingAdmission = options.ordinaryTrainingAdmission;
+  if (trainingAdmission && (!options.validation || !isHeadlessHostIncarnationId(trainingAdmission.hostIncarnationId) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(trainingAdmission.registeredClientId)))
+    throw new Error("Original training admission configuration is unavailable.");
+  const trainingAutomation = trainingAdmission ? new OrdinaryTrainingAutomation(trainingAdmission.admission) : undefined;
+  const trainingHost = trainingAdmission?.hostIncarnationId, trainingClient = trainingAdmission?.registeredClientId,
+    trainingPort = trainingAdmission?.admission, trainingIdentity = options.validation?.identity,
+    trainingOrganization = trainingIdentity?.organizationId, trainingPrincipal = trainingIdentity?.principalId;
   const validation = options.validation ? composeDesktopModelValidation({configuration: options.validation,
     documents: options.documents, rootDirectory: options.storageRootDirectory, taskReconciler: options.taskReconciler!,
     resolveTasks: async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry}) : undefined;
@@ -138,14 +154,35 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       const fallback = typeof request.runtimeMetadata?.trainingTaskType === "string" ? request.runtimeMetadata.trainingTaskType : undefined;
       const task = (request.trainingTask || fallback || "llm-instruction").trim().toLowerCase() || "llm-instruction";
       const owner = textTrainingTasks.has(task) ? originalTraining : legacyTraining;
-      const value = await owner.execute(request);
-      if (!value.runId || !request.workspaceId) throw trainingUnavailable();
-      if (trainingRoutes.has(value.runId)) {
-        // Retain both internal owners, but never adopt an ambiguous task ID.
-        trainingRoutes.set(value.runId, null); throw trainingUnavailable();
-      }
-      trainingRoutes.set(value.runId, {owner, workspaceId: request.workspaceId, access});
-      await access.assertAllowed(); access.assertCurrent(); return value;
+      const deliver = async (value: import("../../../contracts/model").ModelTrainingResult) => {
+        if (!value.runId || !request.workspaceId) throw trainingUnavailable();
+        if (trainingRoutes.has(value.runId)) {
+          // Retain both internal owners, but never adopt an ambiguous task ID.
+          trainingRoutes.set(value.runId, null); throw trainingUnavailable();
+        }
+        trainingRoutes.set(value.runId, {owner, workspaceId: request.workspaceId, access});
+        await access.assertAllowed(); access.assertCurrent(); return value;
+      };
+      if (!trainingAutomation) return deliver(await owner.execute(request));
+      // A configured shared admission must never fall back to an unbound
+      // legacy/image executor. Default unconfigured behavior is unchanged.
+      if (owner !== originalTraining || !request.workspaceId) throw trainingUnavailable();
+      const invocation = originalTraining.prepareOrdinaryTrainingInvocation(request);
+      if (!invocation) throw trainingUnavailable();
+      const current = () => {try {
+        access.assertCurrent();
+        return options.ordinaryTrainingAdmission === trainingAdmission && trainingAdmission!.admission === trainingPort &&
+          trainingAdmission!.hostIncarnationId === trainingHost && trainingAdmission!.registeredClientId === trainingClient &&
+          options.validation?.identity === trainingIdentity && trainingIdentity!.organizationId === trainingOrganization &&
+          trainingIdentity!.principalId === trainingPrincipal;
+      } catch {return false;}};
+      const automationOwner: HeadlessAutomationOwner = Object.freeze({hostIncarnationId: trainingHost!,
+        registeredClientId: trainingClient!, organizationId: trainingOrganization!, principalId: trainingPrincipal!,
+        workspaceId: request.workspaceId, automationId: randomUUID(), isCurrent: current});
+      return trainingAutomation.start(automationOwner, invocation, async outcome => {
+        if (outcome.kind === "started") return deliver(outcome.acknowledgement);
+        await access.assertAllowed(); access.assertCurrent(); throw outcome.error;
+      });
     },
     read: (id: string, workspaceId: string) => controlTraining("read", id, workspaceId),
     cancel: (id: string, workspaceId: string) => controlTraining("cancel", id, workspaceId),
@@ -153,6 +190,9 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     discard: (id: string, workspaceId: string) => controlTraining("discard", id, workspaceId),
   } : legacyTraining;
   return {
+    // Private original owner sweep for later shared host admission. It does
+    // not query status, drive cleanup, grant access or assert Root readiness.
+    observeOriginalOrdinaryTrainingSettlement: () => trainingAutomation?.observeOriginalSettlement() ?? Promise.resolve(false),
     createHeadlessTrainingStart(getConfiguration: () => Promise<HeadlessTrainingStartConfiguration | undefined>) {
       // Same registry/task/reconciler/storage owners; no publisher capability.
       return composeHeadlessModelTrainingStart({dependencies: trainingDependencies, getConfiguration});
