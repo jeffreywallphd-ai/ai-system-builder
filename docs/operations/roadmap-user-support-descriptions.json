@@ -7893,6 +7893,46 @@
           "The agent must finish shared automation admission and the remaining technical checks. These controlled tests do not qualify real image-model execution or complete the task. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "73c6e28a5f4bd9b1d1ecc935ea566be056d3e8de65bad95566cc4ed66dca4827",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A tested completion group can check that all original model jobs for an invocation have stopped. It does not use a task status as proof."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b95160ae872e292317b1cea8fd8e2cdd1526db48f19be6e7affc9ec0c81220f7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect the group to the actual tool and host paths and finish shared admission. No action is needed from you."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bbca3fdfdbc66d655526dc2768133ef146b57c22bfff6403abfd3888907dbc91",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Training now has a tested private connection between its original invocation and its background job. A start response does not count as completed training."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f26ddcc7eaf06237f89b049f11ee1cae2923ad48b9ea771dcddcd60c98f36db2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must connect this evidence to shared automation admission and both hosts. Real native and restart checks remain pending. No action is needed from you."
+        ]
+      }
     }
   ]
 }
