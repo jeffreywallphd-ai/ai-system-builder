@@ -8282,3 +8282,26 @@ component has no permission, cleanup, task-discovery, native-capacity release or
 restart authority. Actual producer/Root/broker binding, global admission and
 native/Task5/parent qualification remain pending. Tests use inert lower tasks and
 the original application session, not real models, providers or accuracy trials.
+
+### Original Headless training invocation custody
+
+Security impact: relevant to freeing model capacity after a start tool returns,
+rebinding original jobs and mistaking saved metadata for physical proof. The
+private prepared invocation snapshots passive inputs and original callbacks
+before effects, checks prepared metadata/method identity before entry and runs
+the original runner once. Internal attachment captures the actual original Slot
+before resolver waits and acceptance; exact same-lineage replay can reuse that
+retained owner. Missing in-memory custody cannot be recovered through generic
+task lookup or a public task ID.
+
+Completion observes only the original retained async cache method. Preserve its
+receiver, require literal Boolean native-Promise results and use the existing
+constructor/species safeguards without invoking supplied thenable hooks. Pending
+invocation/observation frames and malformed, missing or uncertain facts stay
+pending. A locally fenced never-entered start can establish unused work only
+after its original frame exits; metadata not-started after possible entry cannot.
+Historical completion survives business withdrawal but grants no data, Cancel,
+Save, retry or cleanup authority. Default task-book behavior and existing Save
+Promise handling stay unchanged. Actual Root/broker/global/restart/native and
+Task5/parent qualification remain pending; tests use owned Core/SQLite fixtures
+and inert lower training, with no model, download or accuracy test.

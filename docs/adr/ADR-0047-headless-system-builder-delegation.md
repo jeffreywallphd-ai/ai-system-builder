@@ -3453,3 +3453,21 @@ Trusted producers still must bind the actual original job and refuse issue after
 a failed registration. Actual host/broker binding and shared admission/restart
 remain separate work. Controlled original-session and admission fixtures provide
 component evidence only, not a Task5, native or parent pass.
+
+### Original Headless training invocation binding
+
+Reuse `HeadlessAutomationInvocation` on the existing original training task book.
+Preparation is synchronous and inert. Snapshot private request/context and
+original callbacks; check prepared metadata/method identity before the single
+entry. Run the unchanged training runner with an internal Slot attachment before
+resolver waits, or the exact original same-lineage Slot on replay. The public
+start reply never selects a physical owner.
+
+The invocation's async completion method observes only its retained original
+task cache and captures native Promise outcomes without caller hooks. Invocation
+and observation frames must exit first; missing/history-only/uncertain custody
+cannot qualify. A locally never-entered start may prove unused only after its
+fenced original frame exits. Metadata not-started rows after possible entry are
+not physical proof. Preserve separate result/control/Save permission and default
+`runPrepared` behavior. Production Root/broker/admission/restart and native/parent
+qualification remain separate; Core/SQLite inert fixtures are component evidence.

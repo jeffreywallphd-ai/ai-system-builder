@@ -33,6 +33,23 @@ preview and Save. Model, runtime, build and publication remain separate actions.
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The original training task book has a private, inert `prepareInvocation` using
+the existing `HeadlessAutomationInvocation` port. It snapshots request/context
+and original callbacks before publishing a one-use invocation. Changed prepared
+metadata/methods refuse entry. The same runner attaches its original Slot before
+resolver waits, or its exact same-lineage retained Slot on replay. It never
+chooses an owner from a public task ID or saved metadata alone.
+
+Its asynchronous `isSettled` calls only the captured original retained task's
+cache method, with fixed receiver and safe native-Promise observation. It does
+not read task status, metadata, policy, runtime or files. Pending invocation and
+observation frames, missing tasks and malformed/uncertain facts stay pending.
+Only the wrapper's locally fenced never-entered start can prove unused work;
+a not-started ledger row after possible entry cannot. Business withdrawal does
+not erase historical completion or grant result/control/Save access. Ordinary
+`runPrepared` behavior is preserved. Actual Root/broker selection, host-wide
+admission, native/restart and parent qualification remain pending.
+
 These helpers assemble existing application ports and adapters for the hosts.
 Keep request identity, original lifetime and explicit capability boundaries.
 Private Asset draft and transition owners can receive a captured artifact

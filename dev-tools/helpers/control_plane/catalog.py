@@ -31335,6 +31335,12 @@ ORIGINAL_MODEL_SETTLEMENT_GROUP_TYPES = ('modules/application/ports/headless-aut
 ORIGINAL_MODEL_SETTLEMENT_GROUP_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_original_model_settlement_group', 'dev-tools.helpers.tests.test_control_plane_automation_admission', 'dev-tools.helpers.tests.test_control_plane_durable_automation_admission', 'dev-tools.helpers.tests.test_control_plane_training_settlement')
 ORIGINAL_MODEL_SETTLEMENT_GROUP_REQUIRED = tuple(dict.fromkeys(ORIGINAL_MODEL_SETTLEMENT_GROUP_SCOPE + ORIGINAL_MODEL_SETTLEMENT_GROUP_NODE_TESTS + ORIGINAL_MODEL_SETTLEMENT_GROUP_TYPES + ('modules/application/use-cases/model/original-ordinary-training.ts', 'modules/application/use-cases/model/original-model-task-support.ts', 'modules/application/ports/runtime/runtime-task-registry.port.ts')))
 
+TRAINING_INVOCATION_SCOPE = ('modules/hosts/shared/composition/headlessModelTrainingTasks.ts', 'modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts', 'modules/hosts/shared/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_training_invocation.py', 'dev-tools/README.md')
+TRAINING_INVOCATION_NODE_TESTS = ('modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts', 'modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts', 'modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts', 'modules/hosts/shared/composition/tests/headless-model-training-start.unit.test.ts', 'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts', 'modules/hosts/shared/composition/tests/headless-model-training-readers.unit.test.ts', 'modules/hosts/shared/composition/tests/headless-model-reference-save.unit.test.ts', 'modules/application/use-cases/model/tests/approved-training-save-owner.unit.test.ts', 'modules/application/use-cases/model/tests/headless-approved-training-owner.unit.test.ts', 'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts', 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts', 'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts', 'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts')
+TRAINING_INVOCATION_TYPES = TRAINING_INVOCATION_SCOPE[:2]
+TRAINING_INVOCATION_CONTROLLERS = ('dev-tools.helpers.tests.test_control_plane_training_invocation', 'dev-tools.helpers.tests.test_control_plane_original_model_settlement_group', 'dev-tools.helpers.tests.test_control_plane_training_settlement', 'dev-tools.helpers.tests.test_control_plane_headless_training_tasks', 'dev-tools.helpers.tests.test_control_plane_headless_training_save')
+TRAINING_INVOCATION_REQUIRED = tuple(dict.fromkeys(TRAINING_INVOCATION_SCOPE + ORIGINAL_MODEL_SETTLEMENT_GROUP_REQUIRED + TRAINING_INVOCATION_NODE_TESTS + TRAINING_INVOCATION_TYPES + ('modules/hosts/shared/composition/headlessModelTrainingExecution.ts', 'modules/hosts/shared/composition/tests/headless-model-training-fixture.ts')))
+
 
 DOWNLOAD_REGISTRATION_SCOPE = ('modules/application/ports/model/model-registry.port.ts', 'modules/application/ports/model/README.md', 'modules/adapters/persistence/model/createLocalModelRegistryAdapter.ts', 'modules/adapters/persistence/model/original-download-registration.ts', 'modules/adapters/persistence/model/tests/original-model-download-record.unit.test.ts', 'modules/adapters/persistence/model/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_download_registration.py', 'dev-tools/README.md')
 DOWNLOAD_REGISTRATION_NODE_TESTS = ('modules/adapters/persistence/model/tests/original-model-download-record.unit.test.ts', 'modules/adapters/persistence/model/tests/original-model-validation-record.unit.test.ts', 'modules/adapters/persistence/model/tests/local-model-registry.adapter.unit.test.ts', 'modules/adapters/persistence/model/tests/model-registry-pagination.unit.test.ts', 'modules/adapters/persistence/shared/tests/document-record-mutation.unit.test.ts', 'modules/adapters/persistence/shared/tests/organization-context-structured-document-store.unit.test.ts', 'modules/adapters/persistence/shared/tests/in-memory-organization-isolation.unit.test.ts', 'modules/application/use-cases/model/tests/original-model-validation.unit.test.ts', 'modules/application/use-cases/model/tests/validate-publish-model.use-case.unit.test.ts', 'modules/application/use-cases/model/tests/model-download-tasks.use-case.unit.test.ts', 'modules/application/use-cases/model/tests/headless-model-metadata.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts')
@@ -31723,6 +31729,24 @@ PUBLISHED_FORM_CHECKS = {
     },
     "desktop-ordinary-training-desktop-types": {
         "companion_to": "desktop-ordinary-training-worker-unit", "sources": DESKTOP_ORDINARY_TRAINING_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
+    },
+
+    "training-original-invocation-node": {
+        "automatic_sources": (TRAINING_INVOCATION_SCOPE[6],), "automatic_required_files": TRAINING_INVOCATION_SCOPE,
+        "sources": TRAINING_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + TRAINING_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "training-original-invocation-types": {
+        "companion_to": "training-original-invocation-node", "sources": TRAINING_INVOCATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'commonjs', '--moduleResolution', 'node', '--esModuleInterop', '--lib', 'ES2024,DOM') + TRAINING_INVOCATION_TYPES, "timeout": 180,
+    },
+    "training-original-invocation-server-build": {
+        "companion_to": "training-original-invocation-node", "sources": TRAINING_INVOCATION_SCOPE,
+        "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'), "timeout": 180,
+    },
+    "training-original-invocation-desktop-types": {
+        "companion_to": "training-original-invocation-node", "sources": TRAINING_INVOCATION_SCOPE,
         "command": ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'), "timeout": 180,
     },
 
@@ -41655,6 +41679,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORDINARY_TRAINING_APPLICATION_CONTROLLERS]
+    if (set(paths) == set(TRAINING_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "training-original-invocation-node", "training-original-invocation-types", "training-original-invocation-server-build", "training-original-invocation-desktop-types"}
+            and {"training-original-invocation-node", "training-original-invocation-types", "training-original-invocation-server-build", "training-original-invocation-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, TRAINING_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "training-original-invocation-node", "training-original-invocation-types", "training-original-invocation-server-build", "training-original-invocation-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in reference_checks]
+            relevant = ["documentation"] if name.endswith(".md") else ["control-plane"] if name.startswith("dev-tools/") else ["training-original-invocation-node", "training-original-invocation-types", "training-original-invocation-server-build", "training-original-invocation-desktop-types"]
+            covered[name] = sorted(set(covered[name] + relevant))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", *TRAINING_INVOCATION_CONTROLLERS]
     if (set(paths) == set(ORIGINAL_MODEL_SETTLEMENT_GROUP_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "original-model-settlement-group-node", "original-model-settlement-group-types", "original-model-settlement-group-server-build"}
             and {"original-model-settlement-group-node", "original-model-settlement-group-types", "original-model-settlement-group-server-build"} <= selected_ids

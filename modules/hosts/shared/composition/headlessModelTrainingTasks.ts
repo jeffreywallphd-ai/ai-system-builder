@@ -5,6 +5,7 @@ import type {StructuredDocumentStore} from "../../../adapters/persistence/shared
 import {readStructuredOwnedTrainingPlanTask, readStructuredOwnedTrainingPlanTaskByPlan,
   readStructuredOwnedTrainingPlanTaskProposalDigest, readStructuredTrainingPlanTaskLineage} from "../../../adapters/persistence/system-builder/createStructuredHeadlessTrainingPlanTaskStore";
 import type {HeadlessOperationScope} from "../../../application/ports/system-builder";
+import type {HeadlessAutomationInvocation} from "../../../application/ports/headless-automation";
 import type {ApprovedLocalTrainingControl, ApprovedLocalTrainingTask, ApprovedLocalTrainingCompletionReview,
   ApprovedLocalTrainingCandidateReview, TrainingResultVerifiedFiles, ApprovedLocalTrainingSaveRequest,
   ApprovedLocalTrainingSaveSession, ReviewedGeneratedModelControl} from "../../../application/ports/model";
@@ -99,16 +100,21 @@ function optionalRead(owner: ApprovedLocalTrainingTask, key: "reviewCompletion" 
 }
 const OriginalPromise = Promise, originalThen = Promise.prototype.then;
 const originalSpecies = Object.getOwnPropertyDescriptor(Promise, Symbol.species);
+function isOriginalNativePromise(value: unknown): value is Promise<unknown> {
+  try {
+    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== OriginalPromise.prototype) return false;
+    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(OriginalPromise.prototype, "constructor"),
+      species = Object.getOwnPropertyDescriptor(OriginalPromise, Symbol.species);
+    return !(own && (!("value" in own) || own.value !== undefined && own.value !== OriginalPromise) ||
+      !inherited || !("value" in inherited) || inherited.value !== OriginalPromise || !species ||
+      species.get !== originalSpecies?.get || species.set !== originalSpecies?.set || species.value !== originalSpecies?.value);
+  } catch {return false;}
+}
 /** Observe only an ordinary native rejection, without invoking supplied hooks.
  * An unsupported return stays retained and can never earn retry/cleanup credit. */
 export function observeMalformedOriginalTrainingSaveReturn(value: unknown): unknown {
   try {
-    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== OriginalPromise.prototype) return;
-    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(OriginalPromise.prototype, "constructor"),
-      species = Object.getOwnPropertyDescriptor(OriginalPromise, Symbol.species);
-    if (own && (!("value" in own) || own.value !== undefined && own.value !== OriginalPromise) ||
-      !inherited || !("value" in inherited) || inherited.value !== OriginalPromise || !species ||
-      species.get !== originalSpecies?.get || species.set !== originalSpecies?.set || species.value !== originalSpecies?.value) return;
+    if (!isOriginalNativePromise(value)) return;
     return Reflect.apply(originalThen, value, [() => undefined, () => undefined]);
   } catch {return;}
 }
@@ -253,9 +259,85 @@ export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maxim
   const maximum = (configuration.maximumRetainedTasks ?? 256) as number;
   need(Number.isSafeInteger(maximum) && maximum >= 1 && maximum <= 256);
   const slots = new Map<string, Slot>();
+  const locallyUnissued = new WeakSet<Slot>();
   const runOriginal = runPreparedHeadlessModelTraining;
 
-  async function runPrepared(raw: OriginalTrainingRunOptions): ReturnType<typeof runPreparedHeadlessModelTraining> {
+  /** Private original invocation; no task ID or public status selects its owner. */
+  function prepareInvocation(raw: OriginalTrainingRunOptions): HeadlessAutomationInvocation<Awaited<ReturnType<typeof runOriginal>>> | undefined {
+    try {
+      const fields = record(raw, ["prepared", "request", "context", "canUse", "isHostCurrent", "stillBusinessAllowed", "getReaders", "resolveStart"]);
+      const prepared = fields.prepared as Run["prepared"];
+      const dataKeys = ["kind", "request", "binding", "scope", "selection", "expiresAt"] as const;
+      const methods = ["isCurrent", "isStartCurrent", "stillAllowed", "inspect", "reserve", "issue", "accept",
+        "recordNotStarted", "readReceipt", "publishIfCurrent"] as const;
+      const metadata = record(prepared, [...dataKeys, ...methods]);
+      const snapshot = copyHeadlessModelPlanData(Object.fromEntries(dataKeys.map(name => [name, metadata[name]])));
+      need(methods.every(name => typeof metadata[name] === "function" && !types.isProxy(metadata[name])));
+      const currentPrepared = () => {
+        try {
+          const current = record(prepared, [...dataKeys, ...methods]);
+          return methods.every(name => current[name] === metadata[name]) &&
+            isDeepStrictEqual(copyHeadlessModelPlanData(Object.fromEntries(dataKeys.map(name => [name, current[name]]))), snapshot);
+        } catch {return false;}
+      };
+      const captured = Object.freeze({prepared,
+        request: copyHeadlessModelPlanData(fields.request) as Run["request"], context: copyHeadlessModelPlanData(fields.context) as Run["context"],
+        canUse: capture<Run["canUse"]>(raw, "canUse"), isHostCurrent: capture<Run["isHostCurrent"]>(raw, "isHostCurrent"),
+        stillBusinessAllowed: capture<Run["stillBusinessAllowed"]>(raw, "stillBusinessAllowed"),
+        getReaders: capture<Run["getReaders"]>(raw, "getReaders"), resolveStart: capture<Run["resolveStart"]>(raw, "resolveStart")});
+      let entered = false, invoking = false, returned = false, uncertain = false, confirmed = false;
+      let originalSlot: Slot | undefined;
+      let observation: Promise<boolean> | undefined;
+      const retainSlot = (slot: Slot) => {
+        if (originalSlot && originalSlot !== slot) {uncertain = true; return;}
+        originalSlot = slot;
+      };
+      return Object.freeze({
+        async invoke() {
+          if (entered) throw failed();
+          entered = invoking = true;
+          try {
+            if (!currentPrepared()) {uncertain = true; return {result: unconfirmed};}
+            return await runOwned(captured, retainSlot);
+          } finally {invoking = false; returned = true;}
+        },
+        async isSettled() {
+          if (confirmed) return true;
+          if (!entered || invoking || !returned || uncertain || !originalSlot) return false;
+          if (observation) return observation;
+          const slot = originalSlot;
+          // Only this wrapper's fenced lack of entry can prove unused work.
+          // A ledger not-started row after possible entry never supplies proof.
+          if (locallyUnissued.has(slot)) {confirmed = true; return true;}
+          const task = slot.task;
+          if (!slot.mayHaveStarted || !task?.isSettled) return false;
+          const method = task.isSettled;
+          const same = () => originalSlot === slot && slot.task === task && task.isSettled === method;
+          let positive = false;
+          observation = Promise.resolve().then(async () => {
+            if (!same()) {uncertain = true; return false;}
+            const pending: unknown = Reflect.apply(method, task, []);
+            if (!isOriginalNativePromise(pending)) {uncertain = true; return false;}
+            const tracked = new Promise<{ok: true; value: unknown} | {ok: false}>(resolve => {
+              void Reflect.apply(originalThen, pending, [(value: unknown) => resolve({ok: true, value}), () => resolve({ok: false})]);
+            });
+            if (Object.getOwnPropertyDescriptor(pending, "then")) uncertain = true;
+            const value = await tracked;
+            if (!value.ok || typeof value.value !== "boolean" || !same() || invoking || uncertain) {uncertain = true; return false;}
+            positive = value.value === true; return positive;
+          }).catch(() => {uncertain = true; return false;}).finally(() => {
+            observation = undefined;
+            if (positive && !uncertain && !invoking && same()) confirmed = true;
+          });
+          return observation;
+        },
+      });
+    } catch {return undefined;}
+  }
+
+  function runPrepared(raw: OriginalTrainingRunOptions): ReturnType<typeof runPreparedHeadlessModelTraining> {return runOwned(raw);}
+
+  async function runOwned(raw: OriginalTrainingRunOptions, retainSlot?: (slot: Slot) => void): ReturnType<typeof runPreparedHeadlessModelTraining> {
     let originalSlot: Slot | undefined, slotKey: string | undefined;
     try {
       const fields = record(raw, ["prepared", "request", "context", "canUse", "isHostCurrent", "stillBusinessAllowed", "getReaders", "resolveStart"]);
@@ -272,6 +354,9 @@ export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maxim
       const stillBusinessAllowed = capture<Run["stillBusinessAllowed"]>(raw, "stillBusinessAllowed");
       const capturedRequest = copy(fields.request) as Run["request"], context = copy(fields.context) as Run["context"];
       const originalBinding = copy(metadata.binding) as Slot["binding"], originalRequest = copy(metadata.request) as Slot["request"];
+      const previous = slots.get(slotKey);
+      if (previous && isDeepStrictEqual(previous.scope, originalScope) && isDeepStrictEqual(previous.selection, selection) &&
+          isDeepStrictEqual(previous.binding, originalBinding) && isDeepStrictEqual(previous.request, originalRequest)) retainSlot?.(previous);
       const result = await runOriginal({prepared, request: capturedRequest, context, canUse, isHostCurrent, stillBusinessAllowed, getReaders,
         async resolveStart() {
           // The original runner calls this only for an absent admitted effect.
@@ -280,6 +365,7 @@ export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maxim
           originalSlot = {scope: originalScope, selection, binding: originalBinding, request: originalRequest,
             mayHaveStarted: false, cancellationAttempted: false};
           slots.set(slotKey!, originalSlot);
+          retainSlot?.(originalSlot);
           const start = await resolveStart();
           if (typeof start !== "function" || types.isProxy(start)) return undefined;
           const capturedSlot = originalSlot;
@@ -321,7 +407,9 @@ export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maxim
     finally {
       // This only releases host metadata capacity. The trusted resolver cannot
       // itself start tasks/acquire native custody; this is NOT IO retirement.
-      if (originalSlot && !originalSlot.mayHaveStarted && !originalSlot.task && slots.get(slotKey!) === originalSlot) slots.delete(slotKey!);
+      if (originalSlot && !originalSlot.mayHaveStarted && !originalSlot.task && slots.get(slotKey!) === originalSlot) {
+        slots.delete(slotKey!); locallyUnissued.add(originalSlot);
+      }
     }
   }
 
@@ -476,7 +564,7 @@ export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maxim
         : {ok: true, operation: "models.cancel-training", value: {...summary, cancellation: "requested-unconfirmed"}};
     } catch {return effectPossible ? unconfirmed : unavailable;}
   }
-  return Object.freeze({runPrepared, read: (query: OriginalTrainingTaskQuery) => control(query, "read"),
+  return Object.freeze({runPrepared, prepareInvocation, read: (query: OriginalTrainingTaskQuery) => control(query, "read"),
     cancel: (query: OriginalTrainingTaskQuery) => control(query, "cancel"),
     readCompletion: (query: OriginalTrainingTaskQuery) => control(query, "read-completion"),
     reviewCompletion: (query: OriginalTrainingTaskQuery) => control(query, "review"),

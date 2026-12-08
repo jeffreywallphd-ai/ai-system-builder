@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The exact original-training invocation cohort runs actual Core/SQLite task-book
+fixtures and related training control/retention/Save, completion-group and
+admission/assistant checks, focused strict types and both host builds. Partial,
+mixed, broad or missing-support work retains the normal controller. These checks
+use inert runtime ports and grant no native model, global admission or parent
+qualification; no accuracy, download or full-system test runs.
+
 The original model-settlement group cohort runs fixed cache-fact, original
 training/retention, exclusive/durable admission and bounded assistant regressions,
 plus focused strict types and the server build. Its exact source/support guards
