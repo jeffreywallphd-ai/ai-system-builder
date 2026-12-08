@@ -1,7 +1,7 @@
 /** Private fixed Model task support; no serialized purpose or authority. */
 import {types} from "node:util";
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
-import type {PreparedRuntimeValidationTask, PreparedRuntimeModelDownloadTask} from "../../ports/runtime";
+import type {PreparedRuntimeValidationTask, PreparedRuntimeModelDownloadTask, PreparedRuntimeOrdinaryTrainingTask} from "../../ports/runtime";
 const unavailable = () => new Error("The original Model operation could not be confirmed.");
 export const originalModelPositive = (operation: () => unknown) => {
   try {
@@ -50,7 +50,7 @@ export function originalModelServiceMethod(receiver: object, key: string, failur
   throw failure();
 }
 
-function captureTask(raw: PreparedRuntimeValidationTask | PreparedRuntimeModelDownloadTask, download: boolean, failure: () => Error) {
+function captureTask(raw: PreparedRuntimeValidationTask | PreparedRuntimeModelDownloadTask | PreparedRuntimeOrdinaryTrainingTask, download: boolean, failure: () => Error) {
   if (!raw || types.isProxy(raw)) throw failure();
   const fields = readStrictPassiveRecord(raw, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused", ...(download ? ["readCompleted"] : [])]);
   if (Object.keys(fields).length !== (download ? 7 : 6) || Object.values(fields).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw failure();
@@ -66,4 +66,7 @@ export function captureOriginalModelValidationTask(raw: PreparedRuntimeValidatio
 export function captureOriginalModelDownloadTask(raw: PreparedRuntimeModelDownloadTask, failure: () => Error = unavailable): PreparedRuntimeModelDownloadTask {
   // The private fixed producer always includes the seventh original receiver.
   return captureTask(raw, true, failure) as PreparedRuntimeModelDownloadTask;
+}
+export function captureOriginalModelOrdinaryTrainingTask(raw: PreparedRuntimeOrdinaryTrainingTask, failure: () => Error = unavailable): PreparedRuntimeOrdinaryTrainingTask {
+  return captureTask(raw, false, failure);
 }

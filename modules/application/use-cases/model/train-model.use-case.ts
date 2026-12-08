@@ -6,6 +6,8 @@ import {createHash} from "node:crypto";
 import {readStrictPassiveRecord, hasKnownPassiveCredential} from "../../../contracts/shared";
 import {isOrganizationId, createOrganizationId} from "../../../contracts/organization";
 import {createApprovedTrainingSaveOwner} from "./create-approved-training-save-owner";
+import {OriginalOrdinaryTrainingSession, OriginalOrdinaryTrainingPermissionUnavailable, type OriginalOrdinaryTrainingOptions} from "./original-ordinary-training";
+import {captureOriginalModelData} from "./original-model-task-support";
 
 import {
   normalizeModelTrainingRequest,
@@ -431,6 +433,8 @@ function extractSourceArtifactIds(metadata: Record<string, unknown> | undefined)
 }
 
 export class TrainModelUseCase {
+  private readonly ordinaryTrainingOwners = new Map<string, OriginalOrdinaryTrainingSession>();
+  private readonly originalOrdinaryTraining?: OriginalOrdinaryTrainingOptions;
   private readonly approvedLocalStagingRoot?: string;
   private readonly privateTrainingOwners = new Map<string, PrivateTrainingOwner>();
   private readonly reads = new Map<string, Promise<ModelTrainingResult>>();
@@ -485,11 +489,17 @@ export class TrainModelUseCase {
       taskPowerLifecycle: TaskPowerLifecyclePort;
       runtimeCapabilityGuard?: Pick<RuntimeCapabilityGuardService, "requireCapabilityReady">;
       approvedLocalTraining?: ApprovedLocalModelTrainingPort;
+      /** Private original normal-training path only; never selected by request data. */
+      originalOrdinaryTraining?: OriginalOrdinaryTrainingOptions;
       /** Trusted private composition only; no task selects this directory. */
       approvedLocalStagingRoot?: string;
     },
   ) {
     if (types.isProxy(dependencies)) throw privateUnavailable();
+    const ordinary = Object.getOwnPropertyDescriptor(dependencies, "originalOrdinaryTraining");
+    if (ordinary && !("value" in ordinary) || !ordinary && "originalOrdinaryTraining" in dependencies) throw privateUnavailable();
+    this.originalOrdinaryTraining = ordinary?.value;
+
     const field = Object.getOwnPropertyDescriptor(dependencies, "approvedLocalStagingRoot");
     if (field && !("value" in field) || !field && "approvedLocalStagingRoot" in dependencies) throw privateUnavailable();
     const value = field?.value;
@@ -501,7 +511,8 @@ export class TrainModelUseCase {
   }
 
   public async execute(request: ModelTrainingRequest): Promise<ModelTrainingResult> {
-    return this.dependencies.taskReconciler ? this.dependencies.taskReconciler.withLease("python", (lease) => this.executeOwned(request, lease)) : this.executeOwned(request);
+    const captured = this.originalOrdinaryTraining ? captureOriginalModelData(request) : request;
+    return this.dependencies.taskReconciler ? this.dependencies.taskReconciler.withLease("python", (lease) => this.executeOwned(captured, lease)) : this.executeOwned(captured);
   }
 
   /** Trusted original-plan entry only. No configured port means no staging,
@@ -689,7 +700,7 @@ export class TrainModelUseCase {
   }
 
   private trainingSessionCount(): number {
-    return new Set([...this.workspaceIdByRequestId.keys(), ...this.privateTrainingOwners.keys()]).size + this.startingRuns + this.unconfirmedStarts.size;
+    return new Set([...this.workspaceIdByRequestId.keys(), ...this.privateTrainingOwners.keys(), ...this.ordinaryTrainingOwners.keys()]).size + this.startingRuns + this.unconfirmedStarts.size;
   }
   private async settlePrivateTraining(owner: PrivateTrainingOwner): Promise<void> {
     if (owner.settled) return;
@@ -826,16 +837,27 @@ export class TrainModelUseCase {
       throw trainingStartFailure(new Error("Training session task capacity is unavailable."), stage);
     }
     this.startingRuns += 1;
+    let original: OriginalOrdinaryTrainingSession | undefined;
     try {
-      return await this.executeAtStartStage(request, lease, (next) => { stage = next; });
+      if (this.originalOrdinaryTraining) {
+        const selected: OriginalOrdinaryTrainingSession = new OriginalOrdinaryTrainingSession(this.originalOrdinaryTraining, this.dependencies.runtimeTaskRegistry,
+          normalizeModelTrainingRequest(request), (): boolean => this.ordinaryTrainingOwners.get(selected.requestId) === selected);
+        if (this.ordinaryTrainingOwners.has(selected.requestId) || this.workspaceIdByRequestId.has(selected.requestId) ||
+            this.privateTrainingOwners.has(selected.requestId)) throw privateUnavailable();
+        original = selected; this.ordinaryTrainingOwners.set(selected.requestId, selected);
+        await selected.admit();
+      }
+      return await this.executeAtStartStage(request, lease, (next) => { stage = next; }, original);
     } catch (error) {
+      if (original?.provesUnused() && this.ordinaryTrainingOwners.get(original.requestId) === original)
+        this.ordinaryTrainingOwners.delete(original.requestId);
       throw trainingStartFailure(error, stage);
     } finally {
       this.startingRuns -= 1;
     }
   }
 
-  private async executeAtStartStage(request: ModelTrainingRequest, lease: OwnedTaskLease | undefined, enterStage: (stage: TrainingStartStage) => void): Promise<ModelTrainingResult> {
+  private async executeAtStartStage(request: ModelTrainingRequest, lease: OwnedTaskLease | undefined, enterStage: (stage: TrainingStartStage) => void, original?: OriginalOrdinaryTrainingSession): Promise<ModelTrainingResult> {
     this.dependencies.taskReconciler?.assertAccepting();
     const normalizedRequest = normalizeModelTrainingRequest(request);
     if (!isWorkspaceId(normalizedRequest.workspaceId)) {
@@ -844,8 +866,10 @@ export class TrainModelUseCase {
     ensureBaseModelSelection(normalizedRequest);
     ensureDatasetSelections(normalizedRequest);
     ensureOutputDestinationSelection(normalizedRequest);
+    await original?.assertAllowed();
     enterStage("runtime-readiness");
     await this.dependencies.runtimeCapabilityGuard?.requireCapabilityReady("model-training");
+    await original?.assertAllowed();
 
     enterStage("base-model");
     let baseModelRecordId: string | undefined = normalizedRequest.baseModel.modelRecordId;
@@ -859,6 +883,7 @@ export class TrainModelUseCase {
         throw new Error(`Base model record '${normalizedRequest.baseModel.modelRecordId}' was not found.`);
       }
 
+      await original?.assertAllowed();
       baseModelRecordId = baseModelRecord.modelRecordId;
       normalizedRequest.baseModel = {
         ...normalizedRequest.baseModel,
@@ -884,39 +909,44 @@ export class TrainModelUseCase {
       enterStage("dataset-resolution");
       const resolvedDatasets = [];
       for (const [datasetIndex, dataset] of normalizedRequest.datasets.entries()) {
+        await original?.assertAllowed();
         const resolved = await this.resolveDatasetForRuntime(normalizedRequest, dataset, datasetIndex, () => runtimeDatasetDir, async value => {
           runtimeDatasetDir = value;
           const stats = await lstat(value, {bigint: true});
           if (!stats.isDirectory() || stats.isSymbolicLink() || stats.ino === 0n || await realpath(value) !== value)
             throw new Error("Training input folder could not be verified.");
           runtimeDatasetStage = {path: value, device: stats.dev, inode: stats.ino};
-        }, accountBytes, stagedSources);
+        }, accountBytes, stagedSources, original ? () => original.assertAllowed() : undefined);
+        await original?.assertAllowed();
         resolvedDatasets.push(resolved);
       }
 
       enterStage("task-dispatch");
       this.dependencies.taskReconciler?.assertAccepting();
-      outputPath = await mkdtemp(join(await realpath(tmpdir()), "ai-system-builder-training-output-"));
+      const outputRoot = await realpath(tmpdir());
+      await original?.assertAllowed();
+      outputPath = await mkdtemp(join(outputRoot, "ai-system-builder-training-output-"));
       outputAdmissionUnconfirmed = true;
       const stats = await lstat(outputPath, { bigint: true });
       if (!stats.isDirectory() || stats.ino === 0n || await realpath(outputPath) !== outputPath) {
         throw new Error("Training output folder could not be verified.");
       }
       outputStage = { path: outputPath, device: stats.dev, inode: stats.ino };
+      await original?.assertAllowed();
       this.dependencies.taskReconciler?.assertAccepting();
-      const started = await this.dependencies.runtimeTaskRegistry.startTask({
-        workspaceId: normalizedRequest.workspaceId,
-        taskType: TaskType.MODEL_TRAINING,
-        payload: {
-          ...normalizedRequest,
-          datasets: resolvedDatasets,
-          output: { ...normalizedRequest.output, outputDirectory: outputStage.path },
-          runMetadata: {
-            ...normalizedRequest.runtimeMetadata,
-            trainingTask: normalizedRequest.trainingTask,
-          },
-        },
-      });
+      const workerOutput = {...normalizedRequest.output, outputDirectory: outputStage.path};
+      const runMetadata = {...normalizedRequest.runtimeMetadata, trainingTask: normalizedRequest.trainingTask};
+      const command = {
+        workspaceId: normalizedRequest.workspaceId, taskType: TaskType.MODEL_TRAINING,
+        payload: original ? {
+          trainingTask: normalizedRequest.trainingTask, baseModel: normalizedRequest.baseModel, datasets: resolvedDatasets,
+          method: normalizedRequest.method, commonParameters: normalizedRequest.commonParameters,
+          advancedParameters: normalizedRequest.advancedParameters, output: workerOutput,
+          validation: normalizedRequest.validation, runMetadata,
+        } : {...normalizedRequest, datasets: resolvedDatasets, output: workerOutput, runMetadata},
+      };
+      const started = original ? await original.start({...command, requestId: original.requestId})
+        : await this.dependencies.runtimeTaskRegistry.startTask(command);
 
       enterStage("task-registration");
       if (typeof started.requestId !== "string" || started.requestId.trim().length === 0) {
@@ -939,15 +969,29 @@ export class TrainModelUseCase {
       }
 
       lease?.start(async () => {
+        if (original) {
+          await original.refreshExecution();
+          try {await this.read(started.requestId, normalizedRequest.workspaceId!);} catch (error) {
+            // Execution observation is independent of result permission.
+            if (!(error instanceof OriginalOrdinaryTrainingPermissionUnavailable)) throw error;
+            if (original.safeToClean && !original.busy && !this.reads.has(started.requestId)) {
+              await this.cleanupRuntimeDatasetDir(started.requestId);
+              await this.completePowerLifecycle(started.requestId, "unknown");
+            }
+          }
+          return original.isSettled() && !original.busy && !this.reads.has(started.requestId) &&
+            !this.reviewActionRequestIds.has(started.requestId);
+        }
         const result = await this.read(started.requestId, normalizedRequest.workspaceId!);
         return result.status !== "queued" && result.status !== "running";
-      }, () => this.dependencies.runtimeTaskRegistry.cancelTask(started.requestId), async () => {
+      }, () => original ? original.cancel() : this.dependencies.runtimeTaskRegistry.cancelTask(started.requestId), async () => {
         this.stoppedTaskIds.add(started.requestId);
         const assertNoResultHandoff = () => {
           if (this.reads.has(started.requestId) || this.reviewActionRequestIds.has(started.requestId))
             throw new Error("Training result review is still finishing.");
         };
         assertNoResultHandoff();
+        original?.afterRuntimeStopped();
         const terminal = this.registeredResultsByRequestId.get(started.requestId) ?? this.pendingResultsByRequestId.get(started.requestId);
         const status = terminal?.status;
         await this.completePowerLifecycle(started.requestId, status === "succeeded" || status === "failed" || status === "cancelled" ? status : "failed");
@@ -970,6 +1014,12 @@ export class TrainModelUseCase {
         status: "queued",
       };
     } catch (error) {
+      if (original?.provesUnused() && outputStage) {
+        try {
+          await removeOwnedTrainingStage(outputStage, "output");
+          outputPath = undefined; outputStage = undefined; outputAdmissionUnconfirmed = false;
+        } catch { /* Keep the existing unconfirmed-stage owner on cleanup failure. */ }
+      }
       let retain = outputAdmissionUnconfirmed;
       if (!retain && runtimeDatasetDir) {
         try {
@@ -987,7 +1037,9 @@ export class TrainModelUseCase {
 
   public async read(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
     if (this.privateTrainingOwners.has(requestId)) throw privateUnavailable();
-    return this.readTrainingInWorkspace(requestId, workspaceId);
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    return original ? original.business(() => this.readTrainingInWorkspace(requestId, workspaceId))
+      : this.readTrainingInWorkspace(requestId, workspaceId);
   }
 
   private async readTrainingInWorkspace(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
@@ -1021,7 +1073,9 @@ export class TrainModelUseCase {
 
     const privateOwner = this.privateTrainingOwners.get(requestId);
     if (privateOwner && privateOwner.phase !== "accepted") throw privateUnavailable();
-    const statusRecord = privateOwner ? copyPrivateTrainingData(await privateOwner.session!.read()) : await this.dependencies.runtimeTaskRegistry.getTaskStatus(requestId);
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    const statusRecord = privateOwner ? copyPrivateTrainingData(await privateOwner.session!.read())
+      : original ? await original.read() : await this.dependencies.runtimeTaskRegistry.getTaskStatus(requestId);
     if (this.stoppedTaskIds.has(requestId)) throw new Error("Training stopped before a result was confirmed.");
     if (privateOwner) {
       if ("recordType" in statusRecord || statusRecord.requestId !== requestId || statusRecord.workspaceId !== privateOwner.definition.workspaceId ||
@@ -1030,6 +1084,12 @@ export class TrainModelUseCase {
       if (["succeeded", "failed", "cancelled"].includes(statusRecord.status)) await this.settlePrivateTraining(privateOwner);
     }
     if (!("recordType" in statusRecord) && (statusRecord.requestId !== requestId || statusRecord.workspaceId !== this.workspaceIdByRequestId.get(requestId) || statusRecord.taskType !== TaskType.MODEL_TRAINING)) throw new Error("Model training status could not be verified.");
+    if (original && ["succeeded", "failed", "cancelled"].includes(statusRecord.status) && !await original.refreshExecution())
+      return normalizeModelTrainingResult({runId: requestId,
+        status: statusRecord.status === "failed" ? "failed" : statusRecord.status === "cancelled" ? "cancelled" : "running",
+        progress: {message: "Background execution is not yet confirmed. Temporary files are retained."},
+        ...(statusRecord.status === "failed" ? {error: safePrivateTrainingFailure(statusRecord)} : {})});
+    await original?.assertAllowed();
     if (statusRecord.status === "succeeded") {
       return this.resolveSucceededResult(statusRecord);
     }
@@ -1042,7 +1102,7 @@ export class TrainModelUseCase {
       const terminal = normalizeModelTrainingResult({
         runId: requestId,
         status: statusRecord.status,
-        ...(privateOwner && statusRecord.status === "failed" ? {error: safePrivateTrainingFailure(statusRecord)} :
+        ...((privateOwner || original) && statusRecord.status === "failed" ? {error: safePrivateTrainingFailure(statusRecord)} :
           statusRecord.error ? {error: statusRecord.error} : {}),
       });
       this.registeredResultsByRequestId.set(requestId, terminal);
@@ -1057,6 +1117,12 @@ export class TrainModelUseCase {
   }
 
   public async cancel(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    return original ? original.business(() => this.cancelInWorkspace(requestId, workspaceId))
+      : this.cancelInWorkspace(requestId, workspaceId);
+  }
+
+  private async cancelInWorkspace(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
     if (this.privateTrainingOwners.has(requestId)) throw privateUnavailable();
     if (!isWorkspaceId(workspaceId)) {
       throw new Error("A valid workspace is required to stop model training.");
@@ -1070,7 +1136,8 @@ export class TrainModelUseCase {
     if (this.stoppedTaskIds.has(requestId) || this.registeredResultsByRequestId.has(requestId) || this.pendingResultsByRequestId.has(requestId))
       return this.read(requestId, workspaceId);
 
-    const statusRecord = await this.dependencies.runtimeTaskRegistry.getTaskStatus(requestId);
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    const statusRecord = original ? await original.read() : await this.dependencies.runtimeTaskRegistry.getTaskStatus(requestId);
     if (this.stoppedTaskIds.has(requestId)) return this.read(requestId, workspaceId);
     if ("recordType" in statusRecord || statusRecord.requestId !== requestId
         || statusRecord.workspaceId !== workspaceId || statusRecord.taskType !== TaskType.MODEL_TRAINING) {
@@ -1080,7 +1147,7 @@ export class TrainModelUseCase {
       return this.read(requestId, workspaceId);
     }
 
-    const cancellation = await this.dependencies.runtimeTaskRegistry.cancelTask(requestId);
+    const cancellation = original ? await original.cancel() : await this.dependencies.runtimeTaskRegistry.cancelTask(requestId);
     if (this.stoppedTaskIds.has(requestId)) return this.read(requestId, workspaceId);
     if (cancellation.requestId !== requestId) throw new Error("Model training cancellation could not be verified.");
     const status = cancellation.cancelled || cancellation.status === "cancelled"
@@ -1089,6 +1156,8 @@ export class TrainModelUseCase {
         ? cancellation.status
         : "failed";
 
+    if (status === "cancelled" && original && !await original.refreshExecution())
+      return normalizeModelTrainingResult({runId: requestId, status: "running", progress: {message: "Training is finishing its background work."}});
     if (status === "cancelled") {
       await this.completePowerLifecycle(requestId, "cancelled");
       await this.cleanupRuntimeDatasetDir(requestId);
@@ -1107,6 +1176,12 @@ export class TrainModelUseCase {
   }
 
   public async save(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    return original ? original.business(() => this.saveInWorkspace(requestId, workspaceId))
+      : this.saveInWorkspace(requestId, workspaceId);
+  }
+
+  private async saveInWorkspace(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
     if (this.privateTrainingOwners.has(requestId)) throw privateUnavailable();
     if (isWorkspaceId(workspaceId) && this.workspaceIdByRequestId.get(requestId) === workspaceId && this.registeredResultsByRequestId.has(requestId)) return this.read(requestId, workspaceId);
     const pending = this.requireOwnedPendingResult(requestId, workspaceId);
@@ -1132,6 +1207,12 @@ export class TrainModelUseCase {
   }
 
   public async discard(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    return original ? original.business(() => this.discardInWorkspace(requestId, workspaceId))
+      : this.discardInWorkspace(requestId, workspaceId);
+  }
+
+  private async discardInWorkspace(requestId: string, workspaceId: string): Promise<ModelTrainingResult> {
     if (this.privateTrainingOwners.has(requestId)) throw privateUnavailable();
     this.requireOwnedPendingResult(requestId, workspaceId);
     if (this.reviewActionRequestIds.has(requestId)) {
@@ -1221,10 +1302,13 @@ export class TrainModelUseCase {
     const generated = trainingResult.generatedModelCandidate;
     const registration = normalizedRequest.output.registration;
     const destination = normalizedRequest.output.destination;
+    const original = this.ordinaryTrainingOwners.get(statusRecord.requestId);
+    await original?.assertAllowed();
     const stagedStorageResult = destination.local.enabled || destination.huggingFace?.enabled
       ? this.storedOutputs.get(statusRecord.requestId) ?? await this.storeGeneratedModelLocally(normalizedRequest, trainingResult, generated)
       : undefined;
     if (stagedStorageResult) this.storedOutputs.set(statusRecord.requestId, stagedStorageResult);
+    await original?.assertAllowed();
     const localStorageResult = destination.local.enabled ? stagedStorageResult : undefined;
     const publishedResult = destination.huggingFace?.enabled
       ? this.publishedOutputs.get(statusRecord.requestId) ?? await this.publishGeneratedModel(
@@ -1237,6 +1321,7 @@ export class TrainModelUseCase {
       )
       : undefined;
     if (publishedResult) this.publishedOutputs.set(statusRecord.requestId, publishedResult);
+    await original?.assertAllowed();
     const trainingValidation = generated.metadata && typeof generated.metadata["validation"] === "object"
       ? generated.metadata["validation"] as Record<string, unknown>
       : undefined;
@@ -1285,6 +1370,7 @@ export class TrainModelUseCase {
     });
 
     this.registrations.set(statusRecord.requestId, registered);
+    await original?.assertAllowed();
     const outputModel = publishedResult
       ? (await this.dependencies.modelRegistry.updateModelRecord({
           ...(normalizedRequest.workspaceId ? { workspaceId: normalizedRequest.workspaceId } : {}),
@@ -1499,17 +1585,21 @@ export class TrainModelUseCase {
     setRuntimeDatasetDir: (value: string) => Promise<void>,
     accountBytes: (bytes: number) => void,
     stagedSources: Map<string, StagedTrainingSource>,
+    assertAllowed?: () => Promise<void>,
   ): Promise<ModelTrainingRequest["datasets"][number]> {
+    await assertAllowed?.();
     const bindingsResult = await this.dependencies.storageBindings.readArtifactStorageBindings({
       ...(request.workspaceId ? { workspaceId: request.workspaceId } : {}),
       artifactId: dataset.artifactId,
     });
+    await assertAllowed?.();
     if (!bindingsResult.ok) {
       throw new Error(`Failed to resolve storage binding for dataset artifact '${dataset.artifactId}': ${bindingsResult.error.message}`);
     }
 
     const storageKey = resolveLocalStorageKeyForArtifact(dataset.artifactId, bindingsResult.value.bindings, request.workspaceId!);
     const retrieved = await this.dependencies.storage.retrieveArtifact(createRetrieveArtifactRequest(storageKey, { maximumBytes: MAXIMUM_TRAINING_SOURCE_BYTES }), { workspaceId: request.workspaceId });
+    await assertAllowed?.();
     if (!retrieved.ok) {
       throw new Error(`Failed to retrieve local dataset artifact '${dataset.artifactId}' from artifact-object storage key '${storageKey}': ${retrieved.error.message}`);
     }
@@ -1519,14 +1609,19 @@ export class TrainModelUseCase {
 
     let runtimeDatasetDir = getRuntimeDatasetDir();
     if (!runtimeDatasetDir) {
-      runtimeDatasetDir = await mkdtemp(join(await realpath(tmpdir()), "ai-system-builder-training-datasets-"));
+      const inputRoot = await realpath(tmpdir());
+      await assertAllowed?.();
+      runtimeDatasetDir = await mkdtemp(join(inputRoot, "ai-system-builder-training-datasets-"));
+      // Capture newly owned cleanup identity before a post-await denial.
       await setRuntimeDatasetDir(runtimeDatasetDir);
     }
+    await assertAllowed?.();
     const localPath = buildRuntimeDatasetPath(runtimeDatasetDir, dataset.artifactId, retrieved.value.descriptor.mediaType, datasetIndex);
     const bytes = trainingSourceBytes(retrieved.value.content); accountBytes(bytes.byteLength);
     await writeFile(localPath, bytes, { flag: "wx", mode: 0o600 });
+    await assertAllowed?.();
     const stagedSourceArtifactPaths = isImageTrainingTask(request.trainingTask)
-      ? await this.stageSourceArtifactsForRuntime(request, datasetArtifactMetadata, runtimeDatasetDir, accountBytes, stagedSources)
+      ? await this.stageSourceArtifactsForRuntime(request, datasetArtifactMetadata, runtimeDatasetDir, accountBytes, stagedSources, assertAllowed)
       : undefined;
     const datasetRuntimeMetadata = {
       ...dataset.metadata,
@@ -1552,6 +1647,7 @@ export class TrainModelUseCase {
     runtimeDatasetDir: string,
     accountBytes: (bytes: number) => void,
     stagedSources: Map<string, StagedTrainingSource>,
+    assertAllowed?: () => Promise<void>,
   ): Promise<Record<string, string>> {
     const sourceArtifactIds = extractSourceArtifactIds(datasetMetadata);
     if (sourceArtifactIds.length > 128) throw new Error("Training source artifact count exceeds its limit.");
@@ -1560,13 +1656,17 @@ export class TrainModelUseCase {
     }
 
     const stagedSourceArtifactPaths: Record<string, string> = {};
+    await assertAllowed?.();
     await mkdir(join(runtimeDatasetDir, "sources"), { recursive: true });
+    await assertAllowed?.();
 
     for (const artifactId of sourceArtifactIds) {
+      await assertAllowed?.();
       const bindingsResult = await this.dependencies.storageBindings.readArtifactStorageBindings({
         ...(request.workspaceId ? { workspaceId: request.workspaceId } : {}),
         artifactId,
       });
+      await assertAllowed?.();
       if (!bindingsResult.ok) {
         throw new Error(`Failed to resolve storage binding for source artifact '${artifactId}': ${bindingsResult.error.message}`);
       }
@@ -1580,11 +1680,13 @@ export class TrainModelUseCase {
       if (cached) {
         if (cached.storageKey !== storageKey) throw new Error("Training source binding changed while staging.");
         await assertStagedTrainingSource(cached);
+        await assertAllowed?.();
         stagedSourceArtifactPaths[artifactId] = cached.path;
         continue;
       }
 
       const retrieved = await this.dependencies.storage.retrieveArtifact(createRetrieveArtifactRequest(storageKey, { maximumBytes: MAXIMUM_TRAINING_SOURCE_BYTES }), { workspaceId: request.workspaceId });
+      await assertAllowed?.();
       if (!retrieved.ok) {
         throw new Error(`Failed to retrieve source artifact '${artifactId}' from artifact-object storage key '${storageKey}': ${retrieved.error.message}`);
       }
@@ -1592,7 +1694,9 @@ export class TrainModelUseCase {
       const localPath = buildRuntimeSourceArtifactPath(runtimeDatasetDir, artifactId, retrieved.value.descriptor.mediaType, stagedSources.size);
       const bytes = trainingSourceBytes(retrieved.value.content); accountBytes(bytes.byteLength);
       await writeFile(localPath, bytes, { flag: "wx", mode: 0o600 });
+      await assertAllowed?.();
       stagedSources.set(artifactId, await captureStagedTrainingSource(localPath, storageKey, bytes.byteLength));
+      await assertAllowed?.();
       stagedSourceArtifactPaths[artifactId] = localPath;
     }
 
@@ -1610,6 +1714,8 @@ export class TrainModelUseCase {
   private async cleanupRuntimeDatasetDir(requestId: string): Promise<void> {
     const privateOwner = this.privateTrainingOwners.get(requestId);
     if (privateOwner && !privateOwner.settled) throw privateUnavailable();
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    if (original && !original.safeToClean) throw privateUnavailable();
     const stage = this.runtimeDatasetStagesByRequestId.get(requestId);
     if (!stage) {
       return;
@@ -1622,6 +1728,8 @@ export class TrainModelUseCase {
   private async cleanupRuntimeOutputDirectory(requestId: string, storedLocalDirectory?: string): Promise<void> {
     const privateOwner = this.privateTrainingOwners.get(requestId);
     if (privateOwner && !privateOwner.settled) throw privateUnavailable();
+    const original = this.ordinaryTrainingOwners.get(requestId);
+    if (original && !original.safeToClean) throw privateUnavailable();
     const outputStage = this.runtimeOutputStages.get(requestId);
     if (!outputStage) return;
     if (outputStage.cleanup) return outputStage.cleanup;

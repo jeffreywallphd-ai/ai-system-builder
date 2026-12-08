@@ -3920,3 +3920,16 @@ controllers, docs, agent support and architecture remain required. Missing or
 nonregular support, partial/mixed sources and explicit broad requests retain
 normal selection or refusal. No download, model accuracy, full-system run,
 public activation or parent qualification is included.
+
+### Original normal-training application checks
+
+The exact application cohort adds the real normal use-case lifecycle tests with
+inert runtime/storage ports and exclusive synthetic staging. It preserves the
+whole existing standard/private training, original Model validation/download,
+worker/client/Foundation/registry/router and port regressions. Focused types,
+both host type/build configurations, related controllers, docs, agent support
+and architecture remain required. Partial/mixed changes, missing/nonregular
+support and explicit broad requests retain normal selection or refusal.
+No model download, accuracy check, full-system run, default host activation or
+parent qualification is included. Windows junction-denial fixtures require the
+normal Windows environment; preserve sandbox failures instead of weakening them.

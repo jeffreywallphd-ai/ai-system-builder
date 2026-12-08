@@ -8192,3 +8192,37 @@ Normal and approved-local training remain separate. No worker capability,
 ordinary application/host/global activation, limits/retry/Save authority or
 Task5/parent pass is added. Controlled registry/router and composed inert tests
 leave actual native/model/host/global/restart qualification pending.
+
+### Original normal-training application cleanup and result permission
+
+Security impact: relevant to early native/input/output retirement, generic task
+adoption and unauthorized result publication. The optional private path copies
+passive input before admission awaits, captures original methods/receivers and
+chooses a unique original ID before dispatch. Bind one prepared normal-training
+handle; do not select private approved-local sessions or trust request-supplied
+purpose/proof. Missing support refuses before native issue; unknown preparation
+or start retains ownership and cannot trigger a generic retry or guessed control.
+
+Input preparation checks permission between dataset/source metadata reads,
+content reads and subsequent owned staging effects. An outer helper check alone
+cannot authorize the next effect after permission withdraws during an await.
+New staging identity is still captured before post-await denial so positive
+nonissue cleanup remains restricted to the same verified temporary directory.
+
+Terminal status, cancellation, idle or power activity cannot authorize cleanup.
+Require original execution completion, keep pending control/read/review frames
+associated and preserve independent storage/result/Save rights. Recheck current
+business permission around delivery, cached reads, Save/discard and subsequent
+application effects; physical observation grants no business permission. Cache
+an accepted storage result before a post-await denial so recovery cannot repeat
+that accepted storage call. Existing storage and registration authorization
+continues to own its boundary; no new transaction or external-transfer right
+is inferred.
+
+A permission denial is distinct from cleanup/IO failure: an unknown cleanup
+failure keeps the existing resource monitor retrying. Positive unissued work
+may clean only its existing new owned stages. The existing trusted
+proved-runtime-stop continuation requires original control/read/review exit
+and preserves saved references; no client boolean can invoke that continuation.
+Controlled application/port and synthetic-file checks do not qualify actual
+native stop, model/hardware behavior or host/global/restart/Task5/parent closure.

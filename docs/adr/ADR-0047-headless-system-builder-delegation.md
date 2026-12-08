@@ -3387,3 +3387,22 @@ helper so the outer router does not depend on Python internals. Keep client
 request identity checks, recipes and private approved-local channels intact.
 No worker capability, ordinary application/host/global activation, native/model
 execution or parent qualification is added by this internal route.
+
+### Original normal-training application consumption
+
+Add an optional private original-normal-training configuration to the existing
+application use case. Reuse fixed Model task capture and the existing owned
+lease; keep normal default and approved-local entry points intact. Preserve the
+worker recipe while removing generic-only request fields from the selected
+private worker DTO. Bind the original ID, admission and prepared handle before
+native dispatch. Missing or unsupported original preparation cannot silently
+fall back inside this selected path. Host compatibility selection stays separate.
+
+Original execution gates terminal cleanup and monitor release. Current business
+permission separately gates cached result delivery, Save/discard and subsequent
+application effects. Already accepted stored output remains privately associated
+if permission withdraws, without another storage attempt. Unknown starts or
+cleanup keep their owners; positive nonissue and the existing trusted
+proved-runtime-stop continuation retain their distinct temporary-cleanup roles.
+No storage/Save authority, runtime limit, worker capability or actual
+host/global/restart/native/model/parent qualification is added by this component.

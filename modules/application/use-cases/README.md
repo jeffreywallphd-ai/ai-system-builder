@@ -657,3 +657,39 @@ receiver when present, preserving entered replies before outward checks. Default
 legacy dispatch stays unchanged. Metadata control receives only its original
 two policy callbacks, excluding the private start method. Lost entered replies
 still retain unknown custody; no new unused or physical proof is supplied.
+
+## Original normal-training application lifecycle
+
+`TrainModelUseCase` has an optional private `originalOrdinaryTraining`
+configuration. It captures passive input, the original admission and fixed
+preparation method before effects, chooses the original request ID before
+dispatch and uses the existing normal worker recipe. Only this optional path
+uses the captured training handle; unconfigured normal and approved-local
+training keep their existing behavior. Missing/unsupported original preparation
+refuses the selected path before native start, without a generic retry. Host
+selection and older-host compatibility remain separate integration work.
+
+For selected original training, check current permission between awaited dataset
+binding/content reads and before subsequent source reads or owned staging writes.
+Capture a newly created temporary directory's cleanup identity before a later
+denial. A denied preparation can clean only its verified, unissued staging.
+
+Terminal data and cancellation cannot clean the selected job's stages or end its
+monitor before original execution confirms. Relevant control, read and review
+frames remain separate. Result reads, cached results, Save and discard require
+current original business permission. A known failed/cancelled business outcome
+can be reported with an explicit execution/cleanup-pending message; it does not
+release resources. Successful output stays unavailable for review until proof.
+Raw original failure details remain private. Physical observation does not renew
+business permission. An accepted stored output is cached before a post-await
+permission check, so a later authorized Save does not repeat storage. Existing
+storage/registration policies and separate approval remain in force.
+
+Unknown starts and unknown cleanup retain owned stages. Positive nonissue uses
+only the existing new-temporary cleanup checks. The existing trusted
+proved-runtime-stop continuation waits for control/read/review exit before
+closing execution and preserving the saved-output cleanup rules. No request
+flag, terminal status, power event or caller statement supplies that proof.
+Controlled tests use inert ports and exclusive synthetic files, not real models
+or native stop qualification. Worker capability, actual host/global/restart
+wiring, native/model and Task5/parent qualification remain pending.

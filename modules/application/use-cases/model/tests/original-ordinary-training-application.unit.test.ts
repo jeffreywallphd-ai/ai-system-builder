@@ -1,0 +1,298 @@
+import assert from "node:assert/strict";
+import {lstat, mkdir, mkdtemp, realpath, readdir, rename, rm, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {dirname, join} from "node:path";
+import test, {type TestContext} from "node:test";
+import {TrainModelUseCase} from "../train-model.use-case";
+import {OwnedTaskReconcilerService} from "../../../services/runtime/owned-task-reconciler.service";
+import {createWorkspaceId} from "../../../../contracts/workspace";
+import {TaskType, type RuntimeTaskRecord, type StartRuntimeTaskRequest} from "../../../../contracts/runtime";
+import type {ModelTrainingRequest} from "../../../../contracts/model";
+import type {RuntimeTaskRegistryPort, PreparedRuntimeOrdinaryTrainingTask} from "../../../ports/runtime";
+import type {ModelRegistryPort} from "../../../ports/model";
+import type {OriginalOrdinaryTrainingOptions} from "../original-ordinary-training";
+
+const exists = async (value?: string) => !!value && !!await lstat(value).catch(() => undefined);
+const deferred = () => {let release!: () => void; const promise = new Promise<void>(r => {release = r;}); return {promise, release};};
+async function fixture(t: TestContext) {
+  const boundary = await realpath(tmpdir()), root = await realpath(await mkdtemp(join(boundary, "ordinary-training-app-")));
+  const identity = await lstat(root, {bigint: true}), old = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
+  process.env.TEMP = root; process.env.TMP = root; process.env.TMPDIR = root;
+  const releases: (() => void)[] = [], pending = new Set<Promise<unknown>>();
+  const reconciler = new OwnedTaskReconcilerService({setTimeout: (() => ({unref() {}})) as unknown as typeof setTimeout,
+    clearTimeout: (() => {}) as typeof clearTimeout});
+  t.after(async () => {
+    reconciler.stopObservation(); releases.forEach(release => release()); await Promise.allSettled([...pending]);
+    const current = await lstat(root, {bigint: true});
+    assert.ok(current.isDirectory() && !current.isSymbolicLink()); assert.equal(current.dev, identity.dev); assert.equal(current.ino, identity.ino);
+    assert.equal(await realpath(root), root); assert.equal(dirname(root), boundary);
+    // Exclusive synthetic fixture, no real model, worker or historical storage.
+    await rm(root, {recursive: true});
+    for (const key of ["TEMP", "TMP", "TMPDIR"] as const) {if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key];}
+  });
+  const workspaceId = createWorkspaceId("workspace.ordinary-training"), requestId = "training.original.application";
+  const state = {allowed: true, current: true, native: false, starts: 0, prepares: 0, reads: 0, cancels: 0, refreshes: 0,
+    generic: 0, stores: 0, registrations: 0, powers: 0, cancelAck: false, unsupported: false, wrongStart: false,
+    status: "failed" as RuntimeTaskRecord["status"], error: undefined as RuntimeTaskRecord["error"], onAdmission: undefined as (() => Promise<void>) | undefined,
+    onPrepare: undefined as (() => Promise<void>) | undefined,
+    onStart: undefined as (() => Promise<void>) | undefined, onRead: undefined as (() => Promise<void>) | undefined,
+    onRefresh: undefined as (() => Promise<void>) | undefined, onStore: undefined as (() => Promise<void>) | undefined,
+    image: false, bindings: [] as string[], contents: [] as string[],
+    onBinding: undefined as ((id: string) => Promise<void>) | undefined,
+    onContent: undefined as ((key: string) => Promise<void>) | undefined};
+  let command: StartRuntimeTaskRequest | undefined;
+  const output = () => (command?.payload as any)?.output.outputDirectory as string | undefined;
+  const input = () => (command?.payload as any)?.datasets[0]?.path as string | undefined;
+  const cap: PreparedRuntimeOrdinaryTrainingTask = {
+    async start() {state.starts++; await state.onStart?.(); return {requestId: state.wrongStart ? "foreign" : requestId, status: "running"};},
+    async read() {
+      state.reads++; await state.onRead?.();
+      return {requestId, workspaceId, taskType: TaskType.MODEL_TRAINING, concurrencyClass: "cpu-heavy", status: state.status, error: state.error,
+        ...(state.status === "succeeded" ? {data: {runId: requestId, status: "succeeded", outputDirectory: output(),
+          generatedModelCandidate: {displayName: "Synthetic trained model", localPath: output(), provider: "huggingface", artifactForm: "full-model"}}} : {})};
+    },
+    async cancel() {state.cancels++; return {requestId, status: state.cancelAck ? "cancelled" : "running", cancelled: state.cancelAck};},
+    isSettled() {return state.native;}, async refreshSettlement() {state.refreshes++; await state.onRefresh?.(); return state.native;},
+    releaseUnused() {return state.starts === 0;},
+  };
+  const denyGeneric = async (): Promise<never> => {state.generic++; throw new Error("Generic training path must not be used.");};
+  const runtime: RuntimeTaskRegistryPort = {startTask: denyGeneric, getTaskStatus: denyGeneric, cancelTask: denyGeneric,
+    listTasks: async () => ({tasks: []}), async prepareOrdinaryTrainingTask(value) {state.prepares++; command = value;
+      assert.equal(this, runtime); await state.onPrepare?.(); return state.unsupported ? undefined : cap;}};
+  const options: OriginalOrdinaryTrainingOptions = {createId: () => requestId, async prepareAdmission() {
+    await state.onAdmission?.();
+    return {assertCurrent() {if (!state.current) throw new Error("Original host changed.");},
+      async assertAllowed() {if (!state.allowed) throw new Error("Original permission withdrawn.");}};
+  }};
+  const unused = async (): Promise<never> => {throw new Error("Unrelated model operation.");};
+  const models: ModelRegistryPort = {listModels: unused, getModelRecord: unused, saveModelReference: unused, registerDownloadedModel: unused,
+    updateModelRecord: unused, deleteModelRecord: unused, async registerGeneratedModel(value: any) {
+      state.registrations++; return {model: {modelRecordId: "model.synthetic.generated", displayName: value.displayName,
+        source: "generated", provider: "huggingface", lifecycleStatus: "generated", artifactForm: "full-model", localPath: value.localPath, createdAt: "2026-12-08T00:00:00Z"}};
+    }};
+  const request: ModelTrainingRequest = {workspaceId, trainingTask: "llm-classification",
+    baseModel: {modelId: "synthetic/base", provider: "huggingface"}, datasets: [{artifactId: "dataset", splitRole: "train"}],
+    method: "full-finetune", commonParameters: {maxSteps: 1}, output: {outputModelName: "Synthetic trained model", destination: {local: {enabled: true}}}};
+  const useCase = new TrainModelUseCase({runtimeTaskRegistry: runtime, originalOrdinaryTraining: options, taskReconciler: reconciler,
+    modelRegistry: models, storageBindings: {async readArtifactStorageBindings({artifactId}) {
+      state.bindings.push(artifactId); await state.onBinding?.(artifactId);
+      return {ok: true, value: {bindings: [
+      {artifactId, workspaceId, role: "primary", backing: {kind: "artifact-object", provider: "local-filesystem",
+        locator: artifactId === "dataset" ? "datasets/input.parquet" : `sources/${artifactId}.png`}}]}};}},
+    storage: {async retrieveArtifact<TContent = Uint8Array>({key}: {key: string}) {
+      state.contents.push(key); await state.onContent?.(key);
+      return {ok: true, value: {descriptor: {key, mediaType: key.startsWith("sources/") ? "image/png" : "application/x-parquet",
+      metadata: {structuredOutput: {schemaFingerprint: "a".repeat(64), purposePaths: {text: ["result", "body"], label: ["result", "category"]}},
+        ...(state.image && key === "datasets/input.parquet" ? {sourceArtifactIds: ["source-one", "source-two"]} : {})}},
+      content: new TextEncoder().encode("Synthetic dataset bytes") as TContent}};}},
+    generatedModelStorage: {async storeGeneratedModel() {state.stores++; await state.onStore?.(); const saved = join(root, "saved");
+      await mkdir(saved, {recursive: true}); await writeFile(join(saved, "synthetic.txt"), "Synthetic saved bytes"); return {localPath: saved};}},
+    taskPowerLifecycle: {async startTask() {}, async completeTask() {state.powers++;}},
+  });
+  return {root, requestId, workspaceId, request, state, useCase, runtime, options, cap, reconciler, output, input,
+    command: () => command!, hold() {const value = deferred(); releases.push(value.release); return value;},
+    track<T>(value: Promise<T>) {pending.add(value); void value.then(() => pending.delete(value), () => pending.delete(value)); return value;}};
+}
+
+test("normal application keeps terminal files and model lease until original execution confirms", async t => {
+  const f = await fixture(t); assert.equal((await f.useCase.execute(f.request)).runId, f.requestId);
+  const source = f.input(), output = f.output(); assert.ok(await exists(source)); assert.ok(await exists(output));
+  const outcome = await f.useCase.read(f.requestId, f.workspaceId);
+  assert.equal(outcome.status, "failed"); assert.match(outcome.progress?.message ?? "", /not yet confirmed/);
+  assert.ok(await exists(source)); assert.ok(await exists(output)); assert.equal(f.state.powers, 0);
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 1);
+  f.state.native = true;
+  assert.equal((await f.useCase.read(f.requestId, f.workspaceId)).status, "failed");
+  assert.equal(await exists(source), false); assert.equal(await exists(output), false);
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 0); assert.equal(f.state.generic, 0);
+});
+
+test("selected training sends the same worker recipe without generic-only workspace/runtime fields", async t => {
+  const f = await fixture(t); await f.useCase.execute(f.request);
+  const payload = f.command().payload as any;
+  assert.equal(f.command().requestId, f.requestId); assert.equal(payload.method, "full-finetune");
+  assert.equal(payload.baseModel.modelId, "synthetic/base"); assert.equal(payload.datasets[0].artifactId, "dataset");
+  assert.equal("workspaceId" in payload, false); assert.equal("runtimeMetadata" in payload, false);
+  assert.equal(payload.runMetadata.trainingTask, "llm-classification"); assert.equal(f.state.generic, 0);
+});
+
+test("withdrawal after dataset metadata prevents the next content read", async t => {
+  const f = await fixture(t); f.state.onBinding = async () => {f.state.allowed = false;};
+  await assert.rejects(f.useCase.execute(f.request));
+  assert.deepEqual(f.state.bindings, ["dataset"]); assert.deepEqual(f.state.contents, []);
+  assert.equal(f.state.starts, 0); assert.equal(f.state.generic, 0);
+  assert.equal(f.reconciler.status.pending, 0); assert.deepEqual(await readdir(f.root), []);
+});
+
+test("withdrawal after dataset content prevents staging and dispatch", async t => {
+  const f = await fixture(t); f.state.onContent = async () => {f.state.allowed = false;};
+  await assert.rejects(f.useCase.execute(f.request));
+  assert.deepEqual(f.state.contents, ["datasets/input.parquet"]);
+  assert.equal(f.state.starts, 0); assert.equal(f.state.generic, 0);
+  assert.equal(f.reconciler.status.pending, 0); assert.deepEqual(await readdir(f.root), []);
+});
+
+test("withdrawal after source metadata prevents its content read and cleans unissued staging", async t => {
+  const f = await fixture(t); f.state.image = true; f.request.trainingTask = "diffusion-lora";
+  f.state.onBinding = async id => {if (id === "source-one") f.state.allowed = false;};
+  await assert.rejects(f.useCase.execute(f.request));
+  assert.deepEqual(f.state.bindings, ["dataset", "source-one"]);
+  assert.deepEqual(f.state.contents, ["datasets/input.parquet"]);
+  assert.equal(f.state.starts, 0); assert.equal(f.state.generic, 0);
+  assert.equal(f.reconciler.status.pending, 0); assert.deepEqual(await readdir(f.root), []);
+});
+
+test("withdrawal after source content prevents another source effect and native dispatch", async t => {
+  const f = await fixture(t); f.state.image = true; f.request.trainingTask = "diffusion-lora";
+  f.state.onContent = async key => {if (key.startsWith("sources/")) f.state.allowed = false;};
+  await assert.rejects(f.useCase.execute(f.request));
+  assert.deepEqual(f.state.bindings, ["dataset", "source-one"]);
+  assert.deepEqual(f.state.contents, ["datasets/input.parquet", "sources/source-one.png"]);
+  assert.equal(f.state.starts, 0); assert.equal(f.state.generic, 0);
+  assert.equal(f.reconciler.status.pending, 0); assert.deepEqual(await readdir(f.root), []);
+});
+
+test("current original permission preserves multi-source staging and the worker recipe", async t => {
+  const f = await fixture(t); f.state.image = true; f.request.trainingTask = "diffusion-lora";
+  await f.useCase.execute(f.request);
+  const dataset = (f.command().payload as any).datasets[0];
+  assert.deepEqual(f.state.contents, ["datasets/input.parquet", "sources/source-one.png", "sources/source-two.png"]);
+  assert.deepEqual(dataset.metadata.sourceArtifactIds, ["source-one", "source-two"]);
+  for (const value of Object.values(dataset.metadata.stagedSourceArtifactPaths)) assert.ok(await exists(value as string));
+  assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0);
+});
+
+test("a successful terminal result waits for native proof before result review or Save", async t => {
+  const f = await fixture(t); f.state.status = "succeeded"; await f.useCase.execute(f.request);
+  assert.equal((await f.useCase.read(f.requestId, f.workspaceId)).status, "running");
+  await assert.rejects(f.useCase.save(f.requestId, f.workspaceId)); assert.equal(f.state.stores, 0);
+  f.state.native = true; const ready = await f.useCase.read(f.requestId, f.workspaceId);
+  assert.equal(ready.status, "succeeded"); assert.ok(await exists(f.output()));
+  assert.equal(f.state.stores, 0); assert.equal(f.state.registrations, 0);
+});
+
+test("a cancellation acknowledgment does not authorize terminal cleanup without native proof", async t => {
+  const f = await fixture(t); f.state.status = "running"; f.state.cancelAck = true; await f.useCase.execute(f.request);
+  assert.equal((await f.useCase.cancel(f.requestId, f.workspaceId)).status, "running");
+  assert.ok(await exists(f.input())); assert.ok(await exists(f.output()));
+  f.state.native = true;
+  assert.equal((await f.useCase.cancel(f.requestId, f.workspaceId)).status, "cancelled");
+  assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false); assert.equal(f.state.generic, 0);
+});
+
+test("unsupported original preparation proves nonissue and cleans only its new staging", async t => {
+  const f = await fixture(t); f.state.unsupported = true; await assert.rejects(f.useCase.execute(f.request));
+  assert.equal(f.state.starts, 0); assert.equal(f.state.generic, 0); assert.equal(f.reconciler.status.pending, 0);
+  assert.deepEqual(await readdir(f.root), []);
+});
+
+test("an uncertain start retains files and cannot repeat, poll or cancel by a guessed generic ID", async t => {
+  const f = await fixture(t); f.state.onStart = async () => {throw new Error("Synthetic lost start reply.");};
+  await assert.rejects(f.useCase.execute(f.request)); assert.ok(await exists(f.input())); assert.ok(await exists(f.output()));
+  await assert.rejects(f.useCase.execute(f.request)); assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0);
+  assert.equal(f.reconciler.status.pending, 1);
+});
+
+test("wrong original start identity retains staging and never uses generic control", async t => {
+  const f = await fixture(t); f.state.wrongStart = true; await assert.rejects(f.useCase.execute(f.request));
+  assert.ok(await exists(f.input())); assert.ok(await exists(f.output())); assert.equal(f.state.generic, 0);
+  assert.equal(f.reconciler.status.pending, 1);
+});
+
+test("result permission can withdraw while physical observation closes execution without exposing result", async t => {
+  const f = await fixture(t); await f.useCase.execute(f.request); f.state.allowed = false; f.state.native = true;
+  await assert.rejects(f.useCase.read(f.requestId, f.workspaceId));
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 0);
+  assert.equal(await exists(f.input()), false); assert.ok(await exists(f.output()));
+  f.state.allowed = true; assert.equal((await f.useCase.read(f.requestId, f.workspaceId)).status, "failed");
+});
+
+test("cached successful result, Save and discard all require current original permission", async t => {
+  const f = await fixture(t); f.state.status = "succeeded"; f.state.native = true; await f.useCase.execute(f.request);
+  await f.useCase.read(f.requestId, f.workspaceId); f.state.allowed = false;
+  await assert.rejects(f.useCase.read(f.requestId, f.workspaceId)); await assert.rejects(f.useCase.save(f.requestId, f.workspaceId));
+  await assert.rejects(f.useCase.discard(f.requestId, f.workspaceId));
+  assert.equal(f.state.stores, 0); assert.equal(f.state.registrations, 0); assert.ok(await exists(f.output()));
+  f.state.allowed = true; assert.equal((await f.useCase.discard(f.requestId, f.workspaceId)).status, "cancelled");
+  assert.equal(await exists(f.output()), false);
+});
+
+test("withdrawal after accepted storage prevents another effect and recovers the same stored output", async t => {
+  const f = await fixture(t); f.state.status = "succeeded"; f.state.native = true; await f.useCase.execute(f.request);
+  await f.useCase.read(f.requestId, f.workspaceId); f.state.onStore = async () => {f.state.allowed = false;};
+  await assert.rejects(f.useCase.save(f.requestId, f.workspaceId));
+  assert.equal(f.state.stores, 1); assert.equal(f.state.registrations, 0); assert.ok(await exists(f.output()));
+  f.state.allowed = true; f.state.onStore = undefined;
+  assert.equal((await f.useCase.save(f.requestId, f.workspaceId)).status, "succeeded");
+  assert.equal(f.state.stores, 1); assert.equal(f.state.registrations, 1);
+});
+
+test("pending original read cannot be bypassed by the proved-host-stop cleanup continuation", async t => {
+  const f = await fixture(t); f.state.status = "running"; await f.useCase.execute(f.request);
+  const entered = f.hold(), held = f.hold(); f.state.onRead = async () => {entered.release(); await held.promise;};
+  const reading = f.track(f.useCase.read(f.requestId, f.workspaceId)); await entered.promise;
+  await f.reconciler.settleAfterRuntimeStop(["python"]);
+  assert.ok(await exists(f.input())); assert.ok(await exists(f.output())); assert.equal(f.reconciler.status.pending, 1);
+  held.release(); await assert.rejects(reading);
+  await f.reconciler.settleAfterRuntimeStop(["python"]);
+  assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false);
+  assert.equal(f.reconciler.status.pending, 0);
+});
+
+test("request snapshot precedes the admission await and cannot change the native recipe", async t => {
+  const f = await fixture(t), entered = f.hold(), held = f.hold();
+  f.state.onAdmission = async () => {entered.release(); await held.promise;};
+  const starting = f.track(f.useCase.execute(f.request)); await entered.promise;
+  f.request.baseModel.modelId = "synthetic/changed"; f.request.commonParameters.maxSteps = 999;
+  held.release(); await starting;
+  assert.equal((f.command().payload as any).baseModel.modelId, "synthetic/base");
+  assert.equal((f.command().payload as any).commonParameters.maxSteps, 1);
+});
+
+test("permission withdrawal during a terminal read retains the exact private result for later delivery", async t => {
+  const f = await fixture(t); f.state.status = "succeeded"; f.state.native = true; await f.useCase.execute(f.request);
+  f.state.onRead = async () => {f.state.allowed = false;};
+  await assert.rejects(f.useCase.read(f.requestId, f.workspaceId));
+  assert.ok(await exists(f.output())); assert.equal(f.state.stores, 0);
+  f.state.allowed = true; f.state.onRead = undefined;
+  assert.equal((await f.useCase.read(f.requestId, f.workspaceId)).status, "succeeded");
+  assert.equal(f.state.reads, 1); assert.equal(f.state.starts, 1);
+});
+
+test("an actual cleanup identity failure is not swallowed as a permission denial", async t => {
+  const f = await fixture(t); f.state.native = true; await f.useCase.execute(f.request);
+  const output = f.output()!; assert.equal(dirname(output), f.root);
+  const retained = join(f.root, "retained-output"); assert.equal(dirname(retained), f.root);
+  await rename(output, retained); await mkdir(output); await writeFile(join(output, "replacement.txt"), "Synthetic replacement");
+  await assert.rejects(f.useCase.read(f.requestId, f.workspaceId));
+  await f.reconciler.reconcileNow(); assert.equal(f.reconciler.status.pending, 1);
+  assert.ok(await exists(retained)); assert.ok(await exists(join(output, "replacement.txt")));
+  assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0);
+});
+
+test("missing original preparation and active request data fail before staging or generic fallback", async t => {
+  const f = await fixture(t); f.runtime.prepareOrdinaryTrainingTask = undefined;
+  await assert.rejects(f.useCase.execute(f.request)); assert.deepEqual(await readdir(f.root), []);
+  assert.equal(f.state.starts, 0); assert.equal(f.state.generic, 0); assert.equal(f.reconciler.status.pending, 0);
+  let getters = 0;
+  const active = {...f.request, get baseModel() {getters++; return f.request.baseModel;}};
+  await assert.rejects(f.useCase.execute(active)); assert.equal(getters, 0);
+});
+
+test("withdrawn currentness cannot erase an original returned proof of nonissue", async t => {
+  const f = await fixture(t); f.state.onPrepare = async () => {f.state.current = false;};
+  await assert.rejects(f.useCase.execute(f.request));
+  assert.equal(f.state.starts, 0); assert.equal(f.state.generic, 0);
+  assert.equal(f.reconciler.status.pending, 0); assert.deepEqual(await readdir(f.root), []);
+});
+
+test("original failure details stay private while the business outcome and cleanup state remain clear", async t => {
+  const f = await fixture(t); f.state.error = {code: "runtime_task_failed", message: "PRIVATE_SYNTHETIC_FAILURE_DETAIL at /synthetic/private-output",
+    details: {exceptionType: "ValueError", failureStage: "model-load"}};
+  await f.useCase.execute(f.request);
+  const pending = await f.useCase.read(f.requestId, f.workspaceId);
+  assert.equal(pending.status, "failed"); assert.match(pending.progress?.message ?? "", /not yet confirmed/);
+  assert.equal(JSON.stringify(pending).includes("PRIVATE_SYNTHETIC_FAILURE_DETAIL"), false); assert.ok(await exists(f.input()));
+  f.state.native = true; const completed = await f.useCase.read(f.requestId, f.workspaceId);
+  assert.equal(completed.status, "failed"); assert.equal(JSON.stringify(completed).includes("PRIVATE_SYNTHETIC_FAILURE_DETAIL"), false);
+});
