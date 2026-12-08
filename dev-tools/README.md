@@ -3744,3 +3744,12 @@ related strict types and host builds. Its controller cohort requires every
 known regular support file. Partial, mixed, missing-support and explicit broad
 requests retain normal checks. It performs no download, accuracy or full-host
 qualification and grants no parent completion.
+
+### Original Desktop download checks
+
+The exact Desktop original-download cohort includes whole current Model
+application, registry, routing, Desktop validation, IPC and source-host regression
+files, related strict roots and host builds. Every known support file must be
+regular before its controller cohort is selected. Partial, mixed, unsupported
+and explicit broad requests retain normal checks. Inert feature fixtures supply
+no actual native transfer, shared automation or roadmap completion proof.

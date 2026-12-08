@@ -3154,3 +3154,32 @@ admission and guarded registration; it grants no original physical proof.
 Unconfigured legacy and approved-source behavior stays available. Host activation,
 global admission, other task families, actual native and parent qualification
 remain pending. These feature tests use inert tasks and synthetic metadata only.
+
+## Original Desktop Model downloads
+
+The existing Desktop Model policy composition also supplies ordinary download
+admission from its captured local identity, current active workspace and Model
+read/write permissions. It resolves the actual lazy task registry and uses the
+same reconciler, readonly transaction policy and root-owned Model registry.
+Status/list/observation do not fetch private results or register a Model; explicit
+completion uses the original completed result and guarded metadata transaction.
+
+Before exposing the existing application instance, the host binds its five
+ordinary download controls to its actual local actor. Existing IPC messages need
+no actor fields or permission grants from renderer data. Explicit foreign actors
+are refused; an explicit readonly flag is preserved. Original method receivers
+and separate source-only methods remain intact, and current host identity and
+lifecycle are checked before calls and after awaited replies. The source-only
+approval path and existing validation behavior are unchanged. No runtime, model
+or credential is initialized during composition. Known legacy start copies its
+request, resolves the actual lazy registry and rechecks the captured local actor
+and current Model workspace policy immediately before calling the original
+start method. A pre-lookup facade check alone does not cover that continuation.
+Trusted issue replies still reach the application owner before later publication
+checks. This legacy adapter supplies no unused or native completion proof;
+uncertain delegated outcomes remain retained.
+
+Focused synthetic composition and real IPC-handler tests establish software
+wiring and policy behavior, not actual native or whole-host qualification.
+Direct imperative downloads, Managed activation, other task families, global
+admission, shutdown/restart and parent qualification remain separate pending work.

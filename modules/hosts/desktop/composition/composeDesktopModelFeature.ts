@@ -76,6 +76,25 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     storage: asyncLazyObject(async () => (await options.getArtifacts()).storage),
     taskPowerLifecycle: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).taskPowerLifecycle),
     runtimeCapabilityGuard: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeCapabilityGuard)};
+  const legacyDownloadTasks = asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry);
+  const downloadTasks = new ModelDownloadTasksUseCase({
+    ...(validation ? {originalDownload: {...validation.originalDownload, now: options.now}} : {}),
+    taskReconciler: options.taskReconciler,
+    runtimeTaskRegistry: validation ? {
+      startTask: validation.startLegacyDownload,
+      getTaskStatus: requestId => legacyDownloadTasks.getTaskStatus(requestId),
+      cancelTask: requestId => legacyDownloadTasks.cancelTask(requestId),
+      listTasks: request => legacyDownloadTasks.listTasks(request),
+    } : legacyDownloadTasks,
+    modelDownloadCompletion: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).modelDownloadCompletionPort),
+    approvedModelSourceDownload: {async startApprovedModelSource(request, control) {
+      const port = (await options.getRuntimeTaskFeatures()).modelSourceDownloadPort;
+      if (typeof port?.startApprovedModelSource !== "function") return {kind: "unavailable"};
+      return port.startApprovedModelSource(request, control);
+    }},
+    modelRegistry, now: options.now,
+  });
+  if (validation) validation.bindDownloadAuthority(downloadTasks);
   return {
     createHeadlessTrainingStart(getConfiguration: () => Promise<HeadlessTrainingStartConfiguration | undefined>) {
       // Same registry/task/reconciler/storage owners; no publisher capability.
@@ -90,18 +109,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     listModelsUseCase: new ListModelsUseCase({ modelRegistry }),
     saveModelReferenceUseCase: new SaveModelReferenceUseCase({ modelRegistry }),
     downloadModelUseCase: new DownloadModelUseCase({ modelRegistry, modelDownloader: { ensureModelDownloaded: async (request) => { const foundation = await options.getPythonRuntimeFoundation(); await foundation.supervisor.start(); return foundation.runtimePort.ensureModelDownloaded(request); } } }),
-    modelDownloadTasksUseCase: new ModelDownloadTasksUseCase({
-      taskReconciler: options.taskReconciler,
-      runtimeTaskRegistry: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).runtimeTaskRegistry),
-      modelDownloadCompletion: asyncLazyObject(async () => (await options.getRuntimeTaskFeatures()).modelDownloadCompletionPort),
-      approvedModelSourceDownload: {async startApprovedModelSource(request, control) {
-        const port = (await options.getRuntimeTaskFeatures()).modelSourceDownloadPort;
-        if (typeof port?.startApprovedModelSource !== "function") return {kind: "unavailable"};
-        return port.startApprovedModelSource(request, control);
-      }},
-      modelRegistry,
-      now: options.now,
-    }),
+    modelDownloadTasksUseCase: downloadTasks,
     updateModelRecordUseCase: new UpdateModelRecordUseCase({ modelRegistry }),
     deleteModelRecordUseCase: new DeleteModelRecordUseCase({
       modelRegistry,
