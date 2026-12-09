@@ -8253,6 +8253,31 @@
           "Direct downloads and other model features still need their app-wide connections and final checks. The agent will do that work. No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ce334cbc0a5e5847430055739791c753478bb30d8b39148ea8b6f18b8e56ff66",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent added and tested an image-task completion handle.",
+          "Tasks keep their queue position until work and temporary-file cleanup finish.",
+          "Queued and Stop replies cannot prove completion.",
+          "Tests covered changed cleanup functions and permission checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "5c2509037ff5415d8cef8942e39ed0f30bc582d998ff34aa5f5d4e2d68bb15f0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests used simulated runtime responses.",
+          "The agent must separately test app connections, shared model queues, restart handling and installed image models.",
+          "This runtime record does not complete a task or roadmap."
+        ]
+      }
     }
   ]
 }

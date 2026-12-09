@@ -35,7 +35,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { cpus, freemem, totalmem } from "node:os";
 import { spawnSync } from "node:child_process";
 import { promisify } from "node:util";
-import { GenerateImageUseCase } from "../../../application/use-cases/image-generation/generate-image.use-case";
+import {composeOrdinaryImageGeneration, type OrdinaryImageGenerationAdmission} from "../../shared/composition/composeOrdinaryImageGeneration";
 import { FinalizeImageGenerationService } from "../../../application/services/image/finalize-image-generation.service";
 import { ImageGenerationFinalizationOrchestratorService } from "../../../application/services/image/image-generation-finalization-orchestrator.service";
 import {
@@ -419,6 +419,8 @@ export interface ComposeServerHostOptions {
     readonly authorize: Pick<AuthorizeOperationService, "execute">;
   };
   originalModelDownloads?: {readonly placement: TenantPlacementConfig};
+  /** Trusted host selection, separate from API/settings and global activation. */
+  ordinaryImageGenerationAdmission?: OrdinaryImageGenerationAdmission;
   managedHeadlessAgent?: { readonly placement: TenantPlacementConfig; readonly browserObservationAuthorizer?: AuthorizeOperationService;
     readonly planReviewClientId?: string; readonly modelSourceRead?: true; readonly conversation?: true };
   env?: NodeJS.ProcessEnv;
@@ -2797,7 +2799,7 @@ export function composeServerHost(
             "checkpoints",
           ),
         });
-      const generateImageUseCase = new GenerateImageUseCase({
+      const ordinaryImages = composeOrdinaryImageGeneration({generation: {
         taskAuthority: imageTaskAuthority,
         taskReconciler,
         runtimeTaskRegistry,
@@ -2806,7 +2808,8 @@ export function composeServerHost(
           modelCheckpointResolver: localModelCheckpointResolver,
         }),
         runtimeCapabilityGuard,
-      });
+      }, ...(options.ordinaryImageGenerationAdmission ? {readOrdinaryAdmission: () => options.ordinaryImageGenerationAdmission} : {})});
+      const generateImageUseCase = ordinaryImages.normalGeneration;
       const listSettingsDefinitionsUseCase = new ListSettingsDefinitionsUseCase(
         {
           settings: applicationSettings,

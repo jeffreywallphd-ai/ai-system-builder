@@ -31676,6 +31676,11 @@ ORIGINAL_IMAGE_RUNTIME_NODE_TESTS = ('modules/adapters/runtime/comfyui/tests/ori
 ORIGINAL_IMAGE_RUNTIME_TYPES = ('modules/application/ports/runtime/runtime-task-registry.port.ts', 'modules/adapters/runtime/comfyui/createComfyUiImageGenerationRuntimeAdapter.ts', 'modules/adapters/runtime/comfyui/tests/original-image-task.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/hosts/server/composition/composeServerImageGenerationRuntimeTaskRegistry.ts')
 ORIGINAL_IMAGE_RUNTIME_REQUIRED = tuple(dict.fromkeys(ORIGINAL_IMAGE_RUNTIME_SCOPE + ORIGINAL_IMAGE_RUNTIME_NODE_TESTS + ORIGINAL_IMAGE_RUNTIME_TYPES + ('modules/adapters/runtime/comfyui/createComfyUiHttpClient.ts', 'modules/adapters/runtime/comfyui/comfyUiHttpProtocol.ts', 'modules/adapters/runtime/comfyui/comfyUiImageGenerationWorkflowMapper.ts', 'modules/application/use-cases/image-generation/generate-image.use-case.ts', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
 
+NORMAL_IMAGE_GENERATION_SCOPE = ('modules/application/use-cases/image-generation/generate-image.use-case.ts', 'modules/application/services/image/image-generation-task-authority.service.ts', 'modules/application/use-cases/image-generation/tests/original-image-generation.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-image-router.unit.test.ts', 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeOrdinaryImageGeneration.ts', 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopImageGenerationFeature.ts', 'modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts', 'modules/hosts/server/composition/composeServerHost.ts', 'modules/application/use-cases/README.md', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_normal_image_generation.py', 'dev-tools/README.md', 'docs/operations/roadmap-supporting-work.json', 'docs/operations/roadmap-supporting-work/links-0016.json', 'docs/operations/roadmap-user-support-descriptions.json')
+NORMAL_IMAGE_GENERATION_NODE_TESTS = tuple(dict.fromkeys(('modules/application/use-cases/image-generation/tests/original-image-generation.unit.test.ts', 'modules/adapters/runtime/tests/original-image-router.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts') + ORIGINAL_IMAGE_RUNTIME_NODE_TESTS + ('modules/application/use-cases/image-generation/tests/generate-image.use-case.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts', 'modules/adapters/transport/ipc-electron/tests/register-image-generation-ipc.unit.test.ts', 'modules/adapters/transport/api-express/tests/register-image-generation-api-routes.unit.test.ts', 'modules/adapters/transport/api-express/tests/register-express-api-image-generation.unit.test.ts')))
+NORMAL_IMAGE_GENERATION_TYPES = ('modules/application/use-cases/image-generation/generate-image.use-case.ts', 'modules/application/services/image/image-generation-task-authority.service.ts', 'modules/application/use-cases/image-generation/tests/original-image-generation.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-image-router.unit.test.ts', 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeOrdinaryImageGeneration.ts', 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopImageGenerationFeature.ts', 'modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts', 'modules/hosts/server/composition/composeServerHost.ts')
+NORMAL_IMAGE_GENERATION_REQUIRED = tuple(dict.fromkeys(NORMAL_IMAGE_GENERATION_SCOPE + NORMAL_IMAGE_GENERATION_NODE_TESTS + NORMAL_IMAGE_GENERATION_TYPES + ORIGINAL_IMAGE_RUNTIME_REQUIRED + SUPPORT_REGISTRY_REQUIRED + tuple(f"docs/operations/roadmap-supporting-work/links-{i:04d}.json" for i in range(1, 17)) + ('dev-tools/helpers/tests/test_control_plane_delivery.py', 'dev-tools/helpers/tests/test_control_plane_roadmap.py')))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31871,6 +31876,24 @@ PUBLISHED_FORM_CHECKS = {
         "interpreter": "python", "automatic_sources": DIFFUSION_DEVICE_GROUP_SCOPE[:3],
         "automatic_required_files": DIFFUSION_DEVICE_GROUP_SCOPE, "automatic_coverage_sources": DIFFUSION_DEVICE_GROUP_SCOPE,
         "sources": DIFFUSION_DEVICE_GROUP_SCOPE, "command": ("-m", "unittest") + DIFFUSION_DEVICE_GROUP_MODULES, "timeout": 120,
+    },
+    "normal-image-generation-node": {
+        "automatic_sources": NORMAL_IMAGE_GENERATION_SCOPE[:11],
+        "automatic_required_files": NORMAL_IMAGE_GENERATION_SCOPE[:16], "automatic_coverage_sources": NORMAL_IMAGE_GENERATION_SCOPE,
+        "sources": NORMAL_IMAGE_GENERATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + NORMAL_IMAGE_GENERATION_NODE_TESTS, "timeout": 180,
+    },
+    "normal-image-generation-types": {
+        "companion_to": "normal-image-generation-node", "sources": NORMAL_IMAGE_GENERATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_IMAGE_GENERATION_TYPES, "timeout": 180,
+    },
+    "normal-image-generation-server-build": {
+        "companion_to": "normal-image-generation-node", "sources": NORMAL_IMAGE_GENERATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "normal-image-generation-desktop-types": {
+        "companion_to": "normal-image-generation-node", "sources": NORMAL_IMAGE_GENERATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
     },
     "original-image-runtime-node": {
         "automatic_sources": ORIGINAL_IMAGE_RUNTIME_SCOPE[:3],
@@ -43135,6 +43158,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_diffusion_device_group", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(NORMAL_IMAGE_GENERATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build", "normal-image-generation-desktop-types"}
+            and {"normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build", "normal-image-generation-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, NORMAL_IMAGE_GENERATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build", "normal-image-generation-desktop-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith((".py", ".json")) else {"normal-image-generation-node", "normal-image-generation-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [part for name in ("test_control_plane_normal_image_generation.", "test_control_plane_focused.", *SUPPORT_REGISTRY_TESTS) for part in ("-k", name)]
     if (set(paths) == set(ORIGINAL_IMAGE_RUNTIME_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "original-image-runtime-node", "original-image-runtime-types"}
             and {"original-image-runtime-node", "original-image-runtime-types"} <= selected_ids

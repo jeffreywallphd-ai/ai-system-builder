@@ -1110,6 +1110,51 @@
       "limitations": [
         "Actual Desktop composition and original Model owner/reconciler/policy with inert native handles and memory/SQLite admission.114 related cases, strict roots and canonical gates passed with independent review. Direct download admission, other producers/Managed/Root/global, native/restart and Task5/parent qualification remain pending. No model transfers, downloads, accuracy or full software tests."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-image-runtime-20261209-r242",
+      "work_criteria": [
+        "original-image-runtime-retained"
+      ],
+      "receipt_digest": "9aa953090a88f79f7cc45b6e5787ad7d4926791bf2c6ff74bc773ff721cd87fe",
+      "review_digest": "14b41d4d76fee1e565a4b3088672608de74f6196e69c38d9caa9628f3666332d",
+      "scope": "Image tasks keep their place in the shared queue until the running task and its temporary-file cleanup finish. A queued reply or a Stop reply does not mean the work has finished. Tests also checked changed cleanup callbacks and current access permissions.",
+      "limitations": [
+        "This runtime checkpoint is partial support. The agent must qualify the app connections, queue across features, restart handling and installed image models with their own evidence. These tests used simulated runtime calls. This record does not complete a task, increment or roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-original-image-runtime-20261209-r242",
+      "work_criteria": [
+        "original-image-runtime-retained"
+      ],
+      "receipt_digest": "9aa953090a88f79f7cc45b6e5787ad7d4926791bf2c6ff74bc773ff721cd87fe",
+      "review_digest": "14b41d4d76fee1e565a4b3088672608de74f6196e69c38d9caa9628f3666332d",
+      "scope": "Image tasks keep their place in the shared queue until the running task and its temporary-file cleanup finish. A queued reply or a Stop reply does not mean the work has finished. Tests also checked changed cleanup callbacks and current access permissions.",
+      "limitations": [
+        "This runtime checkpoint is partial support. The agent must qualify the app connections, queue across features, restart handling and installed image models with their own evidence. These tests used simulated runtime calls. This record does not complete a task, increment or roadmap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-image-runtime-20261209-r242",
+      "work_criteria": [
+        "original-image-runtime-retained"
+      ],
+      "receipt_digest": "9aa953090a88f79f7cc45b6e5787ad7d4926791bf2c6ff74bc773ff721cd87fe",
+      "review_digest": "14b41d4d76fee1e565a4b3088672608de74f6196e69c38d9caa9628f3666332d",
+      "scope": "Image tasks keep their place in the shared queue until the running task and its temporary-file cleanup finish. A queued reply or a Stop reply does not mean the work has finished. Tests also checked changed cleanup callbacks and current access permissions.",
+      "limitations": [
+        "This runtime checkpoint is partial support. The agent must qualify the app connections, queue across features, restart handling and installed image models with their own evidence. These tests used simulated runtime calls. This record does not complete a task, increment or roadmap."
+      ]
     }
   ]
 }

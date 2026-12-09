@@ -10,6 +10,7 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {ContractResult} from "../../../contracts/shared";
 import type {StartContextGenerationValue} from "../../../application/use-cases/context-management/context-generation.use-case";
 import type {ConversationTurnInvocationOutcome} from "../../../application/ports/conversational-execution";
+import type {StartRuntimeTaskResult} from "../../../contracts/runtime";
 import {MAX_ASSISTANT_RESPONSE_LENGTH} from "../../../contracts/conversations";
 
 const unavailable = () => new Error("The original model admission is unavailable.");
@@ -260,4 +261,23 @@ export function captureOriginalConversationOutcome(raw: unknown): ConversationTu
 /** Same original durable delivery engine, preserving the bounded chat result. */
 export class OrdinaryConversationAutomation extends OrdinaryModelAutomation<ConversationTurnInvocationOutcome> {
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, captureOriginalConversationOutcome);}
+}
+
+/** Preserve existing image Start data, without treating its queued reply as
+ * original completion or accepting private prompt/reference metadata. */
+function imageAcknowledgement(raw: unknown): Readonly<StartRuntimeTaskResult> {
+  const captured = captureOriginalModelData(raw, unavailable);
+  const row = readStrictPassiveRecord(captured, ["requestId", "status", "metadata"]);
+  if (typeof row.requestId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(row.requestId) ||
+      !["queued", "running"].includes(row.status as string)) throw unavailable();
+  if (row.metadata !== undefined) {
+    const metadata = readStrictPassiveRecord(row.metadata, ["workspaceId", "engine", "submittedAt", "runtimeDeviceMode"]);
+    if (metadata.workspaceId !== undefined && !isWorkspaceId(metadata.workspaceId) || metadata.engine !== undefined && metadata.engine !== "comfyui") throw unavailable();
+    for (const key of ["submittedAt", "runtimeDeviceMode"]) if (metadata[key] !== undefined &&
+        (typeof metadata[key] !== "string" || !(metadata[key] as string).trim() || (metadata[key] as string).length > 80)) throw unavailable();
+  }
+  return captured as Readonly<StartRuntimeTaskResult>;
+}
+export class OrdinaryImageGenerationAutomation extends OrdinaryModelAutomation<StartRuntimeTaskResult> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, imageAcknowledgement);}
 }

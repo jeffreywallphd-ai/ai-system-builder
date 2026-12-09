@@ -4170,3 +4170,8 @@ The exact fifteen-path producer cohort runs fifteen whole related worker modules
 ## Original image runtime checks
 
 The exact ten-path cohort runs eight related ComfyUI/protocol/router/application Node modules, strict affected types, and controller/docs/agent/architecture. Complete regular support is required for narrowing; partial, mixed, missing/nonregular or explicitly broad requests keep conservative coverage. These inert feature checks supply no installed-model/native, normal-host/global/restart or parent qualification.
+
+
+## Normal image-generation checks
+
+The exact twenty-three-path cohort runs the original image runtime, router/application/shared/Desktop ownership, related normal automation and API/IPC modules, strict affected roots, Desktop compatibility and server build. Controller coverage includes complete bounded support registry/lineage/site tests for the changed metadata. Automatic probing stays within16files per batch; exact narrowing requires every regular support file. Partial, mixed, missing/nonregular or explicit broad requests retain conservative coverage. No actual image model, native/installed UI, accuracy or full-software suite is selected.

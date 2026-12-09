@@ -658,3 +658,27 @@ The current production Managed Root composes normal Model downloads and metadata
 The optional trusted `ordinaryConversationAdmission` binding reserves the shared model lane for normal conversation calls. It captures the original actor, source and protected input before waits. The host's current workspace and Model authorization check receives only source/runtime metadata. Ordinary application calls need no delegated permission fence; where present, that original fence also applies. Native dispatch and outward replies both renew current authority. This binding grants no new permission.
 
 The same original owner remains until the outer reply frame and original native/control cleanup close. A returned reply or closed published session cannot free active work. Published composition keeps one retained owner across sessions and includes current session/release authority in dispatch and disclosure. Settlement observation is cache-only and remains possible after permission withdrawal. The lazy Desktop port captures before initialization and retains the exact original source; unknown resolver/factory/cache facts stay held without public fallback. Default and separately scoped headless invocation preserve their original behavior. Root-wide selection, other producer families, installed/native execution, uncertain restart and parent qualification remain separate tasks.
+
+
+## Shared ordinary image generation
+
+Normal Desktop and Managed image Start can use the shared durable automation
+owner through trusted optional host configuration. The same original image
+runtime handle passes through the router and application foreground. Queue
+replies, public status and Stop acknowledgements cannot release model capacity.
+The original foreground and runtime work, controls and reference cleanup must
+finish. Missing configured support denies; omitting selection preserves defaults.
+
+Start and disclosure recheck the current authoritative actor and existing
+workspace write policy. Public status still uses read policy, and Stop uses write
+policy. Internal completion observation can finish owned cleanup after permission
+withdrawal without granting result access. Early refusal before any model/runtime
+preparation can retire unused work; unknown preparation stays retained.
+
+Both hosts reuse one normal composition and the existing task authority,
+checkpoint resolver, readiness, resource bounds and finalization. The change adds
+no new image tool, file/credential/provider authority, model download or cleanup
+policy. It qualifies software flow through inert protocol fixtures, not malicious
+same-process isolation or actual installed image/native behavior. Global Root
+selection, other unfinished families, restart and parent checks remain separate;
+the later headless-image scope still owns new preparation/execution/output import.

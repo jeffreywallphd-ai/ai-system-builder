@@ -12,6 +12,11 @@ export class ImageGenerationTaskAuthorityService {
     organizationContextProvider?: OrganizationRequestContextProviderPort;
   }) {}
 
+  /** Reuse current start policy without allocating or adopting task ownership. */
+  public async assertCanStart(workspaceId: string): Promise<void> {
+    await this.authorizeWorkspace(workspaceId, "write");
+  }
+
   public async reserve(requestId: string, workspaceId: string): Promise<{ accept(): void; release(): void }> {
     const organizationId = await this.authorizeWorkspace(workspaceId, "write");
     if (this.tasks.size >= 1024 || this.tasks.has(requestId)) throw new Error("Image task ownership capacity is unavailable.");

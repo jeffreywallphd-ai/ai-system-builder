@@ -2,7 +2,7 @@ import type { ImageGenerationTaskAuthorityService } from "../../../application/s
 import { join } from "node:path";
 import { FinalizeImageGenerationService } from "../../../application/services/image/finalize-image-generation.service";
 import { ImageGenerationFinalizationOrchestratorService } from "../../../application/services/image/image-generation-finalization-orchestrator.service";
-import { GenerateImageUseCase } from "../../../application/use-cases/image-generation/generate-image.use-case";
+import {composeOrdinaryImageGeneration, type OrdinaryImageGenerationAdmission} from "../../shared/composition/composeOrdinaryImageGeneration";
 import { createFilesystemGeneratedImagePersistenceAdapter } from "../../../adapters/storage/filesystem";
 import { createLocalModelCheckpointResolverAdapter } from "../../../adapters/model/local";
 import { createRuntimePreparedModelCheckpointResolver } from "../../shared/createRuntimePreparedModelCheckpointResolver";
@@ -21,6 +21,7 @@ export interface ComposeDesktopImageGenerationFeatureOptions {
   assets: any;
   runtime: any;
   comfyUi: any;
+  ordinaryImageGenerationAdmission?: OrdinaryImageGenerationAdmission;
 }
 
 export function composeDesktopImageGenerationFeature(
@@ -40,8 +41,7 @@ export function composeDesktopImageGenerationFeature(
           message: `Image generation model checkpoint resolution: ${JSON.stringify(entry)}`,
         }),
     });
-  return {
-    generateImageUseCase: new GenerateImageUseCase({
+  const generation = composeOrdinaryImageGeneration({generation: {
       taskAuthority: options.taskAuthority,
       taskReconciler: options.runtime.taskReconciler,
       runtimeTaskRegistry: options.runtime.runtimeTaskRegistry,
@@ -50,7 +50,10 @@ export function composeDesktopImageGenerationFeature(
         modelCheckpointResolver: localModelCheckpointResolver,
       }),
       runtimeCapabilityGuard: options.runtime.runtimeCapabilityGuard,
-    }),
+    }, ...(options.ordinaryImageGenerationAdmission ? {readOrdinaryAdmission: () => options.ordinaryImageGenerationAdmission} : {})});
+  return {
+    generateImageUseCase: generation.normalGeneration,
+    observeOriginalImageSettlement: generation.observeOriginalImageSettlement,
     imageGenerationFinalizationOrchestrator:
       new ImageGenerationFinalizationOrchestratorService({
         taskAuthority: options.taskAuthority,

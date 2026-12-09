@@ -3,6 +3,7 @@ import type {CompletedModelDownload} from "../../application/ports/model";
 import {readStrictPassiveRecord} from "../../contracts/shared";
 import {captureContextTaskData} from "./contextTaskData";
 import {capturePassiveModelData, captureModelValidationPayload, captureModelDownloadPayload, captureCompletedModelDownload, captureModelOrdinaryTrainingPayload} from "./modelTaskData";
+import {snapshotBoundedImageGenerationRequest} from "../../contracts/image-generation";
 import type { RuntimeTaskRegistryPort, RuntimeContextTaskAdmission, PreparedRuntimeContextTask, PreparedRuntimeModelDownloadTask } from "../../application/ports/runtime";
 import { isWorkspaceId } from "../../contracts/workspace";
 import {
@@ -125,6 +126,15 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   const validationPreparation = selectPreparation("prepareValidationTask");
   const downloadPreparation = selectPreparation("prepareModelDownloadTask");
   const trainingPreparation = selectPreparation("prepareOrdinaryTrainingTask");
+  let imagePreparation: RuntimeTaskRegistryPort["prepareImageTask"], invalidImagePreparation = false;
+  try {
+    if (types.isProxy(imageDelegate)) throw unavailable();
+    const descriptor = Object.getOwnPropertyDescriptor(imageDelegate, "prepareImageTask");
+    if (descriptor && (!("value" in descriptor) || descriptor.value !== undefined &&
+        (typeof descriptor.value !== "function" || types.isProxy(descriptor.value))) ||
+        !descriptor && "prepareImageTask" in imageDelegate) throw unavailable();
+    imagePreparation = descriptor?.value;
+  } catch {invalidImagePreparation = true;}
   const observing = async <T>(requestId: string, operation: () => Promise<T>): Promise<T> => {
     legacyObservers.set(requestId, (legacyObservers.get(requestId) ?? 0) + 1);
     try {return await operation();}
@@ -304,6 +314,22 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   }
 
   return {
+    prepareImageTask: invalidImagePreparation || imagePreparation ? async (raw, admission) => {
+      if (invalidImagePreparation || !imagePreparation || delegates.image !== imageDelegate) throw unavailable();
+      const latest = Object.getOwnPropertyDescriptor(imageDelegate, "prepareImageTask");
+      if (!latest || !("value" in latest) || latest.value !== imagePreparation) throw unavailable();
+      const captured = capturePassiveModelData(raw);
+      readStrictPassiveRecord(captured, ["requestId", "workspaceId", "taskType", "payload", "metadata", "concurrencyClass"]);
+      if (captured.taskType !== TaskType.IMAGE_GENERATION || !isWorkspaceId(captured.workspaceId) ||
+          typeof captured.requestId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(captured.requestId) ||
+          captured.metadata?.workspaceId !== undefined && captured.metadata.workspaceId !== captured.workspaceId) throw unavailable();
+      const request = Object.freeze({...captured, payload: snapshotBoundedImageGenerationRequest(captured.payload as any)});
+      // Return the original handle unchanged. Later current-policy withdrawal
+      // must not lose the only owner that can prove unused release/cleanup.
+      // Public image controls retain their existing application authority and
+      // routing; their rows never become this private completion witness.
+      return Reflect.apply(imagePreparation, imageDelegate, [request, admission]);
+    } : undefined,
     prepareOrdinaryTrainingTask: trainingPreparation ? (request, admission) => prepareContext("prepareOrdinaryTrainingTask", trainingPreparation, request, admission) : undefined,
     prepareModelDownloadTask: downloadPreparation ? (request, admission) =>
       prepareContext("prepareModelDownloadTask", downloadPreparation, request, admission) as Promise<PreparedRuntimeModelDownloadTask | undefined> : undefined,

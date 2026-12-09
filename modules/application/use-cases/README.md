@@ -746,3 +746,27 @@ Optional `retainSettlement` captures the actual existing original download owner
 ## Original Context lifetime registration
 
 The optional private `retainOriginalSettlement` dependency registers the exact Context start attempt before asynchronous preparation. Its frozen witness reads only cached original lifecycle facts. First completion needs a closed original start and successful original native/reconciliation/required-cleanup continuation, or an exact local native-nonentry fence after owned staging cleanup. Held/failed/unknown preparation or cleanup stays pending. Consumed plan issue is metadata, not native execution, and grants no retry. Configured native absence refuses unbound legacy fallback; absent configuration preserves current normal/admitted/legacy behavior. Accepted output stays under the existing separate review/Save policy. Observation performs no task, status, callback, policy, power or file work. Actual host/global/native/restart and parent qualification remain pending.
+
+
+## Shared ordinary image generation
+
+Normal Desktop and Managed image Start can use the shared durable automation
+owner through trusted optional host configuration. The same original image
+runtime handle passes through the router and application foreground. Queue
+replies, public status and Stop acknowledgements cannot release model capacity.
+The original foreground and runtime work, controls and reference cleanup must
+finish. Missing configured support denies; omitting selection preserves defaults.
+
+Start and disclosure recheck the current authoritative actor and existing
+workspace write policy. Public status still uses read policy, and Stop uses write
+policy. Internal completion observation can finish owned cleanup after permission
+withdrawal without granting result access. Early refusal before any model/runtime
+preparation can retire unused work; unknown preparation stays retained.
+
+Both hosts reuse one normal composition and the existing task authority,
+checkpoint resolver, readiness, resource bounds and finalization. The change adds
+no new image tool, file/credential/provider authority, model download or cleanup
+policy. It qualifies software flow through inert protocol fixtures, not malicious
+same-process isolation or actual installed image/native behavior. Global Root
+selection, other unfinished families, restart and parent checks remain separate;
+the later headless-image scope still owns new preparation/execution/output import.

@@ -3950,3 +3950,27 @@ uncertain; a genuine original cleanup failure may still use the existing retry.
 Only ordinary native Promise completion is observed, without caller-owned
 then/constructor hooks. Legacy reference behavior stays unchanged. The rejected
 receipt, independent probe and failed evidence remain historical.
+
+
+## Shared ordinary image generation
+
+Normal Desktop and Managed image Start can use the shared durable automation
+owner through trusted optional host configuration. The same original image
+runtime handle passes through the router and application foreground. Queue
+replies, public status and Stop acknowledgements cannot release model capacity.
+The original foreground and runtime work, controls and reference cleanup must
+finish. Missing configured support denies; omitting selection preserves defaults.
+
+Start and disclosure recheck the current authoritative actor and existing
+workspace write policy. Public status still uses read policy, and Stop uses write
+policy. Internal completion observation can finish owned cleanup after permission
+withdrawal without granting result access. Early refusal before any model/runtime
+preparation can retire unused work; unknown preparation stays retained.
+
+Both hosts reuse one normal composition and the existing task authority,
+checkpoint resolver, readiness, resource bounds and finalization. The change adds
+no new image tool, file/credential/provider authority, model download or cleanup
+policy. It qualifies software flow through inert protocol fixtures, not malicious
+same-process isolation or actual installed image/native behavior. Global Root
+selection, other unfinished families, restart and parent checks remain separate;
+the later headless-image scope still owns new preparation/execution/output import.
