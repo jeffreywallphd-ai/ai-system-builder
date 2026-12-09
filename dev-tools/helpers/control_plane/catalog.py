@@ -31543,6 +31543,10 @@ ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS = (ORIGINAL_CONVERSATION_INVOCATION_
 ORIGINAL_CONVERSATION_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in ORIGINAL_CONVERSATION_INVOCATION_SCOPE if name.endswith(".ts")) + CONVERSATION_RETENTION_TYPES))
 ORIGINAL_CONVERSATION_INVOCATION_REQUIRED = tuple(dict.fromkeys(ORIGINAL_CONVERSATION_INVOCATION_SCOPE + ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS + ORIGINAL_CONVERSATION_INVOCATION_TYPES + CONVERSATION_RETENTION_REQUIRED + ("modules/application/services/conversational-execution/conversational-invocation-context-validation.service.ts", "modules/contracts/conversations/conversation-message.ts", "modules/hosts/server/composition/composeManagedHeadlessConversation.ts", "modules/hosts/shared/composition/composeSystemPublishedConversationRuntime.ts")))
 
+VISION_TRAINING_DRIVER_SCOPE = ('modules/adapters/runtime/python/worker/tasks/train_model_multimodal.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_driver.py', 'modules/adapters/runtime/python/worker/tests/test_train_model_multimodal_task.py', 'modules/adapters/runtime/python/worker/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_vision_training_driver.py', 'dev-tools/README.md')
+VISION_TRAINING_DRIVER_MODULES = ('modules.adapters.runtime.python.worker.tests.test_ordinary_training_driver', 'modules.adapters.runtime.python.worker.tests.test_train_model_multimodal_task', 'modules.adapters.runtime.python.worker.tests.test_ordinary_training_device', 'modules.adapters.runtime.python.worker.tests.test_ordinary_training_pipeline')
+VISION_TRAINING_DRIVER_REQUIRED = tuple(dict.fromkeys(VISION_TRAINING_DRIVER_SCOPE + ('modules/adapters/runtime/python/worker/tests/test_ordinary_training_driver.py', 'modules/adapters/runtime/python/worker/tests/test_train_model_multimodal_task.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_device.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_pipeline.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_driver.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_device.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_pipeline.py', 'modules/adapters/runtime/python/worker/tasks/model_serialization.py', 'modules/adapters/runtime/python/worker/models.py', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
+
 NORMAL_CONVERSATION_ADMISSION_SCOPE = ('modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts', 'modules/hosts/shared/composition/composeLazyOriginalConversationPort.ts', 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts', 'modules/hosts/shared/composition/tests/lazy-original-conversation.unit.test.ts', 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeConversationExecutionServices.ts', 'modules/hosts/shared/composition/composeSystemPublishedConversationRuntime.ts', 'modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/shared/composition/tests/composeSystemPublishedConversationRuntime.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_normal_conversation_admission.py', 'dev-tools/README.md', 'modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts')
 NORMAL_CONVERSATION_ADMISSION_NODE_TESTS = tuple(dict.fromkeys((NORMAL_CONVERSATION_ADMISSION_SCOPE[2], NORMAL_CONVERSATION_ADMISSION_SCOPE[3], NORMAL_CONVERSATION_ADMISSION_SCOPE[9], "modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts") + ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS))
 NORMAL_CONVERSATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in NORMAL_CONVERSATION_ADMISSION_SCOPE if name.endswith(".ts") and name not in (NORMAL_CONVERSATION_ADMISSION_SCOPE[7], NORMAL_CONVERSATION_ADMISSION_SCOPE[9])) + ORIGINAL_CONVERSATION_INVOCATION_TYPES))
@@ -31795,6 +31799,11 @@ PUBLISHED_FORM_CHECKS = {
     "context-operation-retention-types": {
         "companion_to": "context-operation-retention-node", "sources": CONTEXT_OPERATION_RETENTION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_RETENTION_TYPES, "timeout": 180,
+    },
+    "vision-training-driver-python": {
+        "interpreter": "python", "automatic_sources": VISION_TRAINING_DRIVER_SCOPE[:3],
+        "automatic_required_files": VISION_TRAINING_DRIVER_SCOPE, "automatic_coverage_sources": VISION_TRAINING_DRIVER_SCOPE,
+        "sources": VISION_TRAINING_DRIVER_SCOPE, "command": ("-m", "unittest") + VISION_TRAINING_DRIVER_MODULES, "timeout": 120,
     },
     "normal-conversation-admission-node": {
         "automatic_sources": (NORMAL_CONVERSATION_ADMISSION_SCOPE[1], NORMAL_CONVERSATION_ADMISSION_SCOPE[2]),
@@ -42969,6 +42978,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_normal_validation_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(VISION_TRAINING_DRIVER_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "vision-training-driver-python"}
+            and "vision-training-driver-python" in selected_ids
+            and _DeferredSupport(root, VISION_TRAINING_DRIVER_REQUIRED)):
+        reference_checks = set(explicit_required) | {"vision-training-driver-python", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane", "vision-training-driver-python"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_vision_training_driver", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(NORMAL_CONVERSATION_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-conversation-admission-node", "normal-conversation-admission-types", "normal-conversation-admission-server-build", "normal-conversation-admission-desktop-types"}
             and {"normal-conversation-admission-node", "normal-conversation-admission-types", "normal-conversation-admission-server-build", "normal-conversation-admission-desktop-types"} <= selected_ids

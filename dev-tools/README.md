@@ -4125,3 +4125,8 @@ The exact original-conversation-invocation cohort checks private source capture,
 ## Normal conversation family checks
 
 The exact 19-path normal-conversation-admission cohort runs original/default conversation, lazy capture, shared ordinary Submit in memory/SQLite, published session/release authority, Desktop/Managed headless and original settlement regressions. It adds strict supported affected roots, Desktop type compatibility and server build, plus controller/docs/agent/architecture. All regular prerequisites are required for focused selection. Partial/mixed scopes, explicit broad checks or missing/nonregular support keep conservative coverage. It runs synthetic tasks only: no downloads, accuracy tests, guarded Tiny attempts, installed-host journeys or full suites. Root-wide and parent qualification remain separate.
+
+
+## Original vision training driver checks
+
+The exact nine-path vision-training-driver cohort runs the complete ordinary driver, existing multimodal, device and pipeline Python modules with inert SDK objects and small synthetic files. Exact controller/docs/agent/architecture checks remain. Every regular source/support file is required for focused narrowing; partial/mixed/explicit broad and missing/nonregular support retain conservative coverage. This source component grants no original source/output/device/native closure, normal admission activation, real training/accuracy, installed-host or parent pass.

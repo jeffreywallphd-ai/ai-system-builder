@@ -45,6 +45,22 @@ class _FakeVisionModel:
 
 
 class TrainModelMultimodalTaskTests(unittest.TestCase):
+    def test_vision_arguments_keep_single_process_and_disable_background_memory_sampling(self):
+        from ..tasks.train_model_multimodal import _build_vision_training_args
+        captured = {}
+        class Arguments:
+            def __init__(self, **options): captured.update(options)
+        module = types.ModuleType("transformers")
+        module.TrainingArguments = Arguments
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {"transformers": module}):
+            root = Path(tmp)
+            _build_vision_training_args(self._vision_request(root), root / "output")
+        self.assertEqual(captured["dataloader_num_workers"], 0)
+        self.assertIs(captured["dataloader_persistent_workers"], False)
+        self.assertIsNone(captured["dataloader_prefetch_factor"])
+        self.assertIs(captured["skip_memory_metrics"], True)
+        self.assertEqual(captured["report_to"], [])
+
     def _vision_request(self, tmp_path: Path, method: str = "lora") -> TrainModelTaskRequest:
         dataset_path = tmp_path / "manifest.jsonl"
         dataset_path.write_text('{"image":"image.png","label":"cat"}\n', encoding="utf-8")

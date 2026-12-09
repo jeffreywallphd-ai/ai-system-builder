@@ -3110,3 +3110,10 @@ Existing data and result owners remain separate. Controlled real pipeline and
 worker-route tests use inert SDKs and synthetic files; they qualify neither an
 actual model/native runtime nor Node/application/host/global/restart or Task5
 and parent acceptance. Those remaining paths need their own current evidence.
+
+
+## Original vision Trainer observations
+
+Vision classification, detection and segmentation reuse the ordinary original-driver scope around their actual Trainer construction, captured train method, returned result and metrics/checkpoint extraction. The existing single-process loader and disabled memory-sampler defaults are explicit. The driver fact stays pending through the complete helper, and failures, changed SDK/lifecycle methods or unsupported workers cannot qualify it. No scope means no driver-SDK probing and unchanged result/progress behavior.
+
+This is one component of multimodal ownership. A driver fact is not source, device, output, original Future or whole-job closure. All those independent requirements remain; configured shared admission still refuses unqualified non-text recipes. Diffusion, complete multimodal lifetime composition, normal route selection, actual native/model/host, Root-wide, restart and parent qualification remain pending. Focused software tests use inert SDK objects, not real training or quality measurements.

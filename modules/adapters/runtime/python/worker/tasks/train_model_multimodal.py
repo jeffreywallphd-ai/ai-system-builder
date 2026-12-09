@@ -13,6 +13,8 @@ from urllib.parse import unquote, urlparse
 from ..models import TrainModelDatasetInput, TrainModelTaskRequest, TrainModelTaskResult
 from .model_serialization import DEFAULT_MAX_SHARD_SIZE, save_adapter_pretrained, save_full_model_pretrained, write_serialization_manifest
 from .model_validation import validate_model_output
+from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
+from .ordinary_training_device import reserve_ordinary_training_device
 
 SUPPORTED_DATASET_FORMATS = {"jsonl", "json", "csv", "parquet"}
 VISION_TRAINING_TASKS = {"vision-classification", "vision-detection", "vision-segmentation"}
@@ -710,6 +712,10 @@ def _build_vision_training_args(payload: TrainModelTaskRequest, output_path: Pat
         gradient_checkpointing=bool(advanced.get("gradientCheckpointing", False)),
         remove_unused_columns=False,
         report_to=[],
+        dataloader_num_workers=0,
+        dataloader_persistent_workers=False,
+        dataloader_prefetch_factor=None,
+        skip_memory_metrics=True,
     )
 
 
@@ -752,6 +758,8 @@ def _run_vision_trainer(
                 "totalBatches": total_steps,
             })
 
+    progress_callback = _VisionProgressCallback()
+    ordinary_driver = prepare_ordinary_training_driver(Trainer, args, progress_callback, model)
     trainer = Trainer(
         model=model,
         args=args,
@@ -759,16 +767,22 @@ def _run_vision_trainer(
         eval_dataset=eval_dataset,
         processing_class=processor,
         data_collator=data_collator,
-        callbacks=[_VisionProgressCallback()],
+        callbacks=[progress_callback],
     )
+    reserve_ordinary_training_device(model)
+    observe_ordinary_training_driver(ordinary_driver, "bind", trainer)
     if on_progress is not None:
         on_progress({"epoch": 0, "totalEpochs": max(int(math.ceil(float(args.num_train_epochs))), 1), "batch": 0, "totalBatches": estimate_total_steps()})
-    train_result = trainer.train()
+    train_operation = trainer.train
+    observe_ordinary_training_driver(ordinary_driver, "begin", trainer, train_operation)
+    train_result = train_operation()
+    observe_ordinary_training_driver(ordinary_driver, "returned", train_result)
     metrics = {key: float(value) for key, value in train_result.metrics.items() if isinstance(value, (int, float))}
     checkpoints = []
     for state in trainer.state.log_history:
         if "loss" in state and "step" in state:
             checkpoints.append({"path": str(args.output_dir), "step": int(state["step"]), "metric": "loss", "value": float(state["loss"])})
+    observe_ordinary_training_driver(ordinary_driver, "extracted", trainer, train_result)
     return metrics, checkpoints
 
 

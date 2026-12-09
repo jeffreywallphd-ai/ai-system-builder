@@ -3,7 +3,8 @@ from collections import namedtuple
 from concurrent.futures import Future
 from enum import Enum
 import gc
-from threading import Thread
+import sys
+from threading import Thread, Event
 from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -104,6 +105,78 @@ def execute(driver, trainer):
 
 
 class OrdinaryTrainingDriverTests(unittest.TestCase):
+    def test_actual_vision_helper_preserves_metrics_progress_and_original_driver_completion(self):
+        from ..tasks.train_model_multimodal import _run_vision_trainer
+        module, sdk = fixture()
+        progress = []
+        with patch.dict(sys.modules, {"transformers": module}), patch.object(drivers, "_sdk", return_value=sdk):
+            with drivers.ordinary_training_driver_scope() as scope:
+                metrics, checkpoints = _run_vision_trainer(object(), object(), [{}], None,
+                    module.TrainingArguments(), on_progress=progress.append)
+                self.assertFalse(scope.driver_confirmed)
+            self.assertTrue(scope.driver_confirmed)
+        self.assertEqual(module.calls, ["train"])
+        self.assertEqual(metrics, {"loss": 0.25})
+        self.assertEqual(checkpoints, [{"path": "synthetic-not-accessed", "step": 1, "metric": "loss", "value": 0.25}])
+        self.assertEqual(progress, [{"epoch": 0, "totalEpochs": 1, "batch": 0, "totalBatches": 1}])
+
+    def test_vision_original_frame_stays_pending_during_train_and_extracts_only_after_return(self):
+        from ..tasks.train_model_multimodal import _run_vision_trainer
+        module, sdk = fixture()
+        entered, release, scopes, failures = Event(), Event(), [], []
+        original = module.Trainer.train
+        def held(trainer):
+            entered.set()
+            if not release.wait(3): raise RuntimeError("Synthetic bounded wait expired")
+            return original(trainer)
+        module.Trainer.train = held
+        def run():
+            try:
+                with drivers.ordinary_training_driver_scope() as scope:
+                    scopes.append(scope)
+                    _run_vision_trainer(object(), object(), [{}], None, module.TrainingArguments())
+            except BaseException as error: failures.append(type(error).__name__)
+        with patch.dict(sys.modules, {"transformers": module}), patch.object(drivers, "_sdk", return_value=(sdk[0], held)):
+            worker = Thread(target=run)
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(3)); self.assertFalse(scopes[0].driver_confirmed)
+            finally:
+                release.set(); worker.join(timeout=3)
+            self.assertFalse(worker.is_alive()); self.assertEqual(failures, [])
+            self.assertTrue(scopes[0].driver_confirmed)
+
+    def test_vision_exceptions_changed_workers_or_methods_never_qualify_driver(self):
+        from ..tasks.train_model_multimodal import _run_vision_trainer
+        for mode in ("train-failure", "extract-failure", "worker-change", "method-change"):
+            module, sdk = fixture()
+            original = module.Trainer.train
+            class BrokenMetrics:
+                def items(self): raise RuntimeError("Synthetic extraction failure")
+            def operation(trainer):
+                if mode == "train-failure": raise RuntimeError("Synthetic training failure")
+                result = original(trainer)
+                return module.TrainOutput(1, 0.25, BrokenMetrics()) if mode == "extract-failure" else result
+            module.Trainer.train = operation
+            args = module.TrainingArguments()
+            def progress(_value):
+                if mode == "worker-change": args.dataloader_num_workers = 1
+                if mode == "method-change": module.Trainer.train = lambda _trainer: module.TrainOutput(1, 0.25, {})
+            with self.subTest(mode=mode), patch.dict(sys.modules, {"transformers": module}), patch.object(drivers, "_sdk", return_value=(sdk[0], operation)):
+                try:
+                    with drivers.ordinary_training_driver_scope() as scope:
+                        _run_vision_trainer(object(), object(), [{}], None, args, on_progress=progress)
+                except RuntimeError:
+                    self.assertIn(mode, ("train-failure", "extract-failure"))
+                self.assertFalse(scope.driver_confirmed)
+
+    def test_vision_helper_without_scope_preserves_default_behavior_and_never_loads_driver_sdk(self):
+        from ..tasks.train_model_multimodal import _run_vision_trainer
+        module, _sdk = fixture()
+        with patch.dict(sys.modules, {"transformers": module}), patch.object(drivers, "_sdk", side_effect=AssertionError("Unexpected driver SDK")):
+            metrics, _checkpoints = _run_vision_trainer(object(), object(), [{}], None, module.TrainingArguments())
+        self.assertEqual(module.calls, ["train"]); self.assertEqual(metrics, {"loss": 0.25})
+
     def test_event_policy_covers_the_pinned_sdk_finite_events(self):
         self.assertEqual(drivers._EVENTS, ("on_init_end", "on_train_begin", "on_train_end", "on_epoch_begin", "on_epoch_end",
             "on_step_begin", "on_pre_optimizer_step", "on_optimizer_step", "on_substep_end", "on_step_end",
