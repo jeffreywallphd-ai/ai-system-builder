@@ -31538,6 +31538,11 @@ CONVERSATION_RETENTION_NODE_TESTS = (CONVERSATION_RETENTION_SCOPE[1],
 CONVERSATION_RETENTION_TYPES = (CONVERSATION_RETENTION_SCOPE[0], CONVERSATION_RETENTION_SCOPE[1], CONVERSATION_RETENTION_NODE_TESTS[1])
 CONVERSATION_RETENTION_REQUIRED = tuple(dict.fromkeys(CONVERSATION_RETENTION_SCOPE + CONVERSATION_RETENTION_NODE_TESTS + CONVERSATION_RETENTION_TYPES + CONVERSATION_INTEGRATION_REQUIRED))
 
+ORIGINAL_CONVERSATION_INVOCATION_SCOPE = ('modules/application/ports/conversational-execution/conversation-turn-invocation.port.ts', 'modules/adapters/runtime/conversational-text-generation/original-conversation-input.ts', 'modules/adapters/runtime/conversational-text-generation/python-conversational-text-generation.adapter.ts', 'modules/adapters/runtime/conversational-text-generation/tests/original-conversation-invocation.unit.test.ts', 'modules/adapters/runtime/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_conversation_invocation.py', 'dev-tools/README.md')
+ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS = (ORIGINAL_CONVERSATION_INVOCATION_SCOPE[3],) + CONVERSATION_RETENTION_NODE_TESTS + ("modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts", "modules/hosts/shared/composition/tests/composeSystemPublishedConversationRuntime.unit.test.ts", "modules/application/services/conversational-execution/tests/conversational-execution-services.unit.test.ts")
+ORIGINAL_CONVERSATION_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in ORIGINAL_CONVERSATION_INVOCATION_SCOPE if name.endswith(".ts")) + CONVERSATION_RETENTION_TYPES))
+ORIGINAL_CONVERSATION_INVOCATION_REQUIRED = tuple(dict.fromkeys(ORIGINAL_CONVERSATION_INVOCATION_SCOPE + ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS + ORIGINAL_CONVERSATION_INVOCATION_TYPES + CONVERSATION_RETENTION_REQUIRED + ("modules/application/services/conversational-execution/conversational-invocation-context-validation.service.ts", "modules/contracts/conversations/conversation-message.ts", "modules/hosts/server/composition/composeManagedHeadlessConversation.ts", "modules/hosts/shared/composition/composeSystemPublishedConversationRuntime.ts")))
+
 CONTEXT_OPERATION_RETENTION_SCOPE = ('modules/adapters/runtime/python/context-management/createPythonContextArtifactRuntimeAdapter.ts', 'modules/adapters/runtime/python/context-management/tests/original-context-operation-retention.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_operation_retention.py', 'dev-tools/README.md')
 CONTEXT_OPERATION_RETENTION_NODE_TESTS = (CONTEXT_OPERATION_RETENTION_SCOPE[1],
     "modules/adapters/runtime/python/context-management/tests/original-context-operation-completion.unit.test.ts",
@@ -31785,6 +31790,16 @@ PUBLISHED_FORM_CHECKS = {
     "context-operation-retention-types": {
         "companion_to": "context-operation-retention-node", "sources": CONTEXT_OPERATION_RETENTION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_RETENTION_TYPES, "timeout": 180,
+    },
+    "original-conversation-invocation-node": {
+        "automatic_sources": (ORIGINAL_CONVERSATION_INVOCATION_SCOPE[1], ORIGINAL_CONVERSATION_INVOCATION_SCOPE[2]),
+        "automatic_coverage_sources": ORIGINAL_CONVERSATION_INVOCATION_SCOPE, "automatic_required_files": ORIGINAL_CONVERSATION_INVOCATION_SCOPE,
+        "sources": ORIGINAL_CONVERSATION_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "original-conversation-invocation-types": {
+        "companion_to": "original-conversation-invocation-node", "sources": ORIGINAL_CONVERSATION_INVOCATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + ORIGINAL_CONVERSATION_INVOCATION_TYPES, "timeout": 180,
     },
     "conversation-retention-node": {
         "automatic_sources": (CONVERSATION_RETENTION_SCOPE[0],),
@@ -42929,6 +42944,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_normal_validation_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(ORIGINAL_CONVERSATION_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "original-conversation-invocation-node", "original-conversation-invocation-types"}
+            and {"original-conversation-invocation-node", "original-conversation-invocation-types"} <= selected_ids
+            and _DeferredSupport(root, ORIGINAL_CONVERSATION_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"original-conversation-invocation-node", "original-conversation-invocation-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"original-conversation-invocation-node", "original-conversation-invocation-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_original_conversation_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONVERSATION_RETENTION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "conversation-retention-node", "conversation-retention-types"}
             and {"conversation-retention-node", "conversation-retention-types"} <= selected_ids

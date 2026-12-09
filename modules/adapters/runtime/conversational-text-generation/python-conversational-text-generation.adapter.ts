@@ -1,3 +1,4 @@
+import {captureOriginalConversationRequest} from "./original-conversation-input";
 import { randomUUID } from "node:crypto";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -112,7 +113,7 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
   const reconciler = options.taskReconciler, requirePhysical = options.requirePhysicalSettlement === true || !!retain;
   const invoke = async (request: ConversationTurnInvocationRequest, fact?: OriginalConversationLifetime): Promise<ConversationTurnInvocationOutcome> => {
       if (request.runtime.runtimeId !== "python-sidecar" || request.runtime.capabilityKind !== "text-generation") return {status: "unsupported"};
-      if (invalidPreparation || requirePhysical && (!prepare || !reconciler)) return {status: "unavailable"};
+      if (invalidPreparation || (requirePhysical || fact) && (!prepare || !reconciler)) return {status: "unavailable"};
       let modelBinding;
       try {modelBinding = createSystemBuilderModelBinding(request.runtime.selectedModelRecordId);}
       catch {return {status: "blocked"};}
@@ -181,7 +182,7 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
             if (fact && original !== undefined) return {status: "unavailable"};
             if (fact) fact.completion = true; // Exact original preparer explicitly declined; no task was issued.
             lease.release(); lease = undefined;
-            if (requirePhysical) return {status: "unavailable"};
+            if (requirePhysical || fact) return {status: "unavailable"};
           }
         }
         try {await admission.assertAllowed(); admission.assertCurrent();} catch {return {status: "blocked"};}
@@ -211,16 +212,17 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
         } catch { /* Failed cleanup retains the original lease; no release claim. */ }
       }
   };
-  return {
-    async invokeConversationTurn(request) {
-      if (!retain) return invoke(request);
-      const fact: OriginalConversationLifetime = {closed: false, completion: false, preparationEntered: false, uncertain: false, confirmed: false, frames: 0};
-      const witness = Object.freeze({isSettled: () => {
-        if (fact.closed && fact.completion && fact.frames === 0 && !fact.uncertain) fact.confirmed = true;
-        return fact.confirmed;
-      }});
-      try {
-        if (retentionMethod() !== retain) return {status: "unavailable"};
+  const createLife = (): OriginalConversationLifetime => ({closed: false, completion: false, preparationEntered: false,
+    uncertain: false, confirmed: false, frames: 0});
+  const settled = (fact: OriginalConversationLifetime) => {
+    if (fact.closed && fact.completion && fact.frames === 0 && !fact.uncertain) fact.confirmed = true;
+    return fact.confirmed;
+  };
+  const owned = async (request: ConversationTurnInvocationRequest, fact: OriginalConversationLifetime): Promise<ConversationTurnInvocationOutcome> => {
+    const witness = Object.freeze({isSettled: () => settled(fact)});
+    try {
+      if (retentionMethod() !== retain) return {status: "unavailable"};
+      if (retain) {
         let accepted: unknown;
         try {accepted = Reflect.apply(retain, options, [witness]);}
         catch {fact.uncertain = true; return {status: "unavailable"};}
@@ -228,15 +230,49 @@ export function createPythonConversationalTextGenerationInvocationAdapter(
           if (accepted !== false) {fact.uncertain = true; observeInvalidConversationRegistration(accepted);}
           return {status: "unavailable"};
         }
-        if (retentionMethod() !== retain) return {status: "unavailable"};
-        return await invoke(request, fact);
-      } catch {return {status: "failed", code: "internal"};}
-      finally {
-        if (!fact.preparationEntered && !fact.uncertain) fact.completion = true;
-        fact.closed = true;
       }
-    },
+      if (retentionMethod() !== retain) return {status: "unavailable"};
+      return await invoke(request, fact);
+    } catch {return {status: "failed", code: "internal"};}
+    finally {
+      if (!fact.preparationEntered && !fact.uncertain) fact.completion = true;
+      fact.closed = true;
+    }
   };
+  const adapter: ConversationTurnInvocationPort = {async invokeConversationTurn(request) {
+    return retain ? owned(request, createLife()) : invoke(request);
+  }};
+  const reconcilerCurrent = () => {
+    const field = Object.getOwnPropertyDescriptor(options, "taskReconciler");
+    return !!field && "value" in field && field.value === reconciler;
+  };
+  Object.defineProperty(adapter, "prepareOriginalConversationInvocation", {value(raw: ConversationTurnInvocationRequest) {
+    try {
+      if (invalidPreparation || !prepare || !reconciler || !reconcilerCurrent() || retentionMethod() !== retain) return;
+      let input: ConversationTurnInvocationRequest | undefined = captureOriginalConversationRequest(raw);
+      const fact = createLife(); let invoked = false;
+      const current = () => {
+        const latest = Object.getOwnPropertyDescriptor(runtimePort, "prepareConversationTask");
+        return reconcilerCurrent() && retentionMethod() === retain && latest && "value" in latest && latest.value === originalPrepare;
+      };
+      return Object.freeze({async invoke(): Promise<ConversationTurnInvocationOutcome> {
+        if (invoked) return {status: "unavailable"}; invoked = true;
+        const request = input!; input = undefined;
+        fact.frames++;
+        try {
+          if (!current()) {fact.completion = true; fact.closed = true; return {status: "unavailable"};}
+          const result = await owned(request, fact);
+          return current() ? result : {status: "unavailable"};
+        } catch {
+          // No original owned call was entered when the initial source check
+          // failed. Later owned uncertainty keeps its own physical facts.
+          if (!fact.preparationEntered && !fact.uncertain) fact.completion = true;
+          fact.closed = true; return {status: "unavailable"};
+        } finally {fact.frames--;}
+      }, isSettled: () => invoked && settled(fact)});
+    } catch {return;}
+  }});
+  return adapter;
 }
 
 interface ResolvedRuntimeModel {

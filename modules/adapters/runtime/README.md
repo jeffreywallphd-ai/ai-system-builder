@@ -193,3 +193,7 @@ separate. Original cached results survive a denied publication without another
 model issue. This adds an internal route only; worker capability, ordinary
 application/host activation, global admission, restart and parent qualification
 remain pending. No storage, review, Save or approved-local authority is granted.
+
+## Original per-call conversation capability
+
+The conversation adapter exposes a private non-enumerated prepareOriginalConversationInvocation capability. Preparation copies fixed passive protected context, keeps the existing16,000-character user/instruction and48,000-character aggregate history profile through the application validator, and performs no lookup/runtime I/O. Permission callbacks keep original receivers and current method identity; active/unknown Boolean responses cannot grant permission. The one-use capability enters the same original native operation, preserves external registration, requires prepared native custody and never falls back generically. Its cache reads closed original foreground/control/reconcile and native/unused facts only, including the private outer frame. Captured request references are dropped on invocation. Default public behavior remains. Normal/lazy Desktop/Managed/published admission, complete family, Root/global, native/restart and parent qualification remain separate.

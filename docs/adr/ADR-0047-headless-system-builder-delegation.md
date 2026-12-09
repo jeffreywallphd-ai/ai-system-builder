@@ -3706,3 +3706,7 @@ Configured normal rebuild requires the actual generation admission selected at c
 ## Supported training and validation surface boundary
 
 Producer qualification applies to supported original owners. Normal text training and validation are composed by the Desktop Model feature. The current Managed Root does not construct those normal owners or supply the optional validation route dependency. Managed approved headless training remains supported through its original task book and invocation-registration seam. Current qualification must retain those facts without inventing a new normal Managed API or treating route absence as proof of headless/native execution. Root-wide selection, actual native-host journeys and restart remain separate.
+
+## Original conversation invocation source
+
+A private optional conversation-port capability captures one fixed protected request before model resolution. It grants no business rights and is not serialized or enumerated as public transport. The existing application context validator remains authoritative; permission functions retain original receivers and substitution checks. Original operation, registration and native/control lifecycle are reused. Private mode requires prepared native custody; default behavior remains. Cached settlement waits for both original foreground and the private source frame, original native/unused completion and all pending controls. Normal/lazy host binding, complete family, Root/global selection, actual native/host and restart qualification remain separate.

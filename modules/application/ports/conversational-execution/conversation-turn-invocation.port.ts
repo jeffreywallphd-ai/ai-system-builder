@@ -113,7 +113,15 @@ export type ConversationInvocationOrchestrationResult =
     }>;
 
 export interface ConversationTurnInvocationPort {
+  /** Private original ownership only. Preparation performs no lookup or runtime
+   * I/O; invocation is one-use and settlement reads cached original facts. */
+  prepareOriginalConversationInvocation?(request: ConversationTurnInvocationRequest): OriginalConversationInvocation | undefined;
   invokeConversationTurn(
     request: ConversationTurnInvocationRequest,
   ): Promise<ConversationTurnInvocationOutcome>;
+}
+
+export interface OriginalConversationInvocation {
+  invoke(): Promise<ConversationTurnInvocationOutcome>;
+  isSettled(): boolean;
 }
