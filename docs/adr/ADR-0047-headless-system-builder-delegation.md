@@ -4116,6 +4116,39 @@ advertises no worker capability, changes no storage/resource policy and supplies
 no native/restart or parent qualification. Rollback removes optional selection
 without weakening existing authorization, validation, review or cleanup controls.
 
+## Trusted Desktop Model Root selection
+
+The Desktop Root may accept one private construction-only
+`ordinaryModelAutomationAdmission` profile for normal training, validation and
+queued/direct downloads. Snapshot its bounded passive host/client metadata and
+original admission method/receiver before asynchronous feature imports. Pass
+the same frozen selection to all four existing producer bindings. Reject active,
+unknown or malformed profile fields and missing original identity/platform
+support. Later caller mutation cannot select another port or owner.
+
+Retain the exact four original loaded Model feature settlement methods and their
+receivers before exposing the lazy feature. Observe them before each new shared
+acquisition, allowing a genuinely closed first family to retire before a second
+family attempts entry. The original durable service continues to reject pending
+or uncertain work. Observe only native Promises containing strict Boolean facts;
+revalidate all original methods and registration generation after awaits. Keep
+prior owners across explicit feature reloads within the existing 256-observer
+ceiling. After original task/runtime shutdown, require all owned Model observers
+to finish before acknowledging Root shutdown. No status, timer, cleanup request,
+public reply or saved identifier supplies these facts or a recovery capability.
+
+This preserves immutable construction configuration while the original port and
+Model owners retain live host, membership, workspace and result permissions.
+The profile is unavailable through requests, environment and app settings. The
+caller retains its original admission and physical-host lifecycle. Root defaults
+and ordinary lazy features remain compatible when the option is absent.
+
+Actual controlled Root/IPC refusal and binding tests accompany the original
+producer, admission, startup and transport regressions. This optional selection
+does not enable global admission by default or qualify other families, Managed
+composition, complete external/in-app broker capture, installed hosts, restart,
+task closure or parent acceptance.
+
 ## Shared host admission assembly
 
 Hosts may reuse `composeHostAutomationAdmission` to assemble the existing

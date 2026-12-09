@@ -8971,6 +8971,39 @@ remain separate. Rollback removes optional Dataset preparation, never restores
 an unknown-effect fallback.
 
 
+## Trusted Desktop Model Root selection
+
+Security-relevant: the private Root profile connects current Desktop identity
+and workspace policy to one original Model admission port. Copy only bounded
+passive host/client metadata and bind the original method/receiver before lazy
+imports. Refuse active, malformed or unknown fields and missing original
+identity/platform support. Later construction-input mutation cannot redirect
+training, validation or either download route to another port or owner.
+
+Cross-family handoff must observe the same original loaded Model owners.
+Otherwise a settled training lease can strand the next validation or download.
+Capture exact method/receiver identities before publication, preserve prior
+owners on reload within the existing 256 bound, and recheck every method and
+registration generation after asynchronous observations. Only original native
+Promise/Boolean completion can retire those original leases. False or uncertain
+proof retains the original shared guard. Shutdown also waits for owned Model
+retirement after original task/runtime shutdown. No observer drives cancellation,
+runtime cleanup, replay, status adoption or another owner's release.
+
+The original admission still owns live physical custody and capacity. Existing
+Model services retain current stored membership/workspace authority, source
+guards, Stop/result/Save and required cleanup. Capturing construction values
+cannot grant a renderer, setting or environment variable selection authority.
+The caller keeps the original service lifecycle; the Root does not infer release
+from public status or clear another host's reservation. Default omission preserves
+the current normal paths.
+
+Controlled actual SQLite Root/IPC tests cover all four busy entries before
+runtime/provider effects, exact actor/host/client values, changed construction
+inputs, current permission denial and ordinary listing. They grant no default
+global activation, other-family/broker/Managed, installed/native/restart or parent
+qualification. Remove optional selection for rollback and retain unknown work.
+
 ## Shared host admission assembly
 
 Security-relevant: host-wide capacity, original actor/client/organization/workspace

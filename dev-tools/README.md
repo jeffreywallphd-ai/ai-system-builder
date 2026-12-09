@@ -4218,6 +4218,17 @@ requests. Source SDK fixtures are inert; no model accuracy, installed host,
 native or parent qualification is implied. Windows junction and ASGI loopback
 fixtures require their normal platform permissions, never guard relaxation.
 
+The fixed `desktop-model-root-admission-node` cohort includes actual Root/IPC
+selection, whole existing Root/startup, original Model producers, shared admission
+and IPC/contract tests. Strict changed Root/test types and whole Desktop type
+compatibility accompany it. Only the exact eight-path scope, every regular
+support file and reversal of the exact optional Root additions can narrow the
+controller. Unrelated Root edits, missing/nonregular support, partial/mixed work
+and explicit generic requests retain broad coverage. These controlled software
+fixtures use no model, transfer, accuracy run, native job or full-system suite.
+The actual Root tests include original known-unused cross-family handoff and
+shutdown, plus an unknown original fact that must stay busy until its own proof.
+
 The fixed `host-automation-assembly-node` cohort retains the whole shared host
 factory, admission services, platform state, original completion group/scope,
 assistant and every supported normal producer-family test module. Its strict

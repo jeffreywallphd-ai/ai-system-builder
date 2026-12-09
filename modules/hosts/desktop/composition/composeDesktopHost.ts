@@ -1,4 +1,8 @@
 import {composeLazyOriginalConversationPort} from "../../shared/composition/composeLazyOriginalConversationPort";
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {observeOriginalHeadlessPromise} from "../../shared/composition/originalHeadlessPromise";
 import {composeDesktopAssistantSecrets, desktopAssistantSettingDefinitions} from "./composeDesktopAssistantSettings";
 import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
@@ -306,7 +310,12 @@ export interface ComposeDesktopHostLoggingOptions {
   includeDiagnostics?: boolean;
 }
 
+type DesktopModelAutomationAdmission = NonNullable<import("./composeDesktopModelFeature").ComposeDesktopModelFeatureOptions["ordinaryTrainingAdmission"]>;
+
 export interface ComposeDesktopHostOptions {
+  /** Trusted construction only. No renderer/settings/environment selection or
+   * global activation. The caller retains original admission/host ownership. */
+  ordinaryModelAutomationAdmission?: DesktopModelAutomationAdmission;
   pythonRuntimeLaunch?: import("./desktopPythonRuntimeInstallation").DesktopPythonRuntimeLaunch;
   localIdentity?: LocalIdentityProfile;
   persistence?: {
@@ -393,9 +402,80 @@ export interface DesktopHostComposition {
   ) => Promise<DesktopFeatureDisposeResult[]>;
 }
 
+function captureDesktopModelAutomationAdmission(options: ComposeDesktopHostOptions,
+  observeOriginals: () => Promise<boolean>): DesktopModelAutomationAdmission | undefined {
+  const failure = () => new Error("Desktop Model automation admission is unavailable.");
+  if (types.isProxy(options)) throw failure();
+  const property = Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
+  if (!property) {
+    if ("ordinaryModelAutomationAdmission" in options) throw failure();
+    return;
+  }
+  if (!("value" in property)) throw failure();
+  if (property.value === undefined) return;
+  if (!property.value || types.isProxy(property.value)) throw failure();
+  const selection = readStrictPassiveRecord(property.value, ["admission", "hostIncarnationId", "registeredClientId"]);
+  const identity = options.localIdentity, platform = options.persistence?.documents;
+  if (Object.keys(selection).length !== 3 || !isHeadlessHostIncarnationId(selection.hostIncarnationId) ||
+      typeof selection.registeredClientId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(selection.registeredClientId) ||
+      !identity || types.isProxy(identity) || !platform || platform.organizationId !== undefined ||
+      typeof platform.runInOwnedTransaction !== "function" || options.persistence?.organizationDocuments?.organizationId !== identity.organizationId)
+    throw failure();
+  const admission = selection.admission as DesktopModelAutomationAdmission["admission"];
+  const acquire = originalModelServiceMethod(admission, "acquire", failure);
+  // Construction inputs are snapshots. Later caller mutation cannot redirect
+  // lazy Model entry to a new port, host or client. Original live host/business
+  // authority remains on that original admission and the existing Model owners.
+  return Object.freeze({hostIncarnationId: selection.hostIncarnationId, registeredClientId: selection.registeredClientId,
+    admission: Object.freeze({async acquire(owner: Parameters<typeof admission.acquire>[0]) {
+      // The shared original service still arbitrates busy/unknown work. This
+      // observes only retained normal owners; it starts no task or cleanup.
+      await observeOriginals();
+      return Reflect.apply(acquire, admission, [owner]) as ReturnType<typeof admission.acquire>;
+    }})});
+}
+
 export function composeDesktopHost(
   options: ComposeDesktopHostOptions = {},
 ): DesktopHostComposition {
+  const originalModelObservers: {receiver: object; key: string; method: Function}[] = [];
+  let originalModelObserverGeneration = 0;
+  const observerFailure = () => new Error("Desktop Model original retirement is unavailable.");
+  const retainOriginalModelObservers = (feature: object) => {
+    if (originalModelObservers.some(source => source.receiver === feature)) return;
+    const sources = ["observeOriginalOrdinaryTrainingSettlement", "observeOriginalOrdinaryValidationSettlement",
+      "observeOriginalOrdinaryQueuedDownloadSettlement", "observeOriginalOrdinaryDirectDownloadSettlement"]
+      .map(key => ({receiver: feature, key, method: originalModelServiceMethod(feature, key, observerFailure)}));
+    // Reuse the existing original-observation ceiling. Preserve earlier owners
+    // if an explicit feature reload creates a new private feature instance.
+    if (originalModelObservers.length + sources.length > 256) throw observerFailure();
+    originalModelObservers.push(...sources); originalModelObserverGeneration++;
+  };
+  const observeOriginalModelOwners = async () => {
+    const generation = originalModelObserverGeneration, sources = [...originalModelObservers];
+    const current = () => generation === originalModelObserverGeneration && sources.every(source =>
+      originalModelServiceMethod(source.receiver, source.key, observerFailure) === source.method);
+    let complete = true;
+    for (const source of sources) {
+      if (!current()) throw observerFailure();
+      const pending: unknown = Reflect.apply(source.method, source.receiver, []);
+      let supported = false;
+      const observed = observeOriginalHeadlessPromise(pending, value => {
+        if (!supported || typeof value !== "boolean") throw observerFailure(); return value;
+      }, () => {throw observerFailure();});
+      supported = !!observed && !Object.getOwnPropertyDescriptor(pending, "then");
+      if (!supported) {
+        if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+        throw observerFailure();
+      }
+      const settled = await observed;
+      if (!current()) throw observerFailure();
+      if (settled !== true) complete = false;
+    }
+    if (!current()) throw observerFailure();
+    return complete;
+  };
+  const ordinaryModelAutomationAdmission = captureDesktopModelAutomationAdmission(options, observeOriginalModelOwners);
   const recordHostMemorySnapshot = (
     milestone: string,
     detail?: Record<string, unknown>,
@@ -778,6 +858,9 @@ export function composeDesktopHost(
         });
       } catch (error) {failures.push(error);}
       try {await headlessConversation?.drain(); headlessConversation = undefined;} catch (error) {failures.push(error);}
+      if (ordinaryModelAutomationAdmission) {
+        try {if (!await observeOriginalModelOwners()) throw observerFailure();} catch (error) {failures.push(error);}
+      }
       try {await headlessAudit?.close(); headlessAudit = undefined;} catch (error) {failures.push(error);}
       if (failures.length) throw new AggregateError(failures, "Desktop background task shutdown remains unconfirmed.");
     },
@@ -1044,6 +1127,12 @@ export function composeDesktopHost(
           const module = await import("./composeDesktopModelFeature");
           return () => {
             const feature = module.composeDesktopModelFeature({
+              ...(ordinaryModelAutomationAdmission ? {
+                ordinaryTrainingAdmission: ordinaryModelAutomationAdmission,
+                ordinaryValidationAdmission: ordinaryModelAutomationAdmission,
+                ordinaryQueuedDownloadAdmission: ordinaryModelAutomationAdmission,
+                ordinaryDirectDownloadAdmission: ordinaryModelAutomationAdmission,
+              } : {}),
               taskReconciler,
               validation: options.localIdentity && options.persistence?.documents && workspaceAuthorization ? {
                 identity: options.localIdentity, platform: options.persistence.documents,
@@ -1060,6 +1149,7 @@ export function composeDesktopHost(
               revealModelPath: registerOptions.revealModelPath,
             });
             modelDownloadTaskOwner = feature.modelDownloadTasksUseCase;
+            if (ordinaryModelAutomationAdmission) retainOriginalModelObservers(feature);
             return feature;
           };
         },
