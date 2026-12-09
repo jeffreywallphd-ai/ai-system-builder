@@ -8648,3 +8648,35 @@ the diffusion source, manual driver, output, validation, original Future or norm
 entry. Those paths, actual native/installed execution, Root/global admission,
 restart and task/parent qualification remain pending. A device fact alone never
 grants task completion, cleanup/retry authority, result access or quota credit.
+
+
+## Original diffusion manual-loop observation
+
+The optional original-driver scope has a separate closed manual profile for the
+existing diffusion loop. It captures the original PyTorch 2.6.0+cu126 DataLoader
+and AdamW before construction, then observes the actual zero-worker, unpinned,
+single-process iterator and the backward, step and zero-grad calls in order.
+Default shuffle, batching, loss, progress, optimizer options and max-step early
+exit stay unchanged. Multiple epochs use fresh original single-process iterators.
+The one SDK constructor wrapper around AdamW.step is admitted only with its
+original code, globals, captured function and marker; copied metadata is not proof.
+
+Background workers, persistent workers, prefetch, pinning, foreign samplers or
+fetchers, optimizer/backward hooks, changed parameters or methods, unexpected
+returns, reordered/skipped calls, nested scopes, reentry and foreign threads cannot
+qualify this component. A held or failed operation stays pending. Only a completed
+original loop and scope exit freeze its driver Boolean. References to iterators,
+datasets, optimizer, parameters and SDK receivers are then released. Nothing is
+unloaded or deleted, and no quota is credited. Inactive helpers run the original
+effects exactly once without probing the driver SDK. Text and vision Trainer
+observations keep their independent original profile; profiles cannot be mixed.
+
+This is trusted-SDK control-flow observation, not isolation against arbitrary
+code in the same process. Inert tests exercise the actual recipe, early stopping,
+multiple epochs and failure paths without loading Torch, Diffusers or model
+weights. These checks do not qualify an installed SDK/model/native host or claim
+an accuracy score. Source/input and output/validation composition, original Future,
+normal diffusion admission, Root/global/restart and task/parent closure remain
+pending. A driver fact alone grants neither result access nor a fresh operation.
+The source profile follows the installed pinned Torch optimizer and DataLoader
+implementations; dependency versions and training budgets are unchanged.

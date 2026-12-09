@@ -194,6 +194,7 @@ class OrdinaryTrainingDriverScope:
     def __init__(self):
         self._lock, self._thread = Lock(), get_ident()
         self._driver = None
+        self._manual = self._busy = False
         self._unknown = self._closed = self._confirmed = False
 
     def fail(self):
@@ -212,7 +213,7 @@ class OrdinaryTrainingDriverScope:
 
     def observe(self, driver, operation, *args):
         with self._lock:
-            if self._closed or self._unknown or self._thread != get_ident() or self._driver is not driver:
+            if self._closed or self._unknown or self._manual or self._thread != get_ident() or self._driver is not driver:
                 self._unknown = True
                 return
         try:
@@ -222,16 +223,48 @@ class OrdinaryTrainingDriverScope:
         except Exception:
             self.fail()
 
+    def prepare_manual(self, loader_type, optimizer_type, parameters):
+        from .ordinary_diffusion_training_driver import ManualDiffusionDriver
+        with self._lock:
+            if self._closed or self._unknown or self._driver is not None or self._thread != get_ident():
+                self._unknown = True
+                return None
+            driver = ManualDiffusionDriver(self, loader_type, optimizer_type, parameters)
+            self._driver, self._manual = driver, True
+        self.observe_manual(driver, 'prepare')
+        return driver
+
+    def observe_manual(self, driver, operation, *args):
+        from .ordinary_diffusion_training_driver import OBSERVATIONS
+        with self._lock:
+            if (self._closed or self._unknown or not self._manual or self._busy or
+                    self._thread != get_ident() or self._driver is not driver):
+                self._unknown = True
+                return
+            self._busy = True
+        try:
+            if type(operation) is not str or operation not in OBSERVATIONS:
+                raise ValueError('Original manual-loop observation is unsupported.')
+            OBSERVATIONS[operation](driver, *args)
+        except Exception:
+            self.fail()
+        finally:
+            with self._lock: self._busy = False
+
     def _close(self, failed):
+        from .ordinary_diffusion_training_driver import ManualDiffusionDriver
         with self._lock:
             if self._closed:
                 return
             driver = self._driver
             eligible = (failed is False and self._thread == get_ident() and not self._unknown and
-                type(driver) is _Driver and _fields(driver).get("stage") == "complete")
+                not self._busy and type(driver) is (ManualDiffusionDriver if self._manual else _Driver) and
+                _fields(driver).get("stage") == "complete")
             self._closed = True  # Reentry cannot extend the completed scope.
         if eligible:
-            try: driver.profile(ended=True)
+            try:
+                if self._manual: driver.profile()
+                else: driver.profile(ended=True)
             except Exception: eligible = False
         with self._lock:
             self._confirmed = eligible and not self._unknown
@@ -268,3 +301,35 @@ def observe_ordinary_training_driver(driver, operation, *args):
     scope = _CURRENT.get()
     if scope is not None:
         scope.observe(driver, operation, *args)
+
+
+def prepare_ordinary_diffusion_driver(loader_type, optimizer_type, parameters):
+    scope = _CURRENT.get()
+    return scope.prepare_manual(loader_type, optimizer_type, parameters) if scope is not None else None
+
+
+def observe_ordinary_diffusion_driver(driver, operation, *args):
+    scope = _CURRENT.get()
+    if scope is not None: scope.observe_manual(driver, operation, *args)
+
+
+@contextmanager
+def ordinary_diffusion_epoch(driver, loader):
+    observe_ordinary_diffusion_driver(driver, 'epoch-prepare', loader)
+    iterator = iter(loader)
+    observe_ordinary_diffusion_driver(driver, 'epoch-begin', iterator)
+    succeeded = False
+    try:
+        yield iterator
+        succeeded = True
+    finally:
+        observe_ordinary_diffusion_driver(driver, 'epoch-end', succeeded)
+
+
+def run_ordinary_diffusion_step(driver, loss, optimizer):
+    for kind, receiver, name, options in (('backward', loss, 'backward', {}),
+            ('step', optimizer, 'step', {}), ('zero', optimizer, 'zero_grad', {'set_to_none': True})):
+        operation = getattr(receiver, name)
+        observe_ordinary_diffusion_driver(driver, 'begin', kind, receiver, operation)
+        result = operation(**options)
+        observe_ordinary_diffusion_driver(driver, 'returned', kind, result)

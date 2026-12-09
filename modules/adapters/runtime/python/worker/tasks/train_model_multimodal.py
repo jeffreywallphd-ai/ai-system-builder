@@ -15,6 +15,7 @@ from ..models import TrainModelDatasetInput, TrainModelTaskRequest, TrainModelTa
 from .model_serialization import DEFAULT_MAX_SHARD_SIZE, save_adapter_pretrained, save_full_model_pretrained, write_serialization_manifest
 from .model_validation import validate_model_output
 from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
+from .ordinary_training_driver import prepare_ordinary_diffusion_driver, observe_ordinary_diffusion_driver, ordinary_diffusion_epoch, run_ordinary_diffusion_step
 from .ordinary_training_device import reserve_ordinary_training_device, finish_ordinary_training_device
 from .ordinary_training_source import observe_ordinary_training_source
 from .ordinary_training_output import write_ordinary_training_text
@@ -1205,10 +1206,12 @@ def train_diffusion_lora_model(
         trainable_parameters = [parameter for parameter in unet.parameters() if parameter.requires_grad]
         if not trainable_parameters:
             raise RuntimeError("No trainable LoRA parameters were created for the diffusion UNet.")
+        ordinary_driver = prepare_ordinary_diffusion_driver(DataLoader, torch.optim.AdamW, trainable_parameters)
         optimizer = torch.optim.AdamW(trainable_parameters, lr=learning_rate)
 
         dataset = _DiffusionLoraDataset(bundle.train_rows, tokenizer, resolution, source_paths, purpose_paths)
         dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+        observe_ordinary_diffusion_driver(ordinary_driver, "bind", dataloader, optimizer)
         total_batches = max(len(dataloader) * epochs, 1)
         if max_steps > 0:
             total_batches = min(total_batches, max_steps)
@@ -1216,35 +1219,36 @@ def train_diffusion_lora_model(
         step = 0
         unet.train()
         for epoch_index in range(epochs):
-            for batch in dataloader:
-                step += 1
-                pixel_values = batch["pixel_values"].to(device=device, dtype=vae.dtype)
-                input_ids = batch["input_ids"].to(device)
-                latents = vae.encode(pixel_values).latent_dist.sample()
-                latents = latents * getattr(vae.config, "scaling_factor", 0.18215)
-                noise = torch.randn_like(latents)
-                timesteps = torch.randint(0, noise_scheduler.config.num_train_timesteps, (latents.shape[0],), device=device).long()
-                noisy_latents = noise_scheduler.add_noise(latents, noise, timesteps)
-                encoder_hidden_states = text_encoder(input_ids)[0]
-                model_pred = unet(noisy_latents, timesteps, encoder_hidden_states).sample
-                loss = torch_functional.mse_loss(model_pred.float(), noise.float(), reduction="mean")
-                loss.backward()
-                optimizer.step()
-                optimizer.zero_grad(set_to_none=True)
-                logs.append(f"Epoch [{epoch_index + 1}]/[{epochs}], Batch [{step}]/[{total_batches}], Loss {float(loss.detach().cpu()):.6f}")
-                if on_progress is not None:
-                    on_progress({
-                        "stage": "training",
-                        "message": f"Epoch [{epoch_index + 1}]/[{epochs}], Batch [{min(step, total_batches)}]/[{total_batches}]",
-                        "epoch": epoch_index + 1,
-                        "totalEpochs": epochs,
-                        "batch": min(step, total_batches),
-                        "totalBatches": total_batches,
-                    })
-                if max_steps > 0 and step >= max_steps:
-                    break
+            with ordinary_diffusion_epoch(ordinary_driver, dataloader) as ordinary_batches:
+                for batch in ordinary_batches:
+                    step += 1
+                    pixel_values = batch["pixel_values"].to(device=device, dtype=vae.dtype)
+                    input_ids = batch["input_ids"].to(device)
+                    latents = vae.encode(pixel_values).latent_dist.sample()
+                    latents = latents * getattr(vae.config, "scaling_factor", 0.18215)
+                    noise = torch.randn_like(latents)
+                    timesteps = torch.randint(0, noise_scheduler.config.num_train_timesteps, (latents.shape[0],), device=device).long()
+                    noisy_latents = noise_scheduler.add_noise(latents, noise, timesteps)
+                    encoder_hidden_states = text_encoder(input_ids)[0]
+                    model_pred = unet(noisy_latents, timesteps, encoder_hidden_states).sample
+                    loss = torch_functional.mse_loss(model_pred.float(), noise.float(), reduction="mean")
+                    run_ordinary_diffusion_step(ordinary_driver, loss, optimizer)
+                    logs.append(f"Epoch [{epoch_index + 1}]/[{epochs}], Batch [{step}]/[{total_batches}], Loss {float(loss.detach().cpu()):.6f}")
+                    if on_progress is not None:
+                        on_progress({
+                            "stage": "training",
+                            "message": f"Epoch [{epoch_index + 1}]/[{epochs}], Batch [{min(step, total_batches)}]/[{total_batches}]",
+                            "epoch": epoch_index + 1,
+                            "totalEpochs": epochs,
+                            "batch": min(step, total_batches),
+                            "totalBatches": total_batches,
+                        })
+                    if max_steps > 0 and step >= max_steps:
+                        break
             if max_steps > 0 and step >= max_steps:
                 break
+
+        observe_ordinary_diffusion_driver(ordinary_driver, "finished")
 
         if on_progress is not None:
             on_progress({"stage": "serializing", "message": "Serializing diffusion LoRA adapter..."})
