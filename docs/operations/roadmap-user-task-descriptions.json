@@ -3180,12 +3180,13 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "in-app-frontier-assistant",
       "record_id": "headless-original-context-dataset-registration",
-      "source_definition_digest": "f1222d829948898eec67f3c7f1229c9836d07bb3091e71945e4655bea7ecc4f4",
+      "source_definition_digest": "2949fe4f1706dd8809b29afccd44f802e362f409c43493f82094215f0e77715c",
       "user_description": {
         "title": "Keep chat-started Context and dataset work reserved",
-        "purpose": "Track original Context and model-backed dataset work until it finishes.",
+        "purpose": "Track original Context work and user-provided dataset rows until preparation finishes.",
         "scope": [
-          "Connect Context creation, query and rebuild, plus model-backed dataset preparation.",
+          "Connect Context creation, query and rebuild, plus provided-row dataset preparation.",
+          "Use only rows provided by the user. Do not add a model-generated dataset action.",
           "Keep current user and workspace access, source checks and resource limits.",
           "Keep work reserved after a Start reply. Preserve read, Stop, review and Save.",
           "Keep uncertain work reserved. Do not use metadata as proof of completion.",

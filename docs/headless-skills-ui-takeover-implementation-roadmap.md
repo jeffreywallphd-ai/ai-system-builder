@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-09T16:34:24Z`
+- Updated: `2026-12-09T16:54:50Z`
 
 ## Objective
 
@@ -742,7 +742,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Connect normal Desktop model work to one host reservation (`desktop-normal-host-admission`): complete
   - Connect normal server model work to one host reservation (`managed-normal-host-admission`): complete
   - Keep approved chat downloads reserved through original completion (`headless-original-download-registration`): planned
-  - Keep chat Context and dataset model work reserved through completion (`headless-original-context-dataset-registration`): planned
+  - Keep chat Context and provided dataset work reserved through completion (`headless-original-context-dataset-registration`): planned
   - Keep chat-started conversations reserved through original completion (`headless-original-conversation-registration`): planned
   - Keep chat-started system work owned until its original task finishes (`headless-original-system-task-registration`): planned
   - Connect both chat interfaces to one original host owner (`shared-broker-host-assembly`): planned
