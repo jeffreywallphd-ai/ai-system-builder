@@ -31610,6 +31610,11 @@ CONTEXT_OPERATION_INVOCATION_NODE_TESTS = CONTEXT_OPERATION_RETENTION_NODE_TESTS
 CONTEXT_OPERATION_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_OPERATION_INVOCATION_SCOPE if name.endswith(".ts")) + CONTEXT_OPERATION_RETENTION_TYPES))
 CONTEXT_OPERATION_INVOCATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_OPERATION_INVOCATION_SCOPE + CONTEXT_OPERATION_INVOCATION_NODE_TESTS + CONTEXT_OPERATION_INVOCATION_TYPES + CONTEXT_OPERATION_RETENTION_REQUIRED))
 
+CONTEXT_BROWSER_INVOCATION_SCOPE = ('modules/application/use-cases/context-management/original-context-browser-invocation.ts', 'modules/application/use-cases/context-management/tests/original-context-browser-invocation.unit.test.ts', 'modules/application/use-cases/context-management/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_browser_invocation.py', 'dev-tools/README.md')
+CONTEXT_BROWSER_INVOCATION_NODE_TESTS = (CONTEXT_BROWSER_INVOCATION_SCOPE[1],) + ('modules/application/use-cases/context-management/tests/context-browser.use-cases.unit.test.ts', 'modules/application/use-cases/context-management/tests/context-approved-query.unit.test.ts') + CONTEXT_OPERATION_INVOCATION_NODE_TESTS
+CONTEXT_BROWSER_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_BROWSER_INVOCATION_SCOPE if name.endswith(".ts")) + (CONTEXT_BROWSER_INVOCATION_NODE_TESTS[1],) + CONTEXT_OPERATION_INVOCATION_TYPES))
+CONTEXT_BROWSER_INVOCATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_BROWSER_INVOCATION_SCOPE + CONTEXT_BROWSER_INVOCATION_NODE_TESTS + CONTEXT_BROWSER_INVOCATION_TYPES + CONTEXT_OPERATION_INVOCATION_REQUIRED + ("modules/application/use-cases/context-management/context-browser.use-cases.ts", "modules/application/use-cases/context-management/approved-context-query-owner.ts", "modules/application/use-cases/context-management/original-context-generation-input.ts", "modules/application/use-cases/model/original-model-task-support.ts")))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31704,6 +31709,16 @@ PUBLISHED_FORM_CHECKS = {
     "normal-validation-invocation-types": {
         "companion_to": "normal-validation-invocation-node", "sources": NORMAL_VALIDATION_INVOCATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_VALIDATION_INVOCATION_TYPES, "timeout": 180,
+    },
+    "context-browser-invocation-node": {
+        "automatic_sources": (CONTEXT_BROWSER_INVOCATION_SCOPE[0],),
+        "automatic_coverage_sources": CONTEXT_BROWSER_INVOCATION_SCOPE, "automatic_required_files": CONTEXT_BROWSER_INVOCATION_SCOPE,
+        "sources": CONTEXT_BROWSER_INVOCATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_BROWSER_INVOCATION_NODE_TESTS, "timeout": 180,
+    },
+    "context-browser-invocation-types": {
+        "companion_to": "context-browser-invocation-node", "sources": CONTEXT_BROWSER_INVOCATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_BROWSER_INVOCATION_TYPES, "timeout": 180,
     },
     "context-operation-invocation-node": {
         "automatic_sources": (CONTEXT_OPERATION_INVOCATION_SCOPE[0], CONTEXT_OPERATION_INVOCATION_SCOPE[1]),
@@ -42736,6 +42751,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_ordinary_training_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(CONTEXT_BROWSER_INVOCATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "context-browser-invocation-node", "context-browser-invocation-types"}
+            and {"context-browser-invocation-node", "context-browser-invocation-types"} <= selected_ids
+            and _DeferredSupport(root, CONTEXT_BROWSER_INVOCATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"context-browser-invocation-node", "context-browser-invocation-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"context-browser-invocation-node", "context-browser-invocation-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_browser_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONTEXT_OPERATION_INVOCATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "context-operation-invocation-node", "context-operation-invocation-types"}
             and {"context-operation-invocation-node", "context-operation-invocation-types"} <= selected_ids
