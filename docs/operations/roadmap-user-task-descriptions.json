@@ -219,7 +219,7 @@
       "source_definition_digest": "236331c5e6371d409e54ec29954cd27267ca5b23b88d9232f1ae2a7d7ee6c5a9",
       "user_description": {
         "title": "Connect downloads and owned task controls",
-        "purpose": "Recheck provider facts outside the approval transaction and bind the exact source in both real hosts. Connect approved download execution, show progress and stop only the original assistant’s download. Support lookup by task or approved plan step. Missing or uncertain replies must not start another download or claim another task. Keep new public capability disabled until its complete status and save paths are qualified.",
+        "purpose": "Recheck provider facts outside the approval transaction and bind the exact source in both real hosts. Connect approved download execution, show progress and stop only the original assistant\u2019s download. Support lookup by task or approved plan step. Missing or uncertain replies must not start another download or claim another task. Keep new public capability disabled until its complete status and save paths are qualified.",
         "scope": [
           "Implementation progress and required parent technical checks remain separate."
         ]
@@ -1444,7 +1444,7 @@
         "title": "Connect approved conversations in the Managed browser",
         "purpose": "Let a connected AI client run an already approved conversation on a Managed server.",
         "scope": [
-          "The user must first choose how to provide the server’s private retry-protection key. Answer the open setup question in this chat. Do not send a key in chat.",
+          "The user must first choose how to provide the server\u2019s private retry-protection key. Answer the open setup question in this chat. Do not send a key in chat.",
           "The agent will then connect and test submission, progress, saved replies and retry protection.",
           "Keep permissions and text private. Other model tasks can continue while this decision is pending.",
           "No completed model accuracy test will be repeated."
@@ -2262,15 +2262,18 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "in-app-frontier-assistant",
       "record_id": "exclusive-host-automation-admission",
-      "source_definition_digest": "08060060a2f19c097cb4ebf92317365ca21451e19655d82bff45dab0ae0fced0",
+      "source_definition_digest": "9c0bd43375e02ca06e7f0e5fefdb0a2889ba5e77aac732c92f4217c9f32579ac",
       "user_description": {
-        "title": "Allow one automation owner and one call",
-        "purpose": "Reserve automation access before starting a provider, model or tool call.",
+        "title": "Verify one owner and one call across the connected app",
+        "purpose": "Check the shared reservation after Desktop, server and chat integration is connected.",
         "scope": [
-          "Refuse another owner and parallel calls before any effect.",
-          "Show a clear message when the app is busy.",
+          "Test competing external chat, in-app chat and normal app operations.",
+          "Refuse duplicate or parallel work before any effect, with a clear busy message.",
           "Check the current user, client and workspace.",
-          "Keep normal manual controls and existing permissions."
+          "Allow the next operation only when the original work has finished.",
+          "Keep uncertain work reserved and allow the original owner\u2019s bounded controls.",
+          "Keep normal manual controls and existing permissions.",
+          "Restart recovery and actual app and provider qualification remain separate tasks."
         ]
       }
     },
@@ -3087,6 +3090,68 @@
           "Connect supported normal Desktop and Managed starts to the shared reservation. Deny configured admission while original proof is missing; keep the recipe in scope, normal compatibility and completed results.",
           "Keep current dataset, Model and workspace permissions and recipe/resource guards. Preserve original Stop and same-task controls, result review and separate Save.",
           "Test late or lost replies, Stop, held cleanup, known unused work and uncertain completion through the manual producer and every save path. Full host setup, actual training/native checks and restart remain separate; software checks do not rerun model accuracy."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "desktop-normal-host-admission",
+      "source_definition_digest": "e640be6252275a478c093302684fccdb16a17c50e6e849e4dfb5af02ff35893c",
+      "user_description": {
+        "title": "Connect Desktop model work to one shared reservation",
+        "purpose": "Use one reservation for all supported model work started from the Desktop app.",
+        "scope": [
+          "Cover training, validation and both download controls.",
+          "Cover Context creation, queries and inspection.",
+          "Cover model-backed dataset preparation, image generation and local conversation.",
+          "Include conversation in published systems.",
+          "Check the current user and workspace before work starts.",
+          "Let completed work release its own reservation. Keep uncertain work reserved.",
+          "Keep normal reads, Stop, review, Save, resource limits and lazy loading.",
+          "Test the actual Desktop entry paths with controlled software fixtures. Run no models or accuracy checks.",
+          "The installed-app journey and final shared-broker checks remain separate tasks."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "managed-normal-host-admission",
+      "source_definition_digest": "3bd682ea975e108f46c8c56bc00d9222a13b04c68b958d5ee8ea33d704624a4b",
+      "user_description": {
+        "title": "Connect server model work to one shared reservation",
+        "purpose": "Use one reservation for supported model work started from the server-based app.",
+        "scope": [
+          "Cover Model, Context, Dataset, image and conversation entry paths.",
+          "Use the server\u2019s current user, organization and workspace permissions.",
+          "Refuse another operation before it starts. Keep uncertain work reserved.",
+          "Observe the original work through completion and shutdown.",
+          "Keep normal controls, result review, Save, resource limits and organization isolation.",
+          "Test the actual server entry paths with controlled fixtures. Run no models or accuracy checks.",
+          "The complete server journey remains a separate task."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "shared-broker-automation-admission",
+      "source_definition_digest": "16a1eb4e7e423ed22bf7d19cf58dcace601c5bbc2928b8ea70f62f74f7309740",
+      "user_description": {
+        "title": "Share one reservation between external and in-app chat",
+        "purpose": "Send both chat interfaces through the same trusted action path and reservation.",
+        "scope": [
+          "Use the current user, client, organization, workspace, capabilities and approvals.",
+          "Run only one provider, model or tool call at a time.",
+          "Keep background work reserved after its Start reply or chat turn ends.",
+          "Allow only the original owner to check, cancel, acknowledge, review or revoke that same work.",
+          "Keep uncertain work reserved. Do not repeat effects or borrow another approval.",
+          "Ending window control does not erase accepted work.",
+          "Test the original action path with controlled fixtures. Make no paid provider calls."
         ]
       }
     }
