@@ -9098,3 +9098,28 @@ conversation route, new permission, runtime limit, download, storage service or
 provider transfer is introduced. Broker/default global activation, restart and
 actual installed/native/provider and parent qualification remain separately
 pending. Removing selection cannot retire another or unknown owner.
+
+
+## Approved-source download original registration
+
+Private application preparation detaches bounded request, manifest and actor data
+and retains original dependency/method/control receivers before waits. Existing
+stored approval, source/placement/resource and current ModelWrite checks still
+govern effects. The original body records possible native entry before its only
+source call. A closed local nonentry is distinct from uncertain callback/issue
+behavior. Capture an original returned handle before later host withdrawal can
+discard its separate physical proof; result access remains independently denied.
+
+Only the original closed foreground plus strict original native Promise/Boolean
+cache can settle the source. Missing/altered/unsupported facts stay held; status,
+metadata, refresh success and a returned Start reply grant no closure or adoption.
+Cache observation starts no IO, task read/cancel, cleanup or permission renewal.
+Original controls and separate reference Save remain bounded and authorized.
+
+Selected Desktop/Managed plan owners register the exact private invocation before
+effects. A missing/changed factory or non-Boolean registration acknowledgement
+cannot use the legacy start. Absent selection preserves defaults. This is focused
+software evidence with inert capabilities, not same-process malicious isolation,
+a new public capability, live transfer or installed/native/provider qualification.
+Common Root/broker activation, other producers, restart and parent evidence remain
+separate. Rollback cannot clear another or uncertain original owner.

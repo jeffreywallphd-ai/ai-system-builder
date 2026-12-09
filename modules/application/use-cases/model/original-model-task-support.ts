@@ -3,6 +3,22 @@ import {types} from "node:util";
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
 import type {PreparedRuntimeValidationTask, PreparedRuntimeModelDownloadTask, PreparedRuntimeOrdinaryTrainingTask} from "../../ports/runtime";
 const unavailable = () => new Error("The original Model operation could not be confirmed.");
+const NativeModelPromise = Promise, nativeModelThen = Promise.prototype.then;
+const nativeModelSpecies = Object.getOwnPropertyDescriptor(NativeModelPromise, Symbol.species);
+/** Observe a private original return without invoking caller then/constructor hooks. */
+export function observeOriginalModelPromise(value: unknown, fulfilled: (value: unknown) => unknown,
+  rejected: (error: unknown) => unknown): Promise<unknown> | undefined {
+  try {
+    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== NativeModelPromise.prototype) return;
+    const own = Object.getOwnPropertyDescriptor(value, "constructor"),
+      inherited = Object.getOwnPropertyDescriptor(NativeModelPromise.prototype, "constructor"),
+      species = Object.getOwnPropertyDescriptor(NativeModelPromise, Symbol.species);
+    if (own && (!("value" in own) || own.value !== undefined && own.value !== NativeModelPromise) ||
+        !inherited || !("value" in inherited) || inherited.value !== NativeModelPromise || !species ||
+        species.get !== nativeModelSpecies?.get || species.set !== nativeModelSpecies?.set || species.value !== nativeModelSpecies?.value) return;
+    return Reflect.apply(nativeModelThen, value, [fulfilled, rejected]);
+  } catch {return;}
+}
 export const originalModelPositive = (operation: () => unknown) => {
   try {
     const result = operation();

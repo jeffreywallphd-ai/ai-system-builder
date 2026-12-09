@@ -10,10 +10,19 @@ import {AuthorizeWorkspaceOperationService, createOrganizationAuthorizationPolic
 import type {TenantPlacementConfig} from "../../../contracts/config";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
-import {hasKnownPassiveCredential} from "../../../contracts/shared";
+import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
+import {types} from "node:util";
+import type {HeadlessAutomationInvocation} from "../../../application/ports/headless-automation";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
 type PreparedModelStep = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStepWithModels>>>, {kind: "model-download"}>;
 export type StartHeadlessModelDownload = ModelDownloadTasksUseCase["startApprovedSource"];
+export type PrepareOriginalHeadlessModelDownload = ModelDownloadTasksUseCase["prepareOriginalApprovedSourceInvocation"];
+export interface OriginalHeadlessModelDownloadRegistration {
+  readonly resolveStart: () => Promise<PrepareOriginalHeadlessModelDownload | undefined>;
+  readonly retain: (invocation: HeadlessAutomationInvocation<unknown>) => boolean;
+}
 
 /** Accepted downloads use their original actor, never an ended request's ambient
  * context, token, approval deadline or window. Each check rereads current policy. */
@@ -62,12 +71,38 @@ export async function runPreparedHeadlessModelDownload(options: {
   readonly isHostCurrent: () => boolean;
   readonly stillBusinessAllowed: () => Promise<boolean>;
   readonly resolveStart: () => Promise<StartHeadlessModelDownload | undefined>;
+  /** Host-private selected pair; never model, API or settings input. */
+  readonly originalInvocation?: OriginalHeadlessModelDownloadRegistration;
 }) {
+  if (types.isProxy(options)) return {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
   const {prepared, canUse, isHostCurrent, stillBusinessAllowed, resolveStart} = options;
   const context = {...options.context}, scope = prepared.scope;
   const forbidden = {result: {ok: false, code: "headless.forbidden"}} as const;
   const unconfirmed = {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
   try {
+    const unavailable = () => new Error("Original approved Model registration is unavailable.");
+    const selection = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+    if (!selection && "originalInvocation" in options || selection && !("value" in selection)) return unconfirmed;
+    const original = selection?.value as OriginalHeadlessModelDownloadRegistration | undefined;
+    if (original !== undefined && (!original || typeof original !== "object" || types.isProxy(original))) return unconfirmed;
+    const originalFields = original && readStrictPassiveRecord(original, ["resolveStart", "retain"]);
+    const resolveOriginal = original && originalModelMethod(original, "resolveStart", unavailable),
+      retainOriginal = original && originalModelMethod(original, "retain", unavailable);
+    if (original && (!resolveOriginal || !retainOriginal || Object.keys(originalFields!).length !== 2)) return unconfirmed;
+    const originalCurrent = () => {
+      const current = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+      return !!current && "value" in current && current.value === original &&
+        originalModelMethod(original!, "resolveStart", unavailable) === resolveOriginal &&
+        originalModelMethod(original!, "retain", unavailable) === retainOriginal;
+    };
+    const native = async <T>(pending: unknown): Promise<T> => {
+      const observed = observeOriginalHeadlessPromise(pending, value => value, () => {throw unavailable();});
+      if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+        if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+        throw unavailable();
+      }
+      return await observed as T;
+    };
     const parsed = readHeadlessPlanStepRequest(options.request, prepared.selection.hostIncarnationId);
     if (!parsed.ok || parsed.request.transient !== undefined ||
         JSON.stringify(parsed.request.input) !== JSON.stringify(prepared.selection) ||
@@ -81,7 +116,27 @@ export async function runPreparedHeadlessModelDownload(options: {
     let notStarted = observed.kind === "not-started", kind: "started" | "replayed" = "replayed";
     let reference = observed.kind === "accepted" ? observed.reference : undefined;
     if (observed.kind === "absent") {
-      const start = await resolveStart();
+      let start: StartHeadlessModelDownload | undefined;
+      if (original) {
+        if (!originalCurrent()) return unconfirmed;
+        const prepare = await native<PrepareOriginalHeadlessModelDownload | undefined>(Reflect.apply(resolveOriginal!, original, []));
+        if (!originalCurrent() || !prepare || typeof prepare !== "function" || types.isProxy(prepare)) return unconfirmed;
+        start = async (...args: Parameters<StartHeadlessModelDownload>) => {
+          if (!originalCurrent()) return {kind: "unconfirmed"};
+          const invocation = Reflect.apply(prepare, undefined, args) as ReturnType<PrepareOriginalHeadlessModelDownload>;
+          if (!invocation || types.isProxy(invocation) || types.isPromise(invocation)) {
+            observeOriginalHeadlessPromise(invocation, () => undefined, () => undefined); return {kind: "unconfirmed"};
+          }
+          const fields = readStrictPassiveRecord(invocation, ["invoke", "isSettled"]);
+          const invoke = originalModelMethod(invocation, "invoke", unavailable), cache = originalModelMethod(invocation, "isSettled", unavailable);
+          if (Object.keys(fields).length !== 2 || !invoke || !cache) return {kind: "unconfirmed"};
+          const retained: unknown = Reflect.apply(retainOriginal!, original, [invocation]);
+          if (retained !== true) {observeOriginalHeadlessPromise(retained, () => undefined, () => undefined); return {kind: "unconfirmed"};}
+          if (!originalCurrent() || originalModelMethod(invocation, "invoke", unavailable) !== invoke ||
+              originalModelMethod(invocation, "isSettled", unavailable) !== cache) return {kind: "unconfirmed"};
+          return native<Awaited<ReturnType<StartHeadlessModelDownload>>>(Reflect.apply(invoke, invocation, []));
+        };
+      } else start = await resolveStart();
       if (!start || !await admit() || await stillBusinessAllowed() !== true || !hostCurrent()) return forbidden;
       const reserved = await prepared.reserve(); if (!reserved) return unconfirmed;
       if (reserved.kind === "capacity") return {result: {ok: false, code: "headless.operation-capacity"}} as const;

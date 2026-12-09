@@ -724,3 +724,17 @@ cross-organization denial, known-unused handoff, held original proof and current
 conversation policy. Normal Managed training/validation and published conversation
 APIs are not added. Global bootstrap, broker integration, restart, actual installed
 native/provider execution and roadmap qualification remain separate.
+
+
+## Selected original approved download registration
+
+Managed PlanReview reuses the same private original application factory and
+registration pair as Desktop. When original capture is selected, the original
+factory is mandatory and registers the exact source invocation before effects;
+missing or declined support has no raw-start fallback. Stored plan/current
+organization, client, workspace, ModelWrite, placement, source, limits, original
+controls and reference Save retain their owning checks. Physical cache observation
+after the original foreground closes requires no ambient request or renewed
+business access. Omission keeps current defaults. This source integration does
+not select the common broker/Root, add a normal Managed API or qualify actual
+installed/native/provider or restart behavior.

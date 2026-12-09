@@ -27,17 +27,19 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {parseHeadlessBuildPlanProposal, type HeadlessHostIncarnationId, type HeadlessPlanStepRequest} from "../../../../contracts/headless";
 import {TaskType, type RuntimeTaskRecord} from "../../../../contracts/runtime";
-import {runPreparedHeadlessModelDownload} from "../headlessModelDownloadExecution";
+import {runPreparedHeadlessModelDownload, type OriginalHeadlessModelDownloadRegistration} from "../headlessModelDownloadExecution";
+import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
 import {runOwnedHeadlessModelDownloadTask, runOwnedHeadlessModelDownloadCancellation, runOwnedHeadlessModelDownloadReview} from "../headlessModelDownloadTasks";
 
 type Options = {root?: ReturnType<typeof createInMemoryStructuredDocumentStore>; channel?: "app-popup" | "authenticated-chat";
-  mode?: "whole-plan" | "each-change"; precedingSystem?: boolean; followingSystem?: boolean};
+  mode?: "whole-plan" | "each-change"; precedingSystem?: boolean; followingSystem?: boolean; originalSource?: boolean};
 async function fixture(t: TestContext, options: Options = {}) {
   const root = options.root ?? createInMemoryStructuredDocumentStore(), host = randomUUID() as HeadlessHostIncarnationId;
   const scope = {organizationId: createOrganizationId("organization.model-execution"), workspaceId: createWorkspaceId("workspace.model-execution"),
     principalId: "principal.synthetic", registeredClientId: randomUUID()};
   const state = {current: true, policy: true, business: true, host: true, now: 1000, starts: 0, resolutions: 0, ordinary: 0, registrations: 0,
     unavailable: false, uncertain: false, loseCallerOnStart: false, loseReply: false,
+    physicalClosed: false, cacheReads: 0, onStart: undefined as (() => void) | undefined,
     statusReads: 0, cancels: 0, onStatusRead: undefined as (() => Promise<void>) | undefined,
     completionReads: 0, completed: undefined as unknown, onCompletionRead: undefined as (() => Promise<void>) | undefined};
   const source = readModelDownloadSource({provider: "huggingface", modelId: "fixture/model", revision: "a".repeat(40),
@@ -78,7 +80,7 @@ async function fixture(t: TestContext, options: Options = {}) {
     modelRegistry: {async registerDownloadedModel() {state.registrations++; throw new Error("Separate save required.");}} as never,
     modelDownloadCompletion: {async readCompletedModelDownload() {throw new Error("Generic completion forbidden.");}},
     approvedModelSourceDownload: {async startApprovedModelSource(input: ApprovedModelSourceDownloadRequest, control: ApprovedModelSourceDownloadControl) {
-      state.starts++; controls.push(control);
+      state.onStart?.(); state.starts++; controls.push(control);
       assert.equal(input.workspaceId, scope.workspaceId); assert.deepEqual(input.sourceManifest, modelStep.sourceManifest);
       assert.equal(input.maximumDurationSeconds, 1800); assert.deepEqual(input.allowedOrigins, ["https://huggingface.co"]);
       assert.ok(Object.isFrozen(input.sourceManifest.source.files));
@@ -94,11 +96,14 @@ async function fixture(t: TestContext, options: Options = {}) {
         workspaceId: scope.workspaceId, modelId: source.modelId, revision: source.revision, manifestDigest: digest,
         read: async () => {state.statusReads++; await state.onStatusRead?.(); return {...record};},
         cancel: async () => {state.cancels++; return {requestId: input.requestId, status: record.status, cancelled: true};},
-        readCompleted: async () => {state.completionReads++; await state.onCompletionRead?.(); return state.completed as never;}})};
+        readCompleted: async () => {state.completionReads++; await state.onCompletionRead?.(); return state.completed as never;},
+        ...(options.originalSource ? {async isSettled() {state.cacheReads++; return state.physicalClosed;},
+          async refreshSettlement() {return state.physicalClosed;}} : {})})};
     }} });
   const request: HeadlessPlanStepRequest = {version: "aisb-headless-v1", operation: "plan.run-step", input: {
     hostIncarnationId: host, workspaceId: scope.workspaceId, fingerprint: target.fingerprint, approvalRevision: 2, step}};
-  const run = async (prepared: Awaited<ReturnType<typeof prepare>>) => runPreparedHeadlessModelDownload({prepared, request,
+  const run = async (prepared: Awaited<ReturnType<typeof prepare>>, original?: OriginalHeadlessModelDownloadRegistration) => runPreparedHeadlessModelDownload({prepared, request,
+    ...(original !== undefined ? {originalInvocation: original} : {}),
     context: scope, canUse: async () => state.current && state.policy, isHostCurrent: () => state.host,
     stillBusinessAllowed: async () => state.business && state.host,
     resolveStart: async () => {state.resolutions++; return useCase.startApprovedSource.bind(useCase);}});
@@ -929,4 +934,49 @@ test("completed download result codec copies finite replies without invoking pri
     {ok: false, code: "headless.source-not-ready", private: "private/path"}])
     assert.deepEqual(readHeadlessModelDownloadReviewResult(raw, parsed.request.input), {ok: false, code: "headless.unavailable"});
   assert.equal(getters, 0);
+});
+
+
+test("approved source registers its exact original invocation before effects and keeps physical proof independent of status", async t => {
+  const f = await fixture(t, {originalSource: true}), retained: HeadlessAutomationInvocation<unknown>[] = [];
+  f.state.onStart = () => assert.equal(retained.length, 1, "Original registration precedes the source effect.");
+  const original = {async resolveStart() {return f.useCase.prepareOriginalApprovedSourceInvocation.bind(f.useCase);},
+    retain(invocation: HeadlessAutomationInvocation<unknown>) {retained.push(invocation); return true;}};
+  const result = await f.run(await f.prepare(), original); assert.ok(result.result.ok);
+  assert.equal(f.state.resolutions, 0, "The raw legacy resolver must not be used when original registration is selected.");
+  assert.equal(await retained[0].isSettled(), false);
+  for (const record of f.records.values()) record.status = "succeeded";
+  assert.equal(await retained[0].isSettled(), false); assert.equal(f.state.statusReads, 0);
+  f.state.business = false; f.state.host = false; f.state.physicalClosed = true;
+  assert.equal(await retained[0].isSettled(), true); assert.equal(f.state.cancels + f.state.completionReads, 0);
+});
+
+test("declined or malformed original registration never invokes the raw source", async t => {
+  for (const value of [false, null, {}, {async resolveStart() {return undefined;}, retain() {return true;}},
+    {async resolveStart() {return () => Promise.resolve(undefined);}, retain() {return true;}},
+    {async resolveStart() {return undefined;}, retain() {return Promise.resolve(true);}}]) {
+    const f = await fixture(t, {originalSource: true});
+    const result = await f.run(await f.prepare(), value as never); assert.equal(result.result.ok, false);
+    assert.equal(f.state.starts + f.state.resolutions, 0);
+  }
+  const f = await fixture(t, {originalSource: true});
+  const result = await f.run(await f.prepare(), {async resolveStart() {return f.useCase.prepareOriginalApprovedSourceInvocation.bind(f.useCase);}, retain() {return false;}});
+  assert.equal(result.result.ok, false); assert.equal(f.state.starts + f.state.resolutions, 0);
+});
+
+test("changed registration during the original resolver wait cannot dispatch or fall back", async t => {
+  const f = await fixture(t, {originalSource: true});
+  const original = {async resolveStart() {original.retain = () => true; return f.useCase.prepareOriginalApprovedSourceInvocation.bind(f.useCase);},
+    retain(_invocation: HeadlessAutomationInvocation<unknown>) {assert.fail("Do not call the changed registration."); return false;}};
+  assert.equal((await f.run(await f.prepare(), original)).result.ok, false);
+  assert.equal(f.state.starts + f.state.resolutions, 0);
+});
+
+
+test("asynchronous registration acknowledgement cannot authorize original model entry", async t => {
+  const f = await fixture(t, {originalSource: true});
+  const original = {async resolveStart() {return f.useCase.prepareOriginalApprovedSourceInvocation.bind(f.useCase);},
+    retain: (() => Promise.resolve(true)) as never};
+  assert.equal((await f.run(await f.prepare(), original)).result.ok, false);
+  assert.equal(f.state.starts + f.state.resolutions, 0);
 });

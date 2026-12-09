@@ -838,3 +838,16 @@ policy. It qualifies software flow through inert protocol fixtures, not maliciou
 same-process isolation or actual installed image/native behavior. Global Root
 selection, other unfinished families, restart and parent checks remain separate;
 the later headless-image scope still owns new preparation/execution/output import.
+
+
+## Selected original approved download registration
+
+The private PlanReview `originalModelInvocationCapture` can now register approved
+Model download invocations as well as training. Selected downloads require the
+trusted `getOriginalModelDownloadStart` factory; they cannot fall back to the raw
+getter if it is missing or registration is declined. The original app owner is
+registered before effects and retains its own cached native/control completion
+after the Start reply. Existing current stored plan, actor/client/workspace, source
+permissions, limits, controls and separate Save remain. Absent capture preserves
+the current path. Root-wide broker selection and actual installed/native/provider
+qualification stay with their explicit peer tasks.

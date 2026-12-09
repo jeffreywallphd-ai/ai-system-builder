@@ -691,3 +691,22 @@ policy. It qualifies software flow through inert protocol fixtures, not maliciou
 same-process isolation or actual installed image/native behavior. Global Root
 selection, other unfinished families, restart and parent checks remain separate;
 the later headless-image scope still owns new preparation/execution/output import.
+
+
+## Original approved chat download registration
+
+The approved Model step can select a private original factory/registration pair.
+It resolves only that original factory, registers the exact one-use application
+invocation before source effects and invokes the same original owner. Missing,
+changed, asynchronous or malformed registration refuses without the raw resolver.
+The existing original invocation scope retains the source after the Start reply
+until the original foreground and native/control cache close. Default steps keep
+their original resolver when the private pair is absent.
+
+Current stored plan, actor/client/workspace, source, ModelWrite, issue/acknowledgement
+and publication checks are unchanged. A returned task ID or public terminal status
+grants no physical closure or adoption. A late original handle remains observable
+after host/business withdrawal without restoring data access. Focused application,
+shared-step and both host-plan fixtures use inert source capabilities. Actual
+common Root/broker assembly, other producers, restart, installed/native/provider
+execution and parent qualification remain separate peer work.

@@ -32,8 +32,12 @@ import {TaskType, type RuntimeTaskRecord} from "../../../../contracts/runtime";
 import {readStructuredModelPlanAttemptByPlan} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessModelPlanTaskStore";
 import {prepareStructuredHeadlessPlanStep, prepareStructuredHeadlessPlanStepWithModels} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import {runOwnedHeadlessModelDownloadTask, composeHeadlessModelTaskReaders} from "../headlessModelDownloadTasks";
+import {composeOriginalModelInvocationScope, type OriginalModelInvocationCapture} from "../originalModelInvocationScope";
+import type {HeadlessToolBrokerPort} from "../../../../application/ports/headless-tools";
+import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
 
 type Host = "Desktop" | "Managed";
+type OriginalSelection = {capture: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation">; factory?: boolean};
 async function fixture(t: TestContext, host: Host) {
   const boundary = await realpath(tmpdir()), directory = await realpath(await mkdtemp(join(boundary, "model-review-host-")));
   const original = await lstat(directory, {bigint: true});
@@ -56,6 +60,8 @@ async function fixture(t: TestContext, host: Host) {
   const state = {current: true, sourceConsent: true, readCurrent: true, operationCurrent: true, hostCurrent: true, ambientCurrent: true,
     inspections: 0, sourceResolutions: 0, denyWrite: false, sourceStarts: 0, startResolutions: 0, nativeReads: 0, nativeCancels: 0, registrations: 0,
     sourceOutcome: "accepted" as "accepted" | "unavailable" | "unknown", loseOutwardOnStart: false,
+    withPhysicalCache: false, physicalClosed: false, cacheReads: 0, originalResolutions: 0,
+    onSourceStart: undefined as (() => void) | undefined,
     onResolveStart: undefined as (() => Promise<void>) | undefined, onInspect: undefined as (() => Promise<void>) | undefined,
     modelOwnerAvailable: true, ownerLookups: 0, controlPolicies: 0, nativeCancellationAccepted: true,
     onControlPolicy: undefined as (() => Promise<void>) | undefined, onNativeCancel: undefined as (() => Promise<void>) | undefined,
@@ -87,6 +93,7 @@ async function fixture(t: TestContext, host: Host) {
     modelRegistry: {async registerDownloadedModel() {state.registrations++; assert.fail("A separate save is required.");}} as never,
     modelDownloadCompletion: {async readCompletedModelDownload() {assert.fail("No ordinary completion.");}},
     approvedModelSourceDownload: {async startApprovedModelSource(request, control) {
+      state.onSourceStart?.();
       state.sourceStarts++; sourceControls.push(control);
       assert.equal(request.workspaceId, workspaceId); assert.deepEqual(request.sourceManifest.source, source);
       if (state.sourceOutcome === "unavailable") return {kind: "unavailable"};
@@ -104,9 +111,12 @@ async function fixture(t: TestContext, host: Host) {
           return {requestId: request.requestId, status: record.status, cancelled: state.nativeCancellationAccepted};},
         readCompleted: async () => {await state.onCompletionRead?.(); return state.completionReady ? {provider: "transformers" as const, modelId: source.modelId, revision: source.revision,
           verifiedManifestDigest: request.sourceManifest.manifestDigest, downloaded: true, fromCache: false,
-          localPath: join(directory, "synthetic-shared-cache-reference")} : undefined;}})};
+          localPath: join(directory, "synthetic-shared-cache-reference")} : undefined;},
+        ...(state.withPhysicalCache ? {async isSettled() {state.cacheReads++; return state.physicalClosed;},
+          async refreshSettlement() {return state.physicalClosed;}} : {})})};
     }}});
   const getStart = async () => {state.startResolutions++; await state.onResolveStart?.(); return model.startApprovedSource.bind(model);};
+  const getOriginalStart = async () => {state.originalResolutions++; return model.prepareOriginalApprovedSourceInvocation.bind(model);};
   const scope = {organizationId, workspaceId, principalId, registeredClientId};
   const grant = {...scope, planReview: true as const, operations: [], workspaceIds: [workspaceId] as const, isCurrent: () => state.current,
     isReadCurrent: () => state.readCurrent, isOperationCurrent: () => state.operationCurrent,
@@ -125,12 +135,16 @@ async function fixture(t: TestContext, host: Host) {
   const systems = {composeHeadlessAuthoring() {state.authoringCalls++; assert.fail("Model review cannot dispatch an ordinary system command.");}};
   const peekModelDownloadTasks = () => {state.ownerLookups++; return state.modelOwnerAvailable ? model : undefined;};
   const peekModelReferenceSave = () => {state.ownerLookups++; return state.modelOwnerAvailable ? model : undefined;};
-  const compose = (enabled = true, executes = false, hostProof = true, controls = executes, saves = false) => host === "Desktop"
+  const compose = (enabled = true, executes = false, hostProof = true, controls = executes, saves = false, original?: OriginalSelection) => host === "Desktop"
     ? composeDesktopHeadlessPlanReview({hostIncarnationId, identity, platform, rootDirectory: directory, workspaces,
+      ...(original ? {originalModelInvocationCapture: original.capture,
+        ...(original.factory !== false ? {getOriginalModelDownloadStart: getOriginalStart} : {})} : {}),
       authorization: guardedAuthorization, systems, isOpen: () => state.hostCurrent,
       ...(enabled ? {getModelSourcePreview: getSource} : {}), ...(executes ? {getModelDownloadStart: getStart} : {}),
       ...(controls ? {peekModelDownloadTasks} : {}), ...(saves ? {peekModelReferenceSave} : {})})
     : composeManagedHeadlessPlanReview({hostIncarnationId, platform: managedPlatform, rootDirectory: directory, workspaces,
+      ...(original ? {originalModelInvocationCapture: original.capture,
+        ...(original.factory !== false ? {getOriginalModelDownloadStart: getOriginalStart} : {})} : {}),
       contexts, authorization: guardedAuthorization, placement, systems, ...(enabled ? {getModelSourcePreview: getSource} : {}),
       ...(executes ? {getModelDownloadStart: getStart} : {}), ...((executes || controls || saves) && hostProof ? {isModelHostCurrent: () => state.hostCurrent} : {}),
       ...(controls ? {peekModelDownloadTasks} : {}), ...(saves ? {peekModelReferenceSave} : {})});
@@ -391,8 +405,8 @@ test("active proposal values never reach a provider and stored-only approval has
   assert.deepEqual(Object.keys(stored).sort(), ["decide", "read"]);
 });
 
-async function approvedExecution(t: TestContext, host: Host, hostProof = true) {
-  const f = await fixture(t, host), owner = f.compose(true, true, hostProof);
+async function approvedExecution(t: TestContext, host: Host, hostProof = true, original?: OriginalSelection) {
+  const f = await fixture(t, host), owner = f.compose(true, true, hostProof, true, false, original);
   assert.ok((await f.execute(f.submit, owner)).ok);
   const decision = {kind: "approve" as const, mode: "whole-plan" as const};
   if (host === "Desktop") {
@@ -1067,3 +1081,38 @@ test("Composed Model readers: the dedicated organization is captured before conf
   assert.equal((await readers.readModelCompletion(f.modelQuery)).ok, false);
   assert.equal(f.readerState.peeks, 0);
 });
+
+
+for (const host of ["Desktop", "Managed"] as const) {
+  test(`${host}: approved download registers with the actual original broker scope and retires only original physical closure`, async t => {
+    let run!: () => ReturnType<Awaited<ReturnType<typeof approvedExecution>>["run"]>;
+    const broker: HeadlessToolBrokerPort = {listTools: () => [], describe: () => undefined, async call() {
+      const result = await run(); return {kind: "reply", resultJson: JSON.stringify(result.result), isError: !result.result.ok};
+    }};
+    const capture = composeOriginalModelInvocationScope(broker), f = await approvedExecution(t, host, true, {capture});
+    f.state.withPhysicalCache = true; run = f.run;
+    const invocation = capture.tools.prepare({name: "aisb_plan_run_step", argumentsJson: "{}"},
+      {signal: new AbortController().signal, isCurrent: () => true}); assert.ok(invocation);
+    const result = await invocation.invoke(); assert.equal(result.kind, "reply");
+    if (result.kind !== "reply") assert.fail(); assert.equal(JSON.parse(result.resultJson).ok, true);
+    assert.equal(f.state.startResolutions, 0); assert.equal(f.state.originalResolutions, 1); assert.equal(f.state.sourceStarts, 1);
+    assert.equal(await invocation.isSettled(), false);
+    for (const record of f.records.values()) record.status = "succeeded";
+    assert.equal(await invocation.isSettled(), false); assert.equal(f.state.nativeReads, 0);
+    f.state.current = false; f.state.hostCurrent = false; f.state.ambientCurrent = false; f.state.physicalClosed = true;
+    assert.equal(await invocation.isSettled(), true);
+    assert.equal(f.state.nativeReads + f.state.nativeCancels, 0, "Physical observation performs no business control or discovery.");
+  });
+
+  test(`${host}: selected missing or declined original registration cannot use the legacy source`, async t => {
+    for (const factory of [false, true]) {
+      const retained: HeadlessAutomationInvocation<unknown>[] = [], capture = {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
+        retained.push(invocation); return false;
+      }};
+      const f = await approvedExecution(t, host, true, {capture, factory}); f.state.withPhysicalCache = true;
+      assert.equal((await f.run()).result.ok, false);
+      assert.equal(f.state.sourceStarts + f.state.startResolutions, 0);
+      assert.equal(retained.length, factory ? 1 : 0);
+    }
+  });
+}

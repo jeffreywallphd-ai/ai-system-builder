@@ -65,7 +65,7 @@ import { prepareStructuredHeadlessPlanStep, prepareStructuredHeadlessPlanStepWit
   prepareStructuredHeadlessPlanStepWithTrainingSave, prepareStructuredHeadlessPlanStepWithAssetPlans, prepareStructuredHeadlessPlanStepWithAssetDrafts } from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import {composeOwnedHeadlessAssetPlanChanges, createOwnedAssetPlanReviewValidation, runPreparedHeadlessAssetPlanChange} from "../../shared/composition/headlessAssetPlanChanges";
 import type {HeadlessPlanReviewTarget} from "../../../application/ports/system-builder/headless-build-plan-review.port";
-import {runPreparedHeadlessModelDownload, composeOwnedHeadlessModelDownloadPolicy, type StartHeadlessModelDownload}
+import {runPreparedHeadlessModelDownload, composeOwnedHeadlessModelDownloadPolicy, type StartHeadlessModelDownload, type PrepareOriginalHeadlessModelDownload}
   from "../../shared/composition/headlessModelDownloadExecution";
 import {createTenantPlacementConfig} from "../../../contracts/config";
 import { readStructuredHeadlessLocalFileSelection, readStructuredHeadlessProviderFileSelection } from "../../../adapters/persistence/ingestion/createStructuredHeadlessLocalFileSelectionRepository";
@@ -157,6 +157,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly assetDraftDefinitionScope?: "organization" | "platform";
   /** Private execution opt-in; public roots remain unconfigured until status/save qualify. */
   readonly getModelDownloadStart?: () => Promise<StartHeadlessModelDownload | undefined>;
+  readonly getOriginalModelDownloadStart?: () => Promise<PrepareOriginalHeadlessModelDownload | undefined>;
   readonly peekModelDownloadTasks?: () => OwnedHeadlessModelSourceTasks | undefined;
   /** Private exact-save opt-in; must only peek the original loaded Model owner. */
   readonly peekModelReferenceSave?: () => HeadlessModelReferenceSaveOwner | undefined;
@@ -226,6 +227,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   const getModelTrainingReaders = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["getReaders"]>(options, "getModelTrainingReaders");
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders ? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
+  const getOriginalModelDownloadStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessModelDownload | undefined>>(options, "getOriginalModelDownloadStart");
   const allowTrainingSave = options.allowModelTrainingSave === true && trainingTasks !== undefined;
   const peekModelReferenceSave = options.peekModelReferenceSave;
   if (platform.organizationId !== undefined || !platform.runInOwnedTransaction)
@@ -641,8 +643,9 @@ export function composeDesktopHeadlessPlanReview(options: {
           canUse: () => canUse(false, false, "execute"), peekOwner: peekModelReferenceSave});
       }
       if (prepared.kind === "model-download") {
-        if (!getModelDownloadStart) return {result: forbidden};
+        if (!getModelDownloadStart || retainTrainingInvocation && !getOriginalModelDownloadStart) return {result: forbidden};
         return runPreparedHeadlessModelDownload({prepared, request, context: scope, canUse: () => canUse(false, false, "execute"),
+          ...(retainTrainingInvocation ? {originalInvocation: {resolveStart: getOriginalModelDownloadStart!, retain: retainTrainingInvocation}} : {}),
           isHostCurrent: isOpen, resolveStart: getModelDownloadStart,
           stillBusinessAllowed: composeOwnedHeadlessModelDownloadPolicy({documents: platform, rootDirectory,
             placement: createTenantPlacementConfig({mode: "dedicated", organizationId}), context: scope, isHostCurrent: isOpen})});

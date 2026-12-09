@@ -32,10 +32,16 @@ import type { OwnedTaskReconcilerService } from "../../services/runtime/owned-ta
 import {OriginalModelDownloadTasks, captureOriginalModelDownloadRequest,
   type OriginalModelDownloadOptions, type OriginalModelDownloadStart} from "./original-model-download";
 import {OriginalModelDownloadWait, captureModelDownloadWaitPolicy, type ModelDownloadWaitPolicy} from "./original-model-download-wait";
-import {captureOriginalModelData, originalModelMethod, originalModelPositive, originalModelServiceMethod} from "./original-model-task-support";
+import {captureOriginalModelData, originalModelMethod, originalModelPositive, originalModelServiceMethod, observeOriginalModelPromise} from "./original-model-task-support";
 import type {HeadlessAutomationInvocation, OriginalModelSettlementWitness} from "../../ports/headless-automation";
 
 type OriginalFallback = Extract<OriginalModelDownloadStart, {kind: "legacy"}>;
+interface OriginalApprovedSourceAttempt {
+  nativeEntered: boolean;
+  fault: boolean;
+  task?: ApprovedModelSourceDownloadTask;
+  readonly bindingsCurrent: () => boolean;
+}
 
 interface DownloadDescriptor {
   readonly request: ReturnType<typeof normalizeDownloadModelRequest>;
@@ -305,8 +311,119 @@ export class ModelDownloadTasksUseCase {
     }
   }
 
+  /** Private, inert original capability; never an API/IPC option or a task-ID lookup. */
+  public prepareOriginalApprovedSourceInvocation(rawRequest: StartModelDownloadTaskRequest, rawAdmission: ApprovedModelDownloadAdmission,
+    rawAuthority: ModelDownloadAuthority): HeadlessAutomationInvocation<ApprovedModelDownloadStart> | undefined {
+    const unavailable = () => new Error("Original approved download invocation is unavailable.");
+    try {
+      const data = (owner: object, key: string): unknown => {
+        if (!owner || types.isProxy(owner)) throw unavailable();
+        const property = Object.getOwnPropertyDescriptor(owner, key);
+        if (property && !("value" in property) || !property && key in owner) throw unavailable();
+        return property?.value;
+      };
+      const dependencies = data(this, "dependencies") as typeof this.dependencies;
+      const bindings = ["runtimeTaskRegistry", "modelDownloadCompletion", "modelRegistry", "now", "taskReconciler", "approvedModelSourceDownload", "originalDownload"]
+        .map(key => ({key, value: data(dependencies, key)}));
+      const port = data(dependencies, "approvedModelSourceDownload") as ApprovedModelSourceDownloadPort | undefined;
+      if (!port || !data(dependencies, "taskReconciler")) return;
+      const sourceStart = originalModelServiceMethod(port, "startApprovedModelSource", unavailable);
+      const methods = ["startApprovedSourceOwned", "protectedSources", "sourceObserverSettled", "releaseSourceObserver",
+        "observeSourceTerminal", "assertCurrentDescriptor", "pruneDescriptors", "now"]
+        .map(key => ({key, value: originalModelServiceMethod(this, key, unavailable)}));
+      const state = ["descriptors", "observedOwners", "fallbackCustody", "original"].map(key => ({key, value: data(this, key)}));
+      const request = captureOriginalModelDownloadRequest(rawRequest), authority = captureAuthority(captureOriginalModelData(rawAuthority));
+      const parsed = captureSourceAdmission(rawAdmission), control = data(rawAdmission, "control") as ApprovedModelSourceDownloadControl;
+      const callbacks = [
+        {receiver: rawAdmission, key: "acknowledgeIssued", method: originalModelMethod(rawAdmission, "acknowledgeIssued", unavailable)},
+        {receiver: rawAdmission, key: "isAdmissionCurrent", method: originalModelMethod(rawAdmission, "isAdmissionCurrent", unavailable)},
+        {receiver: control, key: "isCurrent", method: originalModelMethod(control, "isCurrent", unavailable)},
+        {receiver: control, key: "stillAllowed", method: originalModelMethod(control, "stillAllowed", unavailable)},
+      ];
+      const bindingsCurrent = () => {try {
+        return data(this, "dependencies") === dependencies && data(rawAdmission, "control") === control &&
+          bindings.every(value => data(dependencies, value.key) === value.value) &&
+          state.every(value => data(this, value.key) === value.value) &&
+          methods.every(value => originalModelServiceMethod(this, value.key, unavailable) === value.value) &&
+          originalModelServiceMethod(port, "startApprovedModelSource", unavailable) === sourceStart &&
+          callbacks.every(value => originalModelMethod(value.receiver as unknown as Record<string, Function>, value.key, unavailable) === value.method);
+      } catch {return false;}};
+      if (!bindingsCurrent()) return;
+      const attempt: OriginalApprovedSourceAttempt = {nativeEntered: false, fault: false, bindingsCurrent};
+      const synchronous = (index: number) => {
+        try {
+          const source = callbacks[index], value: unknown = Reflect.apply(source.method!, source.receiver, []);
+          if (typeof value === "boolean") return value;
+          attempt.fault = true; observeOriginalModelPromise(value, () => undefined, () => undefined); return false;
+        } catch {attempt.fault = true; return false;}
+      };
+      const asynchronous = (index: number): Promise<boolean> => {
+        try {
+          const source = callbacks[index], pending: unknown = Reflect.apply(source.method!, source.receiver, []);
+          const observed = observeOriginalModelPromise(pending, value => {
+            if (typeof value !== "boolean") {attempt.fault = true; throw unavailable();} return value;
+          }, () => {attempt.fault = true; throw unavailable();});
+          if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+            attempt.fault = true;
+            if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+            throw unavailable();
+          }
+          return observed as Promise<boolean>;
+        } catch {attempt.fault = true; return Promise.reject(unavailable());}
+      };
+      const admission: ApprovedModelDownloadAdmission = Object.freeze({source: parsed.source,
+        control: Object.freeze({isCurrent: () => synchronous(2), stillAllowed: () => asynchronous(3)}),
+        acknowledgeIssued: () => asynchronous(0), ...(callbacks[1].method ? {isAdmissionCurrent: () => synchronous(1)} : {})});
+      const run = methods[0].value;
+      let entered = false, closed = false, confirmed = false, observation: Promise<boolean> | undefined;
+      let cache: Function | undefined, originalTask: ApprovedModelSourceDownloadTask | undefined;
+      return Object.freeze({invoke: async () => {
+        if (entered) throw unavailable(); entered = true;
+        try {
+          if (!bindingsCurrent()) return {kind: "unavailable" as const};
+          return await Reflect.apply(run, this, [request, admission, authority, attempt]) as ApprovedModelDownloadStart;
+        } catch (error) {attempt.fault = true; throw error;}
+        finally {closed = true;}
+      }, isSettled: async () => {
+        if (confirmed) return true;
+        if (!entered || !closed || attempt.fault) return false;
+        // This flag is written by the original source body immediately before
+        // its only possible native entry, never from a returned status/reply.
+        if (!attempt.nativeEntered) {confirmed = true; return true;}
+        if (!attempt.task?.isSettled) return false;
+        if (originalTask && originalTask !== attempt.task) {attempt.fault = true; return false;}
+        originalTask ??= attempt.task;
+        const method = originalModelMethod(originalTask, "isSettled", unavailable);
+        if (!method || cache && cache !== method) {attempt.fault = true; return false;} cache ??= method;
+        if (observation) return observation;
+        const task = originalTask;
+        const same = () => attempt.task === task && originalModelMethod(task, "isSettled", unavailable) === cache;
+        observation = Promise.resolve().then(async () => {
+          try {
+            const pending: unknown = Reflect.apply(cache!, task, []);
+            const observed = observeOriginalModelPromise(pending, value => {
+              if (typeof value !== "boolean") {attempt.fault = true; return false;} return value;
+            }, () => {attempt.fault = true; return false;});
+            if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+              attempt.fault = true; if (observed) void Promise.prototype.then.call(observed, undefined, () => {}); return false;
+            }
+            const result = await observed;
+            if (!same() || attempt.fault || !closed) {attempt.fault = true; return false;}
+            if (result === true) confirmed = true; return confirmed;
+          } catch {attempt.fault = true; return false;}
+        }).finally(() => {observation = undefined;});
+        return observation;
+      }});
+    } catch {return;}
+  }
+
   public async startApprovedSource(rawRequest: StartModelDownloadTaskRequest, rawAdmission: ApprovedModelDownloadAdmission,
     rawAuthority: ModelDownloadAuthority): Promise<ApprovedModelDownloadStart> {
+    return this.startApprovedSourceOwned(rawRequest, rawAdmission, rawAuthority);
+  }
+
+  private async startApprovedSourceOwned(rawRequest: StartModelDownloadTaskRequest, rawAdmission: ApprovedModelDownloadAdmission,
+    rawAuthority: ModelDownloadAuthority, original?: OriginalApprovedSourceAttempt): Promise<ApprovedModelDownloadStart> {
     let parsed: ReturnType<typeof captureSourceAdmission>, normalized: ReturnType<typeof normalizeDownloadModelRequest>, owner: ModelDownloadAuthority;
     try {
       parsed = captureSourceAdmission(rawAdmission);
@@ -331,7 +448,7 @@ export class ModelDownloadTasksUseCase {
     const current = () => {
       const result: unknown = parsed.control.isCurrent();
       if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
-      return result === true && this.descriptors.get(id) === descriptor && this.observedOwners.get(id) === descriptor;
+      return (!original || original.bindingsCurrent()) && result === true && this.descriptors.get(id) === descriptor && this.observedOwners.get(id) === descriptor;
     };
     const admissionCurrent = () => {
       try {
@@ -389,12 +506,18 @@ export class ModelDownloadTasksUseCase {
       acknowledging = true;
       if (await parsed.acknowledgeIssued() !== true) return unavailable();
       if (!admissionCurrent() || await parsed.control.stillAllowed() !== true || !admissionCurrent()) return unavailable();
+      if (original) original.nativeEntered = true;
       const result = await port.startApprovedModelSource(parsed.source, Object.freeze({isCurrent: current, stillAllowed: parsed.control.stillAllowed}));
+      // A returned original handle remains owned even when the host/request is
+      // withdrawn before publication. Never discard its physical proof.
+      if (result.kind === "accepted" && result.value.requestId === id && ["queued", "running"].includes(result.value.status ?? "")) {
+        descriptor.source!.task = captureSourceTask(result.task, parsed.source);
+        if (original) original.task = descriptor.source!.task;
+      }
       if (!current()) throw new Error("Model source admission is no longer current.");
       if (result.kind === "unavailable") return unavailable();
       if (result.kind !== "accepted" || result.value.requestId !== id || !["queued", "running"].includes(result.value.status ?? ""))
         throw new Error("The original model source start could not be confirmed.");
-      descriptor.source!.task = captureSourceTask(result.task, parsed.source);
       descriptor.source!.phase = "accepted"; observe(); this.pruneDescriptors();
       return {kind: "accepted", value: {activity: {requestId: id, workspaceId: normalized.workspaceId!, modelId: normalized.modelId,
         displayName: normalized.displayName ?? normalized.modelId, status: result.value.status!, startedAt: descriptor.startedAt, updatedAt: descriptor.startedAt}}};

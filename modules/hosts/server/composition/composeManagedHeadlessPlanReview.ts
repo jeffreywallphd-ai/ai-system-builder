@@ -66,7 +66,7 @@ import { prepareStructuredHeadlessPlanStep, prepareStructuredHeadlessPlanStepWit
   prepareStructuredHeadlessPlanStepWithTrainingSave, prepareStructuredHeadlessPlanStepWithAssetPlans, prepareStructuredHeadlessPlanStepWithAssetDrafts } from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import {composeOwnedHeadlessAssetPlanChanges, createOwnedAssetPlanReviewValidation, runPreparedHeadlessAssetPlanChange} from "../../shared/composition/headlessAssetPlanChanges";
 import type {HeadlessPlanReviewTarget} from "../../../application/ports/system-builder/headless-build-plan-review.port";
-import {runPreparedHeadlessModelDownload, composeOwnedHeadlessModelDownloadPolicy, type StartHeadlessModelDownload}
+import {runPreparedHeadlessModelDownload, composeOwnedHeadlessModelDownloadPolicy, type StartHeadlessModelDownload, type PrepareOriginalHeadlessModelDownload}
   from "../../shared/composition/headlessModelDownloadExecution";
 import {isHeadlessReadCurrent} from "../../shared/composition/headlessReadCurrent";
 import {runOwnedHeadlessModelDownloadCancellation, type OwnedHeadlessModelSourceTasks} from "../../shared/composition/headlessModelDownloadTasks";
@@ -157,6 +157,7 @@ export function composeManagedHeadlessPlanReview(options: {
   readonly assetDraftDefinitionScope?: "organization" | "platform";
   /** Private opt-in. Both callbacks are required; host lifetime is not an HTTP lifetime. */
   readonly getModelDownloadStart?: () => Promise<StartHeadlessModelDownload | undefined>;
+  readonly getOriginalModelDownloadStart?: () => Promise<PrepareOriginalHeadlessModelDownload | undefined>;
   readonly isModelHostCurrent?: () => boolean;
   readonly peekModelDownloadTasks?: () => OwnedHeadlessModelSourceTasks | undefined;
   readonly peekModelReferenceSave?: () => HeadlessModelReferenceSaveOwner | undefined;
@@ -229,6 +230,7 @@ export function composeManagedHeadlessPlanReview(options: {
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent
     ? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
+  const getOriginalModelDownloadStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessModelDownload | undefined>>(options, "getOriginalModelDownloadStart");
   const allowTrainingSave = options.allowModelTrainingSave === true && trainingTasks !== undefined;
   const isModelHostCurrent = options.isModelHostCurrent;
   const getModelDownloadStart = platform.publishWithStableReads && typeof isModelHostCurrent === "function" ? options.getModelDownloadStart : undefined;
@@ -899,8 +901,10 @@ export function composeManagedHeadlessPlanReview(options: {
             canUse: async () => current() && await downloadAccess.authorizeCurrent() && current(), peekOwner: peekModelReferenceSave});
         }
         if (prepared.kind === "model-download") {
-          if (!downloadAccess || !getModelDownloadStart || typeof isModelHostCurrent !== "function") return {result: forbidden};
+          if (!downloadAccess || !getModelDownloadStart || typeof isModelHostCurrent !== "function" ||
+              retainTrainingInvocation && !getOriginalModelDownloadStart) return {result: forbidden};
           return runPreparedHeadlessModelDownload({prepared, request, context: scope,
+            ...(retainTrainingInvocation ? {originalInvocation: {resolveStart: getOriginalModelDownloadStart!, retain: retainTrainingInvocation}} : {}),
             canUse: async () => current() && await downloadAccess.authorizeCurrent() && current(),
             isHostCurrent: isModelHostCurrent, resolveStart: getModelDownloadStart,
             stillBusinessAllowed: composeOwnedHeadlessModelDownloadPolicy({documents: platform, rootDirectory, placement,

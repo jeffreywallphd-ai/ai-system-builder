@@ -798,3 +798,24 @@ policy. It qualifies software flow through inert protocol fixtures, not maliciou
 same-process isolation or actual installed image/native behavior. Global Root
 selection, other unfinished families, restart and parent checks remain separate;
 the later headless-image scope still owns new preparation/execution/output import.
+
+
+## Original approved-source Model download invocation
+
+`prepareOriginalApprovedSourceInvocation` is an inert, one-use private capability
+over the existing approved-source start. It detaches the bounded request, manifest
+and actor and retains original dependency, callback and receiver bindings. The
+original body marks possible native entry before its source call. A closed local
+refusal before that entry can prove unused work; unknown callbacks, entered
+unknown starts and missing native cache cannot. No reply/status/refresh result
+substitutes for original completion.
+
+The original returned source handle is captured before later host withdrawal can
+withhold publication. Observation uses only that original cache through a strict
+native Promise/Boolean check, after the foreground closes. It starts no read,
+cancel, refresh, cleanup, permission lookup or task discovery. Concurrent observers
+join one observation; uncertain facts stay retained. Existing controls, approvals,
+manifest/source/resource limits and separate reference Save remain authoritative.
+The ordinary queued/direct factories stay separate, and absent selection preserves
+the existing approved-source entry. No new public operation or global activation
+is introduced.

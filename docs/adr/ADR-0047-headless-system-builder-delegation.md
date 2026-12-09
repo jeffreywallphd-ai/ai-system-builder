@@ -4261,3 +4261,28 @@ conversation route, new permission, runtime limit, download, storage service or
 provider transfer is introduced. Broker/default global activation, restart and
 actual installed/native/provider and parent qualification remain separately
 pending. Removing selection cannot retire another or unknown owner.
+
+
+## Original approved-source download registration
+
+The approved Model source owner now exposes an inert one-use private invocation
+factory. It captures the original bounded request/manifest/actor, dependencies,
+methods and control receivers before waits. The same source body retains current
+authority and issuance checks. Its own pre-native-entry flag can establish closed
+local nonentry; an unknown callback or possibly entered source cannot. Capture a
+returned original task before later host withdrawal withholds publication.
+
+The invocation waits for its foreground and exact original cache-only native/IO/
+control proof, validating native Promise and strict Boolean results. It performs
+no status/read/cancel/refresh/cleanup/discovery or permission renewal. Unknown
+results remain held; concurrent observers share the same original observation.
+A reply, terminal row or refreshed metadata is not completion. Original controls
+and separate Model reference Save retain their current policies.
+
+Selected Desktop/Managed PlanReview source composition resolves a trusted original
+factory and registers that invocation before effects through the existing original
+scope. Missing/changed/malformed/asynchronous registration has no raw fallback.
+The unselected path preserves defaults. This source task does not select common
+Root/broker activation, other producer registration, restart custody or installed/
+native/provider/accuracy/parent qualification. No public operation, policy, model
+download or resource-limit change is introduced.

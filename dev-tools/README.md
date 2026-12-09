@@ -4274,3 +4274,15 @@ checks remain broad. Native Promise/Boolean and current request-authority refusa
 tests use inert capabilities, with no model, download, accuracy or native job.
 Normal Managed training/validation routes remain absent; global/broker/restart
 and final installed-host qualification are separate.
+
+
+The fixed `headless-original-download-node` cohort runs the complete approved-source
+application, shared plan execution, both host-plan owners, original source/normal
+compatibility, training-registration, original scope and shared admission modules.
+Strict changed types, Desktop types and the real server build accompany it.
+Only the exact seventeen-path scope, all 49 regular support files and reversal
+of the exact five guarded application/shared/host edits can narrow controller
+coverage. Partial, mixed, unrelated, missing/nonregular and explicitly generic
+work remains broad. Tests use inert source capabilities and owned metadata
+fixtures. No actual download, model quality, native job, paid provider or full
+product suite is included; common Root/broker and final qualification are separate.
