@@ -1,3 +1,4 @@
+import {composeLazyOriginalConversationPort} from "../../shared/composition/composeLazyOriginalConversationPort";
 import {composeDesktopAssistantSecrets, desktopAssistantSettingDefinitions} from "./composeDesktopAssistantSettings";
 import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
@@ -1533,8 +1534,8 @@ export function composeDesktopHost(
               ).getRuntimeStatus(adapterId);
             },
           },
-          invocationPort: {
-            async invokeConversationTurn(request) {
+          invocationPort: composeLazyOriginalConversationPort({
+            async resolve() {
               return createPythonConversationalTextGenerationInvocationAdapter(
                 (await getPythonRuntimeFoundation()).runtimePort,
                 {
@@ -1550,9 +1551,9 @@ export function composeDesktopHost(
                       ),
                     ),
                 }, {taskReconciler},
-              ).invokeConversationTurn(request);
+              );
             },
-          },
+          }),
           hostCapabilities: {
             submitTurn: "supported",
             cancelTurn: "unsupported",
@@ -1575,8 +1576,8 @@ export function composeDesktopHost(
                   ).getRuntimeStatus(adapterId);
                 },
               },
-              invocationPort: {
-                async invokeConversationTurn(request) {
+              invocationPort: composeLazyOriginalConversationPort({
+                async resolve() {
                   return createPythonConversationalTextGenerationInvocationAdapter(
                     (await getPythonRuntimeFoundation()).runtimePort,
                     {
@@ -1592,9 +1593,9 @@ export function composeDesktopHost(
                           ),
                         ),
                     }, {taskReconciler},
-                  ).invokeConversationTurn(request);
+                  );
                 },
-              },
+              }),
               now: options.now,
             })
           : undefined;

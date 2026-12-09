@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, {type TestContext} from "node:test";
+import {randomUUID} from "node:crypto";
+import {DurableAutomationAdmissionService} from "../../../../application/services/headless-automation/durable-automation-admission.service";
+import {OwnedTaskReconcilerService} from "../../../../application/services/runtime/owned-task-reconciler.service";
+import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
+import {createPythonConversationalTextGenerationInvocationAdapter} from "../../../../adapters/runtime/conversational-text-generation";
+import type {HeadlessAutomationOwner} from "../../../../application/ports/headless-automation";
 
 import type { ConversationTurnInvocationRequest } from "../../../../application/ports/conversational-execution";
 import type { SystemPublishedConversationRuntimeAuthority } from "../../../../application/services/system-deployment";
@@ -81,7 +87,7 @@ function authority(): SystemPublishedConversationRuntimeAuthority {
   };
 }
 
-function fixture() {
+function fixture(t?: TestContext) {
   const stores = new Map<string, ReturnType<typeof createInMemoryStructuredDocumentStore>>();
   const runtimeRepositorySessions = createSystemRuntimeRepositorySessionFactory({
     async acquire(instance) {
@@ -101,6 +107,24 @@ function fixture() {
   const bound = authority();
   let available = true;
   const invocations: ConversationTurnInvocationRequest[] = [];
+  let native = false, starts = 0, modelReads = 0, input: any, readHook: (() => Promise<void> | void) | undefined;
+  const reconciler = new OwnedTaskReconcilerService(); reconciler.stopObservation();
+  const source = createPythonConversationalTextGenerationInvocationAdapter({async prepareConversationTask(command: any) {
+    input = command.payload;
+    return {async start() {starts++; return {requestId: "original", taskType: "conversation-text-generation", status: "running", accepted: true};},
+      async read() {await readHook?.(); return {requestId: "original", taskType: "conversation-text-generation", status: "succeeded",
+        data: {assistantResponseText: `Echo: ${input.messages.at(-1).content}`}};},
+      async cancel() {return {requestId: "original", status: "running", cancelled: false};},
+      async refreshSettlement() {return native;}, isSettled() {return native;}, releaseUnused() {return starts === 0;}};
+  }} as never, {async listModels() {return {models: []};}, async getModelRecord() {modelReads++; return {workspaceId, modelRecordId: "model.chat.local",
+    displayName: "Synthetic", source: "local", lifecycleStatus: "validated", artifactForm: "full-model", provider: "huggingface",
+    modelId: "fixture/model", taskTags: ["chat"], validationStatus: "valid", createdAt: at} as never;}}, {taskReconciler: reconciler});
+  const host = randomUUID() as HeadlessAutomationOwner["hostIncarnationId"];
+  const admission = new DurableAutomationAdmissionService({hostIncarnationId: host, isAdmissionReady: () => true,
+    state: createStructuredAutomationAdmissionStateAdapter({documents: createInMemoryStructuredDocumentStore(), hostIncarnationId: host, isHostCurrent: () => true})});
+  const actor = {organizationId, workspaceId, principalId: "principal.published"};
+  const ordinaryConversationAdmission = {admission, hostIncarnationId: host, registeredClientId: "normal-published",
+    getAuthoritativeContext: () => actor, isHostCurrent: () => true, async checkAllowed() {return available;}};
   const controller = composeSystemPublishedConversationRuntime({
     authority: {
       async resolve() {
@@ -125,7 +149,8 @@ function fixture() {
       },
     },
     runtimeGuard: { async getRuntimeStatus() { return "ready"; } },
-    invocationPort: {
+    ...(t ? {ordinaryConversationAdmission} : {}),
+    invocationPort: t ? source : {
       async invokeConversationTurn(request) {
         invocations.push(request);
         return {
@@ -136,10 +161,15 @@ function fixture() {
     },
     now: () => at,
   });
+  t?.after(async () => {native = true; readHook = undefined; await reconciler.reconcileNow();
+    await controller.observeOriginalConversationSettlement?.(); reconciler.stopObservation();});
   return {
     controller,
     invocations,
     deny() { available = false; },
+    admission, reconciler, native(value: boolean) {native = value;}, readHook(value: typeof readHook) {readHook = value;},
+    starts: () => starts, modelReads: () => modelReads,
+    external: {...actor, hostIncarnationId: host, registeredClientId: "other", automationId: randomUUID(), isCurrent: () => true} satisfies HeadlessAutomationOwner,
   };
 }
 
@@ -192,4 +222,40 @@ test("rejects malformed and stale submissions with sanitized failures", async ()
     assert.equal(JSON.stringify(stale).includes("sqlite"), false);
   }
   await session.close();
+});
+
+test("configured published conversations keep the original lane across session close and reopen", async t => {
+  const root = fixture(t), session = await root.controller.open(query);
+  const first = await session.submit({text: "Hello", operationId: "admitted.1"});
+  assert.equal(first.ok, true); if (first.ok) assert.equal(first.value.messages.at(-1)?.text, "Echo: Hello");
+  await session.close();
+  assert.equal(await root.controller.observeOriginalConversationSettlement!(), false);
+  const reopened = await root.controller.open(query), before = root.modelReads();
+  await reopened.submit({text: "Wait", operationId: "admitted.2"});
+  assert.equal(root.starts(), 1); assert.equal(root.modelReads(), before);
+  assert.equal((await root.admission.acquire(root.external)).kind, "busy");
+  root.native(true); await root.reconciler.reconcileNow();
+  assert.equal(await root.controller.observeOriginalConversationSettlement!(), true);
+  const next = await reopened.submit({text: "Again", operationId: "admitted.3"});
+  assert.equal(next.ok, true); assert.equal(root.starts(), 2); await reopened.close();
+});
+
+test("published authority revoked during native Read withholds private output and retains live work", async t => {
+  const root = fixture(t), session = await root.controller.open(query);
+  root.readHook(() => root.deny());
+  const result = await session.submit({text: "Private synthetic question", operationId: "revoked.1"});
+  assert.equal(result.ok, false); assert.doesNotMatch(JSON.stringify(result), /Echo:|Private synthetic/);
+  assert.equal(root.starts(), 1); assert.equal(await root.controller.observeOriginalConversationSettlement!(), false);
+  root.native(true); await root.reconciler.reconcileNow();
+  assert.equal(await root.controller.observeOriginalConversationSettlement!(), true); await session.close();
+});
+
+test("closing a published session during Read denies disclosure without losing original retirement", async t => {
+  const root = fixture(t), session = await root.controller.open(query);
+  root.readHook(() => session.close());
+  const result = await session.submit({text: "Synthetic question", operationId: "closed.1"});
+  assert.equal(result.ok, false); assert.doesNotMatch(JSON.stringify(result), /Echo:/);
+  assert.equal(await root.controller.observeOriginalConversationSettlement!(), false);
+  root.native(true); await root.reconciler.reconcileNow();
+  assert.equal(await root.controller.observeOriginalConversationSettlement!(), true);
 });

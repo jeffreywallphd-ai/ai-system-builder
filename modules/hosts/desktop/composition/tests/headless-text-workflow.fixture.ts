@@ -36,6 +36,8 @@ import { createConversationWorkflowHandler } from "../../../../application/servi
 import { HeadlessWorkflowMetadataUseCase } from "../../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";
 
 export type ComposedTextWorkflowOptions = {
+  /** Separate current-authority saving from an intentional mid-call refusal. */
+  readonly withdrawBeforeCompletion?: boolean;
   readonly runtime?: PythonRuntimePort;
   readonly modelDirectory?: string;
   readonly temporaryRoot?: string;
@@ -260,14 +262,16 @@ export async function exerciseComposedTextWorkflow(t: TestContext, engine: "Core
     if (cancelled.kind === "success") assert.equal(cancelled.value.status, "not-supported");
     }
     await originalRuntimeObserved;
-    // Withdrawal suppresses outward access; the already accepted original task
-    // still owns recording its result. It is neither restarted nor abandoned.
-    clientCurrent = false;
-    options.onCheckpoint?.("client-access-withdrawn");
-    assert.deepEqual(await status.read(workspaceId, sessionId, handle.turnId, async () => clientCurrent),
-      { ok: false, code: "headless.forbidden" });
+    // A current grant may save the original reply. Withdrawal before completion
+    // instead exercises the existing dispatch/disclosure refusal, not saving.
+    if (options.withdrawBeforeCompletion) {
+      clientCurrent = false;
+      options.onCheckpoint?.("client-access-withdrawn");
+      assert.deepEqual(await status.read(workspaceId, sessionId, handle.turnId, async () => clientCurrent),
+        { ok: false, code: "headless.forbidden" });
+    }
     released = true;
-    if (options.runtime) {
+    {
       // Observe the original application's recording, not a second runtime
       // reader. The five-second host drain is a shutdown bound, not the
       // original invocation's 120-second execution budget.
@@ -283,6 +287,12 @@ export async function exerciseComposedTextWorkflow(t: TestContext, engine: "Core
     options.onCheckpoint?.("original-recording-settled");
     await host.drain();
     options.onCheckpoint?.("shutdown-drained");
+    if (!options.withdrawBeforeCompletion) {
+      clientCurrent = false;
+      options.onCheckpoint?.("client-access-withdrawn");
+      assert.deepEqual(await status.read(workspaceId, sessionId, handle.turnId, async () => clientCurrent),
+        { ok: false, code: "headless.forbidden" });
+    }
     assert.equal(starts, 1); assert.ok(statusReads >= 1);
     assert.equal(runtimeRequest?.taskType, "conversation-text-generation");
     assert.deepEqual(runtimeRequest?.payload, { messages: [{ role: "user", content: input.text }],
@@ -292,6 +302,12 @@ export async function exerciseComposedTextWorkflow(t: TestContext, engine: "Core
     const runs = createLocalExecutionRunRepositoryAdapters(repositoryOptions);
     const turn = await saved.conversationTurnRepository.getConversationTurnById(workspaceId, normalizeConversationTurnId(handle.turnId));
     options.onCheckpoint?.("saved-turn-read");
+    if (options.withdrawBeforeCompletion) {
+      assert.equal(turn?.status, "failed"); assert.equal(turn?.assistantResponseId, undefined);
+      assert.deepEqual(await saved.assistantResponseRepository.listAssistantResponsesByTurn(workspaceId, normalizeConversationTurnId(handle.turnId)), []);
+      assert.equal(starts, 1);
+      return {starts, statusReads, responseCharacters: 0, associationChecks: 0, modelQualityTested: false, artifactImported: false};
+    }
     assert.equal(turn?.status, "succeeded"); assert.equal(turn?.executionRunId, handle.runId);
     assert.ok(turn?.assistantResponseId);
     const response = await saved.assistantResponseRepository.getAssistantResponseById(workspaceId, turn!.assistantResponseId!);

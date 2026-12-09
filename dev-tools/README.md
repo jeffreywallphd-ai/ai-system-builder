@@ -4120,3 +4120,8 @@ The exact supported-training-validation cohort checks the current original train
 ## Original conversation invocation checks
 
 The exact original-conversation-invocation cohort checks private source capture, original/default adapter retention, native session/foundation, Desktop/Managed original settlement, published conversation and application context validation. Strict changed/related supported roots and controller/docs/agent/architecture remain. Complete10-path scope and regular prerequisites are required for focused selection; partial/mixed/explicit broad or missing/nonregular support retains conservative coverage. No model/download/accuracy/full-suite or installed-host qualification is selected.
+
+
+## Normal conversation family checks
+
+The exact 19-path normal-conversation-admission cohort runs original/default conversation, lazy capture, shared ordinary Submit in memory/SQLite, published session/release authority, Desktop/Managed headless and original settlement regressions. It adds strict supported affected roots, Desktop type compatibility and server build, plus controller/docs/agent/architecture. All regular prerequisites are required for focused selection. Partial/mixed scopes, explicit broad checks or missing/nonregular support keep conservative coverage. It runs synthetic tasks only: no downloads, accuracy tests, guarded Tiny attempts, installed-host journeys or full suites. Root-wide and parent qualification remain separate.

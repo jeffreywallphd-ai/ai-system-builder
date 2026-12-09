@@ -9,6 +9,8 @@ import {captureOriginalModelData, originalModelServiceMethod} from "../../../app
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {ContractResult} from "../../../contracts/shared";
 import type {StartContextGenerationValue} from "../../../application/use-cases/context-management/context-generation.use-case";
+import type {ConversationTurnInvocationOutcome} from "../../../application/ports/conversational-execution";
+import {MAX_ASSISTANT_RESPONSE_LENGTH} from "../../../contracts/conversations";
 
 const unavailable = () => new Error("The original model admission is unavailable.");
 type Delivery<T> = {readonly kind: "started"; readonly acknowledgement: Readonly<T>}
@@ -237,4 +239,25 @@ export class OrdinaryContextGenerationAutomation extends OrdinaryModelAutomation
 /** Trusted Context composition supplies its fixed passive result parser. */
 export class OrdinaryContextOperationAutomation<T> extends OrdinaryModelAutomation<ContractResult<T>> {
   constructor(admission: DurableAutomationAdmissionPort, capture: (value: unknown) => Readonly<ContractResult<T>>) {super(admission, capture);}
+}
+
+export function captureOriginalConversationOutcome(raw: unknown): ConversationTurnInvocationOutcome {
+  if (types.isProxy(raw)) throw unavailable();
+  const row = readStrictPassiveRecord(raw, ["status", "assistantResponseText", "code"]);
+  if (row.status === "completed") {
+    if (Object.keys(row).length !== 2 || typeof row.assistantResponseText !== "string" || !row.assistantResponseText.trim() ||
+        row.assistantResponseText.length > MAX_ASSISTANT_RESPONSE_LENGTH) throw unavailable();
+    return Object.freeze({status: "completed", assistantResponseText: row.assistantResponseText});
+  }
+  if (row.status === "failed") {
+    if (Object.keys(row).length !== 2 || !["internal", "validation", "runtime-error"].includes(row.code as string)) throw unavailable();
+    return Object.freeze({status: "failed", code: row.code as "internal" | "validation" | "runtime-error"});
+  }
+  if (Object.keys(row).length !== 1 || !["cancelled", "timed-out", "unavailable", "not-ready", "unsupported", "blocked"].includes(row.status as string)) throw unavailable();
+  return Object.freeze({status: row.status}) as ConversationTurnInvocationOutcome;
+}
+
+/** Same original durable delivery engine, preserving the bounded chat result. */
+export class OrdinaryConversationAutomation extends OrdinaryModelAutomation<ConversationTurnInvocationOutcome> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, captureOriginalConversationOutcome);}
 }

@@ -651,3 +651,10 @@ Configured normal rebuild requires the actual generation admission selected at c
 ## Supported normal Model execution surfaces
 
 The current production Managed Root composes normal Model downloads and metadata, not normal TrainModelUseCase or ValidateModelUseCase owners. The optional validation API dependency is not supplied by this Root; no normal training or validation endpoint is claimed. Original approved headless training remains a separate supported path through the original task book and private originalModelInvocationCapture registration. Current-scope qualification checks that original path and the absence of unbound normal routes. It does not add future normal Managed execution or select global admission.
+
+
+## Normal conversation ownership
+
+The optional trusted `ordinaryConversationAdmission` binding reserves the shared model lane for normal conversation calls. It captures the original actor, source and protected input before waits. The host's current workspace and Model authorization check receives only source/runtime metadata. Ordinary application calls need no delegated permission fence; where present, that original fence also applies. Native dispatch and outward replies both renew current authority. This binding grants no new permission.
+
+The same original owner remains until the outer reply frame and original native/control cleanup close. A returned reply or closed published session cannot free active work. Published composition keeps one retained owner across sessions and includes current session/release authority in dispatch and disclosure. Settlement observation is cache-only and remains possible after permission withdrawal. The lazy Desktop port captures before initialization and retains the exact original source; unknown resolver/factory/cache facts stay held without public fallback. Default and separately scoped headless invocation preserve their original behavior. Root-wide selection, other producer families, installed/native execution, uncertain restart and parent qualification remain separate tasks.

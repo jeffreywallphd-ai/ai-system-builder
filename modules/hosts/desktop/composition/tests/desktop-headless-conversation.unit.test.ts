@@ -36,6 +36,50 @@ import { createConversationWorkflowHandler } from "../../../../application/servi
 import { HeadlessWorkflowMetadataUseCase } from "../../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";
 
 import { exerciseComposedTextWorkflow, summarizeTextRuntimeStatus } from "./headless-text-workflow.fixture";
+import {composeLazyOriginalConversationPort} from "../../../shared/composition/composeLazyOriginalConversationPort";
+import {composeOrdinaryConversationInvocation} from "../../../shared/composition/composeOrdinaryConversationInvocation";
+import {OwnedTaskReconcilerService} from "../../../../application/services/runtime/owned-task-reconciler.service";
+import {DurableAutomationAdmissionService} from "../../../../application/services/headless-automation/durable-automation-admission.service";
+import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
+import {createOrganizationId} from "../../../../contracts/organization";
+
+test("Desktop lazy conversation initialization waits for normal shared admission and original cleanup", async () => {
+  const host = "f06f4016-f0ee-43fa-808f-09f815df8d6b";
+  assert.ok(isHeadlessHostIncarnationId(host));
+  const documents = createInMemoryStructuredDocumentStore(), actor = {organizationId: createOrganizationId("org.synthetic"), principalId: "principal.synthetic"};
+  const admission = new DurableAutomationAdmissionService({hostIncarnationId: host, isAdmissionReady: () => true,
+    state: createStructuredAutomationAdmissionStateAdapter({documents, hostIncarnationId: host, isHostCurrent: () => true})});
+  const reconciler = new OwnedTaskReconcilerService(); reconciler.stopObservation();
+  let initialized = 0, starts = 0, native = false;
+  const source = composeLazyOriginalConversationPort({async resolve() {
+    initialized++;
+    return createPythonConversationalTextGenerationInvocationAdapter({async prepareConversationTask() {
+      return {async start() {starts++; return {requestId: "original", taskType: "conversation-text-generation", status: "running", accepted: true};},
+        async read() {return {requestId: "original", taskType: "conversation-text-generation", status: "succeeded", data: {assistantResponseText: "Synthetic Desktop reply"}};},
+        async cancel() {return {requestId: "original", status: "running", cancelled: false};},
+        async refreshSettlement() {return native;}, isSettled() {return native;}, releaseUnused() {return starts === 0;}};
+    }} as never, {async listModels() {return {models: []};}, async getModelRecord() {return {workspaceId: "workspace.synthetic", modelRecordId: "model.synthetic",
+      displayName: "Synthetic", source: "local", lifecycleStatus: "validated", artifactForm: "full-model", provider: "huggingface",
+      modelId: "fixture/model", taskTags: ["chat"], validationStatus: "valid", createdAt: "2026-12-08T00:00:00.000Z"} as never;}}, {taskReconciler: reconciler});
+  }});
+  const config = {admission, hostIncarnationId: host, registeredClientId: "normal-desktop", getAuthoritativeContext: () => actor,
+    isHostCurrent: () => true, async checkAllowed() {return true;}};
+  const normal = composeOrdinaryConversationInvocation({source, readSource: () => source, readAdmission: () => config});
+  const sourceIds = {workspaceId: "workspace.synthetic", conversationSessionId: "session.synthetic", sourceExecutionPlanId: "plan.synthetic",
+    sourceCompositionPlanId: "composition.synthetic", sourceRuntimeReadinessBindingId: "readiness.synthetic", executionApprovalId: "approval.synthetic", runtimeReferenceId: "runtime.synthetic"};
+  const runtime = {runtimeId: "python-sidecar", capabilityKind: "text-generation" as const, runtimeReferenceId: sourceIds.runtimeReferenceId, selectedModelRecordId: "model.synthetic"};
+  const request = {source: sourceIds, runtime, context: {contextKind: "protected-conversational-invocation" as const, source: sourceIds, runtime, userTurnContent: "Synthetic Desktop question"}};
+  const owner = {...actor, workspaceId: createWorkspaceId("workspace.synthetic"), hostIncarnationId: host, registeredClientId: "other", automationId: "18e26151-ad09-4472-9d97-760388591d6b", isCurrent: () => true};
+  const other = await admission.acquire(owner);
+  try {
+    assert.equal(other.kind, "admitted"); assert.equal((await normal.port.invokeConversationTurn(request)).status, "unavailable");
+    assert.equal(initialized, 0); if (other.kind === "admitted") await other.lease.retire();
+    assert.equal((await normal.port.invokeConversationTurn(request)).status, "completed");
+    assert.equal(initialized, 1); assert.equal(starts, 1); assert.equal(await normal.observeOriginalSettlement!(), false);
+    native = true; await reconciler.reconcileNow(); assert.equal(await normal.observeOriginalSettlement!(), true);
+  } finally {if (other.kind === "admitted") await other.lease.retire(); native = true; await reconciler.reconcileNow();
+    await normal.observeOriginalSettlement!(); reconciler.stopObservation();}
+});
 
 test("desktop binds saved handles to the current client and holds one existing runtime invocation per session", async () => {
   const documents = createInMemoryStructuredDocumentStore();
@@ -122,6 +166,10 @@ test("desktop binds saved handles to the current client and holds one existing r
 });
 
 // Only the Python boundary is controlled in the default software cases.
+test("Desktop withdrawal before completion refuses the original reply without recording or replay", async t => {
+  const result = await exerciseComposedTextWorkflow(t, "Core", {withdrawBeforeCompletion: true});
+  assert.equal(result.starts, 1); assert.equal(result.responseCharacters, 0); assert.equal(result.associationChecks, 0);
+});
 for (const engine of ["Core", "SQLite"] as const) {
   test(`${engine} composed approved text turn saves the original response and replays one runtime task`,
     { timeout: 15_000 }, async t => { await exerciseComposedTextWorkflow(t, engine); });

@@ -31543,6 +31543,11 @@ ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS = (ORIGINAL_CONVERSATION_INVOCATION_
 ORIGINAL_CONVERSATION_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in ORIGINAL_CONVERSATION_INVOCATION_SCOPE if name.endswith(".ts")) + CONVERSATION_RETENTION_TYPES))
 ORIGINAL_CONVERSATION_INVOCATION_REQUIRED = tuple(dict.fromkeys(ORIGINAL_CONVERSATION_INVOCATION_SCOPE + ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS + ORIGINAL_CONVERSATION_INVOCATION_TYPES + CONVERSATION_RETENTION_REQUIRED + ("modules/application/services/conversational-execution/conversational-invocation-context-validation.service.ts", "modules/contracts/conversations/conversation-message.ts", "modules/hosts/server/composition/composeManagedHeadlessConversation.ts", "modules/hosts/shared/composition/composeSystemPublishedConversationRuntime.ts")))
 
+NORMAL_CONVERSATION_ADMISSION_SCOPE = ('modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts', 'modules/hosts/shared/composition/composeLazyOriginalConversationPort.ts', 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts', 'modules/hosts/shared/composition/tests/lazy-original-conversation.unit.test.ts', 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeConversationExecutionServices.ts', 'modules/hosts/shared/composition/composeSystemPublishedConversationRuntime.ts', 'modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/shared/composition/tests/composeSystemPublishedConversationRuntime.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_normal_conversation_admission.py', 'dev-tools/README.md', 'modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts')
+NORMAL_CONVERSATION_ADMISSION_NODE_TESTS = tuple(dict.fromkeys((NORMAL_CONVERSATION_ADMISSION_SCOPE[2], NORMAL_CONVERSATION_ADMISSION_SCOPE[3], NORMAL_CONVERSATION_ADMISSION_SCOPE[9], "modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts") + ORIGINAL_CONVERSATION_INVOCATION_NODE_TESTS))
+NORMAL_CONVERSATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in NORMAL_CONVERSATION_ADMISSION_SCOPE if name.endswith(".ts") and name not in (NORMAL_CONVERSATION_ADMISSION_SCOPE[7], NORMAL_CONVERSATION_ADMISSION_SCOPE[9])) + ORIGINAL_CONVERSATION_INVOCATION_TYPES))
+NORMAL_CONVERSATION_ADMISSION_REQUIRED = tuple(dict.fromkeys(NORMAL_CONVERSATION_ADMISSION_SCOPE + NORMAL_CONVERSATION_ADMISSION_NODE_TESTS + NORMAL_CONVERSATION_ADMISSION_TYPES + ORIGINAL_CONVERSATION_INVOCATION_REQUIRED + ("modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts", "apps/server/tsconfig.json", "apps/desktop/tsconfig.desktop.json")))
+
 CONTEXT_OPERATION_RETENTION_SCOPE = ('modules/adapters/runtime/python/context-management/createPythonContextArtifactRuntimeAdapter.ts', 'modules/adapters/runtime/python/context-management/tests/original-context-operation-retention.unit.test.ts', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_operation_retention.py', 'dev-tools/README.md')
 CONTEXT_OPERATION_RETENTION_NODE_TESTS = (CONTEXT_OPERATION_RETENTION_SCOPE[1],
     "modules/adapters/runtime/python/context-management/tests/original-context-operation-completion.unit.test.ts",
@@ -31790,6 +31795,26 @@ PUBLISHED_FORM_CHECKS = {
     "context-operation-retention-types": {
         "companion_to": "context-operation-retention-node", "sources": CONTEXT_OPERATION_RETENTION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_RETENTION_TYPES, "timeout": 180,
+    },
+    "normal-conversation-admission-node": {
+        "automatic_sources": (NORMAL_CONVERSATION_ADMISSION_SCOPE[1], NORMAL_CONVERSATION_ADMISSION_SCOPE[2]),
+        # Automatic probing remains bounded to 16 files; exact narrowing below
+        # additionally requires the complete regular source/support closure.
+        "automatic_coverage_sources": NORMAL_CONVERSATION_ADMISSION_SCOPE, "automatic_required_files": NORMAL_CONVERSATION_ADMISSION_SCOPE[:16],
+        "sources": NORMAL_CONVERSATION_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + NORMAL_CONVERSATION_ADMISSION_NODE_TESTS, "timeout": 180,
+    },
+    "normal-conversation-admission-types": {
+        "companion_to": "normal-conversation-admission-node", "sources": NORMAL_CONVERSATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_CONVERSATION_ADMISSION_TYPES, "timeout": 180,
+    },
+    "normal-conversation-admission-server-build": {
+        "companion_to": "normal-conversation-admission-node", "sources": NORMAL_CONVERSATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "normal-conversation-admission-desktop-types": {
+        "companion_to": "normal-conversation-admission-node", "sources": NORMAL_CONVERSATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
     },
     "original-conversation-invocation-node": {
         "automatic_sources": (ORIGINAL_CONVERSATION_INVOCATION_SCOPE[1], ORIGINAL_CONVERSATION_INVOCATION_SCOPE[2]),
@@ -42944,6 +42969,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_normal_validation_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(NORMAL_CONVERSATION_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "normal-conversation-admission-node", "normal-conversation-admission-types", "normal-conversation-admission-server-build", "normal-conversation-admission-desktop-types"}
+            and {"normal-conversation-admission-node", "normal-conversation-admission-types", "normal-conversation-admission-server-build", "normal-conversation-admission-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, NORMAL_CONVERSATION_ADMISSION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"normal-conversation-admission-node", "normal-conversation-admission-types", "normal-conversation-admission-server-build", "normal-conversation-admission-desktop-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"normal-conversation-admission-node", "normal-conversation-admission-types", "normal-conversation-admission-server-build", "normal-conversation-admission-desktop-types"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_normal_conversation_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(ORIGINAL_CONVERSATION_INVOCATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "original-conversation-invocation-node", "original-conversation-invocation-types"}
             and {"original-conversation-invocation-node", "original-conversation-invocation-types"} <= selected_ids

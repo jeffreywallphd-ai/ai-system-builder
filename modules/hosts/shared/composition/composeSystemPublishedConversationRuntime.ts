@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import {composeOrdinaryConversationInvocation, type OrdinaryConversationAdmission} from "./composeOrdinaryConversationInvocation";
+import {captureOriginalConversationRequest} from "../../../adapters/runtime/conversational-text-generation/original-conversation-input";
 
 import type {
   ConversationalRuntimeAdapterCatalogPort,
@@ -61,9 +63,15 @@ export function composeSystemPublishedConversationRuntime(options: {
   readonly adapterCatalog: ConversationalRuntimeAdapterCatalogPort;
   readonly runtimeGuard: ConversationalRuntimeGuardPort;
   readonly invocationPort: ConversationTurnInvocationPort;
+  readonly ordinaryConversationAdmission?: OrdinaryConversationAdmission;
   readonly now?: () => string;
 }) {
+  // One retained normal owner across sessions; closing a view cannot discard
+  // the original model lease before physical completion is observed.
+  const normalConversation = composeOrdinaryConversationInvocation({source: options.invocationPort,
+    readSource: () => options.invocationPort, readAdmission: () => options.ordinaryConversationAdmission});
   return {
+    observeOriginalConversationSettlement: normalConversation.observeOriginalSettlement,
     async open(query: SystemPublishedConversationRuntimeQuery): Promise<SystemPublishedConversationRuntimeSession> {
       const resolved = await options.authority.resolve(query);
       if (resolved.status !== "ready") return unavailableSession(resolved.message);
@@ -107,7 +115,17 @@ export function composeSystemPublishedConversationRuntime(options: {
           if (!current || request.runtime.selectedModelRecordId !== current.resourceBinding.modelRecordId) {
             return { status: "blocked" };
           }
-          return options.invocationPort.invokeConversationTurn(request);
+          if (!normalConversation.selected) return options.invocationPort.invokeConversationTurn(request);
+          try {
+            const captured = captureOriginalConversationRequest(request), fence = captured.dispatchFence;
+            return normalConversation.port.invokeConversationTurn({...captured, dispatchFence: {
+              async check() {
+                if (closed || fence && (fence.isCurrent() !== true || await fence.check() !== true)) return false;
+                const authority = await resolveCurrentAuthority();
+                return !closed && !!authority && authority.resourceBinding.modelRecordId === captured.runtime.selectedModelRecordId && (!fence || fence.isCurrent() === true);
+              }, isCurrent: () => !closed && (!fence || fence.isCurrent() === true),
+            }});
+          } catch {return {status: "unavailable"};}
         },
       };
 

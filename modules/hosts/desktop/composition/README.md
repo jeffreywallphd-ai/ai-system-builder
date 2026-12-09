@@ -672,3 +672,10 @@ Configured normal rebuild requires the actual generation admission selected at c
 ## Supported training and validation ownership qualification
 
 Current supported normal text training and Model validation use the original Desktop application/native owners and optional trusted shared admission. Their focused tests retain current workspace/model/data policy, original prepared handles, same-work controls, unknown/late replies, physical and required result cleanup, separate review and Save. Unsupported recipes cannot fall back through configured admission. Current Managed normal training/validation is absent; supported Managed headless training keeps its original task-book source. Actual native/installed-host and Root-wide qualification are separate.
+
+
+## Normal conversation ownership
+
+The optional trusted `ordinaryConversationAdmission` binding reserves the shared model lane for normal conversation calls. It captures the original actor, source and protected input before waits. The host's current workspace and Model authorization check receives only source/runtime metadata. Ordinary application calls need no delegated permission fence; where present, that original fence also applies. Native dispatch and outward replies both renew current authority. This binding grants no new permission.
+
+The same original owner remains until the outer reply frame and original native/control cleanup close. A returned reply or closed published session cannot free active work. Published composition keeps one retained owner across sessions and includes current session/release authority in dispatch and disclosure. Settlement observation is cache-only and remains possible after permission withdrawal. The lazy Desktop port captures before initialization and retains the exact original source; unknown resolver/factory/cache facts stay held without public fallback. Default and separately scoped headless invocation preserve their original behavior. Root-wide selection, other producer families, installed/native execution, uncertain restart and parent qualification remain separate tasks.

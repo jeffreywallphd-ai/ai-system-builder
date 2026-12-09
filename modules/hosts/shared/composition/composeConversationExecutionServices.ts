@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import {composeOrdinaryConversationInvocation, type OrdinaryConversationAdmission} from "./composeOrdinaryConversationInvocation";
 import {
   ConversationSessionReadModelService,
   ConversationSessionSourceSummaryService,
@@ -65,6 +66,8 @@ export interface ComposeConversationExecutionServicesDependencies {
   adapterCatalog: ConversationalRuntimeAdapterCatalogPort;
   runtimeGuard: ConversationalRuntimeGuardPort;
   invocationPort: ConversationTurnInvocationPort;
+  /** Trusted normal entry only; original scoped headless services stay separate. */
+  ordinaryConversationAdmission?: OrdinaryConversationAdmission;
   hostCapabilities: ConversationSessionHostCapabilities;
   delegatedTurnAdmission?: DelegatedConversationTurnAdmissionPort;
   now?: () => string;
@@ -73,6 +76,8 @@ export interface ComposeConversationExecutionServicesDependencies {
 export function composeConversationExecutionServices(
   d: ComposeConversationExecutionServicesDependencies,
 ) {
+  const normalConversation = composeOrdinaryConversationInvocation({source: d.invocationPort,
+    readSource: () => d.invocationPort, readAdmission: () => d.ordinaryConversationAdmission});
   const eligibilityService =
     new ConversationalExecutionPlanEligibilityService();
   const sourceVerificationService =
@@ -130,7 +135,7 @@ export function composeConversationExecutionServices(
         };
       },
     },
-    invocationPort: d.invocationPort,
+    invocationPort: normalConversation.port,
   });
 
   const submitTurn = new SubmitConversationTurnUseCase({
@@ -155,6 +160,7 @@ export function composeConversationExecutionServices(
   });
 
   return {
+    observeOriginalConversationSettlement: normalConversation.observeOriginalSettlement,
     create: new CreateConversationExecutionSessionFromPlanUseCase({
       sessionRepository: d.conversationSessionRepository,
       executionPlanRepository: d.executionPlanRepository,
